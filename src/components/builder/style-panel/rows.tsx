@@ -190,7 +190,9 @@ export function SliderRow({
         onBlur={() => void finish()}
         onChange={(e) => preview(Number(e.target.value))}
       />
-      <span className={styles.rowValue}>{shown}</span>
+      {/* At most two places: the column holds four characters, and a value
+          set over the API or read from an earlier halo can carry more. */}
+      <span className={styles.rowValue}>{Number(shown.toFixed(2))}</span>
       {after}
     </div>
   );

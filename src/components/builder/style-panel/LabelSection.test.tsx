@@ -28,6 +28,27 @@ it("the halo width control runs from no halo to the widest the style accepts", (
   expect(halo).toContain('value="3"');
 });
 
+it("an earlier label's halo, read as the pixels it drew, shows two places and keeps its stored width", () => {
+  // A width of 1 on a 12 px label stored before the halo meant pixels is
+  // read back as 0.1406; the row's value column holds four characters.
+  const html = renderToStaticMarkup(
+    <LabelSection
+      label={{ attribute: "name", size: 12, textPaint: "own", color: { r: 255, g: 255, b: 255, a: 1 }, haloPaint: "own", haloWidth: 0.1406, haloColor: { r: 12, g: 16, b: 24, a: 0.8 } }}
+      aggregated={false}
+      tiled={false}
+      stylingFields={[{ name: "name" }]}
+      numericFields={[]}
+      count={null}
+      setCellLabels={() => {}}
+      setLabelAttribute={() => {}}
+      patch={() => {}}
+    />,
+  );
+  const row = html.match(/<input[^>]*aria-label="Halo width"[^>]*>(?:<!-- -->)?<span[^>]*>([^<]*)<\/span>/);
+  expect(row?.[0]).toContain('value="0.1406"');
+  expect(row?.[1]).toBe("0.14");
+});
+
 // The two recipes and the colours below are written out here, not read
 // from the code under test.
 const LIGHT_TEXT = { r: 36, g: 50, b: 48, a: 1 }; // #243230
