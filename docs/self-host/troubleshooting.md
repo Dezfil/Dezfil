@@ -232,7 +232,7 @@ After a fix, replace the container: Dezfil looks for the renderer as it starts, 
 
 ### You forgot the admin password
 
-In password mode, if no other admin can sign in, run the recovery script on the server: it prints a one-time link to choose a new password. [Recover the admin account](users.md#recover-the-admin-account) gives the command, and [its messages](users.md#the-recovery-script-stops-with-a-message) what to do when it stops.
+In password mode, with no other admin to sign in, run `docker exec -it dezfil reset-password` on the server: it prints a one-time link to choose a new password. [Recover the admin account](users.md#recover-the-admin-account) has the rest, and [its messages](users.md#the-recovery-command-stops-with-a-message) what to do when it stops.
 
 ### A link says "This sign-in link is unavailable."
 

@@ -1,13 +1,14 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
-import { DOCS_SITE_URL, HTTP_API_GUIDE_URL, MCP_GUIDE_URL } from "@/lib/docs-site";
+import { ADMIN_RECOVERY_URL, DOCS_SITE_URL, HTTP_API_GUIDE_URL, MCP_GUIDE_URL } from "@/lib/docs-site";
 vi.mock("next/navigation", () => ({ usePathname: () => "/maps" }));
 import { AccountRailView } from "./AccountRail";
 import { DocsScreen } from "./DocsScreen";
 import { sectionFor } from "./NavLinks";
+import { RESET_PASSWORD_COMMAND } from "./auth/LostPassword";
 import { RailModeContext } from "./rail-mode";
 import { McpCard } from "./settings/McpCard";
 
@@ -52,6 +53,15 @@ describe("the documentation site's addresses in the app", () => {
     expect(MCP_GUIDE_URL).toBe("https://dezfil.io/docs/api/mcp/");
     expect(HTTP_API_GUIDE_URL).toBe("https://dezfil.io/docs/api/http-api/");
     for (const url of [MCP_GUIDE_URL, HTTP_API_GUIDE_URL]) expect(existsSync(pageFile(url)), url).toBe(true);
+  });
+});
+
+describe("the sign-in page's way back in for an admin", () => {
+  it("links a section the repository carries, which gives the command the sign-in page shows", () => {
+    expect(ADMIN_RECOVERY_URL).toBe("https://dezfil.io/docs/self-host/users/#recover-the-admin-account");
+    const page = readFileSync(pageFile(ADMIN_RECOVERY_URL.split("#")[0]), "utf8");
+    expect(page).toMatch(/^## Recover the admin account$/m);
+    expect(page).toContain(RESET_PASSWORD_COMMAND);
   });
 });
 
