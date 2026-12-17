@@ -282,8 +282,8 @@ test.describe("card images by theme", () => {
     await patchLayer(page, labels, {
       style: {
         fill: { type: "constant", color: clear }, fillOpacity: 0, stroke: clear, strokeOpacity: 0, strokeWidth: 0, pointRadius: 1, opacity: 1,
-        // Automatic text and halo: no colour sent. The largest size, where
-        // the halo's rim is widest.
+        // Automatic text and halo: no colour sent. The largest size, so the
+        // letters cover the most pixels; the halo's rim is 1.5 px at any size.
         label: { attribute: "name", size: 72, density: 1 },
       },
     });
