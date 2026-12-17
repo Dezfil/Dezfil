@@ -1,24 +1,27 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { LABEL_HALO_WIDTH_MAX, type LabelPaintChoice, type LabelStyle } from "@/lib/style/style";
+import { LABEL_HALO_WIDTH_MAX, type LabelStyle } from "@/lib/style/style";
 import { labelPaint } from "@/lib/style/label-paint";
 import { useLabelTone } from "../label-tone";
+import { SwitchRow } from "../../ui/Switch";
 import { ColorRow, SliderRow } from "./rows";
-import own from "./LabelSection.module.css";
+import styles from "../StylePanel.module.css";
 
 type SliderHandlers = Pick<ComponentProps<typeof SliderRow>, "onChange" | "onPreview" | "onCommit">;
 
 /**
- * The Label section's paint: Color, Halo width and Halo color. Each row
- * shows the paint the map draws, resolved for the tone the builder's canvas
- * reported, and says "Automatic" while its part follows the map; a part of
- * the label's own offers the way back instead.
+ * The Label section's paint: one Automatic switch, then Color, Halo width
+ * and Halo color. Each row shows the paint the map draws, resolved for the
+ * tone the builder's canvas reported.
  *
- * The text is one part and the halo another, its width and colour
- * together: a change to either makes the whole halo the label's own, the
- * member left alone starting from the value its row showed, so nothing
- * jumps on a dark map (the stored fallback is the light recipe's).
+ * The switch is on while the text and the halo both follow the map, and
+ * puts both back when turned on. In this section the paint is one thing:
+ * turning the switch off, or changing any row, makes the text and the
+ * halo the label's own, each value left alone starting from what its row
+ * showed, so nothing jumps on a dark map (the stored fallbacks are the
+ * light recipe's). The style keeps the two choices apart, so a label
+ * written with only one part of its own shows the switch off.
  */
 export function LabelPaintRows({
   label,
@@ -33,21 +36,28 @@ export function LabelPaintRows({
   sliderHandlers: (key: "haloWidth", extra: Partial<LabelStyle>) => SliderHandlers;
 }) {
   const paint = labelPaint(label, useLabelTone());
-  const ownHalo: Partial<LabelStyle> = { haloPaint: "own", haloWidth: paint.haloWidth, haloColor: paint.haloColor };
-  const textChoice = (
-    <PaintChoice choice={label.textPaint} name="Label color" onAutomatic={() => set({ textPaint: "automatic" })} />
-  );
-  const haloChoice = (name: string) => (
-    <PaintChoice choice={label.haloPaint} name={name} onAutomatic={() => set({ haloPaint: "automatic" })} />
-  );
+  const automatic = label.textPaint === "automatic" && label.haloPaint === "automatic";
+  const ownPaint: Partial<LabelStyle> = {
+    textPaint: "own",
+    color: paint.color,
+    haloPaint: "own",
+    haloWidth: paint.haloWidth,
+    haloColor: paint.haloColor,
+  };
   return (
     <>
+      <SwitchRow
+        className={styles.checkRow}
+        label="Automatic (follows the map)"
+        checked={automatic}
+        data-paint-choice={automatic ? "automatic" : "own"}
+        onChange={(e) => set(e.target.checked ? { textPaint: "automatic", haloPaint: "automatic" } : ownPaint)}
+      />
       <ColorRow
         label="Color"
         name="Label color"
         color={paint.color}
-        onChange={(color) => set({ color, textPaint: "own" })}
-        after={textChoice}
+        onChange={(color) => set({ ...ownPaint, color })}
       />
       <SliderRow
         label="Halo width"
@@ -55,43 +65,14 @@ export function LabelPaintRows({
         min={0}
         max={LABEL_HALO_WIDTH_MAX}
         step={0.05}
-        {...sliderHandlers("haloWidth", ownHalo)}
-        after={haloChoice("Halo width")}
+        {...sliderHandlers("haloWidth", ownPaint)}
       />
       <ColorRow
         label="Halo color"
         name="Label halo color"
         color={paint.haloColor}
-        onChange={(haloColor) => set({ ...ownHalo, haloColor })}
-        after={haloChoice("Label halo color")}
+        onChange={(haloColor) => set({ ...ownPaint, haloColor })}
       />
     </>
-  );
-}
-
-/** "Automatic" as a word while the part follows the map; while it is the
- * label's own, the way back to it. */
-function PaintChoice({
-  choice,
-  name,
-  onAutomatic,
-}: {
-  choice: LabelPaintChoice | undefined;
-  /** The row's control, which names the way back. */
-  name: string;
-  onAutomatic: () => void;
-}) {
-  return choice === "automatic" ? (
-    <span className={own.paintChoice} data-paint-choice="automatic">Automatic</span>
-  ) : (
-    <button
-      type="button"
-      className={own.paintBack}
-      data-paint-choice="own"
-      aria-label={`${name} back to Automatic`}
-      onClick={onAutomatic}
-    >
-      Automatic
-    </button>
   );
 }

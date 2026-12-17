@@ -66,7 +66,7 @@ describe("a new label", () => {
     text("name");
     expect(labels).toHaveLength(1);
     expect(labels[0]).toMatchObject({ attribute: "name", size: 12, textPaint: "automatic", haloPaint: "automatic" });
-    expect(choices()).toEqual(["automatic", "automatic", "automatic"]);
+    expect(choices()).toEqual(["automatic"]);
   });
 
   it("on a layer of cells starts the same way when its cells take labels", () => {
