@@ -112,11 +112,12 @@ function mount(label: LabelStyle, tone: LabelTone, split = false) {
   /** The paint's one Automatic switch, on while the text and the halo
    * both follow the map. */
   const paintSwitch = () => {
-    const found = container.querySelectorAll("[data-paint-choice]");
+    const found = container.querySelectorAll("[data-label-paint]");
     expect(found, "one Automatic switch").toHaveLength(1);
     return found[0] as HostElement;
   };
-  const automatic = () => paintSwitch().getAttribute("data-paint-choice") === "automatic";
+  /** Whether the switch is on, as the control itself holds it. */
+  const automatic = () => (paintSwitch() as unknown as { checked: boolean }).checked;
   const toggle = (checked: boolean) => act(() => { handlers(paintSwitch()).onChange({ target: { checked } }); });
   /** What a paint row says beside its control. */
   const rowText = (name: string) => (input(name).parentNode as HostElement).textContent;
@@ -158,9 +159,10 @@ describe("the paint of a label that follows the map", () => {
     expect(input("Label halo color").value).toBe("#145a78");
   });
 
-  it("shows the switch off for a label whose text and halo are both its own", () => {
-    const { automatic } = mount(own, "light");
+  it("shows the switch off for a label whose text and halo are both its own, the rows saying nothing more", () => {
+    const { automatic, rowText } = mount(own, "light");
     expect(automatic()).toBe(false);
+    for (const row of PAINT_ROWS) expect(rowText(row), row).not.toContain("Automatic");
   });
 });
 

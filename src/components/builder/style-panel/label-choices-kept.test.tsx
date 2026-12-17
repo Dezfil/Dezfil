@@ -79,7 +79,9 @@ function mountSection(start: LayerStyle) {
   host.document.body.appendChild(container);
   const root = createRoot(container as unknown as Element);
   act(() => root.render(<Panel />));
-  const choices = () => [...container.querySelectorAll("[data-paint-choice]")].map((e) => e.getAttribute("data-paint-choice"));
+  /** What the section's Automatic switch says, as the control holds it. */
+  const choices = () => [...container.querySelectorAll("[data-label-paint]")]
+    .map((e) => ((e as unknown as { checked: boolean }).checked ? "automatic" : "own"));
   const unmount = () => { act(() => root.unmount()); host.uninstall(); };
   return { container, sent, choices, unmount };
 }
@@ -103,7 +105,7 @@ it("keeps each state the section writes through save and reload, undo and redo",
   const section = mountSection(start);
   const input = (name: string) => section.container.querySelector(`input[aria-label="${name}"]`)!;
   const automatic = (checked: boolean) =>
-    act(() => props(section.container.querySelector("[data-paint-choice]")!).onChange({ target: { checked } }));
+    act(() => props(section.container.querySelector("[data-label-paint]")!).onChange({ target: { checked } }));
   const shown: (string | null)[][] = [];
   const step = (gesture: () => void) => { gesture(); shown.push(section.choices()); };
   step(() => act(() => props(section.container.querySelector('select[aria-label="Label text"]')!).onChange({ target: { value: "name" } })));

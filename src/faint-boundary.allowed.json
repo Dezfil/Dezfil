@@ -894,6 +894,7 @@
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <SwitchRow.row.switchRow> {label}",
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <SwitchRow.row.switchRow> {label} #2",
       "src/components/builder/style-panel/HoverFieldsSections.tsx :: FieldsSection <SwitchRow.checkRow.row> {label}",
+      "src/components/builder/style-panel/LabelPaintRows.tsx :: LabelPaintRows <SwitchRow.checkRow.row> {label}",
       "src/components/builder/style-panel/LabelSection.tsx :: LabelSection <SwitchRow.checkRow.row> {label}",
       "src/components/ui/Switch.tsx :: SwitchRow <label.row> {label}"
     ]

@@ -174,22 +174,22 @@ async function seedStyledMap(page: Page): Promise<{
  * together. */
 const LABEL_PAINT_SWITCH = "Automatic (follows the map)";
 
-/** Give the layer a label whose text and halo are its own, so the
- * section's Automatic switch is off. */
-async function ownLabelPaint(page: Page, layerId: string): Promise<void> {
+/** Give the layer a label. Sent with no choices and no colours, its text
+ * and halo follow the map and the section's Automatic switch is on; with
+ * a text and a halo of its own, the switch is off. */
+async function seedLabel(page: Page, layerId: string, paint: "automatic" | "own"): Promise<void> {
   const before = await readLayer<{ style: Record<string, unknown> }>(page, layerId);
+  const own = {
+    textPaint: "own",
+    color: { r: 214, g: 96, b: 77, a: 1 },
+    haloPaint: "own",
+    haloWidth: 1,
+    haloColor: { r: 12, g: 16, b: 24, a: 1 },
+  };
   await patchLayer(page, layerId, {
     style: {
       ...before.style,
-      label: {
-        attribute: "name",
-        size: 12,
-        textPaint: "own",
-        color: { r: 214, g: 96, b: 77, a: 1 },
-        haloPaint: "own",
-        haloWidth: 1,
-        haloColor: { r: 12, g: 16, b: 24, a: 1 },
-      },
+      label: { attribute: "name", size: 12, ...(paint === "own" ? own : {}) },
     },
   });
 }
@@ -350,9 +350,13 @@ test.describe("census checks", () => {
     });
 
     await test.step("label section: one Automatic switch names the paint, the rows no way back of their own", async () => {
-      await ownLabelPaint(page, layerId);
-      await page.goto(`/maps/${mapId}?layer=${layerId}`);
       const paint = page.getByRole("switch", { name: LABEL_PAINT_SWITCH, exact: true });
+      await seedLabel(page, layerId, "automatic");
+      await page.goto(`/maps/${mapId}?layer=${layerId}`);
+      await expect(paint).toBeVisible({ timeout: 30_000 });
+      await expect(paint).toBeChecked();
+      await seedLabel(page, layerId, "own");
+      await page.goto(`/maps/${mapId}?layer=${layerId}`);
       await expect(paint).toBeVisible({ timeout: 30_000 });
       await expect(paint).not.toBeChecked();
       await expect(page.getByRole("button", { name: /back to Automatic/ })).toHaveCount(0);
@@ -580,7 +584,7 @@ test.describe("census checks", () => {
         );
         // The Label section's Automatic switch: reached by keyboard, the
         // ring drawn, and the hit floor held.
-        await ownLabelPaint(page, layerId);
+        await seedLabel(page, layerId, "own");
         await page.goto(`/maps/${mapId}?layer=${layerId}`);
         const paint = page.getByRole("switch", { name: LABEL_PAINT_SWITCH, exact: true });
         await expect(paint).toBeVisible({ timeout: 30_000 });

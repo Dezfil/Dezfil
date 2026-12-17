@@ -56,7 +56,9 @@ function mount(start: LabelStyle | undefined, aggregated = false) {
   };
   const text = (value: string) => act(() => props(container.querySelector('select[aria-label="Label text"]')!).onChange({ target: { value } }));
   const cells = (checked: boolean) => act(() => props(container.querySelector('input[type="checkbox"]')!).onChange({ target: { checked } }));
-  const choices = () => [...container.querySelectorAll("[data-paint-choice]")].map((e) => e.getAttribute("data-paint-choice"));
+  /** What the section's Automatic switch says, as the control holds it. */
+  const choices = () => [...container.querySelectorAll("[data-label-paint]")]
+    .map((e) => ((e as unknown as { checked: boolean }).checked ? "automatic" : "own"));
   return { labels, text, cells, choices };
 }
 

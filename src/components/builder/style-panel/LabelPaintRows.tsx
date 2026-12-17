@@ -50,7 +50,7 @@ export function LabelPaintRows({
         className={styles.checkRow}
         label="Automatic (follows the map)"
         checked={automatic}
-        data-paint-choice={automatic ? "automatic" : "own"}
+        data-label-paint
         onChange={(e) => set(e.target.checked ? { textPaint: "automatic", haloPaint: "automatic" } : ownPaint)}
       />
       <ColorRow
