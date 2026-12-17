@@ -30,7 +30,7 @@
 .reveal[aria-expanded="true"] svg { transform: none; }
 .adminReset { display: flex; flex-direction: column; gap: 8px; }
 .command { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-raised); }
-.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-label); color: var(--fg); user-select: all; }
+.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-meta); color: var(--fg); user-select: all; }
 .external { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; text-decoration: none; }
 .external:hover { text-decoration: underline; }
 @media (max-width: 760px) {
