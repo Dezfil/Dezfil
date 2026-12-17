@@ -1,6 +1,8 @@
-// Inspect the installed ESM artifacts, including shared chunks. A public
-// setter that disappears or stops honoring the callback must fail with a
-// named guarantee before an upgrade can silently lose pole coverage.
+// Inspect the installed ESM artifacts, including shared chunks. The pole
+// clamp is a callback handed to MapLibre's public setter; the camera stores
+// it, publishes it into the context its constrain step reads, and that step
+// answers with the callback's result. Each link must hold by name, so an
+// upgrade that drops one fails here before pole coverage is silently lost.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -54,14 +56,36 @@ function graph(dir: string, entry: string) {
   return files;
 }
 
+function mentions(node: ts.Node, identifier: string) {
+  return (ts.isIdentifier(node) && node.text === identifier)
+    || nodes(node, child => ts.isIdentifier(child) && child.text === identifier).length > 0;
+}
+
+function property(node: ts.Node, key: string): node is ts.PropertyAssignment {
+  return ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === key;
+}
+
+// The expression's value leaves its function: through a return statement
+// or a concise arrow body, passing only through expressions on the way.
+function returned(node: ts.Node) {
+  for (let at = node.parent; at; at = at.parent) {
+    if (ts.isReturnStatement(at)) return true;
+    if (ts.isArrowFunction(at)) return at.body === node;
+    if (!ts.isExpression(at)) return false;
+    node = at;
+  }
+  return false;
+}
+
 function inspect(dir: string, entry: string) {
   const files = graph(dir, entry);
   const all = [...files.values()].flatMap(source => nodes(source, () => true));
   const setter = all.find(node => method(node, "setTransformConstrain")) as ts.MethodDeclaration | undefined;
   guarantee(setter, "public map-level setter is missing", entry);
-  guarantee(nodes(setter, node => call(node, "applyTransformChange")).length > 0
-    && nodes(setter, node => call(node, "setConstrainOverride")).length > 0,
-  "public setter no longer forwards the callback to the transform", entry);
+  const param = setter.parameters[0]?.name.getText();
+  guarantee(param && nodes(setter, node => call(node, "setConstrainOverride")
+    && (node as ts.CallExpression).arguments.some(argument => mentions(argument, param))).length > 0,
+  "public setter no longer forwards the callback to the camera", entry);
 
   const stores = all.filter(node => method(node, "setConstrainOverride") && nodes(node, child =>
     ts.isBinaryExpression(child) && child.operatorToken.kind === ts.SyntaxKind.EqualsToken
@@ -69,14 +93,22 @@ function inspect(dir: string, entry: string) {
       && child.left.name.text === "_constrainOverride"
       && ts.isIdentifier(child.right) && child.right.text === node.parameters[0]?.name.getText(),
   ).length > 0) as ts.MethodDeclaration[];
-  guarantee(stores.length === 1, "transform callback storage is missing or ambiguous", entry);
-  const transform = stores[0].parent;
-  const paths = nodes(transform, node => ts.isBinaryExpression(node)
-    && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
-    && ts.isPropertyAccessExpression(node.left) && node.left.name.text === "applyConstrain");
-  const invocations = paths.flatMap(path => nodes(path, node => call(node, "_constrainOverride"))) as ts.CallExpression[];
+  guarantee(stores.length === 1, "camera callback storage is missing or ambiguous", entry);
+
+  const published = nodes(stores[0].parent, node => property(node, "constrainOverride")
+    && ts.isPropertyAccessExpression(node.initializer)
+    && node.initializer.expression.kind === ts.SyntaxKind.ThisKeyword
+    && node.initializer.name.text === "_constrainOverride") as ts.PropertyAssignment[];
+  guarantee(published.length > 0, "stored callback no longer reaches the camera's constrain context", entry);
+
+  const carried = all.filter(node => property(node, "constrainOverride")
+    && nodes(node.initializer, child => ts.isPropertyAccessExpression(child)
+      && child.name.text === "constrainOverride").length > 0) as ts.PropertyAssignment[];
+  guarantee(carried.length > 0, "camera context no longer carries the callback", entry);
+
+  const invocations = all.filter(node => call(node, "constrainOverride") && returned(node)) as ts.CallExpression[];
   guarantee(invocations.length === 1, "constrain path no longer invokes the stored callback", entry);
-  return { setter, invocation: invocations[0] };
+  return { setter, published, carried, invocation: invocations[0] };
 }
 
 function assertTypings(dir: string) {
@@ -96,9 +128,15 @@ function scratchArtifacts(run: (dir: string) => void) {
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
-function replace(node: ts.Node, replacement: string) {
-  const source = node.getSourceFile();
-  writeFileSync(source.fileName, source.text.slice(0, node.getStart()) + replacement + source.text.slice(node.end));
+function replace(targets: ts.Node | ts.Node[], replacement: string) {
+  const list = Array.isArray(targets) ? targets : [targets];
+  const source = list[0].getSourceFile();
+  expect(list.every(node => node.getSourceFile() === source)).toBe(true);
+  let text = source.text;
+  for (const node of [...list].sort((a, b) => b.getStart() - a.getStart())) {
+    text = text.slice(0, node.getStart()) + replacement + text.slice(node.end);
+  }
+  writeFileSync(source.fileName, text);
 }
 
 describe("MapLibre public pole-clamp canary", () => {
@@ -113,6 +151,26 @@ describe("MapLibre public pole-clamp canary", () => {
         replace(setter, "");
         assertTypings(dir);
         expect(() => inspect(dir, entry)).toThrow("public map-level setter is missing");
+        inspect(dir, bundles.find(other => other !== entry)!);
+      });
+    });
+
+    it(`${entry} fails by name when the stored callback stays out of the constrain context`, () => {
+      scratchArtifacts(dir => {
+        const { published } = inspect(dir, entry);
+        replace(published.map(node => node.initializer), "null");
+        assertTypings(dir);
+        expect(() => inspect(dir, entry)).toThrow("stored callback no longer reaches the camera's constrain context");
+        inspect(dir, bundles.find(other => other !== entry)!);
+      });
+    });
+
+    it(`${entry} fails by name when the constrain context drops the callback`, () => {
+      scratchArtifacts(dir => {
+        const { carried } = inspect(dir, entry);
+        replace(carried.map(node => node.initializer), "null");
+        assertTypings(dir);
+        expect(() => inspect(dir, entry)).toThrow("camera context no longer carries the callback");
         inspect(dir, bundles.find(other => other !== entry)!);
       });
     });
