@@ -7,7 +7,8 @@ import { RecoveryError, recoveryFailure } from "../src/lib/auth/recovery-store.m
 const usage = [
   "Usage: reset-password [--email ADMIN_EMAIL] [--origin HTTP_OR_HTTPS_ORIGIN] [--data-dir DIRECTORY]",
   "In a checkout: npm run admin:recover -- [the same options]",
-  "Left out, the data directory is DEZFIL_DATA_DIR. In a terminal the command asks for the address people open Dezfil at, and for the admin when there are several.",
+  "Run it in a terminal: docker exec -it dezfil reset-password. Without --origin it asks for the address people open Dezfil at,",
+  "and for the admin when there are several. Left out, the data directory is DEZFIL_DATA_DIR.",
 ].join("\n");
 
 /** @param {string[]} args @param {Record<string, string | undefined>} env */
@@ -49,9 +50,8 @@ function askTerminal(question) {
  *   write: (value: string) => void; error: (value: string) => void; ask?: (question: string) => Promise<string | null> }} RecoveryIo
  */
 
-/** With several active admins and a person at the keyboard, ask which one; otherwise leave the choice to recovery. */
-async function chooseAdmin(dataDir, io) {
-  const emails = recoveryAdmins({ dataDir });
+/** With several active admins, ask which one; with one or none, leave the choice to recovery. */
+async function chooseAdmin(emails, io) {
   if (emails.length < 2) return undefined;
   // JSON quoting prevents account text from controlling the terminal.
   io.write(`Several admins can get a new password:\n${emails.map((email, i) => `  ${i + 1}  ${JSON.stringify(email)}`).join("\n")}\n`);
@@ -84,12 +84,17 @@ export async function runAdminRecover(args, io = {
     if (args.length === 1 && args[0] === "--help") { io.write(`${usage}\n`); return 0; }
     const env = io.env ?? {}, canAsk = io.canAsk === true && typeof io.ask === "function";
     const options = argumentsForRecovery(args, env);
-    // Without a person to ask, every value must come on the command line, as before.
+    // Questions come only when the address is left out, so a caller that names it
+    // never waits on a terminal nobody types into, such as docker exec -t without -i.
     if (options.origin === undefined && !canAsk) throw new RecoveryError(usage);
-    if (!io.isTTY) throw new RecoveryError("Run admin recovery in a terminal. For container exec or one-off use, allocate a TTY with -t. No credentials changed.");
+    if (!io.isTTY) throw new RecoveryError("Run admin recovery in a terminal. With docker exec or docker run, add -it. No credentials changed.");
     refuseExternalSignIn();
-    if (options.email === undefined && canAsk) options.email = await chooseAdmin(options.dataDir, io);
-    if (options.origin === undefined) options.origin = await askOrigin(env, io);
+    if (options.origin === undefined) {
+      // Read the store first, so a wrong folder or an unfinished setup stops before any question.
+      const emails = recoveryAdmins({ dataDir: options.dataDir });
+      if (options.email === undefined) options.email = await chooseAdmin(emails, io);
+      options.origin = await askOrigin(env, io);
+    }
     const result = recoverAdmin(/** @type {{ dataDir: string; origin: string; email?: string }} */ (options));
     // One write after the transaction commits. JSON quoting prevents account text from controlling the terminal.
     io.write(`Account: ${JSON.stringify(result.account.email)}\nExpires: ${new Date(result.expiresAt).toISOString()}\n${result.url}\n`

@@ -141,3 +141,13 @@ it("refuses redirected command output in a real Node process before any credenti
   expect(result.status).toBe(1); expect(result.stdout).toBe(""); expect(result.stderr).toMatch(/terminal/);
   expect(result.stderr).not.toMatch(/dz_link_|existing hash/); expect(snapshot()).toEqual(before);
 });
+
+it.each([["--data-dir", "<store>"], []])("never waits for an answer when no terminal is attached (%j), and changes nothing", (...args) => {
+  const before = snapshot();
+  const result = spawnSync(process.execPath, ["scripts/admin-recover.mjs", ...args.map(arg => arg === "<store>" ? directory : arg)],
+    { encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DEZFIL_DATA_DIR: directory } });
+  expect(result.error).toBeUndefined();
+  expect(result.status).toBe(1); expect(result.stdout).toBe("");
+  expect(result.stderr).toMatch(/^Usage: reset-password /);
+  expect(snapshot()).toEqual(before);
+});

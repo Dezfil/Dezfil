@@ -165,7 +165,7 @@ If you set `DEZFIL_DATA_DIR`, give `--data-dir` that folder instead.
 
 ::::
 
-The command asks for the address people open Dezfil at. Press Enter for the one it suggests, such as `http://localhost:3000`, or type yours. With several active admins, it first asks which one.
+The command asks for the address people open Dezfil at, and suggests the container's own, `http://localhost:3000`. Press Enter to take it, or type the one people use. With several active admins, it first asks which one.
 
 - `-it` gives the command your terminal. Without one it refuses to run, so the link never lands in a pipe or a log. `docker compose exec` gives one by itself.
 - `--origin` and `--email` answer on the command line instead: the address, with no path, and the admin account.
@@ -212,16 +212,17 @@ Copying needs HTTPS or `localhost`. Otherwise, select the link and copy it with 
 
 ### The recovery command stops with a message
 
-Nothing changes when the command stops. Find the start of its message:
+Nothing changes when the command stops. Find its message:
 
 | The command says | Fix |
 |---|---|
 | "This instance signs people in through its sign-in service. Passwords and sign-in links are unavailable." | Recover access through the sign-in service. |
 | "Run admin recovery in a terminal." | It had no terminal to print to. Add `-it` to `docker exec` or `docker run`. With Docker Compose, leave out `-T`. |
+| "executable file not found" | The image is older than `reset-password`. Run `docker exec -it dezfil node scripts/admin-recover.mjs --data-dir /data --origin <YOUR_DEZFIL_ADDRESS>`, or update the image: the volume keeps your data. |
 | "Usage: reset-password" | An option is misspelt or empty, or the command could not ask its questions. Check the options, add `-it`, or give `--origin`. From source, give `--data-dir`. |
 | "No admin chosen." | Run the command again and type the number beside the admin's email. |
 | "No address given." | Run the command again, then type the address or press Enter. |
-| "Several active admins exist. Select one with --email." | Add `-it` so the command can ask, or add `--email` with the admin's email. |
+| "Several active admins exist. Select one with --email." | Add `--email` with the admin's email, or leave out `--origin` so the command asks. |
 | "That email does not identify an active admin." | Check the spelling. The account must be an admin and active, and the script cannot change either: it never makes an admin, reactivates an account or sets up an instance. Another admin who can sign in does it on **Users**. |
 | "Supply an explicit reachable HTTP/HTTPS instance origin" | Give the address alone, starting with `http://` or `https://`, such as `https://maps.example.com`: no path, no query, no user name. |
 | "No setup-complete store found." | `--data-dir` names a folder without the instance's data, `-v` names another volume than your instance's, or setup never finished. In the container, the folder is `/data`, and `docker volume ls` lists the volumes. On a new instance, open Dezfil and create the first account. |

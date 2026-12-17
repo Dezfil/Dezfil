@@ -46,12 +46,13 @@ it("invokes the checkout entry through the package script with native Node ESM",
 it("puts the short command on the image's PATH, running the packaged recovery entry with every argument", () => {
   const docker = readFileSync("Dockerfile", "utf8").split("AS runner")[1];
   const install = "COPY --from=build /app/scripts/reset-password.sh /usr/local/bin/reset-password";
+  // The exact line carries no --chown: the wrapper is root's, as everything under /usr/local/bin.
   expect(docker).toContain(install);
-  // Installed before the image drops to the node user, so root owns it and node cannot rewrite it.
-  expect(docker.indexOf(install)).toBeLessThan(docker.indexOf("USER node"));
   const wrapper = readFileSync("scripts/reset-password.sh", "utf8");
   expect(wrapper.startsWith("#!/bin/sh\n")).toBe(true);
-  expect(wrapper).toContain('\nexec node /app/scripts/admin-recover.mjs "$@"\n');
-  expect(runtime).toContain("scripts/admin-recover.mjs");
+  // The one command it runs is the recovery entry the runner copies, with every argument passed through.
+  const target = /\nexec node \/app\/(\S+) "\$@"\n/.exec(wrapper)?.[1];
+  expect(target).toBe(RECOVERY_REPO_PATHS[0]);
+  expect(docker).toContain(`/app/${target} ./${target}`);
   expect(statSync("scripts/reset-password.sh").mode & 0o111).toBe(0o111);
 });

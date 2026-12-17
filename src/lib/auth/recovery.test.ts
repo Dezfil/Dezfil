@@ -193,10 +193,19 @@ describe("the command in a terminal that can answer", () => {
     expect(run.output[0]).toMatch(/^Account: "lin@example.test"\n/);
   });
 
-  it("reads the store before asking anything, and refuses a missing one", async () => {
+  it.each([[[]], [["--email", "ada@example.test"]]])("reads the store before asking anything, and refuses a missing one (%j)", async extra => {
     const run = asking([""]);
-    expect(await runAdminRecover(["--data-dir", path.join(directory, "absent")], run.io)).toBe(1);
+    expect(await runAdminRecover(["--data-dir", path.join(directory, "absent"), ...extra], run.io)).toBe(1);
     expect(run.questions).toEqual([]); expect(run.errors.join("")).toMatch(/^No setup-complete store found/);
+  });
+
+  it("never asks a caller that names the address: several admins without --email are refused as before", async () => {
+    add("ada"); markOriginalAccount("ada", db); add("lin");
+    const before = snapshot(), run = asking(["1"]);
+    expect(await runAdminRecover(["--data-dir", directory, "--origin", origin], run.io)).toBe(1);
+    expect(run.questions).toEqual([]); expect(run.output).toEqual([]);
+    expect(run.errors).toEqual(["Several active admins exist. Select one with --email.\n"]);
+    expect(snapshot()).toEqual(before);
   });
 
   it("refuses an instance with a sign-in service before asking anything", async () => {
