@@ -67,24 +67,10 @@ describe("shared canvas camera", () => {
     expect(h.constrain(0, Math.log2(720 / 512)).zoom).toBeCloseTo(Math.log2(1400 / 512), 12);
     h.dispose();
   });
-  it("clamps again once a padding change has committed", () => {
-    const h = harness(512);
-    h.live.zoom = 10;
-    h.live.lat = 85.035941506574; // the north edge with no padding
-    // An eased padding change was constrained against the padding of the
-    // frame before it; the last frame leaves the camera past the new edge.
-    Object.assign(h.map.getPadding(), { top: 128 });
-    h.handlers.get("moveend")!();
-    expect(h.map.jumpTo).toHaveBeenCalledTimes(2);
-    const [{ center, zoom }] = h.map.jumpTo.mock.lastCall as [{ center: maplibregl.LngLat; zoom: number }];
-    expect(center.lat).toBeCloseTo(85.03213742967942, 9);
-    expect(zoom).toBe(10);
-    // A camera inside the edge is left alone, however its latitude rounds.
-    h.live.lat = center.lat;
-    h.handlers.get("moveend")!();
-    h.live.lat = 80;
-    h.handlers.get("moveend")!();
-    expect(h.map.jumpTo).toHaveBeenCalledTimes(2);
+  it("keeps the committed floor while the canvas has no height", () => {
+    const h = harness(720);
+    h.map.getCanvas().clientHeight = 0;
+    expect(h.constrain(0, 0).zoom).toBeCloseTo(Math.log2(720 / 512), 12);
     h.dispose();
   });
   it("keeps asymmetric-padding coverage measured from the actual center", () => {

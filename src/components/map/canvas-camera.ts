@@ -36,14 +36,14 @@ export function attachCanvasCamera(
   clampZoomToCanvas();
   instance.on("resize", clampZoomToCanvas);
 
-  // MapLibre asks for the constraint while it works out a change and
-  // before it commits one: a resize is constrained before the resize event
-  // lets the floor rise, and an eased padding change frame by frame against
-  // the previous frame's padding. So the floor comes from the canvas, which
-  // is resized first, and not from getMinZoom().
+  // MapLibre asks for the constraint while it works out a change, before
+  // it commits it: a resize is constrained before the resize event lets the
+  // floor rise. So the floor comes from the canvas, which is resized first,
+  // and not from getMinZoom(), unless the canvas has no height to go by.
   const coverage = (lat: number, zoom: number) => {
     const height = instance.getCanvas().clientHeight;
-    const z = Math.min(Math.max(zoom, floorFor(height)), MAP_MAX_ZOOM);
+    const floor = height > 0 ? floorFor(height) : instance.getMinZoom();
+    const z = Math.min(Math.max(zoom, floor), MAP_MAX_ZOOM);
     const worldSize = 512 * Math.pow(2, z);
     const padding = instance.getPadding();
     const offset = ((padding.top ?? 0) - (padding.bottom ?? 0)) / 2;
@@ -61,21 +61,6 @@ export function attachCanvasCamera(
   };
   instance.setTransformConstrain(constrain);
 
-  // Padding is read as committed, so once a move has ended (an eased or
-  // instant padding change among them), clamp again if the camera is more
-  // than half a pixel past an edge. A camera inside is left alone, so its
-  // latitude never drifts through a needless round trip.
-  const clampAfterMove = () => {
-    const center = instance.getCenter();
-    const zoom = instance.getZoom();
-    const { z, lo, hi, y } = coverage(center.lat, zoom);
-    const past = lo <= hi ? Math.max(lo - y, y - hi) : Math.abs(y - (lo + hi) / 2);
-    if (z - zoom > 1e-9 || past > 0.5) {
-      const next = constrain(new maplibregl.LngLat(center.lng, center.lat), zoom);
-      instance.jumpTo({ center: next.center, zoom: next.zoom });
-    }
-  };
-  instance.on("moveend", clampAfterMove);
 
   // MapLibre's constructor already constrained the center without padding.
   // Reapply the request under our coverage rule: the earlier south clamp
@@ -100,7 +85,6 @@ export function attachCanvasCamera(
   instance.on("render", readPaintedCamera);
   return () => {
     instance.off("resize", clampZoomToCanvas);
-    instance.off("moveend", clampAfterMove);
     instance.off("render", readPaintedCamera);
     delete host.dataset.mapCamera;
     delete host.dataset.cameraPainted;
