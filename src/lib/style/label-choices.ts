@@ -51,10 +51,16 @@ export function resolveLabelChoices(label: LabelStyle): LabelStyle {
  * so it is read as the pixels it drew and the label looks as it did. The
  * old boolean halo is read before this, by the caller. A label that carries
  * its choices is read as stored: every write since carries them, so a
- * width is converted once at most.
+ * width is converted once at most. So is one without its whole paint:
+ * every earlier label carried its colour, halo width and halo colour, so
+ * that is a write's shape (a template made by hand, say), and each part it
+ * sent nothing for follows the map, as on a write.
  */
 export function labelChoicesOnRead(label: LabelStyle): LabelStyle {
   if (label.textPaint !== undefined || label.haloPaint !== undefined) return resolveLabelChoices(label);
+  if (label.color === undefined || label.haloWidth === undefined || label.haloColor === undefined) {
+    return resolveLabelChoices(label);
+  }
   const started =
     sameColor(label.color, OLD_STARTING_TEXT) &&
     label.haloWidth === 0 &&

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultStyle } from "./defaults";
+import { labelChoicesOnRead } from "./label-choices";
 import { normalizeStyle, styleProblem } from "./style";
 
 /**
@@ -76,6 +77,22 @@ describe("what a label write may send", () => {
 
   it("keeps the label's other required setting", () => {
     expect(problem({ size: undefined })).toBe("label.size must be a number of pixels, 1 to 72.");
+  });
+});
+
+describe("a label read without its choices or its whole paint", () => {
+  // Every label stored before the choices carried its colour, halo width
+  // and halo colour (the earlier release refused one without), so this is
+  // a write's shape, read as a write would be: nothing converted.
+  it("follows the map for each part it sent no values for", () => {
+    const base = { attribute: "name", size: 12 };
+    expect(labelChoicesOnRead(base)).toEqual({ ...base, textPaint: "automatic", haloPaint: "automatic" });
+    expect(labelChoicesOnRead({ ...base, color: INK })).toEqual({
+      ...base, color: INK, textPaint: "own", haloPaint: "automatic",
+    });
+    expect(labelChoicesOnRead({ ...base, haloWidth: 2, haloColor: OLD_HALO })).toEqual({
+      ...base, haloWidth: 2, haloColor: OLD_HALO, textPaint: "automatic", haloPaint: "own",
+    });
   });
 });
 

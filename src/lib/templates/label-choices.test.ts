@@ -45,6 +45,10 @@ const FIXTURES: [string, Record<string, unknown>, Choice, Choice][] = [
   // Made by this version: the choices it carries are kept as they are.
   ["the old starting paint, chosen as its own", { textPaint: "own", haloPaint: "own", color: WHITE, haloWidth: 0, haloColor: OLD_HALO }, "own", "own"],
   ["automatic text beside its own halo", { textPaint: "automatic", haloPaint: "own", color: WHITE, haloWidth: 2, haloColor: INK }, "automatic", "own"],
+  // In a write's shape without choices: every earlier label carried its
+  // whole paint, so these read as a write would.
+  ["no paint and no choices", {}, "automatic", "automatic"],
+  ["a colour of its own and no halo", { color: INK }, "own", "automatic"],
 ];
 const part = (i: number) => `layer-f${i}`;
 
