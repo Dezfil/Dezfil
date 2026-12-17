@@ -56,7 +56,9 @@ function mount(start: LabelStyle | undefined, aggregated = false) {
   };
   const text = (value: string) => act(() => props(container.querySelector('select[aria-label="Label text"]')!).onChange({ target: { value } }));
   const cells = (checked: boolean) => act(() => props(container.querySelector('input[type="checkbox"]')!).onChange({ target: { checked } }));
-  const choices = () => [...container.querySelectorAll("[data-paint-choice]")].map((e) => e.getAttribute("data-paint-choice"));
+  /** What the section's Automatic switch says, as the control holds it. */
+  const choices = () => [...container.querySelectorAll("[data-label-paint]")]
+    .map((e) => ((e as unknown as { checked: boolean }).checked ? "automatic" : "own"));
   return { labels, text, cells, choices };
 }
 
@@ -66,7 +68,7 @@ describe("a new label", () => {
     text("name");
     expect(labels).toHaveLength(1);
     expect(labels[0]).toMatchObject({ attribute: "name", size: 12, textPaint: "automatic", haloPaint: "automatic" });
-    expect(choices()).toEqual(["automatic", "automatic", "automatic"]);
+    expect(choices()).toEqual(["automatic"]);
   });
 
   it("on a layer of cells starts the same way when its cells take labels", () => {

@@ -170,30 +170,26 @@ async function seedStyledMap(page: Page): Promise<{
   return { mapId, layerId };
 }
 
-/** The Label section's ways back to Automatic, one per paint row; each
- * shows only while its part is the label's own. */
-const LABEL_PAINT_BACK = [
-  "Label color back to Automatic",
-  "Halo width back to Automatic",
-  "Label halo color back to Automatic",
-] as const;
+/** The Label section's one Automatic switch, for the text and the halo
+ * together. */
+const LABEL_PAINT_SWITCH = "Automatic (follows the map)";
 
-/** Give the layer a label whose text and halo are its own, so the rows
- * offer their ways back. */
-async function ownLabelPaint(page: Page, layerId: string): Promise<void> {
+/** Give the layer a label. Sent with no choices and no colours, its text
+ * and halo follow the map and the section's Automatic switch is on; with
+ * a text and a halo of its own, the switch is off. */
+async function seedLabel(page: Page, layerId: string, paint: "automatic" | "own"): Promise<void> {
   const before = await readLayer<{ style: Record<string, unknown> }>(page, layerId);
+  const own = {
+    textPaint: "own",
+    color: { r: 214, g: 96, b: 77, a: 1 },
+    haloPaint: "own",
+    haloWidth: 1,
+    haloColor: { r: 12, g: 16, b: 24, a: 1 },
+  };
   await patchLayer(page, layerId, {
     style: {
       ...before.style,
-      label: {
-        attribute: "name",
-        size: 12,
-        textPaint: "own",
-        color: { r: 214, g: 96, b: 77, a: 1 },
-        haloPaint: "own",
-        haloWidth: 1,
-        haloColor: { r: 12, g: 16, b: 24, a: 1 },
-      },
+      label: { attribute: "name", size: 12, ...(paint === "own" ? own : {}) },
     },
   });
 }
@@ -353,22 +349,17 @@ test.describe("census checks", () => {
       ).toBeVisible();
     });
 
-    await test.step("label section: each way back to Automatic names its row", async () => {
-      await ownLabelPaint(page, layerId);
+    await test.step("label section: one Automatic switch names the paint, the rows no way back of their own", async () => {
+      const paint = page.getByRole("switch", { name: LABEL_PAINT_SWITCH, exact: true });
+      await seedLabel(page, layerId, "automatic");
       await page.goto(`/maps/${mapId}?layer=${layerId}`);
-      for (const name of LABEL_PAINT_BACK) {
-        await expect(page.getByRole("button", { name, exact: true })).toBeVisible({ timeout: 30_000 });
-      }
-      // The three rows end in one column: the slider row's way back, after
-      // its value, sits where the two colour rows' do, not past the
-      // section's edge.
-      const ends = await Promise.all(
-        LABEL_PAINT_BACK.map(async (name) => {
-          const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-          return box!.x + box!.width;
-        }),
-      );
-      expect(Math.max(...ends) - Math.min(...ends), `the label rows end at ${ends.join(", ")}`).toBeLessThanOrEqual(0.5);
+      await expect(paint).toBeVisible({ timeout: 30_000 });
+      await expect(paint).toBeChecked();
+      await seedLabel(page, layerId, "own");
+      await page.goto(`/maps/${mapId}?layer=${layerId}`);
+      await expect(paint).toBeVisible({ timeout: 30_000 });
+      await expect(paint).not.toBeChecked();
+      await expect(page.getByRole("button", { name: /back to Automatic/ })).toHaveCount(0);
     });
 
     await test.step("widgets: row actions carry the widget's title", async () => {
@@ -591,16 +582,14 @@ test.describe("census checks", () => {
           page.getByRole("slider", { name: "Riders range start" }),
           "the histogram handle",
         );
-        // The Label section's ways back to Automatic: reached by keyboard,
-        // the ring drawn, and the hit floor held.
-        await ownLabelPaint(page, layerId);
+        // The Label section's Automatic switch: reached by keyboard, the
+        // ring drawn, and the hit floor held.
+        await seedLabel(page, layerId, "own");
         await page.goto(`/maps/${mapId}?layer=${layerId}`);
-        for (const name of LABEL_PAINT_BACK) {
-          const back = page.getByRole("button", { name, exact: true });
-          await expect(back).toBeVisible({ timeout: 30_000 });
-          await expectRing(page, back, `the ${name.toLowerCase()} button`);
-          await expectHitFloor(back, `the ${name.toLowerCase()} button`);
-        }
+        const paint = page.getByRole("switch", { name: LABEL_PAINT_SWITCH, exact: true });
+        await expect(paint).toBeVisible({ timeout: 30_000 });
+        await expectRing(page, paint, "the label paint's Automatic switch");
+        await expectHitFloor(paint, "the label paint's Automatic switch");
         // Canvas-legend affordance: ring + floor.
         const legendTitle = page.getByRole("button", {
           name: "Edit legend title, alpha",

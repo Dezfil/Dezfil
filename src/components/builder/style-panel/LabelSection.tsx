@@ -27,11 +27,11 @@ export interface LabelCount {
 
 /**
  * The Label section's contents (extracted from StylePanel as at-touch
- * slice). Panel shape B: Text, Size, Color, Halo width, Halo color stay
- * visible; the rest sits behind one closed "More" disclosure; thinning
- * (automatic mode) adds the density slider, an advanced disclosure with
- * zoom floor and priority + cap, and the count line. Tiled layers are
- * exempt from thinning and say so.
+ * slice). Panel shape B: Text, Size, the paint's Automatic switch, Color,
+ * Halo width and Halo color stay visible; the rest sits behind one closed
+ * "More" disclosure; thinning (automatic mode) adds the density slider, an
+ * advanced disclosure with zoom floor and priority + cap, and the count
+ * line. Tiled layers are exempt from thinning and say so.
  */
 export function LabelSection({
   label,

@@ -52,6 +52,7 @@ it("an earlier label's halo, read as the pixels it drew, shows two places and ke
 // The two recipes and the colours below are written out here, not read
 // from the code under test.
 const LIGHT_TEXT = { r: 36, g: 50, b: 48, a: 1 }; // #243230
+const PALE_TEXT = { r: 233, g: 236, b: 243, a: 1 }; // #e9ecf3
 const WHITE = { r: 255, g: 255, b: 255, a: 1 };
 const DARK_HALO = { r: 11, g: 14, b: 20, a: 1 }; // #0b0e14
 const RED = { r: 200, g: 40, b: 40, a: 1 }; // #c82828
@@ -60,7 +61,7 @@ const SEA = { r: 20, g: 90, b: 120, a: 0.7 };
 
 /** A label that follows the map, as a map on an Auto basemap stores it:
  * the light fallbacks beside its two choices. */
-const automatic: LabelStyle = {
+const following: LabelStyle = {
   attribute: "name", size: 12,
   textPaint: "automatic", color: LIGHT_TEXT,
   haloPaint: "automatic", haloWidth: 1.5, haloColor: WHITE,
@@ -108,92 +109,111 @@ function mount(label: LabelStyle, tone: LabelTone, split = false) {
     expect(element, name).not.toBeNull();
     return element!;
   };
-  /** What a row says of its part: "Automatic" as a word while it follows
-   * the map, a way back while it is the label's own. */
-  const choice = (name: string) => {
-    const row = input(name).parentNode as HostElement;
-    const shown = row.querySelector("[data-paint-choice]");
-    return shown && { state: shown.getAttribute("data-paint-choice"), tag: shown.tagName, text: shown.textContent, name: shown.getAttribute("aria-label") };
+  /** The paint's one Automatic switch, on while the text and the halo
+   * both follow the map. */
+  const paintSwitch = () => {
+    const found = container.querySelectorAll("[data-label-paint]");
+    expect(found, "one Automatic switch").toHaveLength(1);
+    return found[0] as HostElement;
   };
-  const back = (name: string) => {
-    const row = input(name).parentNode as HostElement;
-    const button = row.querySelector('button[data-paint-choice="own"]');
-    expect(button, `${name}: the way back`).not.toBeNull();
-    act(() => button!.click());
-  };
+  /** Whether the switch is on, as the control itself holds it. */
+  const automatic = () => (paintSwitch() as unknown as { checked: boolean }).checked;
+  const toggle = (checked: boolean) => act(() => { handlers(paintSwitch()).onChange({ target: { checked } }); });
+  /** What a paint row says beside its control. */
+  const rowText = (name: string) => (input(name).parentNode as HostElement).textContent;
   const change = (name: string, value: string) => act(() => { handlers(input(name)).onChange({ target: { value } }); });
-  return { patches, previews, commits, input, choice, back, change, handlers };
+  return { patches, previews, commits, input, paintSwitch, automatic, toggle, rowText, change, handlers };
 }
 
-const FOLLOWS = { state: "automatic", tag: "SPAN", text: "Automatic", name: null };
+const PAINT_ROWS = ["Label color", "Halo width", "Label halo color"];
 
-describe("the paint rows of a label that follows the map", () => {
+describe("the paint of a label that follows the map", () => {
   it.each<[LabelTone, string, string]>([
     ["light", "#243230", "#ffffff"],
     ["dark", "#e9ecf3", "#0b0e14"],
-  ])("say Automatic and show the paint the map draws over a %s basemap", (tone, text, halo) => {
+  ])("shows the switch on and the paint the map draws over a %s basemap, the rows saying nothing more", (tone, text, halo) => {
     // Stored with the light fallbacks either way: the rows show the tone's paint.
-    const { input, choice } = mount(automatic, tone);
+    const { input, paintSwitch, automatic, rowText } = mount(following, tone);
+    expect(automatic()).toBe(true);
+    expect(paintSwitch().getAttribute("role")).toBe("switch");
+    expect((paintSwitch().parentNode as HostElement).textContent).toBe("Automatic (follows the map)");
     expect(input("Label color").value).toBe(text);
     expect(input("Halo width").value).toBe("1.5");
     expect(input("Label halo color").value).toBe(halo);
-    for (const row of ["Label color", "Halo width", "Label halo color"]) expect(choice(row), row).toEqual(FOLLOWS);
+    for (const row of PAINT_ROWS) expect(rowText(row), row).not.toContain("Automatic");
   });
 
-  it("show a text of the label's own with its colour and a way back, the halo still following", () => {
-    const { input, choice } = mount({ ...automatic, textPaint: "own", color: RED }, "dark");
+  it("shows the switch off for a text of the label's own, the halo still following", () => {
+    // A label written over the API with only its text of its own.
+    const { input, automatic } = mount({ ...following, textPaint: "own", color: RED }, "dark");
+    expect(automatic()).toBe(false);
     expect(input("Label color").value).toBe("#c82828");
-    expect(choice("Label color")).toEqual({ state: "own", tag: "BUTTON", text: "Automatic", name: "Label color back to Automatic" });
     expect(input("Label halo color").value).toBe("#0b0e14");
-    expect(choice("Halo width")).toEqual(FOLLOWS);
-    expect(choice("Label halo color")).toEqual(FOLLOWS);
   });
 
-  it("show a halo of the label's own with its width and colour and a way back on each halo row, the text still following", () => {
-    const { input, choice } = mount({ ...automatic, haloPaint: "own", haloWidth: 2.5, haloColor: SEA }, "dark");
+  it("shows the switch off for a halo of the label's own, the text still following", () => {
+    const { input, automatic } = mount({ ...following, haloPaint: "own", haloWidth: 2.5, haloColor: SEA }, "dark");
+    expect(automatic()).toBe(false);
     expect(input("Label color").value).toBe("#e9ecf3");
-    expect(choice("Label color")).toEqual(FOLLOWS);
     expect(input("Halo width").value).toBe("2.5");
     expect(input("Label halo color").value).toBe("#145a78");
-    expect(choice("Halo width")).toEqual({ state: "own", tag: "BUTTON", text: "Automatic", name: "Halo width back to Automatic" });
-    expect(choice("Label halo color")).toEqual({ state: "own", tag: "BUTTON", text: "Automatic", name: "Label halo color back to Automatic" });
+  });
+
+  it("shows the switch off for a label whose text and halo are both its own, the rows saying nothing more", () => {
+    const { automatic, rowText } = mount(own, "light");
+    expect(automatic()).toBe(false);
+    for (const row of PAINT_ROWS) expect(rowText(row), row).not.toContain("Automatic");
   });
 });
 
-describe("a change in the paint rows makes only its own part the label's own", () => {
-  it("a text colour makes the text its own and leaves the halo as it is", () => {
-    const { patches, change } = mount(automatic, "dark");
+describe("a change in any paint row makes the text and the halo the label's own", () => {
+  it("a text colour, the halo kept as the dark map showed it", () => {
+    // The stored fallbacks are the light recipe's; the rows showed the dark one.
+    const { patches, change } = mount(following, "dark");
     change("Label color", "#c82828");
-    expect(patches.map((p) => p.label)).toEqual([{ ...automatic, textPaint: "own", color: RED }]);
+    expect(patches.map((p) => p.label)).toEqual([
+      { ...following, textPaint: "own", color: RED, haloPaint: "own", haloWidth: 1.5, haloColor: DARK_HALO },
+    ]);
   });
 
-  it("a halo width makes the whole halo its own, its colour starting from the one shown over a dark map", () => {
-    // The stored fallback is white; the row showed the dark recipe's rim.
-    const { patches, change } = mount(automatic, "dark");
+  it("a halo width, the text and the halo colour kept as shown", () => {
+    const { patches, change } = mount(following, "dark");
     change("Halo width", "2");
-    expect(patches.map((p) => p.label)).toEqual([{ ...automatic, haloPaint: "own", haloWidth: 2, haloColor: DARK_HALO }]);
+    expect(patches.map((p) => p.label)).toEqual([
+      { ...following, textPaint: "own", color: PALE_TEXT, haloPaint: "own", haloWidth: 2, haloColor: DARK_HALO },
+    ]);
   });
 
-  it("a halo colour makes the whole halo its own, its width starting from the one shown", () => {
+  it("a halo colour, the text and the halo width kept as shown", () => {
     // Just taken back to Automatic: the label still carries its old width
     // until the server answers with the fallbacks, and the row shows 1.5.
-    const { patches, change } = mount({ ...automatic, haloWidth: 2.5, haloColor: SEA }, "dark");
+    const { patches, change } = mount({ ...following, haloWidth: 2.5, haloColor: SEA }, "dark");
     change("Label halo color", "#102030");
-    expect(patches.map((p) => p.label)).toEqual([{ ...automatic, haloPaint: "own", haloWidth: 1.5, haloColor: NAVY }]);
+    expect(patches.map((p) => p.label)).toEqual([
+      { ...following, textPaint: "own", color: PALE_TEXT, haloPaint: "own", haloWidth: 1.5, haloColor: NAVY },
+    ]);
   });
 
-  it("a halo width dragged previews and commits the same captured pair", async () => {
-    const { previews, commits, patches, input, handlers } = mount(automatic, "dark", true);
+  it("a halo width dragged previews and commits the same captured paint", async () => {
+    const { previews, commits, patches, input, handlers } = mount(following, "dark", true);
     const slider = handlers(input("Halo width"));
     act(() => { slider.onPointerDown({}); slider.onChange({ target: { value: "2" } }); });
     await act(async () => { await slider.onPointerUp({}); });
-    const expected = { ...automatic, haloPaint: "own", haloWidth: 2, haloColor: DARK_HALO };
+    const expected = { ...following, textPaint: "own", color: PALE_TEXT, haloPaint: "own", haloWidth: 2, haloColor: DARK_HALO };
     expect(previews.map((p) => p.label)).toEqual([expected]);
     expect(commits.map((p) => p.label)).toEqual([expected]);
     expect(patches).toEqual([]);
   });
 
-  it("a change to a part already its own keeps the other part's own colours", () => {
+  it("a halo change over a text of the label's own keeps that text", () => {
+    const { patches, change } = mount({ ...following, textPaint: "own", color: RED }, "dark");
+    change("Halo width", "2");
+    expect(patches.map((p) => p.label)).toEqual([
+      { ...following, textPaint: "own", color: RED, haloPaint: "own", haloWidth: 2, haloColor: DARK_HALO },
+    ]);
+  });
+
+  it("a change to a label already its own keeps its other colours", () => {
     const { patches, change } = mount(own, "dark");
     change("Label halo color", "#102030");
     change("Label color", "#243230");
@@ -204,16 +224,24 @@ describe("a change in the paint rows makes only its own part the label's own", (
   });
 });
 
-describe("Automatic takes back only its own part", () => {
-  it("on the Color row, the text, leaving a halo of the label's own as it is", () => {
-    const { patches, back } = mount(own, "dark");
-    back("Label color");
-    expect(patches.map((p) => p.label)).toEqual([{ ...own, textPaint: "automatic" }]);
+describe("the Automatic switch", () => {
+  it("turned on, puts the text and the halo back together", () => {
+    const { patches, toggle } = mount(own, "dark");
+    toggle(true);
+    expect(patches.map((p) => p.label)).toEqual([{ ...own, textPaint: "automatic", haloPaint: "automatic" }]);
   });
 
-  it.each(["Halo width", "Label halo color"])("on the %s row, the halo's width and colour together, leaving a text of the label's own as it is", (row) => {
-    const { patches, back } = mount(own, "dark");
-    back(row);
-    expect(patches.map((p) => p.label)).toEqual([{ ...own, haloPaint: "automatic" }]);
+  it("turned on over a label with one part of its own, puts both back", () => {
+    const { patches, toggle } = mount({ ...following, textPaint: "own", color: RED }, "dark");
+    toggle(true);
+    expect(patches.map((p) => p.label)).toEqual([{ ...following, color: RED, textPaint: "automatic", haloPaint: "automatic" }]);
+  });
+
+  it("turned off, keeps the paint the dark map showed as the label's own", () => {
+    const { patches, toggle } = mount(following, "dark");
+    toggle(false);
+    expect(patches.map((p) => p.label)).toEqual([
+      { ...following, textPaint: "own", color: PALE_TEXT, haloPaint: "own", haloWidth: 1.5, haloColor: DARK_HALO },
+    ]);
   });
 });
