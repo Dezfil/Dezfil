@@ -47,6 +47,8 @@ export function ingressPresence(lines) {
 export const RECOVERY_REPO_PATHS = [
   "scripts/admin-recover.mjs", "src/lib/auth/link-issuance.mjs", "src/lib/auth/recovery-store.mjs", "src/lib/auth/recovery.mjs",
 ];
+/** What the image's short recovery command prints first for --help. */
+export const RESET_PASSWORD_USAGE = "Usage: reset-password ";
 export function recoveryPresence(lines) {
   const present = new Set(lines.map(line => line.trim()));
   return RECOVERY_REPO_PATHS.filter(file => !present.has(`f /app/${file}`)).map(file => `MISSING: /app/${file}`);
@@ -378,6 +380,15 @@ if (isMain) {
       } catch {
         violations.push(`MISSING: ${path} — ${what}`);
       }
+    }
+
+    // The short recovery command lands outside /app, on the PATH: prove it
+    // runs the packaged recovery script, as the sign-in page tells admins to.
+    try {
+      const help = execFileSync("docker", ["run", "--rm", args[0] ?? "dezfil:ci", "reset-password", "--help"], { encoding: "utf8" });
+      if (!help.startsWith(RESET_PASSWORD_USAGE)) violations.push(`BROKEN: /usr/local/bin/reset-password — its help does not start with "${RESET_PASSWORD_USAGE}"`);
+    } catch {
+      violations.push("MISSING: /usr/local/bin/reset-password — the short admin recovery command");
     }
 
     // Presence is not enough for a copied upstream executable: prove the

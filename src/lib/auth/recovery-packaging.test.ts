@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { judge, recoveryPresence, RECOVERY_REPO_PATHS } from "../../../scripts/check-image-inventory.mjs";
+import { judge, recoveryPresence, RECOVERY_REPO_PATHS, RESET_PASSWORD_USAGE } from "../../../scripts/check-image-inventory.mjs";
 
 const runtime = ["scripts/admin-recover.mjs", "src/lib/auth/link-issuance.mjs", "src/lib/auth/recovery-store.mjs", "src/lib/auth/recovery.mjs"];
 it("requires the complete standalone recovery closure and detects each missing artifact", () => {
@@ -39,6 +39,19 @@ it("invokes the checkout entry through the package script with native Node ESM",
   expect(pkg.scripts["admin:recover"]).toBe("node scripts/admin-recover.mjs");
   const result = spawnSync("npm", ["run", "--silent", "admin:recover", "--", "--help"], { encoding: "utf8", env: process.env });
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain("--data-dir DIRECTORY --origin HTTP_OR_HTTPS_ORIGIN");
+  expect(result.stdout.startsWith(RESET_PASSWORD_USAGE)).toBe(true);
+  expect(result.stdout).toContain("[--email ADMIN_EMAIL] [--origin HTTP_OR_HTTPS_ORIGIN] [--data-dir DIRECTORY]");
   expect(result.stdout).not.toContain("dz_link_");
+});
+it("puts the short command on the image's PATH, running the packaged recovery entry with every argument", () => {
+  const docker = readFileSync("Dockerfile", "utf8").split("AS runner")[1];
+  const install = "COPY --from=build /app/scripts/reset-password.sh /usr/local/bin/reset-password";
+  expect(docker).toContain(install);
+  // Installed before the image drops to the node user, so root owns it and node cannot rewrite it.
+  expect(docker.indexOf(install)).toBeLessThan(docker.indexOf("USER node"));
+  const wrapper = readFileSync("scripts/reset-password.sh", "utf8");
+  expect(wrapper.startsWith("#!/bin/sh\n")).toBe(true);
+  expect(wrapper).toContain('\nexec node /app/scripts/admin-recover.mjs "$@"\n');
+  expect(runtime).toContain("scripts/admin-recover.mjs");
+  expect(statSync("scripts/reset-password.sh").mode & 0o111).toBe(0o111);
 });

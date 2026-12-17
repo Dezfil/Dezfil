@@ -89,6 +89,8 @@ COPY --from=build --chown=node:node /app/scripts/admin-recover.mjs ./scripts/adm
 COPY --from=build --chown=node:node /app/src/lib/auth/link-issuance.mjs ./src/lib/auth/link-issuance.mjs
 COPY --from=build --chown=node:node /app/src/lib/auth/recovery-store.mjs ./src/lib/auth/recovery-store.mjs
 COPY --from=build --chown=node:node /app/src/lib/auth/recovery.mjs ./src/lib/auth/recovery.mjs
+# The same recovery as one short command on the PATH: docker exec -it dezfil reset-password.
+COPY --from=build /app/scripts/reset-password.sh /usr/local/bin/reset-password
 # Licensing for vendored runtime assets must survive even if Next's file
 # tracing becomes narrower than today's whole-project trace.
 COPY --from=build --chown=node:node /app/LICENSE /app/NOTICE ./
