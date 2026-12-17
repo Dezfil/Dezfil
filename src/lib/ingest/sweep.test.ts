@@ -125,12 +125,35 @@ describe("sweepTableArtifacts", () => {
     expect(await ledger()).toEqual(before);
   });
 
+  it("forgets the record of a first table write stopped before the folder was made", async () => {
+    // Every table writer records its file before it makes the folder.
+    registerAccountFile("someone", "tables/first.parquet");
+    await expect(access(path.join(dataDir(), "tables"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await sweepTableArtifacts()).toBe(0);
+    expect(await ledger()).toEqual({});
+  });
+
+  it.each([
+    ["is there", true],
+    ["was never made", false],
+  ])("keeps a referenced dataset's record when its file is absent and the folder %s", async (_label, folder) => {
+    const scope = testAccountScope();
+    if (folder) await mkdir(path.join(dataDir(), "tables"), { recursive: true });
+    registerAccountFile(scope.accountId, "tables/referenced.parquet");
+    insertTable(scope, registered("tables/referenced.parquet"));
+    const before = await ledger();
+    registerAccountFile(scope.accountId, "tables/unreferenced.parquet");
+    expect(await sweepTableArtifacts()).toBe(0);
+    expect(await ledger()).toEqual(before);
+  });
+
   it("removes no record, and fails, when a record cannot be read", async () => {
     await mkdir(path.join(dataDir(), "tables"), { recursive: true });
     registerAccountFile("someone", "tables/unwritten.parquet");
     await writeFile(path.join(dataDir(), "file-owners", "unreadable.json"), "interrupted");
     const before = await ledger();
-    await expect(sweepTableArtifacts()).rejects.toThrow();
+    // The record's own parse, not some other failure on the way.
+    await expect(sweepTableArtifacts()).rejects.toThrow(SyntaxError);
     expect(await ledger()).toEqual(before);
   });
 });

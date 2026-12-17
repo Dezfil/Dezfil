@@ -74,7 +74,8 @@ describe("cleanIngestScratch", () => {
     registerAccountFile("someone", "tmp/upload");
     await writeFile(path.join(dataDir(), "file-owners", "unreadable.json"), "interrupted");
     const before = await ledger();
-    await expect(cleanIngestScratch()).rejects.toThrow();
+    // The record's own parse, not some other failure on the way.
+    await expect(cleanIngestScratch()).rejects.toThrow(SyntaxError);
     expect(await ledger()).toEqual(before);
   });
 
