@@ -57,6 +57,36 @@ describe("shared canvas camera", () => {
     expect(h.map.setMinZoom).toHaveBeenLastCalledWith(-2);
     h.dispose();
   });
+  it("takes the zoom floor from the canvas, not from a limit MapLibre has yet to commit", () => {
+    const h = harness(720);
+    // MapLibre constrains a resize before its resize event lets the floor
+    // rise: the canvas is already 1400px tall while getMinZoom() still
+    // answers 720px's floor.
+    h.map.getCanvas().clientHeight = 1400;
+    expect(h.map.getMinZoom()).toBeCloseTo(Math.log2(720 / 512), 12);
+    expect(h.constrain(0, Math.log2(720 / 512)).zoom).toBeCloseTo(Math.log2(1400 / 512), 12);
+    h.dispose();
+  });
+  it("clamps again once a padding change has committed", () => {
+    const h = harness(512);
+    h.live.zoom = 10;
+    h.live.lat = 85.035941506574; // the north edge with no padding
+    // An eased padding change was constrained against the padding of the
+    // frame before it; the last frame leaves the camera past the new edge.
+    Object.assign(h.map.getPadding(), { top: 128 });
+    h.handlers.get("moveend")!();
+    expect(h.map.jumpTo).toHaveBeenCalledTimes(2);
+    const [{ center, zoom }] = h.map.jumpTo.mock.lastCall as [{ center: maplibregl.LngLat; zoom: number }];
+    expect(center.lat).toBeCloseTo(85.03213742967942, 9);
+    expect(zoom).toBe(10);
+    // A camera inside the edge is left alone, however its latitude rounds.
+    h.live.lat = center.lat;
+    h.handlers.get("moveend")!();
+    h.live.lat = 80;
+    h.handlers.get("moveend")!();
+    expect(h.map.jumpTo).toHaveBeenCalledTimes(2);
+    h.dispose();
+  });
   it("keeps asymmetric-padding coverage measured from the actual center", () => {
     const h = harness(512, { top: 128, bottom: 0 });
     // Northing = 320/524288 north and 1-192/524288 south.
