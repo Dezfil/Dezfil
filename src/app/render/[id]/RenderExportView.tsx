@@ -30,7 +30,7 @@ import { buildCompositionMapInputs } from "@/components/builder/export/compositi
 import { renderExportLegendLayers } from "@/components/builder/export/render-export-legend";
 import type { AnswerState } from "@/components/widgets/dashboard-state";
 import { boundToSnapshot } from "./state-binding";
-import { documentFontsSettled, useLabelFont } from "@/components/map/label-font";
+import { documentFontsSettled, useCountFont, useLabelFont } from "@/components/map/label-font";
 
 /**
  * The render route's view: assemble one map's stored state through the
@@ -414,6 +414,7 @@ export function RenderExportView({
         kind: eff.kind,
         custom: eff.custom,
         attribution: eff.attribution,
+        labelTone: eff.labelTone,
         // Resolution happens at the shared composition-input boundary,
         // beside the card's identical decision.
         layers: m.basemapLayers,
@@ -438,7 +439,10 @@ export function RenderExportView({
     null,
   );
   const [fontsReady, setFontsReady] = useState(false);
-  const labelFont = useLabelFont();
+  // The image's labels draw in the workspace face, its cluster counts in
+  // their own; the composition mounts once both may draw.
+  const labelFont = useLabelFont("inter");
+  const countFont = useCountFont();
   const [legendPlacementReady, setLegendPlacementReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -511,7 +515,7 @@ export function RenderExportView({
       </div>
     );
   }
-  if (!def || !stage || !labelFont) {
+  if (!def || !stage || !labelFont || !countFont) {
     return <div data-export-loading="" />;
   }
 
@@ -537,6 +541,7 @@ export function RenderExportView({
           basemapUrl: stage.basemap.url,
           basemapKind: stage.basemap.kind,
           customBasemap: stage.basemap.custom,
+          labelTone: stage.basemap.labelTone,
           fallbackColor: BASEMAP_FALLBACKS[def.appearance],
           layers: stage.layers,
           liveFilters: null,
