@@ -1719,6 +1719,9 @@ select.kit-field-field {
 @layer kit {
   .kit-slider-slider {
     flex: 1;
+    /* A range input's own minimum width is about 130px; without this a row
+       with a value and a trailing control spills past its section. */
+    min-width: 0;
     height: 22px;
     appearance: none;
     -webkit-appearance: none;

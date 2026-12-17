@@ -359,6 +359,16 @@ test.describe("census checks", () => {
       for (const name of LABEL_PAINT_BACK) {
         await expect(page.getByRole("button", { name, exact: true })).toBeVisible({ timeout: 30_000 });
       }
+      // The three rows end in one column: the slider row's way back, after
+      // its value, sits where the two colour rows' do, not past the
+      // section's edge.
+      const ends = await Promise.all(
+        LABEL_PAINT_BACK.map(async (name) => {
+          const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+          return box!.x + box!.width;
+        }),
+      );
+      expect(Math.max(...ends) - Math.min(...ends), `the label rows end at ${ends.join(", ")}`).toBeLessThanOrEqual(0.5);
     });
 
     await test.step("widgets: row actions carry the widget's title", async () => {
