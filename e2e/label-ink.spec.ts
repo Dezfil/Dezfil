@@ -7,8 +7,10 @@
 // the halo's around them, the other tone's text nowhere, and the basemap's
 // own ground around the district, so each case is the basemap it claims.
 //
-// The labels are drawn at the largest size, where the halo's soft rim is
-// widest; the read itself is in `label-probes.ts`.
+// The labels are drawn at the largest size, so their strokes hold enough
+// pixels of the text colour to count; the read itself is in
+// `label-probes.ts`. The halo's width in pixels is read in
+// `label-halo.spec.ts`.
 //
 // The cases, in the builder: Light, Streets, Dark, Satellite with imagery
 // and without it (the deployment's default drawn instead), Auto in the
@@ -33,9 +35,9 @@
 // grounds the browser is answered here.
 import { writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { encodePng } from "../src/lib/export/png-codec";
-import { DISTRICT, describePaint, holds, paintOf, postForPng, type Paint, type RGB } from "./label-probes";
+import { DISTRICT, GROUNDS, deckShot, describePaint, hex, holds, paintOf, postForPng, stubStyles, type Paint, type RGB } from "./label-probes";
 import { runTag } from "./sharing-support";
 import { addLayer, createMap, patchLayer, patchMap, publishMap, routeHouse } from "./support";
 
@@ -43,36 +45,12 @@ const TAG = runTag();
 const TABLE = `lk_${TAG}`;
 const deployment = process.env.DEZFIL_E2E_DEPLOYMENT_STYLE === "1";
 
-/** The built-in styles' flat grounds, the picture fixture's colours. */
-const GROUNDS = {
-  dark: { path: "/styles/dark", rgb: [26, 42, 58] as RGB },
-  light: { path: "/styles/positron", rgb: [240, 230, 200] as RGB },
-  streets: { path: "/styles/liberty", rgb: [200, 224, 240] as RGB },
-};
 const IMAGERY: RGB = [60, 110, 60];
 const CUSTOM: RGB = [138, 138, 138];
 const CENTRE = { lng: 13.4, lat: 52.52 };
 const VIEW = { lng: CENTRE.lng, lat: CENTRE.lat, zoom: 14, pitch: 0, bearing: 0 };
 
-const hex = (c: RGB) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 const rgba = (c: RGB, a = 1) => ({ r: c[0], g: c[1], b: c[2], a });
-
-/** Answer the built-in styles as flat grounds, all but those named. */
-async function stubStyles(context: BrowserContext, failing: (keyof typeof GROUNDS)[] = []) {
-  await routeHouse(context);
-  await context.route("https://tiles.openfreemap.org/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
-    const entry = Object.entries(GROUNDS).find(([, g]) => g.path === pathname);
-    if (!entry || failing.includes(entry[0] as keyof typeof GROUNDS)) return route.abort();
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": hex(entry[1].rgb) } }] }),
-    });
-  });
-}
-
-const deckShot = (page: Page) => page.locator("canvas#deckgl-overlay").first().screenshot();
 
 /** Poll the canvas until its label holds a tone's recipe on that ground. */
 async function expectCanvas(page: Page, tone: "light" | "dark", where: string, ground?: RGB) {

@@ -14,10 +14,13 @@
 // one label drawn over a district of a middle tone, the text colour counted
 // inside its strokes, the halo as the district's colour pulled toward the
 // halo's around them. deck draws the halo as the text's outline, a share of
-// the glyph's distance field: at the recipes' width it is a soft rim
-// narrower than the smoothing of the glyph's own edge, never a solid band,
-// and it widens with the text, so the labels read this way are drawn large.
+// the glyph's distance field, a band as many pixels wide as the halo's
+// width; the labels read this way are drawn large, so their strokes hold
+// enough pixels of the text colour to count.
+//
+// A halo's width is read apart, in pixels: see `halosOf` below.
 import type { BrowserContext, Page } from "@playwright/test";
+import { routeHouse } from "./support";
 
 export interface DrawnGlyph {
   /** The family the glyph was asked in: the first name of the font list. */
@@ -381,3 +384,269 @@ export function holds(p: Paint, tone: "light" | "dark", ground?: RGB): boolean {
   return p[tone].text > 60 && p[tone].halo > 200 && p[other].text === 0 && p[other].halo < 20 && p.district > 500
     && (ground === undefined || near(p.ground, ground, 6));
 }
+
+/** The built-in styles' flat grounds, the picture fixture's colours. */
+export const GROUNDS = {
+  dark: { path: "/styles/dark", rgb: [26, 42, 58] as RGB },
+  light: { path: "/styles/positron", rgb: [240, 230, 200] as RGB },
+  streets: { path: "/styles/liberty", rgb: [200, 224, 240] as RGB },
+};
+
+export const hex = (c: RGB) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+
+/** Answer the built-in styles as flat grounds, all but those named. */
+export async function stubStyles(context: BrowserContext, failing: (keyof typeof GROUNDS)[] = []) {
+  await routeHouse(context);
+  await context.route("https://tiles.openfreemap.org/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const entry = Object.entries(GROUNDS).find(([, g]) => g.path === pathname);
+    if (!entry || failing.includes(entry[0] as keyof typeof GROUNDS)) return route.abort();
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": hex(entry[1].rgb) } }] }),
+    });
+  });
+}
+
+/** The map's own drawing surface, as the page shows it. */
+export const deckShot = (page: Page) => page.locator("canvas#deckgl-overlay").first().screenshot();
+
+/** One label's halo, read across its stem: the label is a single upright
+ * stroke ("I"), and each row through the middle of the stroke crosses the
+ * ground, the halo, the stroke, the halo and the ground again. */
+export interface HaloRead {
+  /** The stroke's centre, from its ink's coverage, in image pixels. */
+  x: number;
+  y: number;
+  /** The halo's width on one side of the stroke, in pixels: the halo
+   * colour's share of every pixel of a row, summed, halved, averaged over
+   * the rows read. */
+  halo: number;
+  /** The stroke's width, the text colour's share summed the same way. */
+  text: number;
+  /** The label's whole width across the stroke, text and halo together:
+   * the reach of its outer edge from one side to the other. */
+  ink: number;
+  rows: number;
+  /** Pixels of the rows read that are no mix of the three colours. */
+  off: number;
+  /** Which row of labels, counted from the top. */
+  band: number;
+}
+
+/**
+ * Every single-stroke label drawn over a flat district, with its halo's
+ * width in pixels. Each pixel is read as a mix of three known colours,
+ * the district, the halo and the text, solved for the halo's and the
+ * text's shares; a pixel that is no such mix counts as off and adds
+ * nothing. A share summed across a row is a drawn width, whatever the
+ * soft edges: deck smooths both edges of the halo symmetrically, so a
+ * band's summed share is the distance between its two half-way points.
+ *
+ * At one device pixel per CSS pixel, a 12 px label's halo edge is softened
+ * over less than half a pixel, so one label's read depends on where its
+ * edges fall between pixel centres; the specs place many labels at evenly
+ * spread fractions of a pixel and average them. Labels are found by their
+ * ink (text and halo together) in bands of rows, then in runs of columns.
+ */
+export async function halosOf(
+  page: Page,
+  png: Buffer,
+  colours: { text: RGB; halo: RGB; ground: RGB },
+): Promise<{ labels: HaloRead[]; district: number }> {
+  return page.evaluate(
+    async ({ b64, t, h, g }) => {
+      const raw = atob(b64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const c = document.createElement("canvas");
+      c.width = bmp.width;
+      c.height = bmp.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(bmp, 0, 0);
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      const W = c.width;
+      const H = c.height;
+      // pixel = ground + a (text - ground) + b (halo - ground), by least squares.
+      const u = [t[0] - g[0], t[1] - g[1], t[2] - g[2]];
+      const v = [h[0] - g[0], h[1] - g[1], h[2] - g[2]];
+      const dot = (p: number[], q: number[]) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+      const uu = dot(u, u);
+      const uv = dot(u, v);
+      const vv = dot(v, v);
+      const det = uu * vv - uv * uv;
+      const A = new Float32Array(W * H);
+      const B = new Float32Array(W * H);
+      const off = new Uint8Array(W * H);
+      // How many pixels of each row are the district's own.
+      const own = new Uint8Array(W * H);
+      const perRow = new Uint32Array(H);
+      let district = 0;
+      for (let y = 0; y < H; y += 1) {
+        for (let x = 0; x < W; x += 1) {
+          const k = y * W + x;
+          const q = [data[k * 4] - g[0], data[k * 4 + 1] - g[1], data[k * 4 + 2] - g[2]];
+          const qu = dot(q, u);
+          const qv = dot(q, v);
+          const a = (vv * qu - uv * qv) / det;
+          const b = (uu * qv - uv * qu) / det;
+          const res = Math.hypot(q[0] - a * u[0] - b * v[0], q[1] - a * u[1] - b * v[1], q[2] - a * u[2] - b * v[2]);
+          if (res > 12 || a < -0.05 || b < -0.05 || a + b > 1.05) {
+            off[k] = 1;
+            continue;
+          }
+          A[k] = Math.max(0, Math.min(1, a));
+          B[k] = Math.max(0, Math.min(1, b));
+          if (Math.abs(q[0]) <= 3 && Math.abs(q[1]) <= 3 && Math.abs(q[2]) <= 3) {
+            own[k] = 1;
+            perRow[y] += 1;
+            district += 1;
+          }
+        }
+      }
+      if (district === 0) return { labels: [], district: 0 };
+      // The district: the longest run of rows at least half of whose pixels
+      // are its colour, then, inside those rows, the longest run of columns
+      // at least a quarter of whose pixels are (the labels cover the rest).
+      // A swatch of its colour elsewhere on the page is too small, or in
+      // other rows. Less the two pixels of its soft edge.
+      const span = (counts: Uint32Array, share: number) => {
+        const most = counts.reduce((m, v) => Math.max(m, v), 0);
+        let best: [number, number] = [0, -1];
+        let start = -1;
+        for (let i = 0; i <= counts.length; i += 1) {
+          if (i < counts.length && counts[i] >= most * share) {
+            if (start < 0) start = i;
+          } else if (start >= 0) {
+            if (i - 1 - start > best[1] - best[0]) best = [start, i - 1];
+            start = -1;
+          }
+        }
+        return [best[0] + 2, best[1] - 2];
+      };
+      const [by0Box, by1Box] = span(perRow, 1 / 2);
+      const perColumn = new Uint32Array(W);
+      for (let y = by0Box; y <= by1Box; y += 1) for (let x = 0; x < W; x += 1) perColumn[x] += own[y * W + x];
+      const [bx0, bx1] = span(perColumn, 1 / 4);
+      const box = { x0: bx0, x1: bx1, y0: by0Box, y1: by1Box };
+      const ink = (x: number, y: number) => {
+        const k = y * W + x;
+        return off[k] ? 0 : A[k] + B[k];
+      };
+      // A pixel holds a label when a fifth of it is ink: a thin stroke with
+      // no halo can fall across two pixels, each well under half covered.
+      const FOUND = 0.2;
+      // Runs of indices where a test holds, closed by `gap` misses in a row.
+      const runs = (from: number, to: number, has: (i: number) => boolean, gap: number) => {
+        const found: [number, number][] = [];
+        let start = -1;
+        let last = -1;
+        for (let i = from; i <= to; i += 1) {
+          if (!has(i)) continue;
+          if (start >= 0 && i - last > gap) {
+            found.push([start, last]);
+            start = -1;
+          }
+          if (start < 0) start = i;
+          last = i;
+        }
+        if (start >= 0) found.push([start, last]);
+        return found;
+      };
+      const labels: {
+        x: number; y: number; halo: number; text: number; ink: number; rows: number; off: number; band: number;
+      }[] = [];
+      const bands = runs(box.y0, box.y1, (y) => {
+        for (let x = box.x0; x <= box.x1; x += 1) if (ink(x, y) > FOUND) return true;
+        return false;
+      }, 3);
+      for (const [band, [by0, by1]] of bands.entries()) {
+        const columns = runs(box.x0, box.x1, (x) => {
+          for (let y = by0; y <= by1; y += 1) if (ink(x, y) > FOUND) return true;
+          return false;
+        }, 3);
+        for (const [x0, x1] of columns) {
+          const rowsWithInk = runs(by0, by1, (y) => {
+            for (let x = x0; x <= x1; x += 1) if (ink(x, y) > FOUND) return true;
+            return false;
+          }, 1);
+          const [ly0, ly1] = rowsWithInk.reduce((m, r) => (r[1] - r[0] > m[1] - m[0] ? r : m));
+          const tall = ly1 - ly0 + 1;
+          // The middle of the ink's height lies inside the stroke for any
+          // halo up to half the stroke's height: rows clear of its ends.
+          let r0 = Math.ceil(ly0 + 0.3 * tall);
+          let r1 = Math.floor(ly1 - 0.3 * tall);
+          if (r1 < r0) r0 = r1 = Math.round((ly0 + ly1) / 2);
+          let halo = 0;
+          let text = 0;
+          let cx = 0;
+          let offs = 0;
+          // The stroke's centre is read from the ink, text and halo together:
+          // symmetric about the stroke, and wide enough that the pixel grid
+          // pulls it less than the stroke alone.
+          for (let y = r0; y <= r1; y += 1) {
+            for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 3); x += 1) {
+              const k = y * W + x;
+              if (off[k]) {
+                offs += 1;
+                continue;
+              }
+              halo += B[k];
+              text += A[k];
+              cx += (A[k] + B[k]) * x;
+            }
+          }
+          const rows = r1 - r0 + 1;
+          labels.push({ x: text + halo > 0 ? cx / (text + halo) + 0.5 : (x0 + x1 + 1) / 2, y: (ly0 + ly1 + 1) / 2, halo: halo / rows / 2, text: text / rows, ink: (text + halo) / rows, rows, off: offs, band });
+        }
+      }
+      return { labels, district };
+    },
+    { b64: png.toString("base64"), t: [...colours.text], h: [...colours.halo], g: [...colours.ground] },
+  );
+}
+
+/** The labels' halo widths summed up, and the spacing of each row of
+ * labels, fitted over the whole row: one stroke's centre, read from its
+ * pixels, is pulled toward a pixel centre, but the row's spacing says
+ * where the camera put the labels, and so at which fractions of a pixel
+ * they stand. */
+export function haloSummary(read: { labels: HaloRead[] }) {
+  const halos = read.labels.map((l) => l.halo);
+  const n = halos.length;
+  const mean = n ? halos.reduce((s, v) => s + v, 0) / n : NaN;
+  const spacing: number[] = [];
+  for (const band of new Set(read.labels.map((l) => l.band))) {
+    const xs = read.labels.filter((l) => l.band === band).map((l) => l.x).sort((p, q) => p - q);
+    const m = xs.length;
+    if (m < 2) {
+      spacing.push(NaN);
+      continue;
+    }
+    const kMean = (m - 1) / 2;
+    const xMean = xs.reduce((s, v) => s + v, 0) / m;
+    let num = 0;
+    let den = 0;
+    xs.forEach((x, k) => {
+      num += (k - kMean) * (x - xMean);
+      den += (k - kMean) ** 2;
+    });
+    spacing.push(num / den);
+  }
+  return {
+    n,
+    mean,
+    min: n ? Math.min(...halos) : NaN,
+    max: n ? Math.max(...halos) : NaN,
+    text: n ? read.labels.reduce((s, l) => s + l.text, 0) / n : NaN,
+    ink: n ? read.labels.reduce((s, l) => s + l.ink, 0) / n : NaN,
+    off: read.labels.reduce((s, l) => s + l.off, 0),
+    spacing,
+  };
+}
+
+export const describeHalos = (s: ReturnType<typeof haloSummary>) =>
+  `${s.n} labels, halo ${s.mean.toFixed(3)} px (${s.min.toFixed(2)} to ${s.max.toFixed(2)}), stroke ${s.text.toFixed(2)} px, ` +
+  `rows spaced ${s.spacing.map((v) => v.toFixed(3)).join(" and ")} px, ${s.off} pixels off the three colours`;
