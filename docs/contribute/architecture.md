@@ -81,7 +81,7 @@ The [Dockerfile](../../Dockerfile) builds the image in stages on `node:24-slim`.
 | `public/`, the model catalogue and the shipped templates | At their paths in the source | Read at run time where the source keeps them |
 | `LICENSE` and `NOTICE` | `/app` | The licences of the code and the components the image carries |
 | The ingress preload and the account recovery script, with the modules they import | `/app/scripts/`, `/app/src/lib/auth/` | The preload starts before the server; an operator runs the recovery script |
-| `reset-password`, a two-line shell wrapper | `/usr/local/bin/reset-password` | Runs the account recovery script, the command the sign-in page shows a locked-out admin |
+| `reset-password`, a two-line shell wrapper the Dockerfile writes | `/usr/local/bin/reset-password` | Runs the account recovery script, the command the sign-in page shows a locked-out admin |
 
 The image runs as the unprivileged `node` user, listens on port 3000 and keeps its data in the `/data` volume. [Development setup](development-setup.md#build-and-check-the-image) builds it and runs its two checks.
 

@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import path from "node:path";
@@ -43,16 +43,18 @@ it("invokes the checkout entry through the package script with native Node ESM",
   expect(result.stdout).toContain("[--email ADMIN_EMAIL] [--origin HTTP_OR_HTTPS_ORIGIN] [--data-dir DIRECTORY]");
   expect(result.stdout).not.toContain("dz_link_");
 });
-it("puts the short command on the image's PATH, running the packaged recovery entry with every argument", () => {
+it("writes the short command onto the image's PATH as root, running the packaged recovery entry with every argument", () => {
   const docker = readFileSync("Dockerfile", "utf8").split("AS runner")[1];
-  const install = "COPY --from=build /app/scripts/reset-password.sh /usr/local/bin/reset-password";
-  // The exact line carries no --chown: the wrapper is root's, as everything under /usr/local/bin.
-  expect(docker).toContain(install);
-  const wrapper = readFileSync("scripts/reset-password.sh", "utf8");
+  const write = /RUN printf '([^']*)' > \/usr\/local\/bin\/reset-password \\\n\s+&& chmod 755 \/usr\/local\/bin\/reset-password\n/.exec(docker);
+  expect(write).not.toBeNull();
+  // After USER node the build could not write to /usr/local/bin.
+  expect(docker.indexOf(write![0])).toBeLessThan(docker.indexOf("USER node"));
+  const format = write![1];
+  expect(format).not.toMatch(/%|\\[^n]/);
+  const wrapper = spawnSync("sh", ["-c", `printf '${format}'`], { encoding: "utf8" }).stdout;
   expect(wrapper.startsWith("#!/bin/sh\n")).toBe(true);
   // The one command it runs is the recovery entry the runner copies, with every argument passed through.
-  const target = /\nexec node \/app\/(\S+) "\$@"\n/.exec(wrapper)?.[1];
+  const target = /\nexec node \/app\/(\S+) "\$@"\n$/.exec(wrapper)?.[1];
   expect(target).toBe(RECOVERY_REPO_PATHS[0]);
   expect(docker).toContain(`/app/${target} ./${target}`);
-  expect(statSync("scripts/reset-password.sh").mode & 0o111).toBe(0o111);
 });

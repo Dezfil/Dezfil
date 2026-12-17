@@ -37,6 +37,14 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/auth/EntryScreen.module.css :: .command code",
+    "kind": "code",
+    "elements": [
+      "src/components/auth/LostPassword.tsx :: LostPassword <code> {RESET_PASSWORD_COMMAND}"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/builder/add-layer/AddLayerCatalog.module.css :: .homeLine code",
     "kind": "sql-name",
     "elements": [
