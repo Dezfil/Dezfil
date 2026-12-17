@@ -11,6 +11,10 @@ import { useEffect, useSyncExternalStore } from "react";
  * route and air-gapped instances included, and it is the surface's to say
  * which: Inter in the workspace and on the render route, Archivo on a
  * published map and its embed, so the labels match the chrome they sit in.
+ * Archivo stops at Latin and Vietnamese, so a published map names Inter
+ * right behind it, before either face's local fallback: Cyrillic and Greek
+ * draw in Inter, as they did before published labels took Archivo, and not
+ * in whatever the reader's system has.
  * It is read from the root's own declaration of that face, never from the
  * reading face, so the Typeface setting leaves labels alone and a map reads
  * the same for everyone on a given surface. Cluster counts keep their own
@@ -36,13 +40,23 @@ import { useEffect, useSyncExternalStore } from "react";
  */
 
 /** The faces a surface's labels may take: the custom property the
- * document's root carries each in, and what is asked for where the
- * document names none (a test document). */
-export const LABEL_FACES = {
+ * document's root carries each in, what is asked for where the document
+ * names none (a test document), and the served face behind it for the
+ * alphabets it lacks. */
+export const LABEL_FACES: Record<
+  "inter" | "archivo",
+  { property: string; fallback: string; behind?: "inter" }
+> = {
   inter: { property: "--font-inter", fallback: "Inter, sans-serif" },
-  archivo: { property: "--font-archivo", fallback: "Archivo, sans-serif" },
-} as const;
+  archivo: { property: "--font-archivo", fallback: "Archivo, sans-serif", behind: "inter" },
+};
 export type LabelFace = keyof typeof LABEL_FACES;
+
+/** The generic families, which a font list names without quotes. */
+const GENERIC_FAMILIES = new Set([
+  "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
+  "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong",
+]);
 
 /** The weights a label draws at: normal and bold. */
 export const LABEL_FONT_WEIGHTS = [600, 700] as const;
@@ -61,16 +75,36 @@ const listeners = new Set<() => void>();
 
 const keyOf = (face: LabelFace, weights: readonly number[]) => `${face} ${weights.join(" ")}`;
 
-/** The family a face is asked for by: the root's declaration of it. */
-export function faceFamily(face: LabelFace): string {
-  const known = families.get(face);
-  if (known) return known;
+/** The root's declaration of a face, or its name where there is none. */
+function declaredFamily(face: LabelFace): string {
   if (typeof document === "undefined") return LABEL_FACES[face].fallback;
   const declared = getComputedStyle(document.documentElement)
     .getPropertyValue(LABEL_FACES[face].property)
     .trim();
-  const family = declared || LABEL_FACES[face].fallback;
-  families.set(face, family);
+  return declared || LABEL_FACES[face].fallback;
+}
+
+/** The family a face is asked for by: the root's declaration of it, and
+ * for a face with a served face behind it, the two lists' first names
+ * ahead of their fallbacks. */
+export function faceFamily(face: LabelFace): string {
+  const known = families.get(face);
+  if (known) return known;
+  const own = declaredFamily(face);
+  const behind = LABEL_FACES[face].behind;
+  let family = own;
+  if (behind) {
+    const [first, ...rest] = fontFamilies(own);
+    const [backFirst, ...backRest] = fontFamilies(declaredFamily(behind));
+    const names: string[] = [];
+    for (const name of [first, backFirst, ...rest, ...backRest]) {
+      if (name && !names.some((known) => known.toLowerCase() === name.toLowerCase())) names.push(name);
+    }
+    family = names
+      .map((name) => (GENERIC_FAMILIES.has(name.toLowerCase()) ? name : `"${name}"`))
+      .join(", ");
+  }
+  if (typeof document !== "undefined") families.set(face, family);
   return family;
 }
 

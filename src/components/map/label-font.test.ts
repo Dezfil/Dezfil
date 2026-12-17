@@ -43,11 +43,23 @@ function face(family: string, weight: string, covers: string, style = "normal"):
   return declared;
 }
 
-/** A face as the app declares it: one variable face per subset. */
+/** A face as the app declares it: one variable face per subset. Inter
+ * carries Cyrillic and Greek; Archivo stops at Latin and Vietnamese. */
 const subsets = (family: string) => [
   face(family, "100 900", " "),
   face(family, "100 900", "Ł"),
   face(family, "100 900", "Ж"),
+];
+const archivoSubsets = () => [
+  face("Archivo", "100 900", " "),
+  face("Archivo", "100 900", "Ł"),
+  face("Archivo", "100 900", "ạ"),
+];
+const interSubsets = () => [
+  face("Inter", "100 900", " "),
+  face("Inter", "100 900", "Ł"),
+  face("Inter", "100 900", "Ж"),
+  face("Inter", "100 900", "Ω"),
 ];
 
 let asked: string[];
@@ -102,7 +114,12 @@ describe("the face a surface's labels draw in", () => {
   it("is Inter in the workspace and on the render route, Archivo on a published map, as the root declares each", async () => {
     const font = await fresh();
     expect(font.faceFamily("inter")).toBe('"Inter", "Inter Fallback"');
-    expect(font.faceFamily("archivo")).toBe('"Archivo", "Archivo Fallback"');
+    expect(font.fontFamilies(font.faceFamily("archivo"))[0]).toBe("Archivo");
+  });
+
+  it("puts Inter behind Archivo on a published map, before either fallback, so alphabets Archivo lacks draw in a served face", async () => {
+    const font = await fresh();
+    expect(font.faceFamily("archivo")).toBe('"Archivo", "Inter", "Archivo Fallback", "Inter Fallback"');
   });
 
   it("is not the reading face, so the Typeface setting leaves labels alone", async () => {
@@ -116,7 +133,7 @@ describe("the face a surface's labels draw in", () => {
     declared = {};
     const font = await fresh();
     expect(font.faceFamily("inter")).toBe("Inter, sans-serif");
-    expect(font.faceFamily("archivo")).toBe("Archivo, sans-serif");
+    expect(font.faceFamily("archivo")).toBe('"Archivo", "Inter", sans-serif');
   });
 });
 
@@ -126,8 +143,8 @@ describe("labels wait for their face", () => {
     void font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     void font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     expect(asked).toEqual([
-      '600 64px "Archivo", "Archivo Fallback"',
-      '700 64px "Archivo", "Archivo Fallback"',
+      '600 64px "Archivo", "Inter", "Archivo Fallback", "Inter Fallback"',
+      '700 64px "Archivo", "Inter", "Archivo Fallback", "Inter Fallback"',
     ]);
   });
 
@@ -156,7 +173,7 @@ describe("labels wait for their face", () => {
 
   it("draws in the face that arrives late but within the bound: ready on its arrival, not on the bound", async () => {
     vi.useFakeTimers();
-    faces = subsets("Archivo");
+    faces = archivoSubsets();
     const font = await fresh();
     const loaded = font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     await vi.advanceTimersByTimeAsync(font.LABEL_FONT_WAIT_MS - 1_000);
@@ -180,21 +197,34 @@ describe("labels wait for their face", () => {
   });
 
   it("holds labels with latin-ext and Cyrillic letters until those subsets of their own face have loaded", async () => {
-    faces = [...subsets("Archivo"), ...subsets("Inter")];
+    faces = [...subsets("Inter"), ...archivoSubsets()];
     const [latin, latinExt, cyrillic] = faces;
     const font = await fresh();
-    const loaded = font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
+    const loaded = font.loadFont("inter", font.LABEL_FONT_WEIGHTS);
     latin.settle.resolve();
     await tick();
-    expect(font.fontReady("archivo", font.LABEL_FONT_WEIGHTS)).toBe(false);
+    expect(font.fontReady("inter", font.LABEL_FONT_WEIGHTS)).toBe(false);
     latinExt.settle.resolve();
     await tick();
-    expect(font.fontReady("archivo", font.LABEL_FONT_WEIGHTS)).toBe(false);
+    expect(font.fontReady("inter", font.LABEL_FONT_WEIGHTS)).toBe(false);
     cyrillic.settle.resolve();
     await loaded;
-    expect(font.fontReady("archivo", font.LABEL_FONT_WEIGHTS)).toBe(true);
+    expect(font.fontReady("inter", font.LABEL_FONT_WEIGHTS)).toBe(true);
     // Another family's subsets are another family's business.
     expect(faces.slice(3).map((f) => f.loads)).toEqual([0, 0, 0]);
+  });
+
+  it("holds a published map's labels until Archivo's subsets and Inter's, which draws the Cyrillic and Greek Archivo lacks, have loaded", async () => {
+    faces = [...archivoSubsets(), ...interSubsets()];
+    const font = await fresh();
+    const loaded = font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
+    for (const f of faces.slice(0, 3)) f.settle.resolve();
+    await tick();
+    expect(font.fontReady("archivo", font.LABEL_FONT_WEIGHTS)).toBe(false);
+    for (const f of faces.slice(3)) f.settle.resolve();
+    await loaded;
+    expect(font.fontReady("archivo", font.LABEL_FONT_WEIGHTS)).toBe(true);
+    expect(faces.map((f) => f.loads > 0)).toEqual(faces.map(() => true));
   });
 
   it("is ready as soon as a Latin-only face has loaded", async () => {
@@ -239,14 +269,14 @@ describe("a map with labels and cluster counts", () => {
     void font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     void font.loadFont(font.COUNT_FACE, font.COUNT_FONT_WEIGHTS);
     expect(asked).toEqual([
-      '600 64px "Archivo", "Archivo Fallback"',
-      '700 64px "Archivo", "Archivo Fallback"',
+      '600 64px "Archivo", "Inter", "Archivo Fallback", "Inter Fallback"',
+      '700 64px "Archivo", "Inter", "Archivo Fallback", "Inter Fallback"',
       '400 64px "Inter", "Inter Fallback"',
     ]);
   });
 
   it("holds each to its own face: counts draw once Inter is in while the labels still wait for Archivo", async () => {
-    faces = [...subsets("Archivo"), ...subsets("Inter")];
+    faces = [...archivoSubsets(), ...interSubsets()];
     const font = await fresh();
     const labels = font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     const counts = font.loadFont(font.COUNT_FACE, font.COUNT_FONT_WEIGHTS);
@@ -261,7 +291,7 @@ describe("a map with labels and cluster counts", () => {
 
   it("lets neither wait past the bound for the other: a stalled label face holds no count, and both settle within it", async () => {
     vi.useFakeTimers();
-    faces = [...subsets("Archivo"), ...subsets("Inter")];
+    faces = [...archivoSubsets(), ...interSubsets()];
     const font = await fresh();
     const labels = font.loadFont("archivo", font.LABEL_FONT_WEIGHTS);
     const counts = font.loadFont(font.COUNT_FACE, font.COUNT_FONT_WEIGHTS);
