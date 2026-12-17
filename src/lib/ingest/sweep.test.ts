@@ -7,11 +7,13 @@ import {
   writeFile,
   access,
   readdir,
+  readFile,
 } from "node:fs/promises";
 import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { insertTable, type DataTable } from "@/lib/metadata/tables";
 import { dataDir } from "@/lib/config";
+import { registerAccountFile } from "./file-ownership";
 import { sweepTableArtifacts } from "./sweep";
 
 let dir: string;
@@ -45,6 +47,16 @@ function registered(file: string): DataTable {
     sourceParams: null,
     importedAt: null,
   };
+}
+
+/** Every ownership record, by name, with its bytes. */
+async function ledger(): Promise<Record<string, string>> {
+  const owners = path.join(dataDir(), "file-owners");
+  const names = await readdir(owners).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return [] as string[];
+    throw error;
+  });
+  return Object.fromEntries(await Promise.all(names.sort().map(async (name) => [name, await readFile(path.join(owners, name), "utf8")])));
 }
 
 describe("sweepTableArtifacts", () => {
@@ -84,5 +96,83 @@ describe("sweepTableArtifacts", () => {
     await mkdir(dataDir(), { recursive: true });
     await writeFile(path.join(dataDir(), "tables"), "not a directory");
     await expect(sweepTableArtifacts()).rejects.toThrow();
+  });
+
+  it("forgets the record of each table file it removed or that was never written, and keeps a referenced file's", async () => {
+    const scope = testAccountScope();
+    const tables = path.join(dataDir(), "tables");
+    await mkdir(tables, { recursive: true });
+    registerAccountFile(scope.accountId, "tables/kept.parquet");
+    await writeFile(path.join(tables, "kept.parquet"), "k");
+    insertTable(scope, registered("tables/kept.parquet"));
+    // Records outside the table folder stay, their files missing or not:
+    // other sweeps answer for them.
+    for (const file of ["tmp/missing", "exports/missing.zip", "tiles/scratch/export-missing.csv", "profile-pictures/missing.webp"]) {
+      registerAccountFile(scope.accountId, file);
+    }
+    const before = await ledger();
+    registerAccountFile(scope.accountId, "tables/orphan.parquet");
+    await writeFile(path.join(tables, "orphan.parquet"), "o");
+    registerAccountFile(scope.accountId, "tables/unwritten.parquet");
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await sweepTableArtifacts()).toBe(1);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(await readdir(tables)).toEqual(["kept.parquet"]);
+    expect(await ledger()).toEqual(before);
+  });
+
+  it("removes no record, and fails, when a record cannot be read", async () => {
+    await mkdir(path.join(dataDir(), "tables"), { recursive: true });
+    registerAccountFile("someone", "tables/unwritten.parquet");
+    await writeFile(path.join(dataDir(), "file-owners", "unreadable.json"), "interrupted");
+    const before = await ledger();
+    await expect(sweepTableArtifacts()).rejects.toThrow();
+    expect(await ledger()).toEqual(before);
+  });
+});
+
+describe("the start after a stop cut an import", () => {
+  it("leaves the ownership records as they were before the import", async () => {
+    const scope = testAccountScope();
+    const tables = path.join(dataDir(), "tables");
+    const scratch = path.join(dataDir(), "tmp");
+    // Before the import: one dataset, its file and its record.
+    await mkdir(tables, { recursive: true });
+    registerAccountFile(scope.accountId, "tables/kept.parquet");
+    await writeFile(path.join(tables, "kept.parquet"), "k");
+    insertTable(scope, registered("tables/kept.parquet"));
+    const before = await ledger();
+    // The import the stop cut: the received upload, a spatial format's
+    // scratch folder and the table half written; and an operation's table
+    // recorded before any of its bytes.
+    registerAccountFile(scope.accountId, "tmp/upload");
+    await writeFile(path.join(scratch, "upload"), "name,lon,lat\nA,1,2\n");
+    registerAccountFile(scope.accountId, "tmp/extraction", true);
+    await mkdir(path.join(scratch, "extraction"));
+    await writeFile(path.join(scratch, "extraction", "layer.shp"), "shape");
+    registerAccountFile(scope.accountId, "tables/cut.parquet");
+    await writeFile(path.join(tables, "cut.parquet"), "partial");
+    registerAccountFile(scope.accountId, "tables/unwritten.parquet");
+    expect(Object.keys(await ledger())).toHaveLength(5);
+    closeMetadataDb();
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const previous = process.env.NEXT_RUNTIME;
+    process.env.NEXT_RUNTIME = "nodejs";
+    try {
+      const { register } = await import("@/instrumentation");
+      await register();
+    } finally {
+      warn.mockRestore();
+      if (previous === undefined) delete process.env.NEXT_RUNTIME;
+      else process.env.NEXT_RUNTIME = previous;
+    }
+    expect(await readdir(tables)).toEqual(["kept.parquet"]);
+    expect(await readdir(scratch)).toEqual([]);
+    expect(await ledger()).toEqual(before);
   });
 });

@@ -1473,12 +1473,28 @@
         "tmp/**"
       ]
     },
+    "location:src/lib/ingest/scratch.ts#cleanIngestScratch:dataDir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "."
+      ]
+    },
     "location:src/lib/ingest/scratch.ts#cleanIngestScratch:ingestScratchDir": {
       "stores": [
         "file:tmp"
       ],
       "roots": [
         "tmp"
+      ]
+    },
+    "location:src/lib/ingest/scratch.ts#cleanIngestScratch:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "*"
       ]
     },
     "location:src/lib/ingest/scratch.ts#ingestScratchDir:dataDir": {
@@ -1497,11 +1513,20 @@
         "tmp"
       ]
     },
+    "location:src/lib/ingest/sweep.ts#sweepTableArtifacts:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
     "location:src/lib/ingest/sweep.ts#sweepTableArtifacts:path.join": {
       "stores": [
         "file:tables"
       ],
       "roots": [
+        "*",
         "tables/*"
       ]
     },
