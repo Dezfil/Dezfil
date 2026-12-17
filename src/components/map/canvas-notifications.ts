@@ -49,7 +49,8 @@ export function attachCanvasMotion(
   surface.ownerDocument.addEventListener("mouseup", release);
 
   // Cluster layers re-form at integer zoom steps, at the logical
-  // zoom.
+  // zoom. A resize can raise the zoom to the canvas's floor without a
+  // zoom event, so it re-forms them too.
   const syncClusterZoom = () => {
     const z = Math.max(
       0,
@@ -62,6 +63,7 @@ export function attachCanvasMotion(
   };
   syncClusterZoom();
   instance.on("zoom", syncClusterZoom);
+  instance.on("resize", syncClusterZoom);
 
   return {
     isDragging: () => dragging,
@@ -72,6 +74,7 @@ export function attachCanvasMotion(
       surface.removeEventListener("mousedown", press);
       surface.ownerDocument.removeEventListener("mouseup", release);
       instance.off("zoom", syncClusterZoom);
+      instance.off("resize", syncClusterZoom);
     },
   };
 }
