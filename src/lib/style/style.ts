@@ -154,9 +154,9 @@ export { LEGACY_HALO_COLOR, LABEL_PAINT_CHOICES, type LabelPaintChoice } from ".
 /** Domains for the label properties (validated field by field). */
 export const LABEL_OFFSET_MAX = 50;
 export const LABEL_ROTATION_MAX = 180;
-/** The widest halo rim. The renderer draws the rim relative to the glyph's
- * distance field, so a width passes through as given; past 1 is what carries
- * a label over busy, saturated fills. */
+/** The widest halo rim, in screen pixels at the label's size; the label
+ * atlas keeps room for it on a 12 px label. Past 1 is what carries a label
+ * over busy, saturated fills. */
 export const LABEL_HALO_WIDTH_MAX = 3;
 export const LABEL_MAX_CHARS = { min: 1, max: 80 } as const;
 export const LABEL_CAP = { min: 1, max: 10_000 } as const;

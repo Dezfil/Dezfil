@@ -58,7 +58,8 @@ const LABEL_PROPERTIES = {
   haloWidth: {
     type: "number",
     description:
-      "Halo rim around the text, in screen pixels: 0 (none) to 3. " +
+      "Halo rim around the text, in screen pixels at the label's size: 0 (none) to 3. " +
+      "On hex and grid layers, whose labels are sized to their cells, the rim grows and shrinks with the text. " +
       "Replaced the legacy " +
       "`halo` boolean: stored maps migrate on " +
       "read; writes stating the boolean answer " +
