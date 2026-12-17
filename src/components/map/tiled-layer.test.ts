@@ -6,7 +6,6 @@ import { MVTLayer } from "@deck.gl/geo-layers";
 import { describe, expect, it } from "vitest";
 
 import { defaultStyle } from "@/lib/style/defaults";
-import { labelOutlineWidth } from "@/lib/style/label-halo";
 import type { LiveWindowing } from "./text-sublayer";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore — plain-JS image check, no declaration file on purpose.
@@ -270,8 +269,10 @@ describe("a tile's labels over the basemap's tone", () => {
   };
 
   it("paints the automatic text for the tone and keeps the halo of the label's own", () => {
-    // The label's own 2 px halo at 12 px, in the text layer's outline unit.
-    const outlineWidth = labelOutlineWidth(2, 12);
+    // The label's own 2 px halo at 12 px, in the text layer's outline unit:
+    // 64 atlas pixels per 12 px of text, three quarters of an atlas pixel
+    // per unit, written out rather than read from the code under test.
+    const outlineWidth = (2 * 64) / (0.75 * 12);
     expect(labelsOf("dark").text).toMatchObject({ getColor: [0xe9, 0xec, 0xf3, 255], outlineWidth, outlineColor: [200, 40, 40, 128] });
     expect(labelsOf("light").text).toMatchObject({ getColor: [0x24, 0x32, 0x30, 255], outlineWidth, outlineColor: [200, 40, 40, 128] });
   });
