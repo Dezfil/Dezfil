@@ -133,7 +133,7 @@ describe("the face a surface's labels draw in", () => {
     declared = {};
     const font = await fresh();
     expect(font.faceFamily("inter")).toBe("Inter, sans-serif");
-    expect(font.faceFamily("archivo")).toBe('"Archivo", "Inter", sans-serif');
+    expect(font.faceFamily("archivo")).toBe("Archivo, Inter, sans-serif");
   });
 });
 

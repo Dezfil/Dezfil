@@ -52,12 +52,6 @@ export const LABEL_FACES: Record<
 };
 export type LabelFace = keyof typeof LABEL_FACES;
 
-/** The generic families, which a font list names without quotes. */
-const GENERIC_FAMILIES = new Set([
-  "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
-  "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong",
-]);
-
 /** The weights a label draws at: normal and bold. */
 export const LABEL_FONT_WEIGHTS = [600, 700] as const;
 
@@ -94,18 +88,27 @@ export function faceFamily(face: LabelFace): string {
   const behind = LABEL_FACES[face].behind;
   let family = own;
   if (behind) {
-    const [first, ...rest] = fontFamilies(own);
-    const [backFirst, ...backRest] = fontFamilies(declaredFamily(behind));
-    const names: string[] = [];
-    for (const name of [first, backFirst, ...rest, ...backRest]) {
-      if (name && !names.some((known) => known.toLowerCase() === name.toLowerCase())) names.push(name);
+    // Each entry as the root writes it, quotes and all, so a generic
+    // family stays generic; an entry the list already holds is left out.
+    const [first, ...rest] = fontEntries(own);
+    const [backFirst, ...backRest] = fontEntries(declaredFamily(behind));
+    const entries: string[] = [];
+    for (const entry of [first, backFirst, ...rest, ...backRest]) {
+      const name = entry && fontFamilies(entry)[0]?.toLowerCase();
+      if (name && !entries.some((known) => fontFamilies(known)[0]?.toLowerCase() === name)) entries.push(entry);
     }
-    family = names
-      .map((name) => (GENERIC_FAMILIES.has(name.toLowerCase()) ? name : `"${name}"`))
-      .join(", ");
+    family = entries.join(", ");
   }
   if (typeof document !== "undefined") families.set(face, family);
   return family;
+}
+
+/** The entries of a CSS font list as written, in its order. */
+function fontEntries(list: string): string[] {
+  return list
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 /** The families a CSS font list names, unquoted, in its order. */
