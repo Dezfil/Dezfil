@@ -7,6 +7,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `reset-password`, a short command for an admin who forgot the password:
+  `docker exec -it dezfil reset-password` prints a link to choose a new one
+  and keeps every map and dataset. It asks for the address people open
+  Dezfil at and, when several admins are active, which one. The longer
+  recovery command with its options works as before, and its options can
+  still answer every question.
+- **Are you the admin?** on the sign-in page, under the lost-password line.
+  It opens that command with a copy button and a link to the recovery
+  steps, so a single admin who forgot the password is not sent to ask an
+  admin.
+
 ## [0.2.0]
 
 ### Added

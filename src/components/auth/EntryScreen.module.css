@@ -22,6 +22,17 @@
 /* an admin's message on the sign-in page: their lines kept, a long word wrapped */
 .message { white-space: pre-line; overflow-wrap: anywhere; }
 .theme { position: fixed; top: 14px; right: 16px; z-index: 1; }
+/* Under the sign-in button: the lost-password line, and the admin's way back
+ * in from the server, which opens under it. */
+.lostPassword { display: flex; flex-direction: column; gap: 6px; }
+.reveal { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer; }
+.reveal svg { transform: rotate(-90deg); }
+.reveal[aria-expanded="true"] svg { transform: none; }
+.adminReset { display: flex; flex-direction: column; gap: 8px; }
+.command { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-raised); }
+.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-meta); color: var(--fg); user-select: all; }
+.external { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; text-decoration: none; }
+.external:hover { text-decoration: underline; }
 @media (max-width: 760px) {
   .stage { flex-direction: column; }
   .brandPane { flex: 0 0 132px; padding: 26px 24px; }

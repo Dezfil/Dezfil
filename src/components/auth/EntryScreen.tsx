@@ -7,7 +7,8 @@ import { ErrorNote } from "@/components/ui/ErrorNote";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 import styles from "./EntryScreen.module.css";
 import { accountChanged } from "./private-state";
-import { forgotLine, landingRoute } from "./entry-settings";
+import { landingRoute } from "./entry-settings";
+import { LostPassword } from "./LostPassword";
 import { EntryStage } from "./EntryStage";
 import { StartSignIn } from "./StartSignIn";
 
@@ -86,7 +87,7 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
           {rule && <p id="password-rule" className={styles.help}>{rule}</p>}
         </div>
         <Button type="submit" variant="primary" size="chrome" busy={busy} disabled={!entry || missingLink} className={styles.submit}>{setup ? "Create account" : redeem ? "Set password" : "Sign in"}</Button>
-        {mode === "sign-in" && (entry || failure) && <p className={styles.help}>{forgotLine(entry?.lostPasswordContact)}</p>}
+        {mode === "sign-in" && (entry || failure) && <LostPassword contact={entry?.lostPasswordContact} />}
       </form>}
   </EntryStage>;
 }

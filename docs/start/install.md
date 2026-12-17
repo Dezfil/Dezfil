@@ -161,6 +161,8 @@ If the check answers `Internal Server Error` or `unready`, or nothing at all, th
 2. Fill in **Name**, **Email** and **Password**. The password needs at least 8 characters, and very common passwords are refused.
 3. Click **Create account**. You should see **Home**, signed in as the admin.
 
+If you forget this password, do not reinstall: [Recover the admin account](../self-host/users.md#recover-the-admin-account) gets you back in with one command, and your maps and data stay.
+
 To add people, open **Users** in the side menu and click **Invite**. See [Users](../self-host/users.md).
 
 ## Everyday commands

@@ -21,3 +21,7 @@ export const HTTP_API_GUIDE_URL = docsPageUrl("api/http-api");
 
 /** The MCP page, the companion to the MCP server card in Settings. */
 export const MCP_GUIDE_URL = docsPageUrl("api/mcp");
+
+/** The steps back in for an admin locked out of a password instance, the
+ * sign-in page's link for installs its one command does not cover. */
+export const ADMIN_RECOVERY_URL = `${docsPageUrl("self-host/users")}#recover-the-admin-account`;

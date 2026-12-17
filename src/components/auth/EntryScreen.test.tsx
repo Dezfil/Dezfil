@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { EntryScreen } from "./EntryScreen";
+import { RESET_PASSWORD_COMMAND } from "./LostPassword";
 
 /**
  * The entry screen with what an admin set for it: the sign-in page's
@@ -200,5 +201,71 @@ describe("the first-account and invitation pages", () => {
     await submit();
     expect(posted).toEqual([{ url: "/api/auth/redeem", body: { secret: "once", password: "paper cranes at sunrise" } }]);
     expect(replaced).toEqual(["https://dezfil.example/sql"]);
+  });
+});
+
+describe("the admin's way back in, under the sign-in button", () => {
+  const reveal = () => container.querySelectorAll("button").find(button => button.textContent?.trim() === "Are you the admin?");
+  const button = (label: string) => container.querySelectorAll("button").find(element => element.textContent?.trim() === label)!;
+  async function click(element: HostElement) {
+    await act(async () => { element.dispatchEvent(new HostEvent("click", { bubbles: true, cancelable: true })); });
+    await settle();
+  }
+
+  it("is one closed line under the forgot line, and opens to the command and the steps for other installs", async () => {
+    await open("sign-in");
+    const toggle = reveal()!;
+    expect(lines().map(line => line.trim())).toEqual(["Forgot your password? An admin can reset it.", "Are you the admin?"]);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(container.textContent).not.toContain(RESET_PASSWORD_COMMAND);
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const panel = container.querySelector(`[id="${toggle.getAttribute("aria-controls")}"]`)!;
+    expect(panel.querySelector("code")!.textContent).toBe("docker exec -it dezfil reset-password");
+    expect(panel.querySelectorAll("p").map(p => p.textContent.trim())).toEqual([
+      "Run this where Dezfil is installed. It prints a link to choose a new password. Your maps and data stay.",
+      "Installed another way? See the steps",
+    ]);
+    const link = panel.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("https://dezfil.io/docs/self-host/users/#recover-the-admin-account");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noreferrer");
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(container.textContent).not.toContain(RESET_PASSWORD_COMMAND);
+  });
+
+  it("stays under a named contact, because a locked-out admin has nobody to ask", async () => {
+    entry.lostPasswordContact = "the GIS team";
+    await open("sign-in");
+    expect(lines().map(line => line.trim())).toEqual(["Forgot your password? Ask the GIS team.", "Are you the admin?"]);
+  });
+
+  it("is not on the first-account or invitation pages", async () => {
+    entry = { ...entry, setupRequired: true };
+    await open("setup");
+    expect(reveal()).toBeUndefined();
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    entry = { ...entry, setupRequired: false };
+    await open("redeem");
+    expect(reveal()).toBeUndefined();
+  });
+
+  it("copies the command, or says to select it when the browser refuses", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await open("sign-in");
+    await click(reveal()!);
+    await click(button("Copy"));
+    expect(writeText.mock.calls).toEqual([[RESET_PASSWORD_COMMAND]]);
+    expect(button("Copied")).toBeTruthy();
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    writeText.mockRejectedValueOnce(new Error("refused"));
+    await open("sign-in");
+    await click(reveal()!);
+    await click(button("Copy"));
+    expect(container.textContent).toContain("The command could not be copied. Select it and copy it manually.");
   });
 });

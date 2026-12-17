@@ -121,22 +121,20 @@ To finish a deletion, Dezfil rewrites its metadata database, and answers no requ
 
 With external sign-in, local recovery refuses before opening the store. A [door generation reset](configuration/external-sign-in.md#recover-from-a-leaked-door-key) ends credentials; an owner shut out by an intruder needs [manual recovery](configuration/external-sign-in.md#recover-an-owners-access).
 
-In password mode, run the recovery script with the instance's deployment environment. It prints a one-time link for an admin to choose a password.
+In password mode, run the recovery command on the server. It prints a one-time link for an admin to choose a password. The sign-in page shows the same command under **Are you the admin?**.
 
 ::::tabs
 
 :::tab[Docker]
 
 ```sh title="Terminal"
-docker exec -it dezfil node scripts/admin-recover.mjs \
-  --data-dir /data --origin <YOUR_DEZFIL_ADDRESS> --email <ADMIN_EMAIL>
+docker exec -it dezfil reset-password
 ```
 
-If the container is stopped, run the script in a one-off container on the same volume:
+If the container is stopped, run the command in a one-off container on the same volume:
 
 ```sh title="Terminal"
-docker run --rm -it -v dezfil-data:/data ghcr.io/dezfil/dezfil \
-  node scripts/admin-recover.mjs --data-dir /data --origin <YOUR_DEZFIL_ADDRESS> --email <ADMIN_EMAIL>
+docker run --rm -it -v dezfil-data:/data ghcr.io/dezfil/dezfil reset-password
 ```
 
 :::
@@ -146,8 +144,7 @@ docker run --rm -it -v dezfil-data:/data ghcr.io/dezfil/dezfil \
 Run this in the folder that holds your `compose.yaml`:
 
 ```sh title="Terminal"
-docker compose exec dezfil node scripts/admin-recover.mjs \
-  --data-dir /data --origin <YOUR_DEZFIL_ADDRESS> --email <ADMIN_EMAIL>
+docker compose exec dezfil reset-password
 ```
 
 If Dezfil is stopped, run the Docker tab's one-off command: it uses the same volume and image.
@@ -159,8 +156,7 @@ If Dezfil is stopped, run the Docker tab's one-off command: it uses the same vol
 Run this in your checkout:
 
 ```sh title="Terminal"
-npm run admin:recover -- \
-  --data-dir ./data --origin <YOUR_DEZFIL_ADDRESS> --email <ADMIN_EMAIL>
+npm run admin:recover -- --data-dir ./data
 ```
 
 If you set `DEZFIL_DATA_DIR`, give `--data-dir` that folder instead.
@@ -169,21 +165,23 @@ If you set `DEZFIL_DATA_DIR`, give `--data-dir` that folder instead.
 
 ::::
 
-- `-it` gives the script your terminal. Without one it refuses to run, so the link never lands in a pipe or a log. `docker compose exec` gives one by itself.
-- `--data-dir` is the folder that holds the instance's data: `/data` in the container.
-- `--origin` is the address people open Dezfil at, such as `https://maps.example.com` or `http://localhost:3000`, with no path. The link starts with it.
-- `--email` picks the admin account. When the instance has exactly one active admin, you can leave it out.
+The command asks for the address people open Dezfil at, and suggests the container's own, `http://localhost:3000`. Press Enter to take it, or type the one people use. With several active admins, it first asks which one.
+
+- `-it` gives the command your terminal. Without one it refuses to run, so the link never lands in a pipe or a log. `docker compose exec` gives one by itself.
+- `--origin` and `--email` answer on the command line instead: the address, with no path, and the admin account.
 
 ```text title="Output"
+Address you open Dezfil at [http://localhost:3000]: https://maps.example.com
 Account: "admin@example.com"
 Expires: 2026-10-20T14:15:00.000Z
 https://maps.example.com/accept#secret=<SECRET>
+Open the link before it expires to choose a new password. Maps and data are unchanged.
 ```
 
 1. Open the link within 15 minutes; the expiry is in UTC. You should see **Choose your password**.
 2. Type a new **Password** and click **Set password**. You should see **Home**, signed in as that admin.
 
-The script works with the server running or stopped, and a second run replaces the link. It ends that account's old password, earlier links, browser sessions, API tokens and own AI key, so make new tokens in **Settings** > **API & MCP**. Other accounts keep theirs.
+The command works with the server running or stopped, and a second run replaces the link. It ends that account's old password, earlier links, browser sessions, API tokens and own AI key, so make new tokens in **Settings** > **API & MCP**. Other accounts keep theirs.
 
 > [!NOTE]
 > If someone else took over the instance, the script lets you back in but leaves their accounts and changes in place. Restore a backup from before, as [Back up and restore](backup-and-restore.md) describes.
@@ -212,17 +210,21 @@ A program outside Dezfil that keeps the database open, such as a replication too
 
 Copying needs HTTPS or `localhost`. Otherwise, select the link and copy it with your keyboard. [Reverse proxy and HTTPS](reverse-proxy.md) serves Dezfil over HTTPS.
 
-### The recovery script stops with a message
+### The recovery command stops with a message
 
-Nothing changes when the script stops. Find the start of its message:
+Nothing changes when the command stops. Find its message:
 
-| The script says | Fix |
+| The command says | Fix |
 |---|---|
 | "This instance signs people in through its sign-in service. Passwords and sign-in links are unavailable." | Recover access through the sign-in service. |
 | "Run admin recovery in a terminal." | It had no terminal to print to. Add `-it` to `docker exec` or `docker run`. With Docker Compose, leave out `-T`. |
-| "Several active admins exist. Select one with --email." | Add `--email` with the email of the admin account you want back. |
+| "executable file not found" | The image is older than `reset-password`. Run `docker exec -it dezfil node scripts/admin-recover.mjs --data-dir /data --origin <YOUR_DEZFIL_ADDRESS>`, or update the image: the volume keeps your data. |
+| "Usage: reset-password" | An option is misspelt or empty, or the command could not ask its questions. Check the options, add `-it`, or give `--origin`. From source, give `--data-dir`. |
+| "No admin chosen." | Run the command again and type the number beside the admin's email. |
+| "No address given." | Run the command again, then type the address or press Enter. |
+| "Several active admins exist. Select one with --email." | Add `--email` with the admin's email, or leave out `--origin` so the command asks. |
 | "That email does not identify an active admin." | Check the spelling. The account must be an admin and active, and the script cannot change either: it never makes an admin, reactivates an account or sets up an instance. Another admin who can sign in does it on **Users**. |
-| "Supply an explicit reachable HTTP/HTTPS instance origin" | Give `--origin` the address alone, starting with `http://` or `https://`, such as `https://maps.example.com`: no path, no query, no user name. |
+| "Supply an explicit reachable HTTP/HTTPS instance origin" | Give the address alone, starting with `http://` or `https://`, such as `https://maps.example.com`: no path, no query, no user name. |
 | "No setup-complete store found." | `--data-dir` names a folder without the instance's data, `-v` names another volume than your instance's, or setup never finished. In the container, the folder is `/data`, and `docker volume ls` lists the volumes. On a new instance, open Dezfil and create the first account. |
 | "Incompatible metadata store." | The script comes from another Dezfil version than the data, or it cannot write the data. Run it in the instance's own container, or with the image that last ran on the volume, without `:ro` on the volume. From source, run it as the user that runs Dezfil. |
 | "The metadata store stayed busy for five seconds." | Another process was writing to the data. Wait a moment and run the script again. |
