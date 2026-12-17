@@ -139,6 +139,7 @@ describe("sweepTableArtifacts", () => {
   ])("keeps a referenced dataset's record when its file is absent and the folder %s", async (_label, folder) => {
     const scope = testAccountScope();
     if (folder) await mkdir(path.join(dataDir(), "tables"), { recursive: true });
+    else await expect(access(path.join(dataDir(), "tables"))).rejects.toMatchObject({ code: "ENOENT" });
     registerAccountFile(scope.accountId, "tables/referenced.parquet");
     insertTable(scope, registered("tables/referenced.parquet"));
     const before = await ledger();

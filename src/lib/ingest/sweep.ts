@@ -11,9 +11,9 @@ import { ownedFileRecords, removeAccountFile } from "./file-ownership";
  * loser, an abandoned retirement, a candidate from a process that died
  * mid-build — unless it is the engine's copy of an installed template's
  * data, which is kept while a version needs it. At process start no
- * refresh is in flight, so removing the rest is safe; registered artifacts
- * and the copies an installed template needs, with their ownership
- * records, are untouchable by construction, because the sweep diffs the
+ * refresh is in flight, so removing the rest is safe; registered artifacts,
+ * with their ownership records, and the copies an installed template needs
+ * are untouchable by construction, because the sweep diffs the
  * directory and the records against the registry and the installed
  * versions' records. Removals are logged, and a repeat run is a no-op.
  *
