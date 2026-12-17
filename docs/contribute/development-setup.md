@@ -275,7 +275,7 @@ In a second terminal:
 
 ```sh title="Terminal"
 DEZFIL_BASE_URL=http://127.0.0.1:3320 \
-  npm run journey:browser -- --grep-invert "assistant-look|assistant-picker|assistant-catalogue|account-deletion|deleted-attribution|card-states|thumbnail-theme"
+  npm run journey:browser -- --grep-invert "assistant-look|assistant-picker|assistant-catalogue|account-deletion|deleted-attribution|card-states|thumbnail-theme|label-ink|label-faces"
 ```
 
 - `DEZFIL_BASE_URL` names the instance. Without it, the suite targets `http://localhost:3000`.
@@ -296,6 +296,8 @@ Some specs skip, and say so, until the test process has their variable:
 | `DEZFIL_E2E_PINNED_QUEUE_MAX=<N>` | A second instance started with `DEZFIL_OPERATION_QUEUE_MAX=<N>` | The locked limit in `e2e/settings-page.spec.ts` |
 | `DEZFIL_NO_RENDERER_URL` | A second instance whose `DEZFIL_CHROMIUM_PATH` names no file | The no-renderer cases of `e2e/card-states.spec.ts` |
 | `DEZFIL_E2E_FIRST_RUN=1` | An instance with no account yet, and that spec run alone: with the variable set, every other spec starts signed out | `e2e/account-entry.spec.ts`, the first-account journey |
+| `DEZFIL_E2E_DEPLOYMENT_STYLE=1` | An instance started with `DEZFIL_BASEMAP_URL` at a loopback style; the spec's other cases skip on it | The deployment-style case of `e2e/label-ink.spec.ts` |
+| `DEZFIL_E2E_HALO_UPGRADE=before` or `after`, with `DEZFIL_E2E_HALO_UPGRADE_FILE` | A build from before the label paint choices, then this one, run in turn on one data folder, as the spec's header says | The upgrade case of `e2e/label-halo.spec.ts` |
 
 These specs need an instance started differently, as each file's header says:
 
@@ -305,7 +307,8 @@ These specs need an instance started differently, as each file's header says:
 | `e2e/assistant-picker.spec.ts` | `DEZFIL_AI_MODELS_OPENAI` naming the three models its header lists |
 | `e2e/assistant-catalogue.spec.ts` | Two boots, one per model offer, on a data folder under the worktree's `.claude` folder that the test process names too |
 | `e2e/account-deletion.spec.ts`, `e2e/deleted-attribution.spec.ts` | `--import=./scripts/deletion-proof-preload.mjs`, and `DEZFIL_PROOF_CONTROL_DIR` set to the same fresh absolute folder on both sides |
-| `e2e/card-states.spec.ts`, `e2e/thumbnail-theme.spec.ts` | The picture instance with the style fixture preload, as [`src/lib/pictures/pictures.real-render.md`](../../src/lib/pictures/pictures.real-render.md) describes |
+| `e2e/card-states.spec.ts`, `e2e/thumbnail-theme.spec.ts`, `e2e/label-ink.spec.ts` | The picture instance with the style fixture preload, as [`src/lib/pictures/pictures.real-render.md`](../../src/lib/pictures/pictures.real-render.md) describes |
+| `e2e/label-faces.spec.ts` | The same, with `DEZFIL_RENDER_CAP_FEATURES=2000` |
 
 The pixel baselines are cut on macOS on Apple silicon, and most pixel specs skip on other systems.
 
@@ -443,7 +446,7 @@ The tests and scripts also read these names, among others, which no check holds:
 | Variable | What reads it |
 |---|---|
 | `DEZFIL_BASE_URL` | The browser suite and the journey scripts, for the instance they drive |
-| `DEZFIL_E2E_FIRST_RUN`, `DEZFIL_E2E_ASSISTANT`, `DEZFIL_E2E_LISTEN_PORT`, `DEZFIL_E2E_SELF_PORT`, `DEZFIL_E2E_RENDER_STUB`, `DEZFIL_DEBUG_PNG` | The browser suite's switches |
+| `DEZFIL_E2E_FIRST_RUN`, `DEZFIL_E2E_ASSISTANT`, `DEZFIL_E2E_LISTEN_PORT`, `DEZFIL_E2E_SELF_PORT`, `DEZFIL_E2E_RENDER_STUB`, `DEZFIL_E2E_DEPLOYMENT_STYLE`, `DEZFIL_E2E_HALO_UPGRADE`, `DEZFIL_E2E_HALO_UPGRADE_FILE`, `DEZFIL_DEBUG_PNG` | The browser suite's switches |
 | `DEZFIL_TEST_PG_TLS_URL`, `DEZFIL_TEST_OVERTURE`, `DEZFIL_TEST_TILER_LOG`, `DEZFIL_TEST_TILER_RELEASE`, `DEZFIL_TEST_TILER_STARTED` | Fixture addresses and stubs of the unit tests |
 | `DEZFIL_ASSISTANT_LIVE`, `DEZFIL_RESTART_CHILD`, `DEZFIL_STREAM_EVIDENCE`, `DEZFIL_GEOMETRY_TILER_RELEASE`, `DEZFIL_GEOMETRY_TILER_STARTED` | Opt-in arms and seams inside single unit test files |
 | `DEZFIL_MCP_PROBE_LOG`, `DEZFIL_PLUGIN_RENDER_LOG` | Log files of the scripts that drive the agent surfaces |

@@ -281,12 +281,58 @@ describe("labels", () => {
   it("the halo toggles the SDF outline; the atlas follows the data", () => {
     const on = deckLabelProps(label);
     expect(on.outlineWidth).toBeGreaterThan(0);
-    expect(on.fontSettings).toEqual({ sdf: true });
+    expect(on.fontSettings.sdf).toBe(true);
     expect(on.characterSet).toBe("auto");
     expect(deckLabelProps({ ...label, haloWidth: 0, haloColor: { r: 12, g: 16, b: 24, a: 0.8 } }).outlineWidth).toBe(0);
   });
 
-  it("draws the widest halo as given, unclamped", () => {
-    expect(deckLabelProps({ ...label, haloWidth: 3 }).outlineWidth).toBe(3);
+  /**
+   * The edge the text layer draws, in screen pixels, worked out from the
+   * engine's own rules rather than from the code under test: the layer
+   * divides the outline width by the atlas's radius; the outline sits where
+   * the distance field reads 0.75 times one less that share, floored at the
+   * edge softness; the field falls by one over the radius per atlas pixel
+   * from 0.75 at the glyph's edge; and the atlas face is 64 px, drawn at the
+   * label's size.
+   */
+  const drawnEdge = (props: ReturnType<typeof deckLabelProps>, size: number) => {
+    const { radius, smoothing } = props.fontSettings;
+    const outlineAt = Math.max(smoothing, 0.75 * (1 - props.outlineWidth / radius));
+    const atlasPixels = radius * (0.75 - outlineAt);
+    return (atlasPixels * size) / 64;
+  };
+
+  it("draws the halo width as screen pixels at every size", () => {
+    for (const size of [12, 13, 24, 72]) {
+      for (const haloWidth of [0.5, 1.5, 3]) {
+        const props = deckLabelProps({ ...label, size, haloWidth });
+        expect(drawnEdge(props, size), `${haloWidth} px at ${size} px`).toBeCloseTo(haloWidth, 6);
+      }
+    }
+  });
+
+  it("draws a small label's widest halo as wide as the atlas allows", () => {
+    const props = deckLabelProps({ ...label, size: 6, haloWidth: 3 });
+    const edge = drawnEdge(props, 6);
+    expect(edge).toBeLessThan(3);
+    expect(edge).toBeGreaterThan(1.5);
+  });
+
+  it("gives the widest halo room in the atlas and keeps the letters' edge as it was", () => {
+    const { buffer, radius, smoothing } = deckLabelProps(label).fontSettings;
+    // The farthest the outline can reach, plus its soft edge, fits the margin
+    // the atlas keeps around each glyph, or the halo would be cut square.
+    expect(radius * (0.75 - smoothing) + smoothing * radius).toBeLessThanOrEqual(buffer);
+    // Three pixels fit on a 12 px label.
+    expect((radius * (0.75 - smoothing) * 12) / 64).toBeGreaterThanOrEqual(3);
+    // The soft edge spans the same atlas pixels as the engine's defaults
+    // (a smoothing of 0.1 over a radius of 12), so letters draw as before.
+    expect(smoothing * radius).toBeCloseTo(0.1 * 12, 9);
+  });
+
+  it("draws a normal label at 600 and a bold one at 700", () => {
+    expect(deckLabelProps(label).fontWeight).toBe(600);
+    expect(deckLabelProps({ ...label, weight: "normal" }).fontWeight).toBe(600);
+    expect(deckLabelProps({ ...label, weight: "bold" }).fontWeight).toBe(700);
   });
 });
