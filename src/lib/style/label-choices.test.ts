@@ -15,6 +15,9 @@ const WHITE = { r: 255, g: 255, b: 255, a: 1 };
 // than read from the code under test.
 const OLD_HALO = { r: 12, g: 16, b: 24, a: 0.8 };
 const INK = { r: 20, g: 30, b: 40, a: 1 };
+// An earlier halo of width 1 on a 12 px label, in the screen pixels it drew:
+// 1 x 12 x 0.75 / 64, rounded to four places.
+const OLD_ONE_AT_12 = 0.1406;
 
 const INCOMPLETE =
   "label.haloWidth and label.haloColor go together: send both for a halo of the label's own, or neither for one that follows the map.";
@@ -88,7 +91,6 @@ describe("a label stored before the choices existed", () => {
 
   it("keeps its own paint, text and halo alike, in every other case", () => {
     const cases: Record<string, Record<string, unknown>> = {
-      "white with a visible halo": { color: WHITE, haloWidth: 1, haloColor: OLD_HALO },
       "text in another colour": { color: INK, haloWidth: 0, haloColor: OLD_HALO },
       "white that is not opaque": { color: { ...WHITE, a: 0.9 }, haloWidth: 0, haloColor: OLD_HALO },
       "a width-0 halo in another colour": { color: WHITE, haloWidth: 0, haloColor: { ...OLD_HALO, a: 1 } },
@@ -98,6 +100,22 @@ describe("a label stored before the choices existed", () => {
         attribute: "name", size: 12, ...label, textPaint: "own", haloPaint: "own",
       });
     }
+    expect(read({ color: WHITE, haloWidth: 1, haloColor: OLD_HALO }), "white with a visible halo").toEqual({
+      attribute: "name", size: 12, color: WHITE, haloWidth: OLD_ONE_AT_12, haloColor: OLD_HALO,
+      textPaint: "own", haloPaint: "own",
+    });
+  });
+
+  it("reads an earlier halo width as the screen pixels it drew", () => {
+    // Before, the width was the text layer's own outline unit: three
+    // quarters of an atlas pixel each, on a 64 px atlas face drawn at the
+    // label's size. Rounded to four places.
+    const at = (size: number, haloWidth: number) =>
+      read({ size, color: INK, haloWidth, haloColor: OLD_HALO })?.haloWidth;
+    expect(at(12, 1.5)).toBe(0.2109);
+    expect(at(30, 1.5)).toBe(0.5273);
+    expect(at(72, 3)).toBe(2.5313);
+    expect(at(12, 0)).toBe(0);
   });
 
   it("reads the old boolean halo first, then compares", () => {
@@ -106,7 +124,7 @@ describe("a label stored before the choices existed", () => {
       textPaint: "automatic", haloPaint: "automatic",
     });
     expect(read({ color: WHITE, halo: true })).toEqual({
-      attribute: "name", size: 12, color: WHITE, haloWidth: 1, haloColor: OLD_HALO,
+      attribute: "name", size: 12, color: WHITE, haloWidth: OLD_ONE_AT_12, haloColor: OLD_HALO,
       textPaint: "own", haloPaint: "own",
     });
     expect(read({ color: INK, halo: false })).toMatchObject({ textPaint: "own", haloPaint: "own" });
@@ -122,6 +140,9 @@ describe("a label stored before the choices existed", () => {
   it("never infers anything for a label that carries its choices", () => {
     const explicit = { color: WHITE, haloWidth: 0, haloColor: OLD_HALO, textPaint: "own", haloPaint: "own" };
     expect(read(explicit)).toEqual({ attribute: "name", size: 12, ...explicit });
+    // Its halo width is already in pixels.
+    const wide = { color: INK, haloWidth: 2, haloColor: OLD_HALO, textPaint: "own", haloPaint: "own" };
+    expect(read(wide)).toEqual({ attribute: "name", size: 12, ...wide });
     const mixed = { color: INK, haloWidth: 0, haloColor: OLD_HALO, textPaint: "own", haloPaint: "automatic" };
     expect(read(mixed)).toEqual({ attribute: "name", size: 12, ...mixed });
   });

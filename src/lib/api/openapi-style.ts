@@ -58,7 +58,7 @@ const LABEL_PROPERTIES = {
   haloWidth: {
     type: "number",
     description:
-      "Halo rim behind the text, 0 (none) to 3 (widest). " +
+      "Halo rim around the text, in screen pixels: 0 (none) to 3. " +
       "Replaced the legacy " +
       "`halo` boolean: stored maps migrate on " +
       "read; writes stating the boolean answer " +

@@ -115,6 +115,15 @@ async function hashes(folder: string): Promise<Record<string, string>> {
 
 interface Layer { id: string; name: string; style: { label?: Record<string, unknown> } }
 
+/** An earlier halo width as the screen pixels it drew: the text layer's own
+ * outline unit, three quarters of an atlas pixel on a 64 px atlas face, at
+ * the label's size; rounded to four places. A label with its choices was
+ * written in pixels and keeps its width. */
+const drawnPixels = (label: Record<string, unknown>, size: number) =>
+  label.haloPaint !== undefined || label.textPaint !== undefined
+    ? label.haloWidth
+    : Math.round((((label.haloWidth as number) * 0.75 * size) / 64) * 10_000) / 10_000;
+
 /** Every fixture layer's label in a map answer, each as its rule says. */
 function expectFixtures(layers: Layer[], layerId: (i: number) => string) {
   FIXTURES.forEach(([name, label, text, halo], i) => {
@@ -122,7 +131,7 @@ function expectFixtures(layers: Layer[], layerId: (i: number) => string) {
     expect([read.textPaint, read.haloPaint], name).toEqual([text, halo]);
     expect([read.size, read.weight], name).toEqual([11, "bold"]);
     expect(read.color, name).toEqual(text === "own" ? label.color : LIGHT.color);
-    expect([read.haloWidth, read.haloColor], name).toEqual(halo === "own" ? [label.haloWidth, label.haloColor] : [LIGHT.haloWidth, LIGHT.haloColor]);
+    expect([read.haloWidth, read.haloColor], name).toEqual(halo === "own" ? [drawnPixels(label, 11), label.haloColor] : [LIGHT.haloWidth, LIGHT.haloColor]);
   });
 }
 
@@ -176,7 +185,8 @@ describe("the shipped Rwanda template", () => {
     const labels = map.layers.map((layer: Layer) => layer.style.label).filter(Boolean);
     expect(labels).toEqual([{
       attribute: "label", size: 9, weight: "bold", density: 0.75, priorityField: "share_beyond_5km",
-      textPaint: "own", color: WHITE, haloPaint: "own", haloWidth: 1, haloColor: { r: 29, g: 31, b: 36, a: 0.85 },
+      // Its width 1 at 9 px, read as the pixels it drew (1 x 9 x 0.75 / 64).
+      textPaint: "own", color: WHITE, haloPaint: "own", haloWidth: 0.1055, haloColor: { r: 29, g: 31, b: 36, a: 0.85 },
     }]);
   });
 });

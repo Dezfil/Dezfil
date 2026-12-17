@@ -1,3 +1,4 @@
+import { earlierHaloPixels } from "./label-halo";
 import type { LabelStyle, RgbaColor } from "./style";
 
 /**
@@ -46,8 +47,11 @@ export function resolveLabelChoices(label: LabelStyle): LabelStyle {
  * existed carries neither; it follows the map, text and halo, only when it
  * still holds the whole old starting paint (white opaque text, a halo of
  * width 0 in the old halo colour) and keeps its own paint in every other
- * case. The old boolean halo is read before this, by the caller. A label
- * that carries its choices is read as stored.
+ * case. Its halo width was on the scale halos had before they were pixels,
+ * so it is read as the pixels it drew and the label looks as it did. The
+ * old boolean halo is read before this, by the caller. A label that carries
+ * its choices is read as stored: every write since carries them, so a
+ * width is converted once at most.
  */
 export function labelChoicesOnRead(label: LabelStyle): LabelStyle {
   if (label.textPaint !== undefined || label.haloPaint !== undefined) return resolveLabelChoices(label);
@@ -56,5 +60,10 @@ export function labelChoicesOnRead(label: LabelStyle): LabelStyle {
     label.haloWidth === 0 &&
     sameColor(label.haloColor, LEGACY_HALO_COLOR);
   const choice: LabelPaintChoice = started ? "automatic" : "own";
-  return { ...label, textPaint: choice, haloPaint: choice };
+  return {
+    ...label,
+    haloWidth: earlierHaloPixels(label.haloWidth, label.size),
+    textPaint: choice,
+    haloPaint: choice,
+  };
 }

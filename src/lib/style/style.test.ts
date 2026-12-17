@@ -780,10 +780,11 @@ describe("the halo migration and label domains", () => {
       label: { ...base, halo: true },
     });
     // A visible halo is not the old starting paint, so the label keeps its
-    // own paint once its choices are read.
+    // own paint once its choices are read; the width 1 it drew at 12 px is
+    // read as the screen pixels it drew (1 x 12 x 0.75 / 64, to four places).
     expect(migrated.label).toEqual({
       ...base,
-      haloWidth: 1,
+      haloWidth: 0.1406,
       haloColor: { r: 12, g: 16, b: 24, a: 0.8 },
       textPaint: "own",
       haloPaint: "own",
@@ -819,8 +820,11 @@ describe("the halo migration and label domains", () => {
         "label.haloWidth must be a number, 0 to 3 (0 = no halo).",
       );
     }
-    // A stored width of 3 reads back as given.
-    expect(normalizeStyle({ ...style, label: { ...base, haloWidth: 3, haloColor } }).label?.haloWidth).toBe(3);
+    // A stored width of 3 with its choices reads back as given; one stored
+    // before widths were pixels reads as the pixels it drew at 12 px.
+    const chosen = { ...base, haloWidth: 3, haloColor, textPaint: "own" as const, haloPaint: "own" as const };
+    expect(normalizeStyle({ ...style, label: chosen }).label?.haloWidth).toBe(3);
+    expect(normalizeStyle({ ...style, label: { ...base, haloWidth: 3, haloColor } }).label?.haloWidth).toBe(0.4219);
   });
 
   it("validates each new domain with its field-specific wording", () => {

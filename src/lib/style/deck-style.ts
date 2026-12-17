@@ -10,6 +10,7 @@ import { NO_DATA_COLOR } from "./style";
 import { AGG_ELEV, type LayerViz, type OdViz } from "../viz";
 import { formatCompact } from "./legend";
 import { sampleRamp } from "./palettes";
+import { LABEL_ATLAS, labelOutlineWidth } from "./label-halo";
 
 /** Deck.gl expects [r, g, b, a] with alpha 0-255. */
 export type DeckColor = [number, number, number, number];
@@ -429,12 +430,8 @@ export function deckLabelProps(label: LabelStyle) {
     fontWeight: label.weight === "bold" ? 700 : 600,
     sizeUnits: "pixels" as const,
     // SDF text with an outline is the halo; width 0 disables it cleanly.
-    fontSettings: { sdf: true },
-    // Relative to the glyph's SDF buffer, NOT pixels (verified in deck's
-    // multi-icon layer: buffer × (1 − outlineWidth)) — so it already
-    // scales with the pinned text size and must never be multiplied
-    // (scaling it saturated the halo at fine steps).
-    outlineWidth: label.haloWidth,
+    fontSettings: LABEL_ATLAS,
+    outlineWidth: labelOutlineWidth(label.haloWidth, label.size),
     outlineColor: toDeck(label.haloColor),
     // The atlas follows the data — umlauts and beyond, not just ASCII.
     characterSet: "auto" as const,

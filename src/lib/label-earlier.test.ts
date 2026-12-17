@@ -53,6 +53,11 @@ const FIXTURES: [string, Record<string, unknown>, "automatic" | "own"][] = [
   ["the old boolean halo, on", { color: WHITE, halo: true }, "own"],
 ];
 
+/** An earlier halo width as the screen pixels it drew: the text layer's own
+ * outline unit, three quarters of an atlas pixel on a 64 px atlas face, at
+ * the label's size; rounded to four places. */
+const drawnPixels = (width: number, size: number) => Math.round(((width * 0.75 * size) / 64) * 10_000) / 10_000;
+
 /** What the label is once read: the old boolean as width and colour. */
 function migrated(label: Record<string, unknown>) {
   if (typeof label.halo !== "boolean") return label;
@@ -109,9 +114,13 @@ describe.each(FIXTURES)("an earlier label: %s", (_name, label, choice) => {
     const read = await readLabel(map.id, layer.id);
     expect([read.textPaint, read.haloPaint]).toEqual([choice, choice]);
     expect(settings(read)).toEqual({ attribute: "name", size: 12, weight: "bold", density: 0.25 });
-    // A label of its own keeps its colours exactly, the old boolean read as width and colour.
+    // A label of its own keeps its colours exactly, the old boolean read as
+    // width and colour, the width as the pixels it drew.
     const { color, haloWidth, haloColor } = migrated(label);
-    if (choice === "own") expect({ color: read.color, haloWidth: read.haloWidth, haloColor: read.haloColor }).toEqual({ color, haloWidth, haloColor });
+    if (choice === "own") {
+      expect({ color: read.color, haloWidth: read.haloWidth, haloColor: read.haloColor })
+        .toEqual({ color, haloWidth: drawnPixels(haloWidth as number, 12), haloColor });
+    }
   });
 
   it("changes nothing stored when read, however often", async () => {

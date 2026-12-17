@@ -174,9 +174,10 @@ export interface LabelStyle {
   color: RgbaColor;
   /** The same choice for the halo, its width and colour together. */
   haloPaint?: LabelPaintChoice;
-  /** Halo rim width, 0 to LABEL_HALO_WIDTH_MAX (0 = none). Replaced the
-   * legacy boolean: stored `halo: true` reads as 1 with the historical
-   * color, `false` as 0. */
+  /** Halo rim width in screen pixels, 0 to LABEL_HALO_WIDTH_MAX (0 = none).
+   * Replaced the legacy boolean: stored `halo: true` reads as the width 1
+   * it drew, with the historical color, `false` as 0. A width stored before
+   * widths were pixels is read as the pixels it drew (see label-halo.ts). */
   haloWidth: number;
   haloColor: RgbaColor;
   /** Absent reads as "normal". */
