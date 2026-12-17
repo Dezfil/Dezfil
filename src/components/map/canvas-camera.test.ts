@@ -57,6 +57,22 @@ describe("shared canvas camera", () => {
     expect(h.map.setMinZoom).toHaveBeenLastCalledWith(-2);
     h.dispose();
   });
+  it("takes the zoom floor from the canvas, not from a limit MapLibre has yet to commit", () => {
+    const h = harness(720);
+    // MapLibre constrains a resize before its resize event lets the floor
+    // rise: the canvas is already 1400px tall while getMinZoom() still
+    // answers 720px's floor.
+    h.map.getCanvas().clientHeight = 1400;
+    expect(h.map.getMinZoom()).toBeCloseTo(Math.log2(720 / 512), 12);
+    expect(h.constrain(0, Math.log2(720 / 512)).zoom).toBeCloseTo(Math.log2(1400 / 512), 12);
+    h.dispose();
+  });
+  it("keeps the committed floor while the canvas has no height", () => {
+    const h = harness(720);
+    h.map.getCanvas().clientHeight = 0;
+    expect(h.constrain(0, 0).zoom).toBeCloseTo(Math.log2(720 / 512), 12);
+    h.dispose();
+  });
   it("keeps asymmetric-padding coverage measured from the actual center", () => {
     const h = harness(512, { top: 128, bottom: 0 });
     // Northing = 320/524288 north and 1-192/524288 south.
