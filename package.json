@@ -162,6 +162,9 @@
     },
     "@loaders.gl/compression": {
       "fflate": "^0.8.3"
+    },
+    "osmtogeojson": {
+      "@xmldom/xmldom": "0.8.15"
     }
   },
   "allowScripts": {
