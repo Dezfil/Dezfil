@@ -164,7 +164,8 @@
       "fflate": "^0.8.3"
     },
     "osmtogeojson": {
-      "@xmldom/xmldom": "0.8.15"
+      "@xmldom/xmldom": "0.8.15",
+      "domutils": "4.1.2"
     }
   },
   "allowScripts": {
