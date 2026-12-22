@@ -108,7 +108,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@duckdb/node-api": "^1.5.6-r.1",
     "@lezer/highlight": "^1.2.3",
-    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.4.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@xyflow/react": "^12.11.3",
     "better-sqlite3": "^13.2.0",
