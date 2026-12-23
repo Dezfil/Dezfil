@@ -7,8 +7,25 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
+- Labels that follow the map. A label's text and halo are Automatic until
+  you set your own: dark text on a white halo over a light basemap, light
+  text on a dark halo over a dark one or satellite imagery. They repaint when
+  the theme or the basemap changes, also on published maps and in images. One
+  switch in the Style panel's Label section, **Automatic (follows the map)**,
+  turns both on or off, and a new label starts with it on. In the API these
+  are `label.textPaint` and `label.haloPaint`, each `automatic` or `own`.
+- Deleting a table says first what reads it: the map layers and workflow
+  steps, with a mark on published maps. The dialog opens from the table's
+  page and from the Data page. Layers and steps in maps and workflows you
+  cannot open are counted, not named. The same answer is
+  `GET /api/tables/{name}/readers`, for the table's owner, with the tool
+  `list_table_readers`.
+- **Unpublish** asks first, and says that the link and every embed stop
+  working and that publishing again makes a new link.
 - `reset-password`, a short command for an admin who forgot the password:
   `docker exec -it dezfil reset-password` prints a link to choose a new one
   and keeps every map and dataset. It asks for the address people open
@@ -19,6 +36,57 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It opens that command with a copy button and a link to the recovery
   steps, so a single admin who forgot the password is not sent to ask an
   admin.
+
+### Changed
+
+- A label's halo width is in screen pixels, 0 to 3, on the map and in the
+  API. A width of 1.5 used to draw about a fifth of a pixel on a 12 px label.
+- Labels draw heavier, at weight 600, and 700 for bold, in the typeface of
+  the page they are on.
+- Hints, counts, times, captions and empty-state sentences read in a darker
+  ink by day and a lighter one at night. Only decoration stays faint.
+- Names, counts, sizes and times are set in the reading typeface, and the
+  code typeface is kept for SQL, columns, commands and addresses. A table's
+  page and its Data card show its name as SQL spells it.
+- Geometry kinds read as plain words: Points, Lines, Polygons, Mixed.
+- Updated libraries, among them MapLibre GL JS 6.22, deck.gl 9.4.2 and
+  Next.js 16.5.
+
+### Fixed
+
+- Widget cards stand at the top right on published maps, embeds and images
+  made by the server. They stood at the left edge, under the title and the
+  zoom buttons, so the first card could not be read. 0.1.0 and 0.2.0 have
+  this fault.
+- The Export image dialog keeps **Close** and **Download PNG** in view on a
+  small window.
+- A map draws without waiting for the page to finish loading, so a font file
+  that never arrives no longer holds its labels back.
+- An upload or import cut off by a stop no longer leaves a small ownership
+  record behind on the data volume. The first start removes those already
+  there.
+
+### Security
+
+- Updated the libraries that had published security advisories. `npm audit`
+  reports none for this version's npm packages.
+
+### Upgrading from 0.2.0
+
+- Breaking: `label.haloWidth` is now in screen pixels at the label's size. An
+  API client that sends 1.5 gets a visible 1.5 px edge, where a 12 px label got
+  about a fifth of a pixel. A saved label's width is read as the pixels it
+  drew. Its letters are heavier now, so the halo of a small label shows less
+  than before.
+- Compatibility: every label the API answers carries `textPaint` and
+  `haloPaint` beside its colors and halo width. A client that refuses unknown
+  fields must accept them. A label sent without them works as before: its
+  colors are the label's own.
+- Compatibility: a label that still has the old starting look, white text
+  with no halo, now follows the map, on published maps too. A label you
+  styled keeps its colors.
+- Compatibility: saved card pictures that show labels are made again once,
+  after the upgrade.
 
 ## [0.2.0]
 
@@ -229,6 +297,7 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Dezfil/Dezfil/releases/tag/v0.1.0
