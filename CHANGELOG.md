@@ -40,9 +40,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - A label's halo width is in screen pixels, 0 to 3, on the map and in the
-  API. A width of 1.5 used to draw about a fifth of a pixel on a 12 px label.
-- Labels draw heavier, at weight 600, and 700 for bold, in the typeface of
-  the page they are on.
+  API. A width of 1.5 used to draw less than half a pixel on a 12 px label. A
+  label under about 12 px draws the widest halo its size allows.
+- Labels draw heavier, at weight 600, and 700 for bold: in Inter in the
+  workspace and in images, and in Archivo on published maps and embeds.
 - Hints, counts, times, captions and empty-state sentences read in a darker
   ink by day and a lighter one at night. Only decoration stays faint.
 - Names, counts, sizes and times are set in the reading typeface, and the
@@ -59,34 +60,52 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   zoom buttons, so the first card could not be read. 0.1.0 and 0.2.0 have
   this fault.
 - The Export image dialog keeps **Close** and **Download PNG** in view on a
-  small window.
+  laptop-size window.
 - A map draws without waiting for the page to finish loading, so a font file
-  that never arrives no longer holds its labels back.
+  that never arrives no longer holds its layers and labels back.
 - An upload or import cut off by a stop no longer leaves a small ownership
   record behind on the data volume. The first start removes those already
   there.
 
 ### Security
 
-- Updated the libraries that had published security advisories. `npm audit`
-  reports none for this version's npm packages.
+- Next.js 16.5 includes the security fixes of its 16.4.5 release. The XML and
+  HTML parsers under the OpenStreetMap converter moved to patched versions;
+  Dezfil never loads them. On the day of this release `npm audit` reported no
+  advisory for the npm packages it ships.
 
 ### Upgrading from 0.2.0
 
-- Breaking: `label.haloWidth` is now in screen pixels at the label's size. An
-  API client that sends 1.5 gets a visible 1.5 px edge, where a 12 px label got
-  about a fifth of a pixel. A saved label's width is read as the pixels it
-  drew. Its letters are heavier now, so the halo of a small label shows less
-  than before.
+- Breaking: `label.haloWidth` is now in screen pixels. An API client that
+  sends 1.5 gets a visible 1.5 px edge, where a 12 px label got less than half
+  a pixel. On hex and grid layers, whose labels are sized to their cells, the
+  halo grows and shrinks with the text.
 - Compatibility: every label the API answers carries `textPaint` and
   `haloPaint` beside its colors and halo width. A client that refuses unknown
-  fields must accept them. A label sent without them works as before: its
-  colors are the label's own.
+  fields must accept them, and a client that reads a label and writes it back
+  must send them back. A label sent without them is the label's own, with the
+  colors and width sent, and no longer follows the map. For a part that
+  follows the map, the colors and width answered are fixed fallbacks for the
+  map's saved basemap, not what a reader sees.
 - Compatibility: a label that still has the old starting look, white text
-  with no halo, now follows the map, on published maps too. A label you
-  styled keeps its colors.
+  with no halo, now follows the map, on published maps too, and the API
+  answers its fallback colors where it answered white. A label you styled
+  keeps its colors.
+- Compatibility: the halo width of a label saved before the upgrade is
+  converted, so the API and the Halo width slider show a smaller number: 0.21
+  where they showed 1.5 on a 12 px label. Labels also draw heavier. At 24 px
+  such a halo looks as it did. At 12 px, the size a label starts at, it reaches
+  about half as far past the letters.
 - Compatibility: saved card pictures that show labels are made again once,
   after the upgrade.
+- Compatibility: the first start removes the ownership records that uploads
+  and imports cut off by an earlier stop left in the data volume. No dataset,
+  map or account is touched.
+- Compatibility: this version changes no table of the metadata database, so
+  0.2.0 starts on its data without a complaint. It still misreads labels saved
+  by 0.3.0: it draws their halos far thinner and ignores the two paint fields.
+  To go back to 0.2.0, restore the backup taken before the upgrade, as Upgrade
+  says.
 
 ## [0.2.0]
 
