@@ -1,3 +1,3 @@
 /** The version the API description and the MCP server report. A release
  * sets it with package.json's version; a test holds the two equal. */
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.3.0";

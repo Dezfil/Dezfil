@@ -7,8 +7,25 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
+- Labels that follow the map. A label's text and halo are Automatic until
+  you set your own: dark text on a white halo over a light basemap, light
+  text on a dark halo over a dark one or satellite imagery. They repaint when
+  the theme or the basemap changes, also on published maps and in images. One
+  switch in the Style panel's Label section, **Automatic (follows the map)**,
+  turns both on or off, and a new label starts with it on. In the API these
+  are `label.textPaint` and `label.haloPaint`, each `automatic` or `own`.
+- Deleting a table says first what reads it: the map layers and workflow
+  steps, with a mark on published maps. The dialog opens from the table's
+  page and from the Data page. Layers and steps in maps and workflows you
+  cannot open are counted, not named. The same answer is
+  `GET /api/tables/{name}/readers`, for the table's owner, with the tool
+  `list_table_readers`.
+- **Unpublish** asks first, and says that the link and every embed stop
+  working and that publishing again makes a new link.
 - `reset-password`, a short command for an admin who forgot the password:
   `docker exec -it dezfil reset-password` prints a link to choose a new one
   and keeps every map and dataset. It asks for the address people open
@@ -19,6 +36,76 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It opens that command with a copy button and a link to the recovery
   steps, so a single admin who forgot the password is not sent to ask an
   admin.
+
+### Changed
+
+- A label's halo width is in screen pixels, 0 to 3, on the map and in the
+  API. A width of 1.5 used to draw less than half a pixel on a 12 px label. A
+  label under about 12 px draws the widest halo its size allows.
+- Labels draw heavier, at weight 600, and 700 for bold: in Inter in the
+  workspace and in images, and in Archivo on published maps and embeds.
+- Hints, counts, times, captions and empty-state sentences read in a darker
+  ink by day and a lighter one at night. Only decoration stays faint.
+- Names, counts, sizes and times are set in the reading typeface, and the
+  code typeface is kept for SQL, columns, commands and addresses. A table's
+  page and its Data card show its name as SQL spells it.
+- Geometry kinds read as plain words: Points, Lines, Polygons, Mixed.
+- Updated libraries, among them MapLibre GL JS 6.22, deck.gl 9.4.2 and
+  Next.js 16.5.
+
+### Fixed
+
+- Widget cards stand at the top right on published maps, embeds and images
+  made by the server. They stood at the left edge, under the title and the
+  zoom buttons, so the first card could not be read. 0.1.0 and 0.2.0 have
+  this fault.
+- The Export image dialog keeps **Close** and **Download PNG** in view on a
+  laptop-size window.
+- A map draws without waiting for the page to finish loading, so a font file
+  that never arrives no longer holds its layers and labels back.
+- An upload or import cut off by a stop no longer leaves a small ownership
+  record behind on the data volume. The first start removes those already
+  there.
+
+### Security
+
+- Next.js 16.5 includes the security fixes of its 16.4.5 release. The XML and
+  HTML parsers under the OpenStreetMap converter moved to patched versions;
+  Dezfil never loads them. On the day of this release `npm audit` reported no
+  advisory for the npm packages it ships.
+
+### Upgrading from 0.2.0
+
+- Breaking: `label.haloWidth` is now in screen pixels. An API client that
+  sends 1.5 gets a visible 1.5 px edge, where a 12 px label got less than half
+  a pixel. On hex and grid layers, whose labels are sized to their cells, the
+  halo grows and shrinks with the text.
+- Compatibility: every label the API answers carries `textPaint` and
+  `haloPaint` beside its colors and halo width. A client that refuses unknown
+  fields must accept them, and a client that reads a label and writes it back
+  must send them back. A label sent without them is the label's own, with the
+  colors and width sent, and no longer follows the map. For a part that
+  follows the map, the colors and width answered are fixed fallbacks for the
+  map's saved basemap, not what a reader sees.
+- Compatibility: a label that still has the old starting look, white text
+  with no halo, now follows the map, on published maps too, and the API
+  answers its fallback colors where it answered white. A label you styled
+  keeps its colors.
+- Compatibility: the halo width of a label saved before the upgrade is
+  converted, so the API and the Halo width slider show a smaller number: 0.21
+  where they showed 1.5 on a 12 px label. Labels also draw heavier. At 24 px
+  such a halo looks as it did. At 12 px, the size a label starts at, it reaches
+  about half as far past the letters.
+- Compatibility: saved card pictures that show labels are made again once,
+  after the upgrade.
+- Compatibility: the first start removes the ownership records that uploads
+  and imports cut off by an earlier stop left in the data volume. No dataset,
+  map or account is touched.
+- Compatibility: this version changes no table of the metadata database, so
+  0.2.0 starts on its data without a complaint. It still misreads labels saved
+  by 0.3.0: it draws their halos far thinner and ignores the two paint fields.
+  To go back to 0.2.0, restore the backup taken before the upgrade, as Upgrade
+  says.
 
 ## [0.2.0]
 
@@ -229,6 +316,7 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Dezfil/Dezfil/releases/tag/v0.1.0
