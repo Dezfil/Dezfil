@@ -8,8 +8,9 @@
 .rail {
   position: absolute;
   top: 16px;
-  /* Clear of a stage stack standing on the right edge (the reader's). */
-  right: calc(16px + var(--stage-stack-right));
+  /* Clear of a stage stack standing on the right edge (the reader's). A
+     host with no such stack sets nothing: published maps, embeds, images. */
+  right: calc(16px + var(--stage-stack-right, 0px));
   width: 248px;
   max-height: calc(100% - 32px);
   z-index: 5;
