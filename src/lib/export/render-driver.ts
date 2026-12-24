@@ -4,7 +4,7 @@ import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { relayRefusedEgress } from "@/lib/basemap-satellite-tiles";
 import { startRenderRelay, type RenderRelay } from "./render-relay";
-import { renderProxyFlags } from "./render-proxy";
+import { RENDER_BROWSER_FLAGS, renderPageRoad } from "./render-proxy";
 import { renderRequestHeaders } from "./render-credentials";
 import { admitRenderRequest } from "./render-guard";
 import { RenderRequestLedger } from "./render-stall";
@@ -150,7 +150,8 @@ export async function puppeteerDriver(): Promise<RenderDriver> {
       const token = `${LAUNCH_SWITCH}=${randomUUID()}`;
       // A page served by the development server waits for its reload socket.
       const developmentReload = process.env.NODE_ENV === "development";
-      const args = [...flags, ...renderProxyFlags(context.appOrigin, relay.port, { developmentReload }), token];
+      const road = renderPageRoad(context.appOrigin, relay.port, { developmentReload });
+      const args = [...flags, ...RENDER_BROWSER_FLAGS, token];
       const start = watchStart(token, [context.stop, context.signal]);
       try {
         if (context.signal?.aborted) throw new EvaluationCancelled();
@@ -177,7 +178,8 @@ export async function puppeteerDriver(): Promise<RenderDriver> {
       }
       const refused: string[] = [];
       const render: RenderBrowser["render"] = async ({ url, width, height, definition, deadline, requestBoundMs, credential, picture }) => {
-        const page = await browser.newPage();
+        // The page alone is given the relay. The browser around it has no way out.
+        const page = await (await browser.createBrowserContext(road)).newPage();
         // The egress gate: every page request is admitted against the
         // app origin + private-range denial. A refusal is recorded
         // and takes precedence over readiness below — an aborted

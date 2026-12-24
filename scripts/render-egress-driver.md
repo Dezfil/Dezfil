@@ -315,7 +315,7 @@ DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZF
 
 This is explicitly a scripted-page stimulus, without request interception.
 Green means the exact app origin renders its text, while the other scheme,
-`localhost` alias and other port each fail with `ERR_SOCKS_CONNECTION_FAILED`,
+`localhost` alias, other port and a private-range address each fail with `ERR_SOCKS_CONNECTION_FAILED`,
 set the relay refusal and contact no target. The three seeds respectively drop
 the scheme, the port, or the implicit-loopback subtraction from the bypass rule;
 each must fail the browser assertion. The same file's second case opens a
@@ -323,11 +323,13 @@ WebSocket from the page: with the development server's option the socket to
 the app's own host and port opens and reaches the app directly; without the
 option, and with it for the other scheme, the `localhost` alias and another
 port, the socket fails, the relay records the refusal and no target is
-contacted. The third case counts the names the browser asks the relay for, with
-its updater's first look brought forward: only the page's own may be among them.
-Run it on a full Chromium. The headless shell asks for nothing of its own, so it
-passes with any switches. Flag-string tests alone establish no
-browser behavior. Expect about 25 seconds for the unseeded browser file, plus
+contacted. The third case counts the names the relay is asked for, with the
+browser's updater brought forward. It first puts the same browser whole on the
+relay's road, where a full Chromium asks for hosts of its maker, and then runs it
+as shipped, where only the page's own names may arrive. On the headless shell it
+fails and says why: that browser asks for nothing of its own, so it proves
+nothing. Run it again when the image's Chromium moves. Flag-string tests alone
+establish no browser behavior. Expect about 40 seconds for the unseeded browser file, plus
 about 20 seconds per selected browser seed, to be measured outside.
 
 The existing credential redirect browser control also remains required. On an

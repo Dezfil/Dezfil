@@ -9,11 +9,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- The browser that draws image exports and map pictures on the server is told
-  not to look for updates of its own parts, ask Google for the time or connect
-  to Google's search page ahead of use. Such a request showed Google your
-  server's address, and nothing of your maps. The page on what leaves the
-  instance did not list it.
+- The browser that draws image exports and map pictures on the server reaches
+  what the map asks for and nothing else. It also made requests of its own to
+  Google's hosts: a look for updates of its parts, the time, and a sign-in
+  page. They showed Google your server's address and the browser's version, and
+  nothing of your maps. The page on what leaves the instance did not list them.
 
 ## [0.3.0]
 

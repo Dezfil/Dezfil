@@ -63,8 +63,7 @@ export function observeRoad(log) {
     return write.call(this, chunk, ...args);
   };
   log({ event: 'ready' });
-  return flags => {
-    const proxy = flags.find(flag => flag.startsWith('--proxy-server=socks5://127.0.0.1:'));
-    if (proxy) { const port = Number(proxy.split(':').at(-1)); ports.add(port); log({ event: 'road-listener', port }); }
+  return proxy => {
+    if (proxy?.startsWith('socks5://127.0.0.1:')) { const port = Number(proxy.split(':').at(-1)); ports.add(port); log({ event: 'road-listener', port }); }
   };
 }

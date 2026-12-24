@@ -633,7 +633,7 @@ describe("an image export of a map on Satellite", () => {
         }
       },
     };
-    vi.mocked(puppeteer.launch).mockResolvedValue({ newPage: async () => page, close: async () => {}, process: () => null } as never);
+    vi.mocked(puppeteer.launch).mockResolvedValue({ createBrowserContext: async () => ({ newPage: async () => page }), close: async () => {}, process: () => null } as never);
   }
   /** An export of the map as the product makes it: its own driver, the
    * member's render credential. */

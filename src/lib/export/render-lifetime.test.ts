@@ -40,7 +40,7 @@ function processFixture() {
 }
 function rawBrowser(page = pageFixture()) {
   const child = processFixture();
-  return { newPage: async () => page, close: vi.fn(async () => {}), process: () => child, kill: child.kill, page };
+  return { createBrowserContext: async () => ({ newPage: async () => page }), close: vi.fn(async () => {}), process: () => child, kill: child.kill, page };
 }
 beforeEach(() => {
   db = metadata.open(":memory:"); vi.spyOn(metadata, "metadataDb").mockReturnValue(db);
@@ -69,8 +69,8 @@ it.each(["success", "refusal", "launch-failure", "crash", "timeout", "cancellati
     }
     if (ending === "crash") throw Error("Target closed");
   });
-  vi.mocked(puppeteer.launch).mockImplementationOnce(async options => {
-    relayPort = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementationOnce(async () => {
+    relayPort = relays.at(-1)!.port;
     tunnel = await network.client(relayPort); tunnel.socket.write(socksRequest("127.0.0.1", target.port));
     expect((await tunnel.read(12))[3]).toBe(0);
     if (ending === "launch-failure") { ready.resolve(); await finish.promise; throw Error("Browser did not launch"); }
@@ -125,8 +125,8 @@ it.each(["capture", "capture-error"])("a real refusal during %s beats a held sib
     if (phase === "capture-error") throw Error("Capture lost its target");
     return new Uint8Array([137, 80, 78, 71]);
   });
-  vi.mocked(puppeteer.launch).mockImplementation(async options => {
-    port = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementation(async () => {
+    port = relays.at(-1)!.port;
     const held = await network.client(port); held.socket.write(socksRequest("127.0.0.1", target.port)); await held.read(12);
     return browser as never;
   });
@@ -137,8 +137,8 @@ it.each(["capture", "capture-error"])("a real refusal during %s beats a held sib
 it.each(["timeout", "cancellation"])("%s during launch closes the relay and kills a late browser", async ending => {
   const abort = new AbortController(), late = deferred<ReturnType<typeof rawBrowser>>(), entered = deferred<void>();
   let port = 0;
-  vi.mocked(puppeteer.launch).mockImplementation(async options => {
-    port = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementation(async () => {
+    port = relays.at(-1)!.port;
     entered.resolve(); return await late.promise as never;
   });
   const pending = renderMapImage(testAccountScope(), { ...input, budgetMs: ending === "timeout" ? 200 : 10_000, signal: abort.signal })
@@ -160,8 +160,8 @@ it("closing one concurrent render leaves the other's tunnel usable", async () =>
   const target = await network.target(), hold = deferred<void>();
   const clients: Awaited<ReturnType<RelaySockets["client"]>>[] = [];
   const entered = deferred<void>();
-  vi.mocked(puppeteer.launch).mockImplementation(async options => {
-    const port = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementation(async () => {
+    const port = relays.at(-1)!.port;
     const client = await network.client(port); client.socket.write(socksRequest("127.0.0.1", target.port)); await client.read(12);
     const index = clients.push(client); const browser = rawBrowser();
     browser.page.waitForFunction.mockImplementation(async () => { if (index === 2) entered.resolve(); await hold.promise; });
@@ -192,8 +192,8 @@ it("waits for an abandoned connection verdict after capture instead of returning
     setTimeout(() => answer.resolve(["::1"]), 100);
     return new Uint8Array([137, 80, 78, 71]);
   });
-  vi.mocked(puppeteer.launch).mockImplementation(async options => {
-    port = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementation(async () => {
+    port = relays.at(-1)!.port;
     return browser as never;
   });
   await expect(renderMapImage(testAccountScope(), input)).rejects.toMatchObject({ status: 502, code: "render_failed", message: refusal });
@@ -203,8 +203,8 @@ it("waits for an abandoned connection verdict after capture instead of returning
 it("closes the relay independently of an uncooperative browser close", async () => {
   const target = await network.target(); let port = 0;
   const browser = rawBrowser(); browser.close.mockImplementation(() => new Promise(() => {}));
-  vi.mocked(puppeteer.launch).mockImplementation(async options => {
-    port = Number(options!.args!.find(flag => flag.startsWith("--proxy-server="))!.split(":").at(-1));
+  vi.mocked(puppeteer.launch).mockImplementation(async () => {
+    port = relays.at(-1)!.port;
     const held = await network.client(port); held.socket.write(socksRequest("127.0.0.1", target.port)); await held.read(12);
     return browser as never;
   });
