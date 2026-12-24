@@ -1,5 +1,6 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
+import { GRIDS } from "@/lib/query/crs-grids";
 import { planCsvSource } from "./csv-source";
 import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
 import { RefusedFile, requireNamedSystems } from "./json-system";
@@ -11,8 +12,8 @@ export interface SourcePlan {
   select: string;
   /** The geometry column, where the plan knows it already. */
   geometryColumn?: string | null;
-  /** The geometry column, where the plan turns it to WGS 84. */
-  turned?: string;
+  /** The geometry column and its system, where the plan turns it to WGS 84. */
+  turned?: { geometry: string; crs: string };
   crsAssumed: boolean;
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
@@ -51,11 +52,18 @@ export function inWgs84(from: string, geometry: string, crs: string | null): str
   return `SELECT * EXCLUDE (${ident(geometry)}), ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)} FROM ${from}`;
 }
 
+/** The grid that a system cannot do without, by its proper name. One that it
+ * can do without has an "@" before it. */
+function gridOf(crs: string): string | null {
+  return [...crs.matchAll(/"value":\s*"([\w.+@,-]+)"/g)].flatMap(([, names]) => names.split(",")).find((name) => GRIDS.has(name)) ?? null;
+}
+
 /** Refuses a file with a geometry that could not be turned to WGS 84: a place
- * outside of what its coordinate system covers, or one whose system needs a
- * file that is not here, comes out of the turn without a finite number. A row
- * goes by its own `number` where it has one, or else by its place. */
-export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConnection, artifact: string, geometry: string, layer?: string, number?: string): Promise<void> {
+ * outside of what its coordinate system covers comes out of the turn without a
+ * finite number, and so does every place of a system that needs a grid. PROJ
+ * has the grids' names here, and none of their files. A row goes by its own
+ * `number` where it has one, or else by its place. */
+export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConnection, artifact: string, { geometry, crs }: { geometry: string; crs: string }, layer?: string, number?: string): Promise<void> {
   // A column without one value is none of geometries once it is written.
   const [kept] = (await conn.runAndReadAll(`DESCRIBE SELECT ${ident(geometry)} FROM read_parquet(${lit(artifact)})`)).getRowObjects();
   if (!String(kept.column_type).startsWith("GEOMETRY")) return;
@@ -63,7 +71,9 @@ export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConne
   const [row] = (await conn.runAndReadAll(`SELECT count(*) AS n, ${number === undefined ? "min(file_row_number) + 1" : `min_by(${ident(number)}, file_row_number)`} AS first FROM read_parquet(${lit(artifact)}, file_row_number := true)
     WHERE NOT (isfinite(${west}) AND isfinite(${east}) AND isfinite(${south}) AND isfinite(${north}) AND ${west} <= ${east} AND ${south} <= ${north})`)).getRowObjects();
   const lost = Number(row.n), said = (n: unknown) => Number(n).toLocaleString("en-US");
-  if (lost) throw new RefusedFile(`${said(lost)} ${lost === 1 ? "geometry" : "geometries"}${layer === undefined ? "" : ` of "${layer}"`} cannot be turned to WGS 84, the first in row ${said(row.first)}: correct or remove what is wrong there, or check the coordinate system the file names`);
+  if (!lost) return;
+  const grid = gridOf(crs);
+  throw new RefusedFile(grid ? `its coordinate system needs the grid "${grid}", and Dezfil has no file of it: save the data in WGS 84 first` : `${said(lost)} ${lost === 1 ? "geometry" : "geometries"}${layer === undefined ? "" : ` of "${layer}"`} cannot be turned to WGS 84, the first in row ${said(row.first)}: correct or remove what is wrong there, or check the coordinate system the file names`);
 }
 
 /** Blob columns by these names are probed as WKB geometry. */
@@ -94,7 +104,7 @@ export async function planSource(
         const crs = crsFromType(geom.type);
         return {
           select: inWgs84(from, geom.name, crs),
-          turned: isTurned(crs) ? geom.name : undefined,
+          turned: isTurned(crs) ? { geometry: geom.name, crs } : undefined,
           crsAssumed: false,
           headerSuspect: false,
         };
@@ -135,7 +145,7 @@ export async function planSource(
       return {
         select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
         geometryColumn: geom?.name ?? null,
-        turned: isTurned(crs) ? geom!.name : undefined,
+        turned: isTurned(crs) ? { geometry: geom!.name, crs } : undefined,
         crsAssumed: crs === "",
         headerSuspect: false,
       };

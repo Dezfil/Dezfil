@@ -30,7 +30,7 @@ Dropping files anywhere on the **Data** page also starts an upload.
 
 Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. A taken name gets `_2`, `_3` and so on.
 
-A file that fails stays in the dialog with the reason; the rest of the batch still uploads.
+A file that fails stays in the dialog with the reason; the rest still uploads.
 
 When the **Data** page shows one project, what you import joins it. See [Share and publish](share-and-publish.md).
 
@@ -45,7 +45,7 @@ When the **Data** page shows one project, what you import joins it. See [Share a
 | GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several; the notice names the layers skipped |
 | KML | `.kml`, `.kmz` | As for GeoPackage; a `.kmz` is read from its `doc.kml`, or else its first `.kml` |
 
-A file that declares another coordinate system is reprojected to WGS 84, or else refused.
+A file that declares another coordinate system is reprojected to WGS 84, or else refused. An optional shift grid in it is not applied: places can be some 150 m off.
 
 ## CSV columns
 
@@ -68,7 +68,7 @@ With no sure match, **Add data** stops at **Column matching**. Columns named `x`
 3. If the numbers are not in degrees, pick their system under **Projection**, which starts at WGS 84.
 4. Check the preview and the count of rows that read, then click **Confirm**. You should see the dataset on the **Data** page with its geometry.
 
-To keep the file as a table without geometry, click **Cancel**. In a map, **Add layer** skips this step and keeps the table without geometry.
+To keep the file as a table without geometry, click **Cancel**. In a map, **Add layer** does so by itself.
 
 ## Import from a link
 
@@ -78,7 +78,7 @@ To keep the file as a table without geometry, click **Cancel**. In a map, **Add 
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
 
-Public `s3://` and `gs://` files need no credentials. Private buckets and `az://` addresses need credentials on the server: see [Data and services](../self-host/configuration/services.md).
+Private buckets and `az://` addresses need credentials on the server: see [Data and services](../self-host/configuration/services.md).
 
 Dezfil keeps a copy of the file, not a live link: see [Refresh an import](#refresh-an-import).
 
@@ -155,7 +155,7 @@ An upload cannot be refreshed: a new version lands beside the old one as a new d
 
 **Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
 
-**The dataset says Header looks broken.** The header row is missing or was never split. Fix the first row and upload again.
+**The dataset says Header looks broken.** The header row is missing or not split. Fix the first row and upload again.
 
 **The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
 

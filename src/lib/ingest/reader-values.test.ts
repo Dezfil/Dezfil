@@ -284,6 +284,11 @@ describe("a geometry that cannot be turned to WGS 84 is said to be so", () => {
     const line = geojson("EPSG:25832", []).replace('"features":[]', '"features":[{"type":"Feature","properties":{"a":1},"geometry":{"type":"LineString","coordinates":[[500000,5700000],[1e8,1e8],[500100,5700000]]}}]');
     await expect(stored("far.geojson", line)).rejects.toThrow("geojson: 1 geometry cannot be turned to WGS 84, the first in row 1");
   });
+  it("a system that needs a grid, but not one that can do without it", async () => {
+    const own = (grid: string) => `GEOGCS["own",DATUM["own",SPHEROID["International 1924",6378388,297],EXTENSION["PROJ4_GRIDS","${grid}"]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]`;
+    for (const named of ["BETA2007.gsb", "BETA2007.gsb,null", "@ntv2_0.gsb,BETA2007.gsb"]) await expect(stored("far.geojson", geojson(own(named), [[13, 52], [14, 52]])), named).rejects.toThrow('geojson: its coordinate system needs the grid "BETA2007.gsb", and Dezfil has no file of it: save the data in WGS 84 first');
+    for (const named of ["@BETA2007.gsb", "@ntv2_0.gsb,@BETA2007.gsb"]) expect((await stored(`near-${named.length}.geojson`, geojson(own(named), [[13, 52], [14, 52]]))).rows, named).toMatchObject([{ geom: "POINT (13 52)" }, { geom: "POINT (14 52)" }]);
+  });
   it("a file with rows that have no geometry is read", async () => {
     const some = geojson("EPSG:25832", [[500000, 5700000]]).replace(/\]\}$/, ',{"type":"Feature","properties":{"a":2},"geometry":null}]}');
     expect((await stored("some.geojson", some)).rows).toHaveLength(2);
