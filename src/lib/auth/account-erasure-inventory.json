@@ -7889,6 +7889,30 @@
         "tmp/*"
       ]
     },
+    "location:src/lib/ingest/file-reader.ts#systemOf.question:scratchFor": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#systemOf.question:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/system.geojson"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#systemOf:writeFile": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/system.geojson"
+      ]
+    },
     "writer:src/lib/ingest/file-reader.ts#scratchFor:mkdir": {
       "stores": [
         "file:tmp"

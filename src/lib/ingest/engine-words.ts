@@ -12,9 +12,21 @@ const KINDS: Record<string, string> = {
 };
 const count = (n: string) => Number(n).toLocaleString("en-US");
 /** A piece of the file, short enough for a sentence. */
-function shown(text: string): string {
+export function shown(text: string): string {
   const plain = text.replace(/\s+/g, " ");
   return `"${plain.length > 60 ? `${plain.slice(0, 60)}…` : plain}"`;
+}
+
+/** The name a file has for a coordinate system, out of the text that says it:
+ * an object as GeoJSON writes one, or a plain value. Empty for an object with
+ * nothing in it, or nothing but its type. */
+export function systemName(said: string): string {
+  const text = Buffer.from(said, "latin1").toString("utf8");
+  let value: unknown = text;
+  try { value = JSON.parse(text); } catch { /* as it is written */ }
+  const its = Object(value) as { properties?: Record<string, unknown> | null }, { name, code, urn } = its.properties ?? {};
+  const empty = typeof value === "object" && Object.values({ ...its, type: null, properties: null, ...its.properties }).every((one) => one === null);
+  return String(name ?? code ?? urn ?? (empty ? "" : typeof value === "string" ? value : text));
 }
 
 /** What the engine expected of a line of a CSV and did not find. */

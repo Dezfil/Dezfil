@@ -25,7 +25,6 @@ import {
 import { deriveTableName } from "./naming";
 import {
   detectFormat,
-  ident,
   ingestFile,
   lit,
   measureArtifact,
@@ -34,7 +33,8 @@ import {
 } from "./ingest";
 import { extractArchive } from "./container";
 import { unreadable, UNREADABLE } from "./engine-words";
-import { fileLayers, fileRelation, prepareKml } from "./file-reader";
+import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
+import { inWgs84 } from "./file-source";
 import { ingestScratchDir } from "./scratch";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
@@ -230,17 +230,6 @@ export async function enumerateLayers(
   return { spatial, skipped };
 }
 
-/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
-function crsFromType(columnType: string): string | null {
-  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
-  return match ? match[1] : null;
-}
-
-function isWgs84(crs: string): boolean {
-  const c = crs.toUpperCase();
-  return c === "OGC:CRS84" || c === "EPSG:4326";
-}
-
 /**
  * Build one layer into a GeoParquet artifact and measure it. CRS follows
  * the file's own declaration: a declared non-WGS84 CRS reprojects; an
@@ -277,18 +266,10 @@ export async function buildLayerArtifact(
     const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
     geometryColumn = geom?.name ?? null;
 
-    let select = `SELECT * FROM ${from}`;
-    if (geom) {
-      const crs = crsFromType(geom.type);
-      if (crs === null) {
-        // The file declared no CRS — assumed WGS84, honestly flagged.
-        crsAssumed = true;
-      } else if (!isWgs84(crs)) {
-        select = `SELECT * EXCLUDE (${ident(geom.name)}), ST_Transform(${ident(
-          geom.name,
-        )}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.name)} FROM ${from}`;
-      }
-    }
+    const crs = geom ? crsFromType(geom.type) : null;
+    // The file declared no CRS: assumed WGS84, honestly flagged.
+    crsAssumed = !!geom && crs === null;
+    const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
     await conn.run(`COPY (${select}) TO ${lit(artifact)} (FORMAT PARQUET)`);
   } catch (error) {
     await removeAccountFile(artifact, { force: true });

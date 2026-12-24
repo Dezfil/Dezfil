@@ -64,6 +64,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   two properties whose names differ in capital letters only, as `name` and
   `Name`, it says which.
 - A KML file whose element names carry a prefix can be imported.
+- A GeoJSON or a TopoJSON that names a projection in its `crs` member, and an
+  ArcGIS JSON in one, are turned to WGS 84 as they import, like the other
+  kinds. Up to 0.3.0 they kept their own coordinates, so a map did not show
+  their shapes where they are. A TopoJSON or an ArcGIS JSON that names none is
+  taken for WGS 84 and says **WGS84 assumed**, and you can choose its
+  projection.
+- A JSON file that names a coordinate system Dezfil does not know, or names one
+  only inside its features, is refused in a sentence that says so and what to
+  do. It was taken for WGS 84. The usual ways to write WGS 84, such as
+  `EPSG 4326` or `WGS_1984`, are read as such, and a `crs` that names nothing
+  counts as none.
 - A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
   template: the files the Finder adds, in `__MACOSX` and with names that begin
   with `._`, are passed over.
@@ -156,6 +167,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and its row numbers `fid`:
   `SELECT count(*) - count(DISTINCT fid) FROM trees`. With more than 0, import
   the file again, or refresh a dataset that came from a link.
+- Compatibility: a GeoJSON, a TopoJSON or an ArcGIS JSON in a projection,
+  imported before, keeps the coordinates of the file. If a map does not show
+  its shapes, import the file again, or refresh the dataset if it came from a
+  link. If a map's SQL or a workflow turned such a dataset itself, take that
+  step out when you refresh or import it again.
+- Compatibility: a GeoJSON in longitude and latitude whose `crs` holds
+  something Dezfil does not know, or a link, was imported and is refused now,
+  at a refresh too. Name it `EPSG:4326` there, or remove the `crs`.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it

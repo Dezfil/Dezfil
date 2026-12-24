@@ -1,7 +1,7 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { planCsvSource } from "./csv-source";
-import { fileRelation } from "./file-reader";
+import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
 import { requireNamedSystems } from "./json-system";
 import { ident, lit } from "./sql";
 
@@ -33,15 +33,16 @@ export async function geometryColumnOfSelect(
   );
 }
 
-/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
-function crsFromType(columnType: string): string | null {
-  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
-  return match ? match[1] : null;
-}
-
 function isWgs84(crs: string): boolean {
   const c = crs.toUpperCase();
   return c === "OGC:CRS84" || c === "EPSG:4326";
+}
+
+/** A file's rows, with the geometry turned to WGS 84 where the file has it in
+ * another system. */
+export function inWgs84(from: string, geometry: string, crs: string | null): string {
+  if (!crs || isWgs84(crs)) return `SELECT * FROM ${from}`;
+  return `SELECT * EXCLUDE (${ident(geometry)}), ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)} FROM ${from}`;
 }
 
 /** Blob columns by these names are probed as WKB geometry. */
@@ -68,18 +69,9 @@ export async function planSource(
 
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       if (geom) {
-        const crs = crsFromType(geom.type);
-        if (crs && !isWgs84(crs)) {
-          // Declared non-WGS84 CRS: normalize so it renders in place.
-          return {
-            select: `SELECT * EXCLUDE (${ident(geom.name)}), ST_Transform(${ident(geom.name)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.name)} FROM ${from}`,
-            crsAssumed: false,
-            headerSuspect: false,
-          };
-        }
-        // WGS84, or no crs field (GeoParquet defines that as CRS84).
+        // No crs field means WGS84: GeoParquet defines it as CRS84.
         return {
-          select: `SELECT * FROM ${from}`,
+          select: inWgs84(from, geom.name, crsFromType(geom.type)),
           crsAssumed: false,
           headerSuspect: false,
         };
@@ -112,12 +104,15 @@ export async function planSource(
       };
     }
     case "geojson": {
-      const { from, columns } = await fileRelation(conn, "geojson", sourcePath);
-      // GeoJSON is WGS84 by specification — declared, not assumed.
+      const { from, columns, named } = await fileRelation(conn, "geojson", sourcePath);
+      const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
+      // A GeoJSON is in WGS84 by its specification, declared and not assumed,
+      // and an older one may name another system, as an ArcGIS JSON does.
+      const crs = geom ? await jsonSystem(conn, sourcePath, crsFromType(geom.type), named, columns) : null;
       return {
-        select: `SELECT * FROM ${from}`,
-        geometryColumn: columns.find((c) => c.type.startsWith("GEOMETRY"))?.name ?? null,
-        crsAssumed: false,
+        select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
+        geometryColumn: geom?.name ?? null,
+        crsAssumed: crs === "",
         headerSuspect: false,
       };
     }

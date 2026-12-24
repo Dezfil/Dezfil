@@ -7,8 +7,8 @@ import { pipeline } from "node:stream/promises";
 import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
-import { NO_DATES } from "./engine-words";
-import { notClear, requireNamedSystem, requireNamedSystems } from "./json-system";
+import { NO_DATES, shown, systemName } from "./engine-words";
+import { MANY, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { ident, lit } from "./sql";
 
@@ -44,14 +44,21 @@ async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: str
   return columns;
 }
 
-/** The file as a relation, and its columns. Of a file with layers, one that
- * `fileLayers` named: the reader ends the process on a layer that is not
- * there. Read it to its end: a LIMIT over a file with dates is refused. */
-export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
-  if (format === "geojson") await requireNamedSystem(file);
+/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
+export function crsFromType(columnType: string): string | null {
+  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
+  return match ? match[1] : null;
+}
+
+/** The file as a relation, its columns, and each `crs` a JSON file holds. Of a
+ * file with layers, one that `fileLayers` named: the reader ends the process
+ * on a layer that is not there. Read it to its end: a LIMIT over a file with
+ * dates is refused. */
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: string[] }> {
+  const named = format === "geojson" ? await requireNamedSystem(file) : [];
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
   const columns = await columnsOf(conn, format, from);
-  return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns };
+  return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns, named };
 }
 
 /** The engine's words for a date or a time from the words in a file, or null
@@ -179,6 +186,67 @@ async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
   return DRIVERS.geojson.at(-1)!;
 }
 
+/** What a `crs` says that names no system, and what files call WGS 84. The
+ * reader knows only some of these. A name is held against them as a whole. */
+const NONE = new Set(["", "0", "false", "none", "null", "undefined", "unknown"]);
+const WGS84 = new Set(["epsg:4326", "epsg::4326", "epsg4326", "epsg 4326", "4326", "epsg.io/4326", "esri:4326", "crs84", "ogc:crs84", "ogc:1.3:crs84", "urn:ogc:def:crs:epsg::4326", "urn:ogc:def:crs:ogc:1.3:crs84", "urn:ogc:def:crs:ogc:1.3:crs:84",
+  "wgs84", "wgs 84", "wgs-84", "wgs_84", "wgs1984", "wgs 1984", "wgs-1984", "wgs_1984", "gcs_wgs_84", "gcs_wgs_1984", "world geodetic system 1984"]);
+const nameIn = (names: ReadonlySet<string>, said: string) => names.has(systemName(said).trim().toLowerCase());
+
+/** The coordinate system of a JSON file's shapes, as the engine names it, or
+ * empty where the file names none. The reader is `told` of it by a GeoJSON
+ * whose own `crs` it can read, and by an ArcGIS JSON with an EPSG number. Of a
+ * `crs` it cannot read it says nothing, and takes the file for WGS 84. */
+export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: string[], columns: FileColumn[]): Promise<string> {
+  const head = await headOf(file, 1_000_000), said = ownValue(head, "crs"), own = said === null || nameIn(NONE, said) ? null : said;
+  const system = own !== null ? await systemOf(conn, file, own)
+    : told ?? (await kindOf(conn, file) === "ESRIJSON" ? await arcgisSystem(conn, head) : "");
+  // A column by that name holds what it likes.
+  if (columns.some(({ name }) => /^crs$/i.test(name))) return system;
+  if (named.length > MANY) throw new RefusedFile("it names more than one coordinate system");
+  const degrees = (crs: string) => crs === "" || /^(?:EPSG:(?:4326|4979)|OGC:CRS84h?)$/i.test(crs);
+  for (const said of named) {
+    if (nameIn(NONE, said)) continue;
+    const inside = said === own ? system : await systemOf(conn, file, said);
+    if (inside !== system && !(degrees(inside) && degrees(system)))
+      throw new RefusedFile(`the coordinate system ${shown(systemName(said))} is named inside the file, and not for the file as a whole: name it once, in a "crs" at the start of the file`);
+  }
+  return system;
+}
+
+const unknownSystem = (member: string, said: string) => new RefusedFile(`its "${member}" names a coordinate system Dezfil does not know: ${shown(systemName(said))}. Name it by its EPSG number, such as "EPSG:25832", or remove the "${member}" if the coordinates are longitude and latitude`);
+
+/** What the reader makes of a `crs`, asked with a file of its own. */
+async function systemOf(conn: DuckDBConnection, file: string, said: string): Promise<string> {
+  if (nameIn(WGS84, said)) return "EPSG:4326";
+  const question = path.join(await scratchFor(file), "system.geojson");
+  await writeFile(question, `{"type":"FeatureCollection","crs":${said.startsWith('"') ? `{"type":"name","properties":{"name":${said}}}` : said},"features":[{"type":"Feature","properties":{"a":1},"geometry":{"type":"Point","coordinates":[0,0,0]}}]}`, "latin1");
+  // The reader takes no plain text for a system, so the look over the file has
+  // passed it by.
+  await requireNamedSystem(question);
+  const system = crsFromType((await columnsOf(conn, "geojson", reading(question, ["GeoJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type);
+  // The reader takes a point with a height for EPSG:4979 where it knows no system.
+  if (system !== "EPSG:4979" || /\b4979\b/.test(said)) return system ?? "";
+  throw unknownSystem("crs", said);
+}
+
+/** The system of an ArcGIS JSON that has no EPSG number: by the number ArcGIS
+ * has for it, or empty where the file names none. */
+async function arcgisSystem(conn: DuckDBConnection, head: string): Promise<string> {
+  const said = ownValue(head, "spatialReference");
+  let reference: Record<string, unknown> = {};
+  try { reference = Object(JSON.parse(said ?? "{}")); } catch { /* none that can be read */ }
+  const numbers = [reference.latestWkid, reference.wkid].map(String).filter((number) => /^[1-9]\d{0,6}$/.test(number));
+  for (const number of numbers) {
+    try {
+      await conn.runAndReadAll(`SELECT ST_Transform(ST_Point(0, 0), 'ESRI:${number}', 'EPSG:4326', always_xy := true)`);
+      return `ESRI:${number}`;
+    } catch { currentTrustedOperation()?.assertCanCommit(); }
+  }
+  if (numbers.length || reference.wkt) throw unknownSystem("spatialReference", JSON.stringify(numbers.at(-1) ?? reference.wkt));
+  return "";
+}
+
 /** Room for all the reader looks at to tell the kind of a file. */
 const ROOM = " ".repeat(16 * 1024);
 /** The start of a KML as `prepareKml` writes it: a mark the reader knows KML
@@ -253,17 +321,9 @@ const PLACED = /"place"\s*:\s*\{\s*(?:"type"\s*:\s*"(?:Multi)?(?:Point|LineStrin
  * where the head holds none. A collection whose list begins further on is
  * read all the same, but held whole. */
 function ownFeatures(head: string): string | null {
-  let depth = 0;
-  for (let at = 0; at < head.length; at++) {
-    const sign = head[at];
-    if (sign === '"') {
-      const from = at++;
-      while (at < head.length && head[at] !== '"') at += head[at] === "\\" ? 2 : 1;
-      if (depth !== 1 || head.slice(from, at + 1) !== '"features"') continue;
-      const list = /^\s*:\s*\[\s*\]?/.exec(head.slice(at + 1, at + 1025));
-      if (list) return list[0];
-    } else if (sign === "{" || sign === "[") depth++;
-    else if ((sign === "}" || sign === "]") && --depth === 0) return null;
+  for (const at of ownMembers(head, "features")) {
+    const list = /^\s*:\s*\[\s*\]?/.exec(head.slice(at, at + 1024));
+    if (list) return list[0];
   }
   return null;
 }

@@ -45,7 +45,7 @@ When the **Data** page shows one project, what you import joins it. See [Share a
 | GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several; the notice names the layers skipped |
 | KML | `.kml`, `.kmz` | As for GeoPackage; a `.kmz` is read from its `doc.kml`, or else its first `.kml` |
 
-A file that declares another coordinate system is reprojected to WGS 84 as it imports.
+A file that declares another coordinate system is reprojected to WGS 84, or else refused.
 
 ## CSV columns
 
