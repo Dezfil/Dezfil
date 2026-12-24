@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import { cssRules } from "../../testing/css-rules";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
 import { PublishPopover } from "./PublishPopover";
 
@@ -74,6 +75,17 @@ describe("a published map's panel while public access is paused", () => {
       expect(container.textContent.includes("/v/token-owner")).toBe(owner);
     });
   }
+
+  it.each([[true, 2], [false, 0]])("divides the sentence from a link, and from nothing where none is shown: owner %j", async (owner, above) => {
+    config = { publicAccessPaused: true };
+    await open(true, owner);
+    const line = container.querySelectorAll("p").find(element => element.textContent === PAUSED)!;
+    expect([...line.parentNode!.childNodes].indexOf(line)).toBe(above);
+    // The line above it is drawn after something else in the box alone.
+    const divided = cssRules("src/components/builder/publish/PublishPopover.module.css")
+      .filter(rule => rule.selector.endsWith(".audience") && /border-top:/.test(rule.body)).map(rule => rule.selector);
+    expect(divided).toEqual([".hero > * + .audience"]);
+  });
 
   it("keeps the audience of a map not yet published: what publishing it will mean", async () => {
     config = { publicAccessPaused: true };

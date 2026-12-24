@@ -126,7 +126,7 @@
   margin-top: 2px;
 }
 
-.hero .audience {
+.hero > * + .audience {
   margin-top: 11px;
   padding-top: 11px;
   border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
