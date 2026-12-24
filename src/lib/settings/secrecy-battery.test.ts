@@ -623,7 +623,7 @@ describe("a service address carrying a key", () => {
     await reads("set through the embedded assistant", "stored");
   });
 
-  it("given to the embedded assistant as a list, as an object and as a tile template carrying user information: its confirmation, events, pending receipt, refusal and stored record", async () => {
+  it("given to the embedded assistant as a list, as an object and as a tile template carrying user information: its confirmation where it has one, events, pending receipt, refusal and stored record", async () => {
     const scope = testAccountScope(metadataDb(), ADMIN);
     for (const [what, key, given, shown] of [
       ["a list", "geocoderUrl", [address("geocoderUrl")], "not an address"],
@@ -642,6 +642,16 @@ describe("a service address carrying a key", () => {
 
       const asked = await streamed(runStream(scope, runAssistant(provider, { message, history: [] }, deps), receipt.id));
       const question = asked.find(event => event.type === "confirm_required");
+      if (shown === "not an address") {
+        // It cannot be shown, so it is refused and nobody is asked.
+        expect(question).toBeUndefined();
+        expect(asked).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: false, args: { [key]: shown } }));
+        searched(`the assistant's events, its refusal among them, of an address given as ${what}`, asked);
+        const record = await ask("GET", `/api/assistant/runs/${receipt.id}`);
+        expect(record.status).toBe(200);
+        searched(`the assistant's stored record of ${what}`, record.text);
+        continue;
+      }
       if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
       searched(`the assistant's confirmation of an address given as ${what}`, question);
       expect(question.args).toEqual({ [key]: shown });

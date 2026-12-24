@@ -10214,19 +10214,30 @@
               "resource": "settings",
               "collection": true
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "services",
+            "arguments": [
+              "s3Endpoint",
+              "overpassUrl",
+              "satelliteUrl",
+              "geocoderUrl",
+              "isochroneUrl",
+              "templatesCatalogueUrl"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
-          "openWorldHint": false,
-          "repeatability": "Identical calls may update retained working state."
+          "openWorldHint": true,
+          "repeatability": "Identical calls may update retained working state and interact with external entities."
         },
         "x-tool-output": {
           "envelope": "result-history"
         },
         "x-confirmation": {
           "target": "Change instance settings?",
-          "consequence": "These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
+          "consequence": "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
           "subject": {
             "path": null,
             "argument": "",
@@ -14833,7 +14844,13 @@
               "collection": true,
               "result": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -14844,8 +14861,8 @@
           "envelope": "result-history"
         },
         "x-confirmation": {
-          "target": "Add {target} to the basemap library?",
-          "consequence": "This server reads the style's address once to check it and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
+          "target": "Add the style at {address} to the basemap library as {target}?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
           "subject": {
             "path": null,
             "argument": "name",
@@ -22804,7 +22821,13 @@
               "resource": "projects",
               "collection": true
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -22814,9 +22837,19 @@
         "x-tool-output": {
           "envelope": "result-history"
         },
+        "x-confirmation": {
+          "target": "Import the file at {address} as a dataset?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, and keeps a copy of the file.",
+          "subject": {
+            "path": null,
+            "argument": "url",
+            "name": ""
+          }
+        },
         "x-display": {
           "verb": "Imported a file from a URL"
         },
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -26329,7 +26362,14 @@
               "collection": true,
               "result": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "database",
+            "arguments": [
+              "url",
+              "host"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -26338,6 +26378,15 @@
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Connect to {address} and save the connection?",
+          "consequence": "This server signs in to the database at {host} with the username and password given.",
+          "subject": {
+            "path": null,
+            "argument": "name",
+            "name": ""
+          }
         },
         "x-display": {
           "verb": "Created the connection {subject}",
@@ -26349,6 +26398,7 @@
             ]
           }
         },
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -26686,15 +26736,36 @@
               "collection": true,
               "argument": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "database",
+            "arguments": [
+              "url",
+              "host",
+              "port",
+              "database",
+              "username"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
-          "openWorldHint": false,
-          "repeatability": "Identical calls may update retained working state."
+          "openWorldHint": true,
+          "repeatability": "Identical calls may update retained working state and interact with external entities."
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Point the connection {target} at {address} from now on?",
+          "consequence": "This server signs in to the database at {host}, and later refreshes read from it.",
+          "subject": {
+            "path": "/api/connections/postgis",
+            "argument": "id",
+            "name": "name",
+            "collection": "",
+            "identity": "id"
+          }
         },
         "x-display": {
           "verb": "Updated the connection {subject}",
@@ -26706,6 +26777,7 @@
             ]
           }
         },
+        "x-confirm": "when_address",
         "parameters": [
           {
             "name": "id",
@@ -45015,7 +45087,14 @@
         "x-tool": "inspect_basemap_style",
         "x-effects": {
           "readOnly": true,
-          "writes": []
+          "writes": [],
+          "reachesOutside": true,
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -45025,10 +45104,20 @@
         "x-tool-output": {
           "envelope": "result-history"
         },
+        "x-confirmation": {
+          "target": "Read the basemap style at {address} to check it?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
+          "subject": {
+            "path": null,
+            "argument": "url",
+            "name": ""
+          }
+        },
         "x-display": {
           "verb": "Inspected a basemap style"
         },
         "x-relevance": [],
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -45499,7 +45588,13 @@
               "argument": "id"
             }
           ],
-          "history": true
+          "history": true,
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "customBasemap.url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -45508,6 +45603,15 @@
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Use the basemap style at {address} for the map {target}?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
+          "subject": {
+            "path": "/api/maps/{id}",
+            "argument": "id",
+            "name": "name"
+          }
         },
         "x-display": {
           "verb": "Updated the map {subject}",
@@ -45519,6 +45623,7 @@
             ]
           }
         },
+        "x-confirm": "when_address",
         "parameters": [
           {
             "name": "id",

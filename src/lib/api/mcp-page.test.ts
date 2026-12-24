@@ -54,8 +54,9 @@ describe("Connect an AI agent", () => {
     const codes = new Set(Object.keys(buildOpenApiDocument()["x-error-codes"] as Record<string, string>));
     // The tool inputs the page names, and the field a workflow is called by.
     const inputs = new Set(["expected_revision", "change_group"]);
+    const policies = new Set<string>(buildTools().flatMap((tool) => tool.confirmWhen ?? []));
     const named = [...new Set([...page.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map((found) => found[1]))];
-    const unknown = named.filter((name) => !tools.has(name) && !codes.has(name) && !inputs.has(name));
+    const unknown = named.filter((name) => !tools.has(name) && !codes.has(name) && !inputs.has(name) && !policies.has(name));
     expect(unknown).toEqual([]);
     const table = page.split("\n## What the agent can do\n")[1].split("\n## ")[0];
     const listed = table.split("\n").filter((line) => line.startsWith("| ") && !line.startsWith("| Group")).flatMap((line) => [...line.split(" | ")[2].matchAll(/`([a-z_]+)`/g)].map((found) => found[1]));
@@ -63,6 +64,15 @@ describe("Connect an AI agent", () => {
     expect(listed.filter((name) => !tools.has(name))).toEqual([]);
     // An invented tool is named.
     expect([...listed, "draw_unicorn"].filter((name) => !tools.has(name))).toEqual(["draw_unicorn"]);
+  });
+
+  it("names every tool that contacts an address the agent gives, each under its policy", () => {
+    const rows = page.split("\n| Tool | Policy")[1].split("\n\n")[0].split("\n").filter((line) => line.startsWith("| `")).map((line) => line.split(" | "));
+    const listed = (policy: string) => rows.filter((row) => row[1].startsWith(`\`${policy}\``)).flatMap((row) => [...row[0].matchAll(/`([a-z_]+)`/g)].map((found) => found[1])).sort();
+    const contacting = buildTools().filter((tool) => tool.effects.givenAddress);
+    expect(listed("required")).toEqual(contacting.filter((tool) => tool.confirm).map((tool) => tool.name).sort());
+    expect(listed("when_address")).toEqual(contacting.filter((tool) => tool.confirmWhen === "when_address").map((tool) => tool.name).sort());
+    expect(listed("when_address")).not.toEqual([]);
   });
 
   it("quotes the sentence a member reads while only admins may create tokens", () => {

@@ -126,6 +126,26 @@ it.each([
   expect(asked.every((request) => request.endsWith(`/bucket/${object}`))).toBe(true);
 });
 
+it.each([
+  ["another store", "?s3_endpoint="],
+  ["another store, behind a hash", "#?s3_endpoint="],
+  ["a region, which is part of the store's address", "?s3_region="],
+  ["anything else", "?version="],
+])("refuses a link whose query names %s, before any request", async (_what, query) => {
+  // The engine takes a store's address and region from a link's query.
+  const elsewhere: string[] = [];
+  const other = createServer((req, res) => { elsewhere.push(`${req.method} ${req.url}`); res.writeHead(404); res.end(); });
+  await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", () => resolve()));
+  try {
+    const link = `s3://bucket/points.geojson${query}127.0.0.1:${(other.address() as AddressInfo).port}`;
+    const outcome = await importFromUrl(testAccountScope(), link).catch((error: unknown) => error);
+    expect.soft(elsewhere, "nothing reaches the store the query names").toEqual([]);
+    expect.soft(asked, "nor the instance's own").toEqual([]);
+    expect(outcome).toMatchObject({ code: "invalid_request", status: 400, message: expect.stringContaining("cannot carry a query") });
+    expect(listTables()).toEqual([]);
+  } finally { await new Promise<void>((resolve) => other.close(() => resolve())); }
+});
+
 it("answers a private object read in place as a failed fetch with the credentials remedy", async () => {
   const outcome = await importFromUrl(testAccountScope(), "s3://private/points.parquet").catch((error: unknown) => error);
   expect(outcome).toMatchObject({
