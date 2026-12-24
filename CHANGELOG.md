@@ -15,9 +15,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   host as you typed it. SSL alone encrypts the connection and does not say who
   is at the other end. New connections start with the check on; saved ones
   keep the setting they have, and you can turn it on under **Settings** on a
-  connection's page. In the API the field is `sslVerify`, and a connection
-  string may say `sslmode=verify-full`, which used to be refused. Trusted are
-  the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
+  connection's page. Once on, it stays until you turn it off: a pasted string
+  with `sslmode=require` does not. In the API the field is `sslVerify`, and a
+  connection string may say `sslmode=verify-full`, which used to be refused.
+  Trusted are the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
 - The assistant asks before it sends a request to an address: importing a
   file from a link, checking a map style or putting one on a map, adding a
   PostGIS connection or pointing one at another host, port, database or user.
@@ -43,10 +44,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Upgrading from 0.3.0
 
-- Compatibility: a connection created through the API or MCP without a word
-  on SSL now has its certificate checked. A script that connects to a server
-  with a certificate of its own making must send `sslVerify: false` or say
-  `sslmode=require`.
+- Compatibility: a new PostGIS connection has its certificate checked unless
+  the request turns the check off, in the form and through the API and MCP
+  alike. So it is refused where a public authority did not issue the
+  certificate for that host name: a self-signed certificate, one from a
+  provider's own authority, or a host given as an IP address. Scripts that send
+  `ssl: true` and nothing on the check are among them. Add the authority with
+  `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
+  `sslVerify: false` or `sslmode=require`.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it

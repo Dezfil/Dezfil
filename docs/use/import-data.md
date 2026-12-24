@@ -127,8 +127,6 @@ Next time, **PostGIS** opens on your **Saved connections**: click one for its ta
 
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
-**Check the server's certificate** sends the password only to a server whose certificate a public authority issued for its **Host**. Clear it for a server you know without one, or have an operator [add your authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority).
-
 To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`; **Row limit** caps the rows.
 
 What people in your projects see of a connection: [Share and publish](share-and-publish.md#what-viewers-and-editors-can-do).
@@ -161,11 +159,13 @@ An upload cannot be refreshed: a new version lands beside the old one as a new d
 
 **The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
 
-**"The requested address is not reachable from this server".** Dezfil blocks loopback, private-network, link-local and metadata addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
+**"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 
 **Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then keep the category you want in **SQL**, such as `WHERE category = 'restaurant'`.
 
-**The connection says "PostGIS not installed: only attribute tables can be imported".** Its tables import without geometry. Install the PostGIS extension in the database, then click **Test now** on the connection's page.
+**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name, so no password was sent. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority). For a server you know, clear **Check the server's certificate**.
+
+**The connection says "PostGIS not installed: only attribute tables can be imported".** Install the PostGIS extension in the database, then click **Test now** on the connection's page.
 
 ## Next steps
 

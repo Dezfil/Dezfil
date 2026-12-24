@@ -77,7 +77,7 @@ function assertProtections(entries: Iterable<[string, string]>): void {
   const name = unsupportedProtection(entries);
   if (name) {
     throw new ConnectionInputError(
-      `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields and SSL required or not required.`,
+      `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`,
     );
   }
 }
@@ -305,6 +305,9 @@ export function resolveUpdateConnectionInput(
   passwordReentryRequired: boolean;
 } {
   const fromUrl = parsedUrl(input);
+  // A saved check is given up by `sslVerify: false` alone. Not by a pasted
+  // string: the ones providers hand out say `require`.
+  const asked = current.sslVerify && !has(input, "sslVerify") ? { ...input, sslVerify: true } : input;
   const explicitPassword = stringField(input, "password", false);
   const passwordFromStore = !(
     (explicitPassword !== undefined && explicitPassword !== "") ||
@@ -326,7 +329,7 @@ export function resolveUpdateConnectionInput(
       stringField(input, "username") ?? fromUrl.username?.trim() ?? current.username,
     password,
     ssl,
-    sslVerify: sslVerifyValue(input, fromUrl, ssl, current.sslVerify),
+    sslVerify: sslVerifyValue(asked, fromUrl, ssl, false),
   });
   const connectivityChanged =
     values.host !== current.host ||

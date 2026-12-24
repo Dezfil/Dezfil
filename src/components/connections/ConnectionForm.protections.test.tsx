@@ -18,7 +18,7 @@ const saved: PgConnection = {
   id: "saved", name: "Prior", host: "prior.example.org", port: 5432, database: "prior", username: "reader", ssl: false, sslVerify: false,
   createdAt: "2026-01-01T00:00:00.000Z", status: "connected", lastCheckedAt: "2026-01-01T00:00:00.000Z", lastCheckError: null, serverVersion: "PostgreSQL 17", postgisVersion: "3.5",
 };
-const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required.";
+const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.";
 const forms = {
   uri: "postgres://new:refused-password@refused.example.org:6543/new?channel_binding=require&oauth_client_secret=refused-option-secret&sslmode=require",
   uri_hash: "postgres://new:refused-password@refused.example.org:6543/new?application_name=a#b&Channel_Binding=require&oauth_client_secret=refused-option-secret",

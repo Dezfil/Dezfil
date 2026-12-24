@@ -78,17 +78,17 @@ describe("POST /api/connections/postgis validation", () => {
     ["host-only with empty password", { host: "new.example.org", password: "" }],
     ["port-only with omitted password", { port: 6432 }],
     ["port-only with empty password", { port: 6432, password: "" }],
-    ["SSL-off with omitted password", { ssl: false }],
-    ["SSL-off with empty password", { ssl: false, password: "" }],
+    ["SSL-off with omitted password", { ssl: false, sslVerify: false }],
+    ["SSL-off with empty password", { ssl: false, sslVerify: false, password: "" }],
     ["certificate-check-off with omitted password", { sslVerify: false }],
     ["certificate-check-off with empty password", { sslVerify: false, password: "" }],
     [
       "certificate-check-off URL without password",
-      { url: "postgres://reader@old.example.org:5432/gis?sslmode=require" },
+      { url: "postgres://reader@old.example.org:5432/gis?sslmode=require", sslVerify: false },
     ],
     [
       "SSL-off URL without password",
-      { url: "postgres://reader@old.example.org:5432/gis?sslmode=disable" },
+      { url: "postgres://reader@old.example.org:5432/gis?sslmode=disable", sslVerify: false },
     ],
   ])("refuses %s before source contact and leaves the stored row unchanged", async (_case, body) => {
     insertConnection(testAccountScope(), {
@@ -172,7 +172,7 @@ describe("POST /api/connections/postgis validation", () => {
     [
       "an explicitly entered field password",
       { host: "field.example.org", password: "field-entered" },
-      { host: "field.example.org", password: "field-entered" },
+      { host: "field.example.org", ssl: true, sslVerify: true, password: "field-entered" },
     ],
     [
       "a password-bearing URL",
@@ -182,8 +182,15 @@ describe("POST /api/connections/postgis validation", () => {
         port: 6432,
         database: "url_db",
         username: "url-reader",
+        ssl: true,
+        sslVerify: true,
         password: "url-entered",
       },
+    ],
+    [
+      "a provider's string that asks for SSL alone",
+      { url: "postgres://reader:rotated@db.example.org/gis?sslmode=require" },
+      { host: "db.example.org", ssl: true, sslVerify: true, password: "rotated" },
     ],
     [
       "an entered password while turning the certificate check off",
@@ -197,7 +204,7 @@ describe("POST /api/connections/postgis validation", () => {
     ],
     [
       "an entered password while turning SSL off",
-      { ssl: false, password: "ssl-off-entered" },
+      { ssl: false, sslVerify: false, password: "ssl-off-entered" },
       {
         host: "db.example.org",
         ssl: false,
@@ -234,9 +241,41 @@ describe("POST /api/connections/postgis validation", () => {
     expect(getConnection(testAccountScope(), "c1")).toMatchObject({
       id: "c1",
       host: candidate.host,
+      ssl: candidate.ssl,
+      sslVerify: candidate.sslVerify,
       status: "connected",
     });
     expect(connectionPassword(testAccountScope(), "c1")).toBe(candidate.password);
+  });
+
+  it.each([
+    ["a new name alone", { name: "Renamed" }, 200, true],
+    ["SSL off without a word on the check", { ssl: false, password: "entered" }, 400, true],
+    ["a string that asks for no SSL", { url: "postgres://reader:entered@db.example.org/gis?sslmode=prefer" }, 400, true],
+    ["the check turned off by name", { sslVerify: false, password: "entered" }, 200, false],
+  ])("keeps a saved certificate check until it is turned off by name: %s", async (_case, body, status, kept) => {
+    insertConnection(testAccountScope(), {
+      id: "c1", name: "City", host: "db.example.org", port: 5432, database: "gis",
+      username: "reader", password: "stored-value", ssl: true, sslVerify: true,
+    });
+    testConnection.mockResolvedValue({ serverVersion: "PostgreSQL 16.4", postgisVersion: "3.4.3" });
+    const response = await PATCH(testAccountRequest(request(body)), { params: Promise.resolve({ id: "c1" }) });
+    expect(response.status).toBe(status);
+    if (status === 400) {
+      expect(await response.json()).toEqual({ error: { code: "invalid_request",
+        message: "The certificate check needs SSL. Require SSL, or turn the check off too." } });
+      expect(testConnection).not.toHaveBeenCalled();
+    }
+    expect(getConnection(testAccountScope(), "c1")).toMatchObject({ ssl: true, sslVerify: kept });
+  });
+
+  it("reads a check left behind by SSL turned off under an older version as no check", () => {
+    insertConnection(testAccountScope(), {
+      id: "c1", name: "City", host: "db.example.org", port: 5432, database: "gis",
+      username: "reader", password: "stored-value", ssl: true, sslVerify: true,
+    });
+    metadataDb().prepare("UPDATE pg_connections SET ssl = 0 WHERE id = 'c1'").run();
+    expect(getConnection(testAccountScope(), "c1")).toMatchObject({ ssl: false, sslVerify: false });
   });
 
   it("seeds create status and never echoes field or URL credentials", async () => {

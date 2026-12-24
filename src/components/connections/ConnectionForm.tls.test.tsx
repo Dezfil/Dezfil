@@ -99,10 +99,10 @@ describe("the certificate check in the form", () => {
     const f = form();
     f.paste("postgres://reader:secret@db.example.org/gis?sslmode=require");
     expect([f.ssl(), f.check()]).toEqual([true, false]);
-    expect(f.said()).toContain("SSL required, certificate not checked");
+    expect(f.said()).toContain("SSL, certificate not checked");
     f.paste("postgres://reader:secret@db.example.org/gis?sslmode=verify-full");
     expect([f.ssl(), f.check()]).toEqual([true, true]);
-    expect(f.said()).toContain("SSL required, certificate checked");
+    expect(f.said()).toContain("SSL, certificate checked");
     f.paste("postgres://reader:secret@db.example.org/gis?sslmode=prefer");
     expect([f.ssl(), f.check()]).toEqual([false, undefined]);
     f.end();
@@ -118,5 +118,21 @@ describe("the certificate check in the form", () => {
     const checked = form({ ...saved, sslVerify: true });
     expect([checked.ssl(), checked.check()]).toEqual([true, true]);
     checked.end();
+  });
+
+  it("keeps a saved check when a pasted string asks for less, and says so", () => {
+    const f = form({ ...saved, sslVerify: true });
+    (f.all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
+    for (const mode of ["require", "prefer"]) {
+      f.paste(`postgres://reader:rotated@db.example.org/gis?sslmode=${mode}`);
+      expect([f.ssl(), f.check()]).toEqual([true, true]);
+      expect(f.said()).toContain("SSL and the certificate check stay on");
+    }
+    // Turned off by hand, it is the person's choice, and the string's mode counts.
+    f.set("Check the server's certificate", false);
+    f.paste("postgres://reader:rotated@db.example.org/gis?sslmode=require");
+    expect([f.ssl(), f.check()]).toEqual([true, false]);
+    expect(f.said()).toContain("SSL, certificate not checked");
+    f.end();
   });
 });

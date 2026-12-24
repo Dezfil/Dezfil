@@ -199,6 +199,9 @@ export function ConnectionForm({
     }
     try {
       const parsed = parseConnectionUrl(value);
+      // A saved check stays when a string asks for less, as the server keeps it.
+      const keeps = Boolean(connection?.sslVerify) && fields.sslVerify && parsed.ssl !== undefined && !parsed.sslVerify;
+      if (keeps) { delete parsed.ssl; delete parsed.sslVerify; }
       const filled = ["host", "database", "username", "password"].filter(
         (field) => parsed[field as keyof typeof parsed],
       ).length + (parsed.port ? 1 : 0);
@@ -217,13 +220,15 @@ export function ConnectionForm({
         return next;
       });
       setUrlInvalid(false);
-      const sslMessage = parsed.ssl === undefined
-        ? ""
-        : parsed.sslVerify
-          ? ", SSL required, certificate checked"
-          : parsed.ssl
-            ? ", SSL required, certificate not checked"
-            : ", SSL not required";
+      const sslMessage = keeps
+        ? "; SSL and the certificate check stay on"
+        : parsed.ssl === undefined
+          ? ""
+          : parsed.sslVerify
+            ? "; SSL, certificate checked"
+            : parsed.ssl
+              ? "; SSL, certificate not checked"
+              : "; SSL not required";
       setUrlMessage(
         `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL${sslMessage}. Check them, then test.`,
       );

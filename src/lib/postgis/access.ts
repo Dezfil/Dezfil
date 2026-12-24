@@ -8,6 +8,7 @@ import { withConnection, withSideConnection } from "@/lib/duckdb";
 import { resolveAllowed } from "@/lib/net/egress";
 import { PgSourceOwner, SOURCE_STATEMENT_MS, type SourceCancellation } from "./source-owner";
 import type { PgConnection } from "@/lib/metadata/connections";
+import { CERTIFICATE_FAILURE } from "./status";
 import { trustedRootsFile } from "./trusted-roots";
 
 /**
@@ -79,14 +80,10 @@ export function pgIdent(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-const CERTIFICATE_REFUSED =
-  "The server's certificate is not one a trusted authority issued for this host, so no user name or password was sent. " +
-  "Check the host. If you know the server and the way to it, you can turn the certificate check off.";
-
-function mapAttachError(error: unknown): never {
+function mapAttachError(error: unknown, target: ConnectionTarget): never {
   const message = error instanceof Error ? error.message : String(error);
-  const friendly = /certificate verify failed|does not match host name/i.test(message)
-    ? CERTIFICATE_REFUSED
+  const friendly = target.sslVerify && /certificate verify failed|does not match host name/i.test(message)
+    ? CERTIFICATE_FAILURE
     : /password authentication|authentication failed/i.test(message)
     ? "Authentication failed. Check the username and password."
     : /database .* does not exist/i.test(message)
@@ -245,7 +242,7 @@ export async function withPg<T>(
           owner.check();
           const classified = owner.classify(error);
           if (isTrustedOperationRefusal(classified)) throw classified;
-          mapAttachError(classified);
+          mapAttachError(classified, target);
         }
         owner.check();
         const passthrough = (sql: string) =>

@@ -13,7 +13,7 @@ const PROTECTION_INPUT_CONTRACT =
   "Every occurrence is checked, with case-insensitive inventory " +
   "names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: " +
   "This connection string uses the unsupported protection parameter channel_binding; " +
-  "Dezfil supports connection fields and SSL required or not required. The first refused " +
+  "Dezfil supports connection fields, SSL and the certificate check. The first refused " +
   "parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. " +
   "Saved connections are not rechecked because their original string was never stored. " +
   `See ${HTTP_API_GUIDE_URL} (Connections) for parameter dispositions.`;
@@ -151,7 +151,8 @@ export const CONNECTION_PATHS = {
                     "and conflicting repeated modes are refused before source " +
                     "contact, even with explicit fields. Identical repeats are " +
                     "accepted; empty modes are absent. " +
-                    "Absent mode retains the saved SSL settings on edit." + PROTECTION_INPUT_CONTRACT,
+                    "Absent mode retains the saved SSL settings on edit, and " +
+                    "require keeps a saved certificate check." + PROTECTION_INPUT_CONTRACT,
                 },
                 host: { type: "string" },
                 port: { type: "integer" },
@@ -171,8 +172,8 @@ export const CONNECTION_PATHS = {
                 sslVerify: {
                   type: "boolean",
                   description:
-                    SSL_VERIFY + " Omitted, the url's mode decides, else the " +
-                    "saved setting stays.",
+                    SSL_VERIFY + " Omitted, a url with verify-full turns it on " +
+                    "and a saved true stays: false alone turns it off.",
                 },
               },
             },

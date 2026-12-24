@@ -66,7 +66,7 @@ const forms = {
 const saved = { id: "saved", name: "Prior", host: "prior.example.org", port: 5432, database: "prior", username: "prior", password: "stored-secret", ssl: false, sslVerify: false };
 const overrides = { host: "override.example.org", port: 6543, database: "override", username: "override", password: "override-secret", ssl: true, sslVerify: false };
 const params = { params: Promise.resolve({ id: "saved" }) };
-const refusal = (name: string) => `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields and SSL required or not required.`;
+const refusal = (name: string) => `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`;
 const sslRefusal = "This URL uses an unsupported or conflicting SSL mode; use verify-full to check the server's certificate, require for SSL required, or prefer, disable or allow for SSL not required.";
 const rows = () => metadataDb().prepare("SELECT * FROM pg_connections ORDER BY id").all();
 let dir: string;

@@ -40,19 +40,25 @@ beforeEach(() => {
 afterEach(() => { closeMetadataDb(); resetSecretKeyCache(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
 for (const [form, url] of Object.entries(forms)) {
-  for (const operation of ["create", "edit-off", "edit-on"] as const) {
-    const edit = operation !== "create";
+  for (const operation of ["create", "edit-off", "edit-on", "edit-checked"] as const) {
+    const edit = operation !== "create", checked = operation === "edit-checked";
     const send = async (modes: string[], extra = {}) => {
       const body = { name: "TLS test", url: url(modes), ...extra };
       if (!edit) return POST(testAccountRequest(request(body)));
-      insertConnection(testAccountScope(), { ...saved, ssl: operation === "edit-on" });
+      insertConnection(testAccountScope(), { ...saved, ssl: operation !== "edit-off", sslVerify: checked });
       return PATCH(testAccountRequest(request(body)), { params: Promise.resolve({ id: saved.id }) });
     };
     describe(`${form} ${operation} through real route and outgoing attachment`, () => {
       it.each([
         ["disable", "prefer"], ["allow", "prefer"], ["prefer", "prefer"], ["require", "require"], ["verify-full", "verify-full"],
-      ])("maps %s to %s", async (input, expected) => {
+      ])(checked ? "keeps the saved check over %s, or refuses" : "maps %s to %s", async (input, expected) => {
         const response = await send([input]);
+        if (checked && expected === "prefer") {
+          expect(response.status).toBe(400);
+          expect(attachments()).toHaveLength(0);
+          return;
+        }
+        if (checked) expected = "verify-full";
         expect(response.status).toBe(edit ? 200 : 201);
         expect(attachments()).toHaveLength(1);
         expect(attachments()[0][0]).toContain(`sslmode=${expected} `);
@@ -61,7 +67,7 @@ for (const [form, url] of Object.entries(forms)) {
         const response = await send(modes as string[]);
         expect(response.status).toBe(edit ? 200 : 201);
         expect(attachments()).toHaveLength(1);
-        expect(attachments()[0][0]).toContain(`sslmode=${{ create: "verify-full", "edit-off": "prefer", "edit-on": "require" }[operation]} `);
+        expect(attachments()[0][0]).toContain(`sslmode=${{ create: "verify-full", "edit-off": "prefer", "edit-on": "require", "edit-checked": "verify-full" }[operation]} `);
       });
       it.each([["verify-ca"], ["unknown"], ["prefer", "require"], ["require", "prefer"], ["require", "verify-full"]])(
         "refuses %j before any attachment even with an SSL override", async (...modes) => {
@@ -71,7 +77,7 @@ for (const [form, url] of Object.entries(forms)) {
           expect(response.status).toBe(400);
           expect(await response.json()).toEqual({ error: { code: "invalid_request", message: refusal } });
           if (edit) {
-            expect(getConnection(testAccountScope(), saved.id)).toMatchObject({ database: "old", ssl: operation === "edit-on", status: "never_checked" });
+            expect(getConnection(testAccountScope(), saved.id)).toMatchObject({ database: "old", ssl: operation !== "edit-off", sslVerify: checked, status: "never_checked" });
             expect(connectionPassword(testAccountScope(), saved.id)).toBe(saved.password);
           }
         },
@@ -90,7 +96,7 @@ for (const [form, url] of Object.entries(forms)) {
         expect(await response.json()).toEqual({ error: { code: "invalid_request", message: "The certificate check needs SSL. Require SSL, or turn the check off too." } });
       });
       it("allows explicit SSL override only after validating a supported URL", async () => {
-        const response = await send(["require"], { ssl: false });
+        const response = await send(["require"], { ssl: false, sslVerify: false });
         expect(response.status).toBe(edit ? 200 : 201);
         expect(attachments()[0][0]).toContain("sslmode=prefer ");
       });

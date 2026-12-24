@@ -74,7 +74,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   refresh_in_flight:
     "A refresh of this table (or its OSM import group) is already running; retry when it completes.",
   connection_failed:
-    "The database connection failed (unreachable, authentication, or missing extension).",
+    "The database connection failed (unreachable, certificate refused, authentication, or missing extension).",
   connection_password_required:
     "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
   malformed_file: "The file could not be parsed as its declared format.",

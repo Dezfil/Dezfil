@@ -107,7 +107,8 @@ function fromRow(r: Row, now: Date = new Date()): PgConnection {
     database: r.database,
     username: r.username,
     ssl: r.ssl === 1,
-    sslVerify: r.ssl_verify === 1,
+    // Part of SSL: 0.3.0 can turn SSL off and leaves this column as it was.
+    sslVerify: r.ssl === 1 && r.ssl_verify === 1,
     createdAt: r.created_at,
     status: connectionStatusAt(r.last_check_outcome, r.last_checked_at, now),
     lastCheckedAt: r.last_checked_at,

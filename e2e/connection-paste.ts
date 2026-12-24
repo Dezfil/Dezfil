@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required.";
+const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.";
 export const refusedConnectionStrings = {
   uri: "postgres://changed:browser-refused-password@refused.example.org:6543/changed?channel_binding=require&oauth_scope=browser-refused-scope&sslmode=require",
   libpq: "host=refused.example.org port=6543 dbname=changed user=changed password=browser-refused-password channel_binding='require' oauth_scope='browser-refused-scope' sslmode=require",
