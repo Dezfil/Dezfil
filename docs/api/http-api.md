@@ -292,7 +292,7 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/maps/no-such-map -H "Aut
 - Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choices, and leaves out the rest.
 - A field you send on its own, such as `password`, wins over the same part of the string.
 - `sslmode=verify-full` requires SSL and a certificate a trusted authority issued for the host. `require` requires SSL alone. `prefer`, `disable` and `allow` don't.
-- Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. A saved check stays until `sslVerify` is sent as `false`, whatever the mode.
+- Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. A saved check goes only with `sslVerify: false`: dropping SSL alone is refused.
 - `verify-ca`, an unknown mode, or two different modes are refused.
 
 Some parameters ask for a protection Dezfil can't give. A string that gives one a value not listed here is refused before Dezfil contacts the database:

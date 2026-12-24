@@ -10,10 +10,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.mock("@/lib/net/egress", async (original) => ({
   ...await original<typeof import("@/lib/net/egress")>(), resolveAllowed: async () => ["127.0.0.1"],
 }));
-/** What this process trusts, and the authority made here. */
+/** What this process trusts, and the authority made here: in the list that
+ * `NODE_EXTRA_CA_CERTS` adds to, and in no other. */
 const authorities = vi.hoisted(() => [] as string[]);
 vi.mock("node:tls", async (original) => ({
-  ...await original<typeof import("node:tls")>(), getCACertificates: () => authorities,
+  ...await original<typeof import("node:tls")>(), getCACertificates: (kind = "default") => kind === "default" ? authorities : [],
 }));
 import { resolveCreateConnectionInput } from "./connection-input";
 import { testConnection } from "./access";

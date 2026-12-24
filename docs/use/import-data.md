@@ -118,7 +118,7 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 ![The PostGIS source in Add data before any connection is saved: the Connect a PostGIS database form with the Paste a connection URL box, the fields Connection name, Host, Port, Database, Username and Password, Require SSL for this connection, and Test & save connection](../images/use/import-data-postgis.webp)
 
 1. In **Add data**, click **PostGIS**. Without a saved connection, you should see **Connect a PostGIS database**.
-2. Fill in **Connection name**. Then fill in **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL.
+2. Fill in **Connection name**. Then fill in **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL, or **Check the server's certificate** if yours is self-signed.
 3. Click **Test & save connection**. You should see **Connected** with the PostgreSQL and PostGIS versions, then the database's tables.
 4. Click a table. You should see a **Preview** of up to 5 rows from the database.
 5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
@@ -163,7 +163,7 @@ An upload cannot be refreshed: a new version lands beside the old one as a new d
 
 **Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then keep the category you want in **SQL**, such as `WHERE category = 'restaurant'`.
 
-**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name, so no password was sent. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority). For a server you know, clear **Check the server's certificate**.
+**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check.
 
 **The connection says "PostGIS not installed: only attribute tables can be imported".** Install the PostGIS extension in the database, then click **Test now** on the connection's page.
 

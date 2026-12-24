@@ -263,7 +263,7 @@ describe("POST /api/connections/postgis validation", () => {
     expect(response.status).toBe(status);
     if (status === 400) {
       expect(await response.json()).toEqual({ error: { code: "invalid_request",
-        message: "The certificate check needs SSL. Require SSL, or turn the check off too." } });
+        message: "This connection checks the server's certificate, which needs SSL. Keep SSL, or send sslVerify: false too." } });
       expect(testConnection).not.toHaveBeenCalled();
     }
     expect(getConnection(testAccountScope(), "c1")).toMatchObject({ ssl: true, sslVerify: kept });

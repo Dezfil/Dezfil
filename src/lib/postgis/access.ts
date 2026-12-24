@@ -8,7 +8,7 @@ import { withConnection, withSideConnection } from "@/lib/duckdb";
 import { resolveAllowed } from "@/lib/net/egress";
 import { PgSourceOwner, SOURCE_STATEMENT_MS, type SourceCancellation } from "./source-owner";
 import type { PgConnection } from "@/lib/metadata/connections";
-import { CERTIFICATE_FAILURE } from "./status";
+import { CERTIFICATE_FAILURE } from "./certificate-failure";
 import { trustedRootsFile } from "./trusted-roots";
 
 /**

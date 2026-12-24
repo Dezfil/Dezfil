@@ -6,16 +6,12 @@ import {
   type PgConnection,
 } from "@/lib/metadata/connections";
 import type { ConnectionHealth } from "./access";
+import { CERTIFICATE_FAILURE } from "./certificate-failure";
 
 const AUTH_FAILURE = "Authentication failed. Check the username and password.";
 const DATABASE_FAILURE = "The database does not exist on that server.";
 const UNREACHABLE_FAILURE =
   "The server is unreachable. Check host, port, and network.";
-/** Said only of a connection that checks: without the check a sign-in may
- * have been sent, whatever the server's error says. */
-export const CERTIFICATE_FAILURE =
-  "The server's certificate is not one a trusted authority issued for this host, so no user name or password was sent. " +
-  "Check the host. If you trust this server and the network between, you can turn the certificate check off.";
 
 /** Reduce engine failures to credential-free sentences before persistence. */
 export function connectionFailureSentence(error: unknown): string {

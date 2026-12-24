@@ -307,7 +307,7 @@ export function resolveUpdateConnectionInput(
   const fromUrl = parsedUrl(input);
   // A saved check is given up by `sslVerify: false` alone. Not by a pasted
   // string: the ones providers hand out say `require`.
-  const asked = current.sslVerify && !has(input, "sslVerify") ? { ...input, sslVerify: true } : input;
+  const keepsCheck = current.sslVerify && !has(input, "sslVerify");
   const explicitPassword = stringField(input, "password", false);
   const passwordFromStore = !(
     (explicitPassword !== undefined && explicitPassword !== "") ||
@@ -319,6 +319,11 @@ export function resolveUpdateConnectionInput(
       ? explicitPassword
       : fromUrl.password!;
   const ssl = sslValue(input, fromUrl, current.ssl);
+  if (keepsCheck && !ssl) {
+    throw new ConnectionInputError(
+      "This connection checks the server's certificate, which needs SSL. Keep SSL, or send sslVerify: false too.",
+    );
+  }
   const values = requireValues({
     name: stringField(input, "name") ?? current.name,
     host: stringField(input, "host") ?? fromUrl.host?.trim() ?? current.host,
@@ -329,7 +334,7 @@ export function resolveUpdateConnectionInput(
       stringField(input, "username") ?? fromUrl.username?.trim() ?? current.username,
     password,
     ssl,
-    sslVerify: sslVerifyValue(asked, fromUrl, ssl, false),
+    sslVerify: keepsCheck || sslVerifyValue(input, fromUrl, ssl, false),
   });
   const connectivityChanged =
     values.host !== current.host ||

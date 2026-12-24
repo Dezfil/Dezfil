@@ -167,7 +167,9 @@ export const CONNECTION_PATHS = {
                 ssl: {
                   type: "boolean",
                   description:
-                    "True requires SSL; false does not require it.",
+                    "True requires SSL; false does not require it. On a " +
+                    "connection with the certificate check, false is refused " +
+                    "unless sslVerify is false too.",
                 },
                 sslVerify: {
                   type: "boolean",

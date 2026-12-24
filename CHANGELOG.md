@@ -51,7 +51,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   provider's own authority, or a host given as an IP address. Scripts that send
   `ssl: true` and nothing on the check are among them. Add the authority with
   `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
-  `sslVerify: false` or `sslmode=require`.
+  `sslVerify: false` or `sslmode=require`. A connection without SSL has no
+  check, so a request with `ssl: false` works as before.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
