@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { listTables } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { productionSources } from "../../../test-support/settings-consumption";
 import { buildGpkg } from "../../../test-support/gpkg";
+import { buildZip } from "../../../test-support/zip";
 import { ingestSource } from "./gdal-formats";
 
 /** The whole road an upload takes: a file under a name, and what comes of it. */
@@ -29,7 +31,7 @@ async function refused(name: string, content: string | Buffer, message: RegExp |
 
 const point = { type: "Point", coordinates: [13.4, 52.5] }, feature = { type: "Feature", properties: { name: "a" }, geometry: point };
 const collection = { type: "FeatureCollection", features: [feature, feature] };
-const NS = 'xmlns="http://www.opengis.net/kml/2.2"';
+const NS = 'xmlns="http://www.opengis.net/kml/2.2"', DECLARED = '<?xml version="1.0" encoding="UTF-8"?>';
 const mark = "<Placemark><name>a</name><Point><coordinates>13.4,52.5</coordinates></Point></Placemark>";
 const kml = `<kml ${NS}><Document><name>Places</name>${mark}</Document></kml>`, bare = `<kml ${NS}><Document></Document></kml>`;
 const gpx = `<gpx version="1.1" creator="x" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="52.5" lon="13.4"><name>a</name></wpt></gpx>`;
@@ -66,4 +68,62 @@ describe("a GeoJSON file", () => {
       await refused("places.geojson", content, /^The file could not be read as geojson/);
     }
   });
+});
+
+describe("a KML file", () => {
+  it.each<[string, string | Buffer]>([
+    ["nothing before its root", kml],
+    ["an XML declaration", `${DECLARED}\n${kml}`],
+    ["a byte order mark", `\ufeff${DECLARED}${kml}`],
+    ["white space before its root", `\n  ${kml}`],
+    ["a comment before its root", `${DECLARED}<!-- ${"made by hand ".repeat(300)}-->${kml}`],
+    ["a document type with a word of its own", `${DECLARED}<!DOCTYPE kml [<!ENTITY p "Places">]>${kml.replace("Places", "&p;")}`],
+    ["a document type kept elsewhere", `${DECLARED}<!DOCTYPE kml SYSTEM "kml.dtd">${kml}`],
+    ["another encoding", Buffer.from(`<?xml version='1.0' encoding='ISO-8859-1'?>${kml.replace("Places", "Stra\u00dfen")}`, "latin1")],
+    ["the older namespace", kml.replace(NS, 'xmlns="http://earth.google.com/kml/2.1"')],
+    ["a prefix on its names", `${DECLARED}${kml.replace(NS, NS.replace("xmlns", "xmlns:k")).replaceAll(/<(\/?)(?=[A-Za-z])/g, "<$1k:")}`],
+  ])("is read with %s, as it is and in a .kmz", async (_what, content) => {
+    for (const [name, bytes] of [["places.kml", content], ["places.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(content) }])]] as const) {
+      expect((await upload(name, bytes)).tables).toMatchObject([{ format: "kml", rowCount: 1, geometryType: "POINT" }]);
+    }
+    expect(await left("tmp")).toEqual([]);
+  });
+
+  it("is refused where the content is of another kind, also after a KML's end", async () => {
+    for (const content of [gpx, `${DECLARED}${kml}${gpx}`, `${gpx}${kml}`, JSON.stringify(collection), "name,lon,lat\na,13.4,52.5\n", await harbours(), ""]) {
+      await refused("places.kml", content, /not readable as a spatial dataset$/);
+      await refused("places.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(content) }]), /not readable as a spatial dataset$/);
+    }
+  });
+
+  it("is refused before it is read where it holds no layer", async () => {
+    await refused("places.kml", bare, /contains no spatial layers$/);
+  });
+});
+
+describe("a GeoPackage and a Shapefile", () => {
+  it("are refused where the content is of another kind", async () => {
+    for (const content of [`${DECLARED}${kml}`, gpx, JSON.stringify(collection), ""]) {
+      await refused("places.gpkg", content, /not readable as a spatial dataset$/);
+      await refused("places.zip", buildZip([{ name: "places.shp", data: Buffer.from(content) }]), /not readable as a spatial dataset$/);
+    }
+  });
+
+  it("are refused before they are read where they hold no layer", async () => {
+    await refused("places.gpkg", await gpkg([]), /not readable as a spatial dataset$/);
+    await refused("places.gpkg", await gpkg([{ name: "codes", kind: "attributes", rows: [["a", "b"]] }]), /contains no spatial layers/);
+  });
+
+  it("are read where a layer holds nothing", async () => {
+    expect((await upload("places.gpkg", await gpkg([{ name: "harbours", kind: "points", rows: [] }]))).tables).toMatchObject([{ rowCount: 0 }]);
+    // A Shapefile and its index of points, each a header: length in words, version, kind.
+    const header = Buffer.alloc(100);
+    header.writeInt32BE(9994, 0); header.writeInt32BE(50, 24); header.writeInt32LE(1000, 28); header.writeInt32LE(1, 32);
+    expect((await upload("places.zip", buildZip([{ name: "places.shp", data: header }, { name: "places.shx", data: header }]))).tables).toMatchObject([{ rowCount: 0 }]);
+  });
+});
+
+it("opens every file with the engine's geospatial reader in one module", () => {
+  const callers = Object.entries(productionSources(process.cwd())).filter(([, text]) => /ST_Read\w*\(/i.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""))).map(([file]) => file);
+  expect(callers).toEqual(["src/lib/ingest/file-reader.ts"]);
 });

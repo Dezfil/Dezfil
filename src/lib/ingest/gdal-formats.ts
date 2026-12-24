@@ -33,6 +33,7 @@ import {
   type IngestProvenance,
 } from "./ingest";
 import { extractArchive } from "./container";
+import { fileLayers, fileRelation, prepareKml } from "./file-reader";
 import { ingestScratchDir } from "./scratch";
 
 /**
@@ -48,14 +49,6 @@ export type GdalFormat = "shapefile" | "geopackage" | "kml";
 export function isGdalFormat(format: TableFormat): format is GdalFormat {
   return format === "shapefile" || format === "geopackage" || format === "kml";
 }
-
-/** The GDAL driver each format must resolve to — a mislabeled file that
- * would sniff as some other driver is refused, not silently imported. */
-const DRIVER: Record<GdalFormat, string> = {
-  shapefile: "ESRI Shapefile",
-  geopackage: "GPKG",
-  kml: "KML",
-};
 
 function malformed(format: GdalFormat, detail: string): ApiError {
   return new ApiError(
@@ -84,18 +77,17 @@ export interface SpatialLayer {
   datasetPath: string;
   /** Passed to the reader; null for single-layer datasets (.shp). */
   readerLayer: string | null;
-  driver: string;
   spatial: boolean;
 }
 
 export interface PreparedSource {
   datasets: string[];
-  /** Extraction directory to remove when the import settles, if any. */
+  /** Scratch directory to remove when the import settles, if any. */
   scratchDir: string | null;
 }
 
 /** Expand a container into the ingest scratch area when the format needs
- * it; single-file formats pass through. */
+ * it, and write a KML out for its reader there; a GeoPackage passes through. */
 export async function prepareSource(
   format: GdalFormat,
   sourcePath: string,
@@ -103,16 +95,18 @@ export async function prepareSource(
   accountId?: string,
   budget: IngestBudget = captureIngestBudget(),
 ): Promise<PreparedSource> {
-  const ext = path.extname(filename).toLowerCase();
-  if (format === "geopackage" || (format === "kml" && ext === ".kml")) {
-    return { datasets: [sourcePath], scratchDir: null };
-  }
+  if (format === "geopackage") return { datasets: [sourcePath], scratchDir: null };
 
   const scratchDir = path.join(ingestScratchDir(), randomUUID());
   if (accountId) registerAccountFile(accountId, scratchDir, true);
   await mkdir(scratchDir, { recursive: true });
   currentTrustedOperation()?.defer(() => removeAccountFile(scratchDir, { recursive: true, force: true }));
   try {
+    const document = path.join(scratchDir, `${randomUUID()}.kml`);
+    if (format === "kml" && path.extname(filename).toLowerCase() === ".kml") {
+      await prepareKml(sourcePath, document);
+      return { datasets: [document], scratchDir };
+    }
     const { files } = await extractArchive(sourcePath, scratchDir, filename, budget.uploadMaxBytes);
 
     if (format === "shapefile") {
@@ -133,7 +127,8 @@ export async function prepareSource(
     if (!kml) {
       throw malformed("kml", "the .kmz contains no KML document");
     }
-    return { datasets: [path.join(scratchDir, kml)], scratchDir };
+    await prepareKml(path.join(scratchDir, kml), document);
+    return { datasets: [document], scratchDir };
   } catch (error) {
     // A refusal before the source is handed over cleans its own scratch.
     await removeAccountFile(scratchDir, { recursive: true, force: true });
@@ -167,12 +162,9 @@ async function enumerateDataset(
   datasetPath: string,
   datasetName?: string,
 ): Promise<SpatialLayer[]> {
-  let rows: Record<string, unknown>[];
+  let layers: unknown;
   try {
-    const read = await conn.runAndReadAll(
-      `SELECT * FROM ST_Read_Meta(${lit(datasetPath)})`,
-    );
-    rows = read.getRowObjects() as Record<string, unknown>[];
+    layers = await fileLayers(conn, format, datasetPath);
   } catch (error) {
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
@@ -181,20 +173,13 @@ async function enumerateDataset(
       error instanceof Error ? error.message : "unreadable file",
     );
   }
-  if (rows.length === 0) {
+  if (layers === null) {
     throw malformed(format, "the file is not readable as a spatial dataset");
-  }
-  const driver = String(rows[0].driver_short_name ?? "");
-  if (driver !== DRIVER[format]) {
-    throw malformed(
-      format,
-      `the content reads as "${driver || "unknown"}", not ${DRIVER[format]}`,
-    );
   }
 
   const stem =
     datasetName ?? path.basename(datasetPath, path.extname(datasetPath));
-  return asList(rows[0].layers).map((raw) => {
+  return asList(layers).map((raw) => {
     const layer = asStruct(raw);
     const geometryFields = asList(layer.geometry_fields);
     const name = String(layer.name ?? stem);
@@ -205,7 +190,6 @@ async function enumerateDataset(
       name: format === "shapefile" ? stem : name,
       datasetPath,
       readerLayer: format === "shapefile" ? null : name,
-      driver,
       spatial: geometryFields.length > 0,
     };
   });
@@ -248,13 +232,6 @@ export async function enumerateLayers(
   return { spatial, skipped };
 }
 
-function readerFrom(layer: SpatialLayer): string {
-  const args = [lit(layer.datasetPath)];
-  if (layer.readerLayer !== null) args.push(`layer := ${lit(layer.readerLayer)}`);
-  args.push(`allowed_drivers := [${lit(layer.driver)}]`);
-  return `ST_Read(${args.join(", ")})`;
-}
-
 /** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
 function crsFromType(columnType: string): string | null {
   const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
@@ -280,11 +257,11 @@ export async function buildLayerArtifact(
   replay?: GeometryReplay,
 ): Promise<import("./ingest").ArtifactMeta> {
   await mkdir(path.dirname(artifact), { recursive: true });
-  if (replay) return replayGeometryRelation(conn, readerFrom(layer), artifact, replay);
+  if (replay) return replayGeometryRelation(conn, fileRelation(format, layer.datasetPath, layer.readerLayer), artifact, replay);
   let crsAssumed = false;
   let geometryColumn: string | null = null;
   try {
-    const from = readerFrom(layer);
+    const from = fileRelation(format, layer.datasetPath, layer.readerLayer);
     const described = await conn.runAndReadAll(
       `DESCRIBE SELECT * FROM ${from}`,
     );

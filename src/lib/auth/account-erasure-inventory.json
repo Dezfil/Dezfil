@@ -1270,6 +1270,14 @@
         "tmp/*/*"
       ]
     },
+    "location:src/lib/ingest/gdal-formats.ts#prepareSource.document:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/*.kml"
+      ]
+    },
     "location:src/lib/ingest/gdal-formats.ts#prepareSource.scratchDir:ingestScratchDir": {
       "stores": [
         "file:tmp"
@@ -1284,6 +1292,14 @@
       ],
       "roots": [
         "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/gdal-formats.ts#prepareSource:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/*"
       ]
     },
     "location:src/lib/ingest/ingest.ts#ingestFile.artifact:dataDir": {
@@ -3668,6 +3684,11 @@
         "memory:src/lib/ingest/fence.ts#active"
       ]
     },
+    "memory:src/lib/ingest/file-reader.ts#STARTS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/ingest/remote.ts#downloadToScratch.error": {
       "stores": [
         "memory:request-closures"
@@ -4337,6 +4358,15 @@
       ],
       "roots": [
         "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/gdal-formats.ts#prepareSource:prepareKml": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/*",
+        "tmp/*/*.kml"
       ]
     },
     "writer:src/lib/ingest/gdal-formats.ts#prepareSource.{ files }:extractArchive": {

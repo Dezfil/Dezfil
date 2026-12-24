@@ -35,6 +35,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   dataset, workflow, project or template that is not there with "not found". It
   answered with an error of its own. The published image binds every address
   and was not affected.
+- A file you upload or import from a link is opened only as the kind its name
+  says; a file of another kind is refused. So a JSON-FG file under a
+  `.geojson` or `.json` name is refused, also when a dataset made from one is
+  refreshed: save it as GeoJSON first.
+- A KML file whose element names carry a prefix can be imported.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
