@@ -3,6 +3,7 @@ import type { DataTable, TableFormat } from "@/lib/metadata/tables";
 import { ApiError } from "@/lib/api/errors";
 import { isCanonicalEquivalent } from "@/lib/crs";
 import { suspectCsvHeader } from "@/lib/ingest/csv-geometry";
+import { fileRelation } from "@/lib/ingest/file-reader";
 import { ident, lit } from "@/lib/ingest/sql";
 import { buildGeometryArtifact } from "./build";
 import { geometryColumns } from "./read";
@@ -46,6 +47,6 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
   return built;
 }
 export function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
-  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : `ST_Read(${lit(sourcePath)})`;
+  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : fileRelation("geojson", sourcePath);
   return replayGeometryRelation(conn, from, artifact, replay);
 }

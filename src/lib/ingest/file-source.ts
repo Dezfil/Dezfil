@@ -1,6 +1,7 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { planCsvSource } from "./csv-source";
+import { fileRelation } from "./file-reader";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -109,7 +110,7 @@ export async function planSource(
     case "geojson":
       // GeoJSON is WGS84 by specification — declared, not assumed.
       return {
-        select: `SELECT * FROM ST_Read(${lit(sourcePath)})`,
+        select: `SELECT * FROM ${fileRelation("geojson", sourcePath)}`,
         crsAssumed: false,
         headerSuspect: false,
       };
