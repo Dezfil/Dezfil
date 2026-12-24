@@ -17,12 +17,20 @@ const isHealthRequest = (pathname: string, method: string) =>
 function staysOpenWhilePaused(pathname: string, method: string): boolean {
   return isEntryRequest(pathname, method) || isHealthRequest(pathname, method);
 }
+/** The address behind the framework's own spelling of one,
+ * `/_next/data/<build><address>.json`. The router answers such a request as
+ * the address itself, and a route the front check skips still reads the
+ * spelling. */
+export function spelledAddress(pathname: string): string {
+  return /^\/_next\/data\/[^/]+(\/.*)\.json$/.exec(pathname)?.[1] ?? pathname;
+}
 /** Whether a pause of public access answers this request. Everything the
  * instance answers without a sign-in is paused unless the list above keeps
  * it open, so an address made public later is paused without a word here.
  * It goes by the address: once some method needs no sign-in there, every
  * request to it is paused. */
-export function isPausedRequest(pathname: string, method: string): boolean {
+export function isPausedRequest(spelling: string, method: string): boolean {
+  const pathname = spelledAddress(spelling);
   if (staysOpenWhilePaused(pathname, method)) return false;
   return [...HTTP_METHODS].map(candidate => candidate.toUpperCase())
     .some(candidate => isAnonymousOperation(pathname, candidate) && !staysOpenWhilePaused(pathname, candidate));

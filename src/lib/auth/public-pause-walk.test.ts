@@ -16,6 +16,12 @@ import { routerMatches } from "../../../test-support/router-match";
  * it does not. Each gives the paused answer or the sign-in refusal, or it is
  * on the list below. An address made public later is paused from the day it
  * ships; one that is to stay open is added here on purpose.
+ *
+ * What it does not see: every parameter is the word "fixture", so an address
+ * admitted for one shape of a parameter alone reads as the sign-in refusal
+ * here; and a file is asked for only if public/ holds it as this runs, so a
+ * rule of public-assets that admits a file made later is neither walked nor
+ * paused.
  */
 
 /** What stays open during a pause, whole. A GET stands for its HEAD too. */
@@ -25,7 +31,7 @@ const STAYS_OPEN = new Set([
   "POST /api/auth/setup", "POST /api/auth/sign-in", "POST /api/auth/redeem",
   "POST /api/auth/external/start", "POST /api/auth/external/arrive",
   // The router hands the arrival page every method; it holds nothing of the instance.
-  "POST /arrive",
+  ...["OPTIONS", "POST", "PUT", "PATCH", "DELETE"].map(method => `${method} /arrive`),
   // The health check, which says that the pause is on.
   "GET /api/health",
   // The app's own files, which hold no data.
@@ -39,7 +45,7 @@ const STAYS_OPEN = new Set([
 ]);
 
 const ORIGIN = "http://instance.test";
-const METHODS = { operation: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"], page: ["GET", "HEAD", "POST"], file: ["GET", "HEAD"], redirect: ["GET"] };
+const METHODS = { operation: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"], page: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"], file: ["GET", "HEAD"], redirect: ["GET"] };
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
 let db: Database;
@@ -63,9 +69,11 @@ async function answer(address: AppAddress, method: string): Promise<Response | s
 }
 
 /** The paused answer, the sign-in refusal, or what it was instead. */
-async function reading(answered: Response | string, method: string, pathname: string): Promise<string> {
+async function reading(answered: Response | string, method: string, { kind, pathname }: AppAddress): Promise<string> {
   if (typeof answered === "string") return answered;
   const { status, headers } = answered;
+  // Whatever is asked of a page but to read it gets the status alone.
+  if (status === 503 && kind === "page" && method !== "GET" && method !== "HEAD" && !answered.body) return "paused";
   // The paused page's own address is let through to it, under its status.
   if (status === 503 && pathname === "/v/paused" && headers.get("x-middleware-next") === "1") return "paused";
   if (headers.get("x-middleware-next") === "1") return "the front lets it through";
@@ -87,7 +95,7 @@ it("pauses every address the app answers without a sign-in, but for the list of 
   let paused = 0;
   for (const address of addresses) for (const method of METHODS[address.kind]) {
     const name = `${method} ${address.pathname}`, entry = `${method === "HEAD" ? "GET" : method} ${address.pathname}`;
-    const read = await reading(await answer(address, method), method, address.pathname);
+    const read = await reading(await answer(address, method), method, address);
     if (read === "paused") paused += 1;
     if (STAYS_OPEN.has(entry)) {
       met.add(entry);

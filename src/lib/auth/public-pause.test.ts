@@ -1,15 +1,20 @@
 import type { Database } from "better-sqlite3";
 import { NextRequest } from "next/server";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { mintPictureCredential } from "@/lib/pictures/credential";
 import { rateLimit, rateLimitEntryCount, resetRateLimits } from "@/lib/publish/rate-limit";
+import { createMap } from "@/lib/map-service";
 import { mcpResult } from "@/lib/mcp/result";
+import { documentFacts } from "@/lib/metadata/document-facts";
+import { publishMap, unpublishMap } from "@/lib/publish/publication-state";
 import { SETTING_CATALOGUE } from "@/lib/settings/catalogue";
 import { activateSettingsStore } from "@/lib/settings/store";
 import { executeTool } from "@/lib/tools/execute";
 import { buildTools } from "@/lib/tools/tools";
 import { PATCH } from "@/app/api/instance/settings/route";
+import * as pausedPage from "@/app/v/paused/page";
 import * as extent from "@/app/api/published/[token]/extent/[layerId]/route";
 import * as render from "@/app/api/published/[token]/render/[layerId]/route";
 import * as widgets from "@/app/api/published/[token]/widget-values/route";
@@ -17,6 +22,7 @@ import { config, proxy } from "@/proxy";
 import nextConfig from "../../../next.config";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
 import { routerMatches } from "../../../test-support/router-match";
+import { accountScope } from "./scope";
 import { accountingSource } from "./source-group";
 
 /**
@@ -28,15 +34,22 @@ import { accountingSource } from "./source-group";
 
 const VARIABLE = "DEZFIL_PAUSE_PUBLIC_ACCESS";
 const ORIGIN = "http://instance.test";
-const LIVE = "live-publication-token", DEAD = "dead-publication-token", NEVER = "never-issued-token";
+const NEVER = "never-issued-token";
+/** The framework's own spelling of an address. The router reads the address
+ * behind it, and a route the front skips still sees the spelling. */
+const spelled = (pathname: string) => `/_next/data/build${pathname}.json`;
+const behind = (pathname: string) => pathname.replace(/^\/_next\/data\/build(.*)\.json$/, "$1");
 let f: ReturnType<typeof instanceSettingsFixture>;
-let mapId: string;
+/** A published map's link, and one whose map was taken down since. */
+let LIVE: string, DEAD: string, mapId: string;
 beforeEach(() => {
   f = instanceSettingsFixture();
   resetRateLimits();
-  mapId = "paused-map";
-  const now = new Date().toISOString();
-  f.db.prepare(`INSERT INTO maps (id, name, owner_id, created_at, updated_at) VALUES (?, 'Paused', 'admin', ?, ?)`).run(mapId, now, now);
+  const scope = accountScope(f.context), [published, withdrawn] = ["Paused", "Withdrawn"].map(name => createMap(scope, name).id);
+  const read = (id: string) => ({ expectedRevision: documentFacts({ kind: "map", id }).editRevision });
+  [LIVE, DEAD] = [published, withdrawn].map(id => publishMap(scope, id, {}, read(id)).token);
+  unpublishMap(scope, withdrawn, read(withdrawn));
+  mapId = published;
   f.db.prepare("INSERT INTO map_pictures (map_id, digest, drawing_changed_at, requested_at, next_attempt_at) VALUES (?, 'digest', 0, 0, 0)").run(mapId);
 });
 afterEach(() => { resetRateLimits(); f.close(); });
@@ -46,12 +59,13 @@ const SKIPPED: [RegExp, Handlers][] = [
   [/\/extent\/[^/]+$/, extent as unknown as Handlers], [/\/render\/[^/]+$/, render as unknown as Handlers], [/\/widget-values$/, widgets as unknown as Handlers],
 ];
 /** One request, answered where the router sends it. */
-async function ask(pathname: string, init: RequestInit = {}, stamped = true): Promise<Response> {
-  const plain = new Request(ORIGIN + pathname, init);
+async function ask(pathname: string, init: RequestInit = {}, stamped = true, origin = ORIGIN): Promise<Response> {
+  const address = behind(pathname), front = routerMatches({ config, nextConfig, url: address });
+  const plain = new Request(origin + (front ? address : pathname), init);
   const request = stamped ? socketRequest(plain) : plain;
-  if (routerMatches({ config, nextConfig, url: pathname })) return proxy(new NextRequest(request));
-  const handlers = SKIPPED.find(([pattern]) => pattern.test(new URL(request.url).pathname))![1];
-  return handlers[request.method](request, { params: Promise.resolve({ token: pathname.split("/")[3], layerId: "layer" }) });
+  if (front) return proxy(new NextRequest(request));
+  const handlers = SKIPPED.find(([pattern]) => pattern.test(new URL(plain.url, origin).pathname.replace(/\.json$/, "")))![1];
+  return handlers[request.method](request, { params: Promise.resolve({ token: address.split("/")[3], layerId: "layer" }) });
 }
 
 const OPERATIONS: [string[], (token: string) => string][] = [
@@ -74,12 +88,15 @@ async function expectPausedOperation(response: Response, label: string, method =
   expect.soft(response.headers.get("x-middleware-next"), label).toBeNull();
   if (method !== "HEAD") expect.soft(await response.json(), label).toEqual({ error: { code: "public_access_paused", message: "Public access to this instance is paused." } });
 }
-function expectPausedPage(response: Response, label: string, policy: string | null = null) {
+/** The paused page, or for a method that reads no page the status alone. */
+function expectPausedPage(response: Response, pathname: string, label = pathname, { method = "GET", policy = null as string | null, served = `${ORIGIN}/v/paused` } = {}) {
+  const reads = method === "GET" || method === "HEAD";
   // The page's own address is let through to it, never sent on to itself.
-  const own = /(?:^| )\/v\/paused$/.test(label);
+  const own = pathname === "/v/paused";
   expect.soft(response.status, label).toBe(503);
-  expect.soft(response.headers.get("x-middleware-rewrite"), label).toBe(own ? null : `${ORIGIN}/v/paused`);
-  expect.soft(response.headers.get("x-middleware-next"), label).toBe(own ? "1" : null);
+  expect.soft(response.body, label).toBeNull();
+  expect.soft(response.headers.get("x-middleware-rewrite"), label).toBe(reads && !own ? served : null);
+  expect.soft(response.headers.get("x-middleware-next"), label).toBe(reads && own ? "1" : null);
   expect.soft(response.headers.get("cache-control"), label).toBe("private, no-store");
   expect.soft(response.headers.get("content-security-policy"), label).toBe(policy);
   expect.soft(response.headers.get("set-cookie"), label).toBeNull();
@@ -104,7 +121,7 @@ describe("while public access is paused", () => {
     const reads = closedStore(f.db);
     for (const token of [LIVE, DEAD, NEVER]) for (const [admitted, address] of OPERATIONS) {
       for (const method of new Set([...admitted, "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])) {
-        await expectPausedOperation(await ask(address(token), { method }), `${method} ${address(token)}`, method);
+        for (const pathname of [address(token), spelled(address(token))]) await expectPausedOperation(await ask(pathname, { method }), `${method} ${pathname}`, method);
       }
     }
     expect(reads).toEqual([]);
@@ -112,8 +129,8 @@ describe("while public access is paused", () => {
 
   it("gives every address of the published page the paused page, never the not-found page, by any method", async () => {
     const reads = closedStore(f.db);
-    for (const token of [LIVE, DEAD, NEVER]) for (const pathname of PAGES(token)) for (const method of ["GET", "HEAD", "POST", "PUT", "DELETE"]) {
-      expectPausedPage(await ask(pathname, { method }), `${method} ${pathname}`);
+    for (const token of [LIVE, DEAD, NEVER]) for (const pathname of PAGES(token)) for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+      expectPausedPage(await ask(pathname, { method }), pathname, `${method} ${pathname}`, { method });
     }
     // The embedding rule alone, once for each page.
     expect(new Set(reads)).toEqual(new Set(["SELECT key, value FROM workspace_settings"]));
@@ -131,11 +148,13 @@ describe("while public access is paused", () => {
       const label = `${Object.keys(headers)} ${token}`;
       for (const [[method], address] of OPERATIONS) {
         for (const body of method === "POST" ? ["{}", "{", "", '{"selections":7}'] : [undefined]) {
-          await expectPausedOperation(await ask(address(token), { method, headers, body }), `${label} ${method} ${address(token)} ${body}`);
+          for (const pathname of [address(token), spelled(address(token))]) {
+            await expectPausedOperation(await ask(pathname, { method, headers, body }), `${label} ${method} ${pathname} ${body}`);
+          }
         }
       }
       for (const method of ["GET", "POST"]) for (const pathname of PAGES(token)) {
-        expectPausedPage(await ask(pathname, { method, headers }), `${label} ${method} ${pathname}`);
+        expectPausedPage(await ask(pathname, { method, headers }), pathname, `${label} ${method} ${pathname}`, { method });
       }
     }
     expect(new Set(reads)).toEqual(new Set(["SELECT key, value FROM workspace_settings"]));
@@ -151,7 +170,7 @@ describe("while public access is paused", () => {
       // No socket behind this one: the instance cannot tell where it came from.
       await expectPausedOperation(await ask(address(LIVE), { method }, false), `unknown source ${address(LIVE)}`);
     }
-    for (const pathname of PAGES(LIVE)) expectPausedPage(await ask(pathname, {}, false), `unknown source ${pathname}`);
+    for (const pathname of PAGES(LIVE)) expectPausedPage(await ask(pathname, {}, false), pathname, `unknown source ${pathname}`);
     expect(rateLimitEntryCount()).toBe(buckets.length);
     resetRateLimits();
     for (const [[method], address] of OPERATIONS) await ask(address(LIVE), { method });
@@ -159,10 +178,31 @@ describe("while public access is paused", () => {
   });
 
   it("tells the page nothing of the request that could make something else answer in its place", async () => {
-    const response = await ask(`/v/${LIVE}`, { method: "POST", headers: { "user-agent": "reader", cookie: `dezfil_session=${f.admin.secret}`,
-      "next-action": "0".repeat(42), "content-type": "multipart/form-data; boundary=x", "if-none-match": "*", range: "bytes=0-1" } });
-    expectPausedPage(response, "posted form");
-    expect(response.headers.get("x-middleware-override-headers")!.split(",").sort()).toEqual(["host", "user-agent"]);
+    const headers = { "user-agent": "reader", cookie: `dezfil_session=${f.admin.secret}`, "if-none-match": "*", range: "bytes=0-1", rsc: "1", "next-action": "0".repeat(42) };
+    // Sent on to the page, and at the page's own address let through to it.
+    for (const pathname of [`/v/${LIVE}`, "/v/paused"]) {
+      const response = await ask(pathname, { headers });
+      expectPausedPage(response, pathname);
+      expect.soft(response.headers.get("x-middleware-override-headers")?.split(",").sort(), pathname).toEqual(["host", "user-agent"]);
+    }
+  });
+
+  it("asks for the page without TLS where the framework asks this server for it", async () => {
+    // Bound to 127.0.0.1 behind a proxy that ends TLS, the framework hands
+    // the check this origin and takes any rewrite to it for another server's.
+    const served = "http://localhost:3000/v/paused";
+    for (const pathname of PAGES(LIVE)) for (const origin of ["https://localhost:3000", "http://localhost:3000"]) {
+      expectPausedPage(await ask(pathname, {}, true, origin), pathname, `${origin}${pathname}`, { served });
+    }
+    // Any other name keeps the rewrite inside, as the framework compares it.
+    expectPausedPage(await ask(`/v/${LIVE}`, {}, true, "https://instance.test"), `/v/${LIVE}`, "another name", { served: "https://instance.test/v/paused" });
+  });
+
+  it("draws the page at each request, so no answer of the build stands in for it", () => {
+    expect(pausedPage.dynamic).toBe("force-dynamic");
+    expect(renderToStaticMarkup(pausedPage.default())).toContain("Map unavailable");
+    vi.stubEnv(VARIABLE, undefined);
+    expect(() => pausedPage.default()).toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
   it("frames the paused page as the embedding rule frames the published one", async () => {
@@ -172,7 +212,7 @@ describe("while public access is paused", () => {
         headers: { cookie: `dezfil_session=${f.admin.secret}`, origin: ORIGIN, "content-type": "application/json" },
         body: JSON.stringify({ "publishing.embedding": embedding, "publishing.embedSites": ["https://www.stadtwerke.example"] }) })));
       expect(saved.status).toBe(200);
-      for (const pathname of PAGES(LIVE)) expectPausedPage(await ask(pathname), `${embedding} ${pathname}`, policy);
+      for (const pathname of PAGES(LIVE)) expectPausedPage(await ask(pathname), pathname, `${embedding} ${pathname}`, { policy });
     }
   });
 
@@ -225,12 +265,15 @@ describe("the values of the variable", () => {
     for (const suffix of ["/extent/layer", "/widget-values", "/render/layer"]) {
       expect.soft((await ask(`/api/published/${NEVER}${suffix}`, { method: "POST", body: "{}" })).status, suffix).toBe(404);
     }
+    // The three kinds of link are three: only the pause makes them one.
+    const statuses = [LIVE, DEAD, NEVER].map(async token => (await ask(`/api/published/${token}/widget-values`, { method: "POST", body: "{}" })).status);
+    expect(await Promise.all(statuses)).toEqual([200, 404, 404]);
   });
   it.each(["no", "flase", "1", "true", "yes", "  "])("pauses for %j", async raw => {
     vi.stubEnv(VARIABLE, raw);
     await expectPausedOperation(await ask(`/api/published/${NEVER}`), JSON.stringify(raw));
     await expectPausedOperation(await ask(`/api/published/${NEVER}/widget-values`, { method: "POST" }), JSON.stringify(raw));
-    expectPausedPage(await ask(`/v/${NEVER}`), JSON.stringify(raw));
+    expectPausedPage(await ask(`/v/${NEVER}`), `/v/${NEVER}`, JSON.stringify(raw));
   });
 });
 
