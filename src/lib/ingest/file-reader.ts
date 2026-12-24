@@ -71,24 +71,35 @@ function fromWords({ name, type }: FileColumn): string | null {
 async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[]): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
-  const folder = await scratchFor(file);
-  const dates = path.join(folder, "dates.parquet"), words = await inWords(conn, format, path.resolve(file), layer, folder, dated.map(({ name }) => name));
+  const folder = await scratchFor(file), here = randomUUID();
+  // A row's own number, where a file has one. The reader's name for a number
+  // it makes up says that there may be none.
+  const number = format === "geopackage" && columns[0].name !== "OGC_FID" ? ident(columns[0].name) : "0";
+  const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
+  // Every column of a GeoPackage is asked for, as the first reading does it: an
+  // index that covers what is asked for gives the rows in an order of its own.
+  const words = format === "geopackage"
+    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT ${number} + 0 AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
+    : await inWords(conn, format, path.resolve(file), folder, names);
   try {
-    await conn.run(`COPY (SELECT true AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
+    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
     // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
   }
   // Row beside row: both readings go through the file from its start to its
-  // end. This holds that they gave the same number of rows.
-  const here = ident(randomUUID());
-  const exact = dated.map(({ name }, i) => `CASE WHEN r.${here} AND d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
-  return `(SELECT r.* EXCLUDE (${here}) REPLACE (${exact.join(", ")}) FROM (SELECT *, true AS ${here} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
+  // end. This holds that they gave the same number of rows, and the same row
+  // where it has a number.
+  const exact = dated.map(({ name }, i) => `CASE WHEN r.${ident(here)} = d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
+  return `(SELECT r.* EXCLUDE (${ident(here)}) REPLACE (${exact.join(", ")}) FROM (SELECT *, ${number} AS ${ident(here)} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
 }
 
-/** The file once more, with the named columns as words. */
-async function inWords(conn: DuckDBConnection, format: Dated, file: string, named: string | null, folder: string, names: string[]): Promise<string> {
-  let source = file, layer = named ?? path.parse(file).name;
+/** The named columns of a described file, as words, and no geometry. */
+const asWords = (names: string[]) => `<GeometryType>wkbNone</GeometryType>${names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}`;
+
+/** A GeoJSON or a Shapefile once more, with the named columns as words. */
+async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
+  let source = file, layer = path.parse(file).name;
   if (format === "geojson") {
     const lines = await linesInWords(conn, file, names);
     if (lines) return lines;
@@ -106,8 +117,7 @@ async function inWords(conn: DuckDBConnection, format: Dated, file: string, name
   }
   // The other kinds have no option for it. For a GeoJSON the source names the
   // one kind it may be taken for.
-  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer><GeometryType>wkbNone</GeometryType>${
-    names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}`);
+  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer>${asWords(names)}`);
 }
 
 /** What a GeoPackage answers to a question of ours, as a relation. The reader

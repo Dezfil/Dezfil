@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -23,9 +23,9 @@ beforeEach(() => {
 afterEach(() => { closeMetadataDb(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
 /** The types and the rows an import stores, times in UTC and geometries as text. */
-async function stored(name: string, content: string | Buffer) {
-  await writeFile(path.join(dir, name), content);
-  const [table] = (await ingestSource(testAccountScope(), path.join(dir, name), name)).tables;
+async function stored(name: string, content: string | Buffer, as = name) {
+  await writeFile(path.join(dir, as), content);
+  const [table] = (await ingestSource(testAccountScope(), path.join(dir, as), name)).tables;
   expect(await readdir(path.join(dir, "data", "tmp")).catch(() => [])).toEqual([]);
   return withConnection(async (conn) => {
     const from = `read_parquet(${lit(path.join(dir, "data", table.file))})`;
@@ -199,6 +199,44 @@ describe("a GeoPackage", () => {
       expect(types).toMatchObject(Object.fromEntries(columns.map(([name, , , , as]) => [name, as])));
       expect(rows).toEqual(shapes.map((geom, i) => ({ fid: String(fids[i]), ...Object.fromEntries(columns.map(([name, , , values]) => [name, values[i]])), geom })));
     }
+  });
+
+  /** Fifty rows, the later ones with the earlier days, and the day once more as text. */
+  const indexed = (change: string): Buffer => {
+    const file = path.join(dir, "made.gpkg");
+    buildGpkg(file, [{ name: "harbours", kind: "points", rows: Array.from({ length: 50 }, (_, i) => [i, 1, `harbour ${i}`]) }]);
+    const db = new Database(file);
+    try {
+      db.exec(`ALTER TABLE harbours ADD COLUMN written TEXT; ALTER TABLE harbours ADD COLUMN day DATE; ALTER TABLE harbours ADD COLUMN at DATETIME;
+        UPDATE harbours SET written = date('2020-03-01', -fid || ' days'); UPDATE harbours SET day = written, at = written || 'T10:00:00Z'; ${change}`);
+    } finally { db.close(); }
+    return readFileSync(file);
+  };
+  const view = (columns: string) => `CREATE VIEW seen AS SELECT ${columns} FROM harbours; UPDATE gpkg_contents SET table_name = 'seen'; UPDATE gpkg_geometry_columns SET table_name = 'seen'`;
+  it.each([
+    ["on its one date column", "ALTER TABLE harbours DROP COLUMN at; CREATE INDEX days ON harbours (day)"],
+    ["on a date and a time together", "CREATE INDEX days ON harbours (day, at)"],
+    ["on every column but the geometry", "CREATE INDEX days ON harbours (day, at, written, name)"],
+    ["and rows deleted", "ALTER TABLE harbours DROP COLUMN at; CREATE INDEX days ON harbours (day); DELETE FROM harbours WHERE fid % 9 = 0"],
+    ["under a view", `CREATE INDEX days ON harbours (day); ${view("fid, geom, name, written, day")}`],
+    ["under a view that shows no row number", `CREATE INDEX days ON harbours (day); ${view("geom, written, day")}`],
+  ])("has each date in its own row, with an index %s", async (_what, change) => {
+    const { rows } = await stored("indexed.gpkg", indexed(change), "an upload");
+    expect(rows).toHaveLength(change.includes("DELETE") ? 45 : 50);
+    expect(rows.filter((row) => row.day !== row.written || row.at && row.at !== `${row.written} 10:00:00`)).toEqual([]);
+  });
+
+  it("has its dates refused where the rows come in another order for them", async () => {
+    const file = path.join(dir, "an upload");
+    await writeFile(file, indexed(""));
+    await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {
+      const { from } = await fileRelation(conn, "geopackage", file, "harbours"), dates = /read_parquet\('(.+?)'\)/.exec(from)![1];
+      const wrong = async () => (await conn.runAndReadAll(`SELECT count(*) FROM ${from} WHERE day::VARCHAR <> written`)).getRowsJson().flat();
+      expect(await wrong()).toEqual(["0"]);
+      await conn.run(`CREATE TEMP TABLE kept AS SELECT * FROM read_parquet(${lit(dates)})`);
+      await conn.run(`COPY (SELECT * FROM kept ORDER BY here DESC) TO ${lit(dates)} (FORMAT PARQUET)`);
+      await expect(wrong()).rejects.toThrow("its dates cannot be read");
+    }));
   });
 });
 
