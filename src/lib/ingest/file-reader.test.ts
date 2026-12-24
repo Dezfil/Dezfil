@@ -11,7 +11,7 @@ import { buildZip } from "../../../test-support/zip";
 import { withConnection } from "@/lib/duckdb";
 import { ApiError } from "@/lib/api/errors";
 import { withTrustedOperation } from "@/lib/trusted-operation";
-import { fileLayers, prepareKml } from "./file-reader";
+import { fileLayers, prepareGeojson, prepareKml } from "./file-reader";
 import { ingestSource } from "./gdal-formats";
 import { lit } from "./sql";
 
@@ -68,8 +68,36 @@ describe("a GeoJSON file", () => {
     }
   });
 
+  // Names the reader takes for JSON-FG's, in files that are none.
+  const roads = (properties: object) => ({ ...feature, properties: { name: "a", ...properties } });
+  const named: [string, object][] = [["featureType", { featureType: "road" }], ["coordRefSys", { coordRefSys: "local" }], ["time", { time: { date: "2026-01-01" } }], ["place", { place: { type: "town", name: "b" } }]];
+  it.each(named)("is read whole where a property is named %s", async (property, properties) => {
+    const one = roads(properties), all = { type: "FeatureCollection", features: [one, one, one] };
+    for (const [content, rows] of [[JSON.stringify(all), 3], [`\ufeff${JSON.stringify(all, null, 2)}`, 3], [JSON.stringify(one), 1], [[one, one, one].map((line) => JSON.stringify(line)).join("\n"), 3], [JSON.stringify({ ...all, features: [{ ...one, geometry: null }] }), 1]] as const) {
+      const [table] = (await upload("roads.geojson", content)).tables;
+      expect(table).toMatchObject({ format: "geojson", rowCount: rows });
+      const [columns, row] = await withConnection(async (conn) => { const read = await conn.runAndReadAll(`SELECT * EXCLUDE (OGC_FID) FROM read_parquet(${lit(path.join(dir, "data", table.file))}) LIMIT 1`); return [read.columnNames(), read.getRowObjectsJson()[0]]; });
+      expect(columns).toEqual(["name", property, "geom"]);
+      expect(row).toMatchObject({ name: "a" });
+    }
+    expect(await left("tmp")).toEqual([]);
+  });
+
+  it("is read by its geometry where it has a shape of JSON-FG's as well, and without a feature", async () => {
+    expect((await upload("places.geojson", jsonFg([{ ...feature, time: null, place: { ...point, coordinates: [390000, 5820000] } }]))).tables).toMatchObject([{ rowCount: 1, geometryType: "POINT" }]);
+    for (const content of [jsonFg([]), JSON.stringify({ type: "FeatureCollection", featureType: "road", features: [] })]) expect((await upload("places.geojson", content)).tables).toMatchObject([{ rowCount: 0 }]);
+  });
+
+  it("is read where another object holds it, whatever its properties are named", async () => {
+    for (const properties of [{ name: "a" }, { featureType: "road" }]) {
+      for (const held of [{ ...feature, properties }, { type: "FeatureCollection", features: [{ ...feature, properties }] }]) {
+        expect((await upload("places.geojson", JSON.stringify({ made: "by hand", data: held }))).tables).toMatchObject([{ rowCount: 1, geometryType: "POINT" }]);
+      }
+    }
+  });
+
   it("is refused in one plain sentence where the content is of another kind or damaged", async () => {
-    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), jsonFg([])]) {
+    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), '{"featureType":"road"}', JSON.stringify({ type: "Roads", featureType: "road", features: [feature] })]) {
       await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
     }
   });
@@ -149,14 +177,14 @@ it("leaves the reader no kind but KML for the copy of a .kml", async () => {
   });
 });
 
-it("ends the copy of a .kml with its operation", async () => {
+it.each([["KML", prepareKml], ["GeoJSON", prepareGeojson]] as const)("ends the copy of a %s with its operation", async (_kind, prepare) => {
   const file = path.join(dir, "file"), copy = path.join(dir, "copy");
   await writeFile(file, "{}");
   const late = new ApiError("data_processing_timeout", "The import took too long.", 503);
   let ended: Promise<unknown> | undefined;
   await expect(withTrustedOperation({ kind: "import", name: "A copy" }, async (operation) => {
     operation.refuse(late);
-    ended = prepareKml(file, copy);
+    ended = prepare(file, copy);
     await ended;
   })).rejects.toBe(late);
   await expect(ended).rejects.toBe(late);

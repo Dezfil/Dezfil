@@ -1302,6 +1302,30 @@
         "tmp/*/*"
       ]
     },
+    "location:src/lib/ingest/ingest.ts#buildArtifact.copy:ingestScratchDir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
+    "location:src/lib/ingest/ingest.ts#buildArtifact.copy:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*.geojson"
+      ]
+    },
+    "location:src/lib/ingest/ingest.ts#buildArtifact:ingestScratchDir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
     "location:src/lib/ingest/ingest.ts#ingestFile.artifact:dataDir": {
       "stores": [
         "file:tables"
@@ -4377,6 +4401,30 @@
         "tmp/*"
       ]
     },
+    "writer:src/lib/ingest/ingest.ts#buildArtifact.meta:convertFile": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*.geojson"
+      ]
+    },
+    "writer:src/lib/ingest/ingest.ts#buildArtifact.prepared:prepareGeojson": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*.geojson"
+      ]
+    },
+    "writer:src/lib/ingest/ingest.ts#buildArtifact:mkdir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
     "writer:src/lib/ingest/ingest.ts#ingestFile.meta:buildArtifact": {
       "stores": [
         "file:tables"
@@ -4960,6 +5008,14 @@
       ],
       "roots": [
         "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/ingest.ts#buildArtifact:registerAccountFile": {
+      "stores": [
+        "file:account-files"
+      ],
+      "roots": [
+        "tmp/*.geojson"
       ]
     },
     "writer:src/lib/ingest/ingest.ts#ingestFile:registerAccountFile": {

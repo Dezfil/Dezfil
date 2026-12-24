@@ -54,12 +54,15 @@ async function headOf(file: string, bytes: number): Promise<string> {
 }
 
 /** A copy of a file from `from` on, behind a start of its own. It ends with
- * the operation it is made for. */
-async function copyBehind(start: string, file: string, from: number, copy: string): Promise<void> {
+ * the operation it is made for. `see` is shown each piece of the file. */
+async function copyBehind(start: string, file: string, from: number, copy: string, see: (piece: Buffer) => void = () => {}): Promise<void> {
   try {
     await pipeline(async function* () {
       yield Buffer.from(start, "latin1");
-      yield* createReadStream(file, { start: from });
+      for await (const piece of createReadStream(file, { start: from }) as AsyncIterable<Buffer>) {
+        see(piece);
+        yield piece;
+      }
     }, createWriteStream(copy), { signal: currentTrustedOperation()?.signal });
   } catch (error) {
     currentTrustedOperation()?.assertCanCommit();
@@ -74,6 +77,28 @@ async function copyBehind(start: string, file: string, from: number, copy: strin
 export async function prepareKml(file: string, copy: string): Promise<void> {
   const declaration = XML_DECLARATION.exec(await headOf(file, 1024))![0];
   await copyBehind(declaration + KML_START, file, declaration.length, copy);
+}
+
+/** The start of an object as `prepareGeojson` writes it: a type the reader
+ * knows GeoJSON by and then none, so that only the file's own type counts,
+ * and room for all the reader looks at to tell the kind. */
+const GEOJSON_START = `"type":"Feature","type":null,${" ".repeat(16 * 1024)}`;
+/** A shape of JSON-FG's, which stands beside the geometry. */
+const PLACED = /"place"\s*:\s*\{\s*(?:"type"\s*:\s*"(?:Multi)?(?:Point|LineString|Polygon|Polyhedron|Prism|Curve|Surface|GeometryCollection|CircularString|CompoundCurve|CurvePolygon)"|"coordinates")/;
+
+/** The reader takes a GeoJSON for JSON-FG, a kind of its own, where a member
+ * near its start is named `featureType`, `coordRefSys`, `time` or `place`, as
+ * a property may be. This copy is taken for GeoJSON. Null where the file
+ * begins with no object. `placed` tells of shapes a GeoJSON has no place for. */
+export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean } | null> {
+  const before = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/.exec(await headOf(file, 1024))?.[0];
+  if (!before) return null;
+  let placed = false, last = "";
+  await copyBehind(before + GEOJSON_START, file, before.length, copy, (piece) => {
+    last = last.slice(-256) + piece.toString("latin1");
+    placed ||= PLACED.test(last);
+  });
+  return { placed };
 }
 
 /** What the reader says a file holds, or null where it is not of its kind.

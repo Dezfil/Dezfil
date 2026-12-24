@@ -2,7 +2,7 @@ import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { isTrustedOperationRefusal } from "@/lib/trusted-operation";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
-import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
+import { fileAccountId, registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import { requireFilingDestination } from "@/lib/auth/reach";
 import { requireRule } from "@/lib/auth/instance-rules";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
@@ -21,9 +21,10 @@ import {
 } from "@/lib/metadata/tables";
 import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
-import { UNREADABLE } from "./file-reader";
+import { prepareGeojson, UNREADABLE } from "./file-reader";
 import { geometryColumnOfSelect, planSource } from "./file-source";
 import { requireCsvContent } from "./csv-content";
+import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
 import type { GeometryStorage } from "@/lib/geometry/state";
 import { ident, lit } from "./sql";
@@ -77,7 +78,32 @@ export async function buildArtifact(
   const format = detectFormat(filenameForFormat);
   if (format === "csv") await requireCsvContent(sourcePath);
   await mkdir(path.dirname(artifact), { recursive: true });
+  try {
+    return await convertFile(format, sourcePath, artifact, replay);
+  } catch (error) {
+    if (format !== "geojson" || !(error instanceof ApiError && error.code === "malformed_file")) throw error;
+    const copy = path.join(ingestScratchDir(), `${randomUUID()}.geojson`), owner = fileAccountId(sourcePath);
+    if (owner) registerAccountFile(owner, copy);
+    try {
+      await mkdir(ingestScratchDir(), { recursive: true });
+      const prepared = await prepareGeojson(sourcePath, copy);
+      if (!prepared) throw error;
+      const meta = await convertFile(format, copy, artifact, replay);
+      // Shapes kept where a GeoJSON has none are said to be missing, not left out.
+      if (prepared.placed && await lacksGeometry(artifact, meta.geometryColumn)) throw error;
+      return meta;
+    } finally {
+      await removeAccountFile(copy, { force: true });
+    }
+  }
+}
 
+function lacksGeometry(artifact: string, column: string | null): Promise<boolean> {
+  return withConnection(async (conn) => column === null ||
+    (await conn.runAndReadAll(`SELECT 1 FROM read_parquet(${lit(artifact)}) WHERE ${ident(column)} IS NULL LIMIT 1`)).currentRowCount > 0);
+}
+
+async function convertFile(format: TableFormat, sourcePath: string, artifact: string, replay?: GeometryReplay): Promise<ArtifactMeta> {
   return withConnection(async (conn) => {
     let plan: Awaited<ReturnType<typeof planSource>>;
     let geometryColumn: string | null;
