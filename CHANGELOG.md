@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.4.0]
+
 ### Added
 
 - A pause of public access, for an instance started from a restored backup.
@@ -104,6 +106,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Security
 
+- A JSON file whose `crs` is a link is refused, and the reader of geospatial
+  files has no way to the network of its own. That does not reach hosts that a
+  `NO_PROXY` variable in the container's environment names: leave it unset for
+  Dezfil if nothing else needs it.
+- Dezfil looks at a coordinate definition, in a file or in SQL, part by part
+  before the projection library has it, and in a file also at what the file
+  reader makes of it. One that names a file, contradicts itself or has a part
+  Dezfil does not know is refused.
 - PostGIS connections can check the server they reach. With **Check the
   server's certificate** on, Dezfil sends the user name and password only
   after the server shows a certificate that a trusted authority issued for the
@@ -148,6 +158,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
   `sslVerify: false` or `sslmode=require`. A connection without SSL has no
   check, so a request with `ssl: false` works as before.
+- Compatibility: a PostGIS connection you saved goes on as it is, encrypted and
+  without the check of the certificate. To have it checked, turn on **Check the
+  server's certificate** under **Settings** on the connection's page.
 - Compatibility: SQL that writes a coordinate system by hand is refused where a
   part of it is not known to Dezfil, or where it is written loosely: `EPSG: 25832`
   with a space, or a `+proj=…` with `<>` or a `;` at its end or a `+title` of
@@ -160,6 +173,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `ST_SetCRS` stands behind the geometry, as in `geom.ST_Transform(…)`. A filter,
   a color, a label, a widget or a later workflow step that uses the column does
   not find it. Give the column a name with `AS`, and choose it there again.
+- Compatibility: some files that 0.3.0 took are refused, at an import and at a
+  refresh, and the sentence says why and what to do: a file of another kind than
+  its name says; one whose coordinate system is not clear or is not known; one
+  with a geometry that cannot be read or cannot be turned to WGS 84; a JSON-FG
+  file with a shape only under `place`; a GeoPackage layer without row numbers;
+  and a Shapefile with text in a code page Dezfil does not read. At a refresh
+  the dataset keeps the data it has.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
   Shapefile with blanks in a date column, a GeoPackage with empty or unreadable
@@ -182,8 +202,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   link. If a map's SQL or a workflow turned such a dataset itself, take that
   step out when you refresh or import it again.
 - Compatibility: a GeoJSON in longitude and latitude whose `crs` holds
-  something Dezfil does not know, or a link, was imported and is refused now,
-  at a refresh too. Name it `EPSG:4326` there, or remove the `crs`.
+  something Dezfil does not know, or a link, is refused, at a refresh too. Name
+  it `EPSG:4326` there, or remove the `crs`.
 - Compatibility: import a Shapefile again, or refresh its dataset if it came
   from a link, if the dataset gives an error where its rows are shown, or has
   wrong or missing letters. The first came of text in a code page such as
@@ -192,8 +212,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   or curved quotes. The SQL page counts the rows with such letters, here for the
   column `species` of the dataset `trees`:
   `SELECT count(*) FROM trees WHERE regexp_matches(species, '[\x{80}-\x{9F}]|[ÂÃ][\x{A0}-\x{BF}]')`.
-- Compatibility: every connection the API answers carries `sslVerify` beside
-  `ssl`. A client that refuses unknown fields must accept it.
+- Compatibility: three answers of the API have a new field: each connection
+  `sslVerify` beside `ssl`, `GET /api/config` `publicAccessPaused`, and the
+  instance settings `pausePublicAccess`. A client that refuses unknown fields
+  must accept them.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
   without a warning and connects without the certificate check. To go back to
   0.3.0, restore the backup taken before the upgrade, as Upgrade says.
@@ -507,7 +529,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Dezfil/Dezfil/releases/tag/v0.1.0
