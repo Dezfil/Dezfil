@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -83,7 +84,10 @@ function CardMenu({
       data-no-dnd
       trigger={<MoreIcon />}
       menuClassName={styles.menu}
-      portalTarget={(from) => from.closest("[data-published-view]")}
+      portalTarget={(from) =>
+        from.closest("[data-viewer-small]") ??
+        from.closest("[data-published-view]")
+      }
     >
       {onOptions && item("Widget options", onOptions)}
       {onClear && item("Clear selection", onClear)}
@@ -376,7 +380,11 @@ function HistogramCard({
         )}
         {menu}
       </div>
-      <div className={styles.hist} data-no-dnd>
+      <div
+        className={styles.hist}
+        data-no-dnd
+        style={{ "--range-share": span > 0 ? (hi - lo) / span : 1 } as CSSProperties}
+      >
         <div className={styles.hbars} ref={barsRef}>
           {bins.map((n, i) => {
             const binLo = domain ? domain.min + (span * i) / bins.length : 0;

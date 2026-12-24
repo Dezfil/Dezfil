@@ -94,3 +94,10 @@
   line-height: 1.4;
   color: var(--fg-muted);
 }
+
+/* On a small published page the panel opens beside the buttons and ends over
+   the foot of the screen, whatever width is left there. */
+:global([data-viewer-small]) .panel {
+  max-width: calc(100vw - 100% - 28px);
+  max-height: calc(100dvh - var(--viewer-name-bottom) - 22px);
+}

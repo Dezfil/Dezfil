@@ -63,3 +63,23 @@
   height: 22px;
   transition: transform 0.12s linear;
 }
+
+/* On a small published page each button is a finger wide, and the column
+   breaks into as many as the height over the card asks for. */
+:global([data-viewer-small]) .stageStack {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--viewer-button-rows), 44px);
+}
+
+:global([data-viewer-small]) .stageBtn {
+  width: 44px;
+  height: 44px;
+}
+
+/* A finger leaves its hover behind on the button it tapped. */
+@media (hover: none) {
+  :global([data-viewer-small]) .stageBtn:hover:not([data-active]) {
+    color: var(--fg-muted);
+    transform: none;
+  }
+}

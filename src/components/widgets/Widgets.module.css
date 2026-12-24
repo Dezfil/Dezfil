@@ -476,3 +476,109 @@
   font: 400 11px var(--font-ui);
   color: var(--fg-muted);
 }
+
+/* ---- in a small published page's card ---- */
+
+/* The cards stand in the page's one card, one under the other with a
+   hairline between: no card in a card. What a finger touches is 44 high. */
+:global([data-viewer-small]) .rail {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  transition: none;
+}
+
+:global([data-viewer-small]) .widgetStack {
+  gap: 0;
+}
+
+:global([data-viewer-small]) .card {
+  padding: 14px 16px 16px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:global([data-viewer-small]) .rail .noteFloat {
+  margin: 14px 16px;
+  box-shadow: none;
+}
+
+/* With no legend over it the first card starts the list. */
+:global([data-viewer-small]) .rail:first-child .widgetStack > div:first-child .card {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+:global([data-viewer-small]) .menuBtn {
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -14px 0;
+}
+
+:global([data-viewer-small]) .menu button {
+  min-height: 44px;
+}
+
+:global([data-viewer-small]) .crow {
+  grid-template-columns: minmax(92px, 38%) 1fr 44px;
+  min-height: 44px;
+}
+
+/* Room for a handle's reach at either end, inside the list's own edge. A
+   finger that starts on the bars scrolls the list. */
+:global([data-viewer-small]) .hist {
+  --inward: clamp(0px, calc(var(--range-share, 1) * 50cqw), 22px);
+  margin-inline: 6px;
+  container-type: inline-size;
+  touch-action: pan-y;
+}
+
+:global([data-viewer-small]) .axis {
+  margin-inline: 6px;
+}
+
+/* Toward the other handle each reaches to the middle of the range at the
+   most, and outward for the rest: two that nearly touch are still two. */
+:global([data-viewer-small]) .brushHandle {
+  width: 44px;
+  margin-left: calc(var(--inward) - 44px);
+  touch-action: none;
+}
+
+:global([data-viewer-small]) .brushHandle::before {
+  left: calc(44px - var(--inward));
+}
+
+:global([data-viewer-small]) .brushHandle ~ .brushHandle {
+  margin-left: calc(-1 * var(--inward));
+}
+
+:global([data-viewer-small]) .brushHandle ~ .brushHandle::before {
+  left: var(--inward);
+}
+
+/* The notes over the map stand in the page's own column of notes. */
+:global([data-viewer-small]) .settleStatus,
+:global([data-viewer-small]) .hint {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+
+:global([data-viewer-small]) .settleStatus {
+  align-items: flex-start;
+}
+
+:global([data-viewer-small]) .settleBusy,
+:global([data-viewer-small]) .hint {
+  font-size: 12px;
+}
+
+:global([data-viewer-small]) .hint {
+  border-radius: var(--radius-box);
+}

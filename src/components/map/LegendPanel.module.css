@@ -315,3 +315,14 @@
   overflow-wrap: anywhere;
   line-height: 1.35;
 }
+
+/* In a small published page's card the legend is a part of that card: no
+   surface of its own, and the card's width. */
+:global([data-viewer-small]) .legend {
+  width: 100%;
+  padding: 4px 16px 16px;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
