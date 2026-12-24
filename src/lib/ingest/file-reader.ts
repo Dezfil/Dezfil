@@ -20,6 +20,10 @@ const DRIVERS: Record<ReaderFormat, readonly string[]> = {
   kml: ["KML"],
 };
 
+/** What a person is told of a file the reader does not take. The engine's own
+ * words carry the file's place on the server and the statement that read it. */
+export const UNREADABLE = "the file is not readable as a spatial dataset";
+
 /** The file as a relation. Of a file with layers, one that `fileLayers`
  * named: the reader ends the process on a layer that is not there. */
 export function fileRelation(format: ReaderFormat, file: string, layer: string | null = null): string {

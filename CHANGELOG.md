@@ -39,6 +39,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   says; a file of another kind is refused. So a JSON-FG file under a
   `.geojson` or `.json` name is refused, also when a dataset made from one is
   refreshed: save it as GeoJSON first.
+- A GeoJSON file that cannot be read is refused in one plain sentence, at an
+  import and at a refresh.
 - A KML file whose element names carry a prefix can be imported.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.

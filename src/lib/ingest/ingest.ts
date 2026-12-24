@@ -21,6 +21,7 @@ import {
 } from "@/lib/metadata/tables";
 import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
+import { UNREADABLE } from "./file-reader";
 import { geometryColumnOfSelect, planSource } from "./file-source";
 import { requireCsvContent } from "./csv-content";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
@@ -78,22 +79,24 @@ export async function buildArtifact(
   await mkdir(path.dirname(artifact), { recursive: true });
 
   return withConnection(async (conn) => {
-    if (replay) return replayFileGeometry(conn, format, sourcePath, artifact, replay);
     let plan: Awaited<ReturnType<typeof planSource>>;
     let geometryColumn: string | null;
     try {
+      if (replay) return await replayFileGeometry(conn, format, sourcePath, artifact, replay);
       plan = await planSource(conn, format, sourcePath);
       geometryColumn = await geometryColumnOfSelect(conn, plan.select);
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,
       );
     } catch (error) {
+      // A saved choice that no longer fits the file says so itself.
+      if (replay && (format !== "geojson" || error instanceof ApiError)) throw error;
       rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
       throw new ApiError(
         "malformed_file",
         `The file could not be read as ${format}: ${
-          error instanceof Error ? error.message : "unknown parse error"
+          format === "geojson" ? UNREADABLE : error instanceof Error ? error.message : "unknown parse error"
         }`,
         422,
       );

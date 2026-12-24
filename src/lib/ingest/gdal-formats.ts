@@ -33,7 +33,7 @@ import {
   type IngestProvenance,
 } from "./ingest";
 import { extractArchive } from "./container";
-import { fileLayers, fileRelation, prepareKml } from "./file-reader";
+import { fileLayers, fileRelation, prepareKml, UNREADABLE } from "./file-reader";
 import { ingestScratchDir } from "./scratch";
 
 /**
@@ -174,7 +174,7 @@ async function enumerateDataset(
     );
   }
   if (layers === null) {
-    throw malformed(format, "the file is not readable as a spatial dataset");
+    throw malformed(format, UNREADABLE);
   }
 
   const stem =

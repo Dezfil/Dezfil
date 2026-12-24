@@ -63,9 +63,9 @@ describe("a GeoJSON file", () => {
     }
   });
 
-  it("is refused where the content is of another kind", async () => {
-    for (const content of [kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([]), jsonFg([{ ...feature, geometry: null, time: null, place: point }])]) {
-      await refused("places.geojson", content, /^The file could not be read as geojson/);
+  it("is refused in one plain sentence where the content is of another kind or damaged", async () => {
+    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([]), jsonFg([{ ...feature, geometry: null, time: null, place: point }])]) {
+      await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
     }
   });
 });
