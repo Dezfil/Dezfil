@@ -35,7 +35,7 @@ export function pausedAnswer(request: Request): Response {
   // A page is there to be read. Whatever else is asked of its address, a
   // posted form or action among it, gets the status and never reaches it.
   if (request.method !== "GET" && request.method !== "HEAD") return privateResponse(new NextResponse(null, { status: 503 }));
-  const headers = new Headers(PASSED.flatMap(name => request.headers.has(name) ? [[name, request.headers.get(name)!]] : []));
+  const headers = new Headers(PASSED.flatMap((name): [string, string][] => request.headers.has(name) ? [[name, request.headers.get(name)!]] : []));
   const init = { status: 503, request: { headers } };
   // The page's own address goes through to it. A server bound to 127.0.0.1
   // takes the rewrite for another origin, its own name being localhost here,
