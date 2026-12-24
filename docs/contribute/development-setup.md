@@ -340,6 +340,8 @@ Journey complete — <N> steps passed.
 
 On a machine without Chromium, add `--http-only`. The journey then skips the image export and says so.
 
+Against a server started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, add `--paused`, here and on the MCP journey. Every read of a published map must then answer as paused.
+
 On an empty store the journey creates its own account and signs back in to it on later runs. A store another account set up turns it away.
 
 | Command | What it drives |
@@ -348,6 +350,7 @@ On an empty store the journey creates its own account and signs back in to it on
 | `node scripts/durability.mjs seed <BASE_URL> <STATE_FILE>`, then `verify` | Maps, sessions and tokens survive a replaced server, and revoked ones stay refused |
 | `node scripts/ownership-journey.mjs seed <BASE_URL> <STATE_FILE>`, then `verify` | An admin and two people, each keeping their own work private, over REST, tokens and MCP |
 | `node scripts/sharing-journey.mjs seed <BASE_URL> <STATE_FILE>`, then `verify` | A project shared as Viewer and as Editor, a non-member, and leaving a project |
+| `node scripts/public-pause-driver.mjs --container <IMAGE>` | Public access paused, lifted, and open again from a copy, over servers and stores it starts itself. It needs an empty `DEZFIL_DATA_DIR`. `--journeys` adds this journey and the MCP one against a paused server. |
 | `npm run journey:recovery` | A server killed during a run and started again on the same data. It needs `npm run build`, a detached worktree and port 3197, or `--port` for another. |
 
 These sign in as the journey does. Run `seed`, replace or restart the server over the same data folder, then run `verify` with the same state file. The state file holds credentials: keep it in scratch storage.
