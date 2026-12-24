@@ -1,5 +1,6 @@
 import type { Database } from "better-sqlite3";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
@@ -14,14 +15,20 @@ import { activateSettingsStore } from "@/lib/settings/store";
 import { executeTool } from "@/lib/tools/execute";
 import { buildTools } from "@/lib/tools/tools";
 import { PATCH } from "@/app/api/instance/settings/route";
+import PublishedPage from "@/app/v/[token]/page";
 import * as pausedPage from "@/app/v/paused/page";
+import * as view from "@/app/api/published/[token]/route";
+import * as satellite from "@/app/api/published/[token]/basemaps/satellite/route";
+import * as satelliteTile from "@/app/api/published/[token]/basemaps/satellite/tiles/[z]/[x]/[y]/route";
 import * as extent from "@/app/api/published/[token]/extent/[layerId]/route";
 import * as render from "@/app/api/published/[token]/render/[layerId]/route";
+import * as tile from "@/app/api/published/[token]/tiles/[layerId]/[z]/[x]/[y]/route";
 import * as widgets from "@/app/api/published/[token]/widget-values/route";
 import { config, proxy } from "@/proxy";
 import nextConfig from "../../../next.config";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
 import { routerMatches } from "../../../test-support/router-match";
+import * as gate from "./gate";
 import { accountScope } from "./scope";
 import { accountingSource } from "./source-group";
 
@@ -31,6 +38,8 @@ import { accountingSource } from "./source-group";
  * up. Each request goes the way the router sends it, through the front
  * check, or to the operation's own route where the front skips it.
  */
+
+vi.mock("@/components/viewer/PublishedView", () => ({ PublishedView: () => null }));
 
 const VARIABLE = "DEZFIL_PAUSE_PUBLIC_ACCESS";
 const ORIGIN = "http://instance.test";
@@ -77,6 +86,8 @@ const OPERATIONS: [string[], (token: string) => string][] = [
   [["GET", "HEAD"], token => `/api/published/${token}/basemaps/satellite`],
   [["GET", "HEAD"], token => `/api/published/${token}/basemaps/satellite/tiles/0/0/0`],
 ];
+/** The published side's own handlers, each by the method it takes, in the order above. */
+const HANDLERS = [view, extent, widgets, render, tile, satellite, satelliteTile] as unknown as Handlers[];
 const PAGES = (token: string) => [`/v/${token}`, `/v/${token}?embed=1`, "/v", `/v/${token}/deeper`, `/v/${token}/deeper/still`, "/v/paused"];
 
 async function expectPausedOperation(response: Response, label: string, method = "GET") {
@@ -175,6 +186,33 @@ describe("while public access is paused", () => {
     resetRateLimits();
     for (const [[method], address] of OPERATIONS) await ask(address(LIVE), { method });
     expect(rateLimitEntryCount()).toBe(0);
+  });
+
+  it("is asked by each published operation itself, before its source, its budget and any lookup", async () => {
+    // As if the front had let every request through.
+    vi.spyOn(gate, "gateRequest").mockImplementation(() => NextResponse.next());
+    vi.spyOn(console, "error").mockImplementation(() => {}); // An operation that reads the closed store answers 500, and says so here alone.
+    const reads = closedStore(f.db);
+    for (const token of [LIVE, DEAD, NEVER]) for (const [index, [[method], address]] of OPERATIONS.entries()) for (const stamped of [true, false]) {
+      const plain = new Request(ORIGIN + address(token), { method, headers: { "if-none-match": "*" } });
+      const response = await HANDLERS[index][method](stamped ? socketRequest(plain) : plain,
+        { params: Promise.resolve({ token, layerId: "layer", z: "0", x: "0", y: "0" }) });
+      await expectPausedOperation(response, `${method} ${address(token)}${stamped ? "" : " from an unknown source"}`);
+    }
+    expect(reads).toEqual([]);
+    expect(rateLimitEntryCount()).toBe(0);
+  });
+
+  it("is asked by the published page itself, which shows the paused page's words in place of any map", async () => {
+    const page = async (token: string, embed?: string) => renderToStaticMarkup(await PublishedPage({ params: Promise.resolve({ token }), searchParams: Promise.resolve({ embed }) }) as ReactElement);
+    vi.stubEnv(VARIABLE, undefined);
+    expect(await page(LIVE)).not.toContain("Map unavailable");
+    for (const token of [DEAD, NEVER]) await expect(page(token)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    vi.stubEnv(VARIABLE, "1");
+    const reads = closedStore(f.db), paused = renderToStaticMarkup(pausedPage.default());
+    expect(paused).toContain("Map unavailable");
+    for (const token of [LIVE, DEAD, NEVER]) for (const embed of [undefined, "1"]) expect.soft(await page(token, embed), `${token} ${embed}`).toBe(paused);
+    expect(reads).toEqual([]);
   });
 
   it("tells the page nothing of the request that could make something else answer in its place", async () => {

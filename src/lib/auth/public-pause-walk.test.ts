@@ -1,13 +1,16 @@
 import type { Database } from "better-sqlite3";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { MAKI_GLYPHS } from "@/lib/maki";
 import * as metadata from "@/lib/metadata/db";
+import * as admission from "@/lib/publish/source-admission";
 import { config, proxy } from "@/proxy";
 import nextConfig from "../../../next.config";
 import { appAddresses, type AppAddress } from "../../../test-support/app-addresses";
 import { routerMatches } from "../../../test-support/router-match";
+import * as gate from "./gate";
+import { isAnonymousOperation } from "./request-policy";
 
 /**
  * Every address the app's own tree answers, asked while public access is
@@ -56,16 +59,21 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); db.close(); });
 
+const asked = ({ pathname }: AppAddress, method: string) => socketRequest(new Request(ORIGIN + pathname, { method, ...(method === "POST" ? { body: "{}" } : {}) }));
+
 /** The answer as the router delivers it, or why nothing could be asked. */
 async function answer(address: AppAddress, method: string): Promise<Response | string> {
   if (address.kind === "redirect") return "the configuration answers it before any check";
-  const request = socketRequest(new Request(ORIGIN + address.pathname, { method, ...(method === "POST" ? { body: "{}" } : {}) }));
-  if (routerMatches({ config, nextConfig, url: address.pathname })) return proxy(new NextRequest(request));
+  if (routerMatches({ config, nextConfig, url: address.pathname })) return proxy(new NextRequest(asked(address, method)));
   if (address.kind !== "operation" || !address.file) return "the front skips it, and nothing else asks for a sign-in";
-  const handlers = await import(/* @vite-ignore */ address.file) as Record<string, Handler | undefined>;
+  return await routeAnswer(address, method) ?? "the front skips it, and its route leaves this method to the framework";
+}
+
+/** The answer of the operation's own route, if it takes the method. */
+async function routeAnswer(address: AppAddress & { kind: "operation" }, method: string): Promise<Response | undefined> {
+  const handlers = await import(/* @vite-ignore */ address.file!) as Record<string, Handler | undefined>;
   const handler = handlers[method] ?? (method === "HEAD" ? handlers.GET : undefined);
-  if (!handler) return "the front skips it, and its route leaves this method to the framework";
-  return handler(request, { params: Promise.resolve({ token: "fixture", layerId: "fixture" }) });
+  return handler?.(asked(address, method), { params: Promise.resolve({ token: "fixture", layerId: "fixture", z: "0", x: "0", y: "0" }) });
 }
 
 /** The paused answer, the sign-in refusal, or what it was instead. */
@@ -105,4 +113,23 @@ it("pauses every address the app answers without a sign-in, but for the list of 
   expect(problems).toEqual([]);
   expect([...STAYS_OPEN].filter(entry => !met.has(entry)), "entries that name no address of the app").toEqual([]);
   expect(paused).toBeGreaterThan(0);
+});
+
+it("holds every operation the pause closes to the published side's one admission, which asks the pause itself", async () => {
+  // As if the front had let every request through.
+  vi.spyOn(gate, "gateRequest").mockImplementation(() => NextResponse.next());
+  const admit = vi.spyOn(admission, "admitPublishedRequest");
+  const problems: string[] = [], met = new Set<string>();
+  for (const address of await appAddresses()) for (const method of METHODS.operation) {
+    if (address.kind !== "operation" || !isAnonymousOperation(address.pathname, method) || STAYS_OPEN.has(`${method === "HEAD" ? "GET" : method} ${address.pathname}`)) continue;
+    const name = `${method} ${address.pathname}`;
+    met.add(address.pathname);
+    admit.mockClear();
+    const answered = address.file ? await routeAnswer(address, method) : undefined;
+    const read = answered ? await reading(answered, method, address) : "no route of the app takes it";
+    if (read !== "paused") problems.push(`${name}: ${read}`);
+    if (admit.mock.calls.length !== 1) problems.push(`${name}: admitted ${admit.mock.calls.length} times`);
+  }
+  expect(problems).toEqual([]);
+  expect(met.size).toBeGreaterThanOrEqual(7);
 });

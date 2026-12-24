@@ -11,6 +11,11 @@ export function publicAccessPaused(): boolean {
   return resolveBoolean("pausePublicAccess");
 }
 
+/** The coded refusal of a paused operation, at the front and in its own route. */
+export function publicAccessPausedError(): ApiError {
+  return new ApiError("public_access_paused", ERROR_CATALOGUE.public_access_paused, 503);
+}
+
 /** The page every paused page address is served as. */
 const PAUSED_PAGE = "/v/paused";
 /** All the page is told of the request. The rest stays behind, so that a
@@ -25,7 +30,7 @@ const PASSED = ["host", "user-agent"];
 export function pausedAnswer(request: Request): Response {
   const { pathname } = new URL(request.url);
   if (/^\/(?:api|_next)\//.test(pathname)) {
-    return privateResponse(errorResponse(new ApiError("public_access_paused", ERROR_CATALOGUE.public_access_paused, 503)));
+    return privateResponse(errorResponse(publicAccessPausedError()));
   }
   // A page is there to be read. Whatever else is asked of its address, a
   // posted form or action among it, gets the status and never reaches it.
