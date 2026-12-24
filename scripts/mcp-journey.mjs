@@ -1,4 +1,5 @@
-import { provisionJourney } from "./journey-auth.mjs";
+import { provisionJourney, tokenFetch } from "./journey-auth.mjs";
+import { ownConnection } from "./journey-http.mjs";
 // Shared no-model MCP journey. Run in the instance's network namespace with
 // loopback egress enabled. The optional --render arm requires its Chromium.
 // --paused runs it against an instance started with public access paused.
@@ -6,7 +7,7 @@ import { createServer } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { coreJourney, newerJourney, journeyClient } from './mcp-journey-core.mjs';
 const base = process.argv.find(arg => /^https?:/.test(arg)) ?? 'http://127.0.0.1:3377';
-const authenticatedFetch = (await provisionJourney(base)).fetch;
+const authenticatedFetch = tokenFetch(base, (await provisionJourney(base)).token, ownConnection());
 const started = Date.now();
 const client = new Client({ name: 'dezfil-mcp-journey', version: '1' });
 const source = createServer((_req, res) => { res.writeHead(200, { 'content-type': 'text/csv' }); res.end('name,lon,lat\nremote_fixture,0,0\n'); });
