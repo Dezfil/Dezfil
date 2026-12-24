@@ -18,7 +18,7 @@ const packages = directories.flatMap(directory => readdirSync(directory).filter(
 const owners = new Set(packages.map(filename => require(filename).default));
 if (!owners.size) throw new Error('Browser observer cannot attach');
 log({ event: 'ready' });
-let targetSerial = 0;
+let targetSerial = 0, launches = 0;
 for (const owner of owners) {
   const launch = owner.launch;
   owner.launch = async function (options) {
@@ -32,8 +32,11 @@ for (const owner of owners) {
     const own = flags.find(flag => flag.startsWith('--proxy-server='))?.slice('--proxy-server='.length);
     if (own !== closed) registerRoad(own);
     log({ event: 'launch', flags, seed: arm.seed });
+    // The export's browser starts first. The map card's picture has one of its
+    // own, which can start before that has closed: it gets a log of its own.
+    const netlog = ++launches === 1 ? 'netlog' : `netlog-${launches}`;
     const browser = await launch.call(this, { ...options, args: [...flags,
-      `--log-net-log=${directory}/netlog.json`] });
+      `--log-net-log=${directory}/${netlog}.json`] });
     log({ event: 'version', version: await browser.version() });
     const observe = async target => {
       const targetId = ++targetSerial;
