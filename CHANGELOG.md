@@ -37,10 +37,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and was not affected.
 - A file you upload or import from a link is opened only as the kind its name
   says; a file of another kind is refused.
-- A GeoJSON is read whole whatever its properties are named, `featureType`,
-  `time` and `place` among them, also with one feature on each line. A
-  JSON-FG file is read by its `geometry`, in WGS 84; one with a shape that
-  stands only under `place` is refused: save it as GeoJSON first.
+- A GeoJSON is read whole also where a property is named `featureType`,
+  `coordRefSys`, `time` or `place`, with one feature on each line too. It is
+  refused where a `place` property holds a shape and a feature has no geometry.
+- A JSON-FG file is read by its `geometry`, in WGS 84. Its times are not read,
+  and a file with a shape that stands only under `place` is refused: save it
+  as GeoJSON first.
 - A GeoJSON file that cannot be read is refused in one plain sentence, at an
   import and at a refresh.
 - A KML file whose element names carry a prefix can be imported.

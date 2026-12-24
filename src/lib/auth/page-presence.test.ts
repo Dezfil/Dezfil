@@ -105,6 +105,7 @@ describe("the gate's answer to a signed-in page request", () => {
   it("leaves the session's cookie to the answer of the address asked for", async () => {
     // The request this server sends itself comes over plain http, and what it
     // answers goes to the visitor: a cookie of its own would lack `Secure`.
+    // The paused page sets none in any case; its half is a pin.
     const { answer } = await served("/maps/none", "ada", "GET", "https://instance.test");
     expect(answer.headers.getSetCookie()).toHaveLength(1);
     for (const page of [NO_PAGE, "/v/paused"]) {

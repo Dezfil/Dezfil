@@ -223,6 +223,19 @@ describe("refreshTable", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("keeps the rows of a GeoJSON whose link now gives records that are no features", async () => {
+    const feature = (name: string) => ({ type: "Feature", properties: { name }, geometry: { type: "Point", coordinates: [13.4, 52.5] } });
+    bodyOverride = JSON.stringify({ type: "FeatureCollection", features: ["a", "b", "c"].map(feature) });
+    const imported = await importOne(`${base}/places.geojson`);
+    expect(imported.rowCount).toBe(3);
+    for (const records of ['{"a":1}\n{"a":2}', '{"featureType":"road"}\n{"featureType":"road"}']) {
+      bodyOverride = records;
+      await expect(refreshTable(testAccountScope(), imported.name)).rejects.toMatchObject({ code: "malformed_file", status: 422 });
+      expect(getTableByName(imported.name)).toMatchObject({ rowCount: 3, file: imported.file });
+      expect(await evalCount(imported.name)).toBe(3);
+    }
+  });
+
   it("refuses to refresh an uploaded table, specifically", async () => {
     const src = path.join(dir, "plain.csv");
     await writeFile(src, "name,value\na,1\n");

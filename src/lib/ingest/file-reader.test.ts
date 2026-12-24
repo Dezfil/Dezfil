@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { listTables } from "@/lib/metadata/tables";
@@ -70,7 +71,7 @@ describe("a GeoJSON file", () => {
 
   // Names the reader takes for JSON-FG's, in files that are none.
   const roads = (properties: object) => ({ ...feature, properties: { name: "a", ...properties } });
-  const named: [string, object][] = [["featureType", { featureType: "road" }], ["coordRefSys", { coordRefSys: "local" }], ["time", { time: { date: "2026-01-01" } }], ["place", { place: { type: "town", name: "b" } }]];
+  const named: [string, object][] = [["featureType", { featureType: "road" }], ["coordRefSys", { coordRefSys: "local" }], ["time", { time: { date: "2026-01-01" } }], ["time", { time: { timestamp: "2026-01-01T00:00:00Z" } }], ["time", { time: { interval: ["2026-01-01", ".."] } }], ["place", { place: { type: "town", name: "b" } }], ["conformsTo", { conformsTo: ["a", "[ogc-json-fg-1-0.1:core]"] }]];
   it.each(named)("is read whole where a property is named %s", async (property, properties) => {
     const one = roads(properties), all = { type: "FeatureCollection", features: [one, one, one] };
     for (const [content, rows] of [[JSON.stringify(all), 3], [`\ufeff${JSON.stringify(all, null, 2)}`, 3], [JSON.stringify(one), 1], [[one, one, one].map((line) => JSON.stringify(line)).join("\n"), 3], [JSON.stringify({ ...all, features: [{ ...one, geometry: null }] }), 1]] as const) {
@@ -81,6 +82,17 @@ describe("a GeoJSON file", () => {
       expect(row).toMatchObject({ name: "a" });
     }
     expect(await left("tmp")).toEqual([]);
+  });
+
+  it("is read feature by feature where a property has such a name: in the order of the file, and every line", async () => {
+    // Read all at once, its rows come in the order of the ids.
+    const ids = [9, 7, 8], all = ids.map((id) => ({ ...roads({ featureType: "road", features: [] }), id }));
+    const order = async (content: string) => { const [table] = (await upload("roads.geojson", content)).tables; return withConnection(async (conn) => (await conn.runAndReadAll(`SELECT OGC_FID::INTEGER FROM read_parquet(${lit(path.join(dir, "data", table.file))})`)).getRowsJson().flat()); };
+    for (const list of ['"features":', '"note":{"features":[]},"features" : ']) expect(await order(`{"type":"FeatureCollection",${list}${JSON.stringify(all)}}`)).toEqual(ids);
+    expect(await order(all.map((one) => JSON.stringify(one)).join("\n"))).toHaveLength(3);
+    // Where a file begins with properties, the reader looks further for the names.
+    const late = JSON.stringify({ properties: { text: "x".repeat(7000), featureType: "road" }, type: "Feature", geometry: point });
+    expect(await order(`${late}\n${late}`)).toHaveLength(2);
   });
 
   it("is read by its geometry where it has a shape of JSON-FG's as well, and without a feature", async () => {
@@ -97,6 +109,10 @@ describe("a GeoJSON file", () => {
   });
 
   it("is refused in one plain sentence where the content is of another kind or damaged", async () => {
+    const lines = (...objects: unknown[]) => objects.map((one) => JSON.stringify(one)).join("\n"), roadsOf = (count: number) => ({ type: "FeatureCollection", features: Array(count).fill(roads({ featureType: "road" })) });
+    for (const content of [lines({ a: 1 }, { a: 2 }), lines({ lat: 52.5, lon: 13.4, featureType: "road" }, { lat: 52.6, lon: 13.5, featureType: "road" }), lines({}, {}), lines(collection, collection), lines(roadsOf(2), roadsOf(3)), JSON.stringify(roadsOf(2)) + JSON.stringify(roadsOf(3)), JSON.stringify({ type: "FeatureCollection", featureType: "road", features: [1, null] })]) {
+      await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
+    }
     for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), '{"featureType":"road"}', JSON.stringify({ type: "Roads", featureType: "road", features: [feature] })]) {
       await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
     }
@@ -142,6 +158,13 @@ describe("a GeoPackage and a Shapefile", () => {
     }
   });
 
+  it("are refused where a database of another kind goes by a GeoPackage's name", async () => {
+    const file = path.join(dir, "plain.sqlite"), db = new Database(file);
+    db.exec("CREATE TABLE places (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO places VALUES (1, 'a')");
+    db.close();
+    await refused("places.gpkg", await readFile(file), /not readable as a spatial dataset$/);
+  });
+
   it("are refused before they are read where they hold no layer", async () => {
     await refused("places.gpkg", await gpkg([]), /not readable as a spatial dataset$/);
     await refused("places.gpkg", await gpkg([{ name: "codes", kind: "attributes", rows: [["a", "b"]] }]), /contains no spatial layers/);
@@ -165,6 +188,24 @@ it("asks the reader nothing of a file that begins as another kind", async () => 
   expect(runAndReadAll).not.toHaveBeenCalled();
 });
 
+it("makes no copy of a GeoJSON that has none of the names the reader stumbles over", async () => {
+  const file = path.join(dir, "file"), copy = path.join(dir, "copy");
+  for (const content of ['{"a":1}\n{"a":2}', JSON.stringify(collection), '{"time":"10:00","place":"town","featureType":1,"conformsTo":["a"]}', JSON.stringify({ note: "x".repeat(6000), featureType: "road" })]) {
+    await writeFile(file, content);
+    expect(await prepareGeojson(file, copy)).toBeNull();
+  }
+  expect(await readdir(dir)).not.toContain("copy");
+});
+
+it("takes no layers from a reader that names another kind", async () => {
+  // No file here begins as one kind and is read as another, so a stand-in answers.
+  const file = path.join(dir, "file"), layers = ["a layer"];
+  await writeFile(file, await harbours());
+  for (const [named, taken] of [["GPKG", layers], ["SQLite", null]] as const) {
+    expect(await fileLayers({ runAndReadAll: async () => ({ getRowObjects: () => [{ driver_short_name: named, layers }] }) } as never, "geopackage", file)).toEqual(taken);
+  }
+});
+
 it("leaves the reader no kind but KML for the copy of a .kml", async () => {
   const file = path.join(dir, "file.kml"), copy = path.join(dir, "copy.kml");
   await withConnection(async (conn) => {
@@ -179,7 +220,7 @@ it("leaves the reader no kind but KML for the copy of a .kml", async () => {
 
 it.each([["KML", prepareKml], ["GeoJSON", prepareGeojson]] as const)("ends the copy of a %s with its operation", async (_kind, prepare) => {
   const file = path.join(dir, "file"), copy = path.join(dir, "copy");
-  await writeFile(file, "{}");
+  await writeFile(file, '{"featureType":"road"}');
   const late = new ApiError("data_processing_timeout", "The import took too long.", 503);
   let ended: Promise<unknown> | undefined;
   await expect(withTrustedOperation({ kind: "import", name: "A copy" }, async (operation) => {

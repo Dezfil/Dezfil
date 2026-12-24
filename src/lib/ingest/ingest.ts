@@ -89,8 +89,9 @@ export async function buildArtifact(
       const prepared = await prepareGeojson(sourcePath, copy);
       if (!prepared) throw error;
       const meta = await convertFile(format, copy, artifact, replay);
-      // Shapes kept where a GeoJSON has none are said to be missing, not left out.
-      if (prepared.placed && await lacksGeometry(artifact, meta.geometryColumn)) throw error;
+      // Shapes kept where a GeoJSON has none are said to be missing, not left
+      // out, and so is a file of which nothing came.
+      if (prepared.placed && await lacksGeometry(artifact, meta.geometryColumn) || !meta.rowCount && !prepared.empty) throw error;
       return meta;
     } finally {
       await removeAccountFile(copy, { force: true });

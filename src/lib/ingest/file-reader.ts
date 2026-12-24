@@ -81,24 +81,47 @@ export async function prepareKml(file: string, copy: string): Promise<void> {
 
 /** The start of an object as `prepareGeojson` writes it: a type the reader
  * knows GeoJSON by and then none, so that only the file's own type counts,
- * and room for all the reader looks at to tell the kind. */
-const GEOJSON_START = `"type":"Feature","type":null,${" ".repeat(16 * 1024)}`;
+ * and room for all the reader looks at to tell the kind. With an empty list
+ * of features the reader takes the file's own list feature by feature, and
+ * does not hold the whole file at once. */
+const GEOJSON_START = (list: boolean) => `"type":"Feature","type":null,${list ? '"features":[],' : ""}${" ".repeat(16 * 1024)}`;
+/** The members the reader knows JSON-FG by. It looks for them in the first
+ * 6,000 bytes, or 1,000,000 where the file begins with properties, and does
+ * not ask where they stand: a property's name does it. */
+const FG_MEMBER = /"coordRefSys"\s*:|"featureType"\s*:\s*"|"place"\s*:\s*\{\s*"(?:type|coordinates)"\s*:|"time"\s*:\s*\{\s*"(?:date|timestamp|interval)"\s*:|"conformsTo"\s*:\s*\[[^]*"(?:\[ogc-json-fg-1-0\.1:core\]|http:\/\/www\.opengis\.net\/spec\/json-fg-1\/0\.1)"/;
 /** A shape of JSON-FG's, which stands beside the geometry. */
 const PLACED = /"place"\s*:\s*\{\s*(?:"type"\s*:\s*"(?:Multi)?(?:Point|LineString|Polygon|Polyhedron|Prism|Curve|Surface|GeometryCollection|CircularString|CompoundCurve|CurvePolygon)"|"coordinates")/;
 
+/** The `features` member of a file's root object: the start of its list. */
+function ownFeatures(head: string): string | null {
+  let depth = 0;
+  for (const { 0: token, index } of head.matchAll(/"(?:[^"\\]|\\[^])*"|[{}[\]]/g)) {
+    if (token === '"features"' && depth === 1) {
+      const list = /^\s*:\s*\[\s*\]?/.exec(head.slice(index + token.length, index + token.length + 1024));
+      if (list) return list[0];
+    }
+    if (token === "{" || token === "[") depth++;
+    if ((token === "}" || token === "]") && --depth === 0) return null;
+  }
+  return null;
+}
+
 /** The reader takes a GeoJSON for JSON-FG, a kind of its own, where a member
- * near its start is named `featureType`, `coordRefSys`, `time` or `place`, as
- * a property may be. This copy is taken for GeoJSON. Null where the file
- * begins with no object. `placed` tells of shapes a GeoJSON has no place for. */
-export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean } | null> {
-  const before = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/.exec(await headOf(file, 1024))?.[0];
-  if (!before) return null;
+ * near its start has one of JSON-FG's names, as a property may. This copy is
+ * taken for GeoJSON. Null for a file that has none of the names there, which
+ * the reader refuses for what it is, and for one that begins with no object.
+ * `placed` tells of shapes a GeoJSON has no place for, `empty` of a file
+ * whose own list of features is empty. */
+export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean; empty: boolean } | null> {
+  const head = await headOf(file, 1_000_000), before = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/.exec(head.slice(0, 1024))?.[0];
+  if (!before || !FG_MEMBER.test(/^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000))) return null;
+  const features = ownFeatures(head);
   let placed = false, last = "";
-  await copyBehind(before + GEOJSON_START, file, before.length, copy, (piece) => {
+  await copyBehind(before + GEOJSON_START(features !== null), file, before.length, copy, (piece) => {
     last = last.slice(-256) + piece.toString("latin1");
     placed ||= PLACED.test(last);
   });
-  return { placed };
+  return { placed, empty: !!features?.endsWith("]") };
 }
 
 /** What the reader says a file holds, or null where it is not of its kind.
