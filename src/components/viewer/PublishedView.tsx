@@ -26,7 +26,6 @@ import {
   type DashboardLayer,
 } from "../widgets/use-widget-dashboard";
 import type { NamedStyle } from "../map/LegendPanel";
-import { TimelineBar } from "../map/TimelineBar";
 import type { Bounds } from "@/lib/geo-bounds";
 import {
   effectiveExtent,
@@ -57,6 +56,7 @@ import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
 import { DesktopLayout } from "./DesktopLayout";
+import { ViewerTimeline } from "./ViewerTimeline";
 import type { ViewerParts } from "./viewer-parts";
 import styles from "./PublishedView.module.css";
 
@@ -700,22 +700,12 @@ export function PublishedView({
     // The docked timeline: scrub, play, and speed work for the viewer;
     // everything stays client-side — read-only page.
     timeline: timeline && timeState && (
-      <TimelineBar
-        title={timeline.field}
-        extent={[timeToMs(timeline.extent.min), timeToMs(timeline.extent.max)]}
-        bins={timeline.bins}
+      <ViewerTimeline
+        timeline={timeline}
         window={timeState.window}
         speed={timeState.speed}
-        onWindow={(win) =>
-          setRangeRef.current?.(
-            timeline.layerId,
-            timeline.field,
-            windowToRange(win),
-          )
-        }
-        onSettle={(win) =>
-          setTimeState((s) => (s ? { ...s, window: win } : s))
-        }
+        onWindow={(win) => setRangeRef.current?.(timeline.layerId, timeline.field, windowToRange(win))}
+        onSettle={(win) => setTimeState((s) => (s ? { ...s, window: win } : s))}
         onSpeed={(speed) => setTimeState((s) => (s ? { ...s, speed } : s))}
       />
     ),
