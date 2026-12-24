@@ -1,5 +1,7 @@
+import { createServer, type IncomingMessage } from "node:http";
+import { connect, type AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { canonicalIngress, normalizeAddress, requireIngress, trustedPeers } from "./ingress.mjs";
+import { canonicalIngress, installIngress, normalizeAddress, requireIngress, trustedPeers } from "./ingress.mjs";
 import { preservePreloads } from "../../../scripts/preload-options.mjs";
 
 const socket = { remoteAddress: "::ffff:127.0.0.1" };
@@ -68,6 +70,41 @@ describe("socket provenance", () => {
     expect(canonicalIngress({ socket, headers: { ...forged, "x-trusted-proxy": "true" } }).source).toBe("127.0.0.1");
     expect(() => trustedPeers("not-an-address")).toThrow();
     expect(() => trustedPeers("127.0.0.1/99")).toThrow();
+  });
+});
+
+describe("the framework's revalidation headers", () => {
+  /** What a server's own handler sees of one request sent over a connection. */
+  async function received(event: string, lines: string[]) {
+    installIngress();
+    const server = createServer(), seen = Promise.withResolvers<IncomingMessage>();
+    server.on(event, (incoming: IncomingMessage, answer: { end: () => void }) => { seen.resolve(incoming); answer.end(); });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const client = connect((server.address() as AddressInfo).port, "127.0.0.1");
+    try {
+      client.on("error", () => {}).write(["GET /maps HTTP/1.1", `Host: ${host}`, ...lines, "", ""].join("\r\n"));
+      const { headers, rawHeaders } = await seen.promise;
+      return { headers, raw: rawHeaders.filter((_, index) => index % 2 === 0).map(name => name.toLowerCase()), rawHeaders };
+    } finally { client.destroy(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+  }
+
+  it.each([
+    ["request", []],
+    ["checkContinue", ["Expect: 100-continue"]],
+    ["checkExpectation", ["Expect: something-else"]],
+    ["upgrade", ["Connection: Upgrade", "Upgrade: websocket"]],
+  ])("never reach a handler: %s", async (event, expecting) => {
+    const { headers, raw, rawHeaders } = await received(event, [...expecting, "X-Kept: first",
+      "x-prerender-revalidate: any", "X-Prerender-Revalidate: again", "X-PRERENDER-Revalidate-If-Generated: 1", "x-forwarded-for: 203.0.113.99", "X-Also-Kept: last"]);
+    for (const name of ["x-prerender-revalidate", "x-prerender-revalidate-if-generated"]) {
+      expect.soft(headers).not.toHaveProperty(name);
+      expect.soft(raw).not.toContain(name);
+    }
+    // Everything else arrives as before, the forwarding headers as the server states them.
+    expect(headers).toMatchObject({ host, "x-kept": "first", "x-also-kept": "last", "x-forwarded-for": "127.0.0.1" });
+    expect(rawHeaders).toEqual(expect.arrayContaining(["X-Kept", "first", "X-Also-Kept", "last"]));
+    expect(raw.filter(name => name === "x-forwarded-for")).toHaveLength(1);
+    expect(raw).toHaveLength(Object.keys(headers).length);
   });
 });
 

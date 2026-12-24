@@ -18,6 +18,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   A start without the variable opens every link again at its old address. The
   restore steps use it, so owners can check their maps first.
 
+### Changed
+
+- The server drops the framework's revalidation headers from outside requests,
+  since the app uses none.
+
 ### Fixed
 
 - The publish panel of a project member, who is shown no link, no longer
