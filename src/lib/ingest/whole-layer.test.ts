@@ -45,16 +45,16 @@ const count = (n: number | null, layer = "harbours") => (db: Database.Database) 
   db.exec("CREATE TABLE IF NOT EXISTS gpkg_ogr_contents (table_name TEXT NOT NULL PRIMARY KEY, feature_count INTEGER DEFAULT NULL)");
   db.prepare("INSERT INTO gpkg_ogr_contents VALUES (?, ?)").run(layer, n);
 };
-const view = (db: Database.Database) => db.exec(`CREATE VIEW even AS SELECT fid AS OGC_FID, geom, name FROM harbours WHERE fid % 2 = 0;
+const view = (db: Database.Database) => db.exec(`CREATE VIEW even AS SELECT fid, geom, name FROM harbours WHERE fid % 2 = 0;
   INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES ('even', 'features', 'even', 4326);
   INSERT INTO gpkg_geometry_columns VALUES ('even', 'geom', 'POINT', 4326, 0, 0)`);
 const hurt = (file: Buffer, share: number, bytes = 5000) => Buffer.from(file).fill(0xff, Math.floor(file.length * share), Math.floor(file.length * share) + bytes);
-async function upload(name: string, content: Buffer) {
-  const file = path.join(dir, name);
+async function upload(name: string, content: Buffer, as = name) {
+  const file = path.join(dir, as);
   writeFileSync(file, content);
   return (await ingestSource(testAccountScope(), file, name)).tables.map((table) => table.rowCount);
 }
-const damaged = (format: string, layer: string) => ({ code: "malformed_file", status: 422, message: `The file could not be read as ${format}: the file is damaged: "${layer}" could not be read whole` });
+const damaged = (format: string, layer: string) => ({ code: "malformed_file", status: 422, message: `The file could not be read as ${format}: it is damaged: rows of "${layer}" are missing` });
 
 describe("a GeoPackage", () => {
   it.each<[string, number, (db: Database.Database) => void]>([
@@ -63,6 +63,7 @@ describe("a GeoPackage", () => {
     ["an empty count", ROWS, count(null)],
     ["a count from before rows were added", ROWS, count(ROWS - 500)],
     ["a count from before rows were deleted", 2000, (db) => { count(ROWS)(db); db.exec("DELETE FROM harbours WHERE fid > 2000"); }],
+    ["a count that fits the numbers of the rows left", ROWS - 3, (db) => { count(ROWS)(db); db.exec("DELETE FROM harbours WHERE fid IN (3, 4, 9)"); }],
     ["no row left", 0, (db) => { count(ROWS)(db); db.exec("DELETE FROM harbours"); }],
     ["the count under the name in capitals", ROWS, count(7, "HARBOURS")],
     ["its journal in WAL mode and a stale count", ROWS, (db) => { count(7)(db); db.pragma("journal_mode = WAL"); }],
@@ -80,6 +81,7 @@ describe("a GeoPackage", () => {
     for (const change of [() => {}, count(ROWS), count(7)]) {
       await expect(upload("places.gpkg", hurt(gpkg(change), share))).rejects.toMatchObject(damaged("geopackage", "harbours"));
     }
+    await expect(upload("places.gpkg", hurt(gpkg(), share), "an upload")).rejects.toMatchObject(damaged("geopackage", "harbours"));
     expect([listTables(), await readdir(path.join(dir, "data", "tables"))]).toEqual([[], []]);
   });
 
@@ -97,7 +99,7 @@ describe("a GeoPackage", () => {
     await expect(upload("places.gpkg", gpkg(unread(2)))).rejects.toMatchObject(lost('1 geometry of "harbours" cannot be read, the first in row 2'));
     // Rows without a geometry are none of them, and neither count nor hide one.
     const mixed = gpkg((db) => { count(ROWS)(db); unread(1204, 2000, 2999)(db); db.exec("UPDATE harbours SET geom = NULL WHERE fid IN (7, 1500); DELETE FROM harbours WHERE fid = 9"); });
-    await expect(upload("places.gpkg", mixed)).rejects.toMatchObject(lost('3 geometries of "harbours" cannot be read, the first in row 1,203'));
+    await expect(upload("places.gpkg", mixed)).rejects.toMatchObject(lost('3 geometries of "harbours" cannot be read, the first in row 1,204'));
     expect([listTables(), await readdir(path.join(dir, "data", "tables"))]).toEqual([[], []]);
   });
 

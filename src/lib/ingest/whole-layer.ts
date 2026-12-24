@@ -19,7 +19,7 @@ export interface CountedLayer {
  * where it is whole. The reader stops at a damaged place, or leaves a geometry
  * out, and says nothing of it. `read` is the relation of what came. */
 export async function missingOf(conn: DuckDBConnection, format: "shapefile" | "geopackage" | "kml", layer: CountedLayer, read: string): Promise<string | null> {
-  const damaged = `the file is damaged: "${layer.name}" could not be read whole`;
+  const damaged = `it is damaged: rows of "${layer.name}" are missing`;
   if (format === "shapefile") return await shapefileIsWhole(layer.datasetPath) ? null : damaged;
   // A KML cut off anywhere is no KML to the reader.
   if (format === "kml") return null;
@@ -44,7 +44,7 @@ export async function missingOf(conn: DuckDBConnection, format: "shapefile" | "g
   if (Number(holds?.n ?? -1) !== rows) return damaged;
   const lost = Number(holds.shapes) - Number(came.shapes);
   if (lost <= 0) return null;
-  const [first] = await rowsOf(conn, `SELECT min(OGC_FID) + 1 AS n FROM ${await geopackageAnswer(layer.datasetPath, `SELECT ${geometry} IS NOT NULL AS given ${held}`)} f
+  const [first] = await rowsOf(conn, `SELECT min(f.row) AS n FROM ${await geopackageAnswer(layer.datasetPath, `SELECT _rowid_ + 0 AS row, ${geometry} IS NOT NULL AS given ${held}`)} f
     POSITIONAL JOIN (SELECT ${geometry} AS shape FROM ${read}) r WHERE f.given = 1 AND r.shape IS NULL`);
   const said = (n: unknown) => Number(n).toLocaleString("en-US");
   return `${said(lost)} ${lost === 1 ? "geometry" : "geometries"} of "${layer.name}" cannot be read, the first in row ${said(first.n)}`;

@@ -55,11 +55,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - GeoPackages are read without a second thread, so an import is steady on a
   busy server too. Files out of which rows were deleted, and files that store
   no count of their rows, were at risk there: up to 0.3.0 their import could
-  stop the server, or be refused though the file was good.
-- A GeoPackage or a Shapefile that is damaged is refused, with a sentence that
-  names the layer. So is a GeoPackage with geometries that cannot be read: the
-  sentence says how many they are and in which row the first one is. At a
-  refresh the dataset keeps the data it has.
+  stop the server, be refused though the file was good, or store some rows
+  twice.
+- A GeoPackage whose rows or geometries cannot all be read is refused, and so
+  is a Shapefile whose parts are cut off. For geometries the sentence says how
+  many they are and in which row the first one is; files with such geometries
+  came in before, and are refused now. Damage that leaves every row readable
+  is not found. At a refresh the dataset keeps the data it has.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
@@ -120,6 +122,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
   there is nothing to do. The count stays above 0 where the file really holds
   such dates.
+- Compatibility: a GeoPackage out of which rows had been deleted may be stored
+  with some rows twice. The SQL page counts them, here for the dataset `trees`
+  and its row numbers `fid`:
+  `SELECT count(*) - count(DISTINCT fid) FROM trees`. With more than 0, import
+  the file again, or refresh a dataset that came from a link.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
