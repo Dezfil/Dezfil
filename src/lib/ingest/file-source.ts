@@ -8,6 +8,8 @@ export interface SourcePlan {
   geometryRecord?: GeometryRecord | null;
   geometryCandidates?: GeometryCandidate[];
   select: string;
+  /** The geometry column, where the plan knows it already. */
+  geometryColumn?: string | null;
   crsAssumed: boolean;
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
@@ -107,13 +109,16 @@ export async function planSource(
         headerSuspect: false,
       };
     }
-    case "geojson":
+    case "geojson": {
+      const { from, columns } = await fileRelation(conn, "geojson", sourcePath);
       // GeoJSON is WGS84 by specification — declared, not assumed.
       return {
-        select: `SELECT * FROM ${fileRelation("geojson", sourcePath)}`,
+        select: `SELECT * FROM ${from}`,
+        geometryColumn: columns.find((c) => c.type.startsWith("GEOMETRY"))?.name ?? null,
         crsAssumed: false,
         headerSuspect: false,
       };
+    }
     case "shapefile":
     case "geopackage":
     case "kml":

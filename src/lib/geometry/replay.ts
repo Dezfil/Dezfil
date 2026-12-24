@@ -46,7 +46,7 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
   const built = await buildGeometryArtifact(conn, relation, artifact, source, null, choice, state.outputColumn ?? undefined);
   return built;
 }
-export function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
-  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : fileRelation("geojson", sourcePath);
+export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
+  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : (await fileRelation(conn, "geojson", sourcePath)).from;
   return replayGeometryRelation(conn, from, artifact, replay);
 }

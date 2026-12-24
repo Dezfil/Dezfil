@@ -25,6 +25,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Dates in GeoJSON files and Shapefiles are stored as they stand in the file.
+  Up to 0.3.0, a date before 1970 was stored one day late, a blank date in a
+  Shapefile as 1 January 1970, and the times of a GeoJSON column that all name
+  the same zone other than UTC as if they were UTC. Datasets you imported keep
+  what they have: see "Upgrading from 0.3.0".
 - The browser that draws image exports and map pictures on the server reaches
   what the map asks for and nothing else. Up to 0.3.0 it also made requests of
   its own to hosts of Google: the update service of its parts, a time service,
@@ -95,6 +100,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
   `sslVerify: false` or `sslmode=require`. A connection without SSL has no
   check, so a request with `ssl: false` works as before.
+- Compatibility: datasets you imported keep the dates stored with them. Import
+  the file again, or refresh a dataset that came from a link, if it was a
+  Shapefile with blanks in a date column, a Shapefile or GeoJSON with dates
+  before 1970, or a GeoJSON whose times all name one zone other than UTC.
+  Refresh a dataset from OpenStreetMap where one of its tags is a date or such
+  a time. For blanks and for dates before 1970, the SQL page counts the rows
+  to look at, here for the dataset `trees` and its date column `planted`:
+  `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
+  there is nothing to do. The count stays above 0 where the file really holds
+  such dates.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it

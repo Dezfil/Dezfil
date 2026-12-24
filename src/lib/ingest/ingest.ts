@@ -111,7 +111,7 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
     try {
       if (replay) return await replayFileGeometry(conn, format, sourcePath, artifact, replay);
       plan = await planSource(conn, format, sourcePath);
-      geometryColumn = await geometryColumnOfSelect(conn, plan.select);
+      geometryColumn = plan.geometryColumn !== undefined ? plan.geometryColumn : await geometryColumnOfSelect(conn, plan.select);
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,
       );

@@ -1,9 +1,13 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { createReadStream, createWriteStream } from "node:fs";
-import { open } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, open, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
-import { lit } from "./sql";
+import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
+import { ingestScratchDir } from "./scratch";
+import { ident, lit } from "./sql";
 
 /**
  * Every file the engine's geospatial reader opens is opened here, and only as
@@ -25,16 +29,127 @@ const DRIVERS: Record<ReaderFormat, readonly string[]> = {
  * words carry the file's place on the server and the statement that read it. */
 export const UNREADABLE = "the file is not readable as a spatial dataset";
 
-/** The file as a relation. Of a file with layers, one that `fileLayers`
- * named: the reader ends the process on a layer that is not there. */
-export function fileRelation(format: ReaderFormat, file: string, layer: string | null = null): string {
-  return `ST_Read(${[lit(file), ...(layer === null ? [] : [`layer := ${lit(layer)}`]),
-    `allowed_drivers := [${DRIVERS[format].map(lit).join(", ")}]`].join(", ")})`;
+const NO_DATES = "its dates cannot be read";
+
+export interface FileColumn { name: string; type: string }
+
+function reading(file: string, drivers: readonly string[], ...rest: string[]): string {
+  return `ST_Read(${[lit(file), ...rest, `allowed_drivers := [${drivers.map(lit).join(", ")}]`].join(", ")})`;
+}
+async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColumn[]> {
+  return (await conn.runAndReadAll(`DESCRIBE SELECT * FROM ${from}`)).getRowObjects().map((c) => ({ name: String(c.column_name), type: String(c.column_type) }));
 }
 
+/** The file as a relation, and its columns. Of a file with layers, one that
+ * `fileLayers` named: the reader ends the process on a layer that is not
+ * there. Read it to its end: a LIMIT over a file with dates is refused. */
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
+  const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
+  const columns = await columnsOf(conn, from);
+  if (format !== "geojson" && format !== "shapefile") return { from, columns };
+  return { from: await datesAsWritten(conn, format, file, from, columns), columns };
+}
+
+/** The engine's words for a date or a time from the words in a file, or null
+ * for a type the reader gets right. A year of two digits means here what it
+ * means to the reader. Every word of a column of times with zones has one; the
+ * engine wants it right behind the time, and the seconds written out. */
+function fromWords({ name, type }: FileColumn): string | null {
+  const word = ident(name), full = `regexp_replace(regexp_replace(${word}, '^\\s*([3-9]\\d[-/])', '19\\1'), '^\\s*([0-2]\\d[-/])', '20\\1')`;
+  if (type === "DATE") return `TRY_CAST(${full} AS DATE)`;
+  const zone = "(Z|[+-]\\d\\d(:?\\d\\d)?)";
+  if (type === "TIMESTAMP WITH TIME ZONE") return `TRY_CAST(regexp_replace(regexp_replace(${full}, '\\s*${zone}\\s*$', '\\1'), '([T ]\\d\\d?:\\d\\d)${zone}$', '\\1:00\\2') AS TIMESTAMPTZ)`;
+  return null;
+}
+
+/** The reader gives a date before 1970 a day late, a time without the zone
+ * that stood with it, and 1 January 1970 for a date a Shapefile leaves blank.
+ * So these columns are read once more as words, and made into dates here. A
+ * word in a GeoJSON that is no date to the engine stays what the reader makes
+ * of it. */
+async function datesAsWritten(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, from: string, columns: FileColumn[]): Promise<string> {
+  const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
+  if (!dated.length) return from;
+  const folder = path.join(ingestScratchDir(), randomUUID());
+  // The folder is the account's for as long as it is there, as the file is.
+  const owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
+  if (owner) registerAccountFile(owner, folder, true);
+  await mkdir(folder, { recursive: true });
+  currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
+  const dates = path.join(folder, "dates.parquet"), words = await inWords(conn, format, path.resolve(file), folder, dated.map(({ name }) => name));
+  try {
+    await conn.run(`COPY (SELECT true AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
+  } catch (error) {
+    // A column without a name cannot be asked for.
+    throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
+  }
+  // Row beside row: both readings go through the file from its start to its
+  // end. This holds that they gave the same number of rows.
+  const here = ident(randomUUID());
+  const exact = dated.map(({ name }, i) => `CASE WHEN r.${here} AND d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
+  return `(SELECT r.* EXCLUDE (${here}) REPLACE (${exact.join(", ")}) FROM (SELECT *, true AS ${here} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
+}
+
+/** The file once more, with the named columns as words. */
+async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
+  let source = file, layer = path.parse(file).name;
+  if (format === "geojson") {
+    const lines = await linesInWords(conn, file, names);
+    if (lines) return lines;
+    const kind = await kindOf(conn, file);
+    if (kind === "GeoJSON") return reading(file, [kind], "open_options := ['DATE_AS_STRING=YES']");
+    if (kind === "TopoJSON") {
+      // Its layer goes by a name of its own, which the reader tells of a copy.
+      const before = ROOT.exec(await headOf(file, 6000))![0];
+      source = path.join(folder, "copy.json");
+      await copyBehind(`${before}"type":"Topology",${ROOM}`, file, before.length, source);
+      const [found] = (await conn.runAndReadAll(`SELECT layers[1].name AS name FROM ST_Read_Meta(${lit(source)})`)).getRowObjects();
+      layer = String(found?.name);
+    }
+    source = `${kind}:${source}`;
+  }
+  // The other kinds have no option for it. This describes the file to the
+  // reader, for a GeoJSON with the one kind it may take it for.
+  const description = path.join(folder, "words.vrt");
+  await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="words"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource><SrcLayer>${xml(layer)}</SrcLayer><GeometryType>wkbNone</GeometryType>${
+    names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}</OGRVRTLayer></OGRVRTDataSource>`);
+  return reading(description, ["OGR_VRT"]);
+}
+/** A file with a feature on each line, by the engine's own JSON reader: the
+ * geospatial one takes the memory for the whole file each time it reads one.
+ * Null where the two may differ: a line that is no plain feature, a name that
+ * stands in it twice, and a column whose name is not in the file. */
+async function linesInWords(conn: DuckDBConnection, file: string, names: string[]): Promise<string | null> {
+  const lines = `(SELECT json AS line, json->'properties' AS given FROM read_ndjson_objects(${lit(file)}))`;
+  const words = names.map((name) => `given->>${lit(`/${name.replace(/~/g, "~0").replace(/\//g, "~1")}`)}`);
+  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(json_keys(${members})))`;
+  try {
+    const [found] = (await conn.runAndReadAll(`SELECT count(*) = count(*) FILTER (line->>'type' = 'Feature' AND json_type(given) = 'OBJECT' AND ${once("line")} AND ${once("given")})
+      AND ${words.map((word) => `count(${word}) > 0`).join(" AND ")} AS plain FROM ${lines}`)).getRowObjects();
+    if (!found.plain) return null;
+  } catch { return null; }
+  return `(SELECT ${words.map((word, i) => `${word} AS ${ident(names[i])}`).join(", ")} FROM ${lines})`;
+}
+
+/** Every sign but the plainest by its number: the reader drops white space
+ * around a name. */
+const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.codePointAt(0)};`);
+
+/** Which of the kinds that go by a GeoJSON's names the reader takes the file
+ * for. An ArcGIS JSON has no column that is asked for here so far: its times
+ * have no zone. */
+async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
+  for (const kind of DRIVERS.geojson.slice(0, -1)) {
+    try { await columnsOf(conn, reading(file, [kind])); return kind; } catch { /* another one */ }
+  }
+  return DRIVERS.geojson.at(-1)!;
+}
+
+/** Room for all the reader looks at to tell the kind of a file. */
+const ROOM = " ".repeat(16 * 1024);
 /** The start of a KML as `prepareKml` writes it: a mark the reader knows KML
- * by, and room for all it looks at to tell the kind. */
-const KML_START = `<!--<kml-->${" ".repeat(16 * 1024)}`;
+ * by, and the room. */
+const KML_START = `<!--<kml-->${ROOM}`;
 const XML_DECLARATION = /^(?:\xef\xbb\xbf)?(?:<\?xml(?:\s+(?:version|encoding|standalone)\s*=\s*(?:"[\w.:-]*"|'[\w.:-]*'))*\s*\?>)?/;
 
 const STARTS: Record<Exclude<ReaderFormat, "geojson">, (head: string) => boolean> = {
@@ -79,12 +194,14 @@ export async function prepareKml(file: string, copy: string): Promise<void> {
   await copyBehind(declaration + KML_START, file, declaration.length, copy);
 }
 
+/** What stands before the members of a JSON's root object. */
+const ROOT = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/;
 /** The start of an object as `prepareGeojson` writes it: a type the reader
  * knows GeoJSON by and then none, so that only the file's own type counts,
  * and room for all the reader looks at to tell the kind. With an empty list
  * of features the reader takes the file's own list feature by feature, and
  * does not hold the whole file at once. */
-const GEOJSON_START = (list: boolean) => `"type":"Feature","type":null,${list ? '"features":[],' : ""}${" ".repeat(16 * 1024)}`;
+const GEOJSON_START = (list: boolean) => `"type":"Feature","type":null,${list ? '"features":[],' : ""}${ROOM}`;
 /** The members the reader knows JSON-FG by. It looks for them in the first
  * 6,000 bytes, or 1,000,000 where the file begins with properties, and does
  * not ask where they stand: a property's name does it. Every search here is
@@ -124,7 +241,7 @@ function ownFeatures(head: string): string | null {
  * `placed` tells of shapes a GeoJSON has no place for, `empty` of a file
  * whose own list of features is empty. */
 export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean; empty: boolean } | null> {
-  const head = await headOf(file, 1_000_000), before = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/.exec(head.slice(0, 1024))?.[0];
+  const head = await headOf(file, 1_000_000), before = ROOT.exec(head.slice(0, 1024))?.[0];
   if (!before || !hasFgMember(/^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000))) return null;
   const features = ownFeatures(head);
   let placed = false, last = "";
