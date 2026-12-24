@@ -49,6 +49,6 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
 }
 export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
   const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : (await fileRelation(conn, "geojson", sourcePath)).from;
-  if (format === "geoparquet") requireNamedSystems(await geometryColumns(conn, from));
+  if (format === "geoparquet") requireNamedSystems(format, await geometryColumns(conn, from));
   return replayGeometryRelation(conn, from, artifact, replay);
 }

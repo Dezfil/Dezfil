@@ -221,7 +221,10 @@ it("takes no layers from a reader that names another kind", async () => {
   const file = path.join(dir, "file"), layers = ["a layer"];
   await writeFile(file, await harbours());
   for (const [named, taken] of [["GPKG", layers], ["SQLite", null]] as const) {
-    expect(await fileLayers({ runAndReadAll: async () => ({ getRowObjects: () => [{ driver_short_name: named, layers }] }) } as never, "geopackage", file)).toEqual(taken);
+    const told = { getRowObjects: () => [{ driver_short_name: named, layers }] };
+    await withConnection(async (conn) => {
+      expect(await fileLayers({ runAndReadAll: async (sql: string) => sql.includes("ST_Read_Meta") ? told : conn.runAndReadAll(sql) } as never, "geopackage", file)).toEqual(taken);
+    });
   }
 });
 

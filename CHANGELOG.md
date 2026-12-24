@@ -29,7 +29,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   times over are refused.
 - A JSON file whose `crs` is a link, or is not clear, is refused. The file has
   to name its coordinate system itself, such as `EPSG:4326`.
-- A GeoJSON or a GeoParquet whose coordinate system names a file is refused.
+- A GeoJSON, a GeoParquet, a Shapefile or a GeoPackage whose coordinate system
+  names a file, contradicts itself or is not clear is refused.
 
 ### Fixed
 

@@ -7,12 +7,15 @@ export class RefusedFile extends Error {}
 
 /** What a JSON file is told whose coordinate system is not in the file itself. */
 const NOT_NAMED = 'its coordinate system is a link, names a file, or is not clear. It has to be named itself, such as "EPSG:4326"';
-/** What any other file is told: a code alone, written into it, is not read. */
-export const NOT_CLEAR = "its coordinate system names a file, or is not clear. Export it again in a system with a code, such as EPSG:4326";
+/** What any other file is told: a code alone, written into it, is not read.
+ * A Shapefile without its projection file is taken for WGS 84, which its owner
+ * can change. */
+const NOT_CLEAR = "its coordinate system names a file, or is not clear. Export it again in a system with a code, such as EPSG:4326";
+export const notClear = (format: string) => new RefusedFile(format === "geojson" ? NOT_NAMED : format === "shapefile" ? `${NOT_CLEAR}, or take the .prj file out of the zip and choose the projection on the dataset's page` : NOT_CLEAR);
 
-/** Refuses a Parquet file by its columns' types, which say its systems. */
-export function requireNamedSystems(columns: { type: string }[]): void {
-  if (columns.some(({ type }) => typeReferencesFile(type))) throw new RefusedFile(NOT_CLEAR);
+/** Refuses a file by its columns' types, which say its systems. */
+export function requireNamedSystems(format: string, columns: { type: string }[]): void {
+  if (columns.some(({ type }) => typeReferencesFile(type))) throw notClear(format);
 }
 
 /** A member's name in every spelling the reader takes for one: in capitals,
@@ -51,7 +54,7 @@ function lookOver(text: string, last: boolean): string {
   for (const found of text.matchAll(SYSTEM)) {
     seen = found.index + found[0].length;
     if (!last && text.length - seen < SYSTEM_ROOM) return text.slice(found.index);
-    if (!found[3] || !namesSystem(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2])) throw new RefusedFile(NOT_NAMED);
+    if (!found[3] || !namesSystem(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2])) throw notClear("geojson");
   }
   return text.slice(Math.max(seen, text.length - SYSTEM_NAME));
 }

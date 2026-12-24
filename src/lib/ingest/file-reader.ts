@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, open, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
-import { requireNamedSystem } from "./json-system";
+import { notClear, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { ident, lit } from "./sql";
 
@@ -39,8 +40,12 @@ export interface FileColumn { name: string; type: string }
 function reading(file: string, drivers: readonly string[], ...rest: string[]): string {
   return `ST_Read(${[lit(file), ...rest, `allowed_drivers := [${drivers.map(lit).join(", ")}]`].join(", ")})`;
 }
-async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColumn[]> {
-  return (await conn.runAndReadAll(`DESCRIBE SELECT * FROM ${from}`)).getRowObjects().map((c) => ({ name: String(c.column_name), type: String(c.column_type) }));
+/** The columns of a file as it is read. The reader may make another definition
+ * of the one in the file, so what it says is looked over too. */
+async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: string): Promise<FileColumn[]> {
+  const columns = (await conn.runAndReadAll(`DESCRIBE SELECT * FROM ${from}`)).getRowObjects().map((c) => ({ name: String(c.column_name), type: String(c.column_type) }));
+  requireNamedSystems(format, columns);
+  return columns;
 }
 
 /** The file as a relation, and its columns. Of a file with layers, one that
@@ -49,7 +54,7 @@ async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColu
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
   if (format === "geojson") await requireNamedSystem(file);
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
-  const columns = await columnsOf(conn, from);
+  const columns = await columnsOf(conn, format, from);
   return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns };
 }
 
@@ -173,7 +178,7 @@ const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.cod
  * have no zone. */
 async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
   for (const kind of DRIVERS.geojson.slice(0, -1)) {
-    try { await columnsOf(conn, reading(file, [kind])); return kind; } catch { /* another one */ }
+    try { await columnsOf(conn, "geojson", reading(file, [kind])); return kind; } catch { /* another one */ }
   }
   return DRIVERS.geojson.at(-1)!;
 }
@@ -285,11 +290,51 @@ export async function prepareGeojson(file: string, copy: string): Promise<{ plac
   return { placed, empty: !!features?.endsWith("]") };
 }
 
+/** The reader takes a text beside a Shapefile or in a GeoPackage for WKT, which
+ * begins with a word and a bracket, and for nothing else. */
+const namesItself = (definition: string) => !/^\s*\w+\s*[[(]/.test(definition) || !crsReferencesFile(definition, true);
+/** More than the longest definition the reader takes, and room for all of a file's. */
+const DEFINITION = 100_001, DEFINITIONS = 32 * 1024 * 1024;
+
+/** A Shapefile's projection file, under both of the names the reader looks for.
+ * It puts the lines together, each of them up to a null. */
+async function definitionsBeside(shp: string): Promise<string[]> {
+  const texts: string[] = [];
+  for (const ending of ["prj", "PRJ"]) {
+    const text = await headOf(shp.slice(0, -ending.length) + ending, DEFINITION).catch((error: NodeJS.ErrnoException) => error.code === "ENOENT" ? "" : null);
+    if (text === null || text.length === DEFINITION) throw notClear("shapefile");
+    texts.push(Buffer.from(text.replace(/^\xef\xbb\xbf|\0[^\r\n]*|[\r\n]/g, ""), "latin1").toString());
+  }
+  return texts;
+}
+
+/** The definitions in a GeoPackage, or null where the reader takes it for none.
+ * Only a plain table says the same each time it is asked, and an index may
+ * hold a definition of its own. */
+async function definitionsIn(conn: DuckDBConnection, file: string): Promise<string[] | null> {
+  const ask = async (sql: string) => (await conn.runAndReadAll(sql)).getRowObjects();
+  const table = "gpkg_spatial_ref_sys", columns = `pragma_table_xinfo('${table}')`;
+  const [found] = await ask(`SELECT * FROM ${await geopackageAnswer(file, `SELECT count(*) AS plain, (SELECT count(*) FROM ${columns} WHERE lower(name) = 'definition_12_063') AS second,
+    (SELECT count(*) FROM ${columns} WHERE hidden) + (SELECT count(*) FROM pragma_index_list('${table}') l, pragma_index_info(l.name) i WHERE coalesce(i.name, 'definition') LIKE 'definition%') AS odd
+    FROM sqlite_master WHERE lower(name) = '${table}' AND type = 'table' AND rootpage > 0`)}`);
+  if (!found) return null;
+  if (Number(found.plain) !== 1 || Number(found.odd)) throw notClear("geopackage");
+  // The last row says that all of them came.
+  const texts = await geopackageAnswer(file, ["definition", ...(Number(found.second) ? ["definition_12_063"] : [])]
+    .map((column) => `SELECT substr(CAST(${column} AS TEXT), 1, ${DEFINITION}) AS text FROM ${table} WHERE ${column} IS NOT NULL UNION ALL `).join("") + "SELECT NULL");
+  const [all] = await ask(`SELECT count(*) - count(text) AS ends, coalesce(sum(strlen(text)), 0) AS size FROM ${texts}`);
+  if (Number(all.ends) !== 1 || Number(all.size) > DEFINITIONS) throw notClear("geopackage");
+  return (await ask(`SELECT DISTINCT text FROM ${texts} WHERE text IS NOT NULL`)).map(({ text }) => String(text));
+}
+
 /** What the reader says a file holds, or null where it is not of its kind.
  * Its metadata function takes no list of kinds: the first bytes stand in for
  * one, and the kind it names is compared as well. */
 export async function fileLayers(conn: DuckDBConnection, format: Exclude<ReaderFormat, "geojson">, file: string): Promise<unknown | null> {
   if (!STARTS[format](await headOf(file, KML_START.length + 1024))) return null;
+  const definitions = format === "shapefile" ? await definitionsBeside(file) : format === "geopackage" ? await definitionsIn(conn, file) : [];
+  if (!definitions) return null;
+  if (!definitions.every(namesItself)) throw notClear(format);
   const read = await conn.runAndReadAll(`SELECT * FROM ST_Read_Meta(${lit(file)})`);
   const [found] = read.getRowObjects() as Record<string, unknown>[];
   return found && DRIVERS[format].includes(String(found.driver_short_name)) ? found.layers : null;

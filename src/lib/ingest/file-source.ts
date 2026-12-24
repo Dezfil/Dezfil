@@ -64,7 +64,7 @@ export async function planSource(
           column_type: string;
         }[]
       ).map((c) => ({ name: c.column_name, type: c.column_type }));
-      requireNamedSystems(columns);
+      requireNamedSystems("geoparquet", columns);
 
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       if (geom) {
