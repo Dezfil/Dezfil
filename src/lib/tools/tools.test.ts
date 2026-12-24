@@ -274,6 +274,8 @@ describe("tool parity", () => {
       // Creates a project from a template, with its map and datasets.
       "copy_template",
       "create_api_token",
+      // Signs in at an address the call gives.
+      "create_postgis_connection",
       "delete_layer",
       "delete_map",
       "delete_palette",
@@ -287,6 +289,10 @@ describe("tool parity", () => {
       // Downloads a template into this server, from outside it.
       "fetch_template",
       "finish_user_deletion",
+      // Sends a request to an address the call gives, and keeps the answer.
+      "import_table_from_url",
+      // Changes nothing, but it too sends a request to a given address.
+      "inspect_basemap_style",
       "invite_user",
       "issue_user_sign_in_link",
       "leave_project",

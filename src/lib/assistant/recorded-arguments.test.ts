@@ -146,7 +146,7 @@ describe("an address argument that is not text", () => {
   it.each([
     ["a list", [ADDRESS]],
     ["an object", { address: ADDRESS }],
-  ])("given as %s, reads as not an address in the confirmation, the events, the receipt and the record, and is refused", async (_what, given) => {
+  ])("given as %s, is refused without a question, and reads as not an address in the events and the record", async (_what, given) => {
     const scope = testAccountScope(f.db, "admin");
     const pending = new PendingActionStore();
     const provider = stubProvider([
@@ -158,21 +158,14 @@ describe("an address argument that is not text", () => {
     const deps = { scope, baseUrl: "http://instance.test", pending, fetchImpl: dispatch as typeof fetch, runId: run.id };
 
     const asked = await streamed(runStream(scope, runAssistant(provider, { message: "Use our address finder", history: [] }, deps), run.id));
-    const question = asked.find(event => event.type === "confirm_required");
-    if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
-    expect(question.args).toEqual({ geocoderUrl: "not an address" });
-    expect(assistantRuns.pending(scope)).toEqual([expect.objectContaining({ args: { geocoderUrl: "not an address" } })]);
-    expectNoSeed([asked, assistantRuns.pending(scope), assistantRuns.read(scope, run.id)]);
-
-    const parked = pending.claim(scope, question.id, "approved")!;
-    assistantRuns.resume(scope, run.id, "approved");
-    const done = await streamed(runStream(scope, resumeAssistant(parked, true, deps), run.id));
-    expect(done).toContainEqual(expect.objectContaining({ type: "tool_call", tool: "update_instance_settings", args: { geocoderUrl: "not an address" } }));
-    expect(done).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: false }));
+    // Nobody is asked to agree to an address that cannot be shown.
+    expect(asked.some(event => event.type === "confirm_required")).toBe(false);
+    expect(assistantRuns.pending(scope)).toEqual([]);
+    expect(asked).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: false, outcome: "refused", args: { geocoderUrl: "not an address" } }));
     const record = assistantRuns.read(scope, run.id);
     expect(record.actions).toEqual([expect.objectContaining({ tool: "update_instance_settings", args: { geocoderUrl: "not an address" } })]);
-    expect(record.confirmations).toEqual([expect.objectContaining({ decision: "approved", args: { geocoderUrl: "not an address" } })]);
-    expectNoSeed([done, record]);
+    expect(record.confirmations ?? []).toEqual([]);
+    expectNoSeed([asked, record]);
     // Refused before it was sent; nothing was kept.
     expect(sent).toEqual([]);
     expect(resolveServiceAddress("geocoderUrl", f.db).source).toBe("default");
@@ -188,8 +181,8 @@ describe("words declared over an address argument", () => {
     const prepared = await prepareConfirmation(tool, { id: "call", name: tool.name, args: { overpassUrl: ADDRESS } }, { baseUrl: "http://instance.test" });
     expect(prepared?.words.target).toBe(`Send OpenStreetMap queries to ${ORIGIN}?`);
     for (const given of [[ADDRESS], { address: ADDRESS }]) {
-      const malformed = await prepareConfirmation(tool, { id: "call", name: tool.name, args: { overpassUrl: given } }, { baseUrl: "http://instance.test" });
-      expect(malformed?.words.target).toBe("Send OpenStreetMap queries to not an address?");
+      await expect(prepareConfirmation(tool, { id: "call", name: tool.name, args: { overpassUrl: given } }, { baseUrl: "http://instance.test" }))
+        .rejects.toThrow("The address in this call cannot be read.");
     }
   });
 

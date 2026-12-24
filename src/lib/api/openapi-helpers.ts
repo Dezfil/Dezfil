@@ -31,8 +31,12 @@ export function op(config: {
    * is wide; the same request aimed at a step nothing reads carries only
    * itself and is not. The operation says which by answering its own plan
    * first, so a caller knows before it commits rather than after.
+   *
+   * `"when_address"` asks only for a call that gives an address the
+   * operation contacts (the effects' `givenAddress`): the rest of what it
+   * does needs no word.
    */
-  confirm?: boolean | "when_wide";
+  confirm?: boolean | "when_wide" | "when_address";
   effects: OperationEffects;
   mcp?: McpConsequences;
   toolOutput?: Omit<OutputAdaptation, "envelope">;

@@ -67,14 +67,18 @@ To delete a dataset, for example, the card says "This deletes the dataset and it
 
 While a card waits, you cannot type in the box. Click **Stop** to end the whole request instead.
 
-**Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted, for example, stays deleted. To try a card without changing anything, click **Cancel**.
+**Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted, for example, stays deleted.
+
+When the assistant gives Dezfil an address to contact, the card shows it and
+names its host. Of a service address, which can hold a key, it shows only the
+scheme and host. Nothing goes there before you click **Confirm**.
 
 The assistant asks before it:
 
 | Area | Actions |
 |---|---|
-| Maps and layers | publishes or unpublishes a map, deletes a map or a layer, makes someone else a map's owner |
-| Data | deletes a dataset, clears a dataset's generated geometry, deletes a PostGIS connection or a custom palette |
+| Maps and layers | publishes or unpublishes a map, deletes a map or a layer, makes someone else a map's owner, checks a map style at an address or puts one on a map |
+| Data | imports a file from a link, adds a PostGIS connection or points one at another database, deletes a dataset, clears a dataset's generated geometry, deletes a PostGIS connection or a custom palette |
 | Workflows | runs a whole workflow or a node with the nodes that depend on it, deletes a workflow, removes a node, makes someone else a workflow's owner |
 | Projects | deletes or leaves a project, gives a person a role or removes them, makes someone else the owner |
 | Templates | downloads or copies a template, removes the downloaded templates |
@@ -93,7 +97,7 @@ The assistant asks before it:
 
 If you edited your draft after you asked, the query goes below your draft instead of replacing it, and the block says so. Either way, one undo in the editor takes the insert back.
 
-With each message, the assistant gets your draft, the text you selected, and the last run's SQL with its row count and columns, or its error. To see the data itself, it can run read-only queries of its own.
+With each message, the assistant gets your draft, the text you selected, and the last run's SQL with its row count and columns, or its error. It can run read-only queries to see data.
 
 To fix a failed query, ask while the **Last run** chip shows the error, such as `Why does this fail?`, then insert the corrected query.
 
@@ -150,7 +154,7 @@ With **Settings** › **Appearance** › **Side menu** set to **Always open**, t
 
 **The pane says "The message and its context are too large to send."** Shorten the message, or click **Clear conversation**: each message carries the conversation before it, and on the SQL page your draft. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
 
-**The pane says "Page context exceeds 64 KiB of UTF-8 JSON."** On the SQL page, shorten your draft, or select less of it. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
+**The pane says "Page context exceeds 64 KiB of UTF-8 JSON."** On the SQL page, shorten your draft or selection. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
 
 ## Next steps
 

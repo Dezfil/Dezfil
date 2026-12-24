@@ -176,14 +176,23 @@ A token acts as your account, so the agent reaches what you reach:
 
 To give an agent less than your own access, ask an admin to invite a separate
 account for it in **Users**, then share only the projects it needs. Sign in as
-that account to create the agent's token, as in Step 1: a token carries the
-rights of the account that creates it.
+that account to create the agent's token, as in Step 1.
 
-The instance's rules hold for the agent too. For example, while **Who may
-publish** leaves you out, `publish_map` answers `rule_refused`.
+Dezfil runs each call as it arrives. Let your client ask before a tool contacts
+an address:
+
+| Tool | Policy, as `dezfil/confirmation` in its `_meta` |
+|---|---|
+| `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style`, `update_instance_settings` | `required`: ask before every call |
+| `update_map`, `update_postgis_connection` | `when_address`: ask when the call gives a `customBasemap.url`, or any of `url`, `host`, `port`, `database` and `username` |
+
+In its words, `{address}` stands for the address the call gives and `{host}` for its host.
+
+The instance's rules hold for the agent: while **Who may publish** leaves
+you out, `publish_map` answers `rule_refused`.
 
 An admin can let only admins create tokens, or make new tokens expire, in
-**Settings** › **Security** › **API tokens**. Tokens that already exist keep working.
+**Settings** › **Security** › **API tokens**. Existing tokens keep working.
 [Security and rules](../self-host/configuration/rules.md) lists both settings.
 
 To cut an agent off, select **Revoke** next to its token, then **Revoke token**.
@@ -193,7 +202,7 @@ Its next call fails.
 
 Maps and workflows carry an `editRevision`. A tool that changes one, or its
 layers or steps, takes the revision you last read as `expected_revision`, and
-answers with the new one. Each tool's inputs tell your agent so.
+answers with the new one.
 
 To make the same calls from a script, save this as `edit.mjs`. It creates a
 map, then renames it and changes its basemap, reading your token from
@@ -247,8 +256,8 @@ node edit.mjs
 Survey map light a9dd49a7f0695fa9e786874aca261675
 ```
 
-Your revision differs: each one is new. You should see a map called Survey
-map on your **Maps** page. Delete it there when you are done.
+Your revision differs. You should see a map called Survey map on your **Maps**
+page. Delete it there when you are done.
 
 - A change without a revision answers `invalid_request`.
 - `stale_revision` means someone changed the item after you read it. Your edit was not applied: read it again and redo the edit on what you find.
