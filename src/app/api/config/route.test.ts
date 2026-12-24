@@ -81,6 +81,13 @@ async function change(patch: Record<string, unknown>) {
   expect(response.status, JSON.stringify(await response.clone().json())).toBe(200);
 }
 
+describe("the runtime read's pause of public access", () => {
+  it.each([["1", true], ["off", false], [undefined, false]])("tells a member whether it is on, for %s", async (raw, paused) => {
+    vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
+    for (const kind of ["cookie", "token"] as const) expect((await read(kind)).publicAccessPaused).toBe(paused);
+  });
+});
+
 describe("the runtime read's defaults", () => {
   it.each(["cookie", "token"] as const)("report every product default to a member by %s with nothing stored", async kind => {
     expect((await read(kind)).defaults).toEqual(PRODUCT);

@@ -40,3 +40,15 @@ it("documents a publication's token as the map owner's alone, on every map read 
     expect(JSON.stringify(buildTools().find(tool => tool.name === name)!.outputSchema), name).toContain("the map owner's alone");
   }
 });
+it("says on every published operation and in the description of anonymous access that a pause closes them", () => {
+  const document = buildOpenApiDocument() as unknown as { info: { description: string }; "x-error-codes": Record<string, string>; paths: Record<string, Record<string, { responses: Record<string, { description?: string }> }>> };
+  const operations = Object.entries(document.paths).filter(([path]) => path.startsWith("/api/published/"))
+    .flatMap(([path, methods]) => Object.entries(methods).filter(([method]) => method === "get" || method === "post").map(([method, operation]) => ({ name: `${method} ${path}`, operation })));
+  expect(operations).toHaveLength(7);
+  for (const { name, operation } of operations) {
+    expect.soft(operation.responses["503"].description, name).toContain("public_access_paused: Public access to this instance is paused.");
+    expect.soft(operation.responses["503"].description, name).toContain("ingress_unavailable: ");
+  }
+  expect(document.info.description).toContain("While public access is paused, the published projection answers public_access_paused to everyone");
+  expect(document["x-error-codes"].public_access_paused).toBe("Public access to this instance is paused.");
+});

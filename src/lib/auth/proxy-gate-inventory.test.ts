@@ -25,7 +25,7 @@ const KEPT = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture"];
 const protectedRoutes = routes.filter(route => !publicOperations.has(`${route.method.toUpperCase()} ${route.path}`));
 const input = (pathname: string, method = "GET", headers: Record<string, string> = {}) => new NextRequest(socketRequest(new Request(origin + pathname, { method, headers: { origin, ...headers } })));
 beforeEach(() => { db = metadata.open(":memory:"); vi.spyOn(metadata, "metadataDb").mockReturnValue(db); });
-afterEach(() => { vi.restoreAllMocks(); db.close(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); db.close(); });
 
 it.each(["anonymous", "invalid", "revoked-token", "revoked-cookie"])("refuses %s across the complete protected API inventory before dispatch", async mode => {
   const headers: Record<string, string> = {};
@@ -118,7 +118,8 @@ it("permits the HMR endpoint only in development and never exempts arbitrary int
   }
 });
 
-it.each(["cookie", "token"])("admits a current %s on every protected operation with private responses", async kind => {
+it.each([["cookie", undefined], ["token", undefined], ["cookie", "1"], ["token", "1"]])("admits a current %s on every protected operation with private responses, public access paused by %j", async (kind, paused) => {
+  vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", paused);
   const signed = await createFirstAccount({ name: "Admin", email: "admin@example.test", password: "field notebooks at dawn" }, db);
   const token = createApiToken(authenticateSession(signed.secret, db)!, "Fixture", db);
   const headers: Record<string, string> = kind === "cookie" ? { cookie: `dezfil_session=${signed.secret}` } : { authorization: `Bearer ${token.secret}` };

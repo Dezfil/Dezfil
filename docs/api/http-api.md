@@ -59,7 +59,7 @@ Both act as your account, with its rights. A change sent with the session cookie
 
 A token works from any script or program that reaches the instance. A web page on another site can't call the API, since the instance allows no cross-origin requests.
 
-A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
+A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and, unless [public access is paused](../self-host/configuration/rules.md#pause-public-access), a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
 
 [Security and rules](../self-host/configuration/rules.md) lists **Stay signed in for** and the token rules below, with their defaults.
 
@@ -290,12 +290,12 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/maps/no-such-map -H "Aut
 `POST /api/connections/postgis` saves a PostGIS connection, and `PATCH /api/connections/postgis/<CONNECTION_ID>` changes one. Both take a `url`: a Postgres URL, such as `postgres://ana@db.example.com:5432/gis`, or a key-value string, such as `host=db.example.com dbname=gis user=ana`.
 
 - Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choices, and leaves out the rest.
-- A field you send on its own, such as `password`, wins over the same part of the string.
+- A field you send on its own, such as `password`, wins over the string's.
 - `sslmode=verify-full` requires SSL and a certificate a trusted authority issued for the host. `require` requires SSL alone. `prefer`, `disable` and `allow` don't.
 - Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. A saved check goes only with `sslVerify: false`: dropping SSL alone is refused.
 - `verify-ca`, an unknown mode, or two different modes are refused.
 
-Some parameters ask for a protection Dezfil can't give. A string that gives one a value not listed here is refused before Dezfil contacts the database:
+Some parameters ask for a protection Dezfil can't give. A string that gives one a value not listed here is refused before any contact:
 
 | Parameter | Values Dezfil accepts and leaves out |
 |---|---|

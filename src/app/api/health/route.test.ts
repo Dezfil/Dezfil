@@ -19,6 +19,7 @@ vi.mock("@/lib/data-dir", () => ({
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("health route failure disclosure", () => {
@@ -33,5 +34,13 @@ describe("health route failure disclosure", () => {
     expect(wire).not.toContain("/srv");
     expect(wire).not.toContain("EACCES");
     expect(log).toHaveBeenCalled();
+  });
+
+  it.each([["1", { publicAccessPaused: true }], [undefined, {}]])("says that public access is paused beside the reason, and only then (%s)", async (raw, field) => {
+    vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: "unready", reason: ERROR_CATALOGUE.internal, ...field });
   });
 });

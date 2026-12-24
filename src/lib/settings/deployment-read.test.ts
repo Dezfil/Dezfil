@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { trustedPeers } from "@/lib/auth/ingress.mjs";
 import { objectStoreCredentialsEnabled } from "@/lib/ingest/remote";
 import { isAllowlistedHost } from "@/lib/net/egress";
+import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { limits } from "@/lib/limits";
 import * as offer from "@/lib/assistant/offer";
 import { settingDefinition } from "./catalogue";
@@ -37,6 +38,15 @@ it.each([
   vi.stubEnv("DEZFIL_ASSISTANT_AUTO_CHECK", raw);
   expect(read("assistantAutoCheck").value).toBe(expected);
   expect(read("assistantAutoCheck").value).toBe(limits.assistantAutoCheck);
+});
+
+it.each([
+  [undefined, false, "default"], ["", false, "default"], ["FALSE", false, "environment"], [" off ", false, "environment"], ["0", false, "environment"],
+  ["no", true, "environment"], ["flase", true, "environment"], ["1", true, "environment"], ["true", true, "environment"], ["yes", true, "environment"], ["  ", true, "environment"],
+] as const)("reports the pause of public access for %j, with where it came from", (raw, value, source) => {
+  vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
+  expect(read("pausePublicAccess")).toEqual({ value, source, locked: source === "environment", invalidOverride: false, storedValue: null });
+  expect(read("pausePublicAccess").value).toBe(publicAccessPaused());
 });
 
 it.each([

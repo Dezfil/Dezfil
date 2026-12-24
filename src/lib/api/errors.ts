@@ -12,6 +12,9 @@ export type ErrorCode =
   | AuthErrorCode
   | "storage_full"
   | "storage_exhausted"
+  /** Everything answered without a sign-in is paused: a state of the
+   * instance, not of the link that was asked for. */
+  | "public_access_paused"
   | "picture_upload_retired"
   | "project_owner_cannot_leave"
   | "unsupported_format"

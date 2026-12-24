@@ -9,6 +9,8 @@ import { discloseAddress, isWebAddress, refusesUserInformation, variableMayNameF
 import { settingEnvironment } from "./resolver";
 import type { SettingDefinition } from "./types";
 
+const offWord = (raw: string) => ["0", "false", "off"].includes(raw.trim().toLowerCase());
+
 /** Inspect configuration only. In particular, never call the key accessor or a provider. */
 export function readDeploymentSetting(definition: SettingDefinition) {
   const raw = settingEnvironment(definition);
@@ -28,7 +30,8 @@ export function readDeploymentSetting(definition: SettingDefinition) {
       : typeof value === "string" || value === null ? discloseAddress(value, refusesUserInformation(definition)) : value;
   } else if (definition.key === "dataDir") value = dataDir();
   else if (definition.key === "sessionCookie") value = sessionCookieName();
-  else if (definition.key === "assistantAutoCheck") value = !locked || !["0", "false", "off"].includes(raw!.trim().toLowerCase());
+  else if (definition.key === "assistantAutoCheck") value = !locked || !offWord(raw!);
+  else if (definition.key === "pausePublicAccess") value = locked && !offWord(raw!);
   else if (definition.key === "objectStoreCredentials") value = ["1", "true", "yes"].includes(raw?.toLowerCase() ?? "");
   else if (definition.key === "assistantOffer") {
     value = defaultOfferMode();

@@ -117,7 +117,16 @@
   flex-shrink: 0;
 }
 
-.hero .audience {
+/* The paused sentence runs to two lines: its icon stays with the first. */
+.paused {
+  align-items: flex-start;
+}
+
+.paused svg {
+  margin-top: 2px;
+}
+
+.hero > * + .audience {
   margin-top: 11px;
   padding-top: 11px;
   border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);

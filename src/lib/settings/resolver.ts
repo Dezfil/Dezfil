@@ -60,7 +60,10 @@ export function resolveNumber(key: NumericSettingKey): number {
   return resolveNumericSetting(key).value;
 }
 
-export function resolveBoolean(key: "assistantAutoCheck"): boolean {
+/** An on/off variable whose off words are `0`, `false` and `off`, whatever the
+ * letter case and the spaces around them. Unset or empty, its default; any
+ * other value, a misspelt word included, reads as on. */
+export function resolveBoolean(key: "assistantAutoCheck" | "pausePublicAccess"): boolean {
   const definition = settingDefinition(key);
   const configured = process.env[definition.environment!];
   if (configured === undefined || configured === "") return definition.defaultValue as boolean;

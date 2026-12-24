@@ -4,7 +4,7 @@ import { useEditorRequest } from "../../document-editor-context";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { useTheme } from "@/components/theme";
-import { useInstanceRule, useRuleRefusal } from "@/components/use-instance-rules";
+import { useInstanceRule, usePublicAccessPaused, useRuleRefusal } from "@/components/use-instance-rules";
 import { readApiError } from "../../api";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import {
   CopyIcon,
   ExternalIcon,
   GlobeIcon,
+  PauseIcon,
 } from "@/components/ui/icons";
 import { timeSince } from "./elapsed";
 import { UnpublishQuestion } from "./UnpublishQuestion";
@@ -514,8 +515,18 @@ function EmbedView({
 
 /** The audience is a statement, not a control: there is one
  * answer until auth exists, and a picker would promise access rules the
- * product does not have. */
-function Audience({ tense }: { tense: "present" | "future" }) {
+ * product does not have. While public access is paused a published map has
+ * no audience, and its place says so of every published map: a project
+ * member reads it too, who is shown no link. */
+function Audience({ tense, paused = false }: { tense: "present" | "future"; paused?: boolean }) {
+  if (paused) {
+    return (
+      <p className={`${styles.audience} ${styles.paused}`}>
+        <PauseIcon />
+        <span>Published maps on this server are paused. Their links open once the pause is lifted.</span>
+      </p>
+    );
+  }
   return (
     <p className={styles.audience}>
       <GlobeIcon />
@@ -561,6 +572,7 @@ export function PublishPopover({
   // embed to offer, and under Listed sites the view says only they show it.
   const embedding = useInstanceRule("publishing.embedding");
   const embedOffered = embedding !== "off";
+  const paused = usePublicAccessPaused();
 
   // Unpublishing while the embed view is up: there is nothing left to
   // frame, so the view falls back (render-phase adjust, guarded).
@@ -670,7 +682,7 @@ export function PublishPopover({
                   </Button>
                 </>
               )}
-              <Audience tense="present" />
+              <Audience tense="present" paused={paused} />
             </div>
           </div>
           <div className={styles.scroll} data-publish-scroll>

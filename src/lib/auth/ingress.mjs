@@ -9,6 +9,10 @@ const STAMPED = Symbol("socket-provenance");
 const RECEPTION = Symbol("native-reception");
 const HEADER = "x-dezfil-ingress";
 const FORWARDING = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-forwarded-port", HEADER];
+/** The framework's revalidation headers. The app uses no on-demand
+ * revalidation, so they are taken off every request and not put back. */
+const REVALIDATION = ["x-prerender-revalidate", "x-prerender-revalidate-if-generated"];
+const removed = name => FORWARDING.includes(name) || REVALIDATION.includes(name);
 /** The streaming uploads, by method and path: their bodies take the upload
  * clock their route admits instead of the ordinary request deadline. */
 const NATIVE_UPLOADS = [["POST", /^\/api\/tables\/?$/], ["PUT", /^\/api\/account\/picture\/?$/]];
@@ -144,7 +148,7 @@ export function installIngress() {
           const view = canonicalIngress(request, state.trusted);
           const payload = Buffer.from(JSON.stringify(view)).toString("base64url");
           const headers = request.headers;
-          for (const name of FORWARDING) delete headers[name];
+          for (const name of Object.keys(headers)) if (removed(name)) delete headers[name];
           Object.assign(headers, {
             "x-forwarded-for": view.source, "x-forwarded-host": view.host,
             "x-forwarded-proto": view.scheme, "x-forwarded-port": view.port,
@@ -153,7 +157,7 @@ export function installIngress() {
           });
           // Keep raw-header consumers on the same canonical view.
           const raw = request.rawHeaders;
-          request.rawHeaders = raw.flatMap((value, index) => index % 2 === 0 && !FORWARDING.includes(value.toLowerCase()) ? [value, raw[index + 1]] : []);
+          request.rawHeaders = raw.flatMap((value, index) => index % 2 === 0 && !removed(value.toLowerCase()) ? [value, raw[index + 1]] : []);
           for (const name of FORWARDING) request.rawHeaders.push(name, headers[name]);
           const pathname = new URL(request.url ?? "/", view.origin).pathname;
           if (event !== "upgrade") {

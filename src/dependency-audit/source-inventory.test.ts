@@ -15,6 +15,10 @@ const OPAQUE_ACCESS_EXCEPTIONS: readonly { file: string; reason: string }[] = [
     file: "src/lib/tile-template.test.ts",
     reason: "Test loads MapLibre's own tile-address source to compare the template's filling against; MapLibre's package exports no such class, so it is reached by its file path.",
   },
+  {
+    file: "src/lib/auth/public-pause-walk.test.ts",
+    reason: "Test loads each route file that a walk of src/app finds, to call its handlers; those files are scanned directly.",
+  },
 ];
 
 function errorsNeedingReview(errors: string[]): string[] {
