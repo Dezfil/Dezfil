@@ -62,6 +62,18 @@ async function buildOf(base) {
   assert.ok(build, 'the sign-in link screen names its build');
   return build;
 }
+/** That the build read there is the one that answers, asked while nothing is
+ * paused: a signed-in operation gives under each spelling what it gives at its
+ * plain address, and under another build's something else. With a wrong build
+ * no spelling would reach the operation, and its paused answer would say nothing. */
+async function provesBuild(base, credential, pathname) {
+  const build = await buildOf(base);
+  const status = async address => (await ask(base, 'POST', address, { headers: { ...credential, 'content-type': 'application/json' }, body: '{}' })).status;
+  const plain = await status(pathname);
+  check('equal', plain, 200, pathname);
+  for (const spelled of dataSpellings(build, pathname)) check('equal', await status(spelled), plain, `${spelled} answers as ${pathname} does`);
+  for (const spelled of dataSpellings(`${build}-other`, pathname)) check('notEqual', await status(spelled), plain, `${spelled} is another build's`);
+}
 
 /** What the framework reads in a request and might answer by itself in the
  * page's place: its own navigations and prefetches, a posted form or
@@ -211,6 +223,7 @@ const PHASES = {
       const answer = await ask(base, method, pathname, method === 'POST' ? { headers: { 'content-type': 'application/json' }, body: '{}' } : {});
       check('ok', !isPaused(answer) && answer.status !== 503, `${method} ${pathname} is not paused`);
     }
+    await provesBuild(base, { authorization: `Bearer ${token}` }, `/api/published/${live.token}/extent/${live.layer}`);
     const projection = await ask(base, 'GET', `/api/published/${live.token}`), page = await ask(base, 'GET', `/v/${live.token}`);
     check('equal', projection.status, 200); check('equal', page.status, 200);
     check('equal', (await ask(base, 'GET', `/v/${NEVER}`)).status, 404); check('equal', (await ask(base, 'GET', '/v/paused')).status, 404);
@@ -249,6 +262,11 @@ const PHASES = {
     // for nobody, a session, a token, a wrong token and the picture work's own header.
     await everythingPaused(base, [state.live.token, added.token, state.withdrawn.token, NEVER],
       [{}, { cookie, origin: base }, { authorization: `Bearer ${state.token}` }, { authorization: 'Bearer wrong' }, { 'x-dezfil-picture-work': 'wrong' }], state.live.layer);
+    // With a valid session, a method the published page does not take, at a live link and at one taken down.
+    for (const [link, { token }] of [['a live link', state.live], ['a link taken down', state.withdrawn]]) {
+      const answer = await ask(base, 'POST', `/v/${token}`, { headers: { cookie, origin: base } });
+      pausedPage(answer, `POST with a session at ${link}`, { words: false }); check('equal', answer.bytes.length, 0, `POST with a session at ${link}: has no body`);
+    }
     const frames = await eachFrame(api, async () => {
       const policy = (await ask(base, 'GET', `/v/${state.live.token}`)).headers['content-security-policy'] ?? null;
       for (const token of [state.live.token, NEVER]) for (const pathname of pages(token)) pausedPage(await ask(base, 'GET', pathname), pathname, { policy });

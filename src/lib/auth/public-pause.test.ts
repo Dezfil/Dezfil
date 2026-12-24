@@ -155,7 +155,7 @@ describe("while public access is paused", () => {
       { "x-dezfil-picture-work": picture }, { "x-dezfil-picture-work": "invalid" }, { "if-none-match": "*" },
     ];
     const reads = closedStore(f.db);
-    for (const headers of callers) for (const token of [LIVE, NEVER]) {
+    for (const headers of callers) for (const token of [LIVE, DEAD, NEVER]) {
       const label = `${Object.keys(headers)} ${token}`;
       for (const [[method], address] of OPERATIONS) {
         for (const body of method === "POST" ? ["{}", "{", "", '{"selections":7}'] : [undefined]) {

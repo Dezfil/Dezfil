@@ -32,6 +32,8 @@ function served(folder: string): string[] {
  * the public folder, and each redirect of the configuration. */
 export async function appAddresses(): Promise<AppAddress[]> {
   if (nextConfig.rewrites) throw new Error("The configuration rewrites addresses, which this walk does not know.");
+  // Either would move every address, the framework's data spellings among them.
+  if (nextConfig.basePath || nextConfig.i18n) throw new Error("The configuration has a base path or locales, which this walk does not know.");
   const addresses: AppAddress[] = [];
   const handled = new Set<string>();
   for (const file of walk(APP)) {

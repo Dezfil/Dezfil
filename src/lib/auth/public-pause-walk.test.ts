@@ -133,3 +133,12 @@ it("holds every operation the pause closes to the published side's one admission
   expect(problems).toEqual([]);
   expect(met.size).toBeGreaterThanOrEqual(7);
 });
+
+it.each([
+  ["rewrites", { rewrites: async () => [] }], ["a base path", { basePath: "/maps" }], ["locales", { i18n: { locales: ["en", "de"], defaultLocale: "en" } }],
+])("walks no configuration whose addresses are not the tree's own: %s", async (_name, setting) => {
+  const configuration = nextConfig as Record<string, unknown>;
+  Object.assign(configuration, setting);
+  try { await expect(appAddresses()).rejects.toThrow("which this walk does not know"); }
+  finally { for (const key of Object.keys(setting)) delete configuration[key]; }
+});
