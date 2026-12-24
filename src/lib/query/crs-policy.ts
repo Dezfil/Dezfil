@@ -26,6 +26,12 @@ export function crsReferencesFile(text: string, grids = false): boolean {
   }
 }
 
+/** The same for a type, which holds a geometry's system, as in
+ * `GEOMETRY('<crs>')`. It came with a file, or could have. */
+export function typeReferencesFile(type: string): boolean {
+  return [...type.matchAll(/GEOMETRY\('([^']*(?:''[^']*)*)'\)/g)].some(([, crs]) => crsReferencesFile(crs.replaceAll("''", "'"), true));
+}
+
 /** A name without the signs of the three writings, a code behind its authority,
  * codes set together in a URN, and the address of a code at the OGC, which the
  * libraries take the code from and do not ask. */

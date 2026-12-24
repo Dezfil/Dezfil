@@ -24,7 +24,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   since the app uses none.
 - SQL refuses a coordinate definition that contradicts itself or has a part
   Dezfil does not know, as it does one that names a file. Write the system's
-  code instead, such as `EPSG:25832`.
+  code instead, such as `EPSG:25832`. The system that a geometry brings along
+  is held to the same rule, and transformations nested in one another many
+  times over are refused.
 
 ### Fixed
 
@@ -122,6 +124,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   several words. A layer, also on a published map, a widget or a workflow step
   with such SQL shows an error until you change it. Write the system's code
   instead, such as `EPSG:25832`. Nothing you saved is changed.
+- Compatibility: a computed column that you gave no name gets another one, where
+  `ST_Transform` in it is given only the system to turn to, as in
+  `ST_Area(ST_Transform(geom, 'EPSG:25832'))`, or where `ST_Transform` or
+  `ST_SetCRS` stands behind the geometry, as in `geom.ST_Transform(…)`. A filter,
+  a color, a label, a widget or a later workflow step that uses the column does
+  not find it. Give the column a name with `AS`, and choose it there again.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
   Shapefile with blanks in a date column, a GeoPackage with empty or unreadable
