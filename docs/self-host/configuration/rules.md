@@ -12,7 +12,7 @@ checked: none
 order: 5
 ---
 
-An admin sets these on the **Security**, **Publishing** and **Data & services** tabs of **Settings**. These rules have no variables of their own, and a change applies at once. The token lifetime takes a separate bound from **Limits**.
+An admin sets these on the **Security**, **Publishing** and **Data & services** tabs of **Settings**, and a change applies at once. The rules have no variables of their own, save **Pause public access**, which a variable alone sets when the server starts. The token lifetime takes a separate bound from **Limits**.
 
 <!-- settings-rules:start -->
 
@@ -30,6 +30,7 @@ An admin sets these on the **Security**, **Publishing** and **Data & services** 
 | **Embedding on other sites** › **Listed sites** |  | `publishing.embedSites` | none | Up to 50 sites, each `http` or `https` with a host and an optional port | The sites that may show a published page in a frame while embedding is limited to listed sites; never empty while it is. | In Settings, live |
 | **Who may add database connections** |  | `connections.create` | `everyone` | `everyone` or `admins` | Whether every account or only admins may add a database connection. Connections made earlier keep working. | In Settings, live |
 | **Who may import from links** |  | `imports.links` | `everyone` | `everyone` or `admins` | Whether every account or only admins may import from web addresses and cloud storage. Link datasets keep refreshing. | In Settings, live |
+| **Pause public access** | `DEZFIL_PAUSE_PUBLIC_ACCESS` |  | off | `0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them | Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on. | By variable, after a restart |
 
 <!-- settings-rules:end -->
 

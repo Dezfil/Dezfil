@@ -7,25 +7,27 @@ describe("settings consumption inventory", () => {
   it("covers every deployment definition in both directions using actual reads", () => {
     const inventory = consumptionInventory(SETTING_CATALOGUE, sources());
     expect(consumptionProblems(SETTING_CATALOGUE, sources())).toEqual([]);
-    expect(inventory).toHaveLength(82); // Deployment settings and the two platform facts.
-    expect(inventory.filter(row => row.consumers.some(c => c.kind === "resolver"))).toHaveLength(53);
+    expect(inventory).toHaveLength(83); // Deployment settings and the two platform facts.
+    expect(inventory.filter(row => row.consumers.some(c => c.kind === "resolver"))).toHaveLength(54);
     // Each service address is read through its resolver, in its service's
-    // own module alone, never from the environment directly.
-    const addresses: Record<string, string[]> = {
+    // own module alone, never from the environment directly, and so is the
+    // pause of public access.
+    const own: Record<string, string[]> = {
       geocoderUrl: ["src/lib/geocode/endpoint.ts", "src/lib/geocode/endpoint.ts"],
       isochroneUrl: ["src/lib/isochrone/endpoint.ts", "src/lib/isochrone/endpoint.ts"],
       overpassUrl: ["src/lib/osm/overpass.ts"],
       s3Endpoint: ["src/lib/ingest/remote.ts"],
       satelliteUrl: ["src/lib/basemap-satellite.ts"],
       templatesCatalogueUrl: ["src/lib/templates/catalogue-address.ts"],
+      pausePublicAccess: ["src/lib/auth/public-pause.ts"],
     };
     for (const row of inventory.filter(row => row.consumers.some(c => c.kind === "resolver"))) {
       if (["mapsLimit", "projectsLimit", "peopleLimit", "tokenLifetimeMax"].includes(row.key)) {
         expect(row.consumers.map(c => [c.kind, c.file]), row.key).toEqual([["resolver", "src/lib/settings/instance-limit-values.ts"]]);
         continue;
       }
-      if (row.key in addresses) {
-        expect(row.consumers.map(c => [c.kind, c.file]), row.key).toEqual(addresses[row.key].map(file => ["resolver", file]));
+      if (row.key in own) {
+        expect(row.consumers.map(c => [c.kind, c.file]), row.key).toEqual(own[row.key].map(file => ["resolver", file]));
         continue;
       }
       expect(row.consumers.map(c => c.kind), row.key).toEqual(["resolver"]);

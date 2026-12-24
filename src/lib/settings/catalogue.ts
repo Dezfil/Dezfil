@@ -125,6 +125,11 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   stored("landingPage", "Landing page", "Preferred entry destination after sign-in.", "home", choice("home", "projects", "maps", "workflows", "data", "sql")),
   ...INSTANCE_DEFAULT_SETTINGS,
   ...INSTANCE_SECURITY_SETTINGS,
+  // A variable alone, never a stored setting: a stored one would come back
+  // from a backup as it stood that day, and could not close what the backup
+  // had open.
+  deployment("pausePublicAccess", "DEZFIL_PAUSE_PUBLIC_ACCESS", "boolean", "Pause public access",
+    "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.", false, "off"),
   basemapSwitch("basemaps.dark", "Dark", `Whether Dark is offered ${OFFERED} Auto keeps following the theme with it either way.`),
   basemapSwitch("basemaps.light", "Light", `Whether Light is offered ${OFFERED} Auto keeps following the theme with it either way.`),
   basemapSwitch("basemaps.streets", "Streets", `Whether Streets is offered ${OFFERED}`),

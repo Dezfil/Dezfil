@@ -9889,6 +9889,27 @@
                           "locked": false,
                           "invalidOverride": false
                         },
+                        "pausePublicAccess": {
+                          "key": "pausePublicAccess",
+                          "environment": "DEZFIL_PAUSE_PUBLIC_ACCESS",
+                          "kind": "boolean",
+                          "label": "Pause public access",
+                          "purpose": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.",
+                          "defaultValue": false,
+                          "documentedDefault": "off",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": false,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "basemaps.dark": {
                           "key": "basemaps.dark",
                           "label": "Dark",
@@ -13207,6 +13228,27 @@
                           "storedValue": null,
                           "locked": false,
                           "invalidOverride": false
+                        },
+                        "pausePublicAccess": {
+                          "key": "pausePublicAccess",
+                          "environment": "DEZFIL_PAUSE_PUBLIC_ACCESS",
+                          "kind": "boolean",
+                          "label": "Pause public access",
+                          "purpose": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.",
+                          "defaultValue": false,
+                          "documentedDefault": "off",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": false,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
                         },
                         "basemaps.dark": {
                           "key": "basemaps.dark",
@@ -79538,6 +79580,111 @@
                 ],
                 "additionalProperties": false
               },
+              "pausePublicAccess": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "pausePublicAccess"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_PAUSE_PUBLIC_ACCESS"
+                  },
+                  "kind": {
+                    "const": "boolean"
+                  },
+                  "label": {
+                    "const": "Pause public access"
+                  },
+                  "purpose": {
+                    "const": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on."
+                  },
+                  "defaultValue": {
+                    "const": false
+                  },
+                  "documentedDefault": {
+                    "const": "off"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
               "basemaps.dark": {
                 "type": "object",
                 "properties": {
@@ -80630,6 +80777,7 @@
               "publishing.embedSites",
               "connections.create",
               "imports.links",
+              "pausePublicAccess",
               "basemaps.dark",
               "basemaps.light",
               "basemaps.streets",
