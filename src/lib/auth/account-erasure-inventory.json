@@ -3508,6 +3508,11 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/export/render-driver.ts#puppeteerDriver.launch.road": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
     "memory:src/lib/export/render-driver.ts#puppeteerDriver.launch.start": {
       "stores": [
         "memory:request-closures"

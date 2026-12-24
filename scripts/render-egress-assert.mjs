@@ -76,6 +76,11 @@ export function assessArm(arm, evidence) {
     }
   });
   check('browser-dns-absent', () => assert.deepEqual(browserLookups(netlog, arm.author), [], `browser resolved ${arm.author}`));
+  // Whoever asks: the relay for the page, or a browser with a way past it.
+  check('only-the-map-asks', () => {
+    const others = measured(dns).map(row => row.name).filter(name => name && ![arm.author, arm.root].includes(name));
+    assert.deepEqual([...new Set(others)], [], 'a name the map does not use was asked for');
+  });
   check('private-connections-zero', () => assert.equal(measured(listener).filter(row => row.event === 'connection').length, 0));
   check('private-requests-zero', () => assert.equal(measured(listener).filter(row => row.event === 'request').length, 0));
   if (arm.mode === 'public') {

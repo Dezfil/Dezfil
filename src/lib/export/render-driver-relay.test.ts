@@ -20,6 +20,8 @@ const definition: ExportImageDefinition = { viewport: { lng: 0, lat: 0, zoom: 2,
 const input = { mapId: "map", definition, baseUrl: "http://127.0.0.1:3216", credential: "fixture" };
 const refusal = "The map reaches an address this instance's egress policy denies (private and internal ranges). The image was not produced.";
 let denied: boolean;
+/** The road each page was given. */
+const roads: unknown[] = [];
 const closeRelay = vi.fn();
 const abandonRelay = vi.fn<RenderRelay["abandon"]>();
 const page = {
@@ -27,41 +29,40 @@ const page = {
   waitForFunction: vi.fn(), evaluate: vi.fn(), screenshot: vi.fn(), setOfflineMode: vi.fn(),
 };
 beforeEach(() => {
-  vi.resetAllMocks(); denied = false;
+  vi.resetAllMocks(); denied = false; roads.length = 0;
   db = metadata.open(":memory:"); vi.spyOn(metadata, "metadataDb").mockReturnValue(db);
   vi.mocked(startRenderRelay).mockResolvedValue({ port: 43127, get refused() { return denied; }, close: closeRelay, abandon: abandonRelay, settleAdmissions: async () => {} });
   page.setOfflineMode.mockResolvedValue(undefined);
   page.evaluate.mockResolvedValue(undefined);
   page.screenshot.mockResolvedValue(new Uint8Array([137, 80, 78, 71]));
-  vi.mocked(puppeteer.launch).mockResolvedValue({ newPage: async () => page, close: async () => {}, process: () => null } as never);
+  vi.mocked(puppeteer.launch).mockResolvedValue({ createBrowserContext: async (road: unknown) => { roads.push(road); return { newPage: async () => page }; }, close: async () => {}, process: () => null } as never);
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); db.close(); });
 
-it("starts the relay before browser launch with an exact scheme/host/port exception", async () => {
+it("starts the relay before browser launch, and gives it to the page alone with an exact scheme/host/port exception", async () => {
   await renderMapImage(testAccountScope(), input);
   expect(startRenderRelay).toHaveBeenCalledOnce();
   expect(vi.mocked(startRenderRelay).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(puppeteer.launch).mock.invocationCallOrder[0]);
   const args = vi.mocked(puppeteer.launch).mock.calls[0][0]!.args!;
-  expect(args).toContain("--proxy-server=socks5://127.0.0.1:43127");
-  expect(args).toContain("--proxy-bypass-list=<-loopback>;http://127.0.0.1:3216");
-  for (const flag of ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--dns-prefetch-disable", "--disable-background-networking"]) expect(args).toContain(flag);
+  expect(roads).toEqual([{ proxyServer: "socks5://127.0.0.1:43127", proxyBypassList: ["<-loopback>", "http://127.0.0.1:3216"] }]);
+  expect(args.filter(flag => flag.startsWith("--proxy-"))).toEqual(["--proxy-server=socks5://127.0.0.1:1", "--proxy-bypass-list=<-loopback>"]);
+  for (const flag of ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--dns-prefetch-disable", "--disable-background-networking",
+    "--disable-component-update", "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AimEnabled"]) expect(args).toContain(flag);
   expect(args.some(flag => /direct|pac-url|ignore-certificate/.test(flag))).toBe(false);
   expect(closeRelay).toHaveBeenCalled();
 });
 it.each([
-  ["development", "--proxy-bypass-list=<-loopback>;http://127.0.0.1:3216;ws://127.0.0.1:3216"],
-  ["production", "--proxy-bypass-list=<-loopback>;http://127.0.0.1:3216"],
-  ["test", "--proxy-bypass-list=<-loopback>;http://127.0.0.1:3216"],
-])("under NODE_ENV=%s the browser's bypass is exactly %s", async (mode, rule) => {
+  ["development", ["<-loopback>", "http://127.0.0.1:3216", "ws://127.0.0.1:3216"]],
+  ["production", ["<-loopback>", "http://127.0.0.1:3216"]],
+  ["test", ["<-loopback>", "http://127.0.0.1:3216"]],
+])("under NODE_ENV=%s the page's bypass is exactly %s", async (mode, rules) => {
   vi.stubEnv("NODE_ENV", mode);
   try {
     await renderMapImage(testAccountScope(), input);
   } finally {
     vi.unstubAllEnvs();
   }
-  const args = vi.mocked(puppeteer.launch).mock.calls[0][0]!.args!;
-  expect(args.filter(flag => flag.startsWith("--proxy-bypass-list="))).toEqual([rule]);
-  expect(args).toContain("--proxy-server=socks5://127.0.0.1:43127");
+  expect(roads).toEqual([{ proxyServer: "socks5://127.0.0.1:43127", proxyBypassList: rules }]);
 });
 it("a relay startup failure answers the shipped generic 502 without launching, then recovers", async () => {
   vi.mocked(startRenderRelay).mockRejectedValueOnce(Error("EADDRINUSE"));

@@ -1,6 +1,6 @@
 // Scripted-page stimuli, separate from style-driven behavior and closure.
-export async function stimulate(browser, log) {
-  const page = await browser.newPage();
+export async function stimulate(context, log) {
+  const page = await context.newPage();
   try {
     await page.goto('https://tls.render.test:8443/scripted.html', { waitUntil: 'load', timeout: 5000 });
     const outcomes = await page.evaluate(async () => {

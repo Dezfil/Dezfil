@@ -64,7 +64,7 @@ function fakePage() {
 }
 const puppeteer = {
   async launch() {
-    return { async newPage() { return fakePage(); }, async close() {}, process() { return { kill() {} }; } };
+    return { async createBrowserContext() { return { async newPage() { return fakePage(); } }; }, async close() {}, process() { return { kill() {} }; } };
   },
 };
 export default puppeteer;

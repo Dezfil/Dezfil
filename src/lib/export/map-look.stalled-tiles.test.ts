@@ -137,28 +137,33 @@ describe.skipIf(!port).each([
       const launch = puppeteer.launch.bind(puppeteer);
       vi.spyOn(puppeteer, "launch").mockImplementation(async options => {
         const browser = await launch(options);
-        const newPage = browser.newPage.bind(browser);
-        vi.spyOn(browser, "newPage").mockImplementation(async () => {
-          const page = await newPage();
-          page.on("request", request => {
-            const url = new URL(request.url());
-            if (!strandedUrl && url.origin === new URL(basemap.styleUrl).origin &&
-                url.pathname.startsWith("/tiles/") && Number(url.pathname.split("/")[2]) >= 10) {
-              strandedUrl = request.url();
-            }
-            if (request.url() === strandedUrl) {
-              vi.spyOn(request, "continue").mockImplementation(async () => { continued++; });
-            }
+        const createContext = browser.createBrowserContext.bind(browser);
+        vi.spyOn(browser, "createBrowserContext").mockImplementation(async road => {
+          const context = await createContext(road);
+          const newPage = context.newPage.bind(context);
+          vi.spyOn(context, "newPage").mockImplementation(async () => {
+            const page = await newPage();
+            page.on("request", request => {
+              const url = new URL(request.url());
+              if (!strandedUrl && url.origin === new URL(basemap.styleUrl).origin &&
+                  url.pathname.startsWith("/tiles/") && Number(url.pathname.split("/")[2]) >= 10) {
+                strandedUrl = request.url();
+              }
+              if (request.url() === strandedUrl) {
+                vi.spyOn(request, "continue").mockImplementation(async () => { continued++; });
+              }
+            });
+            const ended = (request: { url(): string }) => { if (request.url() === strandedUrl) terminal++; };
+            page.on("requestfinished", ended);
+            page.on("requestfailed", ended);
+            const screenshot = page.screenshot.bind(page);
+            vi.spyOn(page, "screenshot").mockImplementation(async options => {
+              terminalAtCapture = terminal;
+              return screenshot(options);
+            });
+            return page;
           });
-          const ended = (request: { url(): string }) => { if (request.url() === strandedUrl) terminal++; };
-          page.on("requestfinished", ended);
-          page.on("requestfailed", ended);
-          const screenshot = page.screenshot.bind(page);
-          vi.spyOn(page, "screenshot").mockImplementation(async options => {
-            terminalAtCapture = terminal;
-            return screenshot(options);
-          });
-          return page;
+          return context;
         });
         return browser;
       });

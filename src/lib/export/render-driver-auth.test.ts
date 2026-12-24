@@ -47,7 +47,7 @@ function browserFixture(urls: string[], afterRequest: (index: number) => void = 
     waitForFunction: vi.fn(async () => {}),
     evaluate: vi.fn(async () => undefined), screenshot: vi.fn(async () => new Uint8Array([137, 80, 78, 71])),
   };
-  vi.mocked(puppeteer.launch).mockResolvedValue({ newPage: async () => page, close: async () => {}, process: () => null } as never);
+  vi.mocked(puppeteer.launch).mockResolvedValue({ createBrowserContext: async () => ({ newPage: async () => page }), close: async () => {}, process: () => null } as never);
   return { page, sent, aborted };
 }
 async function render(credential: string) {

@@ -19,8 +19,13 @@ Use the baseline image built from `2aded21`, then repeat with the repaired image
 tag. `--victim style` or `--victim blind` runs one three-arm variant; the default
 runs both and reports every arm even when earlier assertions fail. The observed
 baseline took 27 seconds for both variants (exit 1). The relay image gate was
-observed outside at 29 seconds, exit 0, with all 42 assertions passing. These
-observations are not a response-time promise; repeat against each new image.
+observed outside at 29 seconds, exit 0, with all 42 assertions passing, before
+`only-the-map-asks` was added to each arm. These observations are not a
+response-time promise; repeat against each new image.
+
+`only-the-map-asks` reads the name server's log: while the render is measured,
+nobody in the app's container may ask for a name but the fixture's. It holds
+the browser's own requests, whether they come over the relay or past it.
 
 Each invocation owns a random `dezfil-egress-<pid>-<nonce>` prefix. It creates two
 internal networks (`-public`, `203.0.113.0/24`; `-private`, `192.168.99.0/24`) and
@@ -281,8 +286,9 @@ selected with `--seed=<name>`; the default runs all non-browser proofs. Pure and
 real-socket versions run separately when both exist:
 
 - `startup-classification`: leaks startup into the browser-unavailable 503 mapping.
-- `direct-fallback`: launches without a proxy after relay startup fails; the bind
-  proof's browser launch opens a real destination socket, which must fail silence.
+- `direct-fallback`: goes on after relay startup fails, and gives the page a road
+  without a proxy; the bind proof's browser launch opens a real destination
+  socket, which must fail silence.
 - `connection-report`: drops the relay's policy flag; the exact capture refusal fails.
 - `capture-refusal`: omits the final success/error checks; capture yields PNG/generic failure.
 - `pending-admission`: stops waiting for late connection decisions.
@@ -311,20 +317,28 @@ DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZF
 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZFIL_CHROMIUM_PATH=/usr/bin/chromium node scripts/render-relay-seeds.mjs --browser --seed=broadened-scheme
 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZFIL_CHROMIUM_PATH=/usr/bin/chromium node scripts/render-relay-seeds.mjs --browser --seed=broadened-port
 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZFIL_CHROMIUM_PATH=/usr/bin/chromium node scripts/render-relay-seeds.mjs --browser --seed=implicit-loopback
+DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-test-XXXXXX) DEZFIL_RELAY_BROWSER=1 DEZFIL_CHROMIUM_PATH=/usr/bin/chromium node scripts/render-relay-seeds.mjs --browser --seed=browser-road-open
 ```
 
 This is explicitly a scripted-page stimulus, without request interception.
 Green means the exact app origin renders its text, while the other scheme,
-`localhost` alias and other port each fail with `ERR_SOCKS_CONNECTION_FAILED`,
-set the relay refusal and contact no target. The three seeds respectively drop
-the scheme, the port, or the implicit-loopback subtraction from the bypass rule;
-each must fail the browser assertion. The same file's second case opens a
-WebSocket from the page: with the development server's option the socket to
-the app's own host and port opens and reaches the app directly; without the
-option, and with it for the other scheme, the `localhost` alias and another
-port, the socket fails, the relay records the refusal and no target is
-contacted. Flag-string tests alone establish no
-browser behavior. Expect about 10 seconds for the unseeded browser file, plus
+`localhost` alias, other port and a private-range address each fail with `ERR_SOCKS_CONNECTION_FAILED`,
+set the relay refusal and contact no target. The first three seeds respectively
+drop the scheme, the port, or the implicit-loopback subtraction from the bypass
+rule; each must fail the browser assertion. The next case opens a page on the
+browser's own road, as its own requests are: it must fail to load even the app,
+with no contact there. `browser-road-open` drops that road's closed proxy, and
+the page loads. Another case opens a WebSocket from the page: with the
+development server's option the socket to the app's own host and port opens and
+reaches the app directly; without the option, and with it for the other scheme,
+the `localhost` alias and another port, the socket fails, the relay records the
+refusal and no target is contacted. The last case counts the names the relay is asked for, with the
+browser's updater brought forward. It first puts the same browser whole on the
+relay's road, where a full Chromium asks for hosts of its maker, and then runs it
+as shipped, where only the page's own names may arrive. On the headless shell it
+fails and says why: that browser asks for nothing of its own, so it proves
+nothing. Run it again when the image's Chromium moves. Flag-string tests alone
+establish no browser behavior. Expect about 40 seconds for the unseeded browser file, plus
 about 20 seconds per selected browser seed, to be measured outside.
 
 The existing credential redirect browser control also remains required. On an

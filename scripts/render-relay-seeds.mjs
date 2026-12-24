@@ -31,7 +31,7 @@ const seeds = [
     outsideTest: lifetime, socketPattern: 'forced bind failure' },
   { name: 'direct-fallback', edits: [
     { file: driver, from: startupError, to: 'relay = { port: 0, refused: false, close() {}, settleAdmissions: async () => {} };' },
-    { file: proxy, from: '  const app = new URL(appOrigin);', to: '  if (!relayPort) return [];\n  const app = new URL(appOrigin);' },
+    { file: proxy, from: '  const app = new URL(appOrigin);', to: '  if (!relayPort) return { proxyServer: "", proxyBypassList: [] };\n  const app = new URL(appOrigin);' },
   ], test: driverUnit, pattern: 'startup failure', unit: true, outsideTest: lifetime, socketPattern: 'forced bind failure' },
   { name: 'connection-report', file: relay, from: 'if (admission.verdict === "deny") refused = true;', to: 'if (admission.verdict === "deny") refused = false;',
     test: lifetime, pattern: 'real refusal during capture' },
@@ -45,7 +45,10 @@ const seeds = [
   { name: 'broadened-port', file: proxy, from: '${app.hostname}:${port}', to: '${app.hostname}',
     test: 'src/lib/export/render-proxy.test.ts', pattern: 'exception is exact', unit: true,
     outsideTest: 'src/lib/export/render-proxy.browser.test.ts', socketPattern: 'shipped browser', browser: true },
-  { name: 'implicit-loopback', file: proxy, from: '<-loopback>;', to: '',
+  { name: 'browser-road-open', file: proxy, from: '"--proxy-server=socks5://127.0.0.1:1",', to: '',
+    test: 'src/lib/export/render-proxy.test.ts', pattern: "browser's own road", unit: true,
+    outsideTest: 'src/lib/export/render-proxy.browser.test.ts', socketPattern: 'own road leads nowhere', browser: true },
+  { name: 'implicit-loopback', file: proxy, from: '"<-loopback>", ...exceptions', to: '...exceptions',
     test: 'src/lib/export/render-proxy.test.ts', pattern: 'exception is exact', unit: true,
     outsideTest: 'src/lib/export/render-proxy.browser.test.ts', socketPattern: 'shipped browser', browser: true },
   ...['success', 'refusal', 'launch-failure', 'crash', 'timeout', 'cancellation'].map(ending => ({

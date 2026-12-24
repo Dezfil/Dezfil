@@ -25,6 +25,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The browser that draws image exports and map pictures on the server reaches
+  what the map asks for and nothing else. Up to 0.3.0 it also made requests of
+  its own to hosts of Google: the update service of its parts, a time service,
+  and the sign-in host. They showed Google your server's address and the
+  browser's version, and nothing of your maps. The page on what leaves the
+  instance did not list them.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
