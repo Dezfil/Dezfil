@@ -26,6 +26,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   that gives an address. `inspect_basemap_style` is no longer hinted as
   read-only, and `update_postgis_connection` and `update_instance_settings`
   are now hinted as reaching outside the server.
+- A cloud storage link read with the server's credentials
+  (`DEZFIL_OBJECT_STORE_CREDENTIALS`) is refused when it carries a query, which
+  the engine read as settings of its own. Set the region with `AWS_REGION`.
+  A dataset imported from such a link before is refused at its next refresh:
+  import it again without the query.
 
 ## [0.3.0]
 
