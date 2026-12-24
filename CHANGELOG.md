@@ -22,6 +22,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The server drops the framework's revalidation headers from outside requests,
   since the app uses none.
+- SQL refuses a coordinate definition that contradicts itself or has a part
+  Dezfil does not know, as it does one that names a file. Write the system's
+  code instead, such as `EPSG:25832`.
 
 ### Fixed
 
@@ -113,6 +116,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
   `sslVerify: false` or `sslmode=require`. A connection without SSL has no
   check, so a request with `ssl: false` works as before.
+- Compatibility: SQL that writes a coordinate system by hand is refused where a
+  part of it is not known to Dezfil, or where it is written loosely: `EPSG: 25832`
+  with a space, or a `+proj=…` with `<>` or a `;` at its end or a `+title` of
+  several words. A layer, also on a published map, a widget or a workflow step
+  with such SQL shows an error until you change it. Write the system's code
+  instead, such as `EPSG:25832`. Nothing you saved is changed.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
   Shapefile with blanks in a date column, a GeoPackage with empty or unreadable

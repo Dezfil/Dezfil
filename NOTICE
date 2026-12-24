@@ -47,6 +47,10 @@ originating projects are listed here as they are used:
   specimen.
 - Maki icons (CC0, © Mapbox) — the curated map-glyph subset bundled for the
   icon layer type (public/maki/*.svg).
+- PROJ (MIT, © 2000 Frank Warmerdam and the contributors its source files
+  name) — the names of the grids in its database, and the codes of its
+  geocentric systems (src/lib/query/crs-grids.ts).
+  PROJ itself is among the DuckDB extension components below.
 - Basemap thumbnails (public/basemaps/thumbs/*.webp) — small fixed-frame
   captures of the basemap styles the app offers, used to name each style
   in the basemap pickers. Each names its source below; where that source

@@ -4068,6 +4068,31 @@
         "memory:src/lib/query/catalog-state.ts#relations"
       ]
     },
+    "memory:src/lib/query/crs-grids.ts#GEOCENTRIC": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/crs-grids.ts#GRIDS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/crs-policy.ts#MEMBERS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/crs-policy.ts#NODES": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/crs-policy.ts#PARAMETERS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/query/engine-words.ts#OPENS": {
       "stores": [
         "memory:immutable-configuration"

@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { crsReferencesFile } from "./crs-policy";
 import { isSqlNode, parseSql, selectNode, type SqlNode } from "./sql-tree";
 
-export const PROJECTION_REJECTION = "File-referencing coordinate definitions are not accepted. Use a CRS identifier or an inline definition without files.";
+export const PROJECTION_REJECTION = "File-referencing or unclear coordinate definitions are not accepted. Use a CRS identifier or an inline definition without files.";
 const MARKER = "__dezfil_projection_file_rejected__";
 const FUNCTION = "__dezfil_checked_crs";
 export function projectionRejection(error: unknown): ApiError | null {
