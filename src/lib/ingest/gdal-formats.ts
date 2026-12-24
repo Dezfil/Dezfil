@@ -257,31 +257,24 @@ export async function buildLayerArtifact(
   replay?: GeometryReplay,
 ): Promise<import("./ingest").ArtifactMeta> {
   await mkdir(path.dirname(artifact), { recursive: true });
-  if (replay) return replayGeometryRelation(conn, fileRelation(format, layer.datasetPath, layer.readerLayer), artifact, replay);
+  if (replay) return replayGeometryRelation(conn, (await fileRelation(conn, format, layer.datasetPath, layer.readerLayer)).from, artifact, replay);
   let crsAssumed = false;
   let geometryColumn: string | null = null;
   try {
-    const from = fileRelation(format, layer.datasetPath, layer.readerLayer);
-    const described = await conn.runAndReadAll(
-      `DESCRIBE SELECT * FROM ${from}`,
-    );
-    const columns = described.getRowObjects() as unknown as {
-      column_name: string;
-      column_type: string;
-    }[];
-    const geom = columns.find((c) => c.column_type.startsWith("GEOMETRY"));
-    geometryColumn = geom?.column_name ?? null;
+    const { from, columns } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+    const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
+    geometryColumn = geom?.name ?? null;
 
     let select = `SELECT * FROM ${from}`;
     if (geom) {
-      const crs = crsFromType(geom.column_type);
+      const crs = crsFromType(geom.type);
       if (crs === null) {
         // The file declared no CRS — assumed WGS84, honestly flagged.
         crsAssumed = true;
       } else if (!isWgs84(crs)) {
-        select = `SELECT * EXCLUDE (${ident(geom.column_name)}), ST_Transform(${ident(
-          geom.column_name,
-        )}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.column_name)} FROM ${from}`;
+        select = `SELECT * EXCLUDE (${ident(geom.name)}), ST_Transform(${ident(
+          geom.name,
+        )}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.name)} FROM ${from}`;
       }
     }
     await conn.run(`COPY (${select}) TO ${lit(artifact)} (FORMAT PARQUET)`);

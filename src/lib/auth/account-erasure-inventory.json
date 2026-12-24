@@ -7797,6 +7797,54 @@
         "artifact-inputs/tiles/*.json",
         "tiles/*.pmtiles"
       ]
+    },
+    "location:src/lib/ingest/file-reader.ts#datesAsWritten.folder:ingestScratchDir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#datesAsWritten.folder:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#datesAsWritten.dates:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/dates.parquet"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#datesAsWritten.words:inWords": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#datesAsWritten:mkdir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#datesAsWritten:registerAccountFile": {
+      "stores": [
+        "file:account-files"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
     }
   },
   "files": {
