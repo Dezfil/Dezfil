@@ -31,13 +31,32 @@ export interface OperationEffects {
    * and workflow assistants' read-only policy refuses it. Whether the
    * embedded assistant asks first is the operation's own confirm. */
   reachesOutside?: true;
+  /** Where the caller gives an address this operation sends a request to.
+   * Nothing goes to an address nobody agreed to: an assistant's call that
+   * gives one waits for the person, the address in the question, and an MCP
+   * listing does not call the operation a plain read. A test finds the
+   * inputs that hold one by their names (`url`, `host` and their like); one
+   * under another name is for whoever adds it to declare. */
+  givenAddress?: GivenAddress;
   /** Never offered to or admitted by the in-app assistant, on any page: the
    * operation holds a person's secret, which must not enter a model
    * conversation through this server. MCP clients and scripts keep it. */
   keptFromAssistant?: true;
 }
+export interface GivenAddress {
+  /** `web` is one address as text. `database` is a connection string, the
+   * separate connection fields, or both, the fields winning, over the saved
+   * connection the confirmation's subject reads. `services` are the
+   * addresses an instance keeps for its services, each shown as its scheme
+   * and host, since a key can be part of one. */
+  kind: "web" | "database" | "services";
+  /** The arguments that can hold it, as dot paths. */
+  arguments: readonly string[];
+}
 export interface ConfirmationWords {
-  /** Contains {target}, replaced with the resolved name and stable identity. */
+  /** Contains {target}, replaced with the resolved name and stable identity,
+   * {address}, replaced with the address the call gives, or {host}, with
+   * that address's host alone. */
   target: string;
   consequence: string;
   subject: {
@@ -91,6 +110,10 @@ export function keptFromAssistant(effects: OperationEffects): OperationEffects {
 }
 /** Changes nothing here, and reaches outside this server to do it. */
 export const REACHES_OUTSIDE: OperationEffects = { readOnly: true, writes: [], reachesOutside: true };
+/** An operation that sends a request to an address its caller gives. */
+export function toGivenAddress(effects: OperationEffects, kind: GivenAddress["kind"], ...args: string[]): OperationEffects {
+  return { ...effects, givenAddress: { kind, arguments: args } };
+}
 export function writes(...resources: ResourceWrite[]): OperationEffects {
   return { readOnly: false, writes: resources };
 }

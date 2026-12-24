@@ -210,6 +210,8 @@
 
 .confirm p {
   margin: 0 0 8px;
+  /* An address in the question shows whole, however long. */
+  overflow-wrap: anywhere;
 }
 
 .confirmActions {

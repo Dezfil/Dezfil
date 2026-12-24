@@ -402,6 +402,15 @@ async function resolveCredentialedObjectSource(
   accountId: string | undefined,
   budget: IngestBudget,
 ): Promise<ResolvedRemoteSource> {
+  // The engine reads settings of its own from a link's query, behind a hash
+  // too. Where the instance's credentials are used is the operator's to set.
+  if (ref.url.includes("?")) {
+    throw new ApiError(
+      "invalid_request",
+      "A cloud storage link read with the server's credentials cannot carry a query. Remove everything from the question mark on.",
+      400,
+    );
+  }
   const probed = await probeObjectSize(ref);
   admitStorageWrite(probed ?? Number.NaN);
   if (probed !== null && probed > budget.remoteMaxBytes) {

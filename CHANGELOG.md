@@ -18,6 +18,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   connection's page. In the API the field is `sslVerify`, and a connection
   string may say `sslmode=verify-full`, which used to be refused. Trusted are
   the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
+- The assistant asks before it sends a request to an address: importing a
+  file from a link, checking a map style or putting one on a map, adding a
+  PostGIS connection or pointing one at another host, port, database or user.
+  The card shows the whole address, its host alone, and the map or connection
+  it is for. Nothing is sent before **Confirm**, and a call whose address
+  cannot be shown is refused. Until now only adding a style to the basemap
+  library asked, and its card did not name the address. The card for a change
+  of the instance settings now names the scheme and host of each service
+  address in it. On the SQL and workflow pages the assistant no longer checks
+  map styles.
+- MCP clients are told the same. `import_table_from_url`,
+  `inspect_basemap_style` and `create_postgis_connection` list the
+  confirmation policy `required`; `update_map` and
+  `update_postgis_connection` list the new policy `when_address`, for a call
+  that gives an address. `inspect_basemap_style` is no longer hinted as
+  read-only, and `update_postgis_connection` and `update_instance_settings`
+  are now hinted as reaching outside the server.
+- A cloud storage link read with the server's credentials
+  (`DEZFIL_OBJECT_STORE_CREDENTIALS`) is refused when it carries a query, which
+  the engine read as settings of its own. Set the region with `AWS_REGION`.
+  A dataset imported from such a link before is refused at its next refresh:
+  import it again without the query.
 
 ### Upgrading from 0.3.0
 

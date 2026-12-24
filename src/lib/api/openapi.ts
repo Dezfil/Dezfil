@@ -31,7 +31,7 @@ import { TABLE_CATALOGUE_PATHS, TABLE_CATALOGUE_SCHEMAS } from "./openapi-table-
 import { ASSISTANT_PATHS } from "./openapi-assistant";
 import { ASSISTANT_SCHEMAS } from "./openapi-assistant-schemas";
 import { MAP_LOOK_SCHEMAS } from "./openapi-map-look";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { READ_ONLY, REACHES_OUTSIDE, toGivenAddress, writes, resource } from "./operation-metadata";
 import { ERROR_RESPONSE, op, jsonOk, pathParam } from "./openapi-helpers";
 import { GEOMETRY_RESOURCE_PATHS } from "./openapi-geometry-resource";
 import { GEOMETRY_RESOURCE_SCHEMAS } from "./openapi-geometry-schemas";
@@ -630,7 +630,12 @@ export function buildOpenApiDocument() {
           tool: "inspect_basemap_style", mcp: REMOTE_READ,
           display: {"verb": "Inspected a basemap style"},
           relevance: [],
-          effects: READ_ONLY,
+          effects: toGivenAddress(REACHES_OUTSIDE, "web", "url"), confirm: true,
+          confirmation: {
+            target: "Read the basemap style at {address} to check it?",
+            consequence: "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
+            subject: { path: null, argument: "url", name: "" },
+          },
           requestBody: {
             "x-byte-limit": 16_777_216,
             required: true,

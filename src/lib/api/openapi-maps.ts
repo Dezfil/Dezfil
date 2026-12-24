@@ -9,7 +9,7 @@ import { ownedCreationOp } from "./openapi-owned-creation";
 import { authenticatedOp } from "./openapi-authenticated";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE, MAP_LOOK, REMOTE_READ, REMOTE_REPLACE } from "./operation-mcp";
 import { changeGroupParam } from "./openapi-mcp";
-import { READ_ONLY, writes, resource, recorded } from "./operation-metadata";
+import { READ_ONLY, toGivenAddress, writes, resource, recorded } from "./operation-metadata";
 import { ERROR_RESPONSE, op, jsonOk, pathParam } from "./openapi-helpers";
 import { PROJECT_SCOPE_PARAM } from "./openapi-projects";
 
@@ -124,7 +124,12 @@ export const MAP_RESOURCE_PATHS = {
       tag: "Maps",
       tool: "update_map", mcp: REMOTE_REPLACE,
       display: {"verb": "Updated the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
-      effects: recorded(writes(resource("maps", "id"))),
+      effects: toGivenAddress(recorded(writes(resource("maps", "id"))), "web", "customBasemap.url"), confirm: "when_address",
+      confirmation: {
+        target: "Use the basemap style at {address} for the map {target}?",
+        consequence: "This server sends a request to {host}, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
+        subject: { path: "/api/maps/{id}", argument: "id", name: "name" },
+      },
       parameters: [pathParam("id", "Map id."), changeGroupParam, conditionalMapRevisionParam],
       requestBody: {
         "x-byte-limit": 16_777_216,

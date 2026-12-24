@@ -2,8 +2,8 @@ import { FILING_DESTINATION } from "./openapi-project-access";
 import { connectionAccess } from "./openapi-connection-access";
 import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
-import { LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE, REMOTE_ADD, REMOTE_READ, REMOTE_REPLACE } from "./operation-mcp";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { LOCAL_DELETE, LOCAL_READ, REMOTE_ADD, REMOTE_READ, REMOTE_REPLACE } from "./operation-mcp";
+import { READ_ONLY, toGivenAddress, writes, resource } from "./operation-metadata";
 import { op, jsonOk, pathParam } from "./openapi-helpers";
 import { HTTP_API_GUIDE_URL } from "@/lib/docs-site";
 
@@ -47,7 +47,12 @@ export const CONNECTION_PATHS = {
       tag: "Connections",
       tool: "create_postgis_connection", mcp: REMOTE_ADD,
       display: {"verb": "Created the connection {subject}", "subject": {"resource": "connections", "result": "id", "name": ["name"]}},
-      effects: writes(resource("connections", "", "id")),
+      effects: toGivenAddress(writes(resource("connections", "", "id")), "database", "url", "host"), confirm: true,
+      confirmation: {
+        target: "Connect to {address} and save the connection?",
+        consequence: "This server signs in to the database at {host} with the username and password given.",
+        subject: { path: null, argument: "name", name: "" },
+      },
       requestBody: {
             "x-byte-limit": 16_777_216,
         required: true,
@@ -115,9 +120,14 @@ export const CONNECTION_PATHS = {
         "port, or turning either off, requires an entered password. Credentials and a submitted " +
         "URL are never returned.",
       tag: "Connections",
-      tool: "update_postgis_connection", mcp: LOCAL_REPLACE,
+      tool: "update_postgis_connection", mcp: REMOTE_REPLACE,
       display: {"verb": "Updated the connection {subject}", "subject": {"resource": "connections", "argument": "id", "name": ["name"]}},
-      effects: writes(resource("connections", "id")),
+      effects: toGivenAddress(writes(resource("connections", "id")), "database", "url", "host", "port", "database", "username"), confirm: "when_address",
+      confirmation: {
+        target: "Point the connection {target} at {address} from now on?",
+        consequence: "This server signs in to the database at {host}, and later refreshes read from it.",
+        subject: { path: "/api/connections/postgis", argument: "id", name: "name", collection: "", identity: "id" },
+      },
       parameters: [pathParam("id", "Connection id.")],
       requestBody: {
             "x-byte-limit": 16_777_216,

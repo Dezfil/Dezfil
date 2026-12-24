@@ -6,8 +6,8 @@ import type { SettingDefinition, WriteConstraint } from "@/lib/settings/types";
 import { EXPORT_MAX_DIMENSION } from "@/lib/export/space";
 import { AUTH_SECURITY } from "./openapi-auth";
 import { ERROR_RESPONSE, jsonOk, op } from "./openapi-helpers";
-import { LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { LOCAL_READ, REMOTE_REPLACE } from "./operation-mcp";
+import { READ_ONLY, toGivenAddress, writes, resource } from "./operation-metadata";
 import { SERVICE_FACTS_SCHEMA } from "./openapi-instance-services";
 import { PART_STATES_SCHEMA } from "./openapi-instance-system";
 import { LIBRARY_STYLES_SCHEMA } from "./openapi-instance-basemaps";
@@ -15,6 +15,9 @@ import { LIBRARY_STYLES_SCHEMA } from "./openapi-instance-basemaps";
 const object = <T extends Record<string, unknown>>(properties: T) => ({
   type: "object", properties, required: Object.keys(properties), additionalProperties: false,
 });
+/** The keys that hold an address. Saving one looks its host up, and the
+ * service's requests go there from then on. */
+const SERVICE_ADDRESSES = SETTING_CATALOGUE.filter((definition) => definition.write?.kind === "address").map((definition) => definition.key);
 const rule = object({ rule: { type: "string" } });
 const ORIGIN = { type: "string", description: "Scheme and host only, including the port when set. No user information, path, query or fragment." };
 const address = { oneOf: [object({ set: { const: false } }), object({ set: { const: true }, origin: ORIGIN }),
@@ -208,8 +211,8 @@ export const INSTANCE_SETTINGS_PATHS = {
       "The embedded assistant asks for confirmation before calling on pages admitting writes; SQL and workflow assistants refuse this update. " +
       "MCP advertises that policy and adds no confirmation step.",
     tag: "System", tool: "update_instance_settings", toolInput: { closed: true }, display: { verb: "Changed instance settings" },
-    effects: writes(resource("settings")), mcp: LOCAL_REPLACE, confirm: true,
-    confirmation: { target: "Change instance settings?", consequence: "These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
+    effects: toGivenAddress(writes(resource("settings")), "services", ...SERVICE_ADDRESSES), mcp: REMOTE_REPLACE, confirm: true,
+    confirmation: { target: "Change instance settings?", consequence: "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
       subject: { path: null, argument: "", name: "" } },
     requestBody: { required: true, "x-byte-limit": 65_536, content: { "application/json": { schema: { $ref: "#/components/schemas/InstanceSettingsPatch" }, example: { previewRows: 2000, queryTimeoutS: 90 } } } },
     responses: { "200": jsonOk("#/components/schemas/InstanceSettings"), "400": ERROR_RESPONSE, "401": ERROR_RESPONSE, "403": ERROR_RESPONSE,
