@@ -33,7 +33,8 @@ import {
   type IngestProvenance,
 } from "./ingest";
 import { extractArchive } from "./container";
-import { fileLayers, fileRelation, prepareKml, UNREADABLE } from "./file-reader";
+import { unreadable, UNREADABLE } from "./engine-words";
+import { fileLayers, fileRelation, prepareKml } from "./file-reader";
 import { ingestScratchDir } from "./scratch";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
@@ -166,10 +167,7 @@ async function enumerateDataset(
   } catch (error) {
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-    throw malformed(
-      format,
-      error instanceof Error ? error.message : "unreadable file",
-    );
+    throw unreadable(format, error);
   }
   if (layers === null) {
     throw malformed(format, UNREADABLE);
@@ -262,9 +260,15 @@ export async function buildLayerArtifact(
     if (missing) throw malformed(format, missing);
   };
   if (replay) {
-    const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
-    await requireWhole(from);
-    return replayGeometryRelation(conn, from, artifact, replay);
+    try {
+      const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+      await requireWhole(from);
+      return await replayGeometryRelation(conn, from, artifact, replay);
+    } catch (error) {
+      rethrowStorageFailure(error);
+      if (error instanceof ApiError || isTrustedOperationRefusal(error)) throw error;
+      throw unreadable(format, error);
+    }
   }
   let crsAssumed = false;
   let geometryColumn: string | null = null;
@@ -290,10 +294,7 @@ export async function buildLayerArtifact(
     await removeAccountFile(artifact, { force: true });
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-    throw malformed(
-      format,
-      error instanceof Error ? error.message : "unknown parse error",
-    );
+    throw unreadable(format, error);
   }
 
   try {

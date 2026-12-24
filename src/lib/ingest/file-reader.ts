@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
+import { NO_DATES } from "./engine-words";
 import { notClear, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { ident, lit } from "./sql";
@@ -27,11 +28,6 @@ const DRIVERS: Record<ReaderFormat, readonly string[]> = {
   kml: ["KML"],
 };
 
-/** What a person is told of a file the reader does not take. The engine's own
- * words carry the file's place on the server and the statement that read it. */
-export const UNREADABLE = "the file is not readable as a spatial dataset";
-
-const NO_DATES = "its dates cannot be read";
 /** The kinds that hold dates. */
 type Dated = Exclude<ReaderFormat, "kml">;
 

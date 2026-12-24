@@ -21,10 +21,10 @@ import {
 } from "@/lib/metadata/tables";
 import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
-import { prepareGeojson, UNREADABLE } from "./file-reader";
+import { unreadable } from "./engine-words";
+import { prepareGeojson } from "./file-reader";
 import { geometryColumnOfSelect, planSource } from "./file-source";
 import { requireCsvContent } from "./csv-content";
-import { RefusedFile } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
 import type { GeometryStorage } from "@/lib/geometry/state";
@@ -118,16 +118,10 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
       );
     } catch (error) {
       // A saved choice that no longer fits the file says so itself.
-      if (replay && !(error instanceof RefusedFile) && (format !== "geojson" || error instanceof ApiError)) throw error;
+      if (replay && error instanceof ApiError) throw error;
       rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-      throw new ApiError(
-        "malformed_file",
-        `The file could not be read as ${format}: ${
-          format === "geojson" && !(error instanceof RefusedFile) ? UNREADABLE : error instanceof Error ? error.message : "unknown parse error"
-        }`,
-        422,
-      );
+      throw unreadable(format, error);
     }
 
     const measured = await measureArtifact(conn, artifact, geometryColumn);

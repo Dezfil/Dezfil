@@ -58,8 +58,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A JSON-FG file is read by its `geometry`, in WGS 84. Its times are not read,
   and a file with a shape that stands only under `place` is refused: save it
   as GeoJSON first.
-- A GeoJSON file that cannot be read is refused in one plain sentence, at an
-  import and at a refresh.
+- A file that cannot be read is refused in one plain sentence, at an import and
+  at a refresh, also where you set the dataset's geometry by hand. For a CSV it
+  names the line, the column and what was expected there; for a GeoJSON with
+  two properties whose names differ in capital letters only, as `name` and
+  `Name`, it says which.
 - A KML file whose element names carry a prefix can be imported.
 - A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
   template: the files the Finder adds, in `__MACOSX` and with names that begin
