@@ -269,7 +269,7 @@ async function installFixture(
               error: {
                 code: "connection_password_required",
                 message:
-                  "Enter the password again when changing the host or port, or turning SSL off.",
+                  "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
               },
             },
             400,
@@ -547,7 +547,7 @@ test("repointing requires the password again", async ({
   const errors = trackConsole(page);
   const fixture = await installFixture(context);
   const RULE =
-    "Enter the password again when changing the host or port, or turning SSL off.";
+    "Enter the password again when changing the host or port, or turning off SSL or the certificate check.";
   await page.goto("/connections/c-berlin");
   await expect(page.getByRole("heading", { name: "Berlin warehouse" })).toBeVisible();
   const password = page.getByLabel("Password", { exact: true });
@@ -558,7 +558,7 @@ test("repointing requires the password again", async ({
       "Leave blank to keep the stored one",
     );
     await page.getByLabel("Host").fill("db-two.internal");
-    await expect(password).toHaveAttribute("placeholder", RULE);
+    await expect(password).toHaveAttribute("placeholder", "Enter the password again");
     const patches = fixture.submitted.length;
     await page.getByRole("button", { name: "Test & save changes" }).click();
     await expect(page.getByText(RULE)).toBeVisible();
@@ -593,7 +593,7 @@ test("repointing requires the password again", async ({
     await page
       .getByLabel(/Paste a connection URL/)
       .fill("postgres://dezfil_ro@db-three.internal:5432/mobility");
-    await expect(password).toHaveAttribute("placeholder", RULE);
+    await expect(password).toHaveAttribute("placeholder", "Enter the password again");
     const patches = fixture.submitted.length;
     await page.getByRole("button", { name: "Test & save changes" }).click();
     await expect(page.getByText(RULE)).toBeVisible();

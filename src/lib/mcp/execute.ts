@@ -5,7 +5,8 @@ import { executeTool } from '@/lib/tools/execute';
 import type { ToolDef } from '@/lib/tools/tools';
 
 /** API client only. The subject read is declared by the operation; stored
- * history is never read here. A bodyless deletion resolves its map before work.
+ * history is never read here. A bodyless deletion resolves its map before
+ * work; an operation whose arguments name its map has nothing to resolve.
  */
 export async function executeMcpTool(tool: ToolDef, args: Record<string, unknown>, baseUrl: string, signal?: AbortSignal, fetchImpl: typeof fetch = fetch) {
   const groupParameter = tool.headerParams?.find(parameter => parameter.name.toLowerCase() === CHANGE_GROUP_HEADER.toLowerCase());
@@ -15,7 +16,8 @@ export async function executeMcpTool(tool: ToolDef, args: Record<string, unknown
     catch { throw new McpTransportFailure(); }
   };
   let knownMapId: string | undefined;
-  const subject = tool.effects.history && group ? tool.confirmation?.subject : undefined;
+  const namesItsMap = tool.effects.writes.some(write => write.resource === 'maps' && write.argument);
+  const subject = tool.effects.history && group && !namesItsMap ? tool.confirmation?.subject : undefined;
   if (subject?.path) {
     const pathname = subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(args[key] ?? '')));
     const response = await transport(baseUrl.replace(/\/$/, '') + pathname, { signal });

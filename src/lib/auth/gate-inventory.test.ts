@@ -1,6 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import type { Database } from "better-sqlite3";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Socket } from "node:net";
 import { Duplex, Readable } from "node:stream";
@@ -13,6 +12,7 @@ import { createFirstAccount } from "./accounts";
 import { authenticateSession, createApiToken, revokeApiToken, signOut } from "./credentials";
 import { config } from "@/proxy";
 import nextConfig from "../../../next.config";
+import { routerMatches } from "../../../test-support/router-match";
 import * as tables from "@/app/api/tables/route";
 import * as picture from "@/app/api/account/picture/route";
 import * as widgets from "@/app/api/published/[token]/widget-values/route";
@@ -25,18 +25,6 @@ import * as externalArrival from "@/app/api/auth/external/arrive/route";
 import * as redeem from "@/app/api/auth/redeem/route";
 
 const origin = "http://instance.test";
-// The router invokes the proxy if either spelling matches, in both server modes.
-// This helper reparses the decoded path as a URL, so an encoded ? or # inside a
-// segment can appear proxied here even though the router treats it as path text
-// and excludes it. No inventory row depends on that case; handler gates cover
-// either outcome.
-function routerMatches(input: Parameters<typeof unstable_doesMiddlewareMatch>[0]): boolean {
-  const pathname = new URL(input.url, origin).pathname;
-  let decoded = pathname;
-  try { decoded = decodeURIComponent(pathname); } catch { /* Keep malformed escapes raw. */ }
-  return unstable_doesMiddlewareMatch({ ...input, url: pathname })
-    || unstable_doesMiddlewareMatch({ ...input, url: decoded });
-}
 const methods = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
 const excluded = [
   { path: "/api/tables", handlers: tables, allowed: ["GET", "HEAD", "OPTIONS", "POST"] },

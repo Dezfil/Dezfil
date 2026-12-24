@@ -40,7 +40,9 @@ export function buildMcpFetchHandler(fetchImpl?: typeof fetch) {
             ...(tool.mcp!.repeatability ? { "dezfil/repeatability": tool.mcp!.repeatability } : {}),
           },
           annotations: {
-            readOnlyHint: tool.effects.readOnly,
+            // Many clients run what is hinted read-only without asking. A
+            // request to an address the call gives is not theirs to skip.
+            readOnlyHint: tool.effects.readOnly && !tool.effects.givenAddress,
             destructiveHint: tool.mcp!.destructiveHint,
             openWorldHint: tool.mcp!.openWorldHint,
             ...(tool.mcp!.idempotentHint !== undefined ? { idempotentHint: tool.mcp!.idempotentHint } : {}),

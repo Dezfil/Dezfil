@@ -7,6 +7,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A pause of public access, for an instance started from a restored backup.
+  Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
+  link, embed and published API call as unavailable: a page that says **Map
+  unavailable**, and `503 public_access_paused` in the API. Signing in and all
+  signed-in work go on. The health check carries `publicAccessPaused` while
+  the pause is on, and the publish panel says that published maps are paused.
+  A start without the variable opens every link again at its old address. The
+  restore steps use it, so owners can check their maps first.
+
+### Changed
+
+- The server drops the framework's revalidation headers from outside requests,
+  since the app uses none.
+
 ### Fixed
 
 - The browser that draws image exports and map pictures on the server reaches
@@ -15,6 +31,60 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and the sign-in host. They showed Google your server's address and the
   browser's version, and nothing of your maps. The page on what leaves the
   instance did not list them.
+- The publish panel of a project member, who is shown no link, no longer
+  begins with a dividing line and nothing above it.
+
+### Security
+
+- PostGIS connections can check the server they reach. With **Check the
+  server's certificate** on, Dezfil sends the user name and password only
+  after the server shows a certificate that a trusted authority issued for the
+  host as you typed it. SSL alone encrypts the connection and does not say who
+  is at the other end. New connections start with the check on; saved ones
+  keep the setting they have, and you can turn it on under **Settings** on a
+  connection's page. Once on, it stays until you turn it off: a pasted string
+  with `sslmode=require` does not. In the API the field is `sslVerify`, and a
+  connection string may say `sslmode=verify-full`, which used to be refused.
+  Trusted are the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
+- The assistant asks before it sends a request to an address: importing a
+  file from a link, checking a map style or putting one on a map, adding a
+  PostGIS connection or pointing one at another host, port, database or user.
+  The card shows the whole address, its host alone, and the map or connection
+  it is for. Nothing is sent before **Confirm**, and a call whose address
+  cannot be shown is refused. Until now only adding a style to the basemap
+  library asked, and its card did not name the address. The card for a change
+  of the instance settings now names the scheme and host of each service
+  address in it. On the SQL and workflow pages the assistant no longer checks
+  map styles.
+- MCP clients are told the same. `import_table_from_url`,
+  `inspect_basemap_style` and `create_postgis_connection` list the
+  confirmation policy `required`; `update_map` and
+  `update_postgis_connection` list the new policy `when_address`, for a call
+  that gives an address. `inspect_basemap_style` is no longer hinted as
+  read-only, and `update_postgis_connection` and `update_instance_settings`
+  are now hinted as reaching outside the server.
+- A cloud storage link read with the server's credentials
+  (`DEZFIL_OBJECT_STORE_CREDENTIALS`) is refused when it carries a query, which
+  the engine read as settings of its own. Set the region with `AWS_REGION`.
+  A dataset imported from such a link before is refused at its next refresh:
+  import it again without the query.
+
+### Upgrading from 0.3.0
+
+- Compatibility: a new PostGIS connection has its certificate checked unless
+  the request turns the check off, in the form and through the API and MCP
+  alike. So it is refused where a public authority did not issue the
+  certificate for that host name: a self-signed certificate, one from a
+  provider's own authority, or a host given as an IP address. Scripts that send
+  `ssl: true` and nothing on the check are among them. Add the authority with
+  `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
+  `sslVerify: false` or `sslmode=require`. A connection without SSL has no
+  check, so a request with `ssl: false` works as before.
+- Compatibility: every connection the API answers carries `sslVerify` beside
+  `ssl`. A client that refuses unknown fields must accept it.
+- Compatibility: the metadata database gains one column. 0.3.0 starts on it
+  without a warning and connects without the certificate check. To go back to
+  0.3.0, restore the backup taken before the upgrade, as Upgrade says.
 
 ## [0.3.0]
 

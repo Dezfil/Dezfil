@@ -6,6 +6,7 @@ import {
   type PgConnection,
 } from "@/lib/metadata/connections";
 import type { ConnectionHealth } from "./access";
+import { CERTIFICATE_FAILURE } from "./certificate-failure";
 
 const AUTH_FAILURE = "Authentication failed. Check the username and password.";
 const DATABASE_FAILURE = "The database does not exist on that server.";
@@ -15,6 +16,7 @@ const UNREACHABLE_FAILURE =
 /** Reduce engine failures to credential-free sentences before persistence. */
 export function connectionFailureSentence(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
+  if (message === CERTIFICATE_FAILURE) return CERTIFICATE_FAILURE;
   if (/password authentication|authentication failed/i.test(message)) {
     return AUTH_FAILURE;
   }

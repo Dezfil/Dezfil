@@ -2,7 +2,7 @@ import { LIBRARY_LIMITS } from "@/lib/basemap";
 import { AUTH_SECURITY } from "./openapi-auth";
 import { ERROR_RESPONSE, jsonOk, op, pathParam } from "./openapi-helpers";
 import { LOCAL_DELETE, LOCAL_REPLACE, REMOTE_ADD } from "./operation-mcp";
-import { resource, writes } from "./operation-metadata";
+import { resource, toGivenAddress, writes } from "./operation-metadata";
 
 /**
  * The instance's basemap library: styles an admin adds by their address,
@@ -73,9 +73,9 @@ export const INSTANCE_BASEMAPS_PATHS = {
       "to whoever draws a map on it, published readers included. " + POLICY,
     tag: "System", tool: "add_basemap_style", toolInput: { closed: true },
     display: { verb: "Added the basemap style {subject}", subject: { resource: "basemaps", result: "id", name: ["name"] } },
-    effects: writes(resource("basemaps", "", "id")), mcp: REMOTE_ADD, confirm: true,
-    confirmation: { target: "Add {target} to the basemap library?",
-      consequence: "This server reads the style's address once to check it and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
+    effects: toGivenAddress(writes(resource("basemaps", "", "id")), "web", "url"), mcp: REMOTE_ADD, confirm: true,
+    confirmation: { target: "Add the style at {address} to the basemap library as {target}?",
+      consequence: "This server sends a request to {host}, and to any address it redirects to, to check the style and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
       subject: { path: null, argument: "name", name: "" } },
     requestBody: { required: true, "x-byte-limit": 65_536, content: { "application/json": { schema: { $ref: "#/components/schemas/LibraryStyleAdd" },
       example: { name: "Harbour chart", url: "https://tiles.example.org/styles/harbour/style.json" } } } },

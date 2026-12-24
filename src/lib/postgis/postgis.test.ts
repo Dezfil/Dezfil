@@ -92,6 +92,7 @@ describe("connections repository", () => {
     database: "geodata",
     username: "dezfil_ro",
     ssl: true,
+    sslVerify: false,
     password: "pass'word\\!",
   };
 
@@ -223,6 +224,7 @@ describe("egress policy on the connection door", () => {
     username: "u",
     password: "p",
     ssl: false,
+    sslVerify: false,
   });
 
   it("rejects a private-address host uniformly, before any connection", async () => {
@@ -265,6 +267,7 @@ describe("attach strings and SQL composition", () => {
       username: "u",
       password: "p'w\\d",
       ssl: true,
+      sslVerify: false,
     });
     expect(s).toContain("port=5433");
     expect(s).toContain("sslmode=require");
@@ -278,8 +281,18 @@ describe("attach strings and SQL composition", () => {
         username: "u",
         password: "p",
         ssl: false,
+        sslVerify: false,
       }),
     ).toContain("sslmode=prefer");
+  });
+
+  it("names the authorities a checked connection trusts, and never leaves them to a default", () => {
+    const checked = { host: "db.example.com", port: 5432, database: "gis", username: "reader", password: "p", ssl: true, sslVerify: true };
+    const s = attachString({ ...checked, rootsFile: "/data/tmp/it's roots.pem" }, "203.0.113.7");
+    expect(s).toContain("host='db.example.com'");
+    expect(s).toContain("hostaddr='203.0.113.7'");
+    expect(s).toContain("sslmode=verify-full sslrootcert='/data/tmp/it\\'s roots.pem'");
+    expect(() => attachString(checked)).toThrow("trusted authorities");
   });
 
   it("converts geometry columns to transformed WKB, quotes identifiers", () => {
@@ -375,6 +388,7 @@ describe("connection input contract", () => {
       host: "field.example.org",
       port: 5434,
       ssl: true,
+      sslVerify: false,
     });
     expect(resolved).toMatchObject({
       host: "field.example.org",
@@ -382,6 +396,7 @@ describe("connection input contract", () => {
       database: "url_db",
       username: "url_user",
       ssl: true,
+      sslVerify: false,
     });
     expect(resolved.password === "url_pass").toBe(true);
   });
@@ -397,6 +412,7 @@ describe("connection input contract", () => {
       username: "reader",
       password: "stored_value",
       ssl: false,
+      sslVerify: false,
     };
     const resolved = resolveUpdateConnectionInput(
       { url },
@@ -416,6 +432,7 @@ describe("connection input contract", () => {
       username: "reader",
       password: "stored_value",
       ssl: true,
+      sslVerify: false,
     };
     const resolved = resolveUpdateConnectionInput(
       { url },
@@ -433,6 +450,7 @@ describe("connection input contract", () => {
       username: "reader",
       password: "stored_value",
       ssl: true,
+      sslVerify: false,
     };
     const omitted = resolveUpdateConnectionInput({}, current);
     expect(omitted.values.password === current.password).toBe(true);
@@ -468,6 +486,7 @@ describe("connection input contract", () => {
       username: "reader",
       password: "stored_value",
       ssl: true,
+      sslVerify: false,
     };
     const omitted = resolveUpdateConnectionInput({ ssl: false }, current);
     expect(omitted.endpointChanged).toBe(false);
@@ -509,6 +528,7 @@ describe("connection input contract", () => {
       username: "reader",
       password: "stored_value",
       ssl: true,
+      sslVerify: false,
     };
     const resolved = resolveUpdateConnectionInput({ host, port }, current);
     expect(resolved.endpointChanged).toBe(false);
@@ -573,6 +593,7 @@ describe("import status memory", () => {
     database: "gis",
     username: "reader",
     ssl: true,
+    sslVerify: false,
     password: "stored-value",
   };
 
@@ -629,7 +650,7 @@ describe("import status memory", () => {
 describe("snapshots by connection", () => {
   it("uses only the stored connection id and retains recipe facts", () => {
     insertConnection(testAccountScope(), { id: "c1", name: "Current name", host: "db.example.org", port: 5432,
-      database: "geodata", username: "reader", password: "fixture-only", ssl: true });
+      database: "geodata", username: "reader", password: "fixture-only", ssl: true, sslVerify: false });
     const base = {
       sourceFilename: "public.roads",
       format: "geoparquet" as const,
@@ -689,6 +710,7 @@ describe("the snapshot road's project context", () => {
     database: "gis",
     username: "reader",
     ssl: true,
+    sslVerify: false,
     password: "stored-value",
   };
   const stubBuild = async () => ({

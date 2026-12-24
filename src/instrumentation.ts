@@ -65,5 +65,9 @@ export async function register() {
     recoverInterruptedCascades();
     const { startPictures } = await import("@/lib/pictures/start");
     startPictures();
+    const { publicAccessPaused } = await import("@/lib/auth/public-pause");
+    if (publicAccessPaused()) {
+      console.warn("[access] Public access is paused by DEZFIL_PAUSE_PUBLIC_ACCESS. A start without that variable lifts the pause.");
+    }
   }
 }

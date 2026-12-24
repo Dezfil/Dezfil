@@ -1,6 +1,8 @@
 import { resolvePublication } from "@/lib/publish/publication-scope";
 import { notFound } from "next/navigation";
+import { PublishedPaused } from "@/components/viewer/PublishedPaused";
 import { PublishedView } from "@/components/viewer/PublishedView";
+import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { basemapUrl, readerBasemapChoices } from "@/lib/basemap-offer";
 import { getPublishedThemeByToken } from "@/lib/metadata/maps";
 
@@ -17,6 +19,8 @@ export default async function PublishedPage({
   // house rule at (workspace)/maps/[id] — a client-side URL sniff races
   // the router's history commit.
   const { embed } = await searchParams;
+  // Before the link is looked up, as every published operation asks it.
+  if (publicAccessPaused()) return <PublishedPaused />;
   if (!resolvePublication(token)) notFound();
   // data-published-view pins the published chrome scope (earlier typefaces,
   // page texture) independent of light/dark; data-view-theme carries the

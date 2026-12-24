@@ -34,7 +34,7 @@ vi.mock("@/lib/postgis/import", async importOriginal => {
 
 let db: Database;
 let tokens: Record<string, string>;
-const values = { host: "db.example.test", port: 5432, database: "survey", username: "reader", password: "fixture", ssl: true };
+const values = { host: "db.example.test", port: 5432, database: "survey", username: "reader", password: "fixture", ssl: true, sslVerify: false };
 
 beforeEach(() => {
   db = metadata.open(":memory:");

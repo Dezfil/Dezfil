@@ -3,7 +3,7 @@
   "info": {
     "title": "Dezfil API",
     "version": "0.3.0",
-    "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
+    "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
   },
   "tags": [
     {
@@ -9889,6 +9889,27 @@
                           "locked": false,
                           "invalidOverride": false
                         },
+                        "pausePublicAccess": {
+                          "key": "pausePublicAccess",
+                          "environment": "DEZFIL_PAUSE_PUBLIC_ACCESS",
+                          "kind": "boolean",
+                          "label": "Pause public access",
+                          "purpose": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.",
+                          "defaultValue": false,
+                          "documentedDefault": "off",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": false,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "basemaps.dark": {
                           "key": "basemaps.dark",
                           "label": "Dark",
@@ -10214,19 +10235,30 @@
               "resource": "settings",
               "collection": true
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "services",
+            "arguments": [
+              "s3Endpoint",
+              "overpassUrl",
+              "satelliteUrl",
+              "geocoderUrl",
+              "isochroneUrl",
+              "templatesCatalogueUrl"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
-          "openWorldHint": false,
-          "repeatability": "Identical calls may update retained working state."
+          "openWorldHint": true,
+          "repeatability": "Identical calls may update retained working state and interact with external entities."
         },
         "x-tool-output": {
           "envelope": "result-history"
         },
         "x-confirmation": {
           "target": "Change instance settings?",
-          "consequence": "These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
+          "consequence": "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
           "subject": {
             "path": null,
             "argument": "",
@@ -13208,6 +13240,27 @@
                           "locked": false,
                           "invalidOverride": false
                         },
+                        "pausePublicAccess": {
+                          "key": "pausePublicAccess",
+                          "environment": "DEZFIL_PAUSE_PUBLIC_ACCESS",
+                          "kind": "boolean",
+                          "label": "Pause public access",
+                          "purpose": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.",
+                          "defaultValue": false,
+                          "documentedDefault": "off",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": false,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "basemaps.dark": {
                           "key": "basemaps.dark",
                           "label": "Dark",
@@ -14833,7 +14886,13 @@
               "collection": true,
               "result": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -14844,8 +14903,8 @@
           "envelope": "result-history"
         },
         "x-confirmation": {
-          "target": "Add {target} to the basemap library?",
-          "consequence": "This server reads the style's address once to check it and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
+          "target": "Add the style at {address} to the basemap library as {target}?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
           "subject": {
             "path": null,
             "argument": "name",
@@ -19052,7 +19111,7 @@
     "/api/health": {
       "get": {
         "summary": "Readiness check",
-        "description": "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words.",
+        "description": "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words. While public access is paused, both answers also carry publicAccessPaused.",
         "tags": [
           "System"
         ],
@@ -19274,7 +19333,7 @@
     "/api/config": {
       "get": {
         "summary": "Runtime client configuration",
-        "description": "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. While tokenLifetimeMax is set, tokens.expiry reports the shorter of its stored choice and the bound. In instance settings, storedValue keeps the original choice. Its write.values offer excludes never and every choice above the bound. New tokens take that effective lifetime; earlier tokens keep their expiry. A submitted tokens.expiry above the resulting bound answers 400 invalid_request. Lowering the bound alone preserves the stored rule. instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
+        "description": "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. While tokenLifetimeMax is set, tokens.expiry reports the shorter of its stored choice and the bound. In instance settings, storedValue keeps the original choice. Its write.values offer excludes never and every choice above the bound. New tokens take that effective lifetime; earlier tokens keep their expiry. A submitted tokens.expiry above the resulting bound answers 400 invalid_request. Lowering the bound alone preserves the stored rule. instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, whether public access is paused, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
         "tags": [
           "System"
         ],
@@ -19447,6 +19506,7 @@
                       "templates": {
                         "catalogue": true
                       },
+                      "publicAccessPaused": false,
                       "rules": {
                         "tokens.create": "everyone",
                         "tokens.expiry": "never",
@@ -22804,7 +22864,13 @@
               "resource": "projects",
               "collection": true
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -22814,9 +22880,19 @@
         "x-tool-output": {
           "envelope": "result-history"
         },
+        "x-confirmation": {
+          "target": "Import the file at {address} as a dataset?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, and keeps a copy of the file.",
+          "subject": {
+            "path": null,
+            "argument": "url",
+            "name": ""
+          }
+        },
         "x-display": {
           "verb": "Imported a file from a URL"
         },
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -26316,7 +26392,7 @@
       },
       "post": {
         "summary": "Create a PostGIS connection",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Tests the connection first and saves only on success — nothing broken is ever stored. The password is encrypted at rest and never returned.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Tests the connection first and saves only on success — nothing broken is ever stored. A new connection requires SSL and checks the server's certificate unless the request says otherwise. The password is encrypted at rest and never returned.",
         "tags": [
           "Connections"
         ],
@@ -26329,7 +26405,14 @@
               "collection": true,
               "result": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "database",
+            "arguments": [
+              "url",
+              "host"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -26338,6 +26421,15 @@
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Connect to {address} and save the connection?",
+          "consequence": "This server signs in to the database at {host} with the username and password given.",
+          "subject": {
+            "path": null,
+            "argument": "name",
+            "name": ""
+          }
         },
         "x-display": {
           "verb": "Created the connection {subject}",
@@ -26349,6 +26441,7 @@
             ]
           }
         },
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -26363,7 +26456,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. SSL mode require maps to SSL required; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, verify-full, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to SSL required on create. Explicit fields override only a valid URL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to verify-full on create. Explicit fields override only a valid URL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -26386,6 +26479,10 @@
                   "ssl": {
                     "type": "boolean",
                     "default": true
+                  },
+                  "sslVerify": {
+                    "type": "boolean",
+                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, it is true with SSL, unless the url says sslmode=require."
                   }
                 },
                 "required": [
@@ -26673,7 +26770,7 @@
     "/api/connections/postgis/{id}": {
       "patch": {
         "summary": "Update a PostGIS connection",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Accepts any subset of editable fields. Connectivity changes are tested as a merged candidate before storage. A blank or omitted password keeps the stored password only when the host and port still identify the saved endpoint and the update does not turn SSL off. Changing the host or port, or turning SSL off, requires an entered password. Credentials and a submitted URL are never returned.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Accepts any subset of editable fields. Connectivity changes are tested as a merged candidate before storage. A blank or omitted password keeps the stored password only when the host and port still identify the saved endpoint and the update does not turn SSL or its certificate check off. Changing the host or port, or turning either off, requires an entered password. Credentials and a submitted URL are never returned.",
         "tags": [
           "Connections"
         ],
@@ -26686,15 +26783,36 @@
               "collection": true,
               "argument": "id"
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "database",
+            "arguments": [
+              "url",
+              "host",
+              "port",
+              "database",
+              "username"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
-          "openWorldHint": false,
-          "repeatability": "Identical calls may update retained working state."
+          "openWorldHint": true,
+          "repeatability": "Identical calls may update retained working state and interact with external entities."
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Point the connection {target} at {address} from now on?",
+          "consequence": "This server signs in to the database at {host}, and later refreshes read from it.",
+          "subject": {
+            "path": "/api/connections/postgis",
+            "argument": "id",
+            "name": "name",
+            "collection": "",
+            "identity": "id"
+          }
         },
         "x-display": {
           "verb": "Updated the connection {subject}",
@@ -26706,6 +26824,7 @@
             ]
           }
         },
+        "x-confirm": "when_address",
         "parameters": [
           {
             "name": "id",
@@ -26731,7 +26850,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. SSL mode require maps to SSL required; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, verify-full, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL setting on edit. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL settings on edit, and require keeps a saved certificate check. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -26752,7 +26871,11 @@
                   },
                   "ssl": {
                     "type": "boolean",
-                    "description": "True requires SSL; false does not require it."
+                    "description": "True requires SSL; false does not require it. On a connection with the certificate check, false is refused unless sslVerify is false too."
+                  },
+                  "sslVerify": {
+                    "type": "boolean",
+                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, a url with verify-full turns it on and a saved true stays: false alone turns it off."
                   }
                 }
               }
@@ -45015,7 +45138,14 @@
         "x-tool": "inspect_basemap_style",
         "x-effects": {
           "readOnly": true,
-          "writes": []
+          "writes": [],
+          "reachesOutside": true,
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -45025,10 +45155,20 @@
         "x-tool-output": {
           "envelope": "result-history"
         },
+        "x-confirmation": {
+          "target": "Read the basemap style at {address} to check it?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
+          "subject": {
+            "path": null,
+            "argument": "url",
+            "name": ""
+          }
+        },
         "x-display": {
           "verb": "Inspected a basemap style"
         },
         "x-relevance": [],
+        "x-confirm": true,
         "requestBody": {
           "x-byte-limit": 16777216,
           "required": true,
@@ -45499,7 +45639,13 @@
               "argument": "id"
             }
           ],
-          "history": true
+          "history": true,
+          "givenAddress": {
+            "kind": "web",
+            "arguments": [
+              "customBasemap.url"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -45508,6 +45654,15 @@
         },
         "x-tool-output": {
           "envelope": "result-history"
+        },
+        "x-confirmation": {
+          "target": "Use the basemap style at {address} for the map {target}?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
+          "subject": {
+            "path": "/api/maps/{id}",
+            "argument": "id",
+            "name": "name"
+          }
         },
         "x-display": {
           "verb": "Updated the map {subject}",
@@ -45519,6 +45674,7 @@
             ]
           }
         },
+        "x-confirm": "when_address",
         "parameters": [
           {
             "name": "id",
@@ -60995,7 +61151,7 @@
     "/api/published/{token}": {
       "get": {
         "summary": "Read a published view",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The read-only view for a token: map, viewport, styled layers, and render data. The only data path a published page uses. Token ownership is checked before reuse and after assembly; responses are private and not stored so revocation cannot be bypassed by a browser or intermediary cache. Feature properties carry exactly each layer's effective published field set — the derived projection (style, label, tooltip/pop-up, live-filter, timeline and published-widget fields) or the author's explicit list plus the fields the map needs to render; hidden layers contribute no feature data.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The read-only view for a token: map, viewport, styled layers, and render data. The only data path a published page uses. Token ownership is checked before reuse and after assembly; responses are private and not stored so revocation cannot be bypassed by a browser or intermediary cache. Feature properties carry exactly each layer's effective published field set — the derived projection (style, label, tooltip/pop-up, live-filter, timeline and published-widget fields) or the author's explicit list plus the fields the map needs to render; hidden layers contribute no feature data.",
         "tags": [
           "Publish"
         ],
@@ -61068,7 +61224,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61132,7 +61288,7 @@
             "description": "rate_limited: Too many requests. Please slow down."
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
           },
           "default": {
             "description": "Error with a machine-readable code and human message.",
@@ -61255,7 +61411,7 @@
     "/api/published/{token}/extent/{layerId}": {
       "post": {
         "summary": "A published layer's current data extent",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The published half of the extent capability: the bounding box of what the reader's current state leaves drawn. The reader never names a field — widget selections are keyed by widget id and resolve through the publication's stored widgets, and the timeline window's field comes from the map's own dock. A hidden layer or widget answers exactly as an unknown one does. Same shared reader rate limit as the other published lanes; `kind: \"empty\"` when nothing survives.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The published half of the extent capability: the bounding box of what the reader's current state leaves drawn. The reader never names a field — widget selections are keyed by widget id and resolve through the publication's stored widgets, and the timeline window's field comes from the map's own dock. A hidden layer or widget answers exactly as an unknown one does. Same shared reader rate limit as the other published lanes; `kind: \"empty\"` when nothing survives.",
         "tags": [
           "Published"
         ],
@@ -61371,7 +61527,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61510,7 +61666,7 @@
     "/api/published/{token}/widget-values": {
       "post": {
         "summary": "Widget values for a published view",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The live half of a published dashboard: the same batched computation as the builder path, under the published-view guarantees — the token must currently resolve, the map must ship widgets, selections pass stored-filter validation, and the anonymous viewer rate limit applies. Responses are private and never stored.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The live half of a published dashboard: the same batched computation as the builder path, under the published-view guarantees — the token must currently resolve, the map must ship widgets, selections pass stored-filter validation, and the anonymous viewer rate limit applies. Responses are private and never stored.",
         "tags": [
           "Publish"
         ],
@@ -61597,7 +61753,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61727,7 +61883,7 @@
     "/api/published/{token}/render/{layerId}": {
       "post": {
         "summary": "Re-render a published computed layer under selections",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The published settle lane: re-render one hexbin, grid, cluster, or heatmap layer under a reader's ephemeral selections — cells re-bin and clusters recount, read-only, with the same token checks and rate limit as other published reads. Selections may only reference fields the published surface declares — the layer's effective published field set, or a published widget's field; anything else answers 400 field_not_published before evaluation. Responses carry the effective set, and a hidden layer answers 404 like an absent one. Selection documents above 65,536 bytes are refused even when their filters meet the semantic count limits.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The published settle lane: re-render one hexbin, grid, cluster, or heatmap layer under a reader's ephemeral selections — cells re-bin and clusters recount, read-only, with the same token checks and rate limit as other published reads. Selections may only reference fields the published surface declares — the layer's effective published field set, or a published widget's field; anything else answers 400 field_not_published before evaluation. Responses carry the effective set, and a hidden layer answers 404 like an absent one. Selection documents above 65,536 bytes are refused even when their filters meet the semantic count limits.",
         "tags": [
           "Publish"
         ],
@@ -61826,7 +61982,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61965,7 +62121,7 @@
     "/api/published/{token}/tiles/{layerId}/{z}/{x}/{y}": {
       "get": {
         "summary": "One vector tile of a published map's layer",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. Read-only under the publish token, in the tile-sized anonymous rate bucket. Only the layer's current ready server-shipped result is eligible; revocation, deletion, replacement, an inline transition, or a stale version returns the same clean not-found. Use the URL template the published view reports. Current tiles are private and must revalidate at the origin; a valid unchanged artifact may answer conditionally. A spot the current archive does not cover returns 204 with no body.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. Read-only under the publish token, in the tile-sized anonymous rate bucket. Only the layer's current ready server-shipped result is eligible; revocation, deletion, replacement, an inline transition, or a stale version returns the same clean not-found. Use the URL template the published view reports. Current tiles are private and must revalidate at the origin; a valid unchanged artifact may answer conditionally. A spot the current archive does not cover returns 204 with no body.",
         "tags": [
           "Publish"
         ],
@@ -62088,7 +62244,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -62206,7 +62362,7 @@
             "description": "rate_limited: Too many requests. Please slow down."
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
           },
           "default": {
             "description": "Error with a machine-readable code and human message.",
@@ -62365,7 +62521,7 @@
     "/api/published/{token}/basemaps/satellite": {
       "get": {
         "summary": "The imagery style of a published map",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The imagery style for a published page's reader, who is not signed in: the signed-in style's document, its raster source naming this publication's own tile address, `/api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}{ratio}`, never the configured tile template. The published view's basemapUrl and the page's basemap switcher name this address. In the view budget. Served under the publish token only while the publication resolves, as its layer tiles are: a revoked or unknown token answers the same clean not_found, and so does a publication whose reader is not shown Satellite (the map is not on it, and its basemap switcher is off or no longer offers it). An instance with no imagery to draw now, none configured or a stored template its key no longer opens, answers 404 as the signed-in style does while none is configured. Private, no-store.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The imagery style for a published page's reader, who is not signed in: the signed-in style's document, its raster source naming this publication's own tile address, `/api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}{ratio}`, never the configured tile template. The published view's basemapUrl and the page's basemap switcher name this address. In the view budget. Served under the publish token only while the publication resolves, as its layer tiles are: a revoked or unknown token answers the same clean not_found, and so does a publication whose reader is not shown Satellite (the map is not on it, and its basemap switcher is off or no longer offers it). An instance with no imagery to draw now, none configured or a stored template its key no longer opens, answers 404 as the signed-in style does while none is configured. Private, no-store.",
         "tags": [
           "Publish"
         ],
@@ -62437,7 +62593,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -62504,7 +62660,7 @@
             "description": "rate_limited: Too many requests. Please slow down."
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
           },
           "default": {
             "description": "Error with a machine-readable code and human message.",
@@ -62627,7 +62783,7 @@
     "/api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}": {
       "get": {
         "summary": "One imagery tile of a published map",
-        "description": "Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. Fetched now by the server from the tile template this instance configures and passed back, so the template and a key in it never leave the server. Use the tile address the imagery style names. Only the tile's z, x and y reach the template, each a whole number in plain decimal, z from 0 to 19 and x and y below 2 to the power of z, the row followed by @2x for a high-density tile or by nothing; anything else is refused with invalid_request before the imagery is asked. The template is filled from these alone as MapLibre fills a raster template: {z}, {x}, {y} (counted by the style source's scheme), {ratio} (@2x or nothing), {quadkey}, {prefix} and {bbox-epsg-3857}. No query, header or credential of the request goes with them. The fetch takes the egress policy at every hop, waits at most ten seconds and reads at most 4 MiB; only a whole PNG, JPEG, GIF, WebP or AVIF image passes back, with the type its bytes are, and no tile is stored. Every failure upstream answers imagery_unavailable, whose message says what went wrong and never the tile address or its key; a template carrying a user name or password is not drawn and answers the same. Private, no-store. In the tile budget. Served under the publish token only while the publication resolves, as its layer tiles are: a revoked or unknown token answers the same clean not_found, and so does a publication whose reader is not shown Satellite (the map is not on it, and its basemap switcher is off or no longer offers it). An instance with no imagery to draw now, none configured or a stored template its key no longer opens, answers 404 as the signed-in style does while none is configured. The token is checked again once the tile has come, so a publication revoked meanwhile passes nothing back.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. Fetched now by the server from the tile template this instance configures and passed back, so the template and a key in it never leave the server. Use the tile address the imagery style names. Only the tile's z, x and y reach the template, each a whole number in plain decimal, z from 0 to 19 and x and y below 2 to the power of z, the row followed by @2x for a high-density tile or by nothing; anything else is refused with invalid_request before the imagery is asked. The template is filled from these alone as MapLibre fills a raster template: {z}, {x}, {y} (counted by the style source's scheme), {ratio} (@2x or nothing), {quadkey}, {prefix} and {bbox-epsg-3857}. No query, header or credential of the request goes with them. The fetch takes the egress policy at every hop, waits at most ten seconds and reads at most 4 MiB; only a whole PNG, JPEG, GIF, WebP or AVIF image passes back, with the type its bytes are, and no tile is stored. Every failure upstream answers imagery_unavailable, whose message says what went wrong and never the tile address or its key; a template carrying a user name or password is not drawn and answers the same. Private, no-store. In the tile budget. Served under the publish token only while the publication resolves, as its layer tiles are: a revoked or unknown token answers the same clean not_found, and so does a publication whose reader is not shown Satellite (the map is not on it, and its basemap switcher is off or no longer offers it). An instance with no imagery to draw now, none configured or a stored template its key no longer opens, answers 404 as the signed-in style does while none is configured. The token is checked again once the tile has come, so a publication revoked meanwhile passes nothing back.",
         "tags": [
           "Publish"
         ],
@@ -62779,7 +62935,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
             "content": {
               "application/json": {
                 "schema": {
@@ -62898,7 +63054,7 @@
             }
           },
           "503": {
-            "description": "ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
           },
           "504": {
             "description": "Error with a machine-readable code and human message."
@@ -79538,6 +79694,111 @@
                 ],
                 "additionalProperties": false
               },
+              "pausePublicAccess": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "pausePublicAccess"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_PAUSE_PUBLIC_ACCESS"
+                  },
+                  "kind": {
+                    "const": "boolean"
+                  },
+                  "label": {
+                    "const": "Pause public access"
+                  },
+                  "purpose": {
+                    "const": "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on."
+                  },
+                  "defaultValue": {
+                    "const": false
+                  },
+                  "documentedDefault": {
+                    "const": "off"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
               "basemaps.dark": {
                 "type": "object",
                 "properties": {
@@ -80630,6 +80891,7 @@
               "publishing.embedSites",
               "connections.create",
               "imports.links",
+              "pausePublicAccess",
               "basemaps.dark",
               "basemaps.light",
               "basemaps.streets",
@@ -83241,6 +83503,7 @@
                   "current_password_required",
                   "authentication_busy",
                   "ingress_unavailable",
+                  "public_access_paused",
                   "geometry_not_supported",
                   "geometry_choice_invalid",
                   "geometry_in_flight",
@@ -83461,6 +83724,13 @@
             "enum": [
               "ready"
             ]
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present, and true, only while public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS): published maps answer nobody."
           }
         }
       },
@@ -83483,6 +83753,13 @@
               "An unexpected server error occurred.",
               "The query engine that runs SQL is not answering."
             ]
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present, and true, only while public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS): published maps answer nobody."
           }
         }
       },
@@ -84412,6 +84689,10 @@
                 "description": "Whether the template catalogue is in use (the templates.catalogue setting). Off, the server reads it for nothing; shipped and downloaded templates still open and copy."
               }
             }
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "description": "Whether public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS). While true, every published address answers public_access_paused, whoever asks; publishing and unpublishing still work and show once the pause is lifted."
           },
           "rules": {
             "type": "object",
@@ -87434,6 +87715,10 @@
           },
           "ssl": {
             "type": "boolean"
+          },
+          "sslVerify": {
+            "type": "boolean",
+            "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused."
           },
           "createdAt": {
             "type": "string"
@@ -92001,6 +92286,7 @@
               "current_password_required",
               "authentication_busy",
               "ingress_unavailable",
+              "public_access_paused",
               "geometry_not_supported",
               "geometry_choice_invalid",
               "geometry_in_flight",
@@ -92180,6 +92466,7 @@
     "current_password_required": "Enter your current password to make this change.",
     "authentication_busy": "Authentication is busy. Try again shortly.",
     "ingress_unavailable": "Trusted socket provenance is unavailable. Authentication entry and published reads cannot proceed.",
+    "public_access_paused": "Public access to this instance is paused.",
     "geometry_not_supported": "Set geometry is available only for file uploads and URL imports.",
     "geometry_choice_invalid": "The geometry choice cannot be applied. The message explains the projection, source or validator issue.",
     "geometry_in_flight": "A geometry edit or refresh is already running for this dataset or URL import group.",
@@ -92200,8 +92487,8 @@
     "dependencies_unresolved": "A layer's or workflow step's statement could not be analyzed, or the check ran out of time, so the datasets a map or workflow reads, or what reads a table, cannot be listed completely. Fix the SQL and try again.",
     "export_failed": "The project archive could not be assembled; nothing was delivered. Retry, and check the server's disk space if it recurs.",
     "refresh_in_flight": "A refresh of this table (or its OSM import group) is already running; retry when it completes.",
-    "connection_failed": "The database connection failed (unreachable, authentication, or missing extension).",
-    "connection_password_required": "Enter the password again when changing the host or port, or turning SSL off.",
+    "connection_failed": "The database connection failed (unreachable, certificate refused, authentication, or missing extension).",
+    "connection_password_required": "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
     "malformed_file": "The file could not be parsed as its declared format.",
     "request_body_too_large": "The request body exceeds its documented byte limit.",
     "mcp_read_failed": "The read could not be completed because its response could not be received.",

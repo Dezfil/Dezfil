@@ -22,13 +22,13 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files on the box that reads **Drop files. Each becomes a queryable table**, or click the box and choose them. You should see each file's name, its upload progress and its place in the batch, such as (1 of 3).
+2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click it and choose them. You should see each file's name, upload progress and place in the batch, such as (1 of 3).
 
 When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
 Dropping files anywhere on the **Data** page also starts an upload.
 
-Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. If that name is taken, Dezfil adds `_2`, `_3` and so on.
+Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. A taken name gets `_2`, `_3` and so on.
 
 A file that fails stays in the dialog with the reason; the rest of the batch still uploads.
 
@@ -118,16 +118,16 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 ![The PostGIS source in Add data before any connection is saved: the Connect a PostGIS database form with the Paste a connection URL box, the fields Connection name, Host, Port, Database, Username and Password, Require SSL for this connection, and Test & save connection](../images/use/import-data-postgis.webp)
 
 1. In **Add data**, click **PostGIS**. Without a saved connection, you should see **Connect a PostGIS database**.
-2. Fill in **Connection name**. Then fill in **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL.
+2. Fill in **Connection name**. Then fill in **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL, or **Check the server's certificate** if yours is self-signed.
 3. Click **Test & save connection**. You should see **Connected** with the PostgreSQL and PostGIS versions, then the database's tables.
 4. Click a table. You should see a **Preview** of up to 5 rows from the database.
 5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
 
-Next time, **PostGIS** opens on your **Saved connections**: click one to see its tables, or click **New connection**.
+Next time, **PostGIS** opens on your **Saved connections**: click one for its tables, or **New connection**.
 
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
-To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition that runs on the database, such as `population > 100000`; **Row limit** caps the rows.
+To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`; **Row limit** caps the rows.
 
 What people in your projects see of a connection: [Share and publish](share-and-publish.md#what-viewers-and-editors-can-do).
 
@@ -145,7 +145,7 @@ An Overture Maps dataset refreshes from its own release; for a newer one, click 
 
 A connection's page under **Connections** in the side menu refreshes its snapshots one by one or with **Refresh all**.
 
-An upload cannot be refreshed: upload the new version, which lands beside the old one as a new dataset.
+An upload cannot be refreshed: a new version lands beside the old one as a new dataset.
 
 ## Troubleshooting
 
@@ -153,17 +153,19 @@ An upload cannot be refreshed: upload the new version, which lands beside the ol
 
 **A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**. Or rename the columns as in [CSV columns](#csv-columns) and upload again.
 
-**Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system, so Dezfil read it as WGS 84. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
+**Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
 
-**The dataset says Header looks broken.** Its column names look like data: the header row is missing or was never split. Fix the first row and upload again.
+**The dataset says Header looks broken.** The header row is missing or was never split. Fix the first row and upload again.
 
-**The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with the variable it names. [Limits](../api/limits.md) lists them all.
+**The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
 
-**"The requested address is not reachable from this server".** Dezfil blocks loopback, private-network, link-local and metadata addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
+**"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 
 **Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then keep the category you want in **SQL**, such as `WHERE category = 'restaurant'`.
 
-**The connection says "PostGIS not installed: only attribute tables can be imported".** Its tables import without geometry. Install the PostGIS extension in the database, then click **Test now** on the connection's page.
+**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check.
+
+**The connection says "PostGIS not installed: only attribute tables can be imported".** Install the PostGIS extension in the database, then click **Test now** on the connection's page.
 
 ## Next steps
 

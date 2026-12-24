@@ -169,6 +169,10 @@ describe("v36: PostGIS status memory", () => {
       const db = open(file);
       expect(db.pragma("user_version", { simple: true })).toBe(MIGRATIONS.length);
       expect(getConnection(testAccountScope(db), "legacy", db)).toMatchObject({
+        // It keeps connecting as it did: with SSL, and without the check a
+        // new connection starts with.
+        ssl: true,
+        sslVerify: false,
         status: "never_checked",
         lastCheckedAt: null,
         lastCheckError: null,

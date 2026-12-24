@@ -22,6 +22,12 @@ export function lastCheckLabel(connection: PgConnection): string {
   return connection.status === "failing" ? `failed ${when}` : when;
 }
 
+/** How a connection is encrypted, as the ledger and its page say it. */
+export function encryptionLabel(connection: Pick<PgConnection, "ssl" | "sslVerify">): string {
+  if (!connection.ssl) return "SSL not required";
+  return connection.sslVerify ? "SSL, certificate checked" : "SSL required";
+}
+
 export function serverAddress(connection: PgConnection): string {
   return `${connection.host}:${connection.port}/${connection.database}`;
 }

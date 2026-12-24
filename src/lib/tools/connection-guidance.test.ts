@@ -9,7 +9,7 @@ it.each(["create_postgis_connection", "update_postgis_connection"])("keeps %s UR
   expect(Buffer.byteLength(description, "utf8")).toBeLessThanOrEqual(1400);
   expect(description).toContain("before source contact or explicit-field overrides");
   expect(description).toContain("HTTP 400 invalid_request");
-  expect(description).toContain("This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required.");
+  expect(description).toContain("This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.");
   expect(description).toContain("Saved connections are not rechecked because their original string was never stored.");
   expect(description).toContain(`See ${HTTP_API_GUIDE_URL} (Connections)`);
   expect(description).not.toContain("docs/api.md");

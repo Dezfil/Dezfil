@@ -1232,7 +1232,7 @@
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd.identifier> {connection.id}",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.lastCheckedAt ? `${new Date(",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.postgisVersion ?? (connectio",
-      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.ssl ? \"SSL required\" : \"SSL ",
+      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {encryptionLabel(connection)}",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {new Date(connection.createdAt).toLocale",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {shortServerVersion(connection.serverVer",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dt> \"Created\"",

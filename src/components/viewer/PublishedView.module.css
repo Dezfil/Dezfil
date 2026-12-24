@@ -219,6 +219,10 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
+  /* A line that wraps in a small frame stays centred, clear of its edges. */
+  padding: 0 16px;
+  text-align: center;
+  text-wrap: balance;
   color: var(--fg-muted);
   background: var(--bg);
 }

@@ -15,7 +15,7 @@ vi.mock("@/lib/postgis/access", async importOriginal => ({
 let db: Database;
 const accounts = ["alice", "bob", "admin"];
 const health = { serverVersion: "source-version", postgisVersion: "spatial-version" };
-const values = { host: "db.example.test", port: 5432, database: "private", username: "reader", password: "private-secret", ssl: true };
+const values = { host: "db.example.test", port: 5432, database: "private", username: "reader", password: "private-secret", ssl: true, sslVerify: false };
 beforeEach(() => {
   db = metadata.open(":memory:");
   vi.spyOn(metadata, "metadataDb").mockReturnValue(db);

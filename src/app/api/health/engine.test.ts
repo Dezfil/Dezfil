@@ -76,6 +76,16 @@ describe("readiness and the query engine", () => {
     expect(await readiness()).toEqual({ status: 200, body: { status: "ready" } });
   });
 
+  it.each(["1", "off"])("says that public access is paused on either answer, and nothing of it otherwise (%s)", async raw => {
+    vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
+    const field = raw === "1" ? { publicAccessPaused: true } : {};
+    expect(await readiness()).toEqual({ status: 200, body: { status: "ready", ...field } });
+    starts({ now: true });
+    await failedStart();
+    expect(await readiness()).toEqual({ status: 503, body: { status: "unready", reason: "The query engine that runs SQL is not answering.", ...field } });
+    vi.unstubAllEnvs();
+  });
+
   it("answers not ready once a start has failed", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     starts({ now: true });

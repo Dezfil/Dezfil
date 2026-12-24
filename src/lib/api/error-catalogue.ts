@@ -35,6 +35,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   current_password_required: "Enter your current password to make this change.",
   authentication_busy: "Authentication is busy. Try again shortly.",
   ingress_unavailable: "Trusted socket provenance is unavailable. Authentication entry and published reads cannot proceed.",
+  public_access_paused: "Public access to this instance is paused.",
   geometry_not_supported: "Set geometry is available only for file uploads and URL imports.",
   geometry_choice_invalid: "The geometry choice cannot be applied. The message explains the projection, source or validator issue.",
   geometry_in_flight: "A geometry edit or refresh is already running for this dataset or URL import group.",
@@ -74,9 +75,9 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   refresh_in_flight:
     "A refresh of this table (or its OSM import group) is already running; retry when it completes.",
   connection_failed:
-    "The database connection failed (unreachable, authentication, or missing extension).",
+    "The database connection failed (unreachable, certificate refused, authentication, or missing extension).",
   connection_password_required:
-    "Enter the password again when changing the host or port, or turning SSL off.",
+    "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
   malformed_file: "The file could not be parsed as its declared format.",
   request_body_too_large:
     "The request body exceeds its documented byte limit.",

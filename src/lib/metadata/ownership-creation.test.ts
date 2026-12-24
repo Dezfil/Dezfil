@@ -26,7 +26,7 @@ const table: DataTable = {
   rowCount: 4, createdAt: now, source: "upload", sourceParams: null, importedAt: now,
 };
 const connection = { id: "connection", name: "Survey DB", host: "db.example.test", port: 5432,
-  database: "survey", username: "reader", password: "secret", ssl: true };
+  database: "survey", username: "reader", password: "secret", ssl: true, sslVerify: false };
 const job: OperationJob = { id: "job", subjectKind: "run", subjectId: "job", operation: "sql",
   parameters: null, state: "queued", errorCode: null, errorMessage: null, outputId: null,
   outputName: null, acceptedAt: now, startedAt: null, finishedAt: null };

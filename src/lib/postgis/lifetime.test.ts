@@ -20,7 +20,7 @@ import { createConnection, editConnection, testSavedConnection, browseConnection
 import { sourceSlots } from "./source-slots";
 
 const scratchRoot = process.env.DEZFIL_DATA_DIR ?? "/tmp";
-const target = { id: "source", name: "Source", host: "source.example", port: 5432, database: "gis", username: "reader", password: "fixture-only", ssl: false };
+const target = { id: "source", name: "Source", host: "source.example", port: 5432, database: "gis", username: "reader", password: "fixture-only", ssl: false, sslVerify: false };
 const recipe = { connectionId: target.id, schema: "public", table: "attrs" };
 const health = { serverVersion: "source", postgisVersion: null };
 const meta = { connectionHealth: health, rowCount: 1, geometryColumn: null, geometryType: null, crsAssumed: false, headerSuspect: false };

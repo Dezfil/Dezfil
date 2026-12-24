@@ -75,7 +75,8 @@ describe("the settings tables", () => {
       if (catalogue.isTemplatesSetting(definition)) expect(keys("settings-services").has(definition.key), definition.key).toBe(true);
     }
     expect(byTable("settings-defaults").names).toHaveLength(catalogue.SETTING_CATALOGUE.filter((d) => catalogue.isInstanceDefault(d)).length);
-    expect(byTable("settings-rules").names).toHaveLength(catalogue.SETTING_CATALOGUE.filter((d) => catalogue.isInstanceRule(d)).length);
+    // The rules' page also holds the one variable of its subject: the pause of public access.
+    expect(byTable("settings-rules").names).toHaveLength(catalogue.SETTING_CATALOGUE.filter((d) => catalogue.isInstanceRule(d)).length + 1);
   });
 
   it("keep each variable in the table of its subject, by its name, whatever the generator's own areas say", () => {
@@ -88,6 +89,7 @@ describe("the settings tables", () => {
       ["settings-proxies", /^DEZFIL_(?:TRUSTED_PROXIES|SESSION_COOKIE)$/],
       ["settings-storage", /^DEZFIL_(?:DATA_DIR|SECRET_KEY|TIPPECANOE|CHROMIUM_PATH)$/],
       ["settings-libraries", /^DEZFIL_(?:BASEMAP|SATELLITE)_[A-Z_]+$/],
+      ["settings-rules", /^DEZFIL_PAUSE_PUBLIC_ACCESS$/],
       ["settings-services", /^DEZFIL_(?:(?:GEOCODER?|ISOCHRONE|OVERPASS)_[A-Z0-9_]+|S3_ENDPOINT|OBJECT_STORE_CREDENTIALS|TEMPLATES_CATALOGUE|EGRESS_ALLOWLIST)$/],
     ];
     const variables = catalogue.SETTING_CATALOGUE.filter((d) => d.scope === "instance" && d.environment && !TEST_SEAMS.includes(d.key));
@@ -158,6 +160,12 @@ describe("the settings tables", () => {
       "**Stay signed in for**", "", "`security.sessionDays`", "`30` days", "`1`, `7`, `30` or `90`",
       "How long a session lasts after its last use. A session keeps the expiry it holds; its next use renews it by this length.", "In Settings, live",
     ]);
+    // The one variable among the rules, last in their table.
+    expect(row("settings-rules", "DEZFIL_PAUSE_PUBLIC_ACCESS").slice(0, 5)).toEqual([
+      "**Pause public access**", "`DEZFIL_PAUSE_PUBLIC_ACCESS`", "", "off",
+      "`0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them",
+    ]);
+    expect(byTable("settings-rules").names.at(-1)).toBe("DEZFIL_PAUSE_PUBLIC_ACCESS");
     // Words about a default stay words; the value itself is code.
     expect(row("settings-storage", "DEZFIL_SECRET_KEY")[3]).toBe("generated");
     expect(row("settings-services", "DEZFIL_OVERPASS_URL")[3]).toBe("`https://overpass-api.de/api/interpreter`");

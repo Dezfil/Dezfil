@@ -26,6 +26,7 @@ const connection = {
   database: "gis",
   username: "reader",
   ssl: true,
+  sslVerify: false,
   password: "distinctive-preview-secret",
 };
 const health = {

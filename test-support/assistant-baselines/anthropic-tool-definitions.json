@@ -1,6 +1,6 @@
 {
   "count": 163,
-  "overall": "0080534651ef098e98644d732fa9792aaef09dfdcd935f645a144b10e129f0ac",
+  "overall": "b2dccbe5bbc254ee6b5a4c4d5982885a8c27b45561f7995f07821331d820c220",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -37,8 +37,8 @@
     "clear_table_geometry": "1ded4075c115dc0613dad8d17876deb5d7b2fdd62536123d391259ef2422091b",
     "preview_table_geometry": "c4f0c0cdd2c9d43892bd8b4ea7fc64d7e82bab67c3210bae3b24b74052363bc7",
     "list_geometry_projections": "fc44dafb571b124021d92f06067f35d599cf5ee907a55a4cbc7596ca80fe61ff",
-    "check_health": "547a00c9c8d5f29a5131ddb956af0af989b4e50f27ae2e9c8ca25d574577d95f",
-    "get_config": "9f1ebf952dfe3fb608cef9009d524acf75c077d3f4a31028b502add41e4b68e9",
+    "check_health": "28bae43140985ccb91081c533de660656750b14a4ebd89b9bc5453fd7f4fb9cc",
+    "get_config": "4af5748fd1ebd07589666deed15b705777766dba8186ab0e3592f33f15b7f773",
     "list_palettes": "d873a552c5c3243362a95e5b62137935e4c184f5a7e019e6d19a4bc0f2a11a10",
     "create_palette": "93808a5c47e7166ab0406ab4f1f20eb202a272719051421ed907a343e6286ea7",
     "delete_palette": "0e29294c77ecf3869d0473ecc303988fa3fe63011007eed74c00decc47e5f33d",
@@ -59,8 +59,8 @@
     "run_osm_query": "fcf825b78e2704a3fd62b0fdfb8b2b6032de24d4141e29b13d778b62972f2831",
     "list_overture_releases": "28357d533ec22c5f46b9d3e32cd3d4db1fe5fd6f375b5447cbc2eb260836e50f",
     "list_postgis_connections": "80e3edde25c6297e0d46dc869d635d5ec764c848ed801a9abae247b525ee7345",
-    "create_postgis_connection": "89afe41b3b6bc502c1a82f29ba9f2648f5fafd1ab50e00c3aa5aef8f0fd9a0bf",
-    "update_postgis_connection": "455cefde38873dcaa57c7f5fe90af5e7cda9723aba89116099ca14cb27437903",
+    "create_postgis_connection": "9ed2cdfdb5e774e95d25037b81a7141a5ba26a474d4c8661f5e23df271dba8b1",
+    "update_postgis_connection": "a4bc8f0b89c22050495c8b754dffa2a6f6ee6d4e65038c275eeba41534733602",
     "delete_postgis_connection": "a1d2ea5f0b32e6ebd361356b45a3e3de38a1837ea35cbc51cb801fd44bd61474",
     "test_postgis_connection": "0675762cf12b0b861a7fca2c57da59250fb14d0475b1918124262ef4238d779d",
     "list_postgis_tables": "2416ad28d2a3c804c1e20b168d3a4a87bab9318e72dfa5da6ce0a0733bceaf89",
@@ -163,7 +163,7 @@
     "get_published_fields": "4c661333a0988abc99431ce76aa59afb45632dfd3846cda67e74ba6c89952a64",
     "revoke_inactive_publication": "0f7c0395aaec779f94f9189a6cb3d351e2e95d719b82e870f2e22f9ac681bd91",
     "read_table_catalogue": "bae674e1bb1c0947feba85709e3b94de8531c393991a2ea9ac6655c0f9e3817d",
-    "view_published_map": "0c3c8915746eb1cab86bda81b1b81478eaba3d45fe17c7ce7505acbf1b4cc4df",
-    "published_layer_extent": "a7ff4dff63a7ac708681b8bfb4d5fa2567bbb58539a12aaae76be02227111c53"
+    "view_published_map": "b16413846a5e7a5292df9d0a212e880fb7ec4e308b60275488e5bd15c5d730b8",
+    "published_layer_extent": "562071de0d9e1d18ee92702720245731d67647d6b02095a0190a6701077abbb1"
   }
 }

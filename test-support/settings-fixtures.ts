@@ -41,6 +41,7 @@ export const DEFAULTS = {
   "security.failedPerAddress": 20, "security.passwordMin": 8, "tokens.create": "everyone", "tokens.expiry": "never",
   "publishing.publish": "everyone", "publishing.embedding": "any", "publishing.embedSites": [],
   "connections.create": "everyone", "imports.links": "everyone",
+  pausePublicAccess: false,
   "basemaps.dark": true, "basemaps.light": true, "basemaps.streets": true, "basemaps.satellite": true, "basemaps.singleMapStyles": true,
   "templates.catalogue": true,
   "maps.view": "grid", "maps.sort": "edited", "data.view": "grid", "data.sort": "updated",

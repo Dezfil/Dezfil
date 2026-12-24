@@ -20,6 +20,7 @@ const connection: PgConnection = {
   database: "gis",
   username: "reader",
   ssl: true,
+  sslVerify: false,
   createdAt: "2026-09-01T00:00:00.000Z",
   status: "connected",
   lastCheckedAt: "2026-09-19T08:00:00.000Z",

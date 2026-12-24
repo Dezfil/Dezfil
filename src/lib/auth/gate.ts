@@ -6,7 +6,8 @@ import { isAnonymousAsset } from "./public-assets";
 import { NextResponse } from "next/server";
 import { setupComplete } from "@/lib/metadata/accounts";
 import { AuthError } from "./errors";
-import { isAdminRequest, isAnonymousOperation, isEntryRequest, isPublishedPage } from "./request-policy";
+import { pausedAnswer, publicAccessPaused } from "./public-pause";
+import { isAdminRequest, isAnonymousOperation, isEntryRequest, isPausedRequest, isPublishedPage } from "./request-policy";
 import { publishedFramingPolicy } from "./published-framing";
 import { requireAdmin } from "./admin";
 import { metadataDb } from "@/lib/metadata/db";
@@ -25,6 +26,9 @@ function revalidatedRead(pathname: string, method: string): boolean {
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */
 export function gateRequest(request: Request): Response {
   const pathname = new URL(request.url).pathname;
+  // Before any credential is examined and anything is looked up: a pause is
+  // about the address, not about who asks.
+  if (publicAccessPaused() && isPausedRequest(pathname, request.method)) return pausedAnswer(request);
   if (request.headers.has(PICTURE_WORK_HEADER)) {
     try {
       requestIngress(request);
