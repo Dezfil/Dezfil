@@ -46,6 +46,7 @@ describe("a GeoJSON file", () => {
     [' Stand "<&>"', "DATE", ["1969/12/31", "0001/01/01", "9999/12/31", nothing], ["1969-12-31", "0001-01-01", "9999-12-31", nothing]],
     ["two digits", "DATE", ["50-01-02", "24-06-01", "99-12-31", nothing], ["1950-01-02", "2024-06-01", "1999-12-31", nothing]],
     ["one zone", "TIMESTAMP WITH TIME ZONE", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00.250+02:00", nothing, "1850-01-01T01:00:00+02:00"], ["1969-12-31 21:30:00", "2026-06-01 08:00:00.25", nothing, "1849-12-31 23:00:00"]],
+    ["one zone, written short", "TIMESTAMP WITH TIME ZONE", ["2026-06-01T10:00+02:00", "2026-06-01 10:00:00 +02:00", "1969-12-31 23:30 +02:00", "1850-01-01T01:00+0200"], ["2026-06-01 08:00:00", "2026-06-01 08:00:00", "1969-12-31 21:30:00", "1849-12-31 23:00:00"]],
     ["zones", "TIMESTAMP WITH TIME ZONE", ["2026-01-01T10:00:00+01:00", "2026-06-01 10:00+0200", "1960-06-01T10:00:00Z", "2026-01-01T10:00:00-05:30"], ["2026-01-01 09:00:00", "2026-06-01 08:00:00", "1960-06-01 10:00:00", "2026-01-01 15:30:00"]],
     ["utc", "TIMESTAMP WITH TIME ZONE", ["1850-01-01T00:00:00Z", "1969-12-31T23:59:59.500Z", "2016-12-31T23:59:60Z", nothing], ["1850-01-01 00:00:00", "1969-12-31 23:59:59.5", "2017-01-01 00:00:00", nothing]],
     ["no zone", "TIMESTAMP", ["1960-06-01T10:00:00", "2026-06-01T10:00:00.250", "1960-06-01", nothing], ["1960-06-01 10:00:00", "2026-06-01 10:00:00.25", "1960-06-01 00:00:00", nothing]],
@@ -93,6 +94,17 @@ describe("a GeoJSON file", () => {
     expect(rows).toEqual([["1849-12-31"], ["1969-12-30"], ["1969-12-31"], ["2026-12-23"]].map(([before], i) => ({ OGC_FID: String(i), featureType: "road", day: day[i], at: `${before} 22:30:00`, geom: shapes[0][0] })));
   });
 
+  it.each([
+    ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
+    ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
+    ["its names in single quotes", `{'type':'Feature','properties':{'day':'1969-12-31'},'geometry':null}`],
+    ["its properties beside the member of that name", '{"type":"Feature","properties":null,"day":"1969-12-31","geometry":null}'],
+    ["a shape and no feature", '{"type":"Point","coordinates":[1,2],"properties":{"day":"1969-12-31"}}', null],
+  ])("has the dates the reader finds where a line has %s", async (_what, odd, last: string | null = "1969-12-31") => {
+    const { rows } = await stored("odd.geojson", `{"type":"Feature","properties":{"day":"1850-01-01"},"geometry":null}\n${odd}`);
+    expect(rows.map((row) => row.day)).toEqual(["1850-01-01", last]);
+  });
+
   it("is stored value for value: the JSON of ArcGIS", async () => {
     const { types, rows } = await stored("values.json", JSON.stringify({
       geometryType: "esriGeometryPoint", spatialReference: { wkid: 4326 },
@@ -106,8 +118,8 @@ describe("a GeoJSON file", () => {
 
 describe("a Shapefile", () => {
   /** A dBase table: text, whole number, number, yes or no, date. */
-  function dbf(rows: string[][]): Buffer {
-    const fields: [string, string, number, number][] = [["name", "C", 20, 0], ["whole", "N", 9, 0], ["real", "N", 12, 3], ["yes", "L", 1, 0], ["day", "D", 8, 0], ["Größe &", "D", 8, 0]];
+  function dbf(rows: string[][], last = "Größe &"): Buffer {
+    const fields: [string, string, number, number][] = [["name", "C", 20, 0], ["whole", "N", 9, 0], ["real", "N", 12, 3], ["yes", "L", 1, 0], ["day", "D", 8, 0], [last, "D", 8, 0]];
     const head = Buffer.alloc(32 + 32 * fields.length + 1), size = 1 + fields.reduce((sum, f) => sum + f[2], 0);
     head[0] = 3; head.writeUInt32LE(rows.length, 4); head.writeUInt16LE(head.length, 8); head.writeUInt16LE(size, 10); head[head.length - 1] = 13;
     fields.forEach(([name, kind, length, decimals], i) => { head.write(name, 32 + 32 * i, "utf8"); head.write(kind, 43 + 32 * i); head[48 + 32 * i] = length; head[49 + 32 * i] = decimals; });
@@ -132,6 +144,13 @@ describe("a Shapefile", () => {
       { OGC_FID: "2", name: "b", whole: null, real: null, yes: "?", day: day[2], "Größe &": null, geom: shapes[2] },
       { OGC_FID: "3", name: "c", whole: "0", real: "0.0", yes: "T", day: day[3], "Größe &": "1899-12-31", geom: shapes[3] },
     ]);
+  });
+
+  it("with a date column that has no name is refused", async () => {
+    const file = path.join(dir, "days.shp");
+    await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(1, 2) AS geom, 1 AS id) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
+    const members = await Promise.all(["shp", "shx"].map(async (end) => ({ name: `days.${end}`, data: await readFile(file.replace(/shp$/, end)) })));
+    await expect(stored("days.zip", buildZip([...members, { name: "days.dbf", data: dbf([["a", "1", "1", "T", "18500101", "19691231"]], "") }]))).rejects.toThrow(/^The file could not be read as shapefile: its dates cannot be read$/);
   });
 });
 
@@ -159,6 +178,7 @@ describe("a GeoPackage", () => {
     ["no time", "DATETIME", ["", "unknown", nothing, "2026-12-24T10:00:00Z"], [nothing, nothing, nothing, "2026-12-24 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["one zone", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00+02:00", nothing, "1850-01-01T01:00:00+02:00"], ["1969-12-31 21:30:00", "2026-06-01 08:00:00", nothing, "1849-12-31 23:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["zoned", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00-05:30", "2026-06-01T10:00:00", "2026-06-01T10:00Z"], ["1969-12-31 21:30:00", "2026-06-01 15:30:00", "2026-06-01 10:00:00", "2026-06-01 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
+    ["short", "DATETIME", ["1960-06-01", "2026-06-01", "2026-06-01T10:00", "1960-06-01 10:00 +02:00"], ["1960-06-01 00:00:00", "2026-06-01 00:00:00", "2026-06-01 10:00:00", "1960-06-01 08:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["yes", "BOOLEAN", [1, 0, nothing, 1], ["true", "false", nothing, "true"], "BOOLEAN"],
     ["tiny", "TINYINT", [7, -128, nothing, 0], ["7", "-128", nothing, "0"], "INTEGER"],
     ["small", "SMALLINT", [-300, 32767, nothing, 0], ["-300", "32767", nothing, "0"], "SMALLINT"],
@@ -182,7 +202,7 @@ describe("a GeoPackage", () => {
   });
 });
 
-it("no date is stored beside a row it may not belong to", async () => {
+it("dates are refused where the file gives another number of rows for them", async () => {
   const file = path.join(dir, "days.geojson"), line = (d: string) => JSON.stringify({ type: "Feature", properties: { day: d }, geometry: null });
   await writeFile(file, day.map(line).join("\n"));
   await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {

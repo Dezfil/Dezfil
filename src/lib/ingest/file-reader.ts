@@ -44,7 +44,7 @@ async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColu
 
 /** The file as a relation, and its columns. Of a file with layers, one that
  * `fileLayers` named: the reader ends the process on a layer that is not
- * there. */
+ * there. Read it to its end: a LIMIT over a file with dates is refused. */
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
   const columns = await columnsOf(conn, from);
@@ -53,12 +53,14 @@ export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat,
 
 /** The engine's words for a date or a time from the words in a file, or null
  * for a type the reader gets right. A year of two digits means here what it
- * means to the reader. */
+ * means to the reader. The engine wants a zone right behind the time, and the
+ * seconds written out. A GeoPackage may leave the zone out and means UTC. */
 function fromWords({ name, type }: FileColumn): string | null {
   const word = ident(name), full = `regexp_replace(regexp_replace(${word}, '^\\s*([3-9]\\d[-/])', '19\\1'), '^\\s*([0-2]\\d[-/])', '20\\1')`;
   if (type === "DATE") return `TRY_CAST(${full} AS DATE)`;
-  if (type === "TIMESTAMP WITH TIME ZONE") return `TRY_CAST(${full} || CASE WHEN regexp_matches(${word}, '(Z|[+-]\\d\\d(:?\\d\\d)?)\\s*$') THEN '' ELSE '+00' END AS TIMESTAMPTZ)`;
-  return null;
+  if (type !== "TIMESTAMP WITH TIME ZONE") return null;
+  const zone = "(Z|[+-]\\d\\d(:?\\d\\d)?)", zoned = `regexp_replace(regexp_replace(${full}, '\\s*${zone}\\s*$', '\\1'), '([T ]\\d\\d?:\\d\\d)${zone}$', '\\1:00\\2')`;
+  return `TRY_CAST(CASE WHEN regexp_matches(${full}, ':\\d\\d(\\.\\d*)?\\s*${zone}\\s*$') THEN ${zoned} ELSE TRY_CAST(${full} AS TIMESTAMP) || '+00' END AS TIMESTAMPTZ)`;
 }
 
 /** The reader gives a date before 1970 a day late, a time without the zone
@@ -74,11 +76,11 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
   try {
     await conn.run(`COPY (SELECT true AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
-    // A column without a name in the file cannot be asked for.
+    // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
   }
-  // Row beside row: were there more of the one than of the other, no date
-  // could be told to belong to its row.
+  // Row beside row: both readings go through the file from its start to its
+  // end. This holds that they gave the same number of rows.
   const here = ident(randomUUID());
   const exact = dated.map(({ name }, i) => `CASE WHEN r.${here} AND d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
   return `(SELECT r.* EXCLUDE (${here}) REPLACE (${exact.join(", ")}) FROM (SELECT *, true AS ${here} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
@@ -88,6 +90,8 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
 async function inWords(conn: DuckDBConnection, format: Dated, file: string, named: string | null, folder: string, names: string[]): Promise<string> {
   let source = file, layer = named ?? path.parse(file).name;
   if (format === "geojson") {
+    const lines = await linesInWords(conn, file, names);
+    if (lines) return lines;
     const kind = await kindOf(conn, file);
     if (kind === "GeoJSON") return reading(file, [kind], "open_options := ['DATE_AS_STRING=YES']");
     if (kind === "TopoJSON") {
@@ -120,17 +124,38 @@ async function described(folder: string, source: string, what: string): Promise<
 }
 /** A scratch folder for one reading of a file. It goes with the operation. */
 async function scratchFor(file: string): Promise<string> {
-  const folder = path.join(ingestScratchDir(), randomUUID()), owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
+  const folder = path.join(ingestScratchDir(), randomUUID());
+  // The folder is the account's for as long as it is there, as the file is.
+  const owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
   if (owner) registerAccountFile(owner, folder, true);
   await mkdir(folder, { recursive: true });
   currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
   return folder;
 }
+
+/** A file with a feature on each line, by the engine's own JSON reader: the
+ * geospatial one takes the memory for the whole file each time it reads one.
+ * Null where the two may differ: a line that is no plain feature, a name that
+ * stands in it twice, and a column whose name is not in the file. */
+async function linesInWords(conn: DuckDBConnection, file: string, names: string[]): Promise<string | null> {
+  const lines = `(SELECT json AS line, json->'properties' AS given FROM read_ndjson_objects(${lit(file)}))`;
+  const words = names.map((name) => `given->>${lit(`/${name.replace(/~/g, "~0").replace(/\//g, "~1")}`)}`);
+  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(json_keys(${members})))`;
+  try {
+    const [found] = (await conn.runAndReadAll(`SELECT count(*) = count(*) FILTER (line->>'type' = 'Feature' AND json_type(given) = 'OBJECT' AND ${once("line")} AND ${once("given")})
+      AND ${words.map((word) => `count(${word}) > 0`).join(" AND ")} AS plain FROM ${lines}`)).getRowObjects();
+    if (!found.plain) return null;
+  } catch { return null; }
+  return `(SELECT ${words.map((word, i) => `${word} AS ${ident(names[i])}`).join(", ")} FROM ${lines})`;
+}
+
 /** Every sign but the plainest by its number: the reader drops white space
  * around a name. */
 const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.codePointAt(0)};`);
 
-/** Which of the kinds that go by a GeoJSON's names the reader takes the file for. */
+/** Which of the kinds that go by a GeoJSON's names the reader takes the file
+ * for. An ArcGIS JSON has no column that is asked for here so far: its times
+ * have no zone. */
 async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
   for (const kind of DRIVERS.geojson.slice(0, -1)) {
     try { await columnsOf(conn, reading(file, [kind])); return kind; } catch { /* another one */ }
