@@ -69,6 +69,21 @@ it("clear removes the override; refresh records fresh automatic recognition and 
   remote = 'other,label\n"POINT (50 60)",newer\n';
   expect(await refreshTable(testAccountScope(), t.name)).toMatchObject({ geometryRecord: { signal: "content", columns: ["other"] } });
 });
+it("a GeoJSON that is no longer one is refused in the same words before and after a manual choice", async () => {
+  // ArcGIS's JSON of a table without a geometry, the one kind here that takes a manual choice.
+  const field = (name: string) => ({ name, type: "esriFieldTypeDouble", alias: name });
+  const good = JSON.stringify({ fields: [field("x"), field("y")], features: [{ attributes: { x: 1, y: 2 } }] });
+  remote = good;
+  const t = (await importFromUrl(testAccountScope(), "https://fixture.test/data.geojson")).tables[0];
+  const refused = { code: "malformed_file", status: 422, message: "The file could not be read as geojson: the file is not readable as a spatial dataset" };
+  for (const choose of [false, true]) {
+    if (choose) await setGeometry(testAccountScope(), t.name, geometryRevision(t), { format: "pair", columns: ["x", "y"], epsg: 4326 });
+    remote = "x,y\n1,2\n";
+    await expect(refreshTable(testAccountScope(), t.name)).rejects.toMatchObject(refused);
+    remote = good;
+  }
+  expect(await refreshTable(testAccountScope(), t.name)).toMatchObject({ rowCount: 1, geometryRecord: { signal: "manual" } });
+});
 it.each(["column", "publication"])("%s failure keeps old artifact, manual choice and record together", async failure => {
   remote = 'payload,x,y\n"POINT (1 2)",10,20\n';
   const t = (await importFromUrl(testAccountScope(), "https://fixture.test/failure.csv")).tables[0];

@@ -17,6 +17,17 @@ export function privateResponse<T extends Response>(response: T): T {
   response.headers.set("cache-control", "private, no-store");
   return response;
 }
+/** Serves a request as one of the app's own pages. A server bound to 127.0.0.1
+ * takes the page's address for another origin, its own name being localhost
+ * here, and sends the request back to itself. With the https of a proxy in
+ * front it would ask for TLS where it speaks none; and what the proxy said of
+ * its host and port would contradict the host the framework puts there. */
+export function rewriteToOwnPage(pathname: string, request: Request, headers: Headers, status?: number): NextResponse {
+  const own = new URL(pathname, request.url);
+  if (own.hostname === "localhost") own.protocol = "http:";
+  for (const name of ["forwarded", "x-forwarded-port"]) headers.delete(name);
+  return privateResponse(NextResponse.rewrite(own, { status, request: { headers } }));
+}
 export function requestIngress(request: Pick<Request, "headers">): Ingress {
   try { return requireIngress(request.headers); }
   catch { throw new AuthError("ingress_unavailable", "The instance cannot accept sign-ins yet.", 503); }

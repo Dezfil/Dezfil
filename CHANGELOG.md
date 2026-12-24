@@ -31,6 +31,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and the sign-in host. They showed Google your server's address and the
   browser's version, and nothing of your maps. The page on what leaves the
   instance did not list them.
+- Behind a proxy, a server bound to `127.0.0.1` answers the address of a map,
+  dataset, workflow, project or template that is not there with "not found". It
+  answered with an error of its own. The published image binds every address
+  and was not affected.
+- A file you upload or import from a link is opened only as the kind its name
+  says; a file of another kind is refused.
+- A GeoJSON is read whole also where a property is named `featureType`,
+  `coordRefSys`, `time` or `place`, with one feature on each line too. It is
+  refused where a `place` property holds a shape and a feature has no geometry.
+- A JSON-FG file is read by its `geometry`, in WGS 84. Its times are not read,
+  and a file with a shape that stands only under `place` is refused: save it
+  as GeoJSON first.
+- A GeoJSON file that cannot be read is refused in one plain sentence, at an
+  import and at a refresh.
+- A KML file whose element names carry a prefix can be imported.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
