@@ -6,7 +6,7 @@
 //
 //   node scripts/public-pause-journey.mjs open|paused|lifted|empty|arrival <origin> <state.json>
 import assert from 'node:assert/strict';
-import { request as httpRequest } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { journeyAccount, provisionJourney } from './journey-auth.mjs';
@@ -153,6 +153,28 @@ async function signIn(base, account) {
   return sessionOf(response);
 }
 
+/** The map's own picture, which the instance draws by itself after an edit.
+ * It keeps none whose basemap did not load, and an image without a network
+ * reaches no real one: a plain grey ground answers here, on loopback. */
+async function drawsPicture(api, id) {
+  const ground = createServer((_, response) => {
+    response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+    response.end(JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#e6e6e6' } }] }));
+  });
+  await new Promise(resolve => ground.listen(0, '127.0.0.1', resolve));
+  try {
+    ok(await api('PATCH', `/api/maps/${id}`, { basis: await basis(api, id), body: { customBasemap: { url: `http://127.0.0.1:${ground.address().port}/style.json`, name: 'Plain ground' } } }), 200);
+    const until = Date.now() + 120_000;
+    for (;;) {
+      const picture = await api('GET', `/api/maps/${id}/thumbnail`, { raw: true }), bytes = Buffer.from(await picture.arrayBuffer());
+      if (picture.status === 200) { check('ok', countColored(decodePng(bytes)) >= MIN_POINT_PIXELS, "the map's picture shows the data"); return; }
+      const listed = ok(await api('GET', '/api/maps'), 200).find(map => map.id === id);
+      assert.ok(Date.now() < until, `no picture of the map in two minutes: ${picture.status}, ${listed?.pictureState}`);
+      await delay(1000);
+    }
+  } finally { ground.closeAllConnections(); await new Promise(resolve => ground.close(resolve)); }
+}
+
 const PHASES = {
   /** An instance as anyone runs it: two published maps, no pause. */
   async open(base) {
@@ -165,6 +187,7 @@ const PHASES = {
     const table = ok(await api('POST', '/api/tables', { form }), 201).name;
     const live = await mapOf(api, NAMES.live, table), withdrawn = await mapOf(api, NAMES.withdrawn, table);
     live.token = await publish(api, live.id); withdrawn.token = await publish(api, withdrawn.id);
+    await drawsPicture(api, live.id);
     for (const [method, pathname] of operations(live.token, live.layer)) {
       const answer = await ask(base, method, pathname, method === 'POST' ? { headers: { 'content-type': 'application/json' }, body: '{}' } : {});
       check('ok', !isPaused(answer) && answer.status !== 503, `${method} ${pathname} is not paused`);
@@ -201,14 +224,7 @@ const PHASES = {
       legend: { visible: false, corner: 'bottom-left', size: 'm' }, widgets: [], title: null, appearance: 'light', overlayScale: 2 } } });
     check('equal', image.status, 200, 'an image is exported');
     check('ok', countColored(decodePng(Buffer.from(await image.arrayBuffer()))) >= MIN_POINT_PIXELS, 'the exported image shows the data');
-    const drawn = Date.now() + 120_000;
-    for (;;) {
-      const picture = await api('GET', `/api/maps/${added.id}/thumbnail`, { raw: true });
-      await picture.body?.cancel();
-      if (picture.status === 200) { check('match', picture.headers.get('content-type'), /^image\//, 'the map has its picture'); break; }
-      assert.ok(Date.now() < drawn, `no picture of the map in two minutes: ${picture.status}`);
-      await delay(1000);
-    }
+    await drawsPicture(api, added.id);
 
     // Everything public: a live link, one just published, one just taken down and one never issued,
     // for nobody, a session, a token, a wrong token and the picture work's own header.
