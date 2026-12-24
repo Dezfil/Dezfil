@@ -4,6 +4,7 @@ import { activateSettingsStore } from "./store";
 import { consumptionInventory, consumptionProblems, productionSources } from "../../../test-support/settings-consumption";
 import { numericConsumerProbes } from "../../../test-support/settings-consumer-probes";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
+import { firstRequest } from "../../../test-support/service-number-probes";
 import { limits } from "@/lib/limits";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { resetLane } from "@/lib/operations/lane";
@@ -52,6 +53,13 @@ describe("editable numeric consumer matrix", () => {
   });
   it.each(matrix)("$key via $consumer observes its stored boundary", async row => {
     await row.observe(f.db);
+  });
+  it("waits for a service's first request as long as a slow disk holds it back", async () => {
+    let issued = 0;
+    setTimeout(() => { issued = 1; }, 1500);
+    vi.useFakeTimers();
+    await firstRequest(() => issued);
+    expect(issued).toBe(1);
   });
   it("turns the previewRows row red when its consumer ignores the stored value", async () => {
     const reverted = vi.spyOn(limits, "previewRows", "get").mockReturnValue(1000);

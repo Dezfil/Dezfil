@@ -33,9 +33,9 @@ const HOUR = 60 * 60 * 1000;
 const GEOCODER = "https://geocoder.example/search";
 const ROUTER = "https://router.example";
 
-// Taken before any probe fakes the clock: a real turn of the event loop,
-// for the disk reads a provider makes before its first request.
-const realImmediate = setImmediate;
+// Taken before any probe fakes the clock: a real turn of the event loop, and
+// the real time, for the disk reads a provider makes before its first request.
+const realImmediate = setImmediate, realNow = performance.now.bind(performance);
 const realTurn = () => new Promise<void>(resolve => realImmediate(resolve));
 
 /** Every request the engine opens stalls until its deadline destroys it. */
@@ -52,10 +52,12 @@ function stallRequests() {
 }
 
 /** Until the first exchange is out, without moving the fake clock: the
- * provider reads its cache from disk, then takes its slot at once. */
-async function firstRequest(issued: () => number) {
-  for (let turn = 0; issued() === 0; turn++) {
-    if (turn > 1000) throw new Error("The provider never sent its request.");
+ * provider reads its cache from disk, then takes its slot at once. How long
+ * that takes is the disk's to say, so the wait is bounded in real time, well
+ * under a test's own limit. */
+export async function firstRequest(issued: () => number) {
+  for (const end = realNow() + 10_000; issued() === 0;) {
+    if (realNow() > end) throw new Error("The provider never sent its request.");
     await vi.advanceTimersByTimeAsync(0);
     await realTurn();
   }
