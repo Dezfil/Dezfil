@@ -137,16 +137,16 @@ describe("a Shapefile", () => {
 
 describe("a GeoPackage", () => {
   /** A layer of this name, with a table's worth of values and its row numbers. */
-  async function layer(columns: [name: string, type: string, values: unknown[]][], shapes: (string | null)[], fids: number[], counted: number | null): Promise<Buffer> {
+  async function layer(columns: [name: string, type: string, values: unknown[]][], shapes: (string | null)[], fids: readonly number[], counted: number | null): Promise<Buffer> {
     const file = path.join(dir, "made.gpkg"), wkb = await withConnection(async (conn) => (await conn.runAndReadAll(`SELECT hex(ST_AsWKB(ST_GeomFromText(unnest([${shapes.map((shape) => shape ? lit(shape) : "NULL").join(", ")}])))) AS hex`)).getRowObjects().map((row) => row.hex));
     rmSync(file, { force: true });
     buildGpkg(file, []);
     const db = new Database(file);
     try {
-      db.exec(`CREATE TABLE "Orte & <1>" (fid INTEGER PRIMARY KEY AUTOINCREMENT, ${columns.map(([name, type]) => `${ident(name)} ${type}`).join(", ")}, geom GEOMETRY)`);
-      db.exec("INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES ('Orte & <1>', 'features', 'places', 4326); INSERT INTO gpkg_geometry_columns VALUES ('Orte & <1>', 'geom', 'GEOMETRY', 4326, 2, 0)");
-      if (counted !== null) db.exec(`CREATE TABLE gpkg_ogr_contents (table_name TEXT NOT NULL PRIMARY KEY, feature_count INTEGER DEFAULT NULL); INSERT INTO gpkg_ogr_contents VALUES ('Orte & <1>', ${counted})`);
-      const insert = db.prepare(`INSERT INTO "Orte & <1>" VALUES (?, ${columns.map(() => "?").join(", ")}, ?)`), head = Buffer.from([71, 80, 0, 1, 230, 16, 0, 0]);
+      db.exec(`CREATE TABLE " Orte & <1>" (fid INTEGER PRIMARY KEY AUTOINCREMENT, ${columns.map(([name, type]) => `${ident(name)} ${type}`).join(", ")}, geom GEOMETRY)`);
+      db.exec("INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES (' Orte & <1>', 'features', 'places', 4326); INSERT INTO gpkg_geometry_columns VALUES (' Orte & <1>', 'geom', 'GEOMETRY', 4326, 2, 0)");
+      if (counted !== null) db.exec(`CREATE TABLE gpkg_ogr_contents (table_name TEXT NOT NULL PRIMARY KEY, feature_count INTEGER DEFAULT NULL); INSERT INTO gpkg_ogr_contents VALUES (' Orte & <1>', ${counted})`);
+      const insert = db.prepare(`INSERT INTO " Orte & <1>" VALUES (?, ${columns.map(() => "?").join(", ")}, ?)`), head = Buffer.from([71, 80, 0, 1, 230, 16, 0, 0]);
       fids.forEach((fid, i) => insert.run(fid, ...columns.map(([, , values]) => values[i]), wkb[i] ? Buffer.concat([head, Buffer.from(String(wkb[i]), "hex")]) : null));
     } finally { db.close(); }
     return readFile(file);
@@ -155,6 +155,9 @@ describe("a GeoPackage", () => {
     ["day", "DATE", day, day, "DATE"],
     ['Größe "<&>"', "DATE", ["0001-01-01", "9999-12-31", nothing, "1899-12-31"], ["0001-01-01", "9999-12-31", nothing, "1899-12-31"], "DATE"],
     ["at", "DATETIME", ["1850-01-01T00:00:00Z", "1969-12-31T23:59:59.500Z", "2016-12-31T23:59:60Z", nothing], ["1850-01-01 00:00:00", "1969-12-31 23:59:59.5", "2017-01-01 00:00:00", nothing], "TIMESTAMP WITH TIME ZONE"],
+    ["no date", "DATE", ["", "unknown", nothing, "2026-12-24"], [nothing, nothing, nothing, "2026-12-24"], "DATE"],
+    ["no time", "DATETIME", ["", "unknown", nothing, "2026-12-24T10:00:00Z"], [nothing, nothing, nothing, "2026-12-24 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
+    ["one zone", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00+02:00", nothing, "1850-01-01T01:00:00+02:00"], ["1969-12-31 21:30:00", "2026-06-01 08:00:00", nothing, "1849-12-31 23:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["zoned", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00-05:30", "2026-06-01T10:00:00", "2026-06-01T10:00Z"], ["1969-12-31 21:30:00", "2026-06-01 15:30:00", "2026-06-01 10:00:00", "2026-06-01 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["yes", "BOOLEAN", [1, 0, nothing, 1], ["true", "false", nothing, "true"], "BOOLEAN"],
     ["tiny", "TINYINT", [7, -128, nothing, 0], ["7", "-128", nothing, "0"], "INTEGER"],
@@ -170,10 +173,12 @@ describe("a GeoPackage", () => {
     ["the simple kinds", ["POINT (13.4 52.5)", "LINESTRING (0 0, 1 1)", "POLYGON ((0 0, 3 0, 3 3, 0 0), (1 0.5, 2 0.5, 2 1, 1 0.5))", null]],
     ["the kinds of many", ["MULTIPOINT (0 0, 1 1)", "MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))", "MULTIPOLYGON (((0 0, 3 0, 3 3, 0 0)))", "GEOMETRYCOLLECTION (POINT (1 2), LINESTRING (0 0, 1 1))"]],
     ["heights and empty ones", ["POINT Z (1 2 3)", "LINESTRING EMPTY", "POLYGON Z ((0 0 1, 3 0 2, 3 3 3, 0 0 1))", "MULTIPOINT Z (0 0 1, 1 1 2)"]],
-  ])("is stored value for value: %s", async (_what, shapes) => {
-    const { types, rows } = await stored("values.gpkg", await layer(columns.map(([name, type, written]) => [name, type, written]), shapes, [1, 2, 3, 4], 4));
-    expect(types).toMatchObject(Object.fromEntries(columns.map(([name, , , , as]) => [name, as])));
-    expect(rows).toEqual(shapes.map((geom, i) => ({ fid: String(i + 1), ...Object.fromEntries(columns.map(([name, , , values]) => [name, values[i]])), geom })));
+  ])("is stored value for value: %s, with every row there and with rows deleted", async (_what, shapes) => {
+    for (const [fids, counted] of [[[1, 2, 3, 4], 4], [[2, 5, 6, 90], null]] as const) {
+      const { types, rows } = await stored("values.gpkg", await layer(columns.map(([name, type, written]) => [name, type, written]), shapes, fids, counted));
+      expect(types).toMatchObject(Object.fromEntries(columns.map(([name, , , , as]) => [name, as])));
+      expect(rows).toEqual(shapes.map((geom, i) => ({ fid: String(fids[i]), ...Object.fromEntries(columns.map(([name, , , values]) => [name, values[i]])), geom })));
+    }
   });
 });
 

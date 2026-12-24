@@ -30,6 +30,8 @@ const DRIVERS: Record<ReaderFormat, readonly string[]> = {
 export const UNREADABLE = "the file is not readable as a spatial dataset";
 
 const NO_DATES = "its dates cannot be read";
+/** The kinds that hold dates. */
+type Dated = Exclude<ReaderFormat, "kml">;
 
 export interface FileColumn { name: string; type: string }
 
@@ -46,8 +48,7 @@ async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColu
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
   const columns = await columnsOf(conn, from);
-  if (format !== "geojson" && format !== "shapefile") return { from, columns };
-  return { from: await datesAsWritten(conn, format, file, from, columns), columns };
+  return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns };
 }
 
 /** The engine's words for a date or a time from the words in a file, or null
@@ -63,16 +64,13 @@ function fromWords({ name, type }: FileColumn): string | null {
 /** The reader gives a date before 1970 a day late, a time without the zone
  * that stood with it, and 1 January 1970 for a date a Shapefile leaves blank.
  * So these columns are read once more as words, and made into dates here. A
- * word in a GeoJSON that is no date to the engine stays what the reader makes
- * of it. */
-async function datesAsWritten(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, from: string, columns: FileColumn[]): Promise<string> {
+ * word that is no date to the engine stays what the reader makes of it, but
+ * in a Shapefile. */
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[]): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
-  const folder = path.join(ingestScratchDir(), randomUUID()), owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
-  if (owner) registerAccountFile(owner, folder, true);
-  await mkdir(folder, { recursive: true });
-  currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
-  const dates = path.join(folder, "dates.parquet"), words = await inWords(conn, format, path.resolve(file), folder, dated.map(({ name }) => name));
+  const folder = await scratchFor(file);
+  const dates = path.join(folder, "dates.parquet"), words = await inWords(conn, format, path.resolve(file), layer, folder, dated.map(({ name }) => name));
   try {
     await conn.run(`COPY (SELECT true AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
@@ -87,8 +85,8 @@ async function datesAsWritten(conn: DuckDBConnection, format: "geojson" | "shape
 }
 
 /** The file once more, with the named columns as words. */
-async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
-  let source = file, layer = path.parse(file).name;
+async function inWords(conn: DuckDBConnection, format: Dated, file: string, named: string | null, folder: string, names: string[]): Promise<string> {
+  let source = file, layer = named ?? path.parse(file).name;
   if (format === "geojson") {
     const kind = await kindOf(conn, file);
     if (kind === "GeoJSON") return reading(file, [kind], "open_options := ['DATE_AS_STRING=YES']");
@@ -102,12 +100,31 @@ async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", 
     }
     source = `${kind}:${source}`;
   }
-  // The other kinds have no option for it. This describes the file to the
-  // reader, for a GeoJSON with the one kind it may take it for.
-  const description = path.join(folder, "words.vrt");
-  await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="words"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource><SrcLayer>${xml(layer)}</SrcLayer><GeometryType>wkbNone</GeometryType>${
-    names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}</OGRVRTLayer></OGRVRTDataSource>`);
+  // The other kinds have no option for it. For a GeoJSON the source names the
+  // one kind it may be taken for.
+  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer><GeometryType>wkbNone</GeometryType>${
+    names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}`);
+}
+
+/** What a GeoPackage answers to a question of ours, as a relation. The reader
+ * asks it, read-only. A question it cannot answer has no rows. */
+export async function geopackageAnswer(file: string, question: string): Promise<string> {
+  return described(await scratchFor(file), path.resolve(file), `<SrcSQL>${xml(question)}</SrcSQL>`);
+}
+
+/** A file as a description of ours has the reader see it. */
+async function described(folder: string, source: string, what: string): Promise<string> {
+  const description = path.join(folder, "description.vrt");
+  await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="described"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource>${what}</OGRVRTLayer></OGRVRTDataSource>`);
   return reading(description, ["OGR_VRT"]);
+}
+/** A scratch folder for one reading of a file. It goes with the operation. */
+async function scratchFor(file: string): Promise<string> {
+  const folder = path.join(ingestScratchDir(), randomUUID()), owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
+  if (owner) registerAccountFile(owner, folder, true);
+  await mkdir(folder, { recursive: true });
+  currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
+  return folder;
 }
 /** Every sign but the plainest by its number: the reader drops white space
  * around a name. */

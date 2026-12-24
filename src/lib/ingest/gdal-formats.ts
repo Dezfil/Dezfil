@@ -35,6 +35,7 @@ import {
 import { extractArchive } from "./container";
 import { fileLayers, fileRelation, prepareKml, UNREADABLE } from "./file-reader";
 import { ingestScratchDir } from "./scratch";
+import { missingOf, type CountedLayer } from "./whole-layer";
 
 /**
  * The spatial ingest road: Shapefile zips, GeoPackage, and KML/KMZ, read
@@ -71,12 +72,9 @@ export interface IngestResult {
   skipped: SkippedLayer[];
 }
 
-export interface SpatialLayer {
-  /** Layer name — the table-name suffix and the stored refresh recipe. */
-  name: string;
-  datasetPath: string;
-  /** Passed to the reader; null for single-layer datasets (.shp). */
-  readerLayer: string | null;
+/** Its name is the table-name suffix and the stored refresh recipe. The name
+ * passed to the reader is null for single-layer datasets (.shp). */
+export interface SpatialLayer extends CountedLayer {
   spatial: boolean;
 }
 
@@ -190,6 +188,8 @@ async function enumerateDataset(
       name: format === "shapefile" ? stem : name,
       datasetPath,
       readerLayer: format === "shapefile" ? null : name,
+      counted: Number(layer.feature_count),
+      geometry: geometryFields.length > 0 ? String(asStruct(geometryFields[0]).name || "geom") : null,
       spatial: geometryFields.length > 0,
     };
   });
@@ -257,7 +257,15 @@ export async function buildLayerArtifact(
   replay?: GeometryReplay,
 ): Promise<import("./ingest").ArtifactMeta> {
   await mkdir(path.dirname(artifact), { recursive: true });
-  if (replay) return replayGeometryRelation(conn, (await fileRelation(conn, format, layer.datasetPath, layer.readerLayer)).from, artifact, replay);
+  const requireWhole = async (read: string) => {
+    const missing = await missingOf(conn, format, layer, read);
+    if (missing) throw malformed(format, missing);
+  };
+  if (replay) {
+    const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+    await requireWhole(from);
+    return replayGeometryRelation(conn, from, artifact, replay);
+  }
   let crsAssumed = false;
   let geometryColumn: string | null = null;
   try {
@@ -289,6 +297,7 @@ export async function buildLayerArtifact(
   }
 
   try {
+    await requireWhole(`read_parquet(${lit(artifact)})`);
     const measured = await measureArtifact(conn, artifact, geometryColumn);
     return {
       ...measured,

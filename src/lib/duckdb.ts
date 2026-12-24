@@ -92,13 +92,20 @@ function testExtensionRepository(): string | null {
 /** The extensions the hardened instance loads as it starts. */
 export type EngineExtension = "spatial" | "h3" | "json";
 
+const GEOPACKAGE_ONE_THREAD = "OGR_GPKG_STREAM_BASE_IMPL";
+
 /** A start that installs nothing met a spatial extension that is not
  * installed where the engine looks for it. */
 export class SpatialNotInstalled extends Error {
   constructor() { super("The spatial extension is not installed."); }
 }
 
+/** The one place that loads the extension, for every engine this process
+ * starts. A GeoPackage is read without a second thread; the reader takes that
+ * from the environment, so it is set before the extension is there, whatever
+ * the environment says, and once: threads of the reader look there. */
 async function loadSpatial(conn: DuckDBConnection, install = true): Promise<void> {
+  if (process.env[GEOPACKAGE_ONE_THREAD] !== "YES") process.env[GEOPACKAGE_ONE_THREAD] = "YES";
   try {
     await conn.run("LOAD spatial");
   } catch (error) {

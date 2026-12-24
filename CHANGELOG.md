@@ -25,11 +25,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Dates in GeoJSON files and Shapefiles are stored as they stand in the file.
-  Up to 0.3.0, a date before 1970 was stored one day late, a blank date in a
-  Shapefile as 1 January 1970, and the times of a GeoJSON column that all name
-  the same zone other than UTC as if they were UTC. Datasets you imported keep
-  what they have: see "Upgrading from 0.3.0".
+- Dates in GeoJSON files, Shapefiles and GeoPackages are stored as they stand
+  in the file. Up to 0.3.0, a date before 1970 in the first two was stored one
+  day late, a blank date in a Shapefile, or an empty text in a date column of a
+  GeoPackage, as 1 January 1970, and the times of a GeoJSON column that all
+  name the same zone other than UTC as if they were UTC. Datasets you imported
+  keep what they have: see "Upgrading from 0.3.0".
 - The browser that draws image exports and map pictures on the server reaches
   what the map asks for and nothing else. Up to 0.3.0 it also made requests of
   its own to hosts of Google: the update service of its parts, a time service,
@@ -51,6 +52,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A GeoJSON file that cannot be read is refused in one plain sentence, at an
   import and at a refresh.
 - A KML file whose element names carry a prefix can be imported.
+- GeoPackages are read without a second thread, so an import is steady on a
+  busy server too. Files out of which rows were deleted, and files that store
+  no count of their rows, were at risk there: up to 0.3.0 their import could
+  stop the server, or be refused though the file was good.
+- A GeoPackage or a Shapefile that is damaged is refused, with a sentence that
+  names the layer. So is a GeoPackage with geometries that cannot be read: the
+  sentence says how many they are and in which row the first one is. At a
+  refresh the dataset keeps the data it has.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
@@ -102,10 +111,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   check, so a request with `ssl: false` works as before.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
-  Shapefile with blanks in a date column, a Shapefile or GeoJSON with dates
-  before 1970, or a GeoJSON whose times all name one zone other than UTC. For
-  the first two, the SQL page counts the rows to look at, here for the dataset
-  `trees` and its date column `planted`:
+  Shapefile with blanks in a date column, a GeoPackage with empty or unreadable
+  texts in one, a Shapefile or GeoJSON with dates before 1970, or a GeoJSON
+  whose times all name one zone other than UTC. For all but the last, the SQL
+  page counts the rows to look at, here for the dataset `trees` and its date
+  column `planted`:
   `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
   there is nothing to do.
 - Compatibility: every connection the API answers carries `sslVerify` beside
