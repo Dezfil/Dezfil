@@ -10214,19 +10214,30 @@
               "resource": "settings",
               "collection": true
             }
-          ]
+          ],
+          "givenAddress": {
+            "kind": "services",
+            "arguments": [
+              "s3Endpoint",
+              "overpassUrl",
+              "satelliteUrl",
+              "geocoderUrl",
+              "isochroneUrl",
+              "templatesCatalogueUrl"
+            ]
+          }
         },
         "x-mcp": {
           "destructiveHint": true,
-          "openWorldHint": false,
-          "repeatability": "Identical calls may update retained working state."
+          "openWorldHint": true,
+          "repeatability": "Identical calls may update retained working state and interact with external entities."
         },
         "x-tool-output": {
           "envelope": "result-history"
         },
         "x-confirmation": {
           "target": "Change instance settings?",
-          "consequence": "These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
+          "consequence": "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
           "subject": {
             "path": null,
             "argument": "",
@@ -14851,7 +14862,7 @@
         },
         "x-confirmation": {
           "target": "Add the style at {address} to the basemap library as {target}?",
-          "consequence": "This server reads the style's address once to check it and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
           "subject": {
             "path": null,
             "argument": "name",
@@ -22828,7 +22839,7 @@
         },
         "x-confirmation": {
           "target": "Import the file at {address} as a dataset?",
-          "consequence": "This server sends a request to that address, and to any address it redirects to, and keeps a copy of the file.",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, and keeps a copy of the file.",
           "subject": {
             "path": null,
             "argument": "url",
@@ -26370,7 +26381,7 @@
         },
         "x-confirmation": {
           "target": "Connect to {address} and save the connection?",
-          "consequence": "This server signs in to that database with the username and password given.",
+          "consequence": "This server signs in to the database at {host} with the username and password given.",
           "subject": {
             "path": null,
             "argument": "name",
@@ -26730,7 +26741,10 @@
             "kind": "database",
             "arguments": [
               "url",
-              "host"
+              "host",
+              "port",
+              "database",
+              "username"
             ]
           }
         },
@@ -26743,12 +26757,14 @@
           "envelope": "result-history"
         },
         "x-confirmation": {
-          "target": "Point a saved connection at {address} from now on?",
-          "consequence": "This server signs in to that database, and later refreshes read from it.",
+          "target": "Point the connection {target} at {address} from now on?",
+          "consequence": "This server signs in to the database at {host}, and later refreshes read from it.",
           "subject": {
-            "path": null,
+            "path": "/api/connections/postgis",
             "argument": "id",
-            "name": ""
+            "name": "name",
+            "collection": "",
+            "identity": "id"
           }
         },
         "x-display": {
@@ -45090,7 +45106,7 @@
         },
         "x-confirmation": {
           "target": "Read the basemap style at {address} to check it?",
-          "consequence": "This server sends a request to that address, and to any address it redirects to. Nothing on the map changes.",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
           "subject": {
             "path": null,
             "argument": "url",
@@ -45589,12 +45605,12 @@
           "envelope": "result-history"
         },
         "x-confirmation": {
-          "target": "Use the basemap style at {address} for this map?",
-          "consequence": "This server sends a request to that address, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
+          "target": "Use the basemap style at {address} for the map {target}?",
+          "consequence": "This server sends a request to {host}, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
           "subject": {
-            "path": null,
+            "path": "/api/maps/{id}",
             "argument": "id",
-            "name": ""
+            "name": "name"
           }
         },
         "x-display": {

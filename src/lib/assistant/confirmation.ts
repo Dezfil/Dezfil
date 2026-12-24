@@ -36,9 +36,13 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let read: unknown;
   let refused: ApiError | undefined;
   // One pass over the declared words: what a call gives is never read as a
-  // placeholder of its own.
-  const wordsWith = (filled: Record<string, string>): ResolvedConfirmation => {
-    if (tool.effects.givenAddress) filled = { ...filled, address: shownAddress(tool, call.args) };
+  // placeholder of its own. An address that cannot be shown refuses here.
+  const wordsWith = (filled: Record<string, string>, saved?: unknown): ResolvedConfirmation => {
+    if (tool.effects.givenAddress) {
+      const { address, host, completes } = shownAddress(tool, call.args, saved);
+      if (completes) call.args = { ...call.args, ...completes };
+      filled = { ...filled, address, host };
+    }
     const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) => Object.hasOwn(filled, key) ? filled[key] : whole);
     return { target: render(words.target), consequence: render(words.consequence) };
   };
@@ -61,7 +65,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
   const target = name && name !== identity ? `${name} (${shown})` : shown;
   const fill = words.subject.binds || words.subject.facts ? bindSubject(words.subject, call, read, refused) : {};
-  return { runPlanRevision, words: wordsWith({ ...fill, target }), subject: read };
+  return { runPlanRevision, words: wordsWith({ ...fill, target }, read ?? null), subject: read };
 }
 
 /** The subject read's own refusal, when it answered one. */

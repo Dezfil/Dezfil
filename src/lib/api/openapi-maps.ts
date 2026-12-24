@@ -126,9 +126,9 @@ export const MAP_RESOURCE_PATHS = {
       display: {"verb": "Updated the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
       effects: toGivenAddress(recorded(writes(resource("maps", "id"))), "web", "customBasemap.url"), confirm: "when_address",
       confirmation: {
-        target: "Use the basemap style at {address} for this map?",
-        consequence: "This server sends a request to that address, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
-        subject: { path: null, argument: "id", name: "" },
+        target: "Use the basemap style at {address} for the map {target}?",
+        consequence: "This server sends a request to {host}, and to any address it redirects to, to check the style. Then the browser of everyone who opens the map asks it too.",
+        subject: { path: "/api/maps/{id}", argument: "id", name: "name" },
       },
       parameters: [pathParam("id", "Map id."), changeGroupParam, conditionalMapRevisionParam],
       requestBody: {

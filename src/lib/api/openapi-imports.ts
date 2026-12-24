@@ -24,7 +24,7 @@ export const IMPORT_PATHS = {
       effects: toGivenAddress(writes(resource("tables", "", ["id", "tables.*.id"]), resource("projects")), "web", "url"), confirm: true,
       confirmation: {
         target: "Import the file at {address} as a dataset?",
-        consequence: "This server sends a request to that address, and to any address it redirects to, and keeps a copy of the file.",
+        consequence: "This server sends a request to {host}, and to any address it redirects to, and keeps a copy of the file.",
         subject: { path: null, argument: "url", name: "" },
       },
       requestBody: {

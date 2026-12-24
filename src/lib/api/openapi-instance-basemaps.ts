@@ -75,7 +75,7 @@ export const INSTANCE_BASEMAPS_PATHS = {
     display: { verb: "Added the basemap style {subject}", subject: { resource: "basemaps", result: "id", name: ["name"] } },
     effects: toGivenAddress(writes(resource("basemaps", "", "id")), "web", "url"), mcp: REMOTE_ADD, confirm: true,
     confirmation: { target: "Add the style at {address} to the basemap library as {target}?",
-      consequence: "This server reads the style's address once to check it and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
+      consequence: "This server sends a request to {host}, and to any address it redirects to, to check the style and take its credit, then offers it to everyone choosing a basemap. Its address is public to whoever draws a map on it.",
       subject: { path: null, argument: "name", name: "" } },
     requestBody: { required: true, "x-byte-limit": 65_536, content: { "application/json": { schema: { $ref: "#/components/schemas/LibraryStyleAdd" },
       example: { name: "Harbour chart", url: "https://tiles.example.org/styles/harbour/style.json" } } } },

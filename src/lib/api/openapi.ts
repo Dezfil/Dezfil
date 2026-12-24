@@ -633,7 +633,7 @@ export function buildOpenApiDocument() {
           effects: toGivenAddress(REACHES_OUTSIDE, "web", "url"), confirm: true,
           confirmation: {
             target: "Read the basemap style at {address} to check it?",
-            consequence: "This server sends a request to that address, and to any address it redirects to. Nothing on the map changes.",
+            consequence: "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
             subject: { path: null, argument: "url", name: "" },
           },
           requestBody: {

@@ -340,7 +340,7 @@ describe("the generated tools", () => {
       expect(admittedTools("full")).toContain(tool(name));
     }
     expect(tool("add_basemap_style").description).toContain("reads the address once");
-    expect(tool("add_basemap_style").confirmation?.consequence).toContain("reads the style's address once");
+    expect(tool("add_basemap_style").confirmation?.consequence).toContain("sends a request to {host}, and to any address it redirects to, to check the style");
   });
 
   it("add, hide and remove for an admin's token, and refuse a member's", async () => {

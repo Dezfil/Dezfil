@@ -5,6 +5,7 @@ import { assistantTools, assistantCall } from "./tool-surface";
 import { streamReply } from "./provider-step";
 import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
+import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
 import { execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
 import { decideAutomaticCheck, emptyTurnFacts, noteTurnEvent, withContextualMap } from "./auto-check";
@@ -19,7 +20,7 @@ import { admittedTools, POLICY_REFUSAL_CODE, policyFor } from "./policy";
 import { defaultOffer } from "./offer";
 import { DISCOVERY_TOOL, discoveryBody, discoveryDefinition, findOperations } from "./discovery";
 import { randomUUID } from "node:crypto";
-import { buildTools } from "@/lib/tools/tools";
+import { buildTools, type ToolDef } from "@/lib/tools/tools";
 import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { systemPrompt } from "./prompt";
@@ -28,6 +29,7 @@ import {
   type HistoryTurn,
   type ModelProvider,
   type ProviderReply,
+  type ToolCall,
 } from "./provider";
 import type { ParkedRun } from "./pending";
 import { recordedArguments } from "./recorded-arguments";
@@ -350,10 +352,7 @@ async function* processCalls(
       // What a model tried to send to an operation kept from it may be the
       // person's secret, and no record of the call holds it.
       const refused = tool.effects.keptFromAssistant ? { ...call, args: {} } : call;
-      if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, refused);
-      yield { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(refused.args), effects: actionEffects(tool, refused.args), outcome: "refused", ...words(tool, refused.args) };
-      batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
-      batch.index += 1;
+      yield refusedCall(ctx, batch, tool, refused, body);
       continue;
     }
 
@@ -370,7 +369,14 @@ async function* processCalls(
     // it is in.
     let confirmation: Awaited<ReturnType<typeof prepareConfirmation>>;
     try { confirmation = await prepareConfirmation(tool, call, ctx); }
-    catch (error) { yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error); return true; }
+    catch (error) {
+      if (error instanceof AddressRefusal && !ctx.signal?.aborted) {
+        yield refusedCall(ctx, batch, tool, call, { error: { code: error.code, message: error.message } });
+        continue;
+      }
+      yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error);
+      return true;
+    }
     if (ctx.signal?.aborted) { yield { type: "done", reason: "interrupted" }; return true; }
     if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
     if (confirmation) {
@@ -407,6 +413,15 @@ async function* processCalls(
     batch.index += 1;
   }
   return false;
+}
+
+/** A call refused before any product operation: recorded refused, answered
+ * to the model, and the batch moves on. */
+function refusedCall(ctx: ExecutionContext, batch: Batch, tool: ToolDef, call: ToolCall, body: unknown): AssistantEvent {
+  if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
+  batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
+  batch.index += 1;
+  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args) };
 }
 
 /** The observation a reply supplies for the check awaiting one: captured

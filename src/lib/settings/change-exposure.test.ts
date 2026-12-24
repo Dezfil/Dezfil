@@ -181,7 +181,7 @@ it("omits seeded credentials on write, error, schema and MCP surfaces and lets M
   try {
     const listing = await client.listTools();
     const tool = listing.tools.find(t => t.name === "update_instance_settings")!;
-    expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, openWorldHint: false });
+    expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, openWorldHint: true });
     expect(tool._meta?.["dezfil/confirmation"]).toMatchObject({ policy: "required", target: "Change instance settings?" });
     expect(tool.description).toContain("confirmation");
     const unknown = await client.callTool({ name: tool.name, arguments: { previewRows: 200, unknown: "seed-submitted-secret" } });
