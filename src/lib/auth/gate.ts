@@ -6,6 +6,7 @@ import { isAnonymousAsset } from "./public-assets";
 import { NextResponse } from "next/server";
 import { setupComplete } from "@/lib/metadata/accounts";
 import { AuthError } from "./errors";
+import { NO_PAGE } from "./page-presence";
 import { pausedAnswer, publicAccessPaused } from "./public-pause";
 import { isAdminRequest, isAnonymousOperation, isEntryRequest, isPausedRequest, isPublishedPage } from "./request-policy";
 import { publishedFramingPolicy } from "./published-framing";
@@ -71,7 +72,9 @@ export function gateRequest(request: Request): Response {
     if (isAdminRequest(pathname)) requireAdmin(context, metadataDb(), Date.now());
     const refusal = apiMethodResponse(pathname, request.method);
     const response = refusal || !revalidatedRead(pathname, request.method) ? privateResponse(refusal ?? NextResponse.next()) : NextResponse.next();
-    if (!request.headers.has("authorization") && context.credential.kind === "session" && pathname !== "/api/auth/sign-out") {
+    // A page nobody has is asked for by this server alone, for an address whose
+    // own answer carries the cookie.
+    if (!request.headers.has("authorization") && context.credential.kind === "session" && pathname !== "/api/auth/sign-out" && pathname !== NO_PAGE) {
       sessionCookie(response, sessionSecret(request)!, ingress);
     }
     return response;

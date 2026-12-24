@@ -102,6 +102,17 @@ describe("the gate's answer to a signed-in page request", () => {
     }
   });
 
+  it("leaves the session's cookie to the answer of the address asked for", async () => {
+    // The request this server sends itself comes over plain http, and what it
+    // answers goes to the visitor: a cookie of its own would lack `Secure`.
+    const { answer } = await served("/maps/none", "ada", "GET", "https://instance.test");
+    expect(answer.headers.getSetCookie()).toHaveLength(1);
+    for (const page of [NO_PAGE, "/v/paused"]) {
+      const again = gateRequest(testAccountRequest(new Request(`http://localhost:3000${page}`), db, "ada"));
+      expect([page, again.headers.get("x-middleware-next"), again.headers.getSetCookie()]).toEqual([page, "1", []]);
+    }
+  });
+
   it("sends that request on so that this server accepts it from itself", async () => {
     const proxied = { host: "127.0.0.1:3000", "x-forwarded-for": "203.0.113.9", "x-forwarded-proto": "https", "x-forwarded-host": "maps.example.org", cookie: "kept=1" };
     const stamped = canonicalIngress({ socket: { remoteAddress: "127.0.0.1" }, headers: proxied }, trustedPeers("127.0.0.1"));
