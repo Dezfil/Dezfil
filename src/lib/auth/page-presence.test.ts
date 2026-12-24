@@ -4,6 +4,8 @@ import * as metadata from "@/lib/metadata/db";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { gateRequest } from "./gate";
+import { rewriteToOwnPage } from "./http";
+import { canonicalIngress, trustedPeers } from "./ingress.mjs";
 import { NO_PAGE, pageFindsNothing, withPagePresence } from "./page-presence";
 import type { AccountScope } from "./scope";
 
@@ -71,8 +73,8 @@ describe("what a page that shows one resource finds", () => {
 });
 
 describe("the gate's answer to a signed-in page request", () => {
-  const served = async (pathname: string, who = "ada", method = "GET") => {
-    const request = testAccountRequest(new Request(`http://instance.test${pathname}`, { method }), db, who);
+  const served = async (pathname: string, who = "ada", method = "GET", origin = "http://instance.test") => {
+    const request = testAccountRequest(new Request(`${origin}${pathname}`, { method }), db, who);
     const gate = gateRequest(request);
     return { gate, answer: await withPagePresence(request, gate) };
   };
@@ -90,6 +92,28 @@ describe("the gate's answer to a signed-in page request", () => {
       expect(gate.headers.getSetCookie().length, pathname).toBeGreaterThan(0);
       expect(answer.headers.getSetCookie(), pathname).toEqual(gate.headers.getSetCookie());
     }
+  });
+
+  it("asks for that address without TLS where the framework asks this server for it", async () => {
+    // As it does when bound to 127.0.0.1, here behind a proxy that ends TLS.
+    for (const [origin, asked] of [["https://localhost:3000", "http://localhost:3000"], ["https://instance.test", "https://instance.test"]]) {
+      const { answer } = await served("/maps/none", "ada", "GET", origin);
+      expect(answer.headers.get("x-middleware-rewrite"), origin).toBe(`${asked}${NO_PAGE}`);
+    }
+  });
+
+  it("sends that request on so that this server accepts it from itself", async () => {
+    const proxied = { host: "127.0.0.1:3000", "x-forwarded-for": "203.0.113.9", "x-forwarded-proto": "https", "x-forwarded-host": "maps.example.org", cookie: "kept=1" };
+    const stamped = canonicalIngress({ socket: { remoteAddress: "127.0.0.1" }, headers: proxied }, trustedPeers("127.0.0.1"));
+    const headers = new Headers({ ...proxied, forwarded: `for="${stamped.source}";proto=https;host="${stamped.host}"`, "x-forwarded-port": stamped.port });
+    const passed = rewriteToOwnPage(NO_PAGE, new Request("https://localhost:3000/maps/none"), headers).headers;
+    const again: Record<string, string> = {};
+    for (const name of passed.get("x-middleware-override-headers")!.split(",")) again[name] = passed.get(`x-middleware-request-${name}`)!;
+    // The framework names the host it was asked at.
+    again["x-forwarded-host"] = proxied.host;
+    expect(canonicalIngress({ socket: { remoteAddress: "127.0.0.1" }, headers: again }, trustedPeers("127.0.0.1")))
+      .toMatchObject({ source: "203.0.113.9", origin: "https://127.0.0.1:3000", secure: true });
+    expect(again.cookie).toBe("kept=1");
   });
 
   it("tells the not-found page which kind of item was not found", async () => {

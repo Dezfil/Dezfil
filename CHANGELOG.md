@@ -31,6 +31,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and the sign-in host. They showed Google your server's address and the
   browser's version, and nothing of your maps. The page on what leaves the
   instance did not list them.
+- Behind a proxy, a server bound to `127.0.0.1` answers the address of a map,
+  dataset, workflow, project or template that is not there with "not found". It
+  answered with an error of its own. The published image binds every address
+  and was not affected.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 

@@ -1,9 +1,8 @@
-import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { ABSENT_KIND_HEADER, absentKindOfFolder } from "@/lib/absent-kind";
 import { addressDataset } from "@/lib/dataset-address";
 import { readTemplateForAddress } from "@/lib/templates/catalogue";
-import { privateResponse } from "./http";
+import { rewriteToOwnPage } from "./http";
 import { canReach } from "./reach";
 import type { AccountScope } from "./scope";
 import { requireRequestScope } from "./scope-http";
@@ -72,7 +71,7 @@ export async function withPagePresence(request: Request, gate: Response): Promis
   const headers = new Headers(request.headers);
   const kind = absentKindOfFolder(DETAIL_PAGE.exec(pathname)![1]);
   if (kind) headers.set(ABSENT_KIND_HEADER, kind);
-  const absent = privateResponse(NextResponse.rewrite(new URL(NO_PAGE, request.url), { request: { headers } }));
+  const absent = rewriteToOwnPage(NO_PAGE, request, headers);
   for (const cookie of gate.headers.getSetCookie()) absent.headers.append("set-cookie", cookie);
   return absent;
 }
