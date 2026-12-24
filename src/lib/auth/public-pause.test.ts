@@ -35,10 +35,10 @@ import { accountingSource } from "./source-group";
 const VARIABLE = "DEZFIL_PAUSE_PUBLIC_ACCESS";
 const ORIGIN = "http://instance.test";
 const NEVER = "never-issued-token";
-/** The framework's own spelling of an address. The router reads the address
- * behind it, and a route the front skips still sees the spelling. */
-const spelled = (pathname: string) => `/_next/data/build${pathname}.json`;
-const behind = (pathname: string) => pathname.replace(/^\/_next\/data\/build(.*)\.json$/, "$1");
+/** The framework's own spellings of an address. The router reads the address
+ * behind each, and a route the front skips still sees the spelling. */
+const spellings = (pathname: string) => [pathname, `/_next/data/build${pathname}.json`, `/_next/data/build/index${pathname}.json`];
+const behind = (pathname: string) => pathname.replace(/^\/_next\/data\/build(?:\/index)?(.*)\.json$/, "$1");
 let f: ReturnType<typeof instanceSettingsFixture>;
 /** A published map's link, and one whose map was taken down since. */
 let LIVE: string, DEAD: string, mapId: string;
@@ -121,7 +121,7 @@ describe("while public access is paused", () => {
     const reads = closedStore(f.db);
     for (const token of [LIVE, DEAD, NEVER]) for (const [admitted, address] of OPERATIONS) {
       for (const method of new Set([...admitted, "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])) {
-        for (const pathname of [address(token), spelled(address(token))]) await expectPausedOperation(await ask(pathname, { method }), `${method} ${pathname}`, method);
+        for (const pathname of spellings(address(token))) await expectPausedOperation(await ask(pathname, { method }), `${method} ${pathname}`, method);
       }
     }
     expect(reads).toEqual([]);
@@ -148,7 +148,7 @@ describe("while public access is paused", () => {
       const label = `${Object.keys(headers)} ${token}`;
       for (const [[method], address] of OPERATIONS) {
         for (const body of method === "POST" ? ["{}", "{", "", '{"selections":7}'] : [undefined]) {
-          for (const pathname of [address(token), spelled(address(token))]) {
+          for (const pathname of spellings(address(token))) {
             await expectPausedOperation(await ask(pathname, { method, headers, body }), `${label} ${method} ${pathname} ${body}`);
           }
         }

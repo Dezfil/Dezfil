@@ -4,7 +4,6 @@ import { ApiError, errorResponse } from "@/lib/api/errors";
 import { resolveBoolean } from "@/lib/settings/resolver";
 import { privateResponse } from "./http";
 import { publishedFramingPolicy } from "./published-framing";
-import { spelledAddress } from "./request-policy";
 
 /** Whether public access is paused: DEZFIL_PAUSE_PUBLIC_ACCESS, set when the
  * server starts and held for the life of the process. */
@@ -25,7 +24,7 @@ const PASSED = ["host", "user-agent"];
  * and nobody keeps it, so a lifted pause shows at the next request. */
 export function pausedAnswer(request: Request): Response {
   const { pathname } = new URL(request.url);
-  if (spelledAddress(pathname).startsWith("/api/")) {
+  if (/^\/(?:api|_next)\//.test(pathname)) {
     return privateResponse(errorResponse(new ApiError("public_access_paused", ERROR_CATALOGUE.public_access_paused, 503)));
   }
   // A page is there to be read. Whatever else is asked of its address, a

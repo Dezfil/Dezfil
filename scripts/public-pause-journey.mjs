@@ -54,9 +54,9 @@ const operations = (token, layer = 'layer') => [
 ];
 const pages = token => ['/v', `/v/${token}`, `/v/${token}?embed=1`, `/v/${token}/deeper`, `/v/${token}/deeper/still`, '/v/paused'];
 
-/** The framework's own spelling of an address, by the build that answers: the
- * router reads the address behind it, a route the front skips the spelling. */
-const dataSpelling = (build, pathname) => `/_next/data/${build}${pathname}.json`;
+/** The framework's own spellings of an address, by the build that answers: the
+ * router reads the address behind each, a route the front skips the spelling. */
+const dataSpellings = (build, pathname) => ['', '/index'].map(prefix => `/_next/data/${build}${prefix}${pathname}.json`);
 async function buildOf(base) {
   const build = /\\"b\\":\\"([^"\\]+)\\"/.exec((await ask(base, 'GET', '/accept')).text)?.[1];
   assert.ok(build, 'the sign-in link screen names its build');
@@ -115,12 +115,11 @@ async function everythingPaused(base, tokens, callers, layer) {
     }
     pausedOperation(await ask(base, 'GET', `/api/published/${token}/tiles/${layer ?? 'layer'}/0/0/0`, { headers: { ...headers, 'if-none-match': '*' } }), 'GET', `a tile already held, as ${who}`);
     for (const pathname of pages(token)) pausedPage(await ask(base, 'GET', pathname, { headers }), `${pathname} as ${who}`);
-    // Under the framework's own spelling, the ones the front skips among them.
-    for (const [method, pathname] of operations(token, layer)) {
-      const spelled = dataSpelling(build, pathname);
+    // Under the framework's own spellings, the ones the front skips among them.
+    for (const [method, pathname] of operations(token, layer)) for (const spelled of dataSpellings(build, pathname)) {
       pausedOperation(await ask(base, method, spelled, { headers: { ...headers, 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined }), method, `${method} ${spelled} as ${who}`);
     }
-    pausedPage(await ask(base, 'GET', dataSpelling(build, `/v/${token}`), { headers }), `the page's data as ${who}`, { words: false });
+    for (const spelled of dataSpellings(build, `/v/${token}`)) pausedPage(await ask(base, 'GET', spelled, { headers }), `${spelled} as ${who}`, { words: false });
   }
   for (const [, pathname] of operations(tokens[0], layer)) for (const method of ['OPTIONS', 'PATCH']) pausedOperation(await ask(base, method, pathname), method, `${method} ${pathname}`);
   for (const pathname of pages(tokens[0])) for (const { method, headers, body, words = method === 'GET' && !headers.rsc } of FRAMEWORK) {
