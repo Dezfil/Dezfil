@@ -13,8 +13,10 @@ type Sources = Record<string, string>;
 /** Platform plumbing, never an operator setting: what the runtime sets,
  * PATH, the system's program search path, read to find a configured
  * program given by name, and UV_THREADPOOL_SIZE, the runtime's own worker
- * pool size, read only to size the share PostGIS source calls may take. */
-const plumbing = new Set(["NODE_ENV", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "UV_THREADPOOL_SIZE",
+ * pool size, read only to size the share PostGIS source calls may take.
+ * OGR_GPKG_STREAM_BASE_IMPL is a word to the geospatial reader that the app
+ * sets itself, whatever the environment says. */
+const plumbing = new Set(["NODE_ENV", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "UV_THREADPOOL_SIZE", "OGR_GPKG_STREAM_BASE_IMPL",
   // The provider SDKs read these themselves; the code names them only to cancel them on a person's key.
   "ANTHROPIC_CUSTOM_HEADERS", "OPENAI_CUSTOM_HEADERS"]);
 /** The settings readers a consumer imports, by module: the numbers' and

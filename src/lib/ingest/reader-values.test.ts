@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -22,10 +22,12 @@ beforeEach(() => {
 });
 afterEach(() => { closeMetadataDb(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
-/** The types and the rows an import stores, times in UTC and geometries as text. */
-async function stored(name: string, content: string | Buffer) {
-  await writeFile(path.join(dir, name), content);
-  const [table] = (await ingestSource(testAccountScope(), path.join(dir, name), name)).tables;
+/** The types and the rows an import stores, times in UTC and geometries as
+ * text. The engine is in another zone, so that a time it takes for its own is seen. */
+async function stored(name: string, content: string | Buffer, as = name) {
+  await withConnection((conn) => conn.run("SET GLOBAL TimeZone = 'Asia/Kolkata'"));
+  await writeFile(path.join(dir, as), content);
+  const [table] = (await ingestSource(testAccountScope(), path.join(dir, as), name)).tables;
   expect(await readdir(path.join(dir, "data", "tmp")).catch(() => [])).toEqual([]);
   return withConnection(async (conn) => {
     const from = `read_parquet(${lit(path.join(dir, "data", table.file))})`;
@@ -97,6 +99,8 @@ describe("a GeoJSON file", () => {
   it.each([
     ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
     ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
+    ["properties in two letter cases", '{"type":"Feature","Properties":{"day":"1969-12-31"},"properties":{"day":"2000-01-01"},"geometry":null}'],
+    ["a type in two letter cases", '{"TYPE":"Point","coordinates":[1,2],"type":"Feature","properties":{"day":"1969-12-31"}}', null],
     ["its names in single quotes", `{'type':'Feature','properties':{'day':'1969-12-31'},'geometry':null}`],
     ["its properties beside the member of that name", '{"type":"Feature","properties":null,"day":"1969-12-31","geometry":null}'],
     ["a shape and no feature", '{"type":"Point","coordinates":[1,2],"properties":{"day":"1969-12-31"}}', null],
@@ -156,16 +160,16 @@ describe("a Shapefile", () => {
 
 describe("a GeoPackage", () => {
   /** A layer of this name, with a table's worth of values and its row numbers. */
-  async function layer(columns: [name: string, type: string, values: unknown[]][], shapes: (string | null)[], fids: number[], counted: number | null): Promise<Buffer> {
+  async function layer(columns: [name: string, type: string, values: unknown[]][], shapes: (string | null)[], fids: readonly number[], counted: number | null): Promise<Buffer> {
     const file = path.join(dir, "made.gpkg"), wkb = await withConnection(async (conn) => (await conn.runAndReadAll(`SELECT hex(ST_AsWKB(ST_GeomFromText(unnest([${shapes.map((shape) => shape ? lit(shape) : "NULL").join(", ")}])))) AS hex`)).getRowObjects().map((row) => row.hex));
     rmSync(file, { force: true });
     buildGpkg(file, []);
     const db = new Database(file);
     try {
-      db.exec(`CREATE TABLE "Orte & <1>" (fid INTEGER PRIMARY KEY AUTOINCREMENT, ${columns.map(([name, type]) => `${ident(name)} ${type}`).join(", ")}, geom GEOMETRY)`);
-      db.exec("INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES ('Orte & <1>', 'features', 'places', 4326); INSERT INTO gpkg_geometry_columns VALUES ('Orte & <1>', 'geom', 'GEOMETRY', 4326, 2, 0)");
-      if (counted !== null) db.exec(`CREATE TABLE gpkg_ogr_contents (table_name TEXT NOT NULL PRIMARY KEY, feature_count INTEGER DEFAULT NULL); INSERT INTO gpkg_ogr_contents VALUES ('Orte & <1>', ${counted})`);
-      const insert = db.prepare(`INSERT INTO "Orte & <1>" VALUES (?, ${columns.map(() => "?").join(", ")}, ?)`), head = Buffer.from([71, 80, 0, 1, 230, 16, 0, 0]);
+      db.exec(`CREATE TABLE " Orte & <1>" (fid INTEGER PRIMARY KEY AUTOINCREMENT, ${columns.map(([name, type]) => `${ident(name)} ${type}`).join(", ")}, geom GEOMETRY)`);
+      db.exec("INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES (' Orte & <1>', 'features', 'places', 4326); INSERT INTO gpkg_geometry_columns VALUES (' Orte & <1>', 'geom', 'GEOMETRY', 4326, 2, 0)");
+      if (counted !== null) db.exec(`CREATE TABLE gpkg_ogr_contents (table_name TEXT NOT NULL PRIMARY KEY, feature_count INTEGER DEFAULT NULL); INSERT INTO gpkg_ogr_contents VALUES (' Orte & <1>', ${counted})`);
+      const insert = db.prepare(`INSERT INTO " Orte & <1>" VALUES (?, ${columns.map(() => "?").join(", ")}, ?)`), head = Buffer.from([71, 80, 0, 1, 230, 16, 0, 0]);
       fids.forEach((fid, i) => insert.run(fid, ...columns.map(([, , values]) => values[i]), wkb[i] ? Buffer.concat([head, Buffer.from(String(wkb[i]), "hex")]) : null));
     } finally { db.close(); }
     return readFile(file);
@@ -174,7 +178,11 @@ describe("a GeoPackage", () => {
     ["day", "DATE", day, day, "DATE"],
     ['Größe "<&>"', "DATE", ["0001-01-01", "9999-12-31", nothing, "1899-12-31"], ["0001-01-01", "9999-12-31", nothing, "1899-12-31"], "DATE"],
     ["at", "DATETIME", ["1850-01-01T00:00:00Z", "1969-12-31T23:59:59.500Z", "2016-12-31T23:59:60Z", nothing], ["1850-01-01 00:00:00", "1969-12-31 23:59:59.5", "2017-01-01 00:00:00", nothing], "TIMESTAMP WITH TIME ZONE"],
+    ["no date", "DATE", ["", "unknown", nothing, "2026-12-24"], [nothing, nothing, nothing, "2026-12-24"], "DATE"],
+    ["no time", "DATETIME", ["", "unknown", nothing, "2026-12-24T10:00:00Z"], [nothing, nothing, nothing, "2026-12-24 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
+    ["one zone", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00+02:00", nothing, "1850-01-01T01:00:00+02:00"], ["1969-12-31 21:30:00", "2026-06-01 08:00:00", nothing, "1849-12-31 23:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["zoned", "DATETIME", ["1969-12-31T23:30:00+02:00", "2026-06-01T10:00:00-05:30", "2026-06-01T10:00:00", "2026-06-01T10:00Z"], ["1969-12-31 21:30:00", "2026-06-01 15:30:00", "2026-06-01 10:00:00", "2026-06-01 10:00:00"], "TIMESTAMP WITH TIME ZONE"],
+    ["short", "DATETIME", ["1960-06-01", "2026-06-01", "2026-06-01T10:00", "1960-06-01 10:00 +02:00"], ["1960-06-01 00:00:00", "2026-06-01 00:00:00", "2026-06-01 10:00:00", "1960-06-01 08:00:00"], "TIMESTAMP WITH TIME ZONE"],
     ["yes", "BOOLEAN", [1, 0, nothing, 1], ["true", "false", nothing, "true"], "BOOLEAN"],
     ["tiny", "TINYINT", [7, -128, nothing, 0], ["7", "-128", nothing, "0"], "INTEGER"],
     ["small", "SMALLINT", [-300, 32767, nothing, 0], ["-300", "32767", nothing, "0"], "SMALLINT"],
@@ -189,10 +197,51 @@ describe("a GeoPackage", () => {
     ["the simple kinds", ["POINT (13.4 52.5)", "LINESTRING (0 0, 1 1)", "POLYGON ((0 0, 3 0, 3 3, 0 0), (1 0.5, 2 0.5, 2 1, 1 0.5))", null]],
     ["the kinds of many", ["MULTIPOINT (0 0, 1 1)", "MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))", "MULTIPOLYGON (((0 0, 3 0, 3 3, 0 0)))", "GEOMETRYCOLLECTION (POINT (1 2), LINESTRING (0 0, 1 1))"]],
     ["heights and empty ones", ["POINT Z (1 2 3)", "LINESTRING EMPTY", "POLYGON Z ((0 0 1, 3 0 2, 3 3 3, 0 0 1))", "MULTIPOINT Z (0 0 1, 1 1 2)"]],
-  ])("is stored value for value: %s", async (_what, shapes) => {
-    const { types, rows } = await stored("values.gpkg", await layer(columns.map(([name, type, written]) => [name, type, written]), shapes, [1, 2, 3, 4], 4));
-    expect(types).toMatchObject(Object.fromEntries(columns.map(([name, , , , as]) => [name, as])));
-    expect(rows).toEqual(shapes.map((geom, i) => ({ fid: String(i + 1), ...Object.fromEntries(columns.map(([name, , , values]) => [name, values[i]])), geom })));
+  ])("is stored value for value: %s, with every row there and with rows deleted", async (_what, shapes) => {
+    for (const [fids, counted] of [[[1, 2, 3, 4], 4], [[2, 5, 6, 90], null]] as const) {
+      const { types, rows } = await stored("values.gpkg", await layer(columns.map(([name, type, written]) => [name, type, written]), shapes, fids, counted));
+      expect(types).toMatchObject(Object.fromEntries(columns.map(([name, , , , as]) => [name, as])));
+      expect(rows).toEqual(shapes.map((geom, i) => ({ fid: String(fids[i]), ...Object.fromEntries(columns.map(([name, , , values]) => [name, values[i]])), geom })));
+    }
+  });
+
+  /** Fifty rows, the later ones with the earlier days, and the day once more as text. */
+  const indexed = (change: string): Buffer => {
+    const file = path.join(dir, "made.gpkg");
+    buildGpkg(file, [{ name: "harbours", kind: "points", rows: Array.from({ length: 50 }, (_, i) => [i, 1, `harbour ${i}`]) }]);
+    const db = new Database(file);
+    try {
+      db.exec(`ALTER TABLE harbours ADD COLUMN written TEXT; ALTER TABLE harbours ADD COLUMN day DATE; ALTER TABLE harbours ADD COLUMN at DATETIME;
+        UPDATE harbours SET written = date('2020-03-01', -fid || ' days'); UPDATE harbours SET day = written, at = written || 'T10:00:00Z'; ${change}`);
+    } finally { db.close(); }
+    return readFileSync(file);
+  };
+  const view = (columns: string) => `CREATE VIEW seen AS SELECT ${columns} FROM harbours; UPDATE gpkg_contents SET table_name = 'seen'; UPDATE gpkg_geometry_columns SET table_name = 'seen'`;
+  it.each([
+    ["on its one date column", "ALTER TABLE harbours DROP COLUMN at; CREATE INDEX days ON harbours (day)"],
+    ["on a date and a time together", "CREATE INDEX days ON harbours (day, at)"],
+    ["on every column but the geometry", "CREATE INDEX days ON harbours (day, at, written, name)"],
+    ["and rows deleted", "ALTER TABLE harbours DROP COLUMN at; CREATE INDEX days ON harbours (day); DELETE FROM harbours WHERE fid % 9 = 0"],
+    ["and row numbers past 32 bits", "CREATE INDEX days ON harbours (day); UPDATE harbours SET fid = fid + 5000000000 WHERE fid > 25"],
+    ["under a view", `CREATE INDEX days ON harbours (day); ${view("fid, geom, name, written, day")}`],
+    ["under a view that shows no row number", `CREATE INDEX days ON harbours (day); ${view("geom, written, day")}`],
+  ])("has each date in its own row, with an index %s", async (_what, change) => {
+    const { rows } = await stored("indexed.gpkg", indexed(change), "an upload");
+    expect(rows).toHaveLength(change.includes("DELETE") ? 45 : 50);
+    expect(rows.filter((row) => row.day !== row.written || row.at && row.at !== `${row.written} 10:00:00`)).toEqual([]);
+  });
+
+  it("has its dates refused where the rows come in another order for them", async () => {
+    const file = path.join(dir, "an upload");
+    await writeFile(file, indexed(""));
+    await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {
+      const { from } = await fileRelation(conn, "geopackage", file, "harbours"), dates = /read_parquet\('(.+?)'\)/.exec(from)![1];
+      const wrong = async () => (await conn.runAndReadAll(`SELECT count(*) FROM ${from} WHERE day::VARCHAR <> written`)).getRowsJson().flat();
+      expect(await wrong()).toEqual(["0"]);
+      await conn.run(`CREATE TEMP TABLE kept AS SELECT * FROM read_parquet(${lit(dates)})`);
+      await conn.run(`COPY (SELECT * FROM kept ORDER BY here DESC) TO ${lit(dates)} (FORMAT PARQUET)`);
+      await expect(wrong()).rejects.toThrow("its dates cannot be read");
+    }));
   });
 });
 
@@ -201,6 +250,8 @@ it("dates are refused where the file gives another number of rows for them", asy
   await writeFile(file, day.map(line).join("\n"));
   await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {
     const { from } = await fileRelation(conn, "geojson", file), dates = /read_parquet\('(.+?)'\)/.exec(from)![1];
+    // A file with a feature on each line is not read whole for its dates.
+    expect(await readdir(path.dirname(dates))).toEqual(["dates.parquet"]);
     const days = async () => (await conn.runAndReadAll(`SELECT day::VARCHAR FROM ${from}`)).getRowsJson().flat();
     expect(await days()).toEqual(day);
     await conn.run(`CREATE TEMP TABLE kept AS SELECT * FROM read_parquet(${lit(dates)})`);

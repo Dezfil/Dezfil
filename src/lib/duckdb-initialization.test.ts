@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
+import { DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { productionSources } from "../../test-support/settings-consumption";
 
 type Engine = typeof import("./duckdb");
 type Lane = "trusted" | "hardened";
@@ -168,6 +169,22 @@ describe.each<Lane>(["trusted", "hardened"])("%s initialization", (lane) => {
 });
 
 describe("partial hardened setup", () => {
+  it.each<Lane>(["trusted", "hardened"])("%s: a GeoPackage is read without a second thread, said before the extension loads and whatever the environment says", async (lane) => {
+    vi.stubEnv("OGR_GPKG_STREAM_BASE_IMPL", "NO");
+    const said: (string | undefined)[] = [], run = DuckDBConnection.prototype.run;
+    vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(function (this: DuckDBConnection, sql, ...rest) {
+      if (/^(LOAD|INSTALL) spatial$/.test(sql)) said.push(process.env.OGR_GPKG_STREAM_BASE_IMPL);
+      return run.call(this, sql, ...rest);
+    });
+    await request(lane);
+    expect(said).toEqual(["YES"]);
+  });
+
+  it("the extension is loaded in one place", () => {
+    const loads = Object.entries(productionSources(process.cwd())).filter(([, text]) => /(?:LOAD|INSTALL) spatial/i.test(text)).map(([file]) => file);
+    expect(loads).toEqual(["src/lib/duckdb.ts"]);
+  });
+
   it.each<SetupSeed>(["connect", "spatial", "fence", "lock"])("releases a failed %s setup and hardens its replacement", async (seed) => {
     create.mockImplementationOnce((...args) => trackedInstance(args, seed));
     await expect(request("hardened")).rejects.toBe(seedError);

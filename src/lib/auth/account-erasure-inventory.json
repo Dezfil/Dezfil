@@ -7059,6 +7059,11 @@
         "memory:src/lib/duckdb.ts#leases"
       ]
     },
+    "memory:src/lib/duckdb.ts#loadSpatial.error": {
+      "stores": [
+        "memory:engine-extensions"
+      ]
+    },
     "writer:src/lib/duckdb.ts#getInstance.attempt:createTrustedInstance": {
       "stores": [
         "file:trusted-spill"
@@ -7798,7 +7803,7 @@
         "tiles/*.pmtiles"
       ]
     },
-    "location:src/lib/ingest/file-reader.ts#datesAsWritten.folder:ingestScratchDir": {
+    "location:src/lib/ingest/file-reader.ts#scratchFor.folder:ingestScratchDir": {
       "stores": [
         "file:tmp"
       ],
@@ -7806,7 +7811,23 @@
         "tmp"
       ]
     },
-    "location:src/lib/ingest/file-reader.ts#datesAsWritten.folder:path.join": {
+    "location:src/lib/ingest/file-reader.ts#scratchFor.folder:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#datesAsWritten.folder:scratchFor": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#geopackageAnswer:scratchFor": {
       "stores": [
         "file:tmp"
       ],
@@ -7822,6 +7843,14 @@
         "tmp/*/dates.parquet"
       ]
     },
+    "writer:src/lib/ingest/file-reader.ts#datesAsWritten.words:described": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
     "writer:src/lib/ingest/file-reader.ts#datesAsWritten.words:inWords": {
       "stores": [
         "file:tmp"
@@ -7830,7 +7859,7 @@
         "tmp/*"
       ]
     },
-    "writer:src/lib/ingest/file-reader.ts#datesAsWritten:mkdir": {
+    "writer:src/lib/ingest/file-reader.ts#scratchFor:mkdir": {
       "stores": [
         "file:tmp"
       ],
@@ -7838,7 +7867,15 @@
         "tmp/*"
       ]
     },
-    "writer:src/lib/ingest/file-reader.ts#datesAsWritten:registerAccountFile": {
+    "writer:src/lib/ingest/file-reader.ts#geopackageAnswer:described": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#scratchFor:registerAccountFile": {
       "stores": [
         "file:account-files"
       ],

@@ -25,11 +25,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Dates in GeoJSON files and Shapefiles are stored as they stand in the file.
-  Up to 0.3.0, a date before 1970 was stored one day late, a blank date in a
-  Shapefile as 1 January 1970, and the times of a GeoJSON column that all name
-  the same zone other than UTC as if they were UTC. Datasets you imported keep
-  what they have: see "Upgrading from 0.3.0".
+- Dates in GeoJSON files, Shapefiles and GeoPackages are stored as they stand
+  in the file. Up to 0.3.0, a date before 1970 in the first two was stored one
+  day late, a blank date in a Shapefile, or an empty text in a date column of a
+  GeoPackage, as 1 January 1970, and the times of a GeoJSON column that all
+  name the same zone other than UTC as if they were UTC. Datasets you imported
+  keep what they have: see "Upgrading from 0.3.0".
 - The browser that draws image exports and map pictures on the server reaches
   what the map asks for and nothing else. Up to 0.3.0 it also made requests of
   its own to hosts of Google: the update service of its parts, a time service,
@@ -51,6 +52,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A GeoJSON file that cannot be read is refused in one plain sentence, at an
   import and at a refresh.
 - A KML file whose element names carry a prefix can be imported.
+- GeoPackages are read without a second thread, so an import is steady on a
+  busy server too. Files out of which rows were deleted, and files that store
+  no count of their rows, were at risk there: up to 0.3.0 their import could
+  stop the server, be refused though the file was good, or store some rows
+  twice.
+- A GeoPackage whose rows or geometries cannot all be read is refused, and so
+  is a Shapefile whose parts are cut off. For geometries the sentence says how
+  many they are and in which row the first one is; files with such geometries
+  came in before, and are refused now. Damage that leaves every row readable
+  is not found. At a refresh the dataset keeps the data it has.
+- A GeoPackage layer without row numbers of its own, which 0.3.0 took, is
+  refused: save it with a whole number as its key.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
@@ -102,14 +115,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   check, so a request with `ssl: false` works as before.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
-  Shapefile with blanks in a date column, a Shapefile or GeoJSON with dates
-  before 1970, or a GeoJSON whose times all name one zone other than UTC.
-  Refresh a dataset from OpenStreetMap where one of its tags is a date or such
-  a time. For blanks and for dates before 1970, the SQL page counts the rows
-  to look at, here for the dataset `trees` and its date column `planted`:
-  `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
+  Shapefile with blanks in a date column, a GeoPackage with empty or unreadable
+  texts in one, a Shapefile or GeoJSON with dates before 1970, or a GeoJSON
+  whose times all name one zone other than UTC. Refresh a dataset from
+  OpenStreetMap where one of its tags is a date or such a time. For all but
+  the times, the SQL page counts the rows to look at, here for the dataset
+  `trees` and its date column `planted`:
+  `SELECT count(*) FROM trees WHERE planted < DATE '1970-01-02'`. With 0 rows
   there is nothing to do. The count stays above 0 where the file really holds
   such dates.
+- Compatibility: a GeoPackage out of which rows had been deleted may be stored
+  with some rows twice. The SQL page counts them, here for the dataset `trees`
+  and its row numbers `fid`:
+  `SELECT count(*) - count(DISTINCT fid) FROM trees`. With more than 0, import
+  the file again, or refresh a dataset that came from a link.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it

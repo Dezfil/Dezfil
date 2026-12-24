@@ -30,6 +30,8 @@ const DRIVERS: Record<ReaderFormat, readonly string[]> = {
 export const UNREADABLE = "the file is not readable as a spatial dataset";
 
 const NO_DATES = "its dates cannot be read";
+/** The kinds that hold dates. */
+type Dated = Exclude<ReaderFormat, "kml">;
 
 export interface FileColumn { name: string; type: string }
 
@@ -46,51 +48,57 @@ async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColu
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
   const columns = await columnsOf(conn, from);
-  if (format !== "geojson" && format !== "shapefile") return { from, columns };
-  return { from: await datesAsWritten(conn, format, file, from, columns), columns };
+  return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns };
 }
 
 /** The engine's words for a date or a time from the words in a file, or null
  * for a type the reader gets right. A year of two digits means here what it
- * means to the reader. Every word of a column of times with zones has one; the
- * engine wants it right behind the time, and the seconds written out. */
+ * means to the reader. The engine wants a zone right behind the time, and the
+ * seconds written out. A GeoPackage may leave the zone out and means UTC. */
 function fromWords({ name, type }: FileColumn): string | null {
   const word = ident(name), full = `regexp_replace(regexp_replace(${word}, '^\\s*([3-9]\\d[-/])', '19\\1'), '^\\s*([0-2]\\d[-/])', '20\\1')`;
   if (type === "DATE") return `TRY_CAST(${full} AS DATE)`;
-  const zone = "(Z|[+-]\\d\\d(:?\\d\\d)?)";
-  if (type === "TIMESTAMP WITH TIME ZONE") return `TRY_CAST(regexp_replace(regexp_replace(${full}, '\\s*${zone}\\s*$', '\\1'), '([T ]\\d\\d?:\\d\\d)${zone}$', '\\1:00\\2') AS TIMESTAMPTZ)`;
-  return null;
+  if (type !== "TIMESTAMP WITH TIME ZONE") return null;
+  const zone = "(Z|[+-]\\d\\d(:?\\d\\d)?)", zoned = `regexp_replace(regexp_replace(${full}, '\\s*${zone}\\s*$', '\\1'), '([T ]\\d\\d?:\\d\\d)${zone}$', '\\1:00\\2')`;
+  return `TRY_CAST(CASE WHEN regexp_matches(${full}, ':\\d\\d(\\.\\d*)?\\s*${zone}\\s*$') THEN ${zoned} ELSE TRY_CAST(${full} AS TIMESTAMP) || '+00' END AS TIMESTAMPTZ)`;
 }
 
 /** The reader gives a date before 1970 a day late, a time without the zone
  * that stood with it, and 1 January 1970 for a date a Shapefile leaves blank.
  * So these columns are read once more as words, and made into dates here. A
- * word in a GeoJSON that is no date to the engine stays what the reader makes
- * of it. */
-async function datesAsWritten(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, from: string, columns: FileColumn[]): Promise<string> {
+ * word that is no date to the engine stays what the reader makes of it, but
+ * in a Shapefile. */
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[]): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
-  const folder = path.join(ingestScratchDir(), randomUUID());
-  // The folder is the account's for as long as it is there, as the file is.
-  const owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
-  if (owner) registerAccountFile(owner, folder, true);
-  await mkdir(folder, { recursive: true });
-  currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
-  const dates = path.join(folder, "dates.parquet"), words = await inWords(conn, format, path.resolve(file), folder, dated.map(({ name }) => name));
+  const folder = await scratchFor(file), here = randomUUID();
+  // A row's own number, where a file has one. The reader's name for a number
+  // it makes up says that there may be none.
+  const number = format === "geopackage" && columns[0].name !== "OGC_FID" ? ident(columns[0].name) : "0";
+  const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
+  // Every column of a GeoPackage is asked for, as the first reading does it: an
+  // index that covers what is asked for gives the rows in an order of its own.
+  // The number goes as text: the reader cuts one that is wider than the first.
+  const words = format === "geopackage"
+    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
+    : await inWords(conn, format, path.resolve(file), folder, names);
   try {
-    await conn.run(`COPY (SELECT true AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
+    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
     // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
   }
   // Row beside row: both readings go through the file from its start to its
-  // end. This holds that they gave the same number of rows.
-  const here = ident(randomUUID());
-  const exact = dated.map(({ name }, i) => `CASE WHEN r.${here} AND d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
-  return `(SELECT r.* EXCLUDE (${here}) REPLACE (${exact.join(", ")}) FROM (SELECT *, true AS ${here} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
+  // end. This holds that they gave the same number of rows, and the same row
+  // where it has a number.
+  const exact = dated.map(({ name }, i) => `CASE WHEN r.${ident(here)} = d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
+  return `(SELECT r.* EXCLUDE (${ident(here)}) REPLACE (${exact.join(", ")}) FROM (SELECT *, ${number} AS ${ident(here)} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
 }
 
-/** The file once more, with the named columns as words. */
+/** The named columns of a described file, as words, and no geometry. */
+const asWords = (names: string[]) => `<GeometryType>wkbNone</GeometryType>${names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}`;
+
+/** A GeoJSON or a Shapefile once more, with the named columns as words. */
 async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
   let source = file, layer = path.parse(file).name;
   if (format === "geojson") {
@@ -108,21 +116,44 @@ async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", 
     }
     source = `${kind}:${source}`;
   }
-  // The other kinds have no option for it. This describes the file to the
-  // reader, for a GeoJSON with the one kind it may take it for.
-  const description = path.join(folder, "words.vrt");
-  await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="words"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource><SrcLayer>${xml(layer)}</SrcLayer><GeometryType>wkbNone</GeometryType>${
-    names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}</OGRVRTLayer></OGRVRTDataSource>`);
+  // The other kinds have no option for it. For a GeoJSON the source names the
+  // one kind it may be taken for.
+  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer>${asWords(names)}`);
+}
+
+/** What a GeoPackage answers to a question of ours, as a relation. The reader
+ * asks it, read-only. A question it cannot answer has no rows. */
+export async function geopackageAnswer(file: string, question: string): Promise<string> {
+  return described(await scratchFor(file), path.resolve(file), `<SrcSQL>${xml(question)}</SrcSQL>`);
+}
+
+/** A file as a description of ours has the reader see it. */
+async function described(folder: string, source: string, what: string): Promise<string> {
+  const description = path.join(folder, "description.vrt");
+  await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="described"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource>${what}</OGRVRTLayer></OGRVRTDataSource>`);
   return reading(description, ["OGR_VRT"]);
 }
+/** A scratch folder for one reading of a file. It goes with the operation. */
+async function scratchFor(file: string): Promise<string> {
+  const folder = path.join(ingestScratchDir(), randomUUID());
+  // The folder is the account's for as long as it is there, as the file is.
+  const owner = fileAccountId(file) ?? fileAccountId(path.dirname(file));
+  if (owner) registerAccountFile(owner, folder, true);
+  await mkdir(folder, { recursive: true });
+  currentTrustedOperation()?.defer(() => removeAccountFile(folder, { recursive: true, force: true }));
+  return folder;
+}
+
 /** A file with a feature on each line, by the engine's own JSON reader: the
  * geospatial one takes the memory for the whole file each time it reads one.
  * Null where the two may differ: a line that is no plain feature, a name that
- * stands in it twice, and a column whose name is not in the file. */
+ * stands in it twice in whatever letter case, and a column whose name is not in
+ * the file. The rows come in the order of the lines, as the engine's
+ * `preserve_insertion_order` has it, which must stay on. */
 async function linesInWords(conn: DuckDBConnection, file: string, names: string[]): Promise<string | null> {
   const lines = `(SELECT json AS line, json->'properties' AS given FROM read_ndjson_objects(${lit(file)}))`;
   const words = names.map((name) => `given->>${lit(`/${name.replace(/~/g, "~0").replace(/\//g, "~1")}`)}`);
-  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(json_keys(${members})))`;
+  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(list_transform(json_keys(${members}), lambda name: lower(name))))`;
   try {
     const [found] = (await conn.runAndReadAll(`SELECT count(*) = count(*) FILTER (line->>'type' = 'Feature' AND json_type(given) = 'OBJECT' AND ${once("line")} AND ${once("given")})
       AND ${words.map((word) => `count(${word}) > 0`).join(" AND ")} AS plain FROM ${lines}`)).getRowObjects();
