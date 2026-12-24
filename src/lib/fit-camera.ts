@@ -20,6 +20,27 @@ export interface FitCamera {
   bearing: number;
 }
 
+/** The margin on a small page, where Fit's own would take a third of the width. */
+const SMALL_MARGIN = 24;
+/** What a fit keeps for the data on a page that covers nearly all of its map. */
+const LEAST_ROOM = 48;
+
+/**
+ * A fit's margins on a page whose parts lie over the map's edges: what they
+ * cover, and a little air. Where that would leave the data next to nothing
+ * both margins give way together, since a fit with no room moves nowhere.
+ */
+export function paddingAround(covered: FitPadding, size: { width: number; height: number }): FitPadding {
+  const along = (before: number, after: number, length: number) => {
+    const wished = [before + SMALL_MARGIN, after + SMALL_MARGIN];
+    const share = Math.min(1, Math.max(0, length - LEAST_ROOM) / (wished[0] + wished[1]));
+    return wished.map((margin) => margin * share);
+  };
+  const [top, bottom] = along(covered.top, covered.bottom, size.height);
+  const [left, right] = along(covered.left, covered.right, size.width);
+  return { top, right, bottom, left };
+}
+
 const TILE_SIZE = 512;
 const MAX_LATITUDE = 85.051129;
 

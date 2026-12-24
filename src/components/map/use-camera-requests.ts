@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { Bounds } from "@/lib/geo-bounds";
-import { FIT_MAX_ZOOM, FIT_PADDING } from "@/lib/fit-camera";
+import { FIT_MAX_ZOOM, FIT_PADDING, paddingAround, type FitPadding } from "@/lib/fit-camera";
 
 /**
  * The canvas's camera requests, out of MapCanvas per the decomposition
@@ -11,7 +11,8 @@ import { FIT_MAX_ZOOM, FIT_PADDING } from "@/lib/fit-camera";
  * viewer: a new `fitBounds` object animates a bounds fit,
  * timeline-aware, without flattening the camera. Point flights are the
  * builder-only addition: a new `flyTo` object flies to a point at its
- * requested zoom — a search result's close-zoom landing.
+ * requested zoom — a search result's close-zoom landing. A page that lays
+ * its parts over the map says what they cover, and a fit keeps clear of it.
  */
 
 export interface FlyRequest {
@@ -24,20 +25,31 @@ export function useCameraRequests({
   mapRef,
   fitBounds,
   flyTo,
-  timelineOpenRef,
+  timelineOpen,
+  covered,
 }: {
   mapRef: RefObject<maplibregl.Map | null>;
   fitBounds: Bounds | null | undefined;
   flyTo: FlyRequest | null | undefined;
-  timelineOpenRef: RefObject<boolean>;
+  timelineOpen: boolean;
+  covered: RefObject<FitPadding | null> | undefined;
 }): void {
+  const timelineOpenRef = useRef(timelineOpen);
+  useEffect(() => {
+    timelineOpenRef.current = timelineOpen;
+  }, [timelineOpen]);
   // Fit-to-bounds when requested. With the timeline widget open, the frame
   // keeps clear of it — otherwise the data's southern edge (and the
   // playback action) hides behind it.
   useEffect(() => {
     if (fitBounds && mapRef.current) {
+      const over = covered?.current;
+      // A turned page asks before the map has read its new size.
+      if (over) mapRef.current.resize();
       mapRef.current.fitBounds(fitBounds, {
-        padding: timelineOpenRef.current
+        padding: over
+          ? paddingAround(over, sizeOf(mapRef.current))
+          : timelineOpenRef.current
           ? { top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 150 }
           : FIT_PADDING,
         maxZoom: FIT_MAX_ZOOM,
@@ -64,4 +76,9 @@ export function useCameraRequests({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyTo]);
+}
+
+function sizeOf(map: maplibregl.Map): { width: number; height: number } {
+  const { clientWidth, clientHeight } = map.getContainer();
+  return { width: clientWidth, height: clientHeight };
 }
