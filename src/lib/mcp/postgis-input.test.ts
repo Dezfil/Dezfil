@@ -33,7 +33,7 @@ for (const operation of ["create", "update"] as const) {
   for (const form of ["uri", "libpq"] as const) {
     it(`${operation} ${form} retains coded refusal and secret-free copy through real MCP and routes`, async () => {
       if (operation === "update") {
-        insertConnection(testAccountScope(), { id: "saved", name: "Prior", host: "old.example.org", port: 5432, database: "prior", username: "prior", password: "stored-mcp-secret", ssl: false });
+        insertConnection(testAccountScope(), { id: "saved", name: "Prior", host: "old.example.org", port: 5432, database: "prior", username: "prior", password: "stored-mcp-secret", ssl: false, sslVerify: false });
         recordConnectionCheck(testAccountScope(), "saved", { outcome: "failing", error: "Prior failure.", checkedAt: "2026-01-01T00:00:00.000Z" });
       }
       const before = rows();
@@ -53,7 +53,7 @@ for (const operation of ["create", "update"] as const) {
       try {
         for (const [parameter, value] of [["channel_binding", "require"], ["sslrootcert", "/distinctive/mcp-certificate.pem"], ["oauth_scope", "distinctive-mcp-scope"]]) {
           const result = await client.callTool({ name: `${operation}_postgis_connection`, arguments: { ...args, url: string(parameter, value), host: "override.example.org", password: "mcp-override-secret", ssl: false } });
-          const expected = { error: { code: "invalid_request", message: `This connection string uses the unsupported protection parameter ${parameter}; Dezfil supports connection fields and SSL required or not required.` } };
+          const expected = { error: { code: "invalid_request", message: `This connection string uses the unsupported protection parameter ${parameter}; Dezfil supports connection fields, SSL and the certificate check.` } };
           expect.soft(result.isError).toBe(true);
           const content = result.content as { type: string; text: string }[];
           expect.soft(content).toEqual([{ type: "text", text: JSON.stringify(expected) }]);

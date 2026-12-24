@@ -44,7 +44,7 @@ for (const [variable, encrypted] of [["DEZFIL_TEST_PG_URL", false], ["DEZFIL_TES
       expect(watch.attempts[0].released).toBe(true);
       console.info(JSON.stringify({ mode, outgoing: watch.attempts[0].mode, outcome: mode === "require" && !encrypted ? "refused by TLS-disabled source" : { encrypted } }));
     }, 30_000);
-    it.each(["verify-ca", "verify-full", "unknown"])("refuses %s before contacting the source", async (mode) => {
+    it.each(["verify-ca", "unknown"])("refuses %s before contacting the source", async (mode) => {
       const operation = async () => withPg(resolveCreateConnectionInput({ name: "Refused fixture", url: fixtureUrl(url!, mode) }), async () => {});
       await expect(operation()).rejects.toThrow("This URL uses an unsupported or conflicting SSL mode;");
       expect(watch.attempts).toHaveLength(0);

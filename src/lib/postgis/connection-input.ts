@@ -14,6 +14,9 @@ export interface ConnectionValues {
   username: string;
   password: string;
   ssl: boolean;
+  /** SSL, and the server must show a certificate that a public authority
+   * issued for the host as typed. Never true without `ssl`. */
+  sslVerify: boolean;
 }
 
 export interface ParsedConnectionUrl {
@@ -23,6 +26,8 @@ export interface ParsedConnectionUrl {
   username?: string;
   password?: string;
   ssl?: boolean;
+  /** Stated by verify-full and by require, which asks for SSL alone. */
+  sslVerify?: boolean;
 }
 
 export interface ConnectionEndpoint {
@@ -48,23 +53,31 @@ function decode(value: string): string {
   }
 }
 
-function sslRequired(modes: string[]): boolean | undefined {
+const SSL_MODES: Record<string, Pick<ParsedConnectionUrl, "ssl" | "sslVerify">> = {
+  "verify-full": { ssl: true, sslVerify: true },
+  require: { ssl: true, sslVerify: false },
+  prefer: { ssl: false },
+  disable: { ssl: false },
+  allow: { ssl: false },
+};
+
+function sslMode(modes: string[]): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"> {
   const supplied = new Set(modes.filter(Boolean).map((mode) => mode.toLowerCase()));
-  if (supplied.size === 0) return undefined;
+  if (supplied.size === 0) return {};
   const [mode] = supplied;
-  if (supplied.size !== 1 || !["require", "prefer", "disable", "allow"].includes(mode)) {
+  if (supplied.size !== 1 || !Object.hasOwn(SSL_MODES, mode)) {
     throw new ConnectionInputError(
-      "This URL uses an unsupported or conflicting SSL mode; use require for SSL required, or prefer, disable or allow for SSL not required.",
+      "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.",
     );
   }
-  return mode === "require";
+  return SSL_MODES[mode];
 }
 
 function assertProtections(entries: Iterable<[string, string]>): void {
   const name = unsupportedProtection(entries);
   if (name) {
     throw new ConnectionInputError(
-      `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields and SSL required or not required.`,
+      `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`,
     );
   }
 }
@@ -118,7 +131,7 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
       if (!/^postgres(?:ql)?:$/.test(parsed.protocol) || !parsed.hostname) {
         throw new Error("invalid");
       }
-      const ssl = sslRequired(parsed.searchParams.getAll("sslmode"));
+      const ssl = sslMode(parsed.searchParams.getAll("sslmode"));
       // A raw # does not terminate a libpq query. Inspect all protection
       // occurrences from the normalized URL, retaining its whitespace handling
       // and the shipped field and SSL-mode parsing.
@@ -130,7 +143,7 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
         database: decode(parsed.pathname.replace(/^\//, "")),
         username: decode(parsed.username),
         password: decode(parsed.password),
-        ssl,
+        ...ssl,
       };
     } catch (error) {
       if (error instanceof ConnectionInputError) throw error;
@@ -143,7 +156,7 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
     throw new ConnectionInputError("That does not look like a Postgres URL.");
   }
   const { values, modes, entries } = parsed;
-  const ssl = sslRequired(modes);
+  const ssl = sslMode(modes);
   assertProtections(entries);
   return {
     host: values.host,
@@ -151,7 +164,7 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
     database: values.dbname ?? values.database ?? "",
     username: values.user ?? values.username ?? "",
     password: values.password ?? "",
-    ssl,
+    ...ssl,
   };
 }
 
@@ -201,6 +214,21 @@ function sslValue(input: Input, fromUrl: ParsedConnectionUrl, fallback: boolean)
   return fromUrl.ssl ?? fallback;
 }
 
+/** The certificate check is part of SSL, so a connection that does not
+ * require SSL has none, and one asked for without SSL is refused. */
+function sslVerifyValue(input: Input, fromUrl: ParsedConnectionUrl, ssl: boolean, fallback: boolean): boolean {
+  if (has(input, "sslVerify")) {
+    if (typeof input.sslVerify !== "boolean") {
+      throw new ConnectionInputError("The certificate check must be true or false.");
+    }
+    if (input.sslVerify && !ssl) {
+      throw new ConnectionInputError("The certificate check needs SSL. Require SSL, or turn the check off too.");
+    }
+    return input.sslVerify;
+  }
+  return ssl && (fromUrl.sslVerify ?? fallback);
+}
+
 function requireValues(values: ConnectionValues): ConnectionValues {
   for (const field of ["name", "host", "database", "username", "password"] as const) {
     if (!values[field]) {
@@ -241,6 +269,7 @@ export function connectionEndpointsEqual(
 
 export function resolveCreateConnectionInput(input: Input): ConnectionValues {
   const fromUrl = parsedUrl(input);
+  const ssl = sslValue(input, fromUrl, true);
   return requireValues({
     name: stringField(input, "name") ?? "",
     host: stringField(input, "host") ?? fromUrl.host?.trim() ?? "",
@@ -250,8 +279,19 @@ export function resolveCreateConnectionInput(input: Input): ConnectionValues {
     password: has(input, "password")
       ? (stringField(input, "password", false) ?? "")
       : (fromUrl.password ?? ""),
-    ssl: sslValue(input, fromUrl, true),
+    ssl,
+    // A new connection checks the server unless it says otherwise.
+    sslVerify: sslVerifyValue(input, fromUrl, ssl, true),
   });
+}
+
+/** Whether a change gives up SSL or the certificate check. The stored
+ * password was entered under them, so it is not sent without. */
+export function weakerProtection(
+  current: Pick<ConnectionValues, "ssl" | "sslVerify">,
+  next: Pick<ConnectionValues, "ssl" | "sslVerify">,
+): boolean {
+  return (current.ssl && !next.ssl) || (current.sslVerify && !next.sslVerify);
 }
 
 export function resolveUpdateConnectionInput(
@@ -265,6 +305,9 @@ export function resolveUpdateConnectionInput(
   passwordReentryRequired: boolean;
 } {
   const fromUrl = parsedUrl(input);
+  // A saved check is given up by `sslVerify: false` alone. Not by a pasted
+  // string: the ones providers hand out say `require`.
+  const keepsCheck = current.sslVerify && !has(input, "sslVerify");
   const explicitPassword = stringField(input, "password", false);
   const passwordFromStore = !(
     (explicitPassword !== undefined && explicitPassword !== "") ||
@@ -275,6 +318,12 @@ export function resolveUpdateConnectionInput(
     : explicitPassword !== undefined && explicitPassword !== ""
       ? explicitPassword
       : fromUrl.password!;
+  const ssl = sslValue(input, fromUrl, current.ssl);
+  if (keepsCheck && !ssl) {
+    throw new ConnectionInputError(
+      "This connection checks the server's certificate, which needs SSL. Keep SSL, or send sslVerify: false too.",
+    );
+  }
   const values = requireValues({
     name: stringField(input, "name") ?? current.name,
     host: stringField(input, "host") ?? fromUrl.host?.trim() ?? current.host,
@@ -284,7 +333,8 @@ export function resolveUpdateConnectionInput(
     username:
       stringField(input, "username") ?? fromUrl.username?.trim() ?? current.username,
     password,
-    ssl: sslValue(input, fromUrl, current.ssl),
+    ssl,
+    sslVerify: keepsCheck || sslVerifyValue(input, fromUrl, ssl, false),
   });
   const connectivityChanged =
     values.host !== current.host ||
@@ -292,11 +342,12 @@ export function resolveUpdateConnectionInput(
     values.database !== current.database ||
     values.username !== current.username ||
     values.password !== current.password ||
-    values.ssl !== current.ssl;
+    values.ssl !== current.ssl ||
+    values.sslVerify !== current.sslVerify;
   const endpointChanged = !connectionEndpointsEqual(values, current);
   const passwordReentryRequired =
     passwordFromStore &&
-    (endpointChanged || (current.ssl && !values.ssl));
+    (endpointChanged || weakerProtection(current, values));
   return {
     values,
     connectivityChanged,

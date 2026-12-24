@@ -30,6 +30,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Security
 
+- PostGIS connections can check the server they reach. With **Check the
+  server's certificate** on, Dezfil sends the user name and password only
+  after the server shows a certificate that a trusted authority issued for the
+  host as you typed it. SSL alone encrypts the connection and does not say who
+  is at the other end. New connections start with the check on; saved ones
+  keep the setting they have, and you can turn it on under **Settings** on a
+  connection's page. Once on, it stays until you turn it off: a pasted string
+  with `sslmode=require` does not. In the API the field is `sslVerify`, and a
+  connection string may say `sslmode=verify-full`, which used to be refused.
+  Trusted are the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
 - The assistant asks before it sends a request to an address: importing a
   file from a link, checking a map style or putting one on a map, adding a
   PostGIS connection or pointing one at another host, port, database or user.
@@ -52,6 +62,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the engine read as settings of its own. Set the region with `AWS_REGION`.
   A dataset imported from such a link before is refused at its next refresh:
   import it again without the query.
+
+### Upgrading from 0.3.0
+
+- Compatibility: a new PostGIS connection has its certificate checked unless
+  the request turns the check off, in the form and through the API and MCP
+  alike. So it is refused where a public authority did not issue the
+  certificate for that host name: a self-signed certificate, one from a
+  provider's own authority, or a host given as an IP address. Scripts that send
+  `ssl: true` and nothing on the check are among them. Add the authority with
+  `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
+  `sslVerify: false` or `sslmode=require`. A connection without SSL has no
+  check, so a request with `ssl: false` works as before.
+- Compatibility: every connection the API answers carries `sslVerify` beside
+  `ssl`. A client that refuses unknown fields must accept it.
+- Compatibility: the metadata database gains one column. 0.3.0 starts on it
+  without a warning and connects without the certificate check. To go back to
+  0.3.0, restore the backup taken before the upgrade, as Upgrade says.
 
 ## [0.3.0]
 

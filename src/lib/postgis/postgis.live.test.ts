@@ -49,6 +49,7 @@ function parse(u: string) {
     username: decodeURIComponent(p.username || "postgres"),
     password: decodeURIComponent(p.password || ""),
     ssl: false,
+    sslVerify: false,
   };
 }
 
@@ -481,7 +482,7 @@ live(url ? "postgis live integration" : "SKIP: DEZFIL_TEST_PG_URL is missing (di
       error: {
         code: "connection_password_required",
         message:
-          "Enter the password again when changing the host or port, or turning SSL off.",
+          "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
       },
     });
     expect(getConnection(testAccountScope(), created.id)).toEqual(beforeHostRepoint);

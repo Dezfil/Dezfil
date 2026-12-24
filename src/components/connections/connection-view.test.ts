@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortServerVersion } from "./connection-view";
+import { encryptionLabel, shortServerVersion } from "./connection-view";
 
 describe("shortServerVersion", () => {
   it("keeps the product and version alone from a full version sentence", () => {
@@ -15,4 +15,10 @@ describe("shortServerVersion", () => {
   it("answers unknown for a connection never observed", () => {
     expect(shortServerVersion(null)).toBe("unknown");
   });
+});
+
+it("says whether a connection's certificate is checked, and claims no check without SSL", () => {
+  expect(encryptionLabel({ ssl: true, sslVerify: true })).toBe("SSL, certificate checked");
+  expect(encryptionLabel({ ssl: true, sslVerify: false })).toBe("SSL required");
+  expect(encryptionLabel({ ssl: false, sslVerify: false })).toBe("SSL not required");
 });

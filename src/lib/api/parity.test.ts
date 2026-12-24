@@ -79,7 +79,7 @@ describe("API parity", () => {
     expect(update.requestBody?.content["application/json"].schema.properties.password)
       .toMatchObject({ writeOnly: true });
     expect(update.description).toContain(
-      "Changing the host or port, or turning SSL off, requires an entered password.",
+      "Changing the host or port, or turning either off, requires an entered password.",
     );
     expect(
       create.responses?.["201"].content?.["application/json"]?.schema?.$ref,

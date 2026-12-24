@@ -487,7 +487,7 @@ it.each(["cookie", "token"])("MCP and assistant %s calls preserve connection own
   const actors = [admin, member, other];
   for (const actor of actors) insertConnection(accountScope(authenticateSession(actor.secret, db)!, db), {
     id: actor.account.id, name: "Same connection name", host: "private.example.test", port: 5432,
-    database: "private", username: "private", password: "never returned", ssl: true,
+    database: "private", username: "private", password: "never returned", ssl: true, sslVerify: false,
   }, db);
   const before = db.prepare("SELECT * FROM pg_connections ORDER BY id").all();
   for (let i = 0; i < actors.length; i++) {

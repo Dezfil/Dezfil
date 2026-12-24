@@ -18,7 +18,7 @@ vi.mock("./access", async importOriginal => ({
 }));
 import { buildPostgisPreview, previewReadError } from "./preview";
 import { QueryResultTooLarge, EvaluationCancelled } from "@/lib/api/errors";
-const target = { host: "fixture", port: 5432, database: "fixture", username: "fixture", password: "", ssl: false };
+const target = { host: "fixture", port: 5432, database: "fixture", username: "fixture", password: "", ssl: false, sslVerify: false };
 const preview = (signal?: AbortSignal) => buildPostgisPreview(target, { schema: "public", table: "sample" }, undefined, signal);
 const refused = async (value: Promise<unknown>) => expect(await value.then(() => null, e => e)).toMatchObject({ code: "query_result_too_large", status: 422 });
 let dir: string;

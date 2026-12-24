@@ -13,10 +13,14 @@ const PROTECTION_INPUT_CONTRACT =
   "Every occurrence is checked, with case-insensitive inventory " +
   "names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: " +
   "This connection string uses the unsupported protection parameter channel_binding; " +
-  "Dezfil supports connection fields and SSL required or not required. The first refused " +
+  "Dezfil supports connection fields, SSL and the certificate check. The first refused " +
   "parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. " +
   "Saved connections are not rechecked because their original string was never stored. " +
   `See ${HTTP_API_GUIDE_URL} (Connections) for parameter dispositions.`;
+
+const SSL_VERIFY =
+  "True also checks the server before signing in: a trusted authority must " +
+  "have issued its certificate for the host as given. True without SSL is refused.";
 
 export const CONNECTION_PATHS = {
   "/api/connections/postgis": {
@@ -37,8 +41,9 @@ export const CONNECTION_PATHS = {
       summary: "Create a PostGIS connection",
       description:
         "Tests the connection first and saves only on success — " +
-        "nothing broken is ever stored. The password is encrypted at " +
-        "rest and never returned.",
+        "nothing broken is ever stored. A new connection requires SSL and " +
+        "checks the server's certificate unless the request says otherwise. " +
+        "The password is encrypted at rest and never returned.",
       tag: "Connections",
       tool: "create_postgis_connection", mcp: REMOTE_ADD,
       display: {"verb": "Created the connection {subject}", "subject": {"resource": "connections", "result": "id", "name": ["name"]}},
@@ -63,13 +68,14 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. It is " +
                     "interpreted once and never stored or returned. " +
-                    "SSL mode require maps to SSL required; prefer, disable " +
+                    "SSL mode verify-full requires SSL and checks the " +
+                    "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
-                    "may still negotiate TLS). Verify-ca, verify-full, unknown " +
+                    "may still negotiate TLS). Verify-ca, unknown " +
                     "and conflicting repeated modes are refused before source " +
                     "contact, even with explicit fields. Identical repeats are " +
                     "accepted; empty modes are absent. " +
-                    "Absent mode defaults to SSL required on create. " +
+                    "Absent mode defaults to verify-full on create. " +
                     "Explicit fields override only a valid URL." + PROTECTION_INPUT_CONTRACT,
                 },
                 host: { type: "string" },
@@ -82,6 +88,12 @@ export const CONNECTION_PATHS = {
                   description: "Write-only — never echoed back.",
                 },
                 ssl: { type: "boolean", default: true },
+                sslVerify: {
+                  type: "boolean",
+                  description:
+                    SSL_VERIFY + " Omitted, it is true with SSL, unless the " +
+                    "url says sslmode=require.",
+                },
               },
               required: ["name"],
             },
@@ -104,8 +116,8 @@ export const CONNECTION_PATHS = {
         "are tested as a merged candidate before storage. A blank or " +
         "omitted password keeps the stored password only when the host " +
         "and port still identify the saved endpoint and the update does " +
-        "not turn SSL off. Changing the host or port, or turning SSL off, " +
-        "requires an entered password. Credentials and a submitted " +
+        "not turn SSL or its certificate check off. Changing the host or " +
+        "port, or turning either off, requires an entered password. Credentials and a submitted " +
         "URL are never returned.",
       tag: "Connections",
       tool: "update_postgis_connection", mcp: REMOTE_REPLACE,
@@ -132,13 +144,15 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. An " +
                     "individually supplied field wins over its valid URL part. " +
-                    "SSL mode require maps to SSL required; prefer, disable " +
+                    "SSL mode verify-full requires SSL and checks the " +
+                    "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
-                    "may still negotiate TLS). Verify-ca, verify-full, unknown " +
+                    "may still negotiate TLS). Verify-ca, unknown " +
                     "and conflicting repeated modes are refused before source " +
                     "contact, even with explicit fields. Identical repeats are " +
                     "accepted; empty modes are absent. " +
-                    "Absent mode retains the saved SSL setting on edit." + PROTECTION_INPUT_CONTRACT,
+                    "Absent mode retains the saved SSL settings on edit, and " +
+                    "require keeps a saved certificate check." + PROTECTION_INPUT_CONTRACT,
                 },
                 host: { type: "string" },
                 port: { type: "integer" },
@@ -153,7 +167,15 @@ export const CONNECTION_PATHS = {
                 ssl: {
                   type: "boolean",
                   description:
-                    "True requires SSL; false does not require it.",
+                    "True requires SSL; false does not require it. On a " +
+                    "connection with the certificate check, false is refused " +
+                    "unless sslVerify is false too.",
+                },
+                sslVerify: {
+                  type: "boolean",
+                  description:
+                    SSL_VERIFY + " Omitted, a url with verify-full turns it on " +
+                    "and a saved true stays: false alone turns it off.",
                 },
               },
             },
@@ -459,6 +481,7 @@ export const CONNECTION_SCHEMAS = {
       database: { type: "string" },
       username: { type: "string" },
       ssl: { type: "boolean" },
+      sslVerify: { type: "boolean", description: SSL_VERIFY },
       createdAt: { type: "string" },
       status: {
         type: "string",

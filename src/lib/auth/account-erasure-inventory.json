@@ -2094,6 +2094,38 @@
         "tables/*.parquet"
       ]
     },
+    "location:src/lib/postgis/access.ts#withPg.target.rootsFile:trustedRootsFile": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/trusted-roots-*.pem"
+      ]
+    },
+    "location:src/lib/postgis/trusted-roots.ts#trustedRootsFile.dir:dataDir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/postgis/trusted-roots.ts#trustedRootsFile.dir:path.resolve": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
+    "location:src/lib/postgis/trusted-roots.ts#trustedRootsFile.file:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/trusted-roots-*.pem"
+      ]
+    },
     "location:src/lib/query/staging.ts#prepareStagingInput.file:dataDir": {
       "stores": [
         "file:tables"
@@ -2772,6 +2804,11 @@
       ]
     },
     "memory:src/lib/api/openapi-connections.ts#CONNECTION_PATHS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/api/openapi-connections.ts#CONNECTION_SCHEMAS": {
       "stores": [
         "memory:immutable-configuration"
       ]
@@ -4968,6 +5005,30 @@
       ],
       "roots": [
         "tables/*.parquet"
+      ]
+    },
+    "writer:src/lib/postgis/trusted-roots.ts#trustedRootsFile:mkdir": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp"
+      ]
+    },
+    "writer:src/lib/postgis/trusted-roots.ts#trustedRootsFile:rename": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/trusted-roots-*.pem"
+      ]
+    },
+    "writer:src/lib/postgis/trusted-roots.ts#trustedRootsFile:writeFile": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/trusted-roots-*.pem"
       ]
     },
     "writer:src/lib/query/staging.ts#prepareStagingInput:registerAccountFile": {

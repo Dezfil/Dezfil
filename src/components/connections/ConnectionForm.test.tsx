@@ -14,6 +14,7 @@ const connection: PgConnection = {
   database: "gis",
   username: "reader",
   ssl: true,
+  sslVerify: false,
   createdAt: "2026-08-31T00:00:00.000Z",
   status: "connected",
   lastCheckedAt: "2026-08-31T00:00:00.000Z",
@@ -30,6 +31,7 @@ const fields: ConnectionFormFields = {
   username: connection.username,
   password: "",
   ssl: connection.ssl,
+  sslVerify: connection.sslVerify,
 };
 
 describe("connection form repoint credential guard", () => {
@@ -42,8 +44,7 @@ describe("connection form repoint credential guard", () => {
 
     expect(repointPasswordRequirement("edit", changed, connection)).toEqual({
       required: true,
-      placeholder:
-        "Enter the password again when changing the host or port, or turning SSL off.",
+      placeholder: "Enter the password again",
     });
     expect(() =>
       beginConnectionFormRequest(
@@ -53,9 +54,16 @@ describe("connection form repoint credential guard", () => {
         send,
       ),
     ).toThrow(
-      "Enter the password again when changing the host or port, or turning SSL off.",
+      "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
     );
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("requires a password when the certificate check is turned off, and none when it is turned on", () => {
+    const checked = { ...connection, sslVerify: true };
+    expect(repointPasswordRequirement("edit", fields, checked).required).toBe(true);
+    expect(repointPasswordRequirement("edit", { ...fields, sslVerify: true }, checked).required).toBe(false);
+    expect(repointPasswordRequirement("edit", { ...fields, sslVerify: true }, connection).required).toBe(false);
   });
 
   it("restores the stored-password placeholder when the endpoint matches", () => {
@@ -97,7 +105,7 @@ describe("connection form repoint credential guard", () => {
           error: {
             code: "connection_password_required",
             message:
-              "Enter the password again when changing the host or port, or turning SSL off.",
+              "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
           },
         },
         { status: 400 },
@@ -112,7 +120,7 @@ describe("connection form repoint credential guard", () => {
         send,
       ),
     ).rejects.toThrow(
-      "Enter the password again when changing the host or port, or turning SSL off.",
+      "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
     );
     expect(send).toHaveBeenCalledOnce();
     expect(send.mock.calls[0]?.[0]).toBe(

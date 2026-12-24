@@ -566,4 +566,7 @@ export const MIGRATIONS: string[] = [
   EXTERNAL_SIGN_IN_MIGRATION,
   ASSISTANT_KEYS_MIGRATION,
   DOOR_GENERATION_RESET_MIGRATION,
+  // Whether a connection checks the server's certificate and name. One saved
+  // before keeps connecting as it did, without the check.
+  `ALTER TABLE pg_connections ADD COLUMN ssl_verify INTEGER NOT NULL DEFAULT 0;`,
 ];

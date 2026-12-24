@@ -20,6 +20,7 @@ import gallery from "@/components/gallery.module.css";
 import { ConnectionMenu } from "./ConnectionMenu";
 import { ConnectionStatus } from "./ConnectionStatus";
 import {
+  encryptionLabel,
   fetchConnectionLedger,
   fetchConnections,
   lastCheckLabel,
@@ -224,7 +225,7 @@ export function ConnectionsLedger() {
                   </span>
                   <span className={styles.databaseCell}>
                     {connection.database}
-                    <small>{connection.username} · {connection.ssl ? "SSL required" : "SSL not required"}</small>
+                    <small>{connection.username} · {encryptionLabel(connection)}</small>
                   </span>
                   <ConnectionStatus
                     connection={connection}

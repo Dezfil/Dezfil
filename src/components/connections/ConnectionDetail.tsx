@@ -27,6 +27,7 @@ import {
   fetchConnections,
   fetchSnapshots,
   lastCheckLabel,
+  encryptionLabel,
   serverAddress,
   shortServerVersion,
 } from "./connection-view";
@@ -493,7 +494,7 @@ export function ConnectionDetail({ id }: { id: string }) {
                 <dt>Last check</dt><dd>{connection.lastCheckedAt ? `${new Date(connection.lastCheckedAt).toLocaleString()}${connection.status === "failing" ? ", failed" : ""}` : "never"}</dd>
                 <dt>Server</dt><dd title={connection.serverVersion ?? undefined}>{shortServerVersion(connection.serverVersion)}</dd>
                 <dt>PostGIS</dt><dd>{connection.postgisVersion ?? (connection.status === "no_postgis" ? "not installed" : "unknown")}</dd>
-                <dt>Encryption</dt><dd>{connection.ssl ? "SSL required" : "SSL not required"}</dd>
+                <dt>Encryption</dt><dd>{encryptionLabel(connection)}</dd>
                 <dt>Id</dt><dd className={styles.identifier}>{connection.id}</dd>
               </dl>
             </div>

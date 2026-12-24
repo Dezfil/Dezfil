@@ -22,6 +22,7 @@ import { POST as TEST } from "@/app/api/connections/postgis/[id]/test/route";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { insertConnection, recordConnectionCheck } from "@/lib/metadata/connections";
 import { resetSecretKeyCache } from "@/lib/secrets";
+import { trustedRootsFile } from "./trusted-roots";
 
 // Independent examples, including every ignored/absent control. Never import
 // the production policy: an omitted production entry must fail this matrix.
@@ -62,11 +63,11 @@ const forms = {
   uri: (entries: Entries) => `postgres://new:distinctive-password@new.example.org/next?${entries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}`,
   libpq: (entries: Entries) => `host=new.example.org dbname=next user=new password=distinctive-password ${entries.map(([k, v]) => `${k}='${v.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(" ")}`,
 };
-const saved = { id: "saved", name: "Prior", host: "prior.example.org", port: 5432, database: "prior", username: "prior", password: "stored-secret", ssl: false };
-const overrides = { host: "override.example.org", port: 6543, database: "override", username: "override", password: "override-secret", ssl: true };
+const saved = { id: "saved", name: "Prior", host: "prior.example.org", port: 5432, database: "prior", username: "prior", password: "stored-secret", ssl: false, sslVerify: false };
+const overrides = { host: "override.example.org", port: 6543, database: "override", username: "override", password: "override-secret", ssl: true, sslVerify: false };
 const params = { params: Promise.resolve({ id: "saved" }) };
-const refusal = (name: string) => `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields and SSL required or not required.`;
-const sslRefusal = "This URL uses an unsupported or conflicting SSL mode; use require for SSL required, or prefer, disable or allow for SSL not required.";
+const refusal = (name: string) => `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`;
+const sslRefusal = "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.";
 const rows = () => metadataDb().prepare("SELECT * FROM pg_connections ORDER BY id").all();
 let dir: string;
 beforeEach(() => {
@@ -124,8 +125,10 @@ for (const [form, string] of Object.entries(forms)) {
             const attachments = io.run.mock.calls.filter(([sql]) => String(sql).startsWith("ATTACH "));
             expect(attachments).toHaveLength(1);
             expect(attachments[0][0]).toContain("hostaddr=''2001:4860:4860::8888''");
-            expect(attachments[0][0]).toContain(operation === "create" ? "sslmode=require " : "sslmode=prefer ");
+            expect(attachments[0][0]).toContain(operation === "create" ? "sslmode=verify-full " : "sslmode=prefer ");
             if (name === "options") expect(String(attachments[0][0]).match(/options=''([^']+)''/)?.[1]).toBe("-c statement_timeout=30000");
+            // A checked connection names the authorities the server trusts, never the string's.
+            else if (name === "sslrootcert" && operation === "create") expect(String(attachments[0][0]).match(/sslrootcert=''([^']+)''/)?.[1]).toBe(await trustedRootsFile());
             else expect(attachments[0][0]).not.toContain(`${name}=`);
           });
         }
@@ -139,7 +142,7 @@ for (const [form, string] of Object.entries(forms)) {
           }
         }
       }
-      it.each(["require", "prefer"])("refuses supplied trust with sslmode=%s", (mode) => refuses([["sslmode", mode], ["sslrootcert", "/private/root.pem"]], "sslrootcert"));
+      it.each(["verify-full", "require", "prefer"])("refuses supplied trust with sslmode=%s", (mode) => refuses([["sslmode", mode], ["sslrootcert", "/private/root.pem"]], "sslrootcert"));
       it.each([
         ["Channel_Binding", "require", "channel_binding"],
         ["SSLROOTCERT", "/distinctive/root.pem", "sslrootcert"],
@@ -158,7 +161,7 @@ for (const [form, string] of Object.entries(forms)) {
         expect(io.read).toHaveBeenCalledTimes(2);
       });
       it.each([false, true])("preserves SSL refusal priority, reverse=%s", async (reverse) => {
-        const entries: Entries = [["channel_binding", "require"], ["sslmode", "verify-full"]];
+        const entries: Entries = [["channel_binding", "require"], ["sslmode", "verify-ca"]];
         if (reverse) entries.reverse();
         const { response, before } = await send(string(entries), overrides);
         noContact(); expect(response.status).toBe(400);
@@ -213,8 +216,8 @@ for (const [form, string] of Object.entries(forms)) {
         });
         it.each([
           "/next?application_name=a#b&sslmode=disable",
-          "/next#fragment?sslmode=verify-full",
-          "/next?SSLMODE=verify-full",
+          "/next#fragment?sslmode=require",
+          "/next?SSLMODE=require",
           "/next?application_name=a%23b&channel_binding=prefer",
           "/next?channel_binding=pre\nfer",
         ])("retains connection fields and SSL defaults for %s", async (suffix) => {
@@ -222,10 +225,10 @@ for (const [form, string] of Object.entries(forms)) {
           expect(response.status).toBe(operation === "create" ? 201 : 200);
           expect(await response.json()).toMatchObject({ host: "new.example.org", database: "next", username: "new", ssl: operation === "create" });
           const attachment = io.run.mock.calls.find(([sql]) => String(sql).startsWith("ATTACH "))![0];
-          expect(attachment).toContain(operation === "create" ? "sslmode=require " : "sslmode=prefer ");
+          expect(attachment).toContain(operation === "create" ? "sslmode=verify-full " : "sslmode=prefer ");
         });
         it("retains SSL refusal priority before a hash", async () => {
-          const { response, before } = await send("postgres://new:distinctive-password@new.example.org/next?sslmode=verify-full#x&channel_binding=require", overrides);
+          const { response, before } = await send("postgres://new:distinctive-password@new.example.org/next?sslmode=verify-ca#x&channel_binding=require", overrides);
           noContact();
           expect(response.status).toBe(400);
           expect(await response.json()).toEqual({ error: { code: "invalid_request", message: sslRefusal } });

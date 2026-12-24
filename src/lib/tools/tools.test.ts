@@ -204,6 +204,7 @@ describe("tool parity", () => {
       "username",
       "password",
       "ssl",
+      "sslVerify",
     ]);
     expect(byName.get("update_postgis_connection")?.bodyKeys).toEqual([
       "name",
@@ -214,6 +215,7 @@ describe("tool parity", () => {
       "username",
       "password",
       "ssl",
+      "sslVerify",
     ]);
     expect(byName.get("list_postgis_snapshots")?.pathParams).toEqual(["id"]);
     expect(byName.get("preview_postgis_relation")?.pathParams).toEqual(["id"]);
