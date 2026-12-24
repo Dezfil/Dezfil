@@ -159,7 +159,7 @@ describe("real storage readiness", () => {
     type Schema = {
       type: string;
       required: string[];
-      properties: Record<string, { type: string; enum?: string[] }>;
+      properties: Record<string, { type: string; enum?: unknown[] }>;
     };
     const doc = buildOpenApiDocument() as unknown as {
       paths: Record<string, { get: { responses: Record<string, {
@@ -167,19 +167,28 @@ describe("real storage readiness", () => {
       }> } }>;
       components: { schemas: Record<string, Schema> };
     };
-    const ready = await GET();
+    // Every answer carries what the schema requires; one given during a pause
+    // of public access carries all that the schema names.
+    const both = async () => {
+      const open = await GET();
+      vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", "1");
+      const paused = await GET();
+      vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", undefined);
+      return { open, paused };
+    };
+    const ready = await both();
     await denyWrites();
-    const unready = await GET();
-    expect([ready.status, unready.status]).toEqual([200, 503]);
-    for (const response of [unready, ready]) {
+    const unready = await both();
+    expect([ready.open, ready.paused, unready.open, unready.paused].map(({ status }) => status)).toEqual([200, 200, 503, 503]);
+    for (const answers of [unready, ready]) for (const [state, response] of Object.entries(answers)) {
       const documented = doc.paths["/api/health"].get.responses[String(response.status)];
       expect(documented, `explicit ${response.status} response`).toBeDefined();
       const ref = documented.content["application/json"].schema.$ref;
       const schema = doc.components.schemas[ref.split("/").at(-1)!];
-      const body = await response.json() as Record<string, string>;
+      const body = await response.json() as Record<string, unknown>;
       expect(schema.type).toBe("object");
-      expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(body).sort());
-      expect(schema.required).toEqual(expect.arrayContaining(Object.keys(body)));
+      const named = state === "paused" ? Object.keys(schema.properties) : schema.required;
+      expect(Object.keys(body).sort(), `${state} ${response.status}`).toEqual([...named].sort());
       expect(schema.properties.status.enum).toEqual([body.status]);
       for (const [key, value] of Object.entries(body)) {
         expect(schema.properties[key].type).toBe(typeof value);
