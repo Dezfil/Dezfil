@@ -147,11 +147,13 @@ async function scratchFor(file: string): Promise<string> {
 /** A file with a feature on each line, by the engine's own JSON reader: the
  * geospatial one takes the memory for the whole file each time it reads one.
  * Null where the two may differ: a line that is no plain feature, a name that
- * stands in it twice, and a column whose name is not in the file. */
+ * stands in it twice in whatever letter case, and a column whose name is not in
+ * the file. The rows come in the order of the lines, as the engine's
+ * `preserve_insertion_order` has it, which must stay on. */
 async function linesInWords(conn: DuckDBConnection, file: string, names: string[]): Promise<string | null> {
   const lines = `(SELECT json AS line, json->'properties' AS given FROM read_ndjson_objects(${lit(file)}))`;
   const words = names.map((name) => `given->>${lit(`/${name.replace(/~/g, "~0").replace(/\//g, "~1")}`)}`);
-  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(json_keys(${members})))`;
+  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(list_transform(json_keys(${members}), lambda name: lower(name))))`;
   try {
     const [found] = (await conn.runAndReadAll(`SELECT count(*) = count(*) FILTER (line->>'type' = 'Feature' AND json_type(given) = 'OBJECT' AND ${once("line")} AND ${once("given")})
       AND ${words.map((word) => `count(${word}) > 0`).join(" AND ")} AS plain FROM ${lines}`)).getRowObjects();
