@@ -94,6 +94,8 @@ async function datesAsWritten(conn: DuckDBConnection, format: "geojson" | "shape
 async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
   let source = file, layer = path.parse(file).name;
   if (format === "geojson") {
+    const lines = await linesInWords(conn, file, names);
+    if (lines) return lines;
     const kind = await kindOf(conn, file);
     if (kind === "GeoJSON") return reading(file, [kind], "open_options := ['DATE_AS_STRING=YES']");
     if (kind === "TopoJSON") {
@@ -113,6 +115,22 @@ async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", 
     names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}</OGRVRTLayer></OGRVRTDataSource>`);
   return reading(description, ["OGR_VRT"]);
 }
+/** A file with a feature on each line, by the engine's own JSON reader: the
+ * geospatial one takes the memory for the whole file each time it reads one.
+ * Null where the two may differ: a line that is no plain feature, a name that
+ * stands in it twice, and a column whose name is not in the file. */
+async function linesInWords(conn: DuckDBConnection, file: string, names: string[]): Promise<string | null> {
+  const lines = `(SELECT json AS line, json->'properties' AS given FROM read_ndjson_objects(${lit(file)}))`;
+  const words = names.map((name) => `given->>${lit(`/${name.replace(/~/g, "~0").replace(/\//g, "~1")}`)}`);
+  const once = (members: string) => `len(json_keys(${members})) = len(list_distinct(json_keys(${members})))`;
+  try {
+    const [found] = (await conn.runAndReadAll(`SELECT count(*) = count(*) FILTER (line->>'type' = 'Feature' AND json_type(given) = 'OBJECT' AND ${once("line")} AND ${once("given")})
+      AND ${words.map((word) => `count(${word}) > 0`).join(" AND ")} AS plain FROM ${lines}`)).getRowObjects();
+    if (!found.plain) return null;
+  } catch { return null; }
+  return `(SELECT ${words.map((word, i) => `${word} AS ${ident(names[i])}`).join(", ")} FROM ${lines})`;
+}
+
 /** Every sign but the plainest by its number: the reader drops white space
  * around a name. */
 const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.codePointAt(0)};`);

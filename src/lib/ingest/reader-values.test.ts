@@ -94,6 +94,17 @@ describe("a GeoJSON file", () => {
     expect(rows).toEqual([["1849-12-31"], ["1969-12-30"], ["1969-12-31"], ["2026-12-23"]].map(([before], i) => ({ OGC_FID: String(i), featureType: "road", day: day[i], at: `${before} 22:30:00`, geom: shapes[0][0] })));
   });
 
+  it.each([
+    ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
+    ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
+    ["its names in single quotes", `{'type':'Feature','properties':{'day':'1969-12-31'},'geometry':null}`],
+    ["its properties beside the member of that name", '{"type":"Feature","properties":null,"day":"1969-12-31","geometry":null}'],
+    ["a shape and no feature", '{"type":"Point","coordinates":[1,2],"properties":{"day":"1969-12-31"}}', null],
+  ])("has the dates the reader finds where a line has %s", async (_what, odd, last: string | null = "1969-12-31") => {
+    const { rows } = await stored("odd.geojson", `{"type":"Feature","properties":{"day":"1850-01-01"},"geometry":null}\n${odd}`);
+    expect(rows.map((row) => row.day)).toEqual(["1850-01-01", last]);
+  });
+
   it("is stored value for value: the JSON of ArcGIS", async () => {
     const { types, rows } = await stored("values.json", JSON.stringify({
       geometryType: "esriGeometryPoint", spatialReference: { wkid: 4326 },
