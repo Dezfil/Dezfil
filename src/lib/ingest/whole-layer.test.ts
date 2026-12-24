@@ -100,6 +100,11 @@ describe("a GeoPackage", () => {
     // Rows without a geometry are none of them, and neither count nor hide one.
     const mixed = gpkg((db) => { count(ROWS)(db); unread(1204, 2000, 2999)(db); db.exec("UPDATE harbours SET geom = NULL WHERE fid IN (7, 1500); DELETE FROM harbours WHERE fid = 9"); });
     await expect(upload("places.gpkg", mixed)).rejects.toMatchObject(lost('3 geometries of "harbours" cannot be read, the first in row 1,204'));
+    const far = gpkg((db) => { db.exec("UPDATE harbours SET fid = fid + 5000000000 WHERE fid > 1000"); unread(5000001204, 5000002000)(db); });
+    await expect(upload("places.gpkg", far)).rejects.toMatchObject(lost('2 geometries of "harbours" cannot be read, the first in row 5,000,001,204'));
+    // A table that keeps no numbers of its own.
+    const plain = gpkg((db) => { unread(2)(db); db.exec("CREATE TABLE kept (fid INTEGER PRIMARY KEY, geom POINT, name TEXT) WITHOUT ROWID; INSERT INTO kept SELECT fid, geom, name FROM harbours; DROP TABLE harbours; ALTER TABLE kept RENAME TO harbours"); });
+    await expect(upload("places.gpkg", plain)).rejects.toMatchObject(lost('1 geometry of "harbours" cannot be read'));
     expect([listTables(), await readdir(path.join(dir, "data", "tables"))]).toEqual([[], []]);
   });
 

@@ -44,10 +44,13 @@ export async function missingOf(conn: DuckDBConnection, format: "shapefile" | "g
   if (Number(holds?.n ?? -1) !== rows) return damaged;
   const lost = Number(holds.shapes) - Number(came.shapes);
   if (lost <= 0) return null;
-  const [first] = await rowsOf(conn, `SELECT min(f.row) AS n FROM ${await geopackageAnswer(layer.datasetPath, `SELECT _rowid_ + 0 AS row, ${geometry} IS NOT NULL AS given ${held}`)} f
-    POSITIONAL JOIN (SELECT ${geometry} AS shape FROM ${read}) r WHERE f.given = 1 AND r.shape IS NULL`);
-  const said = (n: unknown) => Number(n).toLocaleString("en-US");
-  return `${said(lost)} ${lost === 1 ? "geometry" : "geometries"} of "${layer.name}" cannot be read, the first in row ${said(first.n)}`;
+  // The number goes as text: the reader cuts one that is wider than the first.
+  // A table that keeps no numbers of its own has no answer.
+  const [first] = await rowsOf(conn, `SELECT min(CAST(f.row AS BIGINT)) AS n FROM ${await geopackageAnswer(layer.datasetPath, `SELECT CAST(_rowid_ AS TEXT) AS row, ${geometry} IS NOT NULL AS given ${held}`)} f
+    POSITIONAL JOIN (SELECT ${geometry} AS shape FROM ${read}) r WHERE f.given = 1 AND r.shape IS NULL`)
+    .catch((error: Error) => { if (error.message.startsWith("Binder Error")) return []; throw error; });
+  const said = (n: number | bigint) => n.toLocaleString("en-US");
+  return `${said(lost)} ${lost === 1 ? "geometry" : "geometries"} of "${layer.name}" cannot be read${first ? `, the first in row ${said(first.n as bigint)}` : ""}`;
 }
 
 async function rowsOf(conn: DuckDBConnection, sql: string): Promise<Record<string, unknown>[]> {

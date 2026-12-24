@@ -22,8 +22,10 @@ beforeEach(() => {
 });
 afterEach(() => { closeMetadataDb(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
-/** The types and the rows an import stores, times in UTC and geometries as text. */
+/** The types and the rows an import stores, times in UTC and geometries as
+ * text. The engine is in another zone, so that a time it takes for its own is seen. */
 async function stored(name: string, content: string | Buffer, as = name) {
+  await withConnection((conn) => conn.run("SET GLOBAL TimeZone = 'Asia/Kolkata'"));
   await writeFile(path.join(dir, as), content);
   const [table] = (await ingestSource(testAccountScope(), path.join(dir, as), name)).tables;
   expect(await readdir(path.join(dir, "data", "tmp")).catch(() => [])).toEqual([]);
@@ -218,6 +220,7 @@ describe("a GeoPackage", () => {
     ["on a date and a time together", "CREATE INDEX days ON harbours (day, at)"],
     ["on every column but the geometry", "CREATE INDEX days ON harbours (day, at, written, name)"],
     ["and rows deleted", "ALTER TABLE harbours DROP COLUMN at; CREATE INDEX days ON harbours (day); DELETE FROM harbours WHERE fid % 9 = 0"],
+    ["and row numbers past 32 bits", "CREATE INDEX days ON harbours (day); UPDATE harbours SET fid = fid + 5000000000 WHERE fid > 25"],
     ["under a view", `CREATE INDEX days ON harbours (day); ${view("fid, geom, name, written, day")}`],
     ["under a view that shows no row number", `CREATE INDEX days ON harbours (day); ${view("geom, written, day")}`],
   ])("has each date in its own row, with an index %s", async (_what, change) => {

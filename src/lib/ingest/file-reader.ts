@@ -78,8 +78,9 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
   const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
   // Every column of a GeoPackage is asked for, as the first reading does it: an
   // index that covers what is asked for gives the rows in an order of its own.
+  // The number goes as text: the reader cuts one that is wider than the first.
   const words = format === "geopackage"
-    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT ${number} + 0 AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
+    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
     : await inWords(conn, format, path.resolve(file), folder, names);
   try {
     await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);

@@ -62,6 +62,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   many they are and in which row the first one is; files with such geometries
   came in before, and are refused now. Damage that leaves every row readable
   is not found. At a refresh the dataset keeps the data it has.
+- A GeoPackage layer without row numbers of its own, which 0.3.0 took, is
+  refused: save it with a whole number as its key.
 - The publish panel of a project member, who is shown no link, no longer
   begins with a dividing line and nothing above it.
 
@@ -119,7 +121,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   OpenStreetMap where one of its tags is a date or such a time. For all but
   the times, the SQL page counts the rows to look at, here for the dataset
   `trees` and its date column `planted`:
-  `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
+  `SELECT count(*) FROM trees WHERE planted < DATE '1970-01-02'`. With 0 rows
   there is nothing to do. The count stays above 0 where the file really holds
   such dates.
 - Compatibility: a GeoPackage out of which rows had been deleted may be stored
