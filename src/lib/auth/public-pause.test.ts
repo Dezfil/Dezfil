@@ -4,8 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { mintPictureCredential } from "@/lib/pictures/credential";
 import { rateLimit, rateLimitEntryCount, resetRateLimits } from "@/lib/publish/rate-limit";
+import { mcpResult } from "@/lib/mcp/result";
 import { SETTING_CATALOGUE } from "@/lib/settings/catalogue";
 import { activateSettingsStore } from "@/lib/settings/store";
+import { executeTool } from "@/lib/tools/execute";
+import { buildTools } from "@/lib/tools/tools";
 import { PATCH } from "@/app/api/instance/settings/route";
 import * as extent from "@/app/api/published/[token]/extent/[layerId]/route";
 import * as render from "@/app/api/published/[token]/render/[layerId]/route";
@@ -168,6 +171,21 @@ describe("while public access is paused", () => {
         body: JSON.stringify({ "publishing.embedding": embedding, "publishing.embedSites": ["https://www.stadtwerke.example"] }) })));
       expect(saved.status).toBe(200);
       for (const pathname of PAGES(LIVE)) expectPausedPage(await ask(pathname), `${embedding} ${pathname}`, policy);
+    }
+  });
+
+  it("reaches an agent as its own code through the two tools that read the published side, over MCP too", async () => {
+    const tools = buildTools().filter(tool => tool.path.startsWith("/api/published/"));
+    expect(tools.map(tool => tool.name).sort()).toEqual(["published_layer_extent", "view_published_map"]);
+    for (const tool of tools) for (const token of [LIVE, NEVER]) {
+      const result = await executeTool(tool, { token, layerId: "layer" }, ORIGIN, (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        return ask(url.pathname + url.search, init);
+      }) as typeof fetch, { authorization: `Bearer ${f.token.secret}` });
+      expect.soft(result, `${tool.name} ${token}`).toMatchObject({ ok: false, status: 503, body: { error: { code: "public_access_paused" } } });
+      const wire = mcpResult(tool, result, null);
+      expect.soft(wire.isError, tool.name).toBe(true);
+      expect.soft(JSON.stringify(wire.content), tool.name).toContain("public_access_paused");
     }
   });
 

@@ -291,6 +291,15 @@ jobs:
           run_publication trusted 3394 127.0.0.1
           run_publication untrusted 3395 ""
           run_publication missing 3396 ""
+      # A paused page keeps its 503 through the front check's rewrite, and that
+      # is the framework's own behaviour: only the built app shows it. Six short
+      # server starts over one store open, paused and open again, a copy of it
+      # taken during the pause, an empty store and one with external sign-in.
+      - name: Public access paused, lifted, and open again from a copy
+        timeout-minutes: 10
+        run: |
+          DEZFIL_DATA_DIR=$(mktemp -d "$RUNNER_TEMP/dezfil-pause-XXXXXX") \
+            node scripts/public-pause-driver.mjs --container dezfil:ci --port 3411
       - name: Shared derivation bounds, busy recovery and native timing
         run: |
           docker run -d --rm --name dezfil-derivation-ci --network=none \
