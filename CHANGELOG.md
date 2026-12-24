@@ -22,6 +22,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The server drops the framework's revalidation headers from outside requests,
   since the app uses none.
+- A published map has a layout for phones, upright and on their side. One card
+  holds the timeline, the legend and the widget cards, and its handle pulls it
+  up and down, by finger or keyboard. The buttons are large enough for a
+  finger, a long map name takes two lines until you tap it, and the map opens
+  with its data clear of the name and the card. An embed gets the same layout
+  where its frame is narrower than 640 pixels, or lower than 480 and narrower
+  than 960. Every larger page or embed looks as it did, and so do the pictures
+  of a map.
 
 ### Fixed
 

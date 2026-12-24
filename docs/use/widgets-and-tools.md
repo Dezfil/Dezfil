@@ -79,6 +79,8 @@ A published map shows its widgets, and readers filter with them as you do in the
 
 Each reader's selections are their own and are never saved. While a widget holds one, its ⋮ menu offers the reader **Clear selection**.
 
+On a phone, one card holds the timeline, the legend and the widgets. It stands at the foot of the screen, or at the right when the phone is on its side. Readers pull its handle up, or tap it, to see more of it.
+
 **Show widgets on published view**, at the foot of the **Widgets** tab, decides whether the widgets go out with the map. It is on for a new map.
 
 Hidden widgets never go out. A widget on a hidden layer still shows its numbers, while the layer's features stay off the published map.

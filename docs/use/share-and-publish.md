@@ -129,17 +129,18 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 
 ## Embed a map in a web page
 
-1. Publish the map, then click **Embed** at the bottom of the publish panel.
+1. Publish the map, then click **Embed** in the publish panel.
 2. Click **Copy code**. You should see **Code copied**.
-3. Paste the code into the HTML of your page.
+3. Paste the code into your page's HTML.
 
 ```html title="Embed code"
 <iframe src="https://<YOUR_DEZFIL_ADDRESS>/v/<LINK_ID>?embed=1" width="100%" height="480" style="border:0" title="World cities" loading="lazy" allowfullscreen></iframe>
 ```
 
 - `?embed=1` shows the embedded view: the map with zoom, north and, while it is ticked, **Fit to data**, without 3D tilt, the theme switch, the basemap picker or the coordinates.
-- `width="100%"` fills the width of the page's column. Change `height="480"` to suit your page.
-- The embed is the published map: your edits reach it, and **Unpublish** takes it down too.
+- `width="100%"` fills the column. Change `height="480"` to suit your page.
+- A frame narrower than 640 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
+- The embed is the published map: your edits reach it.
 
 > [!NOTE]
 > An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. Under **Off**, the panel has no **Embed** button and embeds already on other sites stop showing the map.
@@ -163,7 +164,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 | **Basemap** | The size of the basemap's labels and symbols, and **Labels**, **Roads**, **Borders**, **Buildings**, **Water** and **Land** on or off, except on an imagery basemap |
 | **Credit** | The size and corner of the map data credit. Every image carries it |
 
-The options change only the image, never the map. A new dialog opens at 1920 pixels wide and **4:3**; an admin changes that in **Settings** › **Publishing** › **Image export**.
+The options change only the image. A new dialog opens at 1920 pixels wide and **4:3**; an admin changes that in **Settings** › **Publishing** › **Image export**.
 
 For a layer's data rather than a picture, pick **Data** in the same menu.
 
