@@ -31,7 +31,7 @@ describe("invalid-paste parity in the production form callbacks", () => {
     expect(inputs()).toEqual(before);
     const notice = all().find((n) => n.props["data-invalid"] === true)!;
     expect(notice).toBeDefined();
-    expect(nodes(notice).flatMap((n) => n.props.children)).toContain("This URL uses an unsupported or conflicting SSL mode; use verify-full to check the server's certificate, require for SSL required, or prefer, disable or allow for SSL not required.");
+    expect(nodes(notice).flatMap((n) => n.props.children)).toContain("This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.");
     expect(JSON.stringify(notice)).not.toContain("refused-secret");
     const submit = all().find((n) => n.props.children === "Test & save connection")!;
     expect(submit.props.disabled).toBe(false);
@@ -105,6 +105,38 @@ describe("the certificate check in the form", () => {
     expect(f.said()).toContain("SSL, certificate checked");
     f.paste("postgres://reader:secret@db.example.org/gis?sslmode=prefer");
     expect([f.ssl(), f.check()]).toEqual([false, undefined]);
+    f.end();
+  });
+
+  it("goes back to where the form started when a pasted string says nothing of SSL, and says so", () => {
+    const silent = "postgres://reader:secret@db.example.org/gis";
+    const f = form();
+    f.paste(`${silent}?sslmode=disable`);
+    expect([f.ssl(), f.check()]).toEqual([false, undefined]);
+    f.paste(silent);
+    expect([f.ssl(), f.check()]).toEqual([true, true]);
+    expect(f.said()).toContain("from the URL; SSL, certificate checked. Check them, then test.");
+    f.end();
+    const edit = form(saved);
+    (edit.all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
+    edit.paste(`${silent}?sslmode=verify-full`);
+    expect([edit.ssl(), edit.check()]).toEqual([true, true]);
+    edit.paste(silent);
+    expect([edit.ssl(), edit.check()]).toEqual([true, false]);
+    expect(edit.said()).toContain("SSL, certificate not checked");
+    edit.end();
+  });
+
+  it("explains the check beside it, on or off", () => {
+    const f = form();
+    const described = () => {
+      const id = nodes(f.all()).find((n) => n.props["aria-describedby"])!.props["aria-describedby"];
+      return f.all().filter((n) => n.props.id === id).flatMap((n) => n.props.children).join("");
+    };
+    for (const on of [true, false]) {
+      f.set("Check the server's certificate", on);
+      expect(described()).toContain("Makes sure this is your server before the password is sent.");
+    }
     f.end();
   });
 

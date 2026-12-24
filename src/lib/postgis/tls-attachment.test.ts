@@ -18,7 +18,7 @@ import { connectionPassword, getConnection, insertConnection } from "@/lib/metad
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { parseConnectionUrl } from "./connection-input";
 
-const refusal = "This URL uses an unsupported or conflicting SSL mode; use verify-full to check the server's certificate, require for SSL required, or prefer, disable or allow for SSL not required.";
+const refusal = "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.";
 const secret = "tls-distinctive-secret";
 const forms = {
   uri: (modes: string[]) => `postgres://reader:${secret}@db.example.org/next?${modes.map((m) => `sslmode=${m}`).join("&")}`,

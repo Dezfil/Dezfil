@@ -44,8 +44,7 @@ describe("connection form repoint credential guard", () => {
 
     expect(repointPasswordRequirement("edit", changed, connection)).toEqual({
       required: true,
-      placeholder:
-        "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
+      placeholder: "Enter the password again",
     });
     expect(() =>
       beginConnectionFormRequest(

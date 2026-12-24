@@ -67,7 +67,7 @@ function sslMode(modes: string[]): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"
   const [mode] = supplied;
   if (supplied.size !== 1 || !Object.hasOwn(SSL_MODES, mode)) {
     throw new ConnectionInputError(
-      "This URL uses an unsupported or conflicting SSL mode; use verify-full to check the server's certificate, require for SSL required, or prefer, disable or allow for SSL not required.",
+      "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.",
     );
   }
   return SSL_MODES[mode];

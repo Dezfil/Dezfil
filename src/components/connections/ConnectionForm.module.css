@@ -120,14 +120,19 @@
 }
 
 .note,
+.checkNote,
 .sslNote {
   color: var(--fg-muted);
   font-size: var(--text-label);
   line-height: 1.5;
 }
 
+.checkNote,
 .sslNote {
   margin-top: -8px;
+}
+
+.sslNote {
   color: var(--warn);
 }
 

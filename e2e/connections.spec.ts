@@ -558,7 +558,7 @@ test("repointing requires the password again", async ({
       "Leave blank to keep the stored one",
     );
     await page.getByLabel("Host").fill("db-two.internal");
-    await expect(password).toHaveAttribute("placeholder", RULE);
+    await expect(password).toHaveAttribute("placeholder", "Enter the password again");
     const patches = fixture.submitted.length;
     await page.getByRole("button", { name: "Test & save changes" }).click();
     await expect(page.getByText(RULE)).toBeVisible();
@@ -593,7 +593,7 @@ test("repointing requires the password again", async ({
     await page
       .getByLabel(/Paste a connection URL/)
       .fill("postgres://dezfil_ro@db-three.internal:5432/mobility");
-    await expect(password).toHaveAttribute("placeholder", RULE);
+    await expect(password).toHaveAttribute("placeholder", "Enter the password again");
     const patches = fixture.submitted.length;
     await page.getByRole("button", { name: "Test & save changes" }).click();
     await expect(page.getByText(RULE)).toBeVisible();

@@ -78,7 +78,7 @@ export function repointPasswordRequirement(
   ) {
     return {
       required: true,
-      placeholder: ERROR_CATALOGUE.connection_password_required,
+      placeholder: "Enter the password again",
     };
   }
   return {
@@ -175,6 +175,7 @@ export function ConnectionForm({
   const saved = phase.kind === "saved";
   const held = refusal !== null;
   const heldNew = held && mode === "add";
+  const checkNote = `connection-check-${connection?.id ?? "new"}`;
 
   const change = <K extends keyof ConnectionFormFields>(field: K, value: ConnectionFormFields[K]) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -199,14 +200,16 @@ export function ConnectionForm({
     }
     try {
       const parsed = parseConnectionUrl(value);
-      // A saved check stays when a string asks for less, as the server keeps it.
+      // A string that says nothing of SSL starts from the defaults, or from
+      // what is saved. A saved check stays when a string asks for less, as the
+      // server keeps it.
       const keeps = Boolean(connection?.sslVerify) && fields.sslVerify && parsed.ssl !== undefined && !parsed.sslVerify;
-      if (keeps) { delete parsed.ssl; delete parsed.sslVerify; }
+      const { ssl, sslVerify } = keeps || parsed.ssl === undefined ? initial : { ssl: parsed.ssl, sslVerify: Boolean(parsed.sslVerify) };
       const filled = ["host", "database", "username", "password"].filter(
         (field) => parsed[field as keyof typeof parsed],
       ).length + (parsed.port ? 1 : 0);
       setFields((current) => {
-        const next = { ...current };
+        const next = { ...current, ssl, sslVerify };
         for (const field of ["host", "database", "username", "password"] as const) {
           if (parsed[field] !== undefined && parsed[field] !== "") {
             next[field] = parsed[field] as string;
@@ -215,22 +218,16 @@ export function ConnectionForm({
         if (parsed.port) {
           next.port = parsed.port;
         }
-        if (parsed.ssl !== undefined) next.ssl = parsed.ssl;
-        next.sslVerify = next.ssl && (parsed.sslVerify ?? next.sslVerify);
         return next;
       });
       setUrlInvalid(false);
       const sslMessage = keeps
-        ? "; SSL and the certificate check stay on"
-        : parsed.ssl === undefined
-          ? ""
-          : parsed.sslVerify
-            ? "; SSL, certificate checked"
-            : parsed.ssl
-              ? "; SSL, certificate not checked"
-              : "; SSL not required";
+        ? "SSL and the certificate check stay on"
+        : !ssl
+          ? "SSL not required"
+          : sslVerify ? "SSL, certificate checked" : "SSL, certificate not checked";
       setUrlMessage(
-        `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL${sslMessage}. Check them, then test.`,
+        `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL; ${sslMessage}. Check them, then test.`,
       );
       setPhase({ kind: "idle" });
     } catch (error) {
@@ -345,10 +342,15 @@ export function ConnectionForm({
         Require SSL for this connection
       </label>
       {fields.ssl ? (
-        <label className={styles.check}>
-          <input type="checkbox" checked={fields.sslVerify} disabled={heldNew} onChange={(event) => change("sslVerify", event.target.checked)} />
-          Check the server&apos;s certificate
-        </label>
+        <>
+          <label className={styles.check}>
+            <input type="checkbox" checked={fields.sslVerify} disabled={heldNew} onChange={(event) => change("sslVerify", event.target.checked)} aria-describedby={checkNote} />
+            Check the server&apos;s certificate
+          </label>
+          <p id={checkNote} className={styles.checkNote}>
+            Makes sure this is your server before the password is sent. Turn it off only if the server&apos;s certificate is self-signed or from your provider&apos;s own authority.
+          </p>
+        </>
       ) : <p className={styles.sslNote}>SSL is not required. The server may still encrypt the connection.</p>}
       <p className={styles.note}>Use a read-only database user. The password is stored encrypted and never shown again.</p>
       {refusal ? <p className={styles.note}>{refusal}</p> : null}
