@@ -7,11 +7,12 @@ import { executeTool } from "@/lib/tools/execute";
 import type { ToolCall } from "./provider";
 import { valuesAt, type ResolvedConfirmation } from "./action-metadata";
 import { recordedArguments } from "./recorded-arguments";
+import { givesAddress, shownAddress } from "./given-address";
 
 interface ConfirmationDeps { revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
 export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; runPlanRevision?: string } | undefined> {
-  let required = tool.confirm;
+  let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args));
   let runPlanRevision: string | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
@@ -34,7 +35,14 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let name: string | undefined;
   let read: unknown;
   let refused: ApiError | undefined;
-  if (words.subject.path === null) return { runPlanRevision, words: { target: words.target.replace("{target}", shown), consequence: words.consequence } };
+  // One pass over the declared words: what a call gives is never read as a
+  // placeholder of its own.
+  const wordsWith = (filled: Record<string, string>): ResolvedConfirmation => {
+    if (tool.effects.givenAddress) filled = { ...filled, address: shownAddress(tool, call.args) };
+    const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) => Object.hasOwn(filled, key) ? filled[key] : whole);
+    return { target: render(words.target), consequence: render(words.consequence) };
+  };
+  if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
   const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
   try {
     const response = await (deps.fetchImpl ?? fetch)(deps.baseUrl.replace(/\/$/, "") + pathname, { signal: deps.signal });
@@ -52,13 +60,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
   const target = name && name !== identity ? `${name} (${shown})` : shown;
-  if (words.subject.binds || words.subject.facts) {
-    const fill = bindSubject(words.subject, call, read, refused);
-    const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) =>
-      key === "target" ? target : Object.hasOwn(fill, key) ? fill[key] : whole);
-    return { runPlanRevision, words: { target: render(words.target), consequence: render(words.consequence) }, subject: read };
-  }
-  return { runPlanRevision, words: { target: words.target.replace("{target}", target), consequence: words.consequence }, subject: read };
+  const fill = words.subject.binds || words.subject.facts ? bindSubject(words.subject, call, read, refused) : {};
+  return { runPlanRevision, words: wordsWith({ ...fill, target }), subject: read };
 }
 
 /** The subject read's own refusal, when it answered one. */

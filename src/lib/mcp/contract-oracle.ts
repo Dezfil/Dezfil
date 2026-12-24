@@ -46,7 +46,7 @@ export function assertFacts(source: Contract, listed: Contract) {
   const declared = source['x-mcp'] as Contract | undefined;
   if (!declared) throw new Error('Missing x-mcp declaration');
   const actual = listed.annotations as Contract;
-  for (const [key, value] of Object.entries({ readOnlyHint: effects.readOnly, ...declared })) {
+  for (const [key, value] of Object.entries({ readOnlyHint: effects.readOnly === true && !effects.givenAddress, ...declared })) {
     if (key.endsWith('Hint') && actual?.[key] !== value) throw new Error(`Incorrect ${key}`);
   }
 }

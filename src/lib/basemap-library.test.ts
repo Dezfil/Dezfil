@@ -392,7 +392,7 @@ describe("the generated tools", () => {
     const { events, sent, pending, deps } = await turn(undefined);
     const question = events.find(event => event.type === "confirm_required");
     if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
-    expect(question.confirmation).toMatchObject({ target: "Add Harbour chart to the basemap library?" });
+    expect(question.confirmation).toMatchObject({ target: `Add the style at ${at("credited")} to the basemap library as Harbour chart?` });
     expect(sent.filter(request => request.includes("/api/instance/"))).toEqual([]);
     expect(asked).toEqual([]);
 

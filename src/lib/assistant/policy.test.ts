@@ -39,7 +39,7 @@ describe("the page action policy", () => {
     // The registry holds conditional operations, one that reaches outside and
     // read-only ones that ask first, so each exclusion is exercised, not vacuous.
     expect(tools.some((t) => t.effects.planningArgument !== undefined)).toBe(true);
-    expect(tools.filter((t) => t.effects.reachesOutside).map((t) => t.name).sort()).toEqual(["refresh_templates", "test_service"]);
+    expect(tools.filter((t) => t.effects.reachesOutside).map((t) => t.name).sort()).toEqual(["inspect_basemap_style", "refresh_templates", "test_service"]);
     expect(names).not.toContain("test_service");
     expect(names).not.toContain("refresh_templates");
     expect(tools.filter((t) => t.effects.readOnly && !t.effects.reachesOutside && t.confirm).map((t) => t.name).sort()).toEqual(["read_storage", "test_part"]);
@@ -62,7 +62,7 @@ describe("the page action policy", () => {
       "get_history", "get_instance_settings", "get_layer", "get_map", "get_map_dependencies", "get_operation_run",
       "get_project", "get_project_members", "get_publication_state", "get_published_fields", "get_recipe",
       "get_recipe_layout", "get_recipe_run", "get_recipe_step", "get_settings", "get_sketch_features",
-      "get_table_features", "get_template", "get_user_deletion", "get_workflow_dependencies", "inspect_basemap_style",
+      "get_table_features", "get_template", "get_user_deletion", "get_workflow_dependencies",
       "inspect_table_geometry", "layer_extent", "list_api_tokens", "list_geometry_projections", "list_layer_fields",
       "list_layers", "list_map_sketches", "list_maps", "list_operation_runs", "list_operations",
       "list_overture_countries", "list_overture_division_levels", "list_overture_releases", "list_overture_states",
@@ -76,7 +76,7 @@ describe("the page action policy", () => {
     // Read-only operations the policy refuses all the same, each for a
     // declared reason.
     const refused = buildTools().filter((t) => t.effects.readOnly && !names.includes(t.name)).map((t) => t.name).sort();
-    expect(refused).toEqual(["get_assistant_key", "read_storage", "refresh_templates", "test_part", "test_service"]);
+    expect(refused).toEqual(["get_assistant_key", "inspect_basemap_style", "read_storage", "refresh_templates", "test_part", "test_service"]);
   });
 
   it("admits answers per tool the way the set is built", () => {

@@ -2,7 +2,7 @@ import { FILING_DESTINATION } from "./openapi-project-access";
 import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { REMOTE_ADD, REMOTE_READ } from "./operation-mcp";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { READ_ONLY, toGivenAddress, writes, resource } from "./operation-metadata";
 import { op, jsonOk, ERROR_RESPONSE } from "./openapi-helpers";
 
 export const IMPORT_PATHS = {
@@ -21,7 +21,12 @@ export const IMPORT_PATHS = {
       tag: "Tables",
       storage: "write", tool: "import_table_from_url", mcp: REMOTE_ADD,
       display: {"verb": "Imported a file from a URL"},
-      effects: writes(resource("tables", "", ["id", "tables.*.id"]), resource("projects")),
+      effects: toGivenAddress(writes(resource("tables", "", ["id", "tables.*.id"]), resource("projects")), "web", "url"), confirm: true,
+      confirmation: {
+        target: "Import the file at {address} as a dataset?",
+        consequence: "This server sends a request to that address, and to any address it redirects to, and keeps a copy of the file.",
+        subject: { path: null, argument: "url", name: "" },
+      },
       requestBody: {
             "x-byte-limit": 16_777_216,
         required: true,

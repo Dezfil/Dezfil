@@ -69,12 +69,15 @@ While a card waits, you cannot type in the box. Click **Stop** to end the whole 
 
 **Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted, for example, stays deleted. To try a card without changing anything, click **Cancel**.
 
+Where an action contacts an address, the card shows all of it. Nothing is sent
+before you click **Confirm**.
+
 The assistant asks before it:
 
 | Area | Actions |
 |---|---|
-| Maps and layers | publishes or unpublishes a map, deletes a map or a layer, makes someone else a map's owner |
-| Data | deletes a dataset, clears a dataset's generated geometry, deletes a PostGIS connection or a custom palette |
+| Maps and layers | publishes or unpublishes a map, deletes a map or a layer, makes someone else a map's owner, checks a map style at an address or puts one on a map |
+| Data | imports a file from a link, adds a PostGIS connection or points one at another database, deletes a dataset, clears a dataset's generated geometry, deletes a PostGIS connection or a custom palette |
 | Workflows | runs a whole workflow or a node with the nodes that depend on it, deletes a workflow, removes a node, makes someone else a workflow's owner |
 | Projects | deletes or leaves a project, gives a person a role or removes them, makes someone else the owner |
 | Templates | downloads or copies a template, removes the downloaded templates |

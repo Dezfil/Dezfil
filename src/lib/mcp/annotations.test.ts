@@ -24,6 +24,10 @@ const independentCases = [
   ['list_postgis_tables', true, false, true],
   ['preview_postgis_relation', true, false, true],
   ['test_postgis_connection', false, true, true],
+  // it changes nothing here, but the address it asks is the caller's to
+  // choose, so it does not list as a read a client may run unasked.
+  ['inspect_basemap_style', false, false, true],
+  ['update_postgis_connection', false, true, true],
 ] as const;
 
 describe('annotations follow factual declarations', () => {
@@ -41,7 +45,7 @@ describe('annotations follow factual declarations', () => {
       for (const { operation } of documentedTools(buildOpenApiDocument())) {
         const listed = tools.find(t => t.name === operation['x-tool'])!;
         assertFacts(operation, listed as unknown as Contract);
-        expect(listed._meta?.['dezfil/confirmation']).toEqual({ policy: operation['x-confirm'] === true ? 'required' : operation['x-confirm'] === 'when_wide' ? 'when_wide' : 'none', ...(operation['x-confirmation'] as object ?? {}) });
+        expect(listed._meta?.['dezfil/confirmation']).toEqual({ policy: operation['x-confirm'] === true ? 'required' : operation['x-confirm'] ?? 'none', ...(operation['x-confirmation'] as object ?? {}) });
         expect(listed._meta?.['dezfil/effects']).toEqual(operation['x-effects']);
         expect(listed.description).not.toContain('Requires explicit user confirmation');
       }

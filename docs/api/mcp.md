@@ -176,11 +176,18 @@ A token acts as your account, so the agent reaches what you reach:
 
 To give an agent less than your own access, ask an admin to invite a separate
 account for it in **Users**, then share only the projects it needs. Sign in as
-that account to create the agent's token, as in Step 1: a token carries the
-rights of the account that creates it.
+that account to create the agent's token, as in Step 1.
 
-The instance's rules hold for the agent too. For example, while **Who may
-publish** leaves you out, `publish_map` answers `rule_refused`.
+Dezfil runs each call as it arrives. Let your client ask before a tool contacts
+an address the agent gives:
+
+| Tool | Policy, as `dezfil/confirmation` in its `_meta` |
+|---|---|
+| `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style` | `required`: ask before every call |
+| `update_map`, `update_postgis_connection` | `when_address`: ask when the call gives a `customBasemap.url`, or a `url` or `host` |
+
+The instance's rules hold for the agent: while **Who may publish** leaves
+you out, `publish_map` answers `rule_refused`.
 
 An admin can let only admins create tokens, or make new tokens expire, in
 **Settings** › **Security** › **API tokens**. Tokens that already exist keep working.
