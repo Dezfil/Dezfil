@@ -103,11 +103,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
   Shapefile with blanks in a date column, a Shapefile or GeoJSON with dates
-  before 1970, or a GeoJSON whose times all name one zone other than UTC. For
-  the first two, the SQL page counts the rows to look at, here for the dataset
-  `trees` and its date column `planted`:
+  before 1970, or a GeoJSON whose times all name one zone other than UTC.
+  Refresh a dataset from OpenStreetMap where one of its tags is a date or such
+  a time. For blanks and for dates before 1970, the SQL page counts the rows
+  to look at, here for the dataset `trees` and its date column `planted`:
   `SELECT count(*) FROM trees WHERE planted <= DATE '1970-01-01'`. With 0 rows
-  there is nothing to do.
+  there is nothing to do. The count stays above 0 where the file really holds
+  such dates.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
