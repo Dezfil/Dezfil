@@ -5,7 +5,7 @@ import { SMALL_JSON_BODY_MAX_BYTES } from "./request-bounds";
 import { withAutomaticMethods } from "./openapi-methods";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, EDIT_REVISION_SCHEMA } from "./openapi-document-facts";
 import { SQL_POLICY, SQL_QUERY } from "./openapi-sql";
-import { PUBLICATION_ADMIN_PATHS, publicationAccess } from "./openapi-publications";
+import { PUBLIC_ACCESS_PAUSED_SCHEMA, PUBLICATION_ADMIN_PATHS, publicationAccess } from "./openapi-publications";
 import { PUBLISHED_SATELLITE_PATHS, SATELLITE_TILE_DESCRIPTION, SATELLITE_TILE_PARAMETERS, SATELLITE_TILE_RESPONSES, SATELLITE_TILE_SIGNED_IN } from "./openapi-satellite";
 import { resultAccess } from "./openapi-result-access";
 import { JOB_PATHS } from "./openapi-jobs";
@@ -173,7 +173,7 @@ export function buildOpenApiDocument() {
       "/api/health": {
         get: op({
           summary: "Readiness check",
-          description: "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words.",
+          description: "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words. While public access is paused, both answers also carry publicAccessPaused.",
           tag: "System",
           tool: "check_health", mcp: LOCAL_READ,
           display: {"verb": "Checked the instance"},
@@ -187,7 +187,7 @@ export function buildOpenApiDocument() {
       "/api/config": {
         get: op({
           summary: "Runtime client configuration",
-          description: "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. " + TOKEN_LIFETIME_BOUND_NOTE + "instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
+          description: "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. " + TOKEN_LIFETIME_BOUND_NOTE + "instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, whether public access is paused, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
           tag: "System",
           tool: "get_config", mcp: LOCAL_READ,
           display: {"verb": "Read the instance configuration"},
@@ -931,7 +931,7 @@ export function buildOpenApiDocument() {
         Health: {
           type: "object",
           required: ["status"],
-          properties: { status: { type: "string", enum: ["ready"] } },
+          properties: { status: { type: "string", enum: ["ready"] }, publicAccessPaused: PUBLIC_ACCESS_PAUSED_SCHEMA },
         },
         HealthUnready: {
           type: "object",
@@ -939,6 +939,7 @@ export function buildOpenApiDocument() {
           properties: {
             status: { type: "string", enum: ["unready"] },
             reason: { type: "string", enum: [ERROR_CATALOGUE.internal, ENGINE_UNREADY] },
+            publicAccessPaused: PUBLIC_ACCESS_PAUSED_SCHEMA,
           },
         },
         ...PROJECT_DEPENDENCY_SCHEMAS,
@@ -1057,6 +1058,14 @@ export function buildOpenApiDocument() {
                     "still open and copy.",
                 },
               },
+            },
+            publicAccessPaused: {
+              type: "boolean",
+              description:
+                "Whether public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS). " +
+                "While true, every published address answers " +
+                "public_access_paused, whoever asks; publishing and " +
+                "unpublishing still work and show once the pause is lifted.",
             },
             rules: instanceRulesSchema(RULE_KEYS),
             externalSignIn: { type: "object", additionalProperties: false, required: ["enabled"], properties: { enabled: { type: "boolean" } } },

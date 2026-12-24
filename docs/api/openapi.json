@@ -19094,7 +19094,7 @@
     "/api/health": {
       "get": {
         "summary": "Readiness check",
-        "description": "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words.",
+        "description": "Readiness reports whether socket provenance is installed, the data directory is usable, and, once a query has started the query engine that runs SQL, whether that engine can serve. Readiness starts no engine before a query does. A started engine is asked a trivial statement on its own connection, not behind any account's queries: a statement that fails reads unready, and one with no answer within 2 seconds reads ready, since a busy engine is not a dead one. An engine whose last start failed reads unready, and readiness starts it again at most once every 30 seconds, so an instance taken out of rotation recovers once the cause clears. Unready, the reason names storage or the query engine, never a path or the engine's own words. While public access is paused, both answers also carry publicAccessPaused.",
         "tags": [
           "System"
         ],
@@ -19316,7 +19316,7 @@
     "/api/config": {
       "get": {
         "summary": "Runtime client configuration",
-        "description": "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. While tokenLifetimeMax is set, tokens.expiry reports the shorter of its stored choice and the bound. In instance settings, storedValue keeps the original choice. Its write.values offer excludes never and every choice above the bound. New tokens take that effective lifetime; earlier tokens keep their expiry. A submitted tokens.expiry above the resulting bound answers 400 invalid_request. Lowering the bound alone preserves the stored rule. instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
+        "description": "storage reports the current volume state, including the fixed 512 MB threshold and free and total bytes rounded to whole MB. While tokenLifetimeMax is set, tokens.expiry reports the shorter of its stored choice and the bound. In instance settings, storedValue keeps the original choice. Its write.values offer excludes never and every choice above the bound. New tokens take that effective lifetime; earlier tokens keep their expiry. A submitted tokens.expiry above the resulting bound answers 400 invalid_request. Lowering the bound alone preserves the stored rule. instanceLimits carries the limits in force and the counts across every owner. Instance-wide basemaps, built-in palettes, client limits, the defaults new maps, layers and screens start with, whether the template catalogue is in use, whether public access is paused, the rules every account follows and the shortest password, shared by every authenticated account. Includes deployment-configured basemap choices and provider availability, never server-side AI or geocoder credentials. Private, no-store.",
         "tags": [
           "System"
         ],
@@ -19489,6 +19489,7 @@
                       "templates": {
                         "catalogue": true
                       },
+                      "publicAccessPaused": false,
                       "rules": {
                         "tokens.create": "everyone",
                         "tokens.expiry": "never",
@@ -83610,6 +83611,13 @@
             "enum": [
               "ready"
             ]
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present, and true, only while public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS): published maps answer nobody."
           }
         }
       },
@@ -83632,6 +83640,13 @@
               "An unexpected server error occurred.",
               "The query engine that runs SQL is not answering."
             ]
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present, and true, only while public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS): published maps answer nobody."
           }
         }
       },
@@ -84561,6 +84576,10 @@
                 "description": "Whether the template catalogue is in use (the templates.catalogue setting). Off, the server reads it for nothing; shipped and downloaded templates still open and copy."
               }
             }
+          },
+          "publicAccessPaused": {
+            "type": "boolean",
+            "description": "Whether public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS). While true, every published address answers public_access_paused, whoever asks; publishing and unpublishing still work and show once the pause is lifted."
           },
           "rules": {
             "type": "object",

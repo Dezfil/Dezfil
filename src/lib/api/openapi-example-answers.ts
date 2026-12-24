@@ -518,6 +518,7 @@ export const CONFIG = {
     "imageExport.shape": "4:3",
   },
   templates: { catalogue: true },
+  publicAccessPaused: false,
   rules: {
     "tokens.create": "everyone",
     "tokens.expiry": "never",
