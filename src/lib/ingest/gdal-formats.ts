@@ -34,7 +34,7 @@ import {
 import { extractArchive } from "./container";
 import { unreadable, UNREADABLE } from "./engine-words";
 import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
-import { inWgs84 } from "./file-source";
+import { inWgs84, isTurned, requireTurned } from "./file-source";
 import { ingestScratchDir } from "./scratch";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
@@ -271,6 +271,7 @@ export async function buildLayerArtifact(
     crsAssumed = !!geom && crs === null;
     const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
     await conn.run(`COPY (${select}) TO ${lit(artifact)} (FORMAT PARQUET)`);
+    if (isTurned(crs)) await requireTurned(conn, artifact, geom!.name, layer.name, format === "geopackage" && columns[0].name !== "OGC_FID" ? columns[0].name : undefined);
   } catch (error) {
     await removeAccountFile(artifact, { force: true });
     rethrowStorageFailure(error);

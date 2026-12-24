@@ -75,6 +75,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   do. It was taken for WGS 84. The usual ways to write WGS 84, such as
   `EPSG 4326` or `WGS_1984`, are read as such, and a `crs` that names nothing
   counts as none.
+- A file with a geometry that cannot be turned to WGS 84, such as a point far
+  outside of what its projection covers, is refused. The sentence says how many
+  there are, the first row and what to check. They were stored without a place.
 - A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
   template: the files the Finder adds, in `__MACOSX` and with names that begin
   with `._`, are passed over.

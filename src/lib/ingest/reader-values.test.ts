@@ -255,6 +255,54 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
   });
 });
 
+describe("a geometry that cannot be turned to WGS 84 is said to be so", () => {
+  /** Three rows in EPSG:25832, the last two far outside of what it covers. */
+  const rows = "SELECT * FROM (VALUES (1, 500000, 5700000), (2, 1e8, 1e8), (3, -1e8, 1e8)) AS t(a, x, y)";
+  const written = async (name: string, how: string) => withConnection(async (conn) => {
+    await conn.run(`COPY (SELECT a::INTEGER AS a, ST_Point(x, y)${how.includes("PARQUET") ? "::GEOMETRY('EPSG:25832')" : ""} AS geom FROM (${rows})) TO ${lit(path.join(dir, name))} (${how})`);
+  });
+  const shp = async () => {
+    await written("far.shp", "FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:25832'");
+    return buildZip(await Promise.all(["shp", "shx", "dbf", "prj"].map(async (end) => ({ name: `far.${end}`, data: await readFile(path.join(dir, `far.${end}`)) }))));
+  };
+  const geojson = (name: string, at: number[][]) => JSON.stringify({ type: "FeatureCollection", crs: { type: "name", properties: { name } }, features: at.map((coordinates, a) => ({ type: "Feature", properties: { a }, geometry: { type: "Point", coordinates } })) });
+  it.each<[string, string, string, () => Promise<string | Buffer> | string]>([
+    ["GeoJSON", "far.geojson", "geojson: 2 geometries", () => geojson("EPSG:25832", [[500000, 5700000], [1e8, 1e8], [-1e8, 1e8]])],
+    ["Shapefile", "far.zip", 'shapefile: 2 geometries of "far"', shp],
+    ["GeoPackage", "far.gpkg", 'geopackage: 2 geometries of "far"', async () => {
+      await written("made.gpkg", "FORMAT GDAL, DRIVER 'GPKG', LAYER_NAME 'far', SRS 'EPSG:25832', LAYER_CREATION_OPTIONS 'SPATIAL_INDEX=NO'");
+      const db = new Database(path.join(dir, "made.gpkg")); db.exec("UPDATE far SET fid = fid + 100"); db.close();
+      return readFile(path.join(dir, "made.gpkg"));
+    }],
+    ["GeoParquet", "far.parquet", "geoparquet: 2 geometries", async () => { await written("made.parquet", "FORMAT PARQUET"); return readFile(path.join(dir, "made.parquet")); }],
+  ])("%s", async (_kind, name, says, make) => {
+    await expect(stored(name, await make())).rejects.toMatchObject({ code: "malformed_file", status: 422, message: `The file could not be read as ${says} cannot be turned to WGS 84, the first in row ${says.startsWith("geopackage") ? 102 : 2}: correct or remove what is wrong there, or check the coordinate system the file names` });
+    expect(await readdir(path.join(dir, "data", "tables")).catch(() => [])).toEqual([]);
+  });
+  it("one geometry, and a corner of a line", async () => {
+    await expect(stored("far.geojson", geojson("EPSG:25832", [[500000, 5700000], [1e8, 1e8]]))).rejects.toThrow("geojson: 1 geometry cannot be turned to WGS 84, the first in row 2");
+    const line = geojson("EPSG:25832", []).replace('"features":[]', '"features":[{"type":"Feature","properties":{"a":1},"geometry":{"type":"LineString","coordinates":[[500000,5700000],[1e8,1e8],[500100,5700000]]}}]');
+    await expect(stored("far.geojson", line)).rejects.toThrow("geojson: 1 geometry cannot be turned to WGS 84, the first in row 1");
+  });
+  it("a file with rows that have no geometry is read", async () => {
+    const some = geojson("EPSG:25832", [[500000, 5700000]]).replace(/\]\}$/, ',{"type":"Feature","properties":{"a":2},"geometry":null}]}');
+    expect((await stored("some.geojson", some)).rows).toHaveLength(2);
+  });
+  it("a file with a projection and no geometry is read, and a layer of that sort beside a full one", async () => {
+    const none = geojson("EPSG:25832", []);
+    expect((await stored("none.geojson", none)).rows).toEqual([]);
+    expect((await stored("nulls.geojson", none.replace("[]", '[{"type":"Feature","properties":{"a":1},"geometry":null}]'))).rows).toMatchObject([{ geom: null }]);
+    const file = path.join(dir, "layers.gpkg");
+    buildGpkg(file, [{ name: "empty", kind: "points", rows: [] }, { name: "full", kind: "points", rows: [[500000, 5700000, "a"]] }, { name: "nulls", kind: "points", rows: [[0, 0, "a"], [0, 0, "b"]] }]);
+    const db = new Database(file);
+    db.exec(`INSERT INTO gpkg_spatial_ref_sys VALUES ('ETRS89 / UTM zone 32N', 25832, 'EPSG', 25832, 'undefined', NULL);
+      UPDATE gpkg_contents SET srs_id = 25832; UPDATE gpkg_geometry_columns SET srs_id = 25832; UPDATE nulls SET geom = NULL`);
+    db.close();
+    const { tables } = await ingestSource(testAccountScope(), file, "layers.gpkg");
+    expect(Object.fromEntries(tables.map(({ sourceParams, rowCount }) => [sourceParams!.layer, rowCount]))).toEqual({ empty: 0, full: 1, nulls: 2 });
+  });
+});
+
 describe("a Shapefile", () => {
   /** A dBase table: text, whole number, number, yes or no, date. */
   function dbf(rows: string[][], last = "Größe &"): Buffer {

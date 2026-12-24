@@ -23,7 +23,7 @@ import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
 import { unreadable } from "./engine-words";
 import { prepareGeojson } from "./file-reader";
-import { geometryColumnOfSelect, planSource } from "./file-source";
+import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
@@ -116,6 +116,7 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,
       );
+      if (plan.turned !== undefined) await requireTurned(conn, artifact, plan.turned);
     } catch (error) {
       // A saved choice that no longer fits the file says so itself.
       if (replay && error instanceof ApiError) throw error;

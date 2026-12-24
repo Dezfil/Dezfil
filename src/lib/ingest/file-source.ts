@@ -2,7 +2,7 @@ import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { planCsvSource } from "./csv-source";
 import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
-import { requireNamedSystems } from "./json-system";
+import { RefusedFile, requireNamedSystems } from "./json-system";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -11,6 +11,8 @@ export interface SourcePlan {
   select: string;
   /** The geometry column, where the plan knows it already. */
   geometryColumn?: string | null;
+  /** The geometry column, where the plan turns it to WGS 84. */
+  turned?: string;
   crsAssumed: boolean;
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
@@ -33,6 +35,10 @@ export async function geometryColumnOfSelect(
   );
 }
 
+/** Whether a geometry in this system is turned. */
+export function isTurned(crs: string | null): crs is string {
+  return !!crs && !isWgs84(crs);
+}
 function isWgs84(crs: string): boolean {
   const c = crs.toUpperCase();
   return c === "OGC:CRS84" || c === "EPSG:4326";
@@ -41,8 +47,23 @@ function isWgs84(crs: string): boolean {
 /** A file's rows, with the geometry turned to WGS 84 where the file has it in
  * another system. */
 export function inWgs84(from: string, geometry: string, crs: string | null): string {
-  if (!crs || isWgs84(crs)) return `SELECT * FROM ${from}`;
+  if (!isTurned(crs)) return `SELECT * FROM ${from}`;
   return `SELECT * EXCLUDE (${ident(geometry)}), ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)} FROM ${from}`;
+}
+
+/** Refuses a file with a geometry that could not be turned to WGS 84: a place
+ * outside of what its coordinate system covers, or one whose system needs a
+ * file that is not here, comes out of the turn without a finite number. A row
+ * goes by its own `number` where it has one, or else by its place. */
+export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConnection, artifact: string, geometry: string, layer?: string, number?: string): Promise<void> {
+  // A column without one value is none of geometries once it is written.
+  const [kept] = (await conn.runAndReadAll(`DESCRIBE SELECT ${ident(geometry)} FROM read_parquet(${lit(artifact)})`)).getRowObjects();
+  if (!String(kept.column_type).startsWith("GEOMETRY")) return;
+  const [west, east, south, north] = ["ST_XMin", "ST_XMax", "ST_YMin", "ST_YMax"].map((edge) => `${edge}(${ident(geometry)})`);
+  const [row] = (await conn.runAndReadAll(`SELECT count(*) AS n, ${number === undefined ? "min(file_row_number) + 1" : `min_by(${ident(number)}, file_row_number)`} AS first FROM read_parquet(${lit(artifact)}, file_row_number := true)
+    WHERE NOT (isfinite(${west}) AND isfinite(${east}) AND isfinite(${south}) AND isfinite(${north}) AND ${west} <= ${east} AND ${south} <= ${north})`)).getRowObjects();
+  const lost = Number(row.n), said = (n: unknown) => Number(n).toLocaleString("en-US");
+  if (lost) throw new RefusedFile(`${said(lost)} ${lost === 1 ? "geometry" : "geometries"}${layer === undefined ? "" : ` of "${layer}"`} cannot be turned to WGS 84, the first in row ${said(row.first)}: correct or remove what is wrong there, or check the coordinate system the file names`);
 }
 
 /** Blob columns by these names are probed as WKB geometry. */
@@ -70,8 +91,10 @@ export async function planSource(
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       if (geom) {
         // No crs field means WGS84: GeoParquet defines it as CRS84.
+        const crs = crsFromType(geom.type);
         return {
-          select: inWgs84(from, geom.name, crsFromType(geom.type)),
+          select: inWgs84(from, geom.name, crs),
+          turned: isTurned(crs) ? geom.name : undefined,
           crsAssumed: false,
           headerSuspect: false,
         };
@@ -112,6 +135,7 @@ export async function planSource(
       return {
         select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
         geometryColumn: geom?.name ?? null,
+        turned: isTurned(crs) ? geom!.name : undefined,
         crsAssumed: crs === "",
         headerSuspect: false,
       };
