@@ -57,7 +57,11 @@ for (const owner of owners) {
     const watchPages = opener => {
       const newPage = opener.newPage;
       opener.newPage = async function (...args) {
-        if (arm.kind === 'supplementary') await stimulate({ newPage: () => newPage.call(this) }, log);
+        if (arm.kind === 'supplementary') await stimulate({ newPage: async () => {
+          const scripted = await newPage.call(this);
+          await observe(scripted.target());
+          return scripted;
+        } }, log);
         const page = await newPage.apply(this, args);
         await observe(page.target()); await page.setCacheEnabled(false);
         if (arm.seed === `certificate-bypass-${arm.certificate}` && ['untrusted', 'wrong-host'].includes(arm.certificate)) {

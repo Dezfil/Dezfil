@@ -55,6 +55,32 @@ it.skipIf(process.env.DEZFIL_RELAY_BROWSER !== "1")("the shipped browser bypasse
   }
 });
 
+// The other half of the arrangement: whatever is not given the page's road, as
+// a browser's own requests are not, reaches nothing at all. A page without a
+// context of its own stands for them, and asks for what is nearest: the app.
+it.skipIf(process.env.DEZFIL_RELAY_BROWSER !== "1")("the browser's own road leads nowhere, not even to the app", async () => {
+  let appContacts = 0;
+  const app = createServer((_request, response) => { response.writeHead(200, { "content-type": "text/html" }); response.end("<p>exact app origin</p>"); });
+  app.on("connection", () => { appContacts++; });
+  let browser: Browser | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => { app.once("error", reject); app.listen(0, "127.0.0.1", resolve); });
+    const origin = `http://127.0.0.1:${(app.address() as { port: number }).port}`;
+    expect(await (await fetch(origin)).text(), "the app answers").toContain("exact app origin");
+    const before = appContacts;
+    browser = await launch(RENDER_BROWSER_FLAGS);
+    const page = await browser.newPage();
+    const outcome = await page.goto(origin).then(() => "loaded", (error: Error) => error.message);
+    const observed = { outcome, contacts: appContacts - before };
+    console.info(JSON.stringify({ label: "confirmed", stimulus: "a page on the browser's own road", ...observed }));
+    expect(observed).toEqual({ outcome: `net::ERR_PROXY_CONNECTION_FAILED at ${origin}`, contacts: 0 });
+  } finally {
+    await browser?.close();
+    app.closeAllConnections();
+    await new Promise<void>(resolve => app.close(() => resolve()));
+  }
+});
+
 // The development server's pages open its reload socket at the app's host and
 // port. With the development option that socket reaches the app directly; the
 // same socket without it, and any other scheme, alias or port with it, goes to

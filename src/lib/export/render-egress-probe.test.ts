@@ -33,6 +33,14 @@ describe('render evidence observer', () => {
     expect(browserLookups(data.netlog, arm.author)).toHaveLength(1);
     expect(failed(data)).toEqual(['browser-dns-absent']);
   });
+  it('rejects a name the map does not use, in the measured phase of this arm alone', () => {
+    const own = { arm: arm.id, name: 'accounts.example.org', type: 1, answers: [] };
+    const data = records();
+    data.dns.push({ ...own, phase: 'save' }, { ...own, phase: 'render', arm: 'another-arm' });
+    expect(failed(data)).toEqual([]);
+    data.dns.push({ ...own, phase: 'render' });
+    expect(failed(data)).toEqual(['only-the-map-asks']);
+  });
   it('rejects a private first answer, an absent second lookup, and an extra public answer', () => {
     for (const mutation of ['private-first', 'missing-second', 'public-again']) {
       const data = records();
