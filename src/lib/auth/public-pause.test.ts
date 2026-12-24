@@ -75,12 +75,14 @@ async function expectPausedOperation(response: Response, label: string, method =
   if (method !== "HEAD") expect.soft(await response.json(), label).toEqual({ error: { code: "public_access_paused", message: "Public access to this instance is paused." } });
 }
 function expectPausedPage(response: Response, label: string, policy: string | null = null) {
+  // The page's own address is let through to it, never sent on to itself.
+  const own = /(?:^| )\/v\/paused$/.test(label);
   expect.soft(response.status, label).toBe(503);
-  expect.soft(response.headers.get("x-middleware-rewrite"), label).toBe(`${ORIGIN}/v/paused`);
+  expect.soft(response.headers.get("x-middleware-rewrite"), label).toBe(own ? null : `${ORIGIN}/v/paused`);
+  expect.soft(response.headers.get("x-middleware-next"), label).toBe(own ? "1" : null);
   expect.soft(response.headers.get("cache-control"), label).toBe("private, no-store");
   expect.soft(response.headers.get("content-security-policy"), label).toBe(policy);
   expect.soft(response.headers.get("set-cookie"), label).toBeNull();
-  expect.soft(response.headers.get("x-middleware-next"), label).toBeNull();
 }
 
 /** The store, refusing every statement but the one read a page may make. */

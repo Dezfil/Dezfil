@@ -62,8 +62,9 @@ const FRAMEWORK = [
   { method: 'GET', headers: { rsc: '1', 'next-router-prefetch': '1' } },
   { method: 'GET', headers: { rsc: '1', 'next-router-prefetch': '1', 'next-router-segment-prefetch': '/_tree' } },
   { method: 'GET', headers: { rsc: '1', 'next-router-prefetch': '1', 'next-router-segment-prefetch': '/_full' } },
-  { method: 'GET', headers: { rsc: '1', 'next-router-state-tree': encodeURIComponent(JSON.stringify(['', { children: ['v', { children: ['__PAGE__', {}] }] }, null, null, true])), 'next-url': '/v' } },
+  { method: 'GET', headers: { rsc: '1', 'next-router-state-tree': encodeURIComponent(JSON.stringify(['', { children: ['v', { children: [['token', 'x', 'd', null], { children: ['__PAGE__', {}] }] }] }])), 'next-url': '/v' } },
   { method: 'GET', headers: { 'x-nextjs-data': '1', purpose: 'prefetch' } },
+  { method: 'GET', headers: { 'x-middleware-prefetch': '1' }, words: false },
   { method: 'GET', headers: { 'x-middleware-subrequest': Array(5).fill('src/proxy').join(':') } },
   { method: 'GET', headers: { 'if-none-match': '*', 'if-modified-since': new Date(Date.now() + 86_400_000).toUTCString() } },
   { method: 'GET', headers: { range: 'bytes=0-10' } },
@@ -105,9 +106,16 @@ async function everythingPaused(base, tokens, callers, layer) {
     pausedOperation(await ask(base, 'GET', `/api/published/${token}/tiles/${layer ?? 'layer'}/0/0/0`, { headers: { ...headers, 'if-none-match': '*' } }), 'GET', `a tile already held, as ${who}`);
     for (const pathname of pages(token)) pausedPage(await ask(base, 'GET', pathname, { headers }), `${pathname} as ${who}`);
   }
-  for (const pathname of pages(tokens[0])) for (const { method, headers, body } of FRAMEWORK) {
+  for (const pathname of pages(tokens[0])) for (const { method, headers, body, words = method !== 'HEAD' && !headers.rsc } of FRAMEWORK) {
     // The framework's own requests get its data form of the page, or none: what counts there is the status and that nothing leaks.
-    pausedPage(await ask(base, method, pathname, { headers, body }), `${method} ${pathname} with ${Object.keys(headers).join(' ') || 'nothing'}`, { words: method !== 'HEAD' && !headers.rsc });
+    const label = `${method} ${pathname} with ${Object.keys(headers).join(' ') || 'nothing'}`;
+    let answer = await ask(base, method, pathname, { headers, body });
+    if (headers.rsc && answer.status === 307) {
+      // A navigation without the checksum the browser's router adds is told, before any page is drawn, to ask again with it.
+      check('match', answer.headers.location ?? '', /^\/v[^?]*\?(?:.*&)?_rsc/, label); check('equal', answer.bytes.length, 0, label);
+      answer = await ask(base, method, answer.headers.location, { headers });
+    }
+    pausedPage(answer, label, { words });
   }
 }
 

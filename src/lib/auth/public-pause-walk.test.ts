@@ -63,9 +63,11 @@ async function answer(address: AppAddress, method: string): Promise<Response | s
 }
 
 /** The paused answer, the sign-in refusal, or what it was instead. */
-async function reading(answered: Response | string, method: string): Promise<string> {
+async function reading(answered: Response | string, method: string, pathname: string): Promise<string> {
   if (typeof answered === "string") return answered;
   const { status, headers } = answered;
+  // The paused page's own address is let through to it, under its status.
+  if (status === 503 && pathname === "/v/paused" && headers.get("x-middleware-next") === "1") return "paused";
   if (headers.get("x-middleware-next") === "1") return "the front lets it through";
   if (status === 503 && headers.get("x-middleware-rewrite") === `${ORIGIN}/v/paused`) return "paused";
   if (status === 307 && [`${ORIGIN}/setup`, `${ORIGIN}/sign-in`].includes(headers.get("location")!)) return "sign-in";
@@ -85,7 +87,7 @@ it("pauses every address the app answers without a sign-in, but for the list of 
   let paused = 0;
   for (const address of addresses) for (const method of METHODS[address.kind]) {
     const name = `${method} ${address.pathname}`, entry = `${method === "HEAD" ? "GET" : method} ${address.pathname}`;
-    const read = await reading(await answer(address, method), method);
+    const read = await reading(await answer(address, method), method, address.pathname);
     if (read === "paused") paused += 1;
     if (STAYS_OPEN.has(entry)) {
       met.add(entry);

@@ -73,6 +73,9 @@ const host = image ? {
   },
 } : {
   state: store => path.join(directory, store, 'pause-journey.json'),
+  // Bound to 127.0.0.1, where the framework sends a page's rewrite back to the
+  // server as a request of its own. The image listens on every address, where
+  // the rewrite stays inside: between them the two modes show both ways.
   async start(name, store, env) {
     const data = path.join(directory, store); await mkdir(data, { recursive: true });
     const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('DEZFIL_') || key === 'DEZFIL_CHROMIUM_PATH' || key === 'DEZFIL_TIPPECANOE'));

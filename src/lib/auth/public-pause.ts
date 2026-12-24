@@ -28,7 +28,11 @@ export function pausedAnswer(request: Request): Response {
     return privateResponse(errorResponse(new ApiError("public_access_paused", ERROR_CATALOGUE.public_access_paused, 503)));
   }
   const headers = new Headers(PASSED.flatMap(name => request.headers.has(name) ? [[name, request.headers.get(name)!]] : []));
-  const page = privateResponse(NextResponse.rewrite(new URL(PAUSED_PAGE, request.url), { status: 503, request: { headers } }));
+  const init = { status: 503, request: { headers } };
+  // The page's own address goes through to it. A server bound to 127.0.0.1
+  // takes the rewrite for another origin and sends it back to itself as a
+  // request of its own: rewritten again, that one would never end.
+  const page = privateResponse(pathname === PAUSED_PAGE ? NextResponse.next(init) : NextResponse.rewrite(new URL(PAUSED_PAGE, request.url), init));
   const policy = publishedFramingPolicy();
   if (policy) page.headers.set("Content-Security-Policy", policy);
   return page;
