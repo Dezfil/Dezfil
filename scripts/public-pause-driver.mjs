@@ -1,7 +1,8 @@
 // Owns every server and store of the public-access pause journey: one store
-// open, paused and open again; a copy of it taken during the pause; an empty
-// store paused from its first start; and one that signs in through a
-// service. Counts the start line in each server's own log.
+// open, paused, paused again on a loopback bind behind a proxy that ends TLS,
+// and open again; a copy of it taken during the pause; an empty store paused
+// from its first start; and one that signs in through a service. Counts the
+// start line in each server's own log.
 //
 //   DEZFIL_DATA_DIR=<empty scratch folder> node scripts/public-pause-driver.mjs --container IMAGE [--port 3411]
 //   DEZFIL_DATA_DIR=<empty scratch folder> node scripts/public-pause-driver.mjs --standalone BUILD_DIR
@@ -29,6 +30,7 @@ const VARIABLE = 'DEZFIL_PAUSE_PUBLIC_ACCESS', LINE = 'Public access is paused b
 const COMMON = { PORT: String(port), DEZFIL_EGRESS_ALLOWLIST: '127.0.0.1', DEZFIL_RENDER_CAP_FEATURES: '2000' };
 const SERVICE = { DEZFIL_EXTERNAL_SIGN_IN_KEYS: PUBLIC_KEY, DEZFIL_EXTERNAL_SIGN_IN_AUDIENCE: AUDIENCE, DEZFIL_EXTERNAL_SIGN_IN_URL: `http://127.0.0.1:${port + 1}/sign-in`,
   DEZFIL_EXTERNAL_SIGN_IN_OWNER_ID: OWNER.id, DEZFIL_EXTERNAL_SIGN_IN_OWNER_EMAIL: OWNER.email };
+const LOOPBACK = { HOSTNAME: '127.0.0.1', DEZFIL_TRUSTED_PROXIES: '127.0.0.1' };
 const started = Date.now(), report = [], suffix = `${process.pid}-${started}`;
 
 /** Runs a program to its end; its output is kept in the scratch folder, whole. */
@@ -75,7 +77,7 @@ const host = image ? {
   state: store => path.join(directory, store, 'pause-journey.json'),
   // Bound to 127.0.0.1, where the framework sends a page's rewrite back to the
   // server as a request of its own. The image listens on every address, where
-  // the rewrite stays inside: between them the two modes show both ways.
+  // the rewrite stays inside, but in the loopback phase, which binds it here too.
   async start(name, store, env) {
     const data = path.join(directory, store); await mkdir(data, { recursive: true });
     const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('DEZFIL_') || key === 'DEZFIL_CHROMIUM_PATH' || key === 'DEZFIL_TIPPECANOE'));
@@ -130,6 +132,7 @@ try {
   if (standalone) await access(path.join(standalone, 'server.js'));
   await serve('open', 'first', undefined, 'open');
   await serve('paused', 'first', '1', 'paused');
+  await serve('loopback', 'first', '1', 'loopback', { env: LOOPBACK });
   await host.copy('first', 'copy');
   await serve('lifted', 'first', undefined, 'lifted');
   await serve('copied', 'copy', undefined, 'lifted');

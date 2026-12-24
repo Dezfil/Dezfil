@@ -4,7 +4,7 @@
 // state file carries what one phase leaves for the next. Every credential is
 // synthetic. public-pause-driver.mjs owns the servers and the stores.
 //
-//   node scripts/public-pause-journey.mjs open|paused|lifted|empty|arrival <origin> <state.json>
+//   node scripts/public-pause-journey.mjs open|paused|loopback|lifted|empty|arrival <origin> <state.json>
 import assert from 'node:assert/strict';
 import { createServer, request as httpRequest } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -54,6 +54,15 @@ const operations = (token, layer = 'layer') => [
 ];
 const pages = token => ['/v', `/v/${token}`, `/v/${token}?embed=1`, `/v/${token}/deeper`, `/v/${token}/deeper/still`, '/v/paused'];
 
+/** The framework's own spelling of an address, by the build that answers: the
+ * router reads the address behind it, a route the front skips the spelling. */
+const dataSpelling = (build, pathname) => `/_next/data/${build}${pathname}.json`;
+async function buildOf(base) {
+  const build = /\\"b\\":\\"([^"\\]+)\\"/.exec((await ask(base, 'GET', '/accept')).text)?.[1];
+  assert.ok(build, 'the sign-in link screen names its build');
+  return build;
+}
+
 /** What the framework reads in a request and might answer by itself in the
  * page's place: its own navigations and prefetches, a posted form or
  * action, a stored copy, a part of the page. */
@@ -71,13 +80,13 @@ const FRAMEWORK = [
   { method: 'POST', headers: { 'next-action': '40'.padEnd(42, 'a'), 'content-type': 'text/plain;charset=UTF-8' }, body: '[]' },
   { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=form' }, body: '--form\r\ncontent-disposition: form-data; name="$ACTION_ID_40aaaa"\r\n\r\n\r\n--form--\r\n' },
   { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'a=1' },
-  { method: 'PUT', headers: {}, body: 'a' }, { method: 'DELETE', headers: {} }, { method: 'HEAD', headers: {} },
+  { method: 'PUT', headers: {}, body: 'a' }, { method: 'PATCH', headers: {}, body: 'a' }, { method: 'DELETE', headers: {} }, { method: 'OPTIONS', headers: {} }, { method: 'HEAD', headers: {} },
 ];
 
 const visible = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n');
-function unkept({ headers }, label) {
+function unkept({ headers }, label, absent = ['etag', 'last-modified', 'set-cookie', 'retry-after', 'location']) {
   check('match', headers['cache-control'] ?? '', /\bno-store\b/, `${label}: kept by nobody`);
-  for (const name of ['etag', 'last-modified', 'set-cookie', 'retry-after', 'location']) check('equal', headers[name], undefined, `${label}: carries no ${name}`);
+  for (const name of absent) check('equal', headers[name], undefined, `${label}: carries no ${name}`);
 }
 function pausedOperation(answer, method, label) {
   check('equal', answer.status, 503, label); unkept(answer, label);
@@ -96,6 +105,7 @@ function pausedPage(answer, label, { policy, words = true } = {}) {
 
 /** Every published address, for every link and every caller, answered as paused. */
 async function everythingPaused(base, tokens, callers, layer) {
+  const build = await buildOf(base);
   for (const token of tokens) for (const headers of callers) {
     const who = `${Object.keys(headers).join(' and ') || 'nobody'}, ${tokens.indexOf(token)}`;
     for (const [method, pathname] of operations(token, layer)) {
@@ -105,17 +115,27 @@ async function everythingPaused(base, tokens, callers, layer) {
     }
     pausedOperation(await ask(base, 'GET', `/api/published/${token}/tiles/${layer ?? 'layer'}/0/0/0`, { headers: { ...headers, 'if-none-match': '*' } }), 'GET', `a tile already held, as ${who}`);
     for (const pathname of pages(token)) pausedPage(await ask(base, 'GET', pathname, { headers }), `${pathname} as ${who}`);
+    // Under the framework's own spelling, the ones the front skips among them.
+    for (const [method, pathname] of operations(token, layer)) {
+      const spelled = dataSpelling(build, pathname);
+      pausedOperation(await ask(base, method, spelled, { headers: { ...headers, 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined }), method, `${method} ${spelled} as ${who}`);
+    }
+    pausedPage(await ask(base, 'GET', dataSpelling(build, `/v/${token}`), { headers }), `the page's data as ${who}`, { words: false });
   }
-  for (const pathname of pages(tokens[0])) for (const { method, headers, body, words = method !== 'HEAD' && !headers.rsc } of FRAMEWORK) {
-    // The framework's own requests get its data form of the page, or none: what counts there is the status and that nothing leaks.
+  for (const [, pathname] of operations(tokens[0], layer)) for (const method of ['OPTIONS', 'PATCH']) pausedOperation(await ask(base, method, pathname), method, `${method} ${pathname}`);
+  for (const pathname of pages(tokens[0])) for (const { method, headers, body, words = method === 'GET' && !headers.rsc } of FRAMEWORK) {
+    // The framework's own navigations get its data form of the page, or none: what counts there is the status and that nothing leaks.
     const label = `${method} ${pathname} with ${Object.keys(headers).join(' ') || 'nothing'}`;
     let answer = await ask(base, method, pathname, { headers, body });
     if (headers.rsc && answer.status === 307) {
       // A navigation without the checksum the browser's router adds is told, before any page is drawn, to ask again with it.
       check('match', answer.headers.location ?? '', /^\/v[^?]*\?(?:.*&)?_rsc/, label); check('equal', answer.bytes.length, 0, label);
+      unkept(answer, `${label}, told to ask again`, ['etag', 'last-modified', 'set-cookie', 'retry-after']);
       answer = await ask(base, method, answer.headers.location, { headers });
     }
     pausedPage(answer, label, { words });
+    // The page is read; whatever else is asked of its address gets the status alone.
+    if (method !== 'GET') check('equal', answer.bytes.length, 0, `${label}: has no body`);
   }
 }
 
@@ -239,6 +259,16 @@ const PHASES = {
     return { ...state, added };
   },
 
+  /** The same store, paused, by a server bound to 127.0.0.1 behind a proxy that
+   * ends TLS. The framework takes the page's rewrite there for another origin
+   * and asks this very server for it, which speaks no TLS itself. */
+  async loopback(base, state) {
+    await health(base, true);
+    const proxied = { 'x-forwarded-for': '203.0.113.7', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'maps.example.test' };
+    await everythingPaused(base, [state.live.token, state.added.token, state.withdrawn.token, NEVER], [{}, proxied], state.live.layer);
+    return state;
+  },
+
   /** The store without the pause again, or a copy of it taken during the pause. */
   async lifted(base, state) {
     const api = journeyApi(base, { token: state.token });
@@ -296,6 +326,6 @@ const [phase, origin, stateFile] = process.argv.slice(2);
 assert.ok(Object.hasOwn(PHASES, phase ?? '') && origin && stateFile, `usage: ${Object.keys(PHASES).join('|')} origin state.json`);
 const url = new URL(origin);
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && Number(url.port) >= 3300, 'use an isolated loopback port, never 3000');
-const state = ['paused', 'lifted'].includes(phase) ? JSON.parse(await readFile(stateFile, 'utf8')) : undefined;
+const state = ['paused', 'loopback', 'lifted'].includes(phase) ? JSON.parse(await readFile(stateFile, 'utf8')) : undefined;
 await writeFile(stateFile, JSON.stringify(await PHASES[phase](url.origin, state)), { mode: 0o600 });
 console.log(JSON.stringify({ label: 'confirmed', phase, checks }));
