@@ -1,0 +1,275 @@
+/* A published page on a phone, and in any frame as small. Where each part
+   stands is said here; how a part itself changes for a finger or a narrow
+   card is said beside that part, under the page's `data-viewer-small`. */
+
+/* The name, and under it the map's buttons with the notes beside them. */
+.top {
+  position: absolute;
+  z-index: 7;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.top[data-beside-card] {
+  right: calc(var(--viewer-card-width) + 20px);
+}
+
+/* What is open there lies over the card as well. */
+.top:has([data-open]),
+.top:has(.controls [aria-expanded="true"]) {
+  z-index: 9;
+}
+
+.name {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.nameCard,
+.nameWhole {
+  border-radius: var(--radius-legend);
+  background: var(--surface-overlay-panel-fill);
+  backdrop-filter: var(--surface-overlay-panel-blur);
+  box-shadow: var(--surface-overlay-panel-shadow);
+}
+
+.name[data-open] .nameCard {
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+}
+
+.nameText {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Two lines of it. The same box measures whether there is more. */
+.nameClamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* One line of it is a finger's height with this air. */
+.nameBox,
+.nameWhole {
+  display: block;
+  padding: 12px 15px;
+  text-align: left;
+  letter-spacing: inherit;
+  overflow-wrap: inherit;
+}
+
+.name[data-open] .nameClamped {
+  visibility: hidden;
+}
+
+.nameWhole {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.under {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.controls {
+  flex: none;
+  pointer-events: auto;
+}
+
+/* At a stop over the buttons most of them lie behind the card, and the credit
+   stands where the first row was. One column leaves room for it; more
+   do not, nor do the notes that last, and the credit stays. What answers a tap
+   on a card is still said there. */
+:global([data-viewer-small]:has([data-viewer-card][data-over-buttons])) :is(.controls[data-meets-credit], .lasting) {
+  visibility: hidden;
+}
+
+.lasting {
+  display: contents;
+}
+
+/* The notes: what is being made, what went wrong. Beside the buttons, and
+   no lower than they reach, so they cover no control and nothing covers
+   them until the card is at its highest. */
+.notes {
+  flex: 1;
+  min-width: 0;
+  max-height: calc(var(--viewer-button-rows) * 50px - 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.notes > *,
+.lasting > * {
+  flex: none;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.notes button {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+.preparing {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* The one card. It covers the map with its own surface, and the parts in it
+   lie flat, one under the other, a hairline between. */
+.card {
+  position: absolute;
+  z-index: 8;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: var(--viewer-card-height);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  background: var(--surface-overlay-panel-fill);
+  backdrop-filter: var(--surface-overlay-panel-blur);
+  box-shadow: var(--surface-overlay-panel-shadow);
+  transition: height var(--dur-panel) var(--ease-panel);
+  touch-action: manipulation;
+}
+
+/* Until its first measure the card has no height of its own to show. */
+.card:not([data-ready]) {
+  visibility: hidden;
+}
+
+.card[data-side] {
+  left: auto;
+  width: var(--viewer-card-width);
+}
+
+.card[data-stops="1"] {
+  padding-top: 12px;
+}
+
+.handle {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 28px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* A finger's height, most of it over the card's edge. */
+.handle::before {
+  content: "";
+  position: absolute;
+  inset: -14px 0 -2px;
+}
+
+/* At the side it goes up to the screen's edge, so it reaches down for the rest. */
+.card[data-side] .handle::before {
+  bottom: -4px;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background var(--dur-micro);
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.handle:active::after {
+  background: var(--fg-faint);
+}
+
+.strip {
+  flex: none;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.strip[data-alone] {
+  border-bottom: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+.strip + .list > div {
+  padding-top: 8px;
+}
+
+.list [data-card-failed] button {
+  min-height: 44px;
+}
+
+/* The credit rides on the card, clear of the handle's reach. */
+.credit {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  transition: bottom var(--dur-panel) var(--ease-panel);
+}
+
+.credit[data-over-card] {
+  bottom: calc(var(--viewer-card-height) + 34px);
+}
+
+.credit[data-beside-card] {
+  right: calc(var(--viewer-card-width) + 18px);
+  max-width: calc(100% - var(--viewer-card-width) - 28px);
+}
+
+:global([data-card-pulled]) .card,
+:global([data-card-pulled]) .credit {
+  transition: none;
+}

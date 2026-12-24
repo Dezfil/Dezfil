@@ -16,8 +16,9 @@ export interface ViewerParts {
   /** What went wrong: a fit that could not be worked out, and the layers
    * that cannot be drawn. */
   troubles: ReactNode;
-  /** The map's control stack. */
+  /** The map's control stack, and how many buttons stand in it. */
   controls: ReactNode;
+  buttons: number;
   /** The widget cards; null on a map with none. */
   rail: Omit<ComponentProps<typeof WidgetRail>, "widgetsOnlyRef" | "children"> | null;
   /** How a selection is doing: refused, being applied, not applied. */

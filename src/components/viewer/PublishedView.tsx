@@ -27,6 +27,7 @@ import {
 } from "../widgets/use-widget-dashboard";
 import type { NamedStyle } from "../map/LegendPanel";
 import type { Bounds } from "@/lib/geo-bounds";
+import type { FitPadding } from "@/lib/fit-camera";
 import {
   effectiveExtent,
   mergeExtent,
@@ -57,6 +58,9 @@ import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
+import { SmallLayout } from "./small/SmallLayout";
+import { useRefitOnTurn } from "./small/refit-on-turn";
+import { useSmallScreen } from "./small-screen";
 import type { ViewerParts } from "./viewer-parts";
 import styles from "./PublishedView.module.css";
 
@@ -166,6 +170,15 @@ export function PublishedView({
   // either.
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fitSeqRef = useRef(0);
+  // A phone's page, or any frame as small, has a layout of its own. It says
+  // here what its parts cover of the map; the desktop's covers nothing a fit
+  // has to be told of.
+  const small = useSmallScreen();
+  const coveredRef = useRef<FitPadding | null>(null);
+  const onCovered = useCallback((covered: FitPadding | null) => {
+    coveredRef.current = covered;
+  }, []);
+  const noteFit = useRefitOnTurn({ shape: small, fitBounds, covered: coveredRef, page: viewerRootRef, camera: cameraRef, refit: setFitBounds });
   const setRangeRef = useRef<
     ((layerId: string, field: string, range: [number, number]) => void) | null
   >(null);
@@ -633,6 +646,8 @@ export function PublishedView({
         />
       </>
     ),
+    // Zoom in, zoom out and north always stand.
+    buttons: 3 + [stackTilt, showFit, showTheme, showBasemap].filter(Boolean).length,
     controls: (
       <StageStack
         cameraRef={cameraRef}
@@ -728,7 +743,7 @@ export function PublishedView({
   };
 
   return (
-    <div className={styles.viewer} ref={viewerRootRef}>
+    <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
       {/* The shared tooltip, scoped to the reader's theme (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
@@ -745,8 +760,11 @@ export function PublishedView({
           liveFilters={mergedCanvasFilters}
           onLiveRangeSetter={onLiveRangeSetter}
           timelineOpen={!!(timeline && timeState)}
+          covered={coveredRef}
           onZoomHandle={(handle) => {
             cameraRef.current = handle;
+            // The map makes the first fit as it mounts.
+            if (handle) noteFit();
           }}
           onBearingChange={setBearing}
           onPitchChange={setPitch}
@@ -756,7 +774,11 @@ export function PublishedView({
         />
       </div>
 
-      <DesktopLayout {...parts} />
+      {small ? (
+        <SmallLayout {...parts} shape={small} onCovered={onCovered} />
+      ) : (
+        <DesktopLayout {...parts} />
+      )}
     </div>
   );
 }
