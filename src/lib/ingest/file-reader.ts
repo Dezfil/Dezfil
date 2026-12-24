@@ -2,6 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { createReadStream, createWriteStream } from "node:fs";
 import { open } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
+import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { lit } from "./sql";
 
 /**
@@ -52,17 +53,27 @@ async function headOf(file: string, bytes: number): Promise<string> {
   }
 }
 
+/** A copy of a file from `from` on, behind a start of its own. It ends with
+ * the operation it is made for. */
+async function copyBehind(start: string, file: string, from: number, copy: string): Promise<void> {
+  try {
+    await pipeline(async function* () {
+      yield Buffer.from(start, "latin1");
+      yield* createReadStream(file, { start: from });
+    }, createWriteStream(copy), { signal: currentTrustedOperation()?.signal });
+  } catch (error) {
+    currentTrustedOperation()?.assertCanCommit();
+    throw error;
+  }
+}
+
 /** A KML's text may hold anything before its root and after it, so its kind
  * cannot be told from its first bytes. This copy leaves the reader no other
  * kind to take it for, and the KML reader then holds the whole text to its
  * own rules. The XML declaration, which must come first, stays first. */
 export async function prepareKml(file: string, copy: string): Promise<void> {
   const declaration = XML_DECLARATION.exec(await headOf(file, 1024))![0];
-  const start = Buffer.from(declaration + KML_START, "latin1");
-  await pipeline(async function* () {
-    yield start;
-    yield* createReadStream(file, { start: declaration.length });
-  }, createWriteStream(copy));
+  await copyBehind(declaration + KML_START, file, declaration.length, copy);
 }
 
 /** What the reader says a file holds, or null where it is not of its kind.

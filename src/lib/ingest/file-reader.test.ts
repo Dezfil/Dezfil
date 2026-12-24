@@ -8,7 +8,12 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { productionSources } from "../../../test-support/settings-consumption";
 import { buildGpkg } from "../../../test-support/gpkg";
 import { buildZip } from "../../../test-support/zip";
+import { withConnection } from "@/lib/duckdb";
+import { ApiError } from "@/lib/api/errors";
+import { withTrustedOperation } from "@/lib/trusted-operation";
+import { fileLayers, prepareKml } from "./file-reader";
 import { ingestSource } from "./gdal-formats";
+import { lit } from "./sql";
 
 /** The whole road an upload takes: a file under a name, and what comes of it. */
 let dir: string;
@@ -64,7 +69,7 @@ describe("a GeoJSON file", () => {
   });
 
   it("is refused in one plain sentence where the content is of another kind or damaged", async () => {
-    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([]), jsonFg([{ ...feature, geometry: null, time: null, place: point }])]) {
+    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), jsonFg([])]) {
       await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
     }
   });
@@ -121,6 +126,40 @@ describe("a GeoPackage and a Shapefile", () => {
     header.writeInt32BE(9994, 0); header.writeInt32BE(50, 24); header.writeInt32LE(1000, 28); header.writeInt32LE(1, 32);
     expect((await upload("places.zip", buildZip([{ name: "places.shp", data: header }, { name: "places.shx", data: header }]))).tables).toMatchObject([{ rowCount: 0 }]);
   });
+});
+
+it("asks the reader nothing of a file that begins as another kind", async () => {
+  const file = path.join(dir, "file"), runAndReadAll = vi.fn();
+  for (const content of [`${DECLARED}${kml}`, gpx, JSON.stringify(collection), "name,lon,lat\na,13.4,52.5\n", "", Buffer.alloc(200)]) {
+    await writeFile(file, content);
+    for (const format of ["shapefile", "geopackage", "kml"] as const) expect(await fileLayers({ runAndReadAll } as never, format, file)).toBeNull();
+  }
+  expect(runAndReadAll).not.toHaveBeenCalled();
+});
+
+it("leaves the reader no kind but KML for the copy of a .kml", async () => {
+  const file = path.join(dir, "file.kml"), copy = path.join(dir, "copy.kml");
+  await withConnection(async (conn) => {
+    const kinds = async (of: string) => (await conn.runAndReadAll(`SELECT driver_short_name FROM ST_Read_Meta(${lit(of)})`)).getRowsJson().flat();
+    for (const [content, itself, copied] of [[gpx, "GPX", []], [await harbours(), "GPKG", []], [JSON.stringify(collection), "GeoJSON", []], [kml, "KML", ["KML"]]] as const) {
+      await writeFile(file, content);
+      await prepareKml(file, copy);
+      expect([await kinds(file), await kinds(copy)]).toEqual([[itself], copied]);
+    }
+  });
+});
+
+it("ends the copy of a .kml with its operation", async () => {
+  const file = path.join(dir, "file"), copy = path.join(dir, "copy");
+  await writeFile(file, "{}");
+  const late = new ApiError("data_processing_timeout", "The import took too long.", 503);
+  let ended: Promise<unknown> | undefined;
+  await expect(withTrustedOperation({ kind: "import", name: "A copy" }, async (operation) => {
+    operation.refuse(late);
+    ended = prepareKml(file, copy);
+    await ended;
+  })).rejects.toBe(late);
+  await expect(ended).rejects.toBe(late);
 });
 
 it("opens every file with the engine's geospatial reader in one module", () => {
