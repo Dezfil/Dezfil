@@ -1822,19 +1822,31 @@ async function main() {
       // All public-basemap persistence checks have already run. This style
       // and its tiles now live beside the renderer, including in a container.
       const shown = await api("GET", `/api/maps/${mapId}`);
+      const listed = async () => (await api("GET", "/api/maps")).json.find((m) => m.id === mapId);
+      const { pictureVersion } = await listed();
       const patched = await api("PATCH", `/api/maps/${mapId}`, {
         basis: captureBasis(shown.json),
         body: { customBasemap: { url: fixture.styleUrl, name: "Journey fixture", force: true } },
       });
       if (patched.status !== 200)
         throw new Error(`fixture basemap was not saved: ${JSON.stringify(patched.json)}`);
+      // Seconds after the edit the instance draws the map's own picture over
+      // this style too. It goes first, so what is counted below is the
+      // export's. Without a browser there is none to wait for.
+      let picture;
+      for (const until = Date.now() + 60_000; Date.now() < until; ) {
+        picture = await listed();
+        if (picture.pictureState === "unavailable" ||
+            (picture.pictureState === "current" && picture.pictureVersion !== pictureVersion)) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
       const before = fixture.snapshot(definition.viewport.zoom);
       const r = await api("POST", `/api/maps/${mapId}/export/image`, {
         body: { definition },
         raw: true,
       });
       const traffic = fixture.delta(before, definition.viewport.zoom);
-      console.log(`journey export ${JSON.stringify({ status: r.status, ...traffic })}`);
+      console.log(`journey export ${JSON.stringify({ status: r.status, picture: picture.pictureState, ...traffic })}`);
       if (r.status === 200) {
         assertBasemapTraffic(traffic);
         if (r.headers.has("x-dezfil-export-abandoned"))
