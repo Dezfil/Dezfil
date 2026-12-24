@@ -30,12 +30,14 @@ mkdir "$HOME/dezfil-backup" && docker run --rm --user root --entrypoint sh \
 docker start dezfil
 ```
 
-- `docker stop dezfil` stops Dezfil, so no write lands halfway through the copy.
-- `mkdir` makes the folder in your home folder. If the folder exists, `mkdir` fails and `&&` skips the copy, so no earlier backup is overwritten.
-- `docker run --rm --user root --entrypoint sh` runs a shell as root in a throwaway container of Dezfil's image, so it can read every file. `-e OWNER=…` passes it your user and group.
-- `-v dezfil-data:/data:ro` mounts the volume read-only, and `-v "$HOME/dezfil-backup:/backup"` mounts the new folder.
-- `cp -a /data/. /backup/` copies every file with its mode and times. `chown -R "$OWNER" /backup` gives the copy to you, and `chmod 700 /backup` lets only you open the folder.
-- `docker start dezfil` starts Dezfil again on the same data, with the same variables.
+| In the command | What it does |
+|---|---|
+| `docker stop dezfil` | Stops Dezfil, so no write lands halfway through the copy. |
+| `mkdir` | Makes the folder in your home folder. If the folder exists, `mkdir` fails and `&&` skips the copy, so no earlier backup is overwritten. |
+| `docker run --rm --user root --entrypoint sh` | Runs a shell as root in a throwaway container of Dezfil's image, so it can read every file. `-e OWNER=…` passes it your user and group. |
+| `-v dezfil-data:/data:ro` | Mounts the volume read-only. `-v "$HOME/dezfil-backup:/backup"` mounts the new folder. |
+| `cp -a /data/. /backup/` | Copies every file with its mode and times. `chown -R "$OWNER" /backup` gives the copy to you, and `chmod 700 /backup` lets only you open the folder. |
+| `docker start dezfil` | Starts Dezfil again on the same data, with the same variables. |
 
 When the copy is done, it prints:
 
@@ -123,10 +125,12 @@ docker run --rm --user root --entrypoint sh \
       cp -a /backup/. /data/ && chown -R node:node /data && echo Restored'
 ```
 
-- `:ro` mounts the backup read-only, so the restore cannot change it.
-- `test -f /backup/metadata.sqlite` stops the command before it deletes anything if the folder holds no backup. It then prints nothing.
-- `find /data -mindepth 1 -delete` empties the volume, so no file of the current data stays among the restored ones.
-- `cp -a /backup/. /data/` copies the backup in, and `chown -R node:node /data` gives every file to `node`, the user Dezfil runs as.
+| In the command | What it does |
+|---|---|
+| `:ro` | Mounts the backup read-only, so the restore cannot change it. |
+| `test -f /backup/metadata.sqlite` | Stops the command before it deletes anything if the folder holds no backup. It then prints nothing. |
+| `find /data -mindepth 1 -delete` | Empties the volume, so no file of the current data stays among the restored ones. |
+| `cp -a /backup/. /data/` | Copies the backup in. `chown -R node:node /data` gives every file to `node`, the user Dezfil runs as. |
 
 When the restore is done, it prints:
 
@@ -134,28 +138,65 @@ When the restore is done, it prints:
 Restored
 ```
 
-### 3. Start Dezfil and check it
+### 3. Start Dezfil paused and check it
+
+The backup brings back every published link it holds, also those taken down since. Start with [public access paused](configuration/rules.md#pause-public-access), so nobody opens one before its owner has checked it.
+
+`docker start` would keep the variables the container was created with. Replace the container instead:
+
+::::tabs
+
+:::tab[Docker]
+
+First list the variables you set, as [Set a variable](configuration.md#set-a-variable) shows, and add each of them to this command:
 
 ```sh title="Terminal"
-docker start dezfil
+docker rm -f dezfil
+docker run -d --name dezfil -p 127.0.0.1:3000:3000 -v dezfil-data:/data \
+  -e DEZFIL_PAUSE_PUBLIC_ACCESS=1 ghcr.io/dezfil/dezfil
 ```
 
-`docker start` keeps the container's variables. Within 30 seconds, check its health:
+:::
+
+:::tab[Docker Compose]
+
+Add the variable to `compose.yaml`, then run `docker compose up -d`:
+
+```yaml title="compose.yaml"
+services:
+  dezfil:
+    environment:
+      DEZFIL_PAUSE_PUBLIC_ACCESS: "1"
+```
+
+:::
+
+::::
+
+Within 30 seconds, check its health:
 
 ```sh title="Terminal"
 curl http://localhost:3000/api/health
 ```
 
 ```json title="Output"
-{"status":"ready"}
+{"status":"ready","publicAccessPaused":true}
 ```
+
+Without `publicAccessPaused`, published maps are open: check the variable and the version. Versions up to 0.3.0 ignore the variable.
 
 Then sign in and open **Maps**. You should see your maps as they were at the backup.
 
 > [!NOTE]
-> A restore brings back accounts, sessions and API tokens as they were at the backup. Accounts deleted since return, and tokens revoked since work again. Check the accounts in **Users** before you let people in.
+> A restore brings back accounts, sessions, API tokens and published maps as they were at the backup. Accounts deleted since return, tokens revoked since work again, and maps unpublished since are published again. Check the accounts in **Users** before you let people in.
 
 For door generation resets, follow [the restore guidance](configuration/external-sign-in.md#restore-a-backup).
+
+### 4. Check the published maps, then lift the pause
+
+1. Ask each person to sign in, open **Maps** and unpublish what should stay offline. An admin sees only their own maps there.
+2. Replace the container as in step 3, without the variable. A plain restart keeps the pause.
+3. Check the health: it prints `{"status":"ready"}`, and each link opens at its old address.
 
 ## Move to another machine
 
@@ -168,14 +209,15 @@ For door generation resets, follow [the restore guidance](configuration/external
    `-p` keeps each file's mode, so only you can read the copy. There, `ls "$HOME/dezfil-backup"` should list `metadata.sqlite`, and `secret.key` if the old folder held one.
 2. Download the version you noted there, with `docker pull ghcr.io/dezfil/dezfil:<VERSION>`. `docker image ls ghcr.io/dezfil/dezfil` should then list it.
 3. Run the command of [step 2](#2-copy-the-backup-into-the-volume) of Restore. It creates the `dezfil-data` volume, fills it with the backup and prints `Restored`.
-4. Start Dezfil on the volume, with the version and the settings the old instance had:
+4. Start Dezfil on the volume, with the version and the settings the old instance had, [paused](#3-start-dezfil-paused-and-check-it):
 
 ::::tabs
 
 :::tab[Docker]
 
 ```sh title="Terminal"
-docker run -d --name dezfil -p 127.0.0.1:3000:3000 -v dezfil-data:/data ghcr.io/dezfil/dezfil:<VERSION>
+docker run -d --name dezfil -p 127.0.0.1:3000:3000 -v dezfil-data:/data \
+  -e DEZFIL_PAUSE_PUBLIC_ACCESS=1 ghcr.io/dezfil/dezfil:<VERSION>
 ```
 
 Add the `-e` variables of the old instance, `DEZFIL_SECRET_KEY` too if it had one.
@@ -184,7 +226,7 @@ Add the `-e` variables of the old instance, `DEZFIL_SECRET_KEY` too if it had on
 
 :::tab[Docker Compose]
 
-Copy your `compose.yaml`, and `.env` if you have one, into a folder of their own. Give the image the version you noted, as in `image: ghcr.io/dezfil/dezfil:<VERSION>`, then run:
+Copy your `compose.yaml`, and `.env` if you have one, into a folder of their own. Give the image the version you noted, as in `image: ghcr.io/dezfil/dezfil:<VERSION>`, add the pause, then run:
 
 ```sh title="Terminal"
 docker compose up -d
@@ -198,7 +240,7 @@ Compose says the `dezfil-data` volume "already exists but was not created by Doc
 
 Behind a reverse proxy, set `DEZFIL_TRUSTED_PROXIES` to the new machine's proxy address, which [Trust the proxy](reverse-proxy.md#2-trust-the-proxy) prints.
 
-You should see your maps when you sign in.
+You should see your maps when you sign in. [Check the published ones, then lift the pause](#4-check-the-published-maps-then-lift-the-pause). If the old instance was paused at the backup, the settings you noted carry the pause: take it out of them too.
 
 ## A development checkout
 

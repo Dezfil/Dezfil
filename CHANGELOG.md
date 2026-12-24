@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A pause of public access, for an instance started from a restored backup.
+  Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
+  link, embed and published API call as unavailable: a page that says **Map
+  unavailable**, and `503 public_access_paused` in the API. Signing in and all
+  signed-in work go on. The health check carries `publicAccessPaused` while
+  the pause is on, and the publish panel says that published maps are paused.
+  A start without the variable opens every link again at its old address. The
+  restore steps use it, so owners can check their maps first.
+
 ## [0.3.0]
 
 ### Added

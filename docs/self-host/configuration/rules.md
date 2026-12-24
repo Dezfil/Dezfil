@@ -5,6 +5,7 @@ read_when:
   - "you want people to stay signed in for a shorter or longer time"
   - "you want only admins to publish, create tokens, add connections or import from links"
   - "you want to limit which sites may embed a published map"
+  - "you want to close every published map at once, as after a restore, and open them again later"
 audience:
   - operator
   - agent
@@ -36,6 +37,31 @@ An admin sets these on the **Security**, **Publishing** and **Data & services** 
 
 - A rule refuses new actions and takes nothing away. A refused action answers `403 rule_refused`, with `error.rule` naming the rule, and the screens show that action disabled.
 - Every signed-in account and agent reads the rules it follows as `rules` in `GET /api/config`, with the shortest password as `passwordMin`.
+
+## Pause public access
+
+Start Dezfil with `DEZFIL_PAUSE_PUBLIC_ACCESS=1` to close what people reach without a sign-in: every published map, its embeds and its data. Use it when you [restore a backup](../backup-and-restore.md#restore), so owners can check their maps first. The pause holds until you start it without the variable, and it leaves no mark in the data folder.
+
+| During a pause | What people get |
+|---|---|
+| A published map's link or embed, live or not | A page that says **Map unavailable**, with status 503 |
+| The calls under `/api/published/` | `503 public_access_paused`, with or without a credential |
+| The sign-in pages, sign-in links and `GET /api/health` | The same as without a pause |
+| Everything behind a sign-in | The same as without a pause. Publishing and unpublishing are kept, and readers see the result once the pause is lifted |
+
+To check that the pause is on, ask the server's health:
+
+```sh title="Terminal"
+curl http://localhost:3000/api/health
+```
+
+```json title="Output"
+{"status":"ready","publicAccessPaused":true}
+```
+
+Without `publicAccessPaused`, published maps are open. The server's log also says at start that public access is paused, and `GET /api/config` carries `publicAccessPaused` as `true` or `false`.
+
+To lift the pause, [replace the container](../configuration.md#set-a-variable) without the variable. A plain restart keeps it. Each link opens again at the address it had.
 
 ## Token lifetimes
 

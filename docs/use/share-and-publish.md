@@ -113,7 +113,7 @@ To change what readers can do, click **Published** at the top right:
 
 These changes keep the link and reach readers on their next load.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once, and readers see **Map not found**. Publishing again gives a new link, opening in your current mode, with every control on.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once, and readers see **Map not found**. During a [pause of public access](../self-host/configuration/rules.md#pause-public-access), they see **Map unavailable**. Publishing again gives a new link, opening in your current mode, with every control on.
 
 On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy share link** copies a published map's link.
 
@@ -177,11 +177,11 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **The person you want to add is not found: "No account with that name." or "No account with that email."** Type part of their name, or their whole email address. They need an active account: an invited person has one once they use their sign-in link.
 
-**The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**, such as `https://intranet.example.com`.
+**The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add its address under **Listed sites**, such as `https://intranet.example.com`.
 
-**Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out a little, widen the map or use fullscreen.
+**Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out, widen the map or use fullscreen.
 
-**The builder says "This item has changed. Reload it before trying again."** The map changed after you opened it, for example by an Editor. Click **Reload**, then **Copy SQL** to keep SQL you have not saved, then **Reload** again.
+**The builder says "This item has changed. Reload it before trying again."** The map changed after you opened it. Click **Reload**, then **Copy SQL** to keep SQL you have not saved, then **Reload** again.
 
 ## Next steps
 

@@ -87,6 +87,7 @@ export function buildOpenApiDocument() {
         "Cookie mutations require the same trusted Origin. Identity-bearing responses, " +
         "including authentication refusals, are private, no-store. Only entry, readiness " +
         "and the token-scoped read-only published projection permit anonymous access. " +
+        "While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. " +
         "Maps and workflows have one durable editRevision, paired with state on document, child and list reads. " +
         "Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. " +
         "Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. " +
