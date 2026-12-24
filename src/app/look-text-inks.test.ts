@@ -101,7 +101,7 @@ const MOVED: Record<Role, string[]> = {
     "src/components/connections/ConnectionDetail.module.css :: .snapshotMain small span",
     "src/components/connections/ConnectionDetail.module.css :: .title small",
     "src/components/connections/ConnectionForm.module.css :: .field em",
-    "src/components/connections/ConnectionForm.module.css :: .note, .sslNote",
+    "src/components/connections/ConnectionForm.module.css :: .note, .checkNote, .sslNote",
     "src/components/connections/PostgisPane.module.css :: .columnPending",
     "src/components/connections/PostgisPane.module.css :: .estimateFact[data-unknown]",
     "src/components/connections/PostgisPane.module.css :: .field em",
