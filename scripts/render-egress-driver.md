@@ -323,8 +323,11 @@ WebSocket from the page: with the development server's option the socket to
 the app's own host and port opens and reaches the app directly; without the
 option, and with it for the other scheme, the `localhost` alias and another
 port, the socket fails, the relay records the refusal and no target is
-contacted. Flag-string tests alone establish no
-browser behavior. Expect about 10 seconds for the unseeded browser file, plus
+contacted. The third case counts the names the browser asks the relay for, with
+its updater's first look brought forward: only the page's own may be among them.
+Run it on a full Chromium. The headless shell asks for nothing of its own, so it
+passes with any switches. Flag-string tests alone establish no
+browser behavior. Expect about 25 seconds for the unseeded browser file, plus
 about 20 seconds per selected browser seed, to be measured outside.
 
 The existing credential redirect browser control also remains required. On an

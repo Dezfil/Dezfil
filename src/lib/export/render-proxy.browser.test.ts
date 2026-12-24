@@ -107,3 +107,36 @@ it.skipIf(process.env.DEZFIL_RELAY_BROWSER !== "1")("the development reload sock
     await network.close(); vi.unstubAllEnvs();
   }
 });
+
+// A browser has business of its own: updates of its parts, a search page to
+// keep warm, the time. None of it belongs to the map, and the relay would let
+// it through as any public host. The updater first looks after a minute; its
+// own switch brings that forward here. Every name is refused, so nothing
+// leaves the machine whatever the browser asks for.
+it.skipIf(process.env.DEZFIL_RELAY_BROWSER !== "1")("the browser asks the relay for nothing but the page's own hosts", async () => {
+  const asked: string[] = [];
+  const app = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end('<!doctype html><link rel="icon" href="data:,"><p>exact app origin</p>');
+  });
+  let browser: Awaited<ReturnType<typeof puppeteer.launch>> | undefined;
+  let relay: Awaited<ReturnType<typeof startRenderRelay>> | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => { app.once("error", reject); app.listen(0, "127.0.0.1", resolve); });
+    const origin = `http://127.0.0.1:${(app.address() as { port: number }).port}`;
+    relay = await startRenderRelay({ deadline: Date.now() + 40_000, requestBoundMs: 5_000,
+      resolve: async host => { asked.push(host); throw Error("refused by the test"); } });
+    browser = await puppeteer.launch({ executablePath: process.env.DEZFIL_CHROMIUM_PATH ?? "/usr/bin/chromium", headless: true,
+      args: ["--no-sandbox", "--disable-dev-shm-usage", ...renderProxyFlags(origin, relay.port), "--component-updater=fast-update"] });
+    const page = await browser.newPage();
+    await page.goto(origin);
+    await page.evaluate(async () => { await fetch("https://tiles.example.org/0/0/0.pbf").catch(() => {}); });
+    await new Promise(resolve => setTimeout(resolve, 15_000));
+    expect([...new Set(asked)]).toEqual(["tiles.example.org"]);
+  } finally {
+    relay?.close();
+    await browser?.close();
+    app.closeAllConnections();
+    await new Promise<void>(resolve => app.close(() => resolve()));
+  }
+}, 60_000);

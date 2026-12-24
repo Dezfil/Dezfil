@@ -27,5 +27,10 @@ export function renderProxyFlags(appOrigin: string, relayPort: number, options: 
     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
     "--dns-prefetch-disable",
     "--disable-background-networking",
+    // What the switch above leaves on and no map asks for: updates of the
+    // browser's own parts, the time from its maker, and the search engine's
+    // page and AI mode, opened ahead of anyone searching.
+    "--disable-component-update",
+    "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AimEnabled",
   ];
 }

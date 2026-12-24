@@ -44,7 +44,8 @@ it("starts the relay before browser launch with an exact scheme/host/port except
   const args = vi.mocked(puppeteer.launch).mock.calls[0][0]!.args!;
   expect(args).toContain("--proxy-server=socks5://127.0.0.1:43127");
   expect(args).toContain("--proxy-bypass-list=<-loopback>;http://127.0.0.1:3216");
-  for (const flag of ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--dns-prefetch-disable", "--disable-background-networking"]) expect(args).toContain(flag);
+  for (const flag of ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--dns-prefetch-disable", "--disable-background-networking",
+    "--disable-component-update", "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AimEnabled"]) expect(args).toContain(flag);
   expect(args.some(flag => /direct|pac-url|ignore-certificate/.test(flag))).toBe(false);
   expect(closeRelay).toHaveBeenCalled();
 });
