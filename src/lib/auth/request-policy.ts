@@ -1,3 +1,5 @@
+import { HTTP_METHODS } from "@/lib/api/http-methods";
+
 const ENTRY_METHODS: Readonly<Record<string, readonly string[]>> = {
   "/api/auth/entry": ["GET", "HEAD"], "/api/auth/setup": ["POST"],
   "/api/auth/sign-in": ["POST"], "/api/auth/redeem": ["POST"],
@@ -8,6 +10,30 @@ const ENTRY_METHODS: Readonly<Record<string, readonly string[]>> = {
 export function isEntryRequest(pathname: string, method: string): boolean {
   return ENTRY_METHODS[pathname]?.includes(method) ?? false;
 }
+const isHealthRequest = (pathname: string, method: string) =>
+  pathname === "/api/health" && (method === "GET" || method === "HEAD");
+/** What stays open while public access is paused: the way in and the health
+ * check, and beside them only the data-free files of public-assets. */
+function staysOpenWhilePaused(pathname: string, method: string): boolean {
+  return isEntryRequest(pathname, method) || isHealthRequest(pathname, method);
+}
+/** The framework's own spellings of an address, `/_next/data/<build>/….json`.
+ * The router answers the address behind one and hands the front check that
+ * address, but a route the front skips still reads the spelling. The app
+ * asks for none of them, so a pause closes them all: which address is behind
+ * one stays the router's to say. */
+const isDataSpelling = (pathname: string) => pathname.startsWith("/_next/data/");
+/** Whether a pause of public access answers this request. Everything the
+ * instance answers without a sign-in is paused unless the list above keeps
+ * it open, so an address made public later is paused without a word here.
+ * It goes by the address: once some method needs no sign-in there, every
+ * request to it is paused. */
+export function isPausedRequest(pathname: string, method: string): boolean {
+  if (isDataSpelling(pathname)) return true;
+  if (staysOpenWhilePaused(pathname, method)) return false;
+  return [...HTTP_METHODS].map(candidate => candidate.toUpperCase())
+    .some(candidate => isAnonymousOperation(pathname, candidate) && !staysOpenWhilePaused(pathname, candidate));
+}
 /** A page address under the published root: a published view or its not-found page. */
 export function isPublishedPage(pathname: string): boolean {
   return /^\/v(?:\/.*)?$/.test(pathname);
@@ -15,7 +41,7 @@ export function isPublishedPage(pathname: string): boolean {
 /** Exact anonymous operation shapes also govern the OpenAPI security declarations. */
 export function isAnonymousOperation(pathname: string, method: string): boolean {
   if (isEntryRequest(pathname, method)) return true;
-  if (pathname === "/api/health") return method === "GET" || method === "HEAD";
+  if (isHealthRequest(pathname, method)) return true;
   // Every page address under the published root is public: the root serves a
   // published view or its not-found page, and reads nothing private.
   if (isPublishedPage(pathname)) return method === "GET" || method === "HEAD";

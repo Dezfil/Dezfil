@@ -61,6 +61,20 @@ export function useInstanceRule(key: RuleKey): unknown {
   return value;
 }
 
+/** Whether public access is paused, as the runtime read reports it: false
+ * until the read answers and when it fails, read once per mount. */
+export function usePublicAccessPaused(): boolean {
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    readJson("/api/config").then(config => {
+      if (!cancelled) setPaused((config as { publicAccessPaused?: unknown }).publicAccessPaused === true);
+    }).catch(() => { /* without the read the screen draws as it always has */ });
+    return () => { cancelled = true; };
+  }, []);
+  return paused;
+}
+
 const grouped = (count: number) => new Intl.NumberFormat("en-US").format(count);
 
 /** Where the instance stands against a count limit, "n of m", or null with no limit set. */

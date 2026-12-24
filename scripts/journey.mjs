@@ -1,6 +1,9 @@
 // Headless journey: drive the whole product through the documented API, no
 // browser (spec: the surface is agent-operable before). Run against a
 // live instance: node scripts/journey.mjs http://localhost:3000
+// With --paused the instance was started with public access paused: the
+// steps run as they do otherwise, and where one reads the published side it
+// asks for the paused answer in its place.
 // Exits non-zero on the first broken step.
 
 import { startLoopbackBasemap, assertBasemapTraffic } from "./loopback-basemap.mjs";
@@ -9,7 +12,8 @@ import { provisionJourney } from "./journey-auth.mjs";
 import { journeyApi } from "./journey-http.mjs";
 import { captureBasis } from "./revision-fixtures.mjs";
 
-const base = process.argv[2] ?? "http://localhost:3000";
+const paused = process.argv.includes("--paused");
+const base = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? "http://localhost:3000";
 
 let step = 0;
 function ok(msg) {
@@ -26,6 +30,15 @@ const anonymous = journeyApi(base);
 let protectedApi;
 const api = (method, pathname, options) =>
   (pathname.startsWith("/api/published/") || pathname === "/api/health" ? anonymous : protectedApi)(method, pathname, options);
+
+/** The paused answer at published addresses, without a credential and with one. */
+async function expectPaused(...pathnames) {
+  for (const pathname of pathnames) for (const [who, ask] of [["without a credential", anonymous], ["with a token", protectedApi]]) {
+    const r = await ask("GET", pathname);
+    if (r.status !== 503 || r.json?.error?.code !== "public_access_paused")
+      fail(`${pathname} ${who} did not answer as paused`, `status ${r.status} ${JSON.stringify(r.json)}`);
+  }
+}
 
 async function main() {
   console.log(`\nDezfil headless journey → ${base}\n`);
@@ -1303,89 +1316,98 @@ async function main() {
 
       // published view rewrites the tile URL to the token scope and serves it
       const pub = await api("POST", `/api/maps/${tmap.json.id}/publish`, { basis: captureBasis((await api('GET', `/api/maps/${tmap.json.id}`)).json) });
-      const view = await api("GET", `/api/published/${pub.json.token}`);
-      const publishedLayer = view.json?.layers?.find((l) => l.id === tid);
-      const pubTiles = publishedLayer?.render?.tiles;
-      if (
-        !pubTiles?.url?.startsWith(`/api/published/${pub.json.token}/tiles/${tid}/`)
-      )
-        fail("tiles: published view lacks the token-scoped tile URL", JSON.stringify(pubTiles));
-      const pubTile = await api(
-        "GET",
-        pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
-        { raw: true },
-      );
-      if (pubTile.status !== 200)
-        fail("tiles: published tile did not serve", `status ${pubTile.status}`);
-      ok("published view serves the same tiles under its token");
+      if (paused) {
+        const published = [`/api/published/${pub.json.token}`, `/api/published/${pub.json.token}/tiles/${tid}/${z}/${tx}/${ty}`];
+        await expectPaused(...published);
+        const un = await api("DELETE", `/api/maps/${tmap.json.id}/publish`, { basis: captureBasis((await api('GET', `/api/maps/${tmap.json.id}`)).json), raw: true });
+        if (un.status !== 200) fail("tiles: unpublish failed during the pause", `status ${un.status}`);
+        await expectPaused(...published);
+        ok("paused: the published view and its tiles answer as paused, before and after unpublish");
+      } else {
+        const view = await api("GET", `/api/published/${pub.json.token}`);
+        const publishedLayer = view.json?.layers?.find((l) => l.id === tid);
+        const pubTiles = publishedLayer?.render?.tiles;
+        if (
+          !pubTiles?.url?.startsWith(`/api/published/${pub.json.token}/tiles/${tid}/`)
+        )
+          fail("tiles: published view lacks the token-scoped tile URL", JSON.stringify(pubTiles));
+        const pubTile = await api(
+          "GET",
+          pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
+          { raw: true },
+        );
+        if (pubTile.status !== 200)
+          fail("tiles: published tile did not serve", `status ${pubTile.status}`);
+        ok("published view serves the same tiles under its token");
 
-      // Adding a live filter re-fingerprints: its field must
-      // reach the wire, so the archive rebuilds once…
-      const liveFiltered = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
-        body: { filters: [{ field: "id", kind: "range", min: 1, max: cap }] },
-      });
-      if (liveFiltered.status !== 200)
-        fail("tiles: live filter refused", JSON.stringify(liveFiltered.json));
-      let liveView = await api("GET", `/api/published/${pub.json.token}`);
-      let liveTiles = liveView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
-      const liveDeadline = Date.now() + 120_000;
-      while (liveTiles?.state === "building") {
-        if (Date.now() > liveDeadline) fail("tiles: live-filter rebuild did not finish in 120s");
-        await new Promise((r) => setTimeout(r, 1000));
-        liveView = await api("GET", `/api/published/${pub.json.token}`);
-        liveTiles = liveView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
+        // Adding a live filter re-fingerprints: its field must
+        // reach the wire, so the archive rebuilds once…
+        const liveFiltered = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
+          body: { filters: [{ field: "id", kind: "range", min: 1, max: cap }] },
+        });
+        if (liveFiltered.status !== 200)
+          fail("tiles: live filter refused", JSON.stringify(liveFiltered.json));
+        let liveView = await api("GET", `/api/published/${pub.json.token}`);
+        let liveTiles = liveView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
+        const liveDeadline = Date.now() + 120_000;
+        while (liveTiles?.state === "building") {
+          if (Date.now() > liveDeadline) fail("tiles: live-filter rebuild did not finish in 120s");
+          await new Promise((r) => setTimeout(r, 1000));
+          liveView = await api("GET", `/api/published/${pub.json.token}`);
+          liveTiles = liveView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
+        }
+        if (liveTiles?.state !== "ready")
+          fail("tiles: live-filter rebuild did not settle", JSON.stringify(liveTiles));
+        // …and moving the filter's bounds never rebuilds:
+        // paint and slider values stay outside the fingerprint.
+        const moved = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
+          body: { filters: [{ field: "id", kind: "range", min: 2, max: cap - 1 }] },
+        });
+        if (moved.status !== 200)
+          fail("tiles: bound move refused", JSON.stringify(moved.json));
+        const movedView = await api("GET", `/api/published/${pub.json.token}`);
+        const movedTiles = movedView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
+        const movedTile = await api(
+          "GET",
+          movedTiles?.url?.replace("{z}", z).replace("{x}", tx).replace("{y}", ty) ?? tileUrl,
+          { raw: true },
+        );
+        if (movedTiles?.state !== "ready" || movedTiles?.builtAt !== liveTiles.builtAt || movedTile.status !== 200)
+          fail("tiles: a bound move retired or rebuilt the current artifact", JSON.stringify(movedTiles));
+        await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json), body: { filters: [] } });
+        ok("live-filter add rebuilds once for its wire field; bound moves keep the artifact");
+
+        // A server-applied filter changes the shipped result immediately. The
+        // old published URL cannot expose its previous, broader archive while
+        // the newly inline view is current.
+        const narrowed = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
+          body: { filters: [{ field: "kind", kind: "values", values: ["k0"] }] },
+        });
+        if (narrowed.status !== 200)
+          fail("tiles: server filter refused", JSON.stringify(narrowed.json));
+        const narrowedView = await api("GET", `/api/published/${pub.json.token}`);
+        const narrowedRender = narrowedView.json?.layers?.find((l) => l.id === tid)?.render;
+        const staleTile = await api(
+          "GET",
+          pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
+          { raw: true },
+        );
+        if (narrowedRender?.mode !== "inline" || staleTile.status !== 404)
+          fail("tiles: superseded published archive remained accessible", `mode ${narrowedRender?.mode}, status ${staleTile.status}`);
+        await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json), body: { filters: [] } });
+        ok("server-result cutoff hides old published tiles and renders inline");
+
+        // unpublish severs tile access immediately
+        await api("DELETE", `/api/maps/${tmap.json.id}/publish`, { basis: captureBasis((await api('GET', `/api/maps/${tmap.json.id}`)).json), raw: true });
+        const severed = await api(
+          "GET",
+          pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
+          { raw: true },
+        );
+        if (severed.status !== 404)
+          fail("tiles: unpublish did not sever tile access", `status ${severed.status}`);
+        ok("unpublish severs tile access immediately");
       }
-      if (liveTiles?.state !== "ready")
-        fail("tiles: live-filter rebuild did not settle", JSON.stringify(liveTiles));
-      // …and moving the filter's bounds never rebuilds:
-      // paint and slider values stay outside the fingerprint.
-      const moved = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
-        body: { filters: [{ field: "id", kind: "range", min: 2, max: cap - 1 }] },
-      });
-      if (moved.status !== 200)
-        fail("tiles: bound move refused", JSON.stringify(moved.json));
-      const movedView = await api("GET", `/api/published/${pub.json.token}`);
-      const movedTiles = movedView.json?.layers?.find((l) => l.id === tid)?.render?.tiles;
-      const movedTile = await api(
-        "GET",
-        movedTiles?.url?.replace("{z}", z).replace("{x}", tx).replace("{y}", ty) ?? tileUrl,
-        { raw: true },
-      );
-      if (movedTiles?.state !== "ready" || movedTiles?.builtAt !== liveTiles.builtAt || movedTile.status !== 200)
-        fail("tiles: a bound move retired or rebuilt the current artifact", JSON.stringify(movedTiles));
-      await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json), body: { filters: [] } });
-      ok("live-filter add rebuilds once for its wire field; bound moves keep the artifact");
-
-      // A server-applied filter changes the shipped result immediately. The
-      // old published URL cannot expose its previous, broader archive while
-      // the newly inline view is current.
-      const narrowed = await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json),
-        body: { filters: [{ field: "kind", kind: "values", values: ["k0"] }] },
-      });
-      if (narrowed.status !== 200)
-        fail("tiles: server filter refused", JSON.stringify(narrowed.json));
-      const narrowedView = await api("GET", `/api/published/${pub.json.token}`);
-      const narrowedRender = narrowedView.json?.layers?.find((l) => l.id === tid)?.render;
-      const staleTile = await api(
-        "GET",
-        pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
-        { raw: true },
-      );
-      if (narrowedRender?.mode !== "inline" || staleTile.status !== 404)
-        fail("tiles: superseded published archive remained accessible", `mode ${narrowedRender?.mode}, status ${staleTile.status}`);
-      await api("PATCH", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json), body: { filters: [] } });
-      ok("server-result cutoff hides old published tiles and renders inline");
-
-      // unpublish severs tile access immediately
-      await api("DELETE", `/api/maps/${tmap.json.id}/publish`, { basis: captureBasis((await api('GET', `/api/maps/${tmap.json.id}`)).json), raw: true });
-      const severed = await api(
-        "GET",
-        pubTiles.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty),
-        { raw: true },
-      );
-      if (severed.status !== 404)
-        fail("tiles: unpublish did not sever tile access", `status ${severed.status}`);
-      ok("unpublish severs tile access immediately");
 
       // deleting the layer removes its archive; the tile endpoint 404s
       await api("DELETE", `/api/layers/${tid}`, { basis: captureBasis((await api('GET', `/api/layers/${tid}`)).json), raw: true });
@@ -1410,7 +1432,10 @@ async function main() {
   }
 
   // 14. the published view resolves, carries the map surface, and is read-only
-  {
+  if (paused) {
+    await expectPaused(`/api/published/${token}`);
+    ok("paused: the published view answers as paused");
+  } else {
     const r = await api("GET", `/api/published/${token}`);
     if (r.status !== 200 || r.json?.layers?.length !== 3)
       fail("published view did not resolve", JSON.stringify(r.json));
@@ -1459,7 +1484,12 @@ async function main() {
   // 14b. the published projection: the wire carries exactly
   // what the shared-fields statement states, in both modes.
   {
+    // Paused, the wire carries nothing to compare: the statement alone is read.
     const wireKeys = async (id) => {
+      if (paused) {
+        await expectPaused(`/api/published/${token}`);
+        return (await stated(id)).names;
+      }
       const view = await api("GET", `/api/published/${token}`);
       const layer = view.json?.layers?.find((l) => l.id === id);
       const feature = layer?.render?.geojson?.features?.[0];
@@ -1525,7 +1555,7 @@ async function main() {
     });
     if (cleared.status !== 200 || cleared.json?.publishedFields !== null)
       fail("clearing the override failed", JSON.stringify(cleared.json));
-    ok("published wire equals the shared-fields statement in both modes");
+    ok(paused ? "paused: the shared-fields statement follows its override in both modes" : "published wire equals the shared-fields statement in both modes");
   }
 
   // 15. republish returns the same token; unpublish stops resolution
@@ -1535,10 +1565,15 @@ async function main() {
       fail("republish changed the token", JSON.stringify(again.json));
     const un = await api("DELETE", `/api/maps/${mapId}/publish`, { basis: captureBasis((await api('GET', `/api/maps/${mapId}`)).json), raw: true });
     if (un.status !== 200) fail("unpublish failed", `status ${un.status}`);
-    const gone = await api("GET", `/api/published/${token}`);
-    if (gone.status !== 404)
-      fail("unpublished link still resolves", JSON.stringify(gone.json));
-    ok("republish is idempotent; unpublish revokes immediately");
+    if (paused) {
+      await expectPaused(`/api/published/${token}`);
+      ok("paused: republish is idempotent; the unpublished link answers as paused");
+    } else {
+      const gone = await api("GET", `/api/published/${token}`);
+      if (gone.status !== 404)
+        fail("unpublished link still resolves", JSON.stringify(gone.json));
+      ok("republish is idempotent; unpublish revokes immediately");
+    }
   }
 
   // ── draw on the map — sketches are data, end to end ──────────
@@ -1787,19 +1822,31 @@ async function main() {
       // All public-basemap persistence checks have already run. This style
       // and its tiles now live beside the renderer, including in a container.
       const shown = await api("GET", `/api/maps/${mapId}`);
+      const listed = async () => (await api("GET", "/api/maps")).json.find((m) => m.id === mapId);
+      const { pictureVersion } = await listed();
       const patched = await api("PATCH", `/api/maps/${mapId}`, {
         basis: captureBasis(shown.json),
         body: { customBasemap: { url: fixture.styleUrl, name: "Journey fixture", force: true } },
       });
       if (patched.status !== 200)
         throw new Error(`fixture basemap was not saved: ${JSON.stringify(patched.json)}`);
+      // Seconds after the edit the instance draws the map's own picture over
+      // this style too. It goes first, so what is counted below is the
+      // export's. Without a browser there is none to wait for.
+      let picture;
+      for (const until = Date.now() + 60_000; Date.now() < until; ) {
+        picture = await listed();
+        if (picture.pictureState === "unavailable" ||
+            (picture.pictureState === "current" && picture.pictureVersion !== pictureVersion)) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
       const before = fixture.snapshot(definition.viewport.zoom);
       const r = await api("POST", `/api/maps/${mapId}/export/image`, {
         body: { definition },
         raw: true,
       });
       const traffic = fixture.delta(before, definition.viewport.zoom);
-      console.log(`journey export ${JSON.stringify({ status: r.status, ...traffic })}`);
+      console.log(`journey export ${JSON.stringify({ status: r.status, picture: picture.pictureState, ...traffic })}`);
       if (r.status === 200) {
         assertBasemapTraffic(traffic);
         if (r.headers.has("x-dezfil-export-abandoned"))

@@ -46,7 +46,9 @@ export async function journeyClient(client, readSubject, observe = () => {}) {
   return { call, gate, tools, exercised };
 }
 export const parkSql = (parks, stations) => `SELECT p.name, p.area_ha, p.geometry FROM "${parks}" p WHERE EXISTS (SELECT 1 FROM "${stations}" s WHERE ST_DWithin(ST_Transform(p.geometry, 'EPSG:4326', '${metricCrs}', always_xy := true), ST_Transform(s.geometry, 'EPSG:4326', '${metricCrs}', always_xy := true), ${distanceMetres}))`;
-export async function coreJourney(journey, { packageChecks = false } = {}) {
+/** With `paused` the instance was started with public access paused: the
+ * tool that views a published map reports that, before the unpublish and after. */
+export async function coreJourney(journey, { packageChecks = false, paused = false } = {}) {
   const { call, gate } = journey;
   const tables = [];
   let map;
@@ -131,10 +133,10 @@ export async function coreJourney(journey, { packageChecks = false } = {}) {
     assert.equal((await call('get_map', { id: map.id })).publishToken, null);
     const published = await editGate('publish_map', { id: map.id }, true);
     assert.ok(published.body.token);
-    const view = await call('view_published_map', { token: published.body.token });
-    assert.equal(view.layers[0].id, layer.id);
+    const view = await call('view_published_map', { token: published.body.token }, paused ? 'public_access_paused' : undefined);
+    if (!paused) assert.equal(view.layers[0].id, layer.id);
     await editGate('unpublish_map', { id: map.id }, true);
-    await call('view_published_map', { token: published.body.token }, 'not_found');
+    await call('view_published_map', { token: published.body.token }, paused ? 'public_access_paused' : 'not_found');
     return { mapId: map.id, layerId: layer.id, names: matchingParkNames, refined: refinedParkNames };
   } finally {
     if (map) await editGate('delete_map', { id: map.id }, true);

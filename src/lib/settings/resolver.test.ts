@@ -28,6 +28,16 @@ describe("limits facade equivalence", () => {
     expect(limits.assistantAutoCheck).toBe(expected);
     expect(resolveBoolean("assistantAutoCheck")).toBe(expected);
   });
+  // The same off words as the switch above, and the other default: only an
+  // off word or no value at all leaves public access open, so a misspelt
+  // word closes it and shows, where an open instance would show to nobody.
+  it.each([
+    [undefined, false], ["", false], ["0", false], ["false", false], ["off", false], ["FALSE", false], [" off ", false],
+    ["1", true], ["true", true], ["yes", true], ["no", true], ["flase", true], ["  ", true],
+  ] as const)("pauses public access for %j", (raw, expected) => {
+    vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
+    expect(resolveBoolean("pausePublicAccess")).toBe(expected);
+  });
   it("re-reads variables after import instead of retaining a boot snapshot", () => {
     vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "2.9"); expect(limits.queryTimeoutMs).toBe(2900);
     vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "12"); expect(limits.queryTimeoutMs).toBe(12000);

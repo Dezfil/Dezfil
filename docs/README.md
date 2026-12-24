@@ -186,7 +186,7 @@ Install, secure, configure and back up your own instance.
 - [Security and rules](self-host/configuration/rules.md)
   - path: `docs/self-host/configuration/rules.md`
   - summary: Set how long sign-ins and links last, the shortest password, and who may create tokens, publish, embed, add connections and import.
-  - read when: you want people to stay signed in for a shorter or longer time; you want only admins to publish, create tokens, add connections or import from links; you want to limit which sites may embed a published map
+  - read when: you want people to stay signed in for a shorter or longer time; you want only admins to publish, create tokens, add connections or import from links; you want to limit which sites may embed a published map; you want to close every published map at once, as after a restore, and open them again later
   - audience: operator, agent
 
 - [Storage and programs](self-host/configuration/storage.md)

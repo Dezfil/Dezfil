@@ -59,7 +59,7 @@ Both act as your account, with its rights. A change sent with the session cookie
 
 A token works from any script or program that reaches the instance. A web page on another site can't call the API, since the instance allows no cross-origin requests.
 
-A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
+A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and, unless [public access is paused](../self-host/configuration/rules.md#pause-public-access), a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
 
 [Security and rules](../self-host/configuration/rules.md) lists **Stay signed in for** and the token rules below, with their defaults.
 

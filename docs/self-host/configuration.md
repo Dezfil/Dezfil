@@ -88,7 +88,7 @@ A number Dezfil cannot use still locks the row, and the default applies. The row
 
 The [door generation reset](configuration/external-sign-in.md#recover-from-a-leaked-door-key) instead refuses startup for a malformed value, in either sign-in mode.
 
-Some settings live in one place only. What new maps start with and who may publish are in Settings alone. The data folder, the encryption key and the assistant's key are variables alone.
+Some settings live in one place only. What new maps start with and who may publish are in Settings alone. The data folder, the encryption key, the assistant's key and the pause of public access are variables alone.
 
 > [!NOTE]
 > Remove a variable to return to its default. Set but empty, `DEZFIL_DATA_DIR`, `DEZFIL_TIPPECANOE`, `DEZFIL_CHROMIUM_PATH` and `DEZFIL_AI_MODEL` are used as they are, `DEZFIL_AI_PROVIDER` turns the assistant off and `DEZFIL_SESSION_COOKIE` keeps Dezfil from starting.
@@ -116,7 +116,7 @@ Every setting has one row, in the table of its area. A row gives the variable an
 | [Instance defaults](configuration/defaults.md) | What new maps, layers, workflow canvases, SQL consoles and image exports start with | **Maps**, **Workflows & SQL**, **Publishing** |
 | [Basemaps and imagery](configuration/libraries.md) | The basemaps on offer, satellite imagery and the deployment's own basemap | **Libraries**, or a variable |
 | [Data and services](configuration/services.md) | The address finder, travel time, OpenStreetMap, S3 storage, the template catalogue and hosts on your own network | **Data & services**, or a variable |
-| [Security and rules](configuration/rules.md) | Sign-in and link lifetimes, passwords, and who may create tokens, publish, embed, connect and import | **Security**, **Publishing**, **Data & services** |
+| [Security and rules](configuration/rules.md) | Sign-in and link lifetimes, passwords, who may create tokens, publish, embed, connect and import, and the pause of public access | **Security**, **Publishing**, **Data & services**; the pause, by a variable |
 | [Storage and programs](configuration/storage.md) | The data folder, the encryption key, the tile builder and the image renderer | A variable |
 | [Set up the assistant](assistant.md#assistant-settings) | The provider keys, the models on offer and the assistant's own budgets | A variable |
 | [Reverse proxy and HTTPS](reverse-proxy.md#trusted-proxies) | The trusted proxies and the session cookie's name | A variable |
