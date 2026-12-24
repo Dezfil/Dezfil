@@ -79,6 +79,12 @@ describe("reading a template archive", () => {
     expect(read.archiveBytes).toBe(built.size);
   });
 
+  it("passes over what the Mac's Finder adds to a zip", async () => {
+    const built = await build({ zip: (members) => [...members, ...members.map((m) => ({ name: `__MACOSX/${path.dirname(m.name)}/._${path.basename(m.name)}`, data: "x" }))] });
+    expect((await readTemplateArchive(built.archive, destination())).admitted.datasets).toHaveLength(2);
+    expect(await readdir(destination())).toEqual(["harbour-stations.dezfil"]);
+  });
+
   it("unpacks and admits a workflow example with its steps, results and layout", async () => {
     const built = await build({ kind: "workflow" });
     const read = await readTemplateArchive(built.archive, destination());

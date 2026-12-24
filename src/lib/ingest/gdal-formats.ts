@@ -112,7 +112,7 @@ export async function prepareSource(
       if (shp.length === 0) {
         throw malformed(
           "shapefile",
-          `the zip contains no shapefile (.shp), ${files.length} other member(s)`,
+          `the zip contains no shapefile (.shp)${files.length ? `, ${files.length} other member(s)` : ""}`,
         );
       }
       return { datasets: shp.map((f) => path.join(scratchDir, f)), scratchDir };

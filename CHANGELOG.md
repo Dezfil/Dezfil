@@ -61,6 +61,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A GeoJSON file that cannot be read is refused in one plain sentence, at an
   import and at a refresh.
 - A KML file whose element names carry a prefix can be imported.
+- A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
+  template: the files the Finder adds, in `__MACOSX` and with names that begin
+  with `._`, are passed over.
 - GeoPackages are read without a second thread, so an import is steady on a
   busy server too. Files out of which rows were deleted, and files that store
   no count of their rows, were at risk there: up to 0.3.0 their import could
