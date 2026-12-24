@@ -7,6 +7,30 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Security
+
+- PostGIS connections can check the server they reach. With **Check the
+  server's certificate** on, Dezfil sends the user name and password only
+  after the server shows a certificate that a trusted authority issued for the
+  host as you typed it. SSL alone encrypts the connection and does not say who
+  is at the other end. New connections start with the check on; saved ones
+  keep the setting they have, and you can turn it on under **Settings** on a
+  connection's page. In the API the field is `sslVerify`, and a connection
+  string may say `sslmode=verify-full`, which used to be refused. Trusted are
+  the public authorities and those `NODE_EXTRA_CA_CERTS` adds.
+
+### Upgrading from 0.3.0
+
+- Compatibility: a connection created through the API or MCP without a word
+  on SSL now has its certificate checked. A script that connects to a server
+  with a certificate of its own making must send `sslVerify: false` or say
+  `sslmode=require`.
+- Compatibility: every connection the API answers carries `sslVerify` beside
+  `ssl`. A client that refuses unknown fields must accept it.
+- Compatibility: the metadata database gains one column. 0.3.0 starts on it
+  without a warning and connects without the certificate check. To go back to
+  0.3.0, restore the backup taken before the upgrade, as Upgrade says.
+
 ## [0.3.0]
 
 ### Added

@@ -269,7 +269,7 @@ async function installFixture(
               error: {
                 code: "connection_password_required",
                 message:
-                  "Enter the password again when changing the host or port, or turning SSL off.",
+                  "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
               },
             },
             400,
@@ -547,7 +547,7 @@ test("repointing requires the password again", async ({
   const errors = trackConsole(page);
   const fixture = await installFixture(context);
   const RULE =
-    "Enter the password again when changing the host or port, or turning SSL off.";
+    "Enter the password again when changing the host or port, or turning off SSL or the certificate check.";
   await page.goto("/connections/c-berlin");
   await expect(page.getByRole("heading", { name: "Berlin warehouse" })).toBeVisible();
   const password = page.getByLabel("Password", { exact: true });

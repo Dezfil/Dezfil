@@ -8,6 +8,7 @@ import { withConnection, withSideConnection } from "@/lib/duckdb";
 import { resolveAllowed } from "@/lib/net/egress";
 import { PgSourceOwner, SOURCE_STATEMENT_MS, type SourceCancellation } from "./source-owner";
 import type { PgConnection } from "@/lib/metadata/connections";
+import { trustedRootsFile } from "./trusted-roots";
 
 /**
  * PostGIS access layer — everything goes through DuckDB's postgres
@@ -19,9 +20,20 @@ import type { PgConnection } from "@/lib/metadata/connections";
 export interface ConnectionTarget
   extends Pick<
     PgConnection,
-    "host" | "port" | "database" | "username" | "ssl"
+    "host" | "port" | "database" | "username" | "ssl" | "sslVerify"
   > {
   password: string;
+  /** The authorities a checked certificate may come from, as a file. */
+  rootsFile?: string;
+}
+
+/** SSL as the target asks for it. `verify-full` holds the certificate to
+ * `host`, the name as typed, while `hostaddr` stays the vetted address. */
+function sslParameters(target: ConnectionTarget): string[] {
+  if (!target.sslVerify) return [`sslmode=${target.ssl ? "require" : "prefer"}`];
+  // Without the file libpq would look for one in a home directory.
+  if (!target.rootsFile) throw new Error("A checked connection needs its trusted authorities.");
+  return ["sslmode=verify-full", `sslrootcert=${libpqEscape(target.rootsFile)}`];
 }
 
 function libpqEscape(value: string): string {
@@ -48,7 +60,7 @@ export function attachString(
     `dbname=${libpqEscape(target.database)}`,
     `user=${libpqEscape(target.username)}`,
     `password=${libpqEscape(target.password)}`,
-    `sslmode=${target.ssl ? "require" : "prefer"}`,
+    ...sslParameters(target),
     // Fail fast instead of hanging on unreachable hosts.
     `connect_timeout=${connectS}`,
     // Source startup options are inherited by every connection the attachment
@@ -67,11 +79,15 @@ export function pgIdent(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+const CERTIFICATE_REFUSED =
+  "The server's certificate is not one a trusted authority issued for this host, so no user name or password was sent. " +
+  "Check the host. If you know the server and the way to it, you can turn the certificate check off.";
+
 function mapAttachError(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error);
-  const friendly = /password authentication|authentication failed/i.test(
-    message,
-  )
+  const friendly = /certificate verify failed|does not match host name/i.test(message)
+    ? CERTIFICATE_REFUSED
+    : /password authentication|authentication failed/i.test(message)
     ? "Authentication failed. Check the username and password."
     : /database .* does not exist/i.test(message)
       ? "The database does not exist on that server."
@@ -163,7 +179,7 @@ async function detachEach(conn: Pick<import("@duckdb/node-api").DuckDBConnection
 
 /** Attach read-only, run work, always detach. */
 export async function withPg<T>(
-  target: ConnectionTarget,
+  source: ConnectionTarget,
   fn: (
     conn: import("@duckdb/node-api").DuckDBConnection,
     passthrough: (sql: string) => string,
@@ -179,7 +195,7 @@ export async function withPg<T>(
     // endpoint must not act as an internal port scanner.
     let hostaddr: string[];
     try {
-      hostaddr = await resolveAllowed(target.host);
+      hostaddr = await resolveAllowed(source.host);
     } catch (error) {
       owner.check();
       if (isTrustedOperationRefusal(error)) throw error;
@@ -189,6 +205,8 @@ export async function withPg<T>(
         502,
       );
     }
+    owner.check();
+    const target = source.sslVerify ? { ...source, rootsFile: await trustedRootsFile() } : source;
     owner.check();
     const identity = randomUUID().replace(/-/g, "");
     const alias = `pg_${identity}`;

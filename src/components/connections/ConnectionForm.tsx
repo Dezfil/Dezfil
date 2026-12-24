@@ -8,6 +8,7 @@ import {
   parseConnectionUrl,
   resolveCreateConnectionInput,
   resolveUpdateConnectionInput,
+  weakerProtection,
 } from "@/lib/postgis/connection-input";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { readApiError } from "@/components/api";
@@ -24,6 +25,7 @@ export interface ConnectionFormFields {
   username: string;
   password: string;
   ssl: boolean;
+  sslVerify: boolean;
 }
 
 type Phase =
@@ -40,6 +42,7 @@ const EMPTY: ConnectionFormFields = {
   username: "",
   password: "",
   ssl: true,
+  sslVerify: true,
 };
 
 function fieldsOf(connection?: PgConnection): ConnectionFormFields {
@@ -52,6 +55,7 @@ function fieldsOf(connection?: PgConnection): ConnectionFormFields {
         username: connection.username,
         password: "",
         ssl: connection.ssl,
+        sslVerify: connection.sslVerify,
       }
     : EMPTY;
 }
@@ -69,7 +73,7 @@ export function repointPasswordRequirement(
         { host: fields.host, port: Number(fields.port) },
         connection,
       ) ||
-      (connection.ssl && !fields.ssl)
+      weakerProtection(connection, fields)
     )
   ) {
     return {
@@ -101,6 +105,7 @@ export function beginConnectionFormRequest(
     username: fields.username,
     password: fields.password,
     ssl: fields.ssl,
+    sslVerify: fields.sslVerify,
   };
   if (mode === "add") {
     resolveCreateConnectionInput(body);
@@ -178,6 +183,13 @@ export function ConnectionForm({
     }
   };
 
+  /** The certificate check goes with SSL, and comes back with it as a new
+   * connection starts, or as the saved one has it. */
+  const changeSsl = (ssl: boolean) => {
+    change("ssl", ssl);
+    change("sslVerify", ssl && (connection === undefined || !connection.ssl || connection.sslVerify));
+  };
+
   const fillUrl = (value: string) => {
     setUrl(value);
     if (!value.trim()) {
@@ -201,14 +213,17 @@ export function ConnectionForm({
           next.port = parsed.port;
         }
         if (parsed.ssl !== undefined) next.ssl = parsed.ssl;
+        next.sslVerify = next.ssl && (parsed.sslVerify ?? next.sslVerify);
         return next;
       });
       setUrlInvalid(false);
       const sslMessage = parsed.ssl === undefined
         ? ""
-        : parsed.ssl
-          ? ", SSL required"
-          : ", SSL not required";
+        : parsed.sslVerify
+          ? ", SSL required, certificate checked"
+          : parsed.ssl
+            ? ", SSL required, certificate not checked"
+            : ", SSL not required";
       setUrlMessage(
         `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL${sslMessage}. Check them, then test.`,
       );
@@ -283,7 +298,7 @@ export function ConnectionForm({
               onChange={(event) => fillUrl(event.target.value)}
               spellCheck={false}
               autoComplete="off"
-              placeholder="postgres://user:password@host:5432/database?sslmode=require"
+              placeholder="postgres://user:password@host:5432/database?sslmode=verify-full"
             />
           </label>
           {urlMessage ? (
@@ -321,10 +336,15 @@ export function ConnectionForm({
       </div>
 
       <label className={styles.check}>
-        <input type="checkbox" checked={fields.ssl} disabled={heldNew} onChange={(event) => change("ssl", event.target.checked)} />
+        <input type="checkbox" checked={fields.ssl} disabled={heldNew} onChange={(event) => changeSsl(event.target.checked)} />
         Require SSL for this connection
       </label>
-      {!fields.ssl ? <p className={styles.sslNote}>SSL is not required. The server may still encrypt the connection.</p> : null}
+      {fields.ssl ? (
+        <label className={styles.check}>
+          <input type="checkbox" checked={fields.sslVerify} disabled={heldNew} onChange={(event) => change("sslVerify", event.target.checked)} />
+          Check the server&apos;s certificate
+        </label>
+      ) : <p className={styles.sslNote}>SSL is not required. The server may still encrypt the connection.</p>}
       <p className={styles.note}>Use a read-only database user. The password is stored encrypted and never shown again.</p>
       {refusal ? <p className={styles.note}>{refusal}</p> : null}
 

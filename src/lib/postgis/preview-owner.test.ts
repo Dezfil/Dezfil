@@ -21,7 +21,7 @@ import { getConnection, insertConnection } from "@/lib/metadata/connections";
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { testConnection, browseRemoteTables, withPg } from "./access";
 
-const target = { id: "c1", name: "Source", host: "db.example.org", port: 5432, database: "gis", username: "reader", password: "fixture-only", ssl: false };
+const target = { id: "c1", name: "Source", host: "db.example.org", port: 5432, database: "gis", username: "reader", password: "fixture-only", ssl: true, sslVerify: true };
 type Stage = "load" | "attach" | "version" | "extension" | "columns" | "rows" | "detach";
 function deferred<T = void>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
@@ -112,6 +112,9 @@ describe("actual preview route owns its attachment", () => {
         expect(load).toBe("LOAD postgres");
         expect(attach).toMatch(/application_name=''dezfil_cancel_[a-f0-9]+''/);
         expect(attach).toContain("connect_timeout=5");
+        // It holds the server to the same certificate check as the source's own.
+        const checked = /sslmode=verify-full sslrootcert=''[^']+''/;
+        expect(attach.match(checked)?.[0]).toBe(conn.sql.find(sql => sql.startsWith("ATTACH "))!.match(checked)![0]);
         expect(attach).toContain("statement_timeout=5000");
         expect(cancel).toContain(`left(application_name, ${identity.length}) = ''${identity}''`);
         expect(cancel).toContain("pid <> pg_backend_pid()");

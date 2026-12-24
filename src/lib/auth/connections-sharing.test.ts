@@ -27,7 +27,7 @@ import type { AccountScope } from "./scope";
  * no operation transfers a connection.
  */
 const CONNECTION = { id: "conn-ada", name: "Ada's warehouse", host: "db.internal.example", port: 5432, database: "gis",
-  username: "reader", password: "fixture-only", ssl: false };
+  username: "reader", password: "fixture-only", ssl: false, sslVerify: false };
 /** Everything the connection would disclose about Ada's source. */
 const FACTS = ["conn-ada", "Ada's warehouse", "db.internal.example", "secret_schema", "secret_table", "fixture-only"];
 

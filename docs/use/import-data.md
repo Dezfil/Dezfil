@@ -22,13 +22,13 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files on the box that reads **Drop files. Each becomes a queryable table**, or click the box and choose them. You should see each file's name, its upload progress and its place in the batch, such as (1 of 3).
+2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click it and choose them. You should see each file's name, upload progress and place in the batch, such as (1 of 3).
 
 When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
 Dropping files anywhere on the **Data** page also starts an upload.
 
-Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. If that name is taken, Dezfil adds `_2`, `_3` and so on.
+Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. A taken name gets `_2`, `_3` and so on.
 
 A file that fails stays in the dialog with the reason; the rest of the batch still uploads.
 
@@ -123,11 +123,13 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 4. Click a table. You should see a **Preview** of up to 5 rows from the database.
 5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
 
-Next time, **PostGIS** opens on your **Saved connections**: click one to see its tables, or click **New connection**.
+Next time, **PostGIS** opens on your **Saved connections**: click one for its tables, or **New connection**.
 
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
-To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition that runs on the database, such as `population > 100000`; **Row limit** caps the rows.
+**Check the server's certificate** sends the password only to a server whose certificate a public authority issued for its **Host**. Clear it for a server you know without one, or have an operator [add your authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority).
+
+To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`; **Row limit** caps the rows.
 
 What people in your projects see of a connection: [Share and publish](share-and-publish.md#what-viewers-and-editors-can-do).
 
@@ -145,7 +147,7 @@ An Overture Maps dataset refreshes from its own release; for a newer one, click 
 
 A connection's page under **Connections** in the side menu refreshes its snapshots one by one or with **Refresh all**.
 
-An upload cannot be refreshed: upload the new version, which lands beside the old one as a new dataset.
+An upload cannot be refreshed: a new version lands beside the old one as a new dataset.
 
 ## Troubleshooting
 
@@ -153,11 +155,11 @@ An upload cannot be refreshed: upload the new version, which lands beside the ol
 
 **A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**. Or rename the columns as in [CSV columns](#csv-columns) and upload again.
 
-**Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system, so Dezfil read it as WGS 84. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
+**Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
 
-**The dataset says Header looks broken.** Its column names look like data: the header row is missing or was never split. Fix the first row and upload again.
+**The dataset says Header looks broken.** The header row is missing or was never split. Fix the first row and upload again.
 
-**The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with the variable it names. [Limits](../api/limits.md) lists them all.
+**The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
 
 **"The requested address is not reachable from this server".** Dezfil blocks loopback, private-network, link-local and metadata addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 

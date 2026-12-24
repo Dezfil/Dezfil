@@ -19,6 +19,7 @@ export interface PgConnection {
   database: string;
   username: string;
   ssl: boolean;
+  sslVerify: boolean;
   createdAt: string;
   status: PgConnectionStatus;
   lastCheckedAt: string | null;
@@ -59,6 +60,7 @@ export interface PgConnectionUpdate {
   username: string;
   password: string;
   ssl: boolean;
+  sslVerify: boolean;
 }
 
 const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -72,6 +74,7 @@ interface Row {
   username: string;
   password_encrypted: string;
   ssl: 0 | 1;
+  ssl_verify: 0 | 1;
   created_at: string;
   last_checked_at: string | null;
   last_check_outcome: PgConnectionOutcome | null;
@@ -104,6 +107,7 @@ function fromRow(r: Row, now: Date = new Date()): PgConnection {
     database: r.database,
     username: r.username,
     ssl: r.ssl === 1,
+    sslVerify: r.ssl_verify === 1,
     createdAt: r.created_at,
     status: connectionStatusAt(r.last_check_outcome, r.last_checked_at, now),
     lastCheckedAt: r.last_checked_at,
@@ -123,8 +127,8 @@ export function insertConnection(
     const createdAt = new Date().toISOString();
     db.prepare(
       `INSERT INTO pg_connections
-         (owner_id, id, name, host, port, database, username, password_encrypted, ssl, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (owner_id, id, name, host, port, database, username, password_encrypted, ssl, ssl_verify, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       ownerId,
       c.id,
@@ -135,6 +139,7 @@ export function insertConnection(
       c.username,
       encryptSecret(c.password),
       c.ssl ? 1 : 0,
+      c.sslVerify ? 1 : 0,
       createdAt,
     );
     return {
@@ -145,6 +150,7 @@ export function insertConnection(
       database: c.database,
       username: c.username,
       ssl: c.ssl,
+      sslVerify: c.sslVerify,
       createdAt,
       status: "never_checked",
       lastCheckedAt: null,
@@ -266,7 +272,7 @@ export function updateConnection(
       .prepare(
         `UPDATE pg_connections
          SET name = ?, host = ?, port = ?, database = ?, username = ?,
-             password_encrypted = ?, ssl = ?
+             password_encrypted = ?, ssl = ?, ssl_verify = ?
          WHERE id = ?`,
       )
       .run(
@@ -277,6 +283,7 @@ export function updateConnection(
         values.username,
         encryptSecret(values.password),
         values.ssl ? 1 : 0,
+        values.sslVerify ? 1 : 0,
         id,
       );
     return info.changes > 0 ? getConnection(scope, id, db) : null;

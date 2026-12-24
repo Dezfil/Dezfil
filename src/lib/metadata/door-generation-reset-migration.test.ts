@@ -28,7 +28,6 @@ it("appends one reset-history migration after assistant keys and external sign-i
   const dir = mkdtempSync(path.join(process.env.DEZFIL_DATA_DIR!, "reset-migration-"));
   const file = path.join(dir, "metadata.sqlite");
   const at = MIGRATIONS.indexOf(DOOR_GENERATION_RESET_MIGRATION);
-  expect(at).toBe(MIGRATIONS.length - 1);
   expect(MIGRATIONS[at - 1]).toBe(ASSISTANT_KEYS_MIGRATION);
   expect(MIGRATIONS[at - 2]).toBe(EXTERNAL_SIGN_IN_MIGRATION);
   let db = new Database(file);
@@ -42,7 +41,7 @@ it("appends one reset-history migration after assistant keys and external sign-i
     db.exec("UPDATE auth_generations SET sign_out_generation=4, door_generation=9007199254740991");
     expect(() => db.prepare("SELECT * FROM auth_door_generation_resets").all()).toThrow(/no such table/);
     db.close(); db = open(file);
-    expect(db.pragma("user_version", { simple: true })).toBe(at + 1);
+    expect(db.pragma("user_version", { simple: true })).toBe(MIGRATIONS.length);
     expect(readGenerations(db)).toEqual({ sign_out_generation: 4, door_generation: Number.MAX_SAFE_INTEGER });
     expect(lastDoorGenerationReset(db)).toBeNull();
     expect(readDoorGenerationReset(7, db)).toBeNull();

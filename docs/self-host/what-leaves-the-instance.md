@@ -272,7 +272,7 @@ services:
 
 ::::
 
-- `NODE_EXTRA_CA_CERTS` makes the server trust your root beside its built-in ones, for its own requests: link imports, the services on **Data & services**, and the satellite imagery and styles on **Libraries**. The container's `node` user must be able to read the file.
+- `NODE_EXTRA_CA_CERTS` makes the server trust your root in its own requests: link imports, the services on **Data & services**, the satellite imagery and styles on **Libraries**, and PostGIS connections with the certificate check. The container's `node` user must be able to read the file.
 - The two `nssdb` folders are where Chromium looks for trust, in its older and newer layouts.
 
 Reads the query engine makes use neither: Overture Maps imports, and cloud storage links read with the server's credentials.

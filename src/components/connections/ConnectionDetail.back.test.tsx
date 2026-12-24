@@ -20,7 +20,7 @@ vi.mock("@/components/use-upload-queue", () => ({
 vi.mock("@/components/AddDataDialog", () => ({ AddDataDialog: () => null }));
 
 const saved: PgConnection = {
-  id: "c1", name: "City", host: "db.example.test", port: 5432, database: "gis", username: "reader", ssl: true,
+  id: "c1", name: "City", host: "db.example.test", port: 5432, database: "gis", username: "reader", ssl: true, sslVerify: false,
   createdAt: "2026-09-01T00:00:00.000Z", status: "connected", lastCheckedAt: "2026-10-01T00:00:00.000Z",
   lastCheckError: null, serverVersion: "PostgreSQL 16.4", postgisVersion: "3.4.3",
 };

@@ -33,7 +33,7 @@ for (const operation of ["create", "update"] as const) {
   for (const form of ["uri", "libpq"] as const) {
     it(`${operation} ${form} retains coded refusal and secret-free copy through real MCP and routes`, async () => {
       if (operation === "update") {
-        insertConnection(testAccountScope(), { id: "saved", name: "Prior", host: "old.example.org", port: 5432, database: "prior", username: "prior", password: "stored-mcp-secret", ssl: false });
+        insertConnection(testAccountScope(), { id: "saved", name: "Prior", host: "old.example.org", port: 5432, database: "prior", username: "prior", password: "stored-mcp-secret", ssl: false, sslVerify: false });
         recordConnectionCheck(testAccountScope(), "saved", { outcome: "failing", error: "Prior failure.", checkedAt: "2026-01-01T00:00:00.000Z" });
       }
       const before = rows();

@@ -289,10 +289,11 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/maps/no-such-map -H "Aut
 
 `POST /api/connections/postgis` saves a PostGIS connection, and `PATCH /api/connections/postgis/<CONNECTION_ID>` changes one. Both take a `url`: a Postgres URL, such as `postgres://ana@db.example.com:5432/gis`, or a key-value string, such as `host=db.example.com dbname=gis user=ana`.
 
-- Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choice, and leaves out every other parameter.
+- Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choices, and leaves out every other parameter.
 - A field you send on its own, such as `password`, wins over the same part of the string.
-- `sslmode=require` requires SSL. `prefer`, `disable` and `allow` don't. Without one, a new connection requires SSL and a change keeps the saved choice.
-- `verify-ca`, `verify-full`, an unknown mode, or two different modes are refused.
+- `sslmode=verify-full` requires SSL and a certificate a trusted authority issued for the host. `require` requires SSL alone. `prefer`, `disable` and `allow` don't.
+- Without a mode, a new connection is `verify-full` and a change keeps the saved choices: the fields `ssl` and `sslVerify`.
+- `verify-ca`, an unknown mode, or two different modes are refused.
 
 Some parameters ask for a protection Dezfil can't give. A string that gives one of them a value other than those listed here is refused, before Dezfil contacts the database:
 
@@ -313,7 +314,7 @@ Some parameters ask for a protection Dezfil can't give. A string that gives one 
 
 - An empty value counts as left out. Names match in any case, and every time a name appears counts, so a later value can't hide a refused one.
 - The answer is `400 invalid_request`: "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields and SSL required or not required." The first refused parameter's name stands in place of `channel_binding`.
-- A refused string changes nothing. A saved connection isn't checked again, since its string was never kept.
+- The refusal changes nothing.
 
 ## Next steps
 

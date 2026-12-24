@@ -204,7 +204,7 @@ describe("the ownership transfer gate", () => {
     const ada = testAccountScope(db, "ada");
     owned("map", "same", "ada");
     insertTable(ada, table("same", "roads"), db);
-    insertConnection(ada, { id: "same", name: "Survey", host: "db.example.test", port: 5432, database: "survey", username: "reader", password: "secret", ssl: true }, db);
+    insertConnection(ada, { id: "same", name: "Survey", host: "db.example.test", port: 5432, database: "survey", username: "reader", password: "secret", ssl: true, sslVerify: false }, db);
     insertJob(ada, { id: "same", subjectKind: "run", subjectId: "same", operation: "sql", parameters: null, state: "queued", errorCode: null,
       errorMessage: null, outputId: null, outputName: null, acceptedAt: now, startedAt: null, finishedAt: null }, db);
     throughTransferGate({ kind: "map", id: "same", from: "ada", to: "bo" }, db, () => {

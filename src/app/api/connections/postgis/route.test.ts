@@ -80,6 +80,12 @@ describe("POST /api/connections/postgis validation", () => {
     ["port-only with empty password", { port: 6432, password: "" }],
     ["SSL-off with omitted password", { ssl: false }],
     ["SSL-off with empty password", { ssl: false, password: "" }],
+    ["certificate-check-off with omitted password", { sslVerify: false }],
+    ["certificate-check-off with empty password", { sslVerify: false, password: "" }],
+    [
+      "certificate-check-off URL without password",
+      { url: "postgres://reader@old.example.org:5432/gis?sslmode=require" },
+    ],
     [
       "SSL-off URL without password",
       { url: "postgres://reader@old.example.org:5432/gis?sslmode=disable" },
@@ -94,6 +100,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: true,
     });
     recordConnectionCheck(testAccountScope(), "c1", {
       outcome: "connected",
@@ -117,7 +124,7 @@ describe("POST /api/connections/postgis validation", () => {
       error: {
         code: "connection_password_required",
         message:
-          "Enter the password again when changing the host or port, or turning SSL off.",
+          "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
       },
     });
     expect(testConnection).not.toHaveBeenCalled();
@@ -130,6 +137,7 @@ describe("POST /api/connections/postgis validation", () => {
     ["database", { database: "warehouse" }, { database: "warehouse" }, true],
     ["username", { username: "other-reader", password: "" }, { username: "other-reader" }, true],
     ["SSL-on", { ssl: true }, { ssl: true }, false],
+    ["certificate-check-on", { sslVerify: true }, { sslVerify: true }, true],
   ])("keeps warning-free %s repoint on the saved endpoint", async (_case, body, changed, storedSsl) => {
     insertConnection(testAccountScope(), {
       id: "c1",
@@ -140,6 +148,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: storedSsl,
+      sslVerify: false,
     });
     testConnection.mockResolvedValue({
       serverVersion: "PostgreSQL 16.4",
@@ -177,11 +186,22 @@ describe("POST /api/connections/postgis validation", () => {
       },
     ],
     [
+      "an entered password while turning the certificate check off",
+      { sslVerify: false, password: "check-off-entered" },
+      {
+        host: "db.example.org",
+        ssl: true,
+        sslVerify: false,
+        password: "check-off-entered",
+      },
+    ],
+    [
       "an entered password while turning SSL off",
       { ssl: false, password: "ssl-off-entered" },
       {
         host: "db.example.org",
         ssl: false,
+        sslVerify: false,
         password: "ssl-off-entered",
       },
     ],
@@ -195,6 +215,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: true,
     });
     testConnection.mockResolvedValue({
       serverVersion: "PostgreSQL 16.4",
@@ -239,6 +260,7 @@ describe("POST /api/connections/postgis validation", () => {
       serverVersion: "PostgreSQL 16.4",
       postgisVersion: null,
       ssl: false,
+      sslVerify: false,
     });
   });
 
@@ -260,6 +282,7 @@ describe("POST /api/connections/postgis validation", () => {
         username: "reader",
         password: distinctive,
         ssl: true,
+        sslVerify: false,
       },
       "http://localhost",
       (async (url, init) => POST(testAccountRequest(new Request(url, init)))) as typeof fetch,
@@ -301,6 +324,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     const response = await PATCH(testAccountRequest(request({ name: "Renamed" })), {
       params: Promise.resolve({ id: "c1" }),
@@ -321,6 +345,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     recordConnectionCheck(testAccountScope(), "c1", {
       outcome: "connected",
@@ -356,6 +381,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     testConnection.mockResolvedValue({
       serverVersion: "PostgreSQL 16.4",
@@ -378,6 +404,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     recordConnectionCheck(testAccountScope(), "c1", {
       outcome: "connected",
@@ -417,6 +444,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     recordConnectionCheck(testAccountScope(), "c1", {
       outcome: "failing",
@@ -463,6 +491,7 @@ describe("POST /api/connections/postgis validation", () => {
       username: "reader",
       password: "stored-value",
       ssl: true,
+      sslVerify: false,
     });
     const table = (
       id: string,
@@ -517,6 +546,7 @@ describe("a connection whose bookkeeping fails after it is stored", () => {
     username: "reader",
     password: "entered-value",
     ssl: true,
+    sslVerify: false,
   };
   const busy = () => new Error("SQLITE_BUSY: database is locked");
 

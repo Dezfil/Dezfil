@@ -34,6 +34,7 @@ function seed(): void {
     username: "reader",
     password: "stored-value",
     ssl: true,
+    sslVerify: false,
   });
   requireTarget.mockImplementation(() => {
     const current = getConnection(testAccountScope(), "c1")!;

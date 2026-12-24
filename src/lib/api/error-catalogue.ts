@@ -76,7 +76,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   connection_failed:
     "The database connection failed (unreachable, authentication, or missing extension).",
   connection_password_required:
-    "Enter the password again when changing the host or port, or turning SSL off.",
+    "Enter the password again when changing the host or port, or turning off SSL or the certificate check.",
   malformed_file: "The file could not be parsed as its declared format.",
   request_body_too_large:
     "The request body exceeds its documented byte limit.",
