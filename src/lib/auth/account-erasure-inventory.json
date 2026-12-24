@@ -3713,6 +3713,16 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/ingest/shapefile-text.ts#pageOf.parts": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/ingest/shapefile-text.ts#pageOf.texts": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
     "memory:src/lib/ingest/json-system.ts#SYSTEM": {
       "stores": [
         "memory:immutable-configuration"
@@ -7882,6 +7892,22 @@
       ]
     },
     "writer:src/lib/ingest/file-reader.ts#datesAsWritten.words:inWords": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#fileLayers.asked:scratchFor": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#fileLayers.asked:describe": {
       "stores": [
         "file:tmp"
       ],

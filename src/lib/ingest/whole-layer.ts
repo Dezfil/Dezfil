@@ -1,8 +1,8 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { createReadStream } from "node:fs";
-import { open, readdir, stat } from "node:fs/promises";
-import path from "node:path";
+import { open, stat } from "node:fs/promises";
 import { geopackageAnswer } from "./file-reader";
+import { shapefileParts } from "./shapefile-text";
 import { ident, lit } from "./sql";
 
 /** A layer as the reader's metadata has it. */
@@ -61,8 +61,7 @@ async function rowsOf(conn: DuckDBConnection, sql: string): Promise<Record<strin
  * names lies within the .shp, and the .dbf is long enough for its records.
  * Rows marked deleted are left out by the reader, so counts prove nothing. */
 async function shapefileIsWhole(shp: string): Promise<boolean> {
-  const folder = path.dirname(shp), stem = path.parse(shp).name;
-  const part = new Map((await readdir(folder)).filter((name) => path.parse(name).name === stem).map((name) => [path.extname(name).toLowerCase(), path.join(folder, name)]));
+  const part = await shapefileParts(shp);
   const index = part.get(".shx"), table = part.get(".dbf"), end = (await stat(shp)).size;
   let shapes = 0;
   if (index) {

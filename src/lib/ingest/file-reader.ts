@@ -10,6 +10,7 @@ import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ow
 import { NO_DATES, shown, systemName } from "./engine-words";
 import { MANY, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
+import { pageOf } from "./shapefile-text";
 import { ident, lit } from "./sql";
 
 /**
@@ -56,9 +57,14 @@ export function crsFromType(columnType: string): string | null {
  * dates is refused. */
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: string[] }> {
   const named = format === "geojson" ? await requireNamedSystem(file) : [];
-  const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
-  const columns = await columnsOf(conn, format, from);
-  return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns, named };
+  const page = format === "shapefile" ? await pageOf(file) : null;
+  const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
+  const columns = await columnsOf(conn, format, read), from = format === "kml" ? read : await datesAsWritten(conn, format, file, layer, read, columns, page?.encoding);
+  if (!page) return { from, columns, named };
+  return {
+    from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
+    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), named,
+  };
 }
 
 /** The engine's words for a date or a time from the words in a file, or null
@@ -78,7 +84,7 @@ function fromWords({ name, type }: FileColumn): string | null {
  * So these columns are read once more as words, and made into dates here. A
  * word that is no date to the engine stays what the reader makes of it, but
  * in a Shapefile. */
-async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[]): Promise<string> {
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], encoding?: string): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
   const folder = await scratchFor(file), here = randomUUID();
@@ -91,7 +97,7 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
   // The number goes as text: the reader cuts one that is wider than the first.
   const words = format === "geopackage"
     ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
-    : await inWords(conn, format, path.resolve(file), folder, names);
+    : await inWords(conn, format, path.resolve(file), folder, names, encoding);
   try {
     await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
@@ -109,7 +115,7 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
 const asWords = (names: string[]) => `<GeometryType>wkbNone</GeometryType>${names.map((name) => `<Field name="${xml(name)}" src="${xml(name)}" type="String"/>`).join("")}`;
 
 /** A GeoJSON or a Shapefile once more, with the named columns as words. */
-async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[]): Promise<string> {
+async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", file: string, folder: string, names: string[], encoding?: string): Promise<string> {
   let source = file, layer = path.parse(file).name;
   if (format === "geojson") {
     const lines = await linesInWords(conn, file, names);
@@ -128,7 +134,7 @@ async function inWords(conn: DuckDBConnection, format: "geojson" | "shapefile", 
   }
   // The other kinds have no option for it. For a GeoJSON the source names the
   // one kind it may be taken for.
-  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer>${asWords(names)}`);
+  return described(folder, source, `<SrcLayer>${xml(layer)}</SrcLayer>${encoded(encoding)}${asWords(names)}`);
 }
 
 /** What a GeoPackage answers to a question of ours, as a relation. The reader
@@ -139,10 +145,14 @@ export async function geopackageAnswer(file: string, question: string): Promise<
 
 /** A file as a description of ours has the reader see it. */
 async function described(folder: string, source: string, what: string): Promise<string> {
+  return reading(await describe(folder, source, what), ["OGR_VRT"]);
+}
+async function describe(folder: string, source: string, what: string): Promise<string> {
   const description = path.join(folder, "description.vrt");
   await writeFile(description, `<OGRVRTDataSource><OGRVRTLayer name="described"><SrcDataSource relativeToVRT="0">${xml(source)}</SrcDataSource>${what}</OGRVRTLayer></OGRVRTDataSource>`);
-  return reading(description, ["OGR_VRT"]);
+  return description;
 }
+const encoded = (encoding?: string) => encoding ? `<OpenOptions><OOI key="ENCODING">${encoding}</OOI></OpenOptions>` : "";
 /** A scratch folder for one reading of a file. It goes with the operation. */
 async function scratchFor(file: string): Promise<string> {
   const folder = path.join(ingestScratchDir(), randomUUID());
@@ -391,7 +401,10 @@ export async function fileLayers(conn: DuckDBConnection, format: Exclude<ReaderF
   const definitions = format === "shapefile" ? await definitionsBeside(file) : format === "geopackage" ? await definitionsIn(conn, file) : [];
   if (!definitions) return null;
   if (!definitions.every(namesItself)) throw notClear(format);
-  const read = await conn.runAndReadAll(`SELECT * FROM ST_Read_Meta(${lit(file)})`);
+  // The names of the columns are among what it says, and have to be text to it.
+  const page = format === "shapefile" ? await pageOf(file) : null;
+  const asked = page ? await describe(await scratchFor(file), path.resolve(file), `<SrcLayer>${xml(path.parse(file).name)}</SrcLayer>${encoded(page.encoding)}`) : file;
+  const read = await conn.runAndReadAll(`SELECT * FROM ST_Read_Meta(${lit(asked)})`);
   const [found] = read.getRowObjects() as Record<string, unknown>[];
-  return found && DRIVERS[format].includes(String(found.driver_short_name)) ? found.layers : null;
+  return found && (page ? ["OGR_VRT"] : DRIVERS[format]).includes(String(found.driver_short_name)) ? found.layers : null;
 }

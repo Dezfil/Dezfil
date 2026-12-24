@@ -1,6 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildGpkg } from "../../../test-support/gpkg";
@@ -16,11 +17,15 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { withTrustedOperation } from "@/lib/trusted-operation";
 import { fileRelation } from "./file-reader";
 import { ingestSource } from "./gdal-formats";
+import { refreshTable } from "./refresh";
+import { importFromUrl } from "./remote";
+import { pageOf } from "./shapefile-text";
 import { ident, lit } from "./sql";
 
 /** One made-up file of each kind, with every kind of column and geometry it can
  * hold, and what is stored of it: the values, and not only their number. */
-let dir: string;
+let dir: string, remote: Buffer;
+vi.mock("@/lib/net/remote-fetch", () => ({ openRemote: vi.fn(async () => ({ statusCode: 200, headers: {}, body: Readable.from([remote]) })) }));
 beforeEach(() => {
   dir = mkdtempSync(path.join(process.env.DEZFIL_DATA_DIR!, "reader-values-"));
   vi.stubEnv("DEZFIL_DATA_DIR", path.join(dir, "data"));
@@ -310,12 +315,12 @@ describe("a geometry that cannot be turned to WGS 84 is said to be so", () => {
 
 describe("a Shapefile", () => {
   /** A dBase table: text, whole number, number, yes or no, date. */
-  function dbf(rows: string[][], last = "Größe &"): Buffer {
-    const fields: [string, string, number, number][] = [["name", "C", 20, 0], ["whole", "N", 9, 0], ["real", "N", 12, 3], ["yes", "L", 1, 0], ["day", "D", 8, 0], [last, "D", 8, 0]];
+  function dbf(rows: string[][], last = "Größe &", as: "utf8" | "latin1" = "utf8", language = 0, width = 20): Buffer {
+    const fields: [string, string, number, number][] = [["name", "C", width, 0], ["whole", "N", 9, 0], ["real", "N", 12, 3], ["yes", "L", 1, 0], ["day", "D", 8, 0], [last, "D", 8, 0]];
     const head = Buffer.alloc(32 + 32 * fields.length + 1), size = 1 + fields.reduce((sum, f) => sum + f[2], 0);
-    head[0] = 3; head.writeUInt32LE(rows.length, 4); head.writeUInt16LE(head.length, 8); head.writeUInt16LE(size, 10); head[head.length - 1] = 13;
-    fields.forEach(([name, kind, length, decimals], i) => { head.write(name, 32 + 32 * i, "utf8"); head.write(kind, 43 + 32 * i); head[48 + 32 * i] = length; head[49 + 32 * i] = decimals; });
-    return Buffer.concat([head, ...rows.map((row) => Buffer.concat([Buffer.from(" "), ...row.map((value, i) => { const cell = Buffer.alloc(fields[i][2], " "); cell.write(value); return cell; })])), Buffer.from([26])]);
+    head[0] = 3; head[29] = language; head.writeUInt32LE(rows.length, 4); head.writeUInt16LE(head.length, 8); head.writeUInt16LE(size, 10); head[head.length - 1] = 13;
+    fields.forEach(([name, kind, length, decimals], i) => { head.write(name, 32 + 32 * i, as); head.write(kind, 43 + 32 * i); head[48 + 32 * i] = length; head[49 + 32 * i] = decimals; });
+    return Buffer.concat([head, ...rows.map((row) => Buffer.concat([Buffer.from(" "), ...row.map((value, i) => { const cell = Buffer.alloc(fields[i][2], " "); cell.write(value, as); return cell; })])), Buffer.from([26])]);
   }
   const values = dbf([["Straße", "1", "1.500", "T", "18500101", "19691231"], ["", "-2", "-0.250", "F", "19691231", "19700101"], ["b", "", "", "?", "19700101", ""], ["c", "0", "0.000", "T", "20261224", "18991231"]]);
   it.each([
@@ -338,11 +343,88 @@ describe("a Shapefile", () => {
     ]);
   });
 
-  it("with a date column that has no name is refused", async () => {
+  /** A Shapefile of one point with this table, and what names its encoding. */
+  async function pointWith(table: Buffer, cpg: string | null = null): Promise<Buffer> {
     const file = path.join(dir, "days.shp");
     await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(1, 2) AS geom, 1 AS id) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
     const members = await Promise.all(["shp", "shx"].map(async (end) => ({ name: `days.${end}`, data: await readFile(file.replace(/shp$/, end)) })));
-    await expect(stored("days.zip", buildZip([...members, { name: "days.dbf", data: dbf([["a", "1", "1", "T", "18500101", "19691231"]], "") }]))).rejects.toThrow(/^The file could not be read as shapefile: its dates cannot be read$/);
+    return buildZip([...members, { name: "days.dbf", data: table }, ...(cpg === null ? [] : [{ name: "days.CPG", data: cpg }])]);
+  }
+
+  // The bytes of the file, each written as the sign of its number.
+  it.each([
+    ["Windows in its .cpg", "1252", 0, "Stra\xdfe \x96 5 \x80", "Gr\xf6\xdfe", "Straße – 5 €", "Größe"],
+    ["Windows in other words", "ANSI 1251", 0, "\xcc\xee\xf1\xea\xe2\xe0", "\xc4\xe0\xf2\xe0", "Москва", "Дата"],
+    ["Windows in its head", null, 0xc8, "\xa3\xf3d\x9f", "\x8cr\xf3d", "Łódź", "Śród"],
+    ["Windows in its head, as ArcGIS writes it", null, 0x57, "caf\xe9 \x93a\x94", "\xc9t\xe9", "café “a”", "Été"],
+    ["ISO in its .cpg, which goes before the head", "ISO 8859-15", 0xc9, "\xa4 \xbd", "\xa8", "€ œ", "š"],
+    ["DOS in its head", null, 2, "Stra\xe1e \x9b", "Gr\x94\xe1e", "Straße ø", "Größe"],
+    ["the first page of DOS", "OEM 437", 0, "Stra\xe1e \x9b", "Gr\x94\xe1e", "Straße ¢", "Größe"],
+    ["none by a word", "System", 0, "Stra\xdfe", "Gr\xf6\xdfe", "Straße", "Größe"],
+    ["no encoding, and is no UTF-8", null, 0, "Stra\xdfe", "Gr\xf6\xdfe", "Straße", "Größe"],
+    ["no encoding, and is UTF-8", null, 0, "Stra\xc3\x9fe", "Gr\xc3\xb6\xc3\x9fe", "Straße", "Größe"],
+    ["ISO 8859-1 as ArcGIS writes it", "88591", 0, "caf\xe9 \x93a\x94", "\xc9t\xe9", "café “a”", "Été"],
+    ["ISO 8859-1 by a word", "Latin-1", 0, "Stra\xdfe", "Gr\xf6\xdfe", "Straße", "Größe"],
+    ...([["Windows in its .cpg", "1252", 0], ["ISO in its .cpg", "ISO-8859-1", 0], ["DOS in its .cpg", "OEM 850", 0], ["a page that is not read", "KOI8-R", 0], ["Windows in its head", null, 3], ["ISO in its head", null, 0x57], ["a number nobody knows in its head", null, 9]] as const)
+      .map(([what, cpg, language]): [string, string | null, number, string, string, string, string] => [`${what}, and is UTF-8`, cpg, language, "Stra\xc3\x9fe", "Gr\xc3\xb6\xc3\x9fe", "Straße", "Größe"]),
+    ["UTF-8 in its .cpg", "UTF-8", 3, "Stra\xc3\x9fe", "Gr\xc3\xb6\xc3\x9fe", "Straße", "Größe"],
+  ])("has its text and the names of its columns in their own signs where it names %s", async (_what, cpg, language, name, column, text, title) => {
+    const { types, rows } = await stored("days.zip", await pointWith(dbf([[name, "1", "1", "T", "18500101", "19691231"]], column, "latin1", language), cpg));
+    expect(types).toMatchObject({ name: "VARCHAR", [title]: "DATE" });
+    expect(rows).toEqual([{ OGC_FID: "0", name: text, whole: "1", real: "1.0", yes: "T", day: day[0], [title]: day[1], geom: "POINT (1 2)" }]);
+  });
+
+  // What Python's codecs make of the bytes from 128 on, each by its number in Unicode.
+  it.each([
+    ["437", "c7 fc e9 e2 e4 e0 e5 e7 ea eb e8 ef ee ec c4 c5 c9 e6 c6 f4 f6 f2 fb f9 ff d6 dc a2 a3 a5 20a7 192 e1 ed f3 fa f1 d1 aa ba bf 2310 ac bd bc a1 ab bb 2591 2592 2593 2502 2524 2561 2562 2556 2555 2563 2551 2557 255d 255c 255b 2510 2514 2534 252c 251c 2500 253c 255e 255f 255a 2554 2569 2566 2560 2550 256c 2567 2568 2564 2565 2559 2558 2552 2553 256b 256a 2518 250c 2588 2584 258c 2590 2580 3b1 df 393 3c0 3a3 3c3 b5 3c4 3a6 398 3a9 3b4 221e 3c6 3b5 2229 2261 b1 2265 2264 2320 2321 f7 2248 b0 2219 b7 221a 207f b2 25a0 a0"],
+    ["850", "c7 fc e9 e2 e4 e0 e5 e7 ea eb e8 ef ee ec c4 c5 c9 e6 c6 f4 f6 f2 fb f9 ff d6 dc f8 a3 d8 d7 192 e1 ed f3 fa f1 d1 aa ba bf ae ac bd bc a1 ab bb 2591 2592 2593 2502 2524 c1 c2 c0 a9 2563 2551 2557 255d a2 a5 2510 2514 2534 252c 251c 2500 253c e3 c3 255a 2554 2569 2566 2560 2550 256c a4 f0 d0 ca cb c8 131 cd ce cf 2518 250c 2588 2584 a6 cc 2580 d3 df d4 d2 f5 d5 b5 fe de da db d9 fd dd af b4 ad b1 2017 be b6 a7 f7 b8 b0 a8 b7 b9 b3 b2 25a0 a0"],
+    ["852", "c7 fc e9 e2 e4 16f 107 e7 142 eb 150 151 ee 179 c4 106 c9 139 13a f4 f6 13d 13e 15a 15b d6 dc 164 165 141 d7 10d e1 ed f3 fa 104 105 17d 17e 118 119 ac 17a 10c 15f ab bb 2591 2592 2593 2502 2524 c1 c2 11a 15e 2563 2551 2557 255d 17b 17c 2510 2514 2534 252c 251c 2500 253c 102 103 255a 2554 2569 2566 2560 2550 256c a4 111 110 10e cb 10f 147 cd ce 11b 2518 250c 2588 2584 162 16e 2580 d3 df d4 143 144 148 160 161 154 da 155 170 fd dd 163 b4 ad 2dd 2db 2c7 2d8 a7 f7 b8 b0 a8 2d9 171 158 159 25a0 a0"],
+  ])("in page %s of DOS has every sign in its place", async (page, numbers) => {
+    const signs = numbers.split(" ").map((number) => String.fromCodePoint(parseInt(number, 16))), bytes = String.fromCharCode(...signs.map((_, i) => 128 + i));
+    expect((await stored("days.zip", await pointWith(dbf([[`${bytes}.`, "1", "1", "T", "", ""]], "last", "latin1", 0, 129), page))).rows).toMatchObject([{ name: `${signs.join("")}.` }]);
+  });
+
+  const unread = (page: string) => `its text is in a code page Dezfil does not read, ${page}: save the file with UTF-8`;
+  it.each<[string | null, number, string, string]>([
+    ...["936", "Shift_JIS", "Big5", "EUC-KR", "GB2312", "KOI8-R", "MACINTOSH", "windows-31j", "UTF-16", "ISO 8859-12"].map((cpg): [string, number, string, string] => [cpg, 0, "\xb1\xb1", unread(`"${cpg}"`)]),
+    [null, 0x13, "\xb1\xb1", unread("932")], ["System", 0x68, "\xb1\xb1", unread("895")], [null, 9, "\xb1\xb1", unread("number 9 in its table")],
+    ["UTF-8", 0, "Stra\xdfe", "its text is not all in UTF-8, and it names no other encoding"],
+  ])("with text that cannot be read is refused: %s, number %s", async (cpg, language, name, why) => {
+    await expect(stored("days.zip", await pointWith(dbf([[name, "1", "1", "T", "", ""]], "last", "latin1", language), cpg))).rejects.toMatchObject({ code: "malformed_file", message: `The file could not be read as shapefile: ${why}` });
+  });
+
+  it("is asked for no more of its .cpg than a page's name needs", async () => {
+    // 3 GB of nothing, which take no room on the disk, and more than can be read at once.
+    writeFileSync(path.join(dir, "long.dbf"), dbf([["Stra\xdfe", "1", "1", "T", "", ""]], "last", "latin1", 0));
+    writeFileSync(path.join(dir, "long.cpg"), "1252");
+    truncateSync(path.join(dir, "long.cpg"), 3 * 2 ** 30);
+    expect((await pageOf(path.join(dir, "long.shp")))?.sign("Stra\xdfe \x80")).toBe("Straße €");
+  });
+
+  it.each<[string, string | null, number]>([["Windows", "1252", 0], ["ISO", null, 0x57], ["none", null, 0]])("in UTF-8 keeps its signs at a refresh, where it names %s", async (_page, cpg, language) => {
+    const made = (name: string) => pointWith(dbf([[name, "1", "1", "T", "18500101", "19691231"]], "Größe", "utf8", language), cpg);
+    remote = await made("Straße");
+    const [table] = (await importFromUrl(testAccountScope(), "https://fixture.test/days.zip")).tables;
+    const now = () => withConnection(async (conn) => (await conn.runAndReadAll(`SELECT name, "Größe"::VARCHAR AS size FROM read_parquet(${lit(path.join(dir, "data", getTableByName(table.name)!.file))})`)).getRowObjectsJson());
+    expect(await now()).toEqual([{ name: "Straße", size: day[1] }]);
+    remote = await made("Gäßchen");
+    await refreshTable(testAccountScope(), table.name);
+    expect(await now()).toEqual([{ name: "Gäßchen", size: day[1] }]);
+  });
+
+  it("goes by the rows that count for its encoding, and not by a deleted one or what stands behind them", async () => {
+    const table = dbf([["Stra\xc3\x9fe", "1", "1", "T", "", ""], ["Stra\xdfe", "2", "1", "T", "", ""], ["Stra\xdfe", "3", "1", "T", "", ""]], "last", "latin1"), start = table.readUInt16LE(8), size = table.readUInt16LE(10);
+    table[start + size] = 0x2a; table.writeUInt32LE(2, 4);
+    expect((await stored("days.zip", await pointWith(table))).rows).toMatchObject([{ name: "Straße", whole: "1" }]);
+  });
+
+  it("is refused where one of its texts is not UTF-8 as the others are, and it names no encoding", async () => {
+    const table = dbf(["Stra\xc3\x9fe", "K\xc3\xb6ln", "Gr\xf6\xdfe"].map((name) => [name, "1", "1", "T", "", ""]), "last", "latin1");
+    await expect(stored("days.zip", await pointWith(table))).rejects.toMatchObject({ code: "malformed_file", message: "The file could not be read as shapefile: its text is not all in UTF-8, and it names no other encoding" });
+  });
+
+  it("with a date column that has no name is refused", async () => {
+    await expect(stored("days.zip", await pointWith(dbf([["a", "1", "1", "T", "18500101", "19691231"]], "")))).rejects.toThrow(/^The file could not be read as shapefile: its dates cannot be read$/);
   });
 });
 

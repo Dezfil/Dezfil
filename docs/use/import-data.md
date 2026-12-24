@@ -41,7 +41,7 @@ When the **Data** page shows one project, what you import joins it. See [Share a
 | GeoParquet | `.parquet`, `.geoparquet` | One dataset |
 | GeoJSON | `.geojson`, `.json` | One dataset |
 | CSV | `.csv` | One dataset, with geometry from its columns (see [CSV columns](#csv-columns)) |
-| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`) | One dataset per `.shp` in the zip, named `<file>_<layer>` when there are several |
+| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`, `.cpg`) | One dataset per `.shp` in the zip, named `<file>_<layer>` when there are several. Text that names no encoding and is not UTF-8 is read as Windows-1252 |
 | GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several; the notice names the layers skipped |
 | KML | `.kml`, `.kmz` | As for GeoPackage; a `.kmz` is read from its `doc.kml`, or else its first `.kml` |
 

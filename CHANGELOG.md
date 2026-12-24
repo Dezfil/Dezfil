@@ -78,6 +78,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A file with a geometry that cannot be turned to WGS 84, such as a point far
   outside of what its projection covers, is refused. The sentence says how many
   there are, the first row and what to check. They were stored without a place.
+- A Shapefile keeps its signs, in its text and in the names of its columns,
+  also where they are written in a code page of Windows, ISO 8859 or DOS. Text
+  that is all UTF-8 is read as that, whatever the file names. Text that names
+  no encoding and is not in UTF-8 is taken for Windows-1252. Up to 0.3.0 such a
+  file was refused, or came in as a dataset that could not be opened. One in a
+  page Dezfil does not read is refused, and the sentence names it.
 - A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
   template: the files the Finder adds, in `__MACOSX` and with names that begin
   with `._`, are passed over.
@@ -178,6 +184,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Compatibility: a GeoJSON in longitude and latitude whose `crs` holds
   something Dezfil does not know, or a link, was imported and is refused now,
   at a refresh too. Name it `EPSG:4326` there, or remove the `crs`.
+- Compatibility: import a Shapefile again, or refresh its dataset if it came
+  from a link, if the dataset gives an error where its rows are shown, or has
+  wrong or missing letters. The first came of text in a code page such as
+  Windows-1252, the second of a file that names a page of DOS, or names
+  ISO 8859-1 and holds UTF-8, or signs that only Windows has there, such as €
+  or curved quotes. The SQL page counts the rows with such letters, here for the
+  column `species` of the dataset `trees`:
+  `SELECT count(*) FROM trees WHERE regexp_matches(species, '[\x{80}-\x{9F}]|[ÂÃ][\x{A0}-\x{BF}]')`.
 - Compatibility: every connection the API answers carries `sslVerify` beside
   `ssl`. A client that refuses unknown fields must accept it.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
