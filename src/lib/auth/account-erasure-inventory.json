@@ -3713,6 +3713,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/ingest/json-system.ts#SYSTEM": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/ingest/remote.ts#downloadToScratch.error": {
       "stores": [
         "memory:request-closures"

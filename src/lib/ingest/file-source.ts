@@ -2,6 +2,7 @@ import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { planCsvSource } from "./csv-source";
 import { fileRelation } from "./file-reader";
+import { requireNamedSystems } from "./json-system";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -63,6 +64,7 @@ export async function planSource(
           column_type: string;
         }[]
       ).map((c) => ({ name: c.column_name, type: c.column_type }));
+      requireNamedSystems(columns);
 
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       if (geom) {

@@ -6,6 +6,7 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
+import { requireNamedSystem } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { ident, lit } from "./sql";
 
@@ -46,6 +47,7 @@ async function columnsOf(conn: DuckDBConnection, from: string): Promise<FileColu
  * `fileLayers` named: the reader ends the process on a layer that is not
  * there. Read it to its end: a LIMIT over a file with dates is refused. */
 export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[] }> {
+  if (format === "geojson") await requireNamedSystem(file);
   const from = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]));
   const columns = await columnsOf(conn, from);
   return { from: format === "kml" ? from : await datesAsWritten(conn, format, file, layer, from, columns), columns };

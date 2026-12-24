@@ -100,12 +100,20 @@ export class SpatialNotInstalled extends Error {
   constructor() { super("The spatial extension is not installed."); }
 }
 
+/** A port of this machine that refuses, as the geospatial reader's proxy. */
+const NOWHERE = "127.0.0.1:1";
+
 /** The one place that loads the extension, for every engine this process
- * starts. A GeoPackage is read without a second thread; the reader takes that
- * from the environment, so it is set before the extension is there, whatever
- * the environment says, and once: threads of the reader look there. */
+ * starts. The geospatial reader takes some words from the environment, and
+ * these are the app's, whatever the environment says. A GeoPackage is read
+ * without a second thread: that is set before the extension is there, and
+ * once, since threads of the reader look there. The reader has no business on
+ * the network. It takes its proxy each time it wants one, so every engine sets
+ * it. No one else goes by these names. */
 async function loadSpatial(conn: DuckDBConnection, install = true): Promise<void> {
   if (process.env[GEOPACKAGE_ONE_THREAD] !== "YES") process.env[GEOPACKAGE_ONE_THREAD] = "YES";
+  if (process.env.GDAL_HTTP_PROXY !== NOWHERE) process.env.GDAL_HTTP_PROXY = NOWHERE;
+  if (process.env.GDAL_HTTPS_PROXY !== NOWHERE) process.env.GDAL_HTTPS_PROXY = NOWHERE;
   try {
     await conn.run("LOAD spatial");
   } catch (error) {

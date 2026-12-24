@@ -27,6 +27,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   code instead, such as `EPSG:25832`. The system that a geometry brings along
   is held to the same rule, and transformations nested in one another many
   times over are refused.
+- A JSON file whose `crs` is a link, or is not clear, is refused. The file has
+  to name its coordinate system itself, such as `EPSG:4326`.
+- A GeoJSON or a GeoParquet whose coordinate system names a file is refused.
 
 ### Fixed
 
