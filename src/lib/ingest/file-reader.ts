@@ -87,21 +87,32 @@ export async function prepareKml(file: string, copy: string): Promise<void> {
 const GEOJSON_START = (list: boolean) => `"type":"Feature","type":null,${list ? '"features":[],' : ""}${" ".repeat(16 * 1024)}`;
 /** The members the reader knows JSON-FG by. It looks for them in the first
  * 6,000 bytes, or 1,000,000 where the file begins with properties, and does
- * not ask where they stand: a property's name does it. */
-const FG_MEMBER = /"coordRefSys"\s*:|"featureType"\s*:\s*"|"place"\s*:\s*\{\s*"(?:type|coordinates)"\s*:|"time"\s*:\s*\{\s*"(?:date|timestamp|interval)"\s*:|"conformsTo"\s*:\s*\[[^]*"(?:\[ogc-json-fg-1-0\.1:core\]|http:\/\/www\.opengis\.net\/spec\/json-fg-1\/0\.1)"/;
+ * not ask where they stand: a property's name does it. Every search here is
+ * over in one pass, whatever a file's text says. */
+const FG_MEMBER = /"coordRefSys"\s*:|"featureType"\s*:\s*"|"place"\s*:\s*\{\s*"(?:type|coordinates)"\s*:|"time"\s*:\s*\{\s*"(?:date|timestamp|interval)"\s*:/;
+const FG_LIST = /"conformsTo"\s*:\s*\[/, FG_ENTRY = /"(?:\[ogc-json-fg-1-0\.1:core\]|http:\/\/www\.opengis\.net\/spec\/json-fg-1\/0\.1)"/;
+function hasFgMember(head: string): boolean {
+  const list = head.search(FG_LIST);
+  return FG_MEMBER.test(head) || list >= 0 && FG_ENTRY.test(head.slice(list));
+}
 /** A shape of JSON-FG's, which stands beside the geometry. */
 const PLACED = /"place"\s*:\s*\{\s*(?:"type"\s*:\s*"(?:Multi)?(?:Point|LineString|Polygon|Polyhedron|Prism|Curve|Surface|GeometryCollection|CircularString|CompoundCurve|CurvePolygon)"|"coordinates")/;
 
-/** The `features` member of a file's root object: the start of its list. */
+/** The `features` member of a file's root object: the start of its list. Null
+ * where the head holds none. A collection whose list begins further on is
+ * read all the same, but held whole. */
 function ownFeatures(head: string): string | null {
   let depth = 0;
-  for (const { 0: token, index } of head.matchAll(/"(?:[^"\\]|\\[^])*"|[{}[\]]/g)) {
-    if (token === '"features"' && depth === 1) {
-      const list = /^\s*:\s*\[\s*\]?/.exec(head.slice(index + token.length, index + token.length + 1024));
+  for (let at = 0; at < head.length; at++) {
+    const sign = head[at];
+    if (sign === '"') {
+      const from = at++;
+      while (at < head.length && head[at] !== '"') at += head[at] === "\\" ? 2 : 1;
+      if (depth !== 1 || head.slice(from, at + 1) !== '"features"') continue;
+      const list = /^\s*:\s*\[\s*\]?/.exec(head.slice(at + 1, at + 1025));
       if (list) return list[0];
-    }
-    if (token === "{" || token === "[") depth++;
-    if ((token === "}" || token === "]") && --depth === 0) return null;
+    } else if (sign === "{" || sign === "[") depth++;
+    else if ((sign === "}" || sign === "]") && --depth === 0) return null;
   }
   return null;
 }
@@ -114,7 +125,7 @@ function ownFeatures(head: string): string | null {
  * whose own list of features is empty. */
 export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean; empty: boolean } | null> {
   const head = await headOf(file, 1_000_000), before = /^(?:\xef\xbb\xbf)?[\s\x1e]*\{/.exec(head.slice(0, 1024))?.[0];
-  if (!before || !FG_MEMBER.test(/^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000))) return null;
+  if (!before || !hasFgMember(/^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000))) return null;
   const features = ownFeatures(head);
   let placed = false, last = "";
   await copyBehind(before + GEOJSON_START(features !== null), file, before.length, copy, (piece) => {

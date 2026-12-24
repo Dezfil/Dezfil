@@ -197,6 +197,25 @@ it("makes no copy of a GeoJSON that has none of the names the reader stumbles ov
   expect(await readdir(dir)).not.toContain("copy");
 });
 
+it.each<[string, string, string]>([
+  ["a list of conformances again and again", '{"properties":{', '"conformsTo":["a"],'],
+  ["white space after a list of conformances", '{"properties":{"conformsTo":[', " "],
+  ["escaped quotes and no end", '{"coordRefSys":0,', '"\\'],
+  ["escaped quotes in a text without an end", '{"coordRefSys":0,"', '\\"'],
+  ["a text without an end", '{"coordRefSys":0,"', "a"],
+  ["features that are no list", '{"coordRefSys":0,', '"features":0,'],
+  ["features before white space", '{"coordRefSys":0,', `"features"${" ".repeat(1000)}`],
+  ["places before white space", '{"coordRefSys":0,', `"place":{${" ".repeat(50)}`],
+  ["a place before white space without an end", '{"coordRefSys":0,"place":{', " "],
+  ["white space before the properties", "{", " "],
+])("looks a file over in one pass, whatever its text says: %s", async (_text, start, again) => {
+  const file = path.join(dir, "long.geojson");
+  await writeFile(file, start + again.repeat(1_000_000 / again.length));
+  const begun = performance.now();
+  await prepareGeojson(file, `${file}.copy`);
+  expect(performance.now() - begun).toBeLessThan(1000);
+});
+
 it("takes no layers from a reader that names another kind", async () => {
   // No file here begins as one kind and is read as another, so a stand-in answers.
   const file = path.join(dir, "file"), layers = ["a layer"];
