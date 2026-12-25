@@ -27,13 +27,17 @@ const spelled = (name: string) => [...name].map((letter) => {
 /** The members that say a file's coordinate system, GeoJSON's and ArcGIS's, in
  * either quotes or ended by a null. */
 const SYSTEM = new RegExp(`(["'])(?:(${spelled("crs")})|${spelled("spatialReference")})(?:(["'])|\\\\u0000|\0)`, "gi");
+/** The kinds of system the reader knows in a GeoJSON, but for a link: two by how
+ * they begin, one whole. */
+const KINDS = /^(?:name|epsg|ogc$)/i;
 /** Room for the longest of those, and for what a file says of a system. */
 const SYSTEM_NAME = 128, SYSTEM_ROOM = 16 * 1024;
 
 /** A JSON file names its coordinate system itself. One whose system is a link
- * or names a file is refused, and so is one whose system is not clear. The
- * whole file is looked over, piece by piece: a `crs` may stand behind the
- * features, and in any one geometry. Where it stands is not asked. */
+ * or names a file is refused, and so is one whose system is not clear or of a
+ * kind that is not known. The whole file is looked over, piece by piece: a
+ * `crs` may stand behind the features, and in any one geometry. Where it
+ * stands is not asked. */
 export async function requireNamedSystem(file: string): Promise<void> {
   const operation = currentTrustedOperation();
   let text = "";
@@ -69,11 +73,17 @@ function namesSystem(behind: string, strict: boolean, arcgis: boolean): boolean 
   try {
     const written = objectAt(behind, before.length - 1);
     if (written.search(SYSTEM) >= 0) return false;
-    const system: unknown = JSON.parse(Buffer.from(written, "latin1").toString());
-    const types = arcgis ? [] : membersOf(system, "type").map(String), named = types.some((type) => /^name/i.test(type));
-    const said = arcgis ? membersOf(system, "wkt") : named ? membersOf(system, "properties").flatMap((its) => membersOf(its, "name")) : [];
-    return !types.some((type) => /^(?:url|link)/i.test(type))
-      && !said.some((name) => crsReferencesFile(typeof name === "string" ? name : JSON.stringify(name), true));
+    let members = -1;
+    const system: unknown = JSON.parse(Buffer.from(written, "latin1").toString(), function (this: unknown, _, member: unknown) {
+      if (!Array.isArray(this)) members++;
+      return member;
+    });
+    // Of a member that stands there twice nobody can tell which one is meant.
+    if ([...written.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gs)].filter(([, its]) => its).length !== members) return false;
+    // Every member that can say a system is looked at, whatever its kind.
+    const from = arcgis ? [system] : membersOf(system, "properties"), says = arcgis ? ["wkt", "wkid", "latestwkid"] : ["name", "code", "urn"];
+    return (arcgis || membersOf(system, "type").every((kind) => kind === null || KINDS.test(String(kind))))
+      && !from.flatMap((its) => says.flatMap((name) => membersOf(its, name))).some((said) => crsReferencesFile(typeof said === "string" ? said : JSON.stringify(said), true));
   } catch {
     return false;
   }

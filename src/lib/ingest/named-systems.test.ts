@@ -65,6 +65,7 @@ describe("a file is read whose coordinate system is", () => {
   it.each<[string, string, () => string | Buffer | Promise<Buffer>, boolean]>([
     ["a code", "places.geojson", () => geojson(named("urn:ogc:def:crs:OGC:1.3:CRS84")), false],
     ["a code by its number", "places.geojson", () => geojson({ type: "EPSG", properties: { code: 4326 } }), false],
+    ["a code of the OGC's kind", "places.geojson", () => geojson({ type: "OGC", properties: { urn: "urn:ogc:def:crs:EPSG::4326" } }), false],
     ["a code in the legacy writing", "places.geojson", () => geojson(named("+init=epsg:4326")), false],
     ["a list of parameters", "places.geojson", () => geojson(named("+proj=longlat +ellps=GRS80 +no_defs")), false],
     ["a definition in WKT", "places.geojson", () => geojson(named(WKT)), false],
@@ -91,6 +92,11 @@ describe("a file is refused whose coordinate system has a part that is not known
   const itself = 'its coordinate system is a link, names a file, or is not clear. It has to be named itself, such as "EPSG:4326"';
   it.each<[string, string, () => string | Promise<Buffer>]>([
     ["geojson", itself, () => geojson(named(part))],
+    ["geojson", itself, () => geojson({ type: "OGC", properties: { urn: part } })],
+    ["geojson", itself, () => geojson({ TYPE: "ogc", PROPERTIES: { URN: part } })],
+    ["geojson", itself, () => geojson({ type: "EPSG", properties: { code: part } })],
+    ["geojson", itself, () => geojson({ type: "office", properties: { name: "EPSG:4326" } })],
+    ["geojson", itself, () => geojson(named("EPSG:4326")).replace('"name":"EPSG:4326"', '"name":"EPSG:4326","name":"EPSG:4326"')],
     ["geojson", itself, () => geojson({ ...named("EPSG:4326"), crs: named("EPSG:4326") })],
     ["parquet", again, () => geoparquet({ ...PROJJSON, office: "harbour" })],
     ["zip", `${again}, or take the .prj file out of the zip and choose the projection on the dataset's page`, () => shapefile(part)],
