@@ -512,6 +512,35 @@ describe("a Shapefile", () => {
     await expect(stored("days.zip", await pointWith(table))).rejects.toMatchObject({ code: "malformed_file", message: "The file could not be read as shapefile: its text is not all in UTF-8, and it names no other encoding" });
   });
 
+  // A column holds 20 bytes, and a column's name 10.
+  it.each([
+    ["two bytes", "\xc3"], ["three bytes, after the first", "\xe2"], ["three bytes, after the second", "\xe2\x82"], ["four bytes, before the last", "\xf0\x9f\x98"],
+  ])("in UTF-8 whose texts end in the middle of a sign keeps every row, and each text up to there: a sign of %s", async (_what, cut) => {
+    const full = `Stra\xc3\x9fe ${"x".repeat(20)}`.slice(0, 20 - cut.length) + cut, kept = `Straße ${"x".repeat(20)}`.slice(0, 19 - cut.length);
+    for (const cpg of [null, "UTF-8", "1252"]) for (const [column, title] of [["Gr\xc3\xb6\xc3\x9fe", "Größe"], [`Gr\xc3\xb6\xc3\x9fenxxx`.slice(0, 10 - cut.length) + cut, "Größenxxx".slice(0, 8 - cut.length)]]) {
+      const { types, rows } = await stored("days.zip", await pointWith(dbf([[full, "1", "1", "T", "18500101", "19691231"]], column, "latin1"), cpg));
+      expect(types).toMatchObject({ [title]: "DATE" });
+      expect(rows).toEqual([{ OGC_FID: "0", name: kept, whole: "1", real: "1.0", yes: "T", day: day[0], [title]: day[1], geom: "POINT (1 2)" }]);
+    }
+  });
+
+  it("in UTF-8 keeps every row of a long table whose texts end in the middle of a sign", async () => {
+    const names = Array.from({ length: 5000 }, (_, i) => i % 3 ? `Stra\xc3\x9fe ${String(i).padStart(11, "0")}${i % 3 === 1 ? "\xc3" : "."}` : "plain"), table = dbf(names.map((name, i) => [name, String(i), "1", "T", "", ""]), "last", "latin1");
+    const file = path.join(dir, "days.shp");
+    await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(i % 180, 2) AS geom, 1 AS id FROM range(5000) t(i)) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
+    const { rows } = await stored("days.zip", buildZip([...["shp", "shx"].map((end) => ({ name: `days.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "days.dbf", data: table }]));
+    expect(rows.map(({ name, whole }) => [name, whole])).toEqual(names.map((name, i) => [Buffer.from(name.replace(/\xc3$/, ""), "latin1").toString(), String(i)]));
+  });
+
+  it("whose texts end in the middle of a sign is read in UTF-8 only where something says it is that", async () => {
+    const full = `${"x".repeat(19)}\xe9`, one = async (name: string, cpg: string | null) => (await stored("days.zip", await pointWith(dbf([[name, "1", "1", "T", "", ""]], "last", "latin1"), cpg))).rows[0].name;
+    expect(await one(full, null)).toBe(`${"x".repeat(19)}é`);
+    expect(await one(full, "1252")).toBe(`${"x".repeat(19)}é`);
+    expect(await one(full, "UTF-8")).toBe("x".repeat(19));
+    // Its end is not the column's.
+    await expect(one("x\xe9", "UTF-8")).rejects.toThrow("its text is not all in UTF-8, and it names no other encoding");
+  });
+
   it("with a date column that has no name is refused", async () => {
     await expect(stored("days.zip", await pointWith(dbf([["a", "1", "1", "T", "18500101", "19691231"]], "")))).rejects.toThrow(/^The file could not be read as shapefile: its dates cannot be read$/);
   });

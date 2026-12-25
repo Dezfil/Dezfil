@@ -46,32 +46,67 @@ function upperHalf(page: string): string | null {
   return null;
 }
 
-/** How many texts of a table have bytes from 128 on, and how many of those are
- * UTF-8, with the names of its columns; and the language its head names. Only
- * the rows its head counts are asked, and none that is marked deleted. */
-async function textsOf(dbf: string): Promise<{ upper: number; utf8: number; language: number }> {
-  const file = await open(dbf, "r"), head = Buffer.alloc(65536), found = { upper: 0, utf8: 0, language: 0 };
-  try { await file.read(head, 0, head.length, 0); } finally { await file.close(); }
-  const start = head.readUInt16LE(8), size = head.readUInt16LE(10), end = start + size * head.readUInt32LE(4), texts: [from: number, to: number][] = [];
-  let from = 1;
-  const see = (text: Buffer) => { if (!isAscii(text)) { found.upper++; if (isUtf8(text)) found.utf8++; } };
-  found.language = head[29];
-  for (let at = 32; at + 32 < start && head[at] !== 13; at += 32) {
-    const name = head.subarray(at, at + 11), stop = name.indexOf(0), length = head[at + 16];
-    see(name.subarray(0, stop < 0 ? 11 : stop));
-    if (head[at + 11] === 0x43) texts.push([from, from + length]);
-    from += length;
-  }
-  // Columns that reach past their row are for the reader to refuse.
-  if (from > size || !texts.length || end === start) return found;
-  let rest: Buffer = Buffer.alloc(0);
-  for await (const piece of createReadStream(dbf, { start, end: end - 1 }) as AsyncIterable<Buffer>) {
-    const rows = rest.length ? Buffer.concat([rest, piece]) : piece, whole = rows.length - rows.length % size;
-    if (!isAscii(rows.subarray(0, whole))) {
-      for (let row = 0; row < whole; row += size) if (rows[row] !== DELETED && !isAscii(rows.subarray(row, row + size))) for (const [from, to] of texts) see(rows.subarray(row + from, row + to));
+/** Where a sign begins that the end of a text cuts off, or -1 where it ends
+ * with a whole one. The first byte of a sign says how many it has. */
+function cutAt(text: Buffer): number {
+  let at = text.length - 1;
+  while (at > text.length - 4 && at > 0 && (text[at] & 0xc0) === 0x80) at--;
+  const bytes = text[at] < 0xc2 || text[at] > 0xf4 ? 1 : text[at] < 0xe0 ? 2 : text[at] < 0xf0 ? 3 : 4;
+  return at + bytes > text.length ? at : -1;
+}
+
+interface Texts {
+  /** How many texts have bytes from 128 on, how many of those are UTF-8, and
+   * how many would be but for a sign that the column's width cuts off. */
+  upper: number; utf8: number; cut: number;
+  /** Whether a text that is cut has whole signs of UTF-8 before that. */
+  sure: boolean;
+  /** The language the table's head names. */
+  language: number;
+}
+
+/** The texts of a table, with the names of its columns. Only the rows its head
+ * counts are asked, and none that is marked deleted. With `mend`, signs that
+ * are cut off are taken out of the table: it has to be a copy of our own. */
+async function textsOf(dbf: string, mend = false): Promise<Texts> {
+  const found: Texts = { upper: 0, utf8: 0, cut: 0, sure: false, language: 0 }, file = await open(dbf, mend ? "r+" : "r");
+  let changed = false;
+  const see = (text: Buffer, blank: number, full = true) => {
+    if (isAscii(text)) return;
+    found.upper++;
+    if (isUtf8(text)) { found.utf8++; return; }
+    const at = full ? cutAt(text) : -1, whole = text.subarray(0, at);
+    if (at < 0 || !isUtf8(whole)) return;
+    found.cut++;
+    found.sure ||= !isAscii(whole);
+    if (mend) { text.fill(blank, at); changed = true; }
+  };
+  try {
+    const head = Buffer.alloc(65536), { bytesRead } = await file.read(head, 0, head.length, 0);
+    const start = head.readUInt16LE(8), size = head.readUInt16LE(10), end = start + size * head.readUInt32LE(4), texts: [from: number, to: number][] = [];
+    let from = 1;
+    found.language = head[29];
+    for (let at = 32; at + 32 < start && head[at] !== 13; at += 32) {
+      const name = head.subarray(at, at + 11), stop = name.indexOf(0), length = head[at + 16];
+      see(name.subarray(0, stop < 0 ? 11 : stop), 0, stop < 0 || stop === 10);
+      if (head[at + 11] === 0x43) texts.push([from, from + length]);
+      from += length;
     }
-    rest = rows.subarray(whole);
-  }
+    if (changed) await file.write(head, 0, bytesRead, 0);
+    // Columns that reach past their row are for the reader to refuse.
+    if (from > size || !texts.length || end === start) return found;
+    let rest: Buffer = Buffer.alloc(0), at = start;
+    for await (const piece of createReadStream(dbf, { start, end: end - 1 }) as AsyncIterable<Buffer>) {
+      const rows = rest.length ? Buffer.concat([rest, piece]) : piece, whole = rows.length - rows.length % size;
+      changed = false;
+      if (!isAscii(rows.subarray(0, whole))) {
+        for (let row = 0; row < whole; row += size) if (rows[row] !== DELETED && !isAscii(rows.subarray(row, row + size))) for (const [from, to] of texts) see(rows.subarray(row + from, row + to), 0x20);
+      }
+      if (changed) await file.write(rows, 0, whole, at);
+      rest = rows.subarray(whole);
+      at += whole;
+    }
+  } finally { await file.close(); }
   return found;
 }
 
@@ -91,17 +126,21 @@ async function wordIn(cpg: string): Promise<string> {
 }
 
 /** How to read a Shapefile's text. Null where it has none but plain letters.
- * Text that is all UTF-8 is read as that, whatever page the file names. For
- * any other page the reader is told ISO-8859-1, with which it gives each byte
- * as the sign of that number. Text that names no page is then taken for the
- * page of Windows in Western Europe. */
+ * Text that is all UTF-8 is read as that, whatever page the file names. A sign
+ * that a column's width cuts off is taken out of the file, which is the import's
+ * own copy: nothing can read it. For any other page the reader is told
+ * ISO-8859-1, with which it gives each byte as the sign of that number. Text that
+ * names no page is then taken for the page of Windows in Western Europe. */
 export async function pageOf(shp: string): Promise<Page | null> {
   const parts = await shapefileParts(shp), dbf = parts.get(".dbf"), cpg = parts.get(".cpg");
   if (!dbf) return null;
-  const texts = await textsOf(dbf);
+  const texts = await textsOf(dbf), word = cpg ? await wordIn(cpg) : "";
   if (!texts.upper) return null;
-  if (texts.utf8 === texts.upper) return { encoding: "UTF-8", sign: (text) => text, column: ident };
-  const word = cpg ? await wordIn(cpg) : "";
+  // The last sign of a text in another page can look like one that is cut off.
+  if (texts.utf8 + texts.cut === texts.upper && (texts.utf8 || texts.sure || named(word) === "utf-8")) {
+    if (texts.cut) await textsOf(dbf, true);
+    return { encoding: "UTF-8", sign: (text) => text, column: ident };
+  }
   // Words that name none leave it to the table's head, and so does no word.
   const silent = /^(?:system|ansi|oem)?$/i.test(word), language = LANGUAGES.find(([, ...numbers]) => numbers.includes(texts.language))?.[0];
   const page = !silent ? named(word) : texts.language ? language ?? null : texts.utf8 * 2 > texts.upper ? "utf-8" : "1252";
