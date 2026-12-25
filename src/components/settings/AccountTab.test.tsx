@@ -15,13 +15,14 @@ const ADA: Account = {
   id: "ada", name: "Ada Okafor", email: "ada@example.test", sqlName: "ada_okafor", isAdmin: false, status: "active",
   isOriginal: false, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", lastSignInAt: null,
 };
+let entry: () => Response;
 let held: ((value: Response | Promise<Response>) => void)[];
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 beforeEach(async () => {
-  held = [];
-  vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/config" ? new Promise<Response>(resolve => held.push(resolve)) : Promise.resolve(Response.json({}))));
+  held = []; entry = () => Response.json({ externalSignIn: { enabled: true, doorUrl: "https://sign-in.example.test/way-in/atlas?lang=en" } });
+  vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/config" ? new Promise<Response>(resolve => held.push(resolve)) : Promise.resolve(url === "/api/auth/entry" ? entry() : Response.json({}))));
   host = installDomHost();
   container = host.document.createElement("div");
   host.document.body.appendChild(container);
@@ -47,10 +48,27 @@ it("draws the card without a password in the mode", async () => {
   expect(container.querySelector("details")).toBeNull();
 });
 
+it("leads to the sign-in service's own page, and to nothing else of its address", async () => {
+  await answer(Response.json({ externalSignIn: { enabled: true } }));
+  const links = container.querySelectorAll("a");
+  expect(links.map(link => [link.getAttribute("href"), link.textContent])).toEqual([["https://sign-in.example.test/", "sign-in.example.test"]]);
+  expect(links[0].parentElement!.textContent).toBe("Manage the account you sign in with at sign-in.example.test.");
+});
+
+it("draws the whole card without the line where the service's address cannot be read", async () => {
+  entry = () => Response.json({ error: { code: "internal", message: "No." } }, { status: 500 });
+  await answer(Response.json({ externalSignIn: { enabled: true } }));
+  expect(container.textContent).toContain("Your email comes from the sign-in service.");
+  expect(container.querySelectorAll("a")).toEqual([]);
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
 it("draws the card with its Change password with the mode off", async () => {
   await answer(Response.json({ externalSignIn: { enabled: false } }));
   expect(container.querySelector("details")?.querySelector("summary")?.textContent).toBe("Change password");
   expect(container.textContent).not.toContain("sign-in service");
+  expect(container.querySelectorAll("a")).toEqual([]);
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContain("/api/auth/entry");
 });
 
 describe("while the mode cannot be read", () => {

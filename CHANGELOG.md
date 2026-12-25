@@ -14,6 +14,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- With a sign-in service, the **Account** page has a line that leads to the
+  service's own page, where people manage the account they sign in with.
+
+### Added
+
 - A pause of public access, for an instance started from a restored backup.
   Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
   link, embed and published API call as unavailable: a page that says **Map
