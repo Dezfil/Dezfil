@@ -36,6 +36,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A published heatmap or cluster layer is sent with the paint it draws with:
   one color and its opacity. Colors by category and labels set for another way
   of drawing the layer stay in the builder.
+- The **Publish** panel says when readers receive rows that a number or time
+  filter hides on the map, and how to keep them back.
 
 ## [0.5.0]
 
