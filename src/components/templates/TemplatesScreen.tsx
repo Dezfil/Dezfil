@@ -14,6 +14,7 @@ import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
 import { AsyncState, useAsync } from "../ui/AsyncState";
 import { InfoIcon } from "../ui/icons";
+import { holdPicturesWhenIdle } from "../held-pictures";
 import { rememberedTemplates, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
@@ -26,6 +27,7 @@ import {
   screenLine,
   tagChips,
   templateAddress,
+  templatePictureAddresses,
   type TagPick,
 } from "./template-model";
 
@@ -124,6 +126,7 @@ export function TemplatesScreen() {
   useEffect(() => {
     if (list) rememberTemplates(list);
   }, [list]);
+  useEffect(() => (list ? holdPicturesWhenIdle(templatePictureAddresses(list.templates, theme)) : undefined), [list, theme]);
   const reading = first !== null && refreshes(first.catalogue) && answer === null;
   const line = screenLine(list, answer?.error ?? null, reading);
 
@@ -212,6 +215,7 @@ export function TemplatesScreen() {
                     key={card.id}
                     card={card}
                     index={i}
+                    still={remembered !== null}
                     theme={theme}
                     groupOf={groupOf}
                     labelOf={labelOf}

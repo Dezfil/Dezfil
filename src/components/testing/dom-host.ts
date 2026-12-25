@@ -275,7 +275,8 @@ export class HostDocument extends HostNode {
 /** The window react-dom reads while rendering: its document, the event
  * priority probe, the iframe class its focus walk tests against, and the
  * frame identity its devtools notice compares; plus a listener bus, since
- * the app's own stores broadcast on the window. */
+ * the app's own stores broadcast on the window. It is never idle, so what a
+ * page leaves for later does not run under a test. */
 export interface HostWindow {
   document: HostDocument;
   event: undefined;
@@ -285,6 +286,8 @@ export interface HostWindow {
   addEventListener: (type: string, fn: (event: unknown) => void) => void;
   removeEventListener: (type: string, fn: (event: unknown) => void) => void;
   dispatchEvent: (event: { type: string }) => boolean;
+  requestIdleCallback: () => number;
+  cancelIdleCallback: () => void;
 }
 
 /**
@@ -301,6 +304,8 @@ export function installDomHost(): { document: HostDocument; window: HostWindow; 
     addEventListener(type, fn) { bus.set(type, [...(bus.get(type) ?? []), fn]); },
     removeEventListener(type, fn) { bus.set(type, (bus.get(type) ?? []).filter((l) => l !== fn)); },
     dispatchEvent(event) { for (const fn of [...(bus.get(event.type) ?? [])]) fn(event); return true; },
+    requestIdleCallback: () => 0,
+    cancelIdleCallback: () => {},
   } as HostWindow;
   window.top = window;
   window.self = window;
