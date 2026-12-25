@@ -86,6 +86,7 @@ describe("the settings tables", () => {
     const subjects: [string, RegExp][] = [
       ["settings-external-sign-in", /^DEZFIL_EXTERNAL_SIGN_IN_[A-Z_]+$/],
       ["settings-assistant", /^(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DEZFIL_AI_[A-Z_]+|DEZFIL_ASSISTANT_[A-Z_]+)$/],
+      ["settings-general", /^DEZFIL_(?:OPERATOR|HELP)_URL$/],
       ["settings-proxies", /^DEZFIL_(?:TRUSTED_PROXIES|SESSION_COOKIE)$/],
       ["settings-storage", /^DEZFIL_(?:DATA_DIR|SECRET_KEY|TIPPECANOE|CHROMIUM_PATH)$/],
       ["settings-libraries", /^DEZFIL_(?:BASEMAP|SATELLITE)_[A-Z_]+$/],

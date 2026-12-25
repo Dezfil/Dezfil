@@ -8,6 +8,7 @@ import { basemapUrl, readerBasemapChoices } from "@/lib/basemap-offer";
 import { browserTitle } from "@/lib/browser-title";
 import { opensFramed } from "@/lib/map-opening";
 import { getPublishedThemeByToken } from "@/lib/metadata/maps";
+import { operatorPage } from "@/lib/operator-links";
 import { instanceDefaults } from "@/lib/settings/defaults";
 
 interface Props {
@@ -51,6 +52,7 @@ export default async function PublishedPage({ params, searchParams }: Props) {
         basemaps={readerBasemapChoices(token)}
         embedded={embed === "1"}
         framed={opensFramed(publication.map.viewport, instanceDefaults())}
+        operatorPage={operatorPage()}
       />
     </div>
   );

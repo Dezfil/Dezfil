@@ -13,6 +13,7 @@ import { requirePageScope } from "@/lib/auth/scope-page";
 import { PrivateWorkspace } from "@/components/auth/PrivateWorkspace";
 import { SignedIn } from "@/components/sharing/signed-in";
 import { accountLabels } from "@/lib/metadata/accounts";
+import { workspaceLinks } from "@/lib/operator-links";
 import { DOCUMENT_METADATA, DezfilDocument } from "../document";
 import { pageLook } from "./page-look";
 
@@ -60,7 +61,7 @@ export default async function WorkspaceLayout({
       <RailShell className={styles.rail}>
         <NavLinks />
         <span className={styles.railSpacer} />
-        <AccountRail />
+        <AccountRail links={workspaceLinks()} />
       </RailShell>
       <main className={styles.main}>{children}</main>
       <HintLayer />

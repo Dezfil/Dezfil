@@ -47,6 +47,7 @@ const BY_AREA = {
   "external-sign-in": ["externalSignInKeys", "externalSignInAudience", "externalSignInUrl", "externalSignInOwnerId", "externalSignInOwnerEmail", "externalSignInOwnerName", "externalSignInGenerationFloor", "externalSignInGenerationReset"],
   assistant: ["anthropicApiKey", "openaiApiKey", "aiProvider", "aiModel", "aiModelsAnthropic", "aiModelsOpenai", "assistantOffer",
     "assistantAutoCheck", "assistantStepBudget", "assistantLookTimeoutS", "assistantLookRetention", "assistantLookRetentionMb"],
+  general: ["operatorUrl", "helpUrl"],
   proxies: ["trustedProxies", "sessionCookie"],
   storage: ["dataDir", "secretKey", "tippecanoe", "chromiumPath"],
   rules: ["pausePublicAccess"],
@@ -64,9 +65,10 @@ const BY_AREA = {
  * imagery, then the deployment's own basemap; Data & services' cards, each
  * service's settings together, then the templates and the private network.
  * The Limits table follows the Limits tab. A setting not listed comes after,
- * in the catalogue's order: the rules an admin sets, then the one variable
- * beside them. */
+ * in the catalogue's order: what an admin sets on General and among the
+ * rules, then the variables beside them. */
 const ORDER = {
+  general: [],
   rules: [],
   libraries: ["basemaps.dark", "basemaps.light", "basemaps.streets", "basemaps.satellite", "basemaps.singleMapStyles",
     "satelliteUrl", "satelliteAttribution", "basemapUrl", "basemapAttribution"],
@@ -108,6 +110,8 @@ const VARIABLE_VALUES = {
   externalSignInGenerationFloor: "A non-negative safe whole number",
   externalSignInGenerationReset: "A non-negative safe whole number, including `0`; empty means no reset. Choose a value never used on this instance",
   pausePublicAccess: "`0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them",
+  operatorUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
+  helpUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
   assistantAutoCheck: "`0`, `false` or `off` turns it off; any other value turns it on",
   dataDir: "A folder path",
   secretKey: "64 hex characters (32 bytes)",

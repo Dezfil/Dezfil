@@ -9910,6 +9910,48 @@
                           "invalidOverride": false,
                           "storedValue": null
                         },
+                        "operatorUrl": {
+                          "key": "operatorUrl",
+                          "environment": "DEZFIL_OPERATOR_URL",
+                          "kind": "text",
+                          "label": "Operator's page",
+                          "purpose": "The page that says who runs this instance: its imprint, its privacy notice and how to report a map. Every published map and embed links to it.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "helpUrl": {
+                          "key": "helpUrl",
+                          "environment": "DEZFIL_HELP_URL",
+                          "kind": "text",
+                          "label": "Help page",
+                          "purpose": "The operator's own help. The side menu links to it for everyone signed in.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "basemaps.dark": {
                           "key": "basemaps.dark",
                           "label": "Dark",
@@ -13256,6 +13298,48 @@
                           "secret": false,
                           "editable": false,
                           "value": false,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "operatorUrl": {
+                          "key": "operatorUrl",
+                          "environment": "DEZFIL_OPERATOR_URL",
+                          "kind": "text",
+                          "label": "Operator's page",
+                          "purpose": "The page that says who runs this instance: its imprint, its privacy notice and how to report a map. Every published map and embed links to it.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "helpUrl": {
+                          "key": "helpUrl",
+                          "environment": "DEZFIL_HELP_URL",
+                          "kind": "text",
+                          "label": "Help page",
+                          "purpose": "The operator's own help. The side menu links to it for everyone signed in.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
                           "source": "default",
                           "locked": false,
                           "invalidOverride": false,
@@ -79908,6 +79992,222 @@
                 ],
                 "additionalProperties": false
               },
+              "operatorUrl": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "operatorUrl"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_OPERATOR_URL"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Operator's page"
+                  },
+                  "purpose": {
+                    "const": "The page that says who runs this instance: its imprint, its privacy notice and how to report a map. Every published map and embed links to it."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
+              "helpUrl": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "helpUrl"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_HELP_URL"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Help page"
+                  },
+                  "purpose": {
+                    "const": "The operator's own help. The side menu links to it for everyone signed in."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
               "basemaps.dark": {
                 "type": "object",
                 "properties": {
@@ -81001,6 +81301,8 @@
               "connections.create",
               "imports.links",
               "pausePublicAccess",
+              "operatorUrl",
+              "helpUrl",
               "basemaps.dark",
               "basemaps.light",
               "basemaps.streets",

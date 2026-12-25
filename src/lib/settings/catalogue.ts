@@ -130,6 +130,10 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   // had open.
   deployment("pausePublicAccess", "DEZFIL_PAUSE_PUBLIC_ACCESS", "boolean", "Pause public access",
     "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.", false, "off"),
+  deployment("operatorUrl", "DEZFIL_OPERATOR_URL", "text", "Operator's page",
+    "The page that says who runs this instance: its imprint, its privacy notice and how to report a map. Every published map and embed links to it.", null, "unset"),
+  deployment("helpUrl", "DEZFIL_HELP_URL", "text", "Help page",
+    "The operator's own help. The side menu links to it for everyone signed in.", null, "unset"),
   basemapSwitch("basemaps.dark", "Dark", `Whether Dark is offered ${OFFERED} Auto keeps following the theme with it either way.`),
   basemapSwitch("basemaps.light", "Light", `Whether Light is offered ${OFFERED} Auto keeps following the theme with it either way.`),
   basemapSwitch("basemaps.streets", "Streets", `Whether Streets is offered ${OFFERED}`),

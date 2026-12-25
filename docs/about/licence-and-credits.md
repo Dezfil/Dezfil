@@ -109,7 +109,7 @@ The credit follows the basemap a map is on, in these places:
 | Where | What you see |
 |---|---|
 | A map in the builder, or a template you open | The credit in the map's lower right corner |
-| A published or embedded map | The credit in the lower right corner, with **made with Dezfil** |
+| A published or embedded map | The credit in the lower right corner, with **made with Dezfil** and, where the instance names its operator's page, **Contact and privacy** |
 | An image you export | The credit drawn into the image, with **Made with Dezfil**. |
 | Pictures of your maps on **Home**, **Maps** and a project's page | **Map previews:** and the credits of the basemaps they were drawn on, at the foot of the page or list |
 | Template pictures on **Templates** | **Map previews:** and the built-in credit, at the foot of the page |

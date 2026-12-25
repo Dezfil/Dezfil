@@ -1,13 +1,14 @@
 import type { Database } from "better-sqlite3";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import type { ReactElement, ReactNode } from "react";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as metadata from "@/lib/metadata/db";
 import * as preferences from "@/lib/metadata/account-preferences";
 import { defaultLook } from "@/lib/look";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { AccountRail } from "@/components/AccountRail";
 import { DezfilDocument } from "../document";
 import EntryLayout from "../(entry)/layout";
 import PublishedLayout from "../v/layout";
@@ -66,6 +67,22 @@ const kept = (account: string, look: Record<string, string>) => db.prepare(
   "INSERT INTO account_preferences (account_id, view_prefs, updated_at) VALUES (?, ?, 'kept')").run(account, JSON.stringify({ look }));
 
 describe("the workspace root", () => {
+  it("hands the side menu the operator's links", async () => {
+    /** The rail's own part in the served tree, found by its component. */
+    const find = (node: ReactNode): { links: unknown } | null => {
+      if (Array.isArray(node)) return node.map(find).find(Boolean) ?? null;
+      if (!isValidElement<{ children?: ReactNode; links?: unknown }>(node)) return null;
+      return node.type === AccountRail ? { links: node.props.links } : find(node.props.children);
+    };
+    const rail = (document: Document) => find(document)?.links;
+    try {
+      vi.stubEnv("DEZFIL_HELP_URL", undefined);
+      expect(rail(await workspaceDocument("ada"))).toEqual({ help: null, service: null });
+      vi.stubEnv("DEZFIL_HELP_URL", "https://maps.example/help");
+      expect(rail(await workspaceDocument("ada"))).toEqual({ help: "https://maps.example/help", service: null });
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it("serves the signed-in account's look on <html>, only the picks that differ from the default", async () => {
     preferences.mergeAccountLook("ada", { color: "harbor", rail: "open", corners: "rounded" }, db);
     const document = await workspaceDocument("ada");

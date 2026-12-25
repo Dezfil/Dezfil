@@ -7,6 +7,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A published map and its embed can lead to whoever runs the server. With
+  `DEZFIL_OPERATOR_URL` set to a page of theirs, **Contact and privacy** stands
+  after **made with Dezfil** in the lower right corner, on a phone too: the
+  place for an imprint, a privacy notice and a way to report a map.
+- `DEZFIL_HELP_URL` puts the operator's own **Help** below **Docs** in the side
+  menu. With a sign-in service, the side menu also has **Manage account**, the
+  way back to the service's own page. Neither is there while nothing names it.
+
 ### Changed
 
 - A published map and its embed open at the view you left the map at in the
