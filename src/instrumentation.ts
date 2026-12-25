@@ -39,8 +39,11 @@ async function start() {
       const { cleanIngestScratch, ingestScratchDir } = await import("@/lib/ingest/scratch");
       for (const left of [tileScratchDir(), ingestScratchDir(), path.join(dataDir(), "engine-spill")]) await rm(left, { recursive: true, force: true });
       await startStorageReserve();
-      const { metadataDb } = await import("@/lib/metadata/db");
-      metadataDb();
+      const { metadataDb, openedMetadataDb } = await import("@/lib/metadata/db");
+      const store = metadataDb();
+      const { rewriteOnce, startEmptyingLog } = await import("@/lib/metadata/forget-deleted");
+      rewriteOnce(store);
+      startEmptyingLog(openedMetadataDb);
       const { initializeExternalOwner } = await import("@/lib/auth/external-sign-in/owner");
       initializeExternalOwner();
       const { initializeAuthGenerations } = await import("@/lib/auth/generations");

@@ -28,6 +28,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   data** is said under the button, as it is on the other pages: that its dataset
   is ready, or why it could not be imported. Nothing was said before, not even
   of a failure. The dialog also closes by itself there once every file is in.
+- What you delete, such as a map, a project or a workflow, is overwritten in the
+  metadata database and gone from the log file beside it within a minute, so a
+  backup made after that no longer holds it. SQLite had only marked the place as
+  free. The first start on a database from an earlier version also removes what
+  was deleted before. It needs free disk space of twice the size of
+  `metadata.sqlite`, and is tried again at the next start if there is none.
 
 ## [0.5.0]
 
