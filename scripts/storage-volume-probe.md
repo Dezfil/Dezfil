@@ -98,8 +98,8 @@ Then `storage-volume-start.mjs` starts the application anew on the full volume,
 with a data folder of its own and the next port, while the first server stays up:
 
 - five times over, and nobody signs in, which alone would make room: a published
-  map answers after each start, and no start after the second leaves anything on
-  the volume that the second did not;
+  map answers after each start, and no start after the second leaves anything in
+  its data folder that the second did not;
 - after an ordinary stop, which leaves the store's log and shared memory behind;
 - with the store closed, so that opening it needs new blocks;
 - with a run and a picture under way, which the start has to settle;

@@ -29,6 +29,10 @@ function files() {
   }
   return seen;
 }
+/** What the data folder takes on the volume. The free space would not say it: the first server is up on the same volume,
+ * and writes to its own store as soon as a start has made room. */
+const taken = () => [folder, ...fs.readdirSync(folder, { recursive: true }).map(name => path.join(folder, name))]
+  .reduce((bytes, file) => bytes + fs.lstatSync(file).blocks * 512, 0);
 async function start() {
   log = '';
   server = spawn(process.execPath, [`--import=${path.join(process.cwd(), 'scripts/ingress-preload.mjs')}`, 'server.js'],
@@ -87,10 +91,10 @@ async function again(name, times) {
     assert.equal(map.status, 200, `The published map after start ${turn}: ${said}`); assert.match(said, /"name":"One"/);
     await stop();
     // The shared memory holds who reads the store, and is made anew in the same place.
-    left.push({ free: freeBytes(folder), files: Object.fromEntries([...files()].filter(([file]) => !file.endsWith('-shm'))) });
+    left.push({ taken: taken(), files: Object.fromEntries([...files()].filter(([file]) => !file.endsWith('-shm'))) });
     if (turn > 2) assert.deepEqual(left.at(-1), left[1], `Start ${turn} left something behind that start 2 did not`);
   }
-  report.push({ start: name, status: 'confirmed', times, freeAfter: left.map(({ free }) => free), reserveLeft: left.map(({ files }) => files['.storage-reserve']) });
+  report.push({ start: name, status: 'confirmed', times, taken: left.map(turn => turn.taken), reserveLeft: left.map(({ files }) => files['.storage-reserve']) });
 }
 try {
   boundedVolume(process.env.DEZFIL_DATA_DIR); fs.mkdirSync(folder);
