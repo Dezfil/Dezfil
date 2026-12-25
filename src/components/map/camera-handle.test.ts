@@ -41,4 +41,27 @@ describe("the imperative camera handle", () => {
     live.lng = 14;
     expect(handle.currentViewport()).toEqual({ ...live });
   });
+
+  it("zooms and straightens about the middle of the map", () => {
+    const map = mapStub({ lng: 0, lat: 0, zoom: 4, pitch: 0, bearing: 30 });
+    const handle = cameraHandle(map, () => ({}));
+    handle.zoomIn(); handle.zoomOut(); handle.resetNorth();
+    expect(vi.mocked(map.zoomIn).mock.calls).toEqual([[]]);
+    expect(vi.mocked(map.zoomOut).mock.calls).toEqual([[]]);
+    expect(vi.mocked(map.easeTo).mock.calls).toEqual([[{ bearing: 0, pitch: 0, duration: 450 }]]);
+  });
+
+  it("zooms and straightens about the middle of what a page leaves open of it", () => {
+    const map = {
+      ...mapStub({ lng: 0, lat: 0, zoom: 4, pitch: 0, bearing: 30 }),
+      zoomTo: vi.fn(),
+      getContainer: () => ({ clientWidth: 400, clientHeight: 800 }),
+      unproject: ([x, y]: [number, number]) => ({ lng: x, lat: y }),
+    } as unknown as maplibregl.Map;
+    const handle = cameraHandle(map, () => ({}), () => ({ top: 60, right: 0, bottom: 240, left: 100 }));
+    handle.zoomIn(); handle.zoomOut(); handle.resetNorth();
+    const around = { lng: 250, lat: 310 };
+    expect(vi.mocked(map.zoomTo).mock.calls).toEqual([[5, { around }], [3, { around }]]);
+    expect(vi.mocked(map.easeTo).mock.calls).toEqual([[{ bearing: 0, pitch: 0, duration: 450, around }]]);
+  });
 });

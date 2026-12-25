@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { DistributionBars } from "@/components/builder/Distribution";
 import { PlayIcon, PauseIcon, XIcon } from "@/components/ui/icons";
 import {
@@ -307,6 +307,7 @@ export function TimelineBar({
         <div
           className={styles.track}
           ref={trackRef}
+          style={{ "--window-share": (win[1] - win[0]) / span } as CSSProperties}
           onPointerMove={onDragMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}

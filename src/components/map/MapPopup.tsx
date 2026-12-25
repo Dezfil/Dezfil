@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import { XIcon } from "../ui/icons";
+import { usePopupInFrame } from "./popup-in-frame";
 import styles from "./MapCanvas.module.css";
 
 /** The canvas's feature read-outs, out of the map monolith
@@ -46,9 +48,11 @@ export function MapPopup({
   pinned: FeatureReadout | null;
   onClose: () => void;
 }) {
+  const card = useRef<HTMLDivElement>(null);
+  usePopupInFrame(card, pinned);
   if (!pinned) return null;
   return (
-    <div className={styles.popup} style={{ left: pinned.x, top: pinned.y }}>
+    <div ref={card} className={styles.popup} style={{ left: pinned.x, top: pinned.y }}>
       <button
         className={styles.popupClose}
         onClick={onClose}

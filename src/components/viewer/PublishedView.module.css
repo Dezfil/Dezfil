@@ -272,3 +272,34 @@
   /* Entering the lift is escape, not choreography (see the builder). */
   transition: bottom 0.14s var(--ease-panel);
 }
+
+/* On a small page. The layout there places the parts (small/); these are the
+   pieces this sheet draws, at a size to read and to touch. */
+.viewer[data-viewer-small] {
+  -webkit-text-size-adjust: 100%;
+}
+
+.viewer[data-viewer-small="side"] {
+  --viewer-card-width: min(320px, 50%);
+}
+
+.viewer[data-viewer-small] .failedList {
+  max-width: 100%;
+  max-height: none;
+  margin-top: 0;
+  gap: 6px;
+}
+
+.viewer[data-viewer-small] .layerFailed,
+.viewer[data-viewer-small] .failedRetry {
+  font-size: 12px;
+}
+
+.viewer[data-viewer-small] .failedRetry {
+  background: var(--bg-panel);
+}
+
+.viewer[data-viewer-small] .attribution {
+  flex-wrap: wrap;
+  row-gap: 0;
+}

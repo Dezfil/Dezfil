@@ -150,3 +150,40 @@
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* In a small published page's card the strip is a part of that card, and its
+   keys and handles are a finger wide. */
+:global([data-viewer-small]) .bar {
+  width: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:global([data-viewer-small]) .playBtn,
+:global([data-viewer-small]) .speedBtn {
+  flex: none;
+  width: 44px;
+}
+
+/* A handle reaches 44 in all: toward the other one as far as the middle of
+   the window, 16 at the most, and outward for the rest. So two handles that
+   nearly touch are still two, and a window of any width is slid by its
+   middle. The track stands clear of the speed key by the first one's reach. */
+:global([data-viewer-small]) .track {
+  --inward: clamp(4px, calc(var(--window-share, 1) * 50cqw), 16px);
+  margin: 0 6px 0 32px;
+  container-type: inline-size;
+}
+
+:global([data-viewer-small]) .handle::after {
+  content: "";
+  position: absolute;
+  inset: -2px calc(2px - var(--inward)) -2px calc(var(--inward) - 42px);
+}
+
+:global([data-viewer-small]) .handle ~ .handle::after {
+  inset: -2px calc(var(--inward) - 42px) -2px calc(2px - var(--inward));
+}

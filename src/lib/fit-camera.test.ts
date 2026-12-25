@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIT_MAX_ZOOM, fitCamera, type FitCamera } from "./fit-camera";
+import { FIT_MAX_ZOOM, fitCamera, paddingAround, type FitCamera } from "./fit-camera";
 import type { Bounds } from "./geo-bounds";
 
 // The test's own Web Mercator, written from the projection's definition,
@@ -88,5 +88,27 @@ describe("fitCamera", () => {
 
   it("answers nothing when the margin leaves no room", () => {
     expect(fitCamera([[0, 0], [1, 1]], { width: 100, height: 50 }, even(30), flat)).toBeNull();
+  });
+});
+
+describe("the margin on a page that covers a part of its map", () => {
+  const phone = { width: 390, height: 844 };
+
+  it("is what is covered at each edge, and a little more", () => {
+    const padding = paddingAround({ top: 56, right: 0, bottom: 246, left: 0 }, phone);
+    expect(padding).toEqual({ top: 80, right: 24, bottom: 270, left: 24 });
+    const bounds: Bounds = [[79, 5], [82, 10]];
+    const box = screenBox(fitCamera(bounds, phone, padding, flat)!, phone, bounds);
+    expect(box.top).toBeGreaterThan(56);
+    expect(box.bottom).toBeLessThan(844 - 246);
+  });
+
+  it("gives way evenly where it would leave next to nothing, so that a fit always has room", () => {
+    const small = { width: 300, height: 200 };
+    const padding = paddingAround({ top: 60, right: 0, bottom: 130, left: 0 }, small);
+    expect(small.height - padding.top - padding.bottom).toBeCloseTo(48, 6);
+    expect(padding.top / padding.bottom).toBeCloseTo(84 / 154, 6);
+    expect([padding.left, padding.right]).toEqual([24, 24]);
+    expect(fitCamera([[79, 5], [82, 10]], small, padding, flat)).not.toBeNull();
   });
 });

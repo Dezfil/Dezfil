@@ -14,7 +14,6 @@ import {
   successfulLegendLayers,
 } from "@/lib/style/legend-order";
 import { LIVE_FILTER_SLOTS, type LiveDim } from "@/lib/live-filters";
-import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { readApiFailure } from "../api";
@@ -27,11 +26,9 @@ import {
   useWidgetDashboard,
   type DashboardLayer,
 } from "../widgets/use-widget-dashboard";
-import { LegendPanel, type NamedStyle } from "../map/LegendPanel";
-import { TimelineBar } from "../map/TimelineBar";
-import { useLiftClearance } from "../map/use-lift-clearance";
-import { useLegendPlacement } from "../map/use-legend-placement";
+import type { NamedStyle } from "../map/LegendPanel";
 import type { Bounds } from "@/lib/geo-bounds";
+import type { FitPadding } from "@/lib/fit-camera";
 import {
   effectiveExtent,
   mergeExtent,
@@ -60,6 +57,12 @@ import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
+import { DesktopLayout } from "./DesktopLayout";
+import { ViewerTimeline } from "./ViewerTimeline";
+import { SmallLayout } from "./small/SmallLayout";
+import { useRefitOnTurn } from "./small/refit-on-turn";
+import { useSmallScreen } from "./small-screen";
+import type { ViewerParts } from "./viewer-parts";
 import styles from "./PublishedView.module.css";
 
 const MapCanvas = dynamic(
@@ -168,18 +171,15 @@ export function PublishedView({
   // either.
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fitSeqRef = useRef(0);
-  // Bottom corner stacks lift above the docked timeline only when their
-  // horizontal extents would actually collide, as a field round found.
-  const [timelineDockEl, setTimelineDockEl] = useState<HTMLElement | null>(
-    null,
-  );
-  const [cornerBLEl, setCornerBLEl] = useState<HTMLElement | null>(null);
-  const [cornerBREl, setCornerBREl] = useState<HTMLElement | null>(null);
-  const [legendCandidateEl, setLegendCandidateEl] =
-    useState<HTMLElement | null>(null);
-  const [widgetStackEl, setWidgetStackEl] = useState<HTMLElement | null>(null);
-  const liftBL = useLiftClearance(timelineDockEl, cornerBLEl);
-  const liftBR = useLiftClearance(timelineDockEl, cornerBREl);
+  // A phone's page, or any frame as small, has a layout of its own. It says
+  // here what its parts cover of the map; the desktop's covers nothing a fit
+  // has to be told of.
+  const small = useSmallScreen();
+  const coveredRef = useRef<FitPadding | null>(null);
+  const onCovered = useCallback((covered: FitPadding | null) => {
+    coveredRef.current = covered;
+  }, []);
+  const noteFit = useRefitOnTurn({ shape: small, fitBounds, covered: coveredRef, page: viewerRootRef, camera: cameraRef, refit: setFitBounds });
   const setRangeRef = useRef<
     ((layerId: string, field: string, range: [number, number]) => void) | null
   >(null);
@@ -380,16 +380,7 @@ export function PublishedView({
   // token endpoints. Selections are the reader's session state — the page
   // opens unselected and nothing persists.
   const widgets = useMemo(() => view?.widgets ?? [], [view]);
-  const railVisible = widgets.length > 0;
   const legendCorner = view?.legendCorner ?? "bottom-left";
-  const legendPlacement = useLegendPlacement(
-    legendCorner,
-    railVisible,
-    widgetStackEl,
-    legendCandidateEl,
-    `${liftBR}:${timelineDockEl !== null}`,
-  );
-  const legendDocked = legendPlacement.docked;
   const widgetEndpoints = useMemo(
     () => ({
       values: async (
@@ -491,36 +482,6 @@ export function PublishedView({
       </div>
     );
   }
-
-  // The legend joins its corner's overlay stack. Top-right docks when
-  // widgets are visible; bottom-right remains standalone when its live
-  // candidate fits below the widgets-only rail extent.
-  const legendBox = (
-    <div className={styles.legend}>
-      <LegendPanel layers={legendLayers} />
-    </div>
-  );
-  const dockedLegendBox = (
-    <div className={styles.legend}>
-      <LegendPanel
-        layers={legendLayers}
-        docked={legendPlacement.width === "rail"}
-      />
-    </div>
-  );
-  const bottomRightProbe = legendCorner === "bottom-right" && legendDocked;
-  const bottomRightLegendBox = (
-    <div
-      className={styles.legend}
-      ref={setLegendCandidateEl}
-      data-legend-placement-probe={bottomRightProbe || undefined}
-      aria-hidden={bottomRightProbe || undefined}
-      inert={bottomRightProbe || undefined}
-      style={bottomRightProbe ? { visibility: "hidden" } : undefined}
-    >
-      <LegendPanel layers={legendLayers} />
-    </div>
-  );
 
   const timeline = view.timeline;
 
@@ -666,8 +627,124 @@ export function PublishedView({
     })();
   };
 
+  const parts: ViewerParts = {
+    name: view.name,
+    preparing: preparing.length > 0,
+    troubles: (
+      <>
+        {fitFailure && (
+          <span className={styles.layerFailed} role="alert" data-fit-failed>
+            {fitFailure}
+          </span>
+        )}
+        <FailedLayers
+          layers={failedLayers.map((l) => ({
+            id: l.id,
+            name: l.name,
+            failure: l.render.ok ? null : (l.render.error ?? null),
+          }))}
+          onRetry={() => setPollTick((t) => t + 1)}
+        />
+      </>
+    ),
+    // Zoom in, zoom out and north always stand.
+    buttons: 3 + [stackTilt, showFit, showTheme, showBasemap].filter(Boolean).length,
+    controls: (
+      <StageStack
+        cameraRef={cameraRef}
+        bearing={bearing}
+        pitch={pitch}
+        tilt={stackTilt}
+      >
+        {showFit && (
+          <StageButton
+            action="Fit to data"
+            icon={<FitIcon />}
+            onClick={fitToData}
+          />
+        )}
+        {showTheme && (
+          <StageButton
+            action={
+              effTheme === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+            }
+            icon={effTheme === "dark" ? <MoonIcon /> : <SunIcon />}
+            aria-pressed={effTheme === "dark"}
+            onClick={onToggleTheme}
+          />
+        )}
+        {showBasemap && (
+          <BasemapPicker
+            active={themedKey}
+            custom={customActive}
+            pinned={view.basemapPinned ?? false}
+            basemaps={basemaps}
+            onPick={setReaderBasemap}
+          />
+        )}
+      </StageStack>
+    ),
+    rail:
+      widgets.length > 0
+        ? {
+            widgets,
+            values: dash.values,
+            valuesState: dash.valuesState,
+            audience: "reader",
+            onRetryValues: dash.retryValues,
+            selections: dash.selections,
+            onToggleCategory: dash.toggleCategory,
+            onBrush: dash.brushRange,
+            onClear: dash.clearSelection,
+          }
+        : null,
+    notices: (
+      <>
+        {dash.hint && <div className={widgetStyles.hint}>{dash.hint}</div>}
+        <SettleStatus
+          states={dash.settleStates}
+          layerNames={Object.fromEntries(
+            view.layers.map((l) => [l.id, l.name]),
+          )}
+          audience="reader"
+          onRetry={dash.retrySettle}
+        />
+      </>
+    ),
+    // The docked timeline: scrub, play, and speed work for the viewer;
+    // everything stays client-side — read-only page.
+    timeline: timeline && timeState && (
+      <ViewerTimeline
+        timeline={timeline}
+        window={timeState.window}
+        speed={timeState.speed}
+        onWindow={(win) => setRangeRef.current?.(timeline.layerId, timeline.field, windowToRange(win))}
+        onSettle={(win) => setTimeState((s) => (s ? { ...s, window: win } : s))}
+        onSpeed={(speed) => setTimeState((s) => (s ? { ...s, speed } : s))}
+      />
+    ),
+    legendLayers,
+    legendCorner,
+    credit: (
+      <footer className={styles.attribution}>
+        {/* The cursor readout shares the strip: the same ambient-truth
+            register as the credit. Off unless the author left "Cursor
+            coordinates" on; absent on coarse pointers. */}
+        {showCoords && <CursorReadout channel={statusChannel} />}
+        {/* Credit follows the effective basemap (the reader's own
+            pick) — the imagery terms require their credit wherever
+            the imagery is shown. A stale cached payload without the
+            field keeps the historical lines. */}
+        <BasemapCredit lines={effAttribution} />
+        <span className={styles.made}>made with Dezfil</span>
+      </footer>
+    ),
+  };
+
   return (
-    <div className={styles.viewer} ref={viewerRootRef}>
+    <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
       {/* The shared tooltip, scoped to the reader's theme (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
@@ -684,8 +761,11 @@ export function PublishedView({
           liveFilters={mergedCanvasFilters}
           onLiveRangeSetter={onLiveRangeSetter}
           timelineOpen={!!(timeline && timeState)}
+          covered={coveredRef}
           onZoomHandle={(handle) => {
             cameraRef.current = handle;
+            // The map makes the first fit as it mounts.
+            if (handle) noteFit();
           }}
           onBearingChange={setBearing}
           onPitchChange={setPitch}
@@ -695,160 +775,11 @@ export function PublishedView({
         />
       </div>
 
-      {/* The live dashboard: read-only reader, live values; the
-          overflow menu offers Clear selection only. */}
-      {railVisible && (
-        <WidgetRail
-          widgets={widgets}
-          widgetsOnlyRef={setWidgetStackEl}
-          values={dash.values}
-          valuesState={dash.valuesState}
-          audience="reader"
-          onRetryValues={dash.retryValues}
-          selections={dash.selections}
-          onToggleCategory={dash.toggleCategory}
-          onBrush={dash.brushRange}
-          onClear={dash.clearSelection}
-        >
-          {legendDocked && dockedLegendBox}
-        </WidgetRail>
+      {small ? (
+        <SmallLayout {...parts} shape={small} onCovered={onCovered} />
+      ) : (
+        <DesktopLayout {...parts} />
       )}
-      {dash.hint && <div className={widgetStyles.hint}>{dash.hint}</div>}
-      <SettleStatus
-        states={dash.settleStates}
-        layerNames={Object.fromEntries(
-          (view?.layers ?? []).map((l) => [l.id, l.name]),
-        )}
-        audience="reader"
-        onRetry={dash.retrySettle}
-      />
-
-      {/* The docked timeline: scrub, play, and speed work for the
-          viewer; everything stays client-side — read-only page. */}
-      {timeline && timeState && (
-        <div className={styles.timelineDock} ref={setTimelineDockEl}>
-          <TimelineBar
-            title={timeline.field}
-            extent={[timeToMs(timeline.extent.min), timeToMs(timeline.extent.max)]}
-            bins={timeline.bins}
-            window={timeState.window}
-            speed={timeState.speed}
-            onWindow={(win) =>
-              setRangeRef.current?.(
-                timeline.layerId,
-                timeline.field,
-                windowToRange(win),
-              )
-            }
-            onSettle={(win) =>
-              setTimeState((s) => (s ? { ...s, window: win } : s))
-            }
-            onSpeed={(speed) =>
-              setTimeState((s) => (s ? { ...s, speed } : s))
-            }
-          />
-        </div>
-      )}
-
-      <div className={`${styles.corner} ${styles.cornerTopLeft}`}>
-        <header className={styles.titleBar}>
-          <h1 className={styles.title}>{view.name}</h1>
-          {preparing.length > 0 && (
-            <span className={styles.preparing}>preparing tiles…</span>
-          )}
-        </header>
-        {fitFailure && (
-          <span className={styles.layerFailed} role="alert" data-fit-failed>
-            {fitFailure}
-          </span>
-        )}
-        <FailedLayers
-          layers={failedLayers.map((l) => ({
-            id: l.id,
-            name: l.name,
-            failure: l.render.ok ? null : (l.render.error ?? null),
-          }))}
-          onRetry={() => setPollTick((t) => t + 1)}
-        />
-        {/* The control stack sits under the map's name, which reads as
-            its heading, and above a top-left legend — the column stacks
-            in DOM order, so there is no overlap and no CSS special case.
-            It must stay a direct child: the corner grants pointer events
-            to those only. */}
-        <StageStack
-          cameraRef={cameraRef}
-          bearing={bearing}
-          pitch={pitch}
-          tilt={stackTilt}
-        >
-          {showFit && (
-            <StageButton
-              action="Fit to data"
-              icon={<FitIcon />}
-              onClick={fitToData}
-            />
-          )}
-          {showTheme && (
-            <StageButton
-              action={
-                effTheme === "dark"
-                  ? "Switch to light theme"
-                  : "Switch to dark theme"
-              }
-              icon={effTheme === "dark" ? <MoonIcon /> : <SunIcon />}
-              aria-pressed={effTheme === "dark"}
-              onClick={onToggleTheme}
-            />
-          )}
-          {showBasemap && (
-            <BasemapPicker
-              active={themedKey}
-              custom={customActive}
-              pinned={view.basemapPinned ?? false}
-              basemaps={basemaps}
-              onPick={setReaderBasemap}
-            />
-          )}
-        </StageStack>
-        {legendCorner === "top-left" && legendBox}
-      </div>
-
-      {!legendDocked && legendCorner === "top-right" && (
-        <div className={`${styles.corner} ${styles.cornerTopRight}`}>
-          {legendBox}
-        </div>
-      )}
-
-      <div
-        className={`${styles.corner} ${styles.cornerBottomLeft}`}
-        ref={setCornerBLEl}
-        data-lift={liftBL ? "" : undefined}
-      >
-        {/* The tilt and theme buttons that used to sit here moved into
-            the top-left stack with — one control cluster, in the
-            builder's own visual language. */}
-        {legendCorner === "bottom-left" && legendBox}
-      </div>
-
-      <div
-        className={`${styles.corner} ${styles.cornerBottomRight}`}
-        ref={setCornerBREl}
-        data-lift={liftBR ? "" : undefined}
-      >
-        {legendCorner === "bottom-right" && bottomRightLegendBox}
-        <footer className={styles.attribution}>
-          {/* The cursor readout shares the strip: the same ambient-truth
-              register as the credit. Off unless the author left "Cursor
-              coordinates" on; absent on coarse pointers. */}
-          {showCoords && <CursorReadout channel={statusChannel} />}
-          {/* Credit follows the effective basemap (the reader's own
-              pick) — the imagery terms require their credit wherever
-              the imagery is shown. A stale cached payload without the
-              field keeps the historical lines. */}
-          <BasemapCredit lines={effAttribution} />
-          <span className={styles.made}>made with Dezfil</span>
-        </footer>
-      </div>
     </div>
   );
 }

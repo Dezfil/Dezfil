@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { popupPlace, popupWidth } from "./popup-in-frame";
+
+/**
+ * Where a pop-up stands on a small page: over its point and centred on it,
+ * pushed in from the screen's edge and from the map's buttons, and under the
+ * point where the page's name leaves no room above.
+ */
+
+const phone = { left: 0, right: 390, top: 56, buttons: { right: 56, bottom: 380 } };
+const size = { width: 200, height: 90 };
+
+describe("a pop-up on a small page", () => {
+  it("is centred over its point where there is room", () => {
+    expect(popupPlace({ x: 195, y: 400 }, size, phone)).toEqual({ x: 195, below: false });
+  });
+
+  it("is pushed in from either edge", () => {
+    expect(popupPlace({ x: 20, y: 600 }, size, phone).x).toBe(108);
+    expect(popupPlace({ x: 380, y: 600 }, size, phone).x).toBe(282);
+  });
+
+  it("keeps clear of the map's buttons, and only beside them", () => {
+    expect(popupPlace({ x: 70, y: 300 }, size, phone).x).toBe(56 + 8 + 100);
+    // It ends 14 over its point, so it still begins beside the last button.
+    expect(popupPlace({ x: 70, y: 380 + 14 + 89 }, size, phone).x).toBe(164);
+    expect(popupPlace({ x: 70, y: 380 + 14 + 90 }, size, phone).x).toBe(108);
+    // Under its point near the top.
+    expect(popupPlace({ x: 70, y: 100 }, size, phone)).toEqual({ x: 164, below: true });
+  });
+
+  it("is no wider than the room beside the buttons, down to a width one can read", () => {
+    expect(popupWidth(phone)).toBe(318);
+    expect(popupWidth({ ...phone, right: 284, buttons: { right: 106, bottom: 256 } })).toBe(180);
+  });
+
+  it("goes under a point with no room between it and the name", () => {
+    expect(popupPlace({ x: 195, y: 165 }, size, phone).below).toBe(true);
+    expect(popupPlace({ x: 195, y: 167 }, size, phone).below).toBe(false);
+  });
+
+  it("keeps its close on the screen when it is wider than the room", () => {
+    expect(popupPlace({ x: 150, y: 600 }, { width: 300, height: 90 }, { ...phone, right: 260 }).x).toBe(102);
+  });
+});

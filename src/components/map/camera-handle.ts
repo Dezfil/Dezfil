@@ -1,4 +1,5 @@
 import type * as maplibregl from "maplibre-gl";
+import type { FitPadding } from "@/lib/fit-camera";
 
 /** A read-only snapshot of the map's live camera. Kept here rather than
  * importing MapCanvas's public Viewport type, because MapCanvas owns and
@@ -63,7 +64,21 @@ function cameraMs(ms: number): number {
 export function cameraHandle(
   instance: maplibregl.Map,
   liveRanges: () => Record<string, [number, number][]>,
+  covered: () => FitPadding | null | undefined = () => null,
 ): CameraHandle {
+  /** On a page whose parts cover the map's edges, a button turns about the
+   * middle of what is open, where a fit has put the data. */
+  const aboutTheOpenPart = (): { around: maplibregl.LngLat } | null => {
+    const over = covered();
+    if (!over) return null;
+    const { clientWidth, clientHeight } = instance.getContainer();
+    return {
+      around: instance.unproject([
+        (over.left + clientWidth - over.right) / 2,
+        (over.top + clientHeight - over.bottom) / 2,
+      ]),
+    };
+  };
   return {
     currentViewport: () => {
       const center = instance.getCenter();
@@ -76,16 +91,20 @@ export function cameraHandle(
       };
     },
     zoomIn: () => {
-      instance.zoomIn();
+      const about = aboutTheOpenPart();
+      if (about) instance.zoomTo(instance.getZoom() + 1, about);
+      else instance.zoomIn();
     },
     zoomOut: () => {
-      instance.zoomOut();
+      const about = aboutTheOpenPart();
+      if (about) instance.zoomTo(instance.getZoom() - 1, about);
+      else instance.zoomOut();
     },
     setZoom: (zoom: number) => {
       instance.jumpTo({ zoom });
     },
     resetNorth: () => {
-      instance.easeTo({ bearing: 0, pitch: 0, duration: 450 });
+      instance.easeTo({ bearing: 0, pitch: 0, duration: 450, ...aboutTheOpenPart() });
     },
     setPitch: (pitch: number, animate = true) => {
       instance.easeTo({ pitch, duration: animate ? cameraMs(450) : 0 });

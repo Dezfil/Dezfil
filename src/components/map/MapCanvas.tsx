@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, type RefObject } from "react";
 import {
   type FeaturePickHandler,
   type HoverInfo,
@@ -71,6 +71,7 @@ import { BASEMAP_FALLBACK_COLOR, type BasemapKind } from "@/lib/basemap";
 import type { BasemapLayerGroup, BasemapLayers } from "@/lib/basemap-layers";
 import { useBasemapContent } from "./use-basemap-content";
 import type { Bounds } from "@/lib/geo-bounds";
+import type { FitPadding } from "@/lib/fit-camera";
 import type { MapStatus } from "@/lib/map-status";
 import { useBasemapStyle } from "./use-basemap-style";
 import { MapPopup, MapTooltip } from "./MapPopup";
@@ -317,6 +318,8 @@ interface Props {
   /** True while the map-bottom timeline widget is open: fit
    * keeps the frame clear of it. */
   timelineOpen?: boolean;
+  /** What the page's own parts cover at each edge, read as a fit happens. */
+  covered?: RefObject<FitPadding | null>;
   /** Persistent view padding: the builder renders the canvas
    * full-viewport behind a clipped card window, so centering, fit, and the
    * stored viewport target the visible window, not the whole canvas.
@@ -369,6 +372,7 @@ export function MapCanvas({
   onLiveRangeSetter,
   onHeatmapPreviewSetter,
   timelineOpen = false,
+  covered,
   onZoomHandle,
   onBearingChange,
   onPitchChange,
@@ -431,10 +435,6 @@ export function MapCanvas({
   // layer's instances with a fresh filter range.
   const liveFiltersRef = useRef<Record<string, LiveDim[]>>(liveFilters ?? {});
   const liveRangesRef = useRef<Record<string, [number, number][]>>({});
-  const timelineOpenRef = useRef(timelineOpen);
-  useEffect(() => {
-    timelineOpenRef.current = timelineOpen;
-  }, [timelineOpen]);
   const deckLayersRef = useRef<DeckLayer[]>([]);
   const heatBasesRef = useRef<
     Record<string, { key: unknown; shape: string; points: HeatPoint[] }>
@@ -885,7 +885,7 @@ export function MapCanvas({
     // published side it vanished whenever the widget rail appeared. The
     // CSS-only reduced-motion rule cannot reach camera eases; the new
     // tilt motion carries its own guard.
-    onZoomHandle?.(cameraHandle(instance, () => liveRangesRef.current));
+    onZoomHandle?.(cameraHandle(instance, () => liveRangesRef.current, () => covered?.current));
 
     const disposeNotifications = attachCanvasNotifications({
       instance, onBearingChangeRef, onPitchChangeRef, onViewportChange,
@@ -1159,7 +1159,7 @@ export function MapCanvas({
   }, [onHeatmapPreviewSetter, setHeatmapPreview]);
 
   // Camera and marker requests: own modules; fit contract unchanged.
-  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpenRef });
+  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered });
   useSearchMarker(map, searchMarker, onSearchMarkerDismiss);
 
   return (
