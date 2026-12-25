@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { STALE_MESSAGE } from "../document-sequence";
 import { WorkflowDocument } from "./workflow-document";
 import { RecipeEditor } from "./use-recipe-edits";
 import { LayoutSaveCoordinator } from "./layout-save-coordinator";
@@ -42,4 +43,17 @@ it("refuses mixed definition and layout reads and ignores refreshes while intent
   expect(document.refresh({ ...recipe, editRevision: "poll" })).toBe(false);
   expect(document.revision).toBe("one");
   finish(); await flight;
+});
+
+it("does not say that somebody changed the workflow where the page ended before a save was answered", async () => {
+  vi.stubGlobal("fetch", async () => { throw new DOMException("The session ended.", "AbortError"); });
+  const document = new WorkflowDocument("w");
+  document.accept({ editRevision: "seen" });
+  const save = () => document.save("/w", { method: "PATCH", body: "{}" }, 0, async () => null);
+  expect(await (await save()).json()).toEqual({ error: { code: "page_ended", message: "This change was not saved. Reload the page to continue." } });
+  document.dispose();
+  expect((await (await save()).json()).error.code).toBe("page_ended");
+  const halted = new WorkflowDocument("h");
+  halted.halt();
+  expect((await (await halted.save("/h", {}, 0, async () => null)).json()).error).toEqual({ code: "stale_revision", message: STALE_MESSAGE });
 });

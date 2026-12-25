@@ -5,6 +5,9 @@ export const STALE_MESSAGE = "This item has changed. Reload it before trying aga
 /** What a halted editor says once access has ended: reading the item again
  * in place cannot help, so its Reload reloads the page. */
 export const ACCESS_ENDED_MESSAGE = "You can no longer edit this item. Reload the page to continue.";
+/** What a change hears whose editor, or whose session, ended before it was
+ * stored: nobody else changed the item. */
+const PAGE_ENDED_MESSAGE = "This change was not saved. Reload the page to continue.";
 export const DISCARD_MESSAGE = "Reload discards your unsaved values. Copy what you want to keep first.";
 
 /** Whether a write changes the publication: the publish operations, or one
@@ -74,7 +77,10 @@ export class DocumentSequence {
     }
     return response;
   }
-  refusal() { return Response.json({ error: { code: "stale_revision", message: this.haltMessage } }, { status: 409 }); }
+  refusal() {
+    const error = this.stale ? { code: "stale_revision", message: this.haltMessage } : { code: "page_ended", message: PAGE_ENDED_MESSAGE };
+    return Response.json({ error }, { status: 409 });
+  }
   writeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     if (this.stale || this.closed) return this.refusal();
     const path = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
