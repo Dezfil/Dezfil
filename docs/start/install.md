@@ -91,7 +91,7 @@ docker compose up -d
 - `image: ghcr.io/dezfil/dezfil` runs the latest release. To run one version, add its tag, as in `ghcr.io/dezfil/dezfil:<VERSION>`.
 - `127.0.0.1:3000:3000` serves Dezfil on port 3000 of this machine only. To use another port, change the first `3000`.
 - `dezfil-data:/data` keeps everything Dezfil stores in the `dezfil-data` volume.
-- `restart: unless-stopped` starts Dezfil again after a crash or a Docker restart, unless you stopped it.
+- `restart: unless-stopped` starts Dezfil again after a crash, a failed start or a Docker restart, unless you stopped it.
 
 For an instance that lasts, with its keys and backups, see [Docker Compose](../self-host/docker-compose.md).
 
@@ -148,7 +148,7 @@ To build the container image from your checkout, run `docker build -t dezfil .` 
 
 ::::
 
-If the check answers `Internal Server Error` or `unready`, or nothing at all, the logs say why: run `docker logs dezfil` or `docker compose logs`, or read the terminal that runs `npm run dev`. See [Troubleshooting](../self-host/troubleshooting.md#start-up).
+If the check cannot connect or answers `unready`, the logs say why: run `docker logs dezfil` or `docker compose logs`, or read the terminal that runs `npm run dev`. See [Troubleshooting](../self-host/troubleshooting.md#start-up).
 
 ## First run
 

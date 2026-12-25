@@ -958,7 +958,7 @@
         "."
       ]
     },
-    "location:src/instrumentation.ts#register:dataDir": {
+    "location:src/instrumentation.ts#start:dataDir": {
       "stores": [
         "data-directory"
       ],
@@ -966,7 +966,7 @@
         "."
       ]
     },
-    "location:src/instrumentation.ts#register:path.join": {
+    "location:src/instrumentation.ts#start:path.join": {
       "stores": [
         "file:trusted-spill"
       ],

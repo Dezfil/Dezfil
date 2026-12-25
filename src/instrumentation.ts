@@ -1,12 +1,24 @@
 /**
  * Next.js startup hook: fail fast at boot when the data directory is unusable
- * instead of failing on the first upload.
+ * instead of failing on the first upload. A start that fails ends the
+ * process. The framework does that by itself for its development server, and
+ * shows the place in the source.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    try { await start(); }
+    catch (error) {
+      if (process.env.NODE_ENV !== "production") throw error;
+      const { endFailedStart } = await import("@/lib/system/failed-start");
+      endFailedStart(error);
+    }
+  }
+}
+
+async function start() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
     const { externalSignIn, doorGenerationReset } = await import("@/lib/auth/external-sign-in/config");
-    try { doorGenerationReset(); }
-    catch (error) { console.error(`[auth] ${(error as Error).message}`); throw error; }
+    doorGenerationReset();
     externalSignIn();
     const { sessionCookieName } = await import("@/lib/auth/session-cookie");
     sessionCookieName();
