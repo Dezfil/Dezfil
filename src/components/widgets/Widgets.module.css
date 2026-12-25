@@ -11,7 +11,7 @@
   /* Clear of a stage stack standing on the right edge (the reader's). A
      host with no such stack sets nothing: published maps, embeds, images. */
   right: calc(16px + var(--stage-stack-right, 0px));
-  width: 248px;
+  width: var(--cards-width);
   max-height: calc(100% - 32px);
   z-index: 5;
   display: flex;
@@ -432,15 +432,17 @@
  * cover the track it explains — and, being interactive, block it. */
 .settleStatus {
   position: absolute;
-  left: 50%;
+  /* The builder's stage names its free foot beside the cards and the
+     height that clears its dock; a published page names neither. */
+  left: var(--foot-center, 50%);
   transform: translateX(-50%);
-  bottom: 160px;
+  bottom: var(--foot-clear, 160px);
   z-index: 6;
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: center;
-  max-width: min(520px, 80vw);
+  max-width: min(520px, 80vw, var(--foot-width, 80vw));
   /* The container stays click-through so its gaps never swallow a
      gesture; the rows opt back in (the stage-stack pattern). */
   pointer-events: none;
@@ -464,7 +466,7 @@
 
 .hint {
   position: absolute;
-  left: 50%;
+  left: var(--foot-center, 50%);
   transform: translateX(-50%);
   bottom: 56px;
   z-index: 6;

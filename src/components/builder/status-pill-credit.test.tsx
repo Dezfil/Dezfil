@@ -44,7 +44,7 @@ const PILL = {
   bottom: px(BAR, "bottom"), height: px(BAR, "height"), gap: px(BAR, "gap"),
   padding: Number(/padding:\s*0\s+(\d+)px/.exec(BAR)![1]),
   /** The width cap's margin: `max-width: calc(100% - Npx)`. */
-  capMargin: Number(/max-width:\s*calc\(100%\s*-\s*(\d+)px\)/.exec(BAR)![1]),
+  capMargin: Number(/max-width:\s*var\(--pill-width,\s*calc\(100%\s*-\s*(\d+)px\)\)/.exec(BAR)![1]),
   transform: /transform:\s*([^;]+);/.exec(BAR)![1].trim(),
 };
 const CORNER = { right: px(CREDIT, "right"), bottom: px(CREDIT, "bottom") };
@@ -58,6 +58,8 @@ const CREDIT_WIDTH = 244;
 /** The readouts at rest, as the replica measured them: 417 px with the gaps and padding. */
 const READOUT: Record<string, number> = { Coords: 110, Zoom: 64, BBox: 185, Records: 96, Pitch: 58 };
 const STAGE_HEIGHT = 700;
+/** The widget cards' column. */
+const CARDS_WIDTH = px(rule(readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), ":root"), "--cards-width");
 
 /** The pill's horizontal offset from its `left: 50%`, as its transform reads it. */
 function drawnOffset(width: number, shift: string): number {
@@ -78,9 +80,11 @@ const SHORT_CREDIT = 160;
 /** The pill laid out on a stage `width` wide beside a credit, as drawn,
  * with a legend card in the lower-left or the lower-right corner when one
  * is given; `docked` makes the lower-right one the rail's hidden copy. */
-async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null, legendRight = null, docked = false }: {
+async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null, legendRight = null, docked = false, cards = null }: {
   creditWidth?: number; legend?: { width: number; height: number } | null;
   legendRight?: { width: number; height: number } | null; docked?: boolean;
+  /** The foot of the widget cards' column, up from the stage's. */
+  cards?: { bottom: number } | null;
 } = {}) {
   const host = installDomHost();
   vi.stubGlobal("HTMLElement", HostElement);
@@ -95,6 +99,7 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
     top: STAGE_HEIGHT - LEGEND_AT.bottom - legend.height, bottom: STAGE_HEIGHT - LEGEND_AT.bottom };
   const rightBox = legendRight && { left: width - RIGHT_AT.right - legendRight.width, right: width - RIGHT_AT.right,
     top: STAGE_HEIGHT - RIGHT_AT.bottom - legendRight.height, bottom: STAGE_HEIGHT - RIGHT_AT.bottom };
+  const cardsBox = cards && { left: width - 16 - CARDS_WIDTH, right: width - 16, top: 16, bottom: STAGE_HEIGHT - cards.bottom };
   const box = (left: number, right: number, top: number, bottom: number) =>
     ({ left, right, top, bottom, width: right - left, height: bottom - top, x: left, y: top });
   const isProbe = (element: HostElement) => /(^|\s)_probe_/.test(element.getAttribute("class") ?? "");
@@ -106,6 +111,7 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
     if (this.hasAttribute("data-map-credit")) return box(creditBox.left, creditBox.right, creditBox.top, creditBox.bottom);
     if (legendBox && this.getAttribute("data-corner") === "bottom-left") return box(legendBox.left, legendBox.right, legendBox.top, legendBox.bottom);
     if (rightBox && this.getAttribute("data-corner") === "bottom-right") return box(rightBox.left, rightBox.right, rightBox.top, rightBox.bottom);
+    if (cardsBox && this.hasAttribute("data-widget-rail")) return box(cardsBox.left, cardsBox.right, cardsBox.top, cardsBox.bottom);
     if (isProbe(this)) return box(center - cap / 2, center + cap / 2, band.top, band.bottom);
     const parent = this.parentElement;
     if (parent && isProbe(parent)) {
@@ -128,13 +134,17 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
   rightCorner.setAttribute("data-corner", "bottom-right");
   if (docked) rightCorner.setAttribute("data-legend-placement-probe", "true");
   host.document.body.appendChild(rightCorner);
+  const column = host.document.createElement("aside");
+  column.setAttribute("data-widget-rail", "");
+  host.document.body.appendChild(column);
   const container = host.document.createElement("div");
   host.document.body.appendChild(container);
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const props = { channel: createStatusChannel(), credit: credit as unknown as HTMLElement,
     legend: legendBox ? corner as unknown as HTMLElement : null,
-    legendRight: rightBox ? rightCorner as unknown as HTMLElement : null };
+    legendRight: rightBox ? rightCorner as unknown as HTMLElement : null,
+    cards: cardsBox ? column as unknown as HTMLElement : null };
   await act(async () => root.render(<StatusBar {...props} />));
   const drawn = () => {
     const bar = host.document.querySelector("[data-status-bar]");
@@ -151,7 +161,7 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
     await act(async () => { corner.dispatchEvent(new HostEvent("transitionend", { bubbles: true })); });
     return drawn();
   };
-  return { bar: drawn(), credit: creditBox, legend: legendBox, legendRight: rightBox, center, glideLegend };
+  return { bar: drawn(), credit: creditBox, legend: legendBox, legendRight: rightBox, cards: cardsBox, center, glideLegend };
 }
 
 it("measures the replica's resting pill at the width it reported", () => {
@@ -286,4 +296,17 @@ it("counts a lower-right legend only while it stands in the band", () => {
   const grounded = { left: 644, right: 884, top: 578, bottom: 658 };
   expect(creditClearance(probe, credit, 417, null, grounded)).toEqual({ room: 644 - CREDIT_DAYLIGHT - 65, shift: 450 + 208.5 - (644 - CREDIT_DAYLIGHT) });
   expect(creditClearance(probe, null, 417, null, grounded)).toEqual(creditClearance(probe, grounded, 417));
+});
+
+it.each([1468, 988, 828, 700])("keeps the pill off the last lines of a full column of widget cards on a stage %i px wide", async width => {
+  const { bar, cards } = await layOut(width, { cards: { bottom: 16 } });
+  expect(bar!.top < cards!.bottom && cards!.top < bar!.bottom).toBe(true);
+  expect(bar!.right, `the pill ends at ${bar!.right}, the cards start at ${cards!.left}`).toBeLessThanOrEqual(cards!.left - CREDIT_DAYLIGHT);
+  expect(bar!.left).toBeGreaterThanOrEqual(PILL.capMargin / 2);
+});
+
+it("stays centred under a short column of widget cards", async () => {
+  const { bar, center } = await layOut(988, { cards: { bottom: 400 } });
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect((bar!.left + bar!.right) / 2).toBe(center);
 });

@@ -459,6 +459,7 @@ export function WidgetRail({
   onDelete,
   onReorder,
   widgetsOnlyRef,
+  railRef,
   children,
 }: {
   widgets: MapWidget[];
@@ -485,6 +486,8 @@ export function WidgetRail({
   /** The widgets-only extent, excluding cards docked through `children`.
    * Legend placement measures this stable box to avoid feedback. */
   widgetsOnlyRef?: Ref<HTMLDivElement>;
+  /** The whole column, what docks under the widgets included. */
+  railRef?: Ref<HTMLElement>;
   /** Cards docked into the rail (the legend) render after the widgets. */
   children?: ReactNode;
 }) {
@@ -629,6 +632,7 @@ export function WidgetRail({
       aria-label="Map widgets"
       aria-busy={valuesState.status === "updating" || undefined}
       data-widget-rail
+      ref={railRef}
       data-values-state={valuesState.status}
       data-draggable={onReorder ? "" : undefined}
     >

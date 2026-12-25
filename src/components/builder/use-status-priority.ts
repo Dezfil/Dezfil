@@ -56,8 +56,9 @@ type Extent = { left: number; right: number; top: number; bottom: number };
 /**
  * The pill between the basemap credit and a lower-left legend card, all
  * three in the stage's bottom band, and clear of a lower-right legend card
- * whose foot reaches into the band above the credit, counted on the right
- * as the credit is. The pill stays centred while it clears them; otherwise
+ * whose foot reaches into the band above the credit and of a column of
+ * widget cards that reaches down into it, both counted on the right as the
+ * credit is. The pill stays centred while it clears them; otherwise
  * it slides in its band just far enough to keep daylight to the one it
  * would cover, and never past the edges its centred width cap allows.
  * `room` is the widest the pill may be there (Infinity while none shares
@@ -71,12 +72,13 @@ export function creditClearance(
   width: number,
   legend: Extent | null = null,
   legendRight: Extent | null = null,
+  cards: Extent | null = null,
   daylight: number = CREDIT_DAYLIGHT,
 ): { room: number; shift: number } {
   const shares = (box: Extent | null): box is Extent =>
     !!box && box.top < probe.bottom && probe.top < box.bottom;
   // The nearer of the right-hand furniture in the band ends the room.
-  const rightEdges = [credit, legendRight].filter(shares).map((box) => box.left - daylight);
+  const rightEdges = [credit, legendRight, cards].filter(shares).map((box) => box.left - daylight);
   const right = rightEdges.length > 0 ? Math.min(...rightEdges) : null;
   const left = shares(legend) ? Math.max(probe.left, legend.right + daylight) : null;
   if (right === null && left === null) return { room: Infinity, shift: 0 };
@@ -105,6 +107,8 @@ export function useStatusPriority(
   legend: HTMLElement | null = null,
   /** The lower-right legend corner, above the credit: kept clear of too. */
   legendRight: HTMLElement | null = null,
+  /** The widget cards' column at the right edge: kept clear of too. */
+  cards: HTMLElement | null = null,
 ): {
   probeRef: (el: HTMLDivElement | null) => void;
   itemRef: (key: StatusKey) => (el: HTMLElement | null) => void;
@@ -119,6 +123,7 @@ export function useStatusPriority(
   const creditRef = useRef(credit);
   const legendRef = useRef(legend);
   const legendRightRef = useRef(legendRight);
+  const cardsRef = useRef(cards);
   const [visible, setVisible] = useState<readonly StatusKey[]>(present);
   const [shift, setShift] = useState(0);
 
@@ -130,6 +135,7 @@ export function useStatusPriority(
     creditRef.current = credit;
     legendRef.current = legend;
     legendRightRef.current = legendRight;
+    cardsRef.current = cards;
   });
 
   const compute = useCallback(() => {
@@ -155,7 +161,8 @@ export function useStatusPriority(
     const right = legendRightRef.current;
     const rightBox = right && !right.hasAttribute("data-legend-placement-probe")
       ? right.getBoundingClientRect() : null;
-    const { room } = creditClearance(box, creditBox, 0, legendBox, rightBox);
+    const cardsBox = cardsRef.current?.getBoundingClientRect() ?? null;
+    const { room } = creditClearance(box, creditBox, 0, legendBox, rightBox, cardsBox);
     const next = pickStatusItems(
       presentRef.current,
       widths,
@@ -170,7 +177,7 @@ export function useStatusPriority(
         : next,
     );
     // Rounded away from centre, so the pill never stops short of daylight.
-    const slide = creditClearance(box, creditBox, width, legendBox, rightBox).shift;
+    const slide = creditClearance(box, creditBox, width, legendBox, rightBox, cardsBox).shift;
     setShift(slide < 0 ? Math.floor(slide) : Math.ceil(slide));
   }, []);
 
@@ -188,6 +195,7 @@ export function useStatusPriority(
       if (creditRef.current) ro.observe(creditRef.current);
       if (legendRef.current) ro.observe(legendRef.current);
       if (legendRightRef.current) ro.observe(legendRightRef.current);
+      if (cardsRef.current) ro.observe(cardsRef.current);
       compute();
     },
     [compute],
@@ -226,9 +234,10 @@ export function useStatusPriority(
 
   // The legend opens, closes and refits its card; its corner also glides
   // (fullscreen moves it past the inspector, a docked timeline lifts it),
-  // which no resize reports, so the end of a glide re-measures too.
+  // which no resize reports, so the end of a glide re-measures too. The
+  // cards' column grows and glides the same way.
   useLayoutEffect(() => {
-    const corners = [legend, legendRight].filter((el): el is HTMLElement => el !== null);
+    const corners = [legend, legendRight, cards].filter((el): el is HTMLElement => el !== null);
     for (const corner of corners) {
       observer.current?.observe(corner);
       corner.addEventListener("transitionend", compute);
@@ -239,7 +248,7 @@ export function useStatusPriority(
         corner.removeEventListener("transitionend", compute);
       }
     };
-  }, [legend, legendRight, compute]);
+  }, [legend, legendRight, cards, compute]);
 
   // Re-pick after every commit: presence changes (pitch appearing, a
   // failed records readout) land here even when nothing resized.

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
  * and legend-growth speeds. Full pre-emption would require predicting
  * future geometry; the margin plus the fast enter-glide bound the
  * transient instead. */
-const CLEARANCE_GAP = 28;
+export const CLEARANCE_GAP = 28;
 
 /** Whether two horizontal extents collide, with the clearance margin. */
 export function horizontalCollision(
@@ -43,6 +43,8 @@ type Measured = {
 export function useLiftClearance(
   dock: HTMLElement | null,
   corner: HTMLElement | null,
+  /** What moves the dock without resizing it: a change measures again. */
+  geometryKey: unknown = null,
 ): boolean {
   const [measured, setMeasured] = useState<Measured | null>(null);
 
@@ -81,7 +83,7 @@ export function useLiftClearance(
       window.removeEventListener("resize", queue);
       host.removeEventListener("transitionend", queue, true);
     };
-  }, [dock, corner]);
+  }, [dock, corner, geometryKey]);
 
   if (!dock || !corner) return dock !== null;
   return measured && measured.dock === dock && measured.corner === corner

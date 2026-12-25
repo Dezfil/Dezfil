@@ -123,6 +123,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the text in the GeoPackage, and import it again.
 - The question on a project's delete button names what stays: **Delete? Its maps
   and data stay**. It said **Members stay**, which read as people.
+- In the builder and on a template's page the timeline stands beside the widget
+  cards, narrower where it has to be. In a window 1440 pixels wide the cards
+  covered its end handle and its close button. The status line at the foot
+  keeps clear of the cards too.
 
 ## [0.4.0]
 

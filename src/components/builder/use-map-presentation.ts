@@ -21,6 +21,7 @@ import {
 import { readApiFailure } from "../api";
 import type { HeatmapPreviewSetter, RenderedLayer } from "../map/MapCanvas";
 import type { CameraHandle } from "../map/camera-handle";
+import { useDockStart } from "../map/use-dock-start";
 import { useLiftClearance } from "../map/use-lift-clearance";
 import { useLegendPlacement } from "../map/use-legend-placement";
 import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state";
@@ -189,6 +190,8 @@ export function useMapPresentation({
   const [legendCandidateEl, setLegendCandidateEl] =
     useState<HTMLElement | null>(null);
   const [widgetStackEl, setWidgetStackEl] = useState<HTMLElement | null>(null);
+  // The widget cards' whole column, a docked legend with it.
+  const [cardsEl, setCardsEl] = useState<HTMLElement | null>(null);
   const [creditEl, setCreditEl] = useState<HTMLElement | null>(null);
   const [bottomLeftCornerEl, setBottomLeftEl] = useState<HTMLElement | null>(
     null,
@@ -208,10 +211,14 @@ export function useMapPresentation({
   // A docked bottom-right candidate is the hidden corner itself. Its lift
   // only repositions that probe for placement measurement; the visible
   // credit has its own element, measurement, and `creditLift` consumer.
-  const cornerLift = useLiftClearance(timelineDockEl, bottomCornerEl);
+  // Beside the cards the dock begins past a lower-left legend where the
+  // whole bar fits there, and the legend stays on the ground.
+  const dockStart = useDockStart(timelineDockEl, bottomLeftCornerEl, cardsEl);
+  const dockPlace = `${dockStart}:${cardsEl !== null}`;
+  const cornerLift = useLiftClearance(timelineDockEl, bottomCornerEl, dockPlace);
   // The credit shares the bottom band the dock reclaims when the status
   // pill hides; CSS applies its lift only in that state.
-  const creditLift = useLiftClearance(timelineDockEl, creditEl);
+  const creditLift = useLiftClearance(timelineDockEl, creditEl, dockPlace);
   // Live canvas → status bar stream; only the bar re-renders.
   const [statusChannel] = useState(createStatusChannel);
 
@@ -388,10 +395,15 @@ export function useMapPresentation({
     legendDocked,
     cornerLift,
     creditLift,
+    /** Where the stage's foot begins past a lower-left legend, in px. */
+    dockStart,
     setTimelineDockEl,
     setBottomLeftCornerEl,
     setBottomRightCornerEl,
     setWidgetStackEl,
+    setCardsEl,
+    /** The widget cards' column: the status pill keeps clear of it. */
+    cardsEl,
     setCreditEl,
     /** The credit's element: the status pill keeps clear of it. */
     creditEl,
