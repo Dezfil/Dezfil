@@ -7,12 +7,12 @@ import { popupPlace, popupWidth } from "./popup-in-frame";
  * point where the page's name leaves no room above.
  */
 
-const phone = { left: 0, right: 390, top: 56, buttons: { right: 56, bottom: 380 } };
+const phone = { left: 0, right: 390, top: 56, bottom: 844, buttons: { right: 56, bottom: 380 } };
 const size = { width: 200, height: 90 };
 
 describe("a pop-up on a small page", () => {
   it("is centred over its point where there is room", () => {
-    expect(popupPlace({ x: 195, y: 400 }, size, phone)).toEqual({ x: 195, below: false });
+    expect(popupPlace({ x: 195, y: 400 }, size, phone)).toEqual({ x: 195, below: false, up: 0 });
   });
 
   it("is pushed in from either edge", () => {
@@ -26,7 +26,7 @@ describe("a pop-up on a small page", () => {
     expect(popupPlace({ x: 70, y: 380 + 14 + 89 }, size, phone).x).toBe(164);
     expect(popupPlace({ x: 70, y: 380 + 14 + 90 }, size, phone).x).toBe(108);
     // Under its point near the top.
-    expect(popupPlace({ x: 70, y: 100 }, size, phone)).toEqual({ x: 164, below: true });
+    expect(popupPlace({ x: 70, y: 100 }, size, phone)).toEqual({ x: 164, below: true, up: 0 });
   });
 
   it("is no wider than the room beside the buttons, down to a width one can read", () => {
@@ -41,5 +41,25 @@ describe("a pop-up on a small page", () => {
 
   it("keeps its close on the screen when it is wider than the room", () => {
     expect(popupPlace({ x: 150, y: 600 }, { width: 300, height: 90 }, { ...phone, right: 260 }).x).toBe(102);
+  });
+
+  it("comes up over its point where neither side of it has the room", () => {
+    // A phone on its side, 390 high, its name down to 56. Eight rows make a
+    // pop-up of 160: over a point at 225 it would reach to 51, into the name,
+    // and under it to 399, past the screen.
+    const side = { left: 0, right: 516, top: 56, bottom: 390, buttons: { right: 106, bottom: 256 } };
+    const rows = { width: 240, height: 160 };
+    expect(popupPlace({ x: 300, y: 225 }, rows, side)).toEqual({ x: 300, below: true, up: 15 });
+    // It ends 6 above the foot from the first pixel on, and no sooner.
+    expect(popupPlace({ x: 300, y: 210 }, rows, side)).toMatchObject({ below: true, up: 0 });
+    expect(popupPlace({ x: 300, y: 211 }, rows, side)).toMatchObject({ below: true, up: 1 });
+    // Over the point again as soon as that has the room.
+    expect(popupPlace({ x: 300, y: 236 }, rows, side)).toMatchObject({ below: false, up: 0 });
+  });
+
+  it("keeps its close under the name when it is taller than the screen", () => {
+    const side = { left: 0, right: 516, top: 56, bottom: 390, buttons: { right: 106, bottom: 256 } };
+    // It would begin at 114 under its point, and goes no higher than 62.
+    expect(popupPlace({ x: 300, y: 100 }, { width: 240, height: 500 }, side)).toMatchObject({ below: true, up: 52 });
   });
 });

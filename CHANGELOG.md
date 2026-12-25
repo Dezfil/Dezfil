@@ -19,6 +19,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the map could not be fitted.
 - A published map of the whole world is fitted anew when you turn your phone, as
   every other map is. It kept the place it had in the old shape.
+- On a phone on its side, a tall pop-up low on a published map stays whole on the
+  screen. Its last pixels were below it.
 
 ## [0.5.0]
 
