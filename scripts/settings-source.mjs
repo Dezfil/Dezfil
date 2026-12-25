@@ -2,9 +2,10 @@ import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
-/** Read the application's data-only catalogue without a build, store or server. */
+/** Read the application's data-only catalogue without a build, store or server.
+ * It and what it imports sit under src/lib. */
 export async function settingsSource(root = process.cwd()) {
-  const source = pathToFileURL(path.join(root, "src/lib/settings") + path.sep).href;
+  const source = pathToFileURL(path.join(root, "src/lib") + path.sep).href;
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       let result;
@@ -17,7 +18,7 @@ export async function settingsSource(root = process.cwd()) {
         ? { ...result, format: "module-typescript" } : result;
     },
   });
-  try { return await import(new URL("catalogue.ts", source)); }
+  try { return await import(new URL("settings/catalogue.ts", source)); }
   finally { hooks.deregister(); }
 }
 

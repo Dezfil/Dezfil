@@ -1,3 +1,4 @@
+import { DEFAULT_BUILT_IN_HOST } from "../basemap-default-host";
 import { NUMERIC_SETTINGS } from "./numeric";
 import { INSTANCE_DEFAULT_SETTINGS } from "./instance-defaults";
 import { INSTANCE_SECURITY_SETTINGS } from "./instance-security";
@@ -104,6 +105,9 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   serviceAddress("overpassUrl", "DEZFIL_OVERPASS_URL", "Overpass endpoint", "Endpoint for OpenStreetMap imports.", "https://overpass-api.de/api/interpreter", "https://overpass-api.de/api/interpreter"),
   deployment("overtureS3Endpoint", "DEZFIL_OVERTURE_S3_ENDPOINT", "address", "Overture endpoint", "S3-compatible override for the public Overture bucket.", null, "unset, the public bucket"),
   deployment("tippecanoe", "DEZFIL_TIPPECANOE", "path", "Tile builder", "The program that builds vector tiles.", "tippecanoe", "tippecanoe"),
+  deployment("builtInBasemapsUrl", "DEZFIL_BUILT_IN_BASEMAPS_URL", "address", "Built-in basemaps host",
+    "The host Dark, Light and Streets are loaded from. A host of your own serves them at styles/dark, styles/positron and styles/liberty under this address. " +
+    "While the server cannot use the value, the three are not drawn; the default does not apply.", DEFAULT_BUILT_IN_HOST, DEFAULT_BUILT_IN_HOST),
   deployment("basemapUrl", "DEZFIL_BASEMAP_URL", "address", "Basemap address", "A basemap style that Auto draws in both themes, in place of the built-in ones.", { rule: "built-in-basemap-for-theme" }, "built-in styles"),
   deployment("basemapAttribution", "DEZFIL_BASEMAP_ATTRIBUTION", "text", "Basemap credit", "The credit maps show for the style DEZFIL_BASEMAP_URL names.", null, "unset"),
   serviceAddress("satelliteUrl", "DEZFIL_SATELLITE_URL", "Satellite template", "Raster tile template enabling satellite imagery.", null, "unset", { placeholders: ["{z}", "{x}", "{y}"] }),

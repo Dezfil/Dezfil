@@ -34,6 +34,12 @@ export function builtInHostFor(value: string | undefined): BuiltInHost {
   return base === null ? { state: "unusable", base } : { state: "own", base };
 }
 
+/** Where this instance's built-in styles come from. The variable is the
+ * operator's alone: no admin changes it in Settings. */
+export function builtInHost(): BuiltInHost {
+  return builtInHostFor(process.env.DEZFIL_BUILT_IN_BASEMAPS_URL);
+}
+
 /** Each built-in style's address on that host, or null where it has none. */
 export function builtInAddresses(host: BuiltInHost): BuiltInAddresses | null {
   return host.base === null ? null : builtInAddressesAt(host.base);

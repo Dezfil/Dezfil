@@ -162,6 +162,8 @@ export const INSTANCE_SETTINGS_PATHS = {
       "also reads with userInformation true while it carries a user name or password, which is never given: the imagery is not drawn from such an address. " +
       "The satellite credit an admin stored reads as stored while DEZFIL_SATELLITE_ATTRIBUTION " +
       "is unset, and as the variable's, with the stored credit as storedValue, while it is set. " +
+      "While DEZFIL_BUILT_IN_BASEMAPS_URL holds a value the server cannot use, builtInBasemapsUrl reads as set and unreadable from the environment, with " +
+      "invalidOverride true: the built-in styles then have no address and are not drawn, and no default applies. " +
       "The template catalogue's address (templatesCatalogueUrl) reads as a service address does; while DEZFIL_TEMPLATES_CATALOGUE names a folder on this " +
       "server instead of an http or https address, it reads as set with folder true, and the folder's path is never given. " +
       "Trusted engine memory (trustedMemoryMb) defaults to 3072 MB and Bytes drawn per layer (renderCapBytes) to 134217728 bytes; both are deployment-controlled and reject writes. " +

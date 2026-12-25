@@ -5,6 +5,7 @@ import { isAllowlistedHost } from "@/lib/net/egress";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { limits } from "@/lib/limits";
 import * as offer from "@/lib/assistant/offer";
+import { UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 import { settingDefinition } from "./catalogue";
 import { readDeploymentSetting } from "./deployment-read";
 
@@ -89,4 +90,19 @@ it.each([
   for (const host of ["one.test", "TWO.TEST", "one.test two.test", "three.test", "10.0.0.0/8", "absent.test"]) {
     expect(reported.some(entry => entry.toLowerCase() === host.toLowerCase()), host).toBe(isAllowlistedHost(host));
   }
+});
+
+it.each([
+  [undefined, "https://tiles.openfreemap.org", "default"], ["", "https://tiles.openfreemap.org", "default"],
+  ["https://maps.example/basemaps/", "https://maps.example", "environment"], ["http://10.1.2.3:8080", "http://10.1.2.3:8080", "environment"],
+] as const)("reports where the built-in basemaps come from for %j", (raw, origin, source) => {
+  vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", raw);
+  expect(read("builtInBasemapsUrl")).toEqual({ value: { set: true, origin }, source, locked: source === "environment", invalidOverride: false, storedValue: null });
+});
+
+it.each(UNUSABLE_BUILT_IN_HOSTS)("reports a built-in basemaps' host that is %s as unusable, without a part of it or the default", (_, value) => {
+  vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", value);
+  const answer = read("builtInBasemapsUrl");
+  expect(answer).toEqual({ value: { set: true, unreadable: true }, source: "environment", locked: true, invalidOverride: true, storedValue: null });
+  expect(JSON.stringify(answer)).not.toMatch(/seeded|openfreemap/i);
 });
