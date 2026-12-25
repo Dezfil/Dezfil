@@ -292,13 +292,24 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     expect(await imported(text)).toEqual({ at: degrees9, assumed: true });
   });
 
+  it("takes ArcGIS's own number for Web Mercator for the projection a person gave by EPSG's", async () => {
+    remote = Buffer.from(arcgis(mercator));
+    await importFromUrl(testAccountScope(), "https://files.example.org/berlin.json");
+    await setGeometry(testAccountScope(), "berlin", geometryRevision(getTableByName("berlin")!), { format: "wkb", columns: ["geom"], epsg: 3857 });
+    const before = getTableByName("berlin")!;
+    for (const reference of [{ wkid: 102100 }, { wkid: 102100, latestWkid: 3857 }]) {
+      remote = Buffer.from(arcgis(mercator, reference));
+      expect(await refreshTable(testAccountScope(), "berlin")).toMatchObject({ geometryRecord: { crs: { srid: 3857 } } });
+    }
+    expect(getTableByName("berlin")!.file).not.toBe(before.file);
+  });
   it("does not put the projection a person gave over one that the file names later", async () => {
     const url = "https://files.example.org/berlin.json", at = async () => { const { file, geometryColumn } = getTableByName("berlin")!; return withConnection(async (conn) => (await conn.runAndReadAll(`SELECT round(ST_X(g), 3)::DOUBLE, round(ST_Y(g), 3)::DOUBLE FROM (SELECT ${ident(geometryColumn!)} AS g FROM read_parquet(${lit(path.join(dir, "data", file))}))`)).getRows()[0]); };
     remote = Buffer.from(arcgis(utm));
     await importFromUrl(testAccountScope(), url);
     await setGeometry(testAccountScope(), "berlin", geometryRevision(getTableByName("berlin")!), { format: "wkb", columns: ["geom"], epsg: 25833 });
     expect(await at()).toEqual([13.405, 52.52]);
-    for (const [reference, named] of [[{ wkid: 102100 }, "ESRI:102100"], [{ wkid: 102100, latestWkid: 3857 }, "EPSG:3857"]] as const) {
+    for (const [reference, named] of [[{ wkid: 102100 }, "EPSG:3857"], [{ wkid: 102100, latestWkid: 3857 }, "EPSG:3857"], [{ wkid: 102001 }, "ESRI:102001"]] as const) {
       remote = Buffer.from(arcgis(mercator, reference));
       await expect(refreshTable(testAccountScope(), "berlin")).rejects.toMatchObject({ code: "geometry_choice_invalid", message: `The fresh source declares ${named}. The saved projection cannot override it.` });
       expect(await at()).toEqual([13.405, 52.52]);

@@ -254,6 +254,8 @@ const referenceName = (said: string) => String(numbersIn(referenceOf(said)).at(-
 async function arcgisNumber(conn: DuckDBConnection, said: string | null): Promise<string | null> {
   const reference = referenceOf(said), numbers = numbersIn(reference);
   for (const number of numbers) {
+    // ArcGIS's own number for Web Mercator.
+    if (number === "102100") return "EPSG:3857";
     try {
       await conn.runAndReadAll(`SELECT ST_Transform(ST_Point(0, 0), 'ESRI:${number}', 'EPSG:4326', always_xy := true)`);
       return `ESRI:${number}`;
