@@ -142,3 +142,25 @@ it("loads itself anew at once the first time, and later and later after that", a
   await watch();
   expect(win.location.replace).toHaveBeenCalledTimes(5);
 });
+
+it("loads itself anew at once again after a page that stood", async () => {
+  for (const loads of [1, 2, 3]) {
+    await watch(); await pass(30_000);
+    // Somebody signs out elsewhere, or steps back to a page that was kept.
+    win.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
+    expect(win.location.replace).toHaveBeenCalledTimes(loads);
+    expect(waiting).not.toHaveBeenCalled();
+    dispose?.(); openPrivateState("alice");
+  }
+});
+
+it("still waits longer each time where each new copy is shown and ended at once", async () => {
+  for (const [loads, wait] of [[1, 0], [2, 1_000], [3, 2_000], [4, 4_000]]) {
+    await watch();
+    expect(ready).toHaveBeenLastCalledWith(true);
+    win.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
+    if (wait) { await pass(wait - 1); expect(win.location.replace).toHaveBeenCalledTimes(loads - 1); await pass(1); }
+    expect(win.location.replace).toHaveBeenCalledTimes(loads);
+    dispose?.(); openPrivateState("alice");
+  }
+});

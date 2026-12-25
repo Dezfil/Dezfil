@@ -2,7 +2,7 @@ import { ACCOUNT_CHANGED_EVENT, ACCOUNT_STORAGE_KEY, closePrivateState, openPriv
 import { privateFetch } from "./private-fetch";
 import { endTraversalsWith, traversalKept, traversalTaker } from "./kept-traversals";
 import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
-import { waitBeforeReload } from "./reload-count";
+import { forgetReloadsSoon, waitBeforeReload } from "./reload-count";
 
 /** How long a Back or Forward held for the session read keeps the page
  * on screen before hiding it: a session read on the same server answers
@@ -45,6 +45,8 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   /** What had the focus as the wait began. */
   let focused: Element | null = null;
   let again: ReturnType<typeof setTimeout> | null = null;
+  /** Stops what forgets the earlier reloads; null until the page is shown. */
+  let keepCount: (() => void) | null = null;
   /** Hides all of the page, the line of a longer wait aside. */
   const conceal = () => { document.documentElement.hidden = !saying; };
   const say = (value: boolean) => {
@@ -60,6 +62,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     focused = null; unanswered = 0; notBefore = 0;
     say(false);
     document.documentElement.hidden = false;
+    keepCount ??= forgetReloadsSoon();
     // A page that is not drawn keeps what is typed and open, but no focus.
     if (longer && had?.isConnected) (had as HTMLElement).focus({ preventScroll: true });
   };
@@ -69,7 +72,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   };
   const reload = () => {
     if (stopped) return;
-    stopped = true; checking++; release();
+    stopped = true; checking++; release(); keepCount?.();
     conceal(); document.title = "Dezfil"; lifetime.abort(); closePrivateState(); ready(false);
     // A page holding unsaved work must not ask to stay: what it held is gone.
     window.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
@@ -175,6 +178,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   return () => {
     stopped = true; checking++; lifetime.abort(); release();
     say(false); if (again) clearTimeout(again);
+    keepCount?.();
     withdraw();
     if (window.fetch === guarded) window.fetch = transport;
     window.removeEventListener("storage", storage);

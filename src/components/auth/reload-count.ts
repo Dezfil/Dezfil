@@ -20,6 +20,17 @@ function reloads(now: number): number {
 }
 
 /**
+ * Forgets the count once the page that is shown has stood for a moment: the
+ * next one is a first one again. A page that ends right after it was shown
+ * goes round in the same circle as one that never is. Answers with what
+ * stops it.
+ */
+export function forgetReloadsSoon(): () => void {
+  const timer = setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch { /* Nothing was kept. */ } }, YOUNG_MS);
+  return () => clearTimeout(timer);
+}
+
+/**
  * How long a page waits before it loads itself anew: not at all the first
  * time, then longer each time. A page whose new copy meets what ended the
  * old one would otherwise load itself again and again, many times a second.
