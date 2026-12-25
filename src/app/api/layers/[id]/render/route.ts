@@ -1,21 +1,15 @@
-import { createHash, randomUUID } from "node:crypto";
 import { collectPictureEvaluation } from "@/lib/pictures/inputs";
 import { largeBodyText } from "@/lib/api/json-body";
 import { privateTileAccess } from "@/lib/tiles/access";
 import { privateResponse } from "@/lib/auth/http";
 import { requireRequestScope } from "@/lib/auth/scope-http";
-import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
+import { holdsDrawing, layerDrawing } from "@/lib/layer-drawing";
+import { settledSql } from "@/lib/query/settled-sql";
 import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
-
-/** A template's layer never changes under its version, whose number its id
- * carries, so one tag stands for its drawing as long as this server runs,
- * and a browser that holds it is answered without drawing it again. */
-const RUN = randomUUID();
-const templateLayerTag = (id: string) => `"${createHash("sha256").update(`${RUN} ${id}`).digest("base64url")}"`;
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -26,25 +20,34 @@ type Params = { params: Promise<{ id: string }> };
  * evaluated in the map's home within the reader's reach; a tile archive is
  * served to a reader who can reach everything it drew, and anyone else's
  * render prepares one in their own reach.
+ *
+ * An inline answer goes out under a tag that names everything it was drawn
+ * from (layer-drawing.ts). The browser may keep it and asks again on every
+ * use: the reader's access is checked first, as for any read, and one who
+ * holds the current drawing gets 304 before anything is drawn. Every other
+ * answer (tiles, a refusal, a query that would answer otherwise by itself,
+ * a drawing something changed under) is never kept.
  */
 export async function GET(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
     const { id } = await params;
     const layer = requireLayer(scope, id);
-    if (isTemplateDocumentId(id)) {
-      const tag = templateLayerTag(id);
-      if (request.headers.get("if-none-match")?.split(",").some((named) => named.trim().replace(/^W\//, "") === tag)) {
-        return new NextResponse(null, { status: 304, headers: { etag: tag, "cache-control": "private, no-cache" } });
-      }
-    }
-    const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, { tileAccess: privateTileAccess(scope, id) }));
-    requireLayer(scope, id);
-    if (!isTemplateDocumentId(id)) return NextResponse.json(render);
-    // Drawn whole, it stays as it is; tiles and a refusal are asked for anew.
-    return render.ok && render.mode === "inline"
-      ? NextResponse.json(render, { headers: { etag: templateLayerTag(id), "cache-control": "private, no-cache" } })
-      : privateResponse(NextResponse.json(render));
+    const drawing = layerDrawing(scope, layer);
+    const kept = drawing && { etag: drawing.tag, "cache-control": "private, no-cache" };
+    if (kept && holdsDrawing(request, drawing)) return new NextResponse(null, { status: 304, headers: kept });
+    let settled = false, json: Buffer<ArrayBuffer> | undefined;
+    const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, {
+      tileAccess: privateTileAccess(scope, id), written: (text) => { json = text; },
+      ...(drawing ? { context: drawing.context, drawnInline: async (conn) => { settled = await settledSql(conn, layer.sql); } } : {}),
+    }));
+    const after = requireLayer(scope, id);
+    // An evaluation can still be refused once its answer is written.
+    const drawn = render.ok && render.mode === "inline";
+    const answer = drawn && json ? new NextResponse(json, { headers: { "content-type": "application/json" } }) : NextResponse.json(render);
+    if (!drawn || !kept || !settled || layerDrawing(scope, after)?.tag !== drawing.tag) return privateResponse(answer);
+    for (const [name, value] of Object.entries(kept)) answer.headers.set(name, value);
+    return answer;
   } catch (error) {
     return privateResponse(errorResponse(error));
   }

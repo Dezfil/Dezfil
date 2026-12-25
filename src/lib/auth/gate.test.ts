@@ -59,8 +59,8 @@ it.each(["home", "projects", "maps", "workflows", "data", "sql"])("keeps the sig
 });
 
 /** The reads whose answers a browser may keep and revalidate. */
-const REVALIDATED = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture"];
-it("leaves the picture reads' caching to their routes and keeps every other signed-in answer unkept", async () => {
+const REVALIDATED = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render"];
+it("leaves the picture reads' and a layer's drawing's caching to their routes and keeps every other signed-in answer unkept", async () => {
   const signed = await first(), cookie = `${SESSION_COOKIE}=${signed.secret}`;
   const { buildOpenApiDocument } = await import("@/lib/api/openapi");
   const { isAnonymousOperation } = await import("./request-policy");
@@ -79,7 +79,7 @@ it("leaves the picture reads' caching to their routes and keeps every other sign
   }
   expect(checked).toBeGreaterThan(100);
   for (const path of ["/api/maps/fixture-id/thumbnail", "/api/accounts/fixture-id/picture", "/api/templates/fixture-id/picture",
-    "/api/layers/template.earthquakes.3.layer.one/render", "/api/layers/template.earthquakes.3.layer.one/tiles/1/0/0"]) {
+    "/api/layers/fixture-id/render", "/api/layers/template.earthquakes.3.layer.one/render", "/api/layers/template.earthquakes.3.layer.one/tiles/1/0/0"]) {
     expect(gateRequest(input(path, { cookie })).headers.get("cache-control"), path).toBeNull();
     // Without a credential the read is refused before its route, unkept.
     const refused = gateRequest(input(path));
