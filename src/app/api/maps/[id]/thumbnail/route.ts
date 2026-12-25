@@ -52,14 +52,36 @@ function holds(request: Request, tag: string): boolean {
   });
 }
 
+/**
+ * How a browser may keep an answer. An address naming the picture's version
+ * (the listing's, new with every picture) is drawn at once from the copy the
+ * browser holds and checked behind the drawing; any other is checked first.
+ *
+ * Nothing new is sent without the serving check either way. What a kept copy
+ * can show, for up to thirty days after its last check, is a picture this
+ * same sign-in was already sent, once more, on the device that holds it: the
+ * person has seen it and could have saved it, the listing, which is always
+ * asked, still decides which maps have a card at all, and the refusal that
+ * the check behind it answers removes the copy. The copy belongs to the
+ * cookie it was sent under, so after a sign-out or for another account on
+ * the same browser the check comes first.
+ */
+function keeping(request: Request): Record<string, string> {
+  const versioned = new URL(request.url).searchParams.has("v");
+  return { "cache-control": versioned ? `private, max-age=0, stale-while-revalidate=${30 * 24 * 60 * 60}` : "private, no-cache", vary: "Cookie" };
+}
+
 /** The map's latest picture; 404 while none exists. With a theme, that
  * theme's image, falling back to whatever the map has; with a shape or a
- * width, the kept size that fits, or the PNG of a picture that keeps none.
+ * width, the kept size that fits; of a picture that keeps none, such as a
+ * template's copy starts with, a small size made of it for a width, else
+ * its PNG.
  * Everyone who reaches the map is served an image whose recorded datasets
  * they can all reach now (an unattributed image: the owner alone);
  * anyone else gets the same 404, the card's placeholder. The browser may
- * keep an answer but asks again on every use, so the same check decides
- * each time, and an unchanged picture is answered without its bytes. */
+ * keep an answer but asks again on every use (`keeping` says when it draws
+ * before it asks), so the same check decides what is sent each time, and an
+ * unchanged picture is answered without its bytes. */
 export async function GET(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
@@ -72,7 +94,7 @@ export async function GET(request: Request, { params }: Params) {
       throw new ApiError("not_found", "This map has no snapshot yet.", 404);
     }
     const tag = `"${createHash("sha256").update(picture.bytes).digest("base64url")}"`;
-    const headers = { etag: tag, "cache-control": "private, no-cache" };
+    const headers = { etag: tag, ...keeping(request) };
     if (holds(request, tag)) return new NextResponse(null, { status: 304, headers });
     return new NextResponse(new Uint8Array(picture.bytes), {
       headers: { ...headers, "content-type": picture.type },

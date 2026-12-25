@@ -14,6 +14,8 @@ import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
 import { AsyncState, useAsync } from "../ui/AsyncState";
 import { InfoIcon } from "../ui/icons";
+import { holdPicturesWhenIdle } from "../held-pictures";
+import { rememberedTemplates, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
 import styles from "./Templates.module.css";
@@ -25,6 +27,7 @@ import {
   screenLine,
   tagChips,
   templateAddress,
+  templatePictureAddresses,
   type TagPick,
 } from "./template-model";
 
@@ -76,6 +79,7 @@ export function TemplatesScreen() {
   const { operations } = useOperations();
   const { state, retry } = useAsync(readTemplates, "templates");
   const first = state.status === "ready" ? state.value : null;
+  const [remembered] = useState(rememberedTemplates);
   const [refreshed, setRefreshed] = useState<Refreshed | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<TagPick>("all");
@@ -118,7 +122,11 @@ export function TemplatesScreen() {
   }, [first]);
 
   const answer = refreshed && refreshed.of === first ? refreshed : null;
-  const list = answer?.list ?? first;
+  const list = state.status === "failed" ? null : standingTemplates(first, answer?.list ?? null, remembered);
+  useEffect(() => {
+    if (list) rememberTemplates(list);
+  }, [list]);
+  useEffect(() => (list ? holdPicturesWhenIdle(templatePictureAddresses(list.templates, theme)) : undefined), [list, theme]);
   const reading = first !== null && refreshes(first.catalogue) && answer === null;
   const line = screenLine(list, answer?.error ?? null, reading);
 
@@ -198,7 +206,7 @@ export function TemplatesScreen() {
         </p>
       )}
       <div className={gallery.scroller}>
-        <AsyncState state={state} onRetry={retry} pendingLabel="Reading the templates…">
+        <AsyncState state={state.status === "pending" && list ? { status: "ready", value: list } : state} onRetry={retry} pendingLabel="Reading the templates…">
           {() =>
             shown && shown.length > 0 ? (
               <div className={gallery.grid}>
@@ -207,6 +215,7 @@ export function TemplatesScreen() {
                     key={card.id}
                     card={card}
                     index={i}
+                    still={remembered !== null}
                     theme={theme}
                     groupOf={groupOf}
                     labelOf={labelOf}

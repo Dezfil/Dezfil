@@ -258,7 +258,14 @@ export const LAYER_QUERY_PATHS = {
       display: {"verb": "Rendered the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
       effects: READ_ONLY,
       parameters: [pathParam("id", "Layer id.")],
-      responses: { "200": jsonOk("#/components/schemas/LayerRender") },
+      responses: {
+        "200": jsonOk("#/components/schemas/LayerRender",
+          "Success. An inline answer is private, no-cache with an entity tag of everything it was drawn from: the layer, its map's " +
+          "timeline and widgets, the data in the reader's reach and the limits. An If-None-Match that names the current tag is answered " +
+          "304, after the same access check and before anything is drawn. Every other answer is private, no-store, a query that reads " +
+          "the clock or draws random rows among them."),
+        "304": { description: "The layer's inline drawing is unchanged for this reader: its entity tag matches If-None-Match." },
+      },
     }))),
     post: op(tileAccess(layerAccess({
       summary: "Render a computed layer under ephemeral selections",

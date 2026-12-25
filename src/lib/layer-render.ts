@@ -1,3 +1,4 @@
+import type { DuckDBConnection } from "@duckdb/node-api";
 import { namedSql } from "@/lib/query/named-sql";
 import { recordedInputs } from "@/lib/query/evaluation-inputs";
 import { tiledRender, errored } from "./tiles/render";
@@ -18,6 +19,7 @@ import { privateRenderFields } from "./layer-render-fields";
 import type { PrivateMapContext } from "./field-dependencies";
 import { layerEvaluation } from "./query/context";
 import { buildInlineAnswer } from "./query/render-features";
+import { buildInlineText } from "./query/render-text";
 import { renderBytesExceeded } from "./query/render-budget";
 import { knownOverLimit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
 
@@ -110,6 +112,13 @@ export interface RenderLayerOpts {
   /** The limits to draw within, given rather than this instance's: a
    * template's admission holds every instance to the defaults. */
   limits?: RenderLimits;
+  /** Asked on the evaluation's own connection once an inline answer is
+   * complete, for what only that connection can tell of it. */
+  drawnInline?: (conn: DuckDBConnection) => Promise<void>;
+  /** Takes a complete inline answer as the JSON it goes out as, where the
+   * engine can write it, which costs a third of building it here. The answer
+   * returned then says what it is and holds no features. */
+  written?: (json: Buffer<ArrayBuffer>) => void;
 }
 
 /**
@@ -314,23 +323,24 @@ export async function layerAnswer(
         limit: caps.bytes,
       };
       if (knownOverLimit(answer)) return null;
+      const rows = { from: sub, geometry: geom, properties: answer.properties };
+      const compose = (features: unknown[], count: number) => ({
+        layerId: layer.id,
+        ok: true,
+        mode: "inline" as const,
+        geojson: { type: "FeatureCollection", features },
+        featureCount: count,
+        geometryType,
+        ...(liveFiltered ? { liveFiltered } : null),
+        ...publishedFields,
+      });
       try {
-        return await buildInlineAnswer(
-          conn,
-          { from: sub, geometry: geom, properties: propsCols.map((c) => c.name) },
-          (features, count) => ({
-            layerId: layer.id,
-            ok: true,
-            mode: "inline" as const,
-            geojson: { type: "FeatureCollection", features },
-            featureCount: count,
-            geometryType,
-            ...(liveFiltered ? { liveFiltered } : null),
-            ...publishedFields,
-          }),
-          caps.bytes,
-          bounds.interrupted,
-        );
+        const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);
+        if (text) {
+          opts.written!(text.json);
+          return compose([], text.count);
+        }
+        return await buildInlineAnswer(conn, rows, compose, caps.bytes, bounds.interrupted);
       } catch (error) {
         if (!(error instanceof ApiError && error.code === "render_bytes_exceeded")) throw error;
         rememberOverLimit(answer);
@@ -338,14 +348,20 @@ export async function layerAnswer(
       }
     };
     const drawn = await inline();
-    if (drawn) return drawn;
+    if (drawn) {
+      await opts.drawnInline?.(conn);
+      return drawn;
+    }
     // Over the byte limit with the count within its cap, a layer takes
     // the road it takes over the cap.
     if (tileable) return tiles(caps.bytes);
     if (liveFiltered) {
       await applyEveryFilter();
       const settled = await inline();
-      if (settled) return settled;
+      if (settled) {
+        await opts.drawnInline?.(conn);
+        return settled;
+      }
     }
     return errored(
       layer.id,

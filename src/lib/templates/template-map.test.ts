@@ -315,6 +315,21 @@ describe("the map's reader roads", () => {
     }
   });
 
+  it("answers a browser that holds a layer's drawing without drawing it again, and anyone else in full", async () => {
+    const read = (headers: Headers) => dispatchAssistantTestRoute(socketRequest(new Request(`${ORIGIN}/api/layers/${STATIONS}/render`, { headers })));
+    const whole = await read(byCookie()), tag = whole.headers.get("etag")!;
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("cache-control")).toBe("private, no-cache");
+    const held = await read({ ...byCookie(), "if-none-match": tag });
+    expect(held.status).toBe(304);
+    expect(await held.text()).toBe("");
+    const other = await read({ ...byCookie(), "if-none-match": '"another"' });
+    expect(other.status).toBe(200);
+    // Asked of the route itself: the helper above signs in a request that carries nothing.
+    const anonymous = socketRequest(new Request(`${ORIGIN}/api/layers/${STATIONS}/render`, { headers: { "if-none-match": tag } }));
+    expect((await renderRoute(anonymous, { params: Promise.resolve({ id: STATIONS }) })).status).toBe(401);
+  });
+
   it("render every layer inline, and answer the widgets, an extent and the search, the same by cookie and token", async () => {
     for (const headers of [byCookie(), byToken()]) {
       const stations = await call("GET", `/api/layers/${STATIONS}/render`, headers);

@@ -14,14 +14,24 @@ import { requireAdmin } from "./admin";
 import { metadataDb } from "@/lib/metadata/db";
 import { assertRequestOrigin, authFailure, privateResponse, requestAuth, requestIngress, requireRequestAuth, sessionCookie, sessionSecret } from "./http";
 
-/** The signed-in answers the browser may keep: a map picture and a
- * person's picture, each kept under its entity tag and asked for again on
- * every use, so the serving check decides each time. The route sets its own
- * caching; its refusals stay unkept. Every other signed-in answer is never
- * kept. */
+/** The signed-in answers the browser may keep. Each of these but the last is
+ * kept under an entity tag and asked for again on every use (no-cache), so
+ * the serving check decides each time and a reader who lost access is
+ * refused, not shown what they hold:
+ *  - a map picture and a person's picture;
+ *  - a layer's inline drawing, the largest answer there is. Its tag names all
+ *    it was drawn from, so an unchanged layer is neither drawn nor sent again.
+ *    What the map shows of its data then lies in the browser's own store on
+ *    the reader's device, as its picture does, and stays there past signing
+ *    out until the browser lets it go;
+ *  - what a template shows, which is published open data and never changes
+ *    under its version: its picture and its tiles.
+ * The route sets its own caching; its refusals stay unkept. Every other
+ * signed-in answer is never kept. */
 function revalidatedRead(pathname: string, method: string): boolean {
   return (method === "GET" || method === "HEAD") &&
-    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname));
+    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname) ||
+      /^\/api\/templates\/[^/]+\/picture$/.test(pathname) || /^\/api\/layers\/(?:[^/]+\/render|template\.[^/]+\/tiles\/[^/]+\/[^/]+\/[^/]+)$/.test(pathname));
 }
 
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */

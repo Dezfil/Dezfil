@@ -19,6 +19,7 @@ import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { gateRequest } from "@/lib/auth/gate";
 import { authenticateSession, createApiToken } from "@/lib/auth/credentials";
 import { resetQueryInstance } from "@/lib/duckdb";
+import * as smallPictures from "@/lib/pictures/small-picture";
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { writeStoredSettings } from "@/lib/settings/store";
 import { testAccountScope } from "@/lib/test-support/accounts";
@@ -107,6 +108,7 @@ describe("by cookie and by token", () => {
     expect(refreshed.headers.get("cache-control")).toBe("private, no-store");
     const list = await refreshed.json();
     expect(list.templates.map((t: { id: string }) => t.id)).toEqual(["quiet-park", "harbour-stations"]);
+    const cardVersion: number = list.templates[1].version;
     expect(list.catalogue).toMatchObject({ state: "listed", host: catalogue.origin });
     const byToken = await refreshRoute(call("POST", "/api/templates/refresh", memberToken()));
     expect(await byToken.json()).toEqual(list);
@@ -122,11 +124,38 @@ describe("by cookie and by token", () => {
       const picture = await pictureRoute(call("GET", route, memberCookie()), params("harbour-stations"));
       expect(picture.status).toBe(200);
       expect(picture.headers.get("content-type")).toBe("image/png");
-      expect(picture.headers.get("cache-control")).toBe("private, max-age=300");
+      // Kept for good only at an address that names the version the card takes.
+      expect(picture.headers.get("cache-control")).toBe("private, no-cache");
+      const named = async (version: number) => (await pictureRoute(
+        call("GET", `${route}${theme ? "&" : "?"}v=${version}`, memberCookie()), params("harbour-stations"))).headers.get("cache-control");
+      expect(await named(cardVersion)).toBe("private, max-age=31536000, immutable");
+      expect(await named(cardVersion + 1)).toBe("private, no-cache");
       expect(Buffer.from(await picture.arrayBuffer())).toEqual(A1.files.binaries.get(file));
     }
     const shippedPicture = await pictureRoute(call("GET", "/api/templates/quiet-park/picture?theme=dark", adminToken()), params("quiet-park"));
     expect(Buffer.from(await shippedPicture.arrayBuffer())).toEqual(C1.files.binaries.get("pictures/dark.png"));
+  });
+
+  it("answers a small size of the picture where a width is named, kept for good under the card's own version", async () => {
+    const read = (query: string) => pictureRoute(call("GET", `/api/templates/quiet-park/picture?${query}`, memberCookie()), params("quiet-park"));
+    const made = vi.spyOn(smallPictures, "smallPicture");
+    for (const width of ["300", "720", "4000"]) {
+      const size = await read(`v=1&theme=dark&width=${width}`);
+      expect(size.headers.get("content-type")).toBe("image/webp");
+      expect(size.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+      expect(made).toHaveBeenLastCalledWith(C1.files.binaries.get("pictures/dark.png"), Number(width));
+      expect(Buffer.from(await size.arrayBuffer())).toEqual(await made.mock.results.at(-1)!.value);
+    }
+    expect((await read("v=2&width=720")).headers.get("cache-control")).toBe("private, no-cache");
+    for (const width of ["0", "-5", "1.5", "wide", ""]) expect((await read(`v=1&width=${width}`)).status, width).toBe(400);
+  });
+
+  it("answers the whole picture, to be asked for again, while a size cannot be made", async () => {
+    vi.spyOn(smallPictures, "smallPicture").mockResolvedValue(null);
+    const whole = await pictureRoute(call("GET", "/api/templates/quiet-park/picture?v=1&width=720", memberCookie()), params("quiet-park"));
+    expect(whole.headers.get("content-type")).toBe("image/png");
+    expect(whole.headers.get("cache-control")).toBe("private, no-cache");
+    expect(Buffer.from(await whole.arrayBuffer())).toEqual(C1.files.binaries.get("pictures/light.png"));
   });
 
   it("refuses an anonymous request to each, at the gate and the handler, sending nothing", async () => {

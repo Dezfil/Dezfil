@@ -5,6 +5,8 @@ import { ApiError } from "@/lib/api/errors";
 import { limits } from "@/lib/limits";
 import { metadataDb } from "@/lib/metadata/db";
 import { openRemote } from "@/lib/net/remote-fetch";
+import { SMALL_PICTURE_WIDTHS } from "@/lib/pictures/shapes";
+import { makeSmallPicture } from "@/lib/pictures/small-picture";
 import { addressOrigin } from "@/lib/settings/disclosure";
 import type { ServiceTestAnswer } from "@/lib/settings/service-test-answer";
 import { serviceAddressUnreadable } from "@/lib/settings/service-address";
@@ -648,19 +650,41 @@ export async function readTemplateForAddress(id: string, db: Database = metadata
   }
 }
 
-/** A template's picture in one theme, or null when none can be read. */
-export async function templatePicture(id: string, theme: TemplateTheme, db: Database = metadataDb()): Promise<Buffer | null> {
-  const found = await find(id, db);
+/** A template's picture in one theme with the version it is of, or null
+ * when none can be read. */
+export async function templatePicture(id: string, theme: TemplateTheme, db: Database = metadataDb()): Promise<{ bytes: Buffer; version: number } | null> {
+  return drawnPicture(await find(id, db), theme);
+}
+
+async function drawnPicture(found: Drawn, theme: TemplateTheme): Promise<{ bytes: Buffer; version: number } | null> {
   if (found.card.present && found.installed) {
     try {
       const bytes = await readFile(path.join(found.installed.folder, found.facts.pictures[theme]));
-      return bytes.length <= TEMPLATE_PICTURE_MAX_BYTES && isPng(bytes) ? bytes : null;
+      return bytes.length <= TEMPLATE_PICTURE_MAX_BYTES && isPng(bytes) ? { bytes, version: found.card.version } : null;
     } catch {
       return null;
     }
   }
   const picture = found.listed?.picture;
-  return picture?.state === "kept" ? picture[theme] : null;
+  return picture?.state === "kept" ? { bytes: picture[theme], version: found.card.version } : null;
+}
+
+/** Make the card's size of every picture the list draws, one after the
+ * other, so the first visit to the cards finds them made. A workflow
+ * example's card draws its steps, so it needs none. Nothing is sent, and a
+ * failure costs only the head start. */
+export async function prepareCardPictures(db: Database = metadataDb()): Promise<void> {
+  try {
+    const cards = (await drawn(catalogueNow(db))).filter(({ card }) => card.picture === "kept" && !card.steps);
+    for (const theme of TEMPLATE_THEMES) {
+      for (const found of cards) {
+        const picture = await drawnPicture(found, theme);
+        if (picture) await makeSmallPicture(picture.bytes, SMALL_PICTURE_WIDTHS.card);
+      }
+    }
+  } catch (error) {
+    console.error("[templates] the cards' pictures were not made ahead", error);
+  }
 }
 
 /**
@@ -689,7 +713,9 @@ export async function refreshCatalogue(db: Database = metadataDb(), options: Ref
       } catch {
         return;
       }
-      if (holder.epoch === epoch && current.kind === "on" && current.key === read.key) holder.kept = read;
+      if (holder.epoch !== epoch || current.kind !== "on" || current.key !== read.key) return;
+      holder.kept = read;
+      void prepareCardPictures(db);
     }).finally(() => {
       if (holder.reading?.promise === promise) holder.reading = null;
     });

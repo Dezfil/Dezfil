@@ -107,6 +107,10 @@ export function ProjectTag({
   );
 }
 
+/** Whether this tab has drawn the page's cards already: on the way back they
+ * stand in place at once, with no rise-in before a picture it holds. */
+let drawnBefore = false;
+
 export function MapsScreen({
   pictureBasemaps,
   rendererNotice,
@@ -144,6 +148,10 @@ export function MapsScreen({
   });
   const world = listState.status === "ready" ? listState.value : null;
   const maps = world?.scoped ?? null;
+  const [still] = useState(() => drawnBefore);
+  useEffect(() => {
+    if (maps) drawnBefore = true;
+  }, [maps]);
   // Mutation failures are their own dismissible note, separate from the
   // load state — one banner no longer serves six different failures.
   const [actionError, setActionError] = useState<string | null>(null);
@@ -579,7 +587,7 @@ export function MapsScreen({
             <article
               key={m.id}
               className={gallery.card}
-              style={{ animationDelay: `${Math.min(45 + i * 45, 380)}ms` }}
+              style={still ? { animation: "none" } : { animationDelay: `${Math.min(45 + i * 45, 380)}ms` }}
             >
               <div
                 role="link"
@@ -592,7 +600,7 @@ export function MapsScreen({
                 }}
               >
                 <div className={gallery.strip} style={{ height: 148 }}>
-                  <MapStrip map={m} />
+                  <MapStrip map={m} place={i} />
                 </div>
                 <div className={gallery.cardBody}>
                   <div className={gallery.cardTop}>
@@ -630,7 +638,7 @@ export function MapsScreen({
             <span className={gallery.colWhen}>Last edited</span>
             <span className={gallery.colActs} />
           </div>
-          {shown.map((m) => (
+          {shown.map((m, i) => (
             <div key={m.id} className={styles.listRowWrap}>
               <button
                 className={gallery.listRow}
@@ -638,7 +646,7 @@ export function MapsScreen({
                 aria-label={`Open ${m.name}`}
               >
                 <span className={`${gallery.colThumb} ${gallery.rowThumb}`}>
-                  <MapStrip map={m} />
+                  <MapStrip map={m} place={i} />
                 </span>
                 <span className={gallery.colName}>
                   <span className={gallery.rowName}>{m.name}</span>

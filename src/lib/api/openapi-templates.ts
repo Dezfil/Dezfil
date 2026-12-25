@@ -1,5 +1,6 @@
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { CARD_PICTURES, CATALOGUE_REFUSALS, CATALOGUE_STATES } from "@/lib/templates/card";
+import { SMALL_PICTURE_WIDTHS } from "@/lib/pictures/shapes";
 import { TEMPLATE_KINDS, TEMPLATE_STEPS_MAX, TEMPLATE_TAGS, TEMPLATE_THEMES } from "@/lib/templates/format";
 import { AUTH_SECURITY } from "./openapi-auth";
 import { ERROR_RESPONSE, jsonOk, op } from "./openapi-helpers";
@@ -359,18 +360,24 @@ export const TEMPLATES_PATHS = {
   }), security: AUTH_SECURITY } },
   "/api/templates/{id}/picture": { get: { ...op({
     summary: "Read a template's picture",
-    description: "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. The picture is private and kept " +
-      "by the browser for five minutes; refusals are private, no-store. The card's map picture as PNG, in the theme named (light when none is): from disk for a " +
-      "shipped or downloaded version, else as the catalogue's last list kept it. 404 not_found when its card's picture is not kept; an unknown id answers " +
+    description: "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. The picture is private; the browser keeps it " +
+      "for good where the address names in v the version the card takes, else asks again on every use; refusals are private, no-store. The card's map picture as PNG, in the theme named (light when none is): from disk for a " +
+      "shipped or downloaded version, else as the catalogue's last list kept it. Naming a width answers a small size of it as WebP, the narrowest kept at least " +
+      "that wide, else the widest; while that size cannot be made in time, the PNG. 404 not_found when its card's picture is not kept; an unknown id answers " +
       "404 template_not_listed.",
     tag: "Templates",
     // The card's image, as a map's snapshot is: outside the agent tool set.
     tool: false,
     effects: READ_ONLY,
     parameters: [ID_PARAM, { name: "theme", in: "query", required: false, schema: { type: "string", enum: [...TEMPLATE_THEMES] },
-      description: "The theme's picture: light (the default) or dark." }],
+      description: "The theme's picture: light (the default) or dark." },
+      { name: "v", in: "query", required: false, schema: { type: "integer", minimum: 1 },
+        description: "The version the picture is meant to be of. It chooses nothing: naming the card's own lets the browser keep the picture for good." },
+      { name: "width", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 999999999 },
+        description: `The width in screen pixels the image will cover; the kept sizes are ${Object.values(SMALL_PICTURE_WIDTHS).join(" and ")} wide. Anything but a positive whole number is refused.` }],
     responses: {
-      "200": { description: "The picture.", content: { "image/png": { schema: { type: "string", format: "binary" } } } },
+      "200": { description: "The picture: the PNG, or with a width named, a small size of it.",
+        content: { "image/png": { schema: { type: "string", format: "binary" } }, "image/webp": { schema: { type: "string", format: "binary" } } } },
       "400": ERROR_RESPONSE, "401": ERROR_RESPONSE, "404": ERROR_RESPONSE,
     },
   }), security: AUTH_SECURITY } },

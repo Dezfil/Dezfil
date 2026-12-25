@@ -5,7 +5,7 @@ import { templateMapContext } from "@/lib/templates/map-read";
 
 /** The map-level state a layer's private render reads: a template's from
  * its folder, any other from the store. */
-function privateContextOf(mapId: string): PrivateMapContext {
+export function privateContextOf(mapId: string): PrivateMapContext {
   const map = isTemplateDocumentId(mapId) ? templateMapContext(mapId) : getMap(mapId);
   return { timeline: map?.timeline ?? null, widgets: map?.widgets ?? [] };
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetTemplatesForTests } from "../templates/list-memory";
 import type { TemplateCard, TemplateList } from "@/lib/templates/card";
 import type { MapOverview, TableListing } from "../api";
 import { SignedIn } from "../sharing/signed-in";
@@ -157,6 +158,7 @@ const LISTS: Record<string, string> = {
 };
 
 beforeEach(() => {
+  forgetTemplatesForTests();
   nav.push.mockReset();
   instance.name = null;
   hosted.copying = [];
@@ -289,7 +291,7 @@ describe("the lead", () => {
     expect(field("title")).toBe("Harbour depths");
     expect(field("question")).toBe("What does Harbour depths show?");
     expect(leadPlace().querySelector('[data-field="tags"]')!.querySelectorAll("span").map((t) => t.textContent)).toEqual(["First map", "3D"]);
-    expect(leadPlace().querySelector("img")?.getAttribute("src")).toBe("/api/templates/harbour/picture?v=1&theme=light");
+    expect(leadPlace().querySelector("img")?.getAttribute("src")).toBe("/api/templates/harbour/picture?v=1&theme=light&width=1280");
     // The lead is one link named for the template, then Open and Make a copy, the copy the primary.
     expect(named("Open Harbour depths").map((e) => e.getAttribute("role") ?? e.tagName.toLowerCase())).toEqual(["link", "button"]);
     expect(button("Open Harbour depths").textContent).toBe("Open");

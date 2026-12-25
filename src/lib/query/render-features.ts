@@ -1,9 +1,9 @@
-import type { DuckDBConnection, DuckDBListValue, DuckDBStructVector, DuckDBVector } from "@duckdb/node-api";
+import type { DuckDBConnection, DuckDBListValue, DuckDBStructVector, DuckDBType, DuckDBVector } from "@duckdb/node-api";
 import { EvaluationCancelled } from "@/lib/api/errors";
 import { decodeGeoJSON, geojsonProjection } from "./budget-geojson";
 import { quoteIdent } from "./budget-projection";
 import { RenderBudget } from "./render-budget";
-import { decodeRenderValue, renderValueProjection, type RenderValue } from "./render-values";
+import { decodeRenderValue, renderValueProjection } from "./render-values";
 import { jsonBytes, type ByteBudget } from "./result-budget";
 import { setOwn } from "./set-own";
 
@@ -49,9 +49,11 @@ export interface InlineRow {
 export type FeatureBuilder<F> = (row: InlineRow) => F;
 
 /** The reserved property that carries a non-point feature's label anchor. */
-const ANCHOR = "__anchor";
+export const ANCHOR = "__anchor";
 /** `{"type":"Feature","geometry":…,"properties":…}` without its two values. */
 const FEATURE_BYTES = jsonBytes({ type: "Feature", geometry: null, properties: null }) - 8;
+/** `{"type":"Point","coordinates":[…,…]}` without its two numbers. */
+const POINT_BYTES = jsonBytes({ type: "Point", coordinates: [0, 0] }) - 2;
 /** A free budget for the label anchor, a single point charged once read. */
 const UNCOUNTED: ByteBudget = { take() {} };
 
@@ -62,20 +64,21 @@ const UNCOUNTED: ByteBudget = { take() {} };
  */
 export function layerFeature(rows: InlineRows): FeatureBuilder<InlineFeature> {
   const anchorAt = rows.properties.indexOf(ANCHOR);
+  // What every feature spells alike, charged with one sum: its own members,
+  // the braces and commas of its properties and their names.
+  const frame = FEATURE_BYTES + 2 + Math.max(0, rows.properties.length - 1)
+    + rows.properties.reduce((bytes, name) => bytes + jsonBytes(name) + 1, 0);
   return (row) => {
     const { budget } = row;
-    budget.take(FEATURE_BYTES);
+    budget.take(frame);
     const geometry = row.geometry();
     // Labels anchor non-point features on an interior point computed in
     // the engine; a client centroid lands outside concave shapes. A column
     // of the same name gives its place to the anchor.
     const anchor = row.anchor();
-    const entries = rows.properties.length + (anchor !== undefined && anchorAt < 0 ? 1 : 0);
-    budget.take(2 + Math.max(0, entries - 1));
     const properties: Record<string, unknown> = {};
     for (let c = 0; c < rows.properties.length; c++) {
       const name = rows.properties[c];
-      budget.take(jsonBytes(name) + 1);
       if (c === anchorAt && anchor !== undefined) {
         budget.take(jsonBytes(anchor));
         setOwn(properties, name, anchor);
@@ -84,11 +87,25 @@ export function layerFeature(rows: InlineRows): FeatureBuilder<InlineFeature> {
       }
     }
     if (anchor !== undefined && anchorAt < 0) {
-      budget.take(jsonBytes(ANCHOR) + 1 + jsonBytes(anchor));
+      budget.take((rows.properties.length ? 1 : 0) + jsonBytes(ANCHOR) + 1 + jsonBytes(anchor));
       setOwn(properties, ANCHOR, anchor);
     }
     return { type: "Feature", geometry, properties };
   };
+}
+
+/** An answer's rows as a statement, the types of its property columns, and
+ * the head of a query that reads them. Positional names keep generated
+ * columns apart from any the layer's SQL returns, and the rows are evaluated
+ * once, however often a projection reads them. */
+export async function renderedRows(conn: DuckDBConnection, rows: InlineRows): Promise<{ types: DuckDBType[]; head: string }> {
+  const source = `SELECT ${rows.geometry}${rows.properties.map(name => `, ${quoteIdent(name)}`).join("")}
+    FROM ${rows.from} WHERE ${rows.geometry} IS NOT NULL`;
+  const prepared = await conn.prepare(source);
+  try {
+    return { types: rows.properties.map((_, i) => prepared.columnType(i + 1)), head:
+      `WITH __dezfil_render_rows(${Array.from({ length: 1 + rows.properties.length }, (_, i) => quoteIdent(renderColumn(i))).join(", ")}) AS MATERIALIZED (${source})` };
+  } finally { prepared.destroySync(); }
 }
 
 /**
@@ -108,21 +125,13 @@ async function readInlineFeatures<F>(
   feature: FeatureBuilder<F>,
   take: number,
 ): Promise<{ features: F[]; more: boolean }> {
-  const width = 1 + rows.properties.length;
-  const source = `SELECT ${rows.geometry}${rows.properties.map(name => `, ${quoteIdent(name)}`).join("")}
-    FROM ${rows.from} WHERE ${rows.geometry} IS NOT NULL`;
-  const prepared = await conn.prepare(source);
-  let values: RenderValue[];
-  try {
-    values = rows.properties.map((_, i) => renderValueProjection(quoteIdent(column(i + 1)), prepared.columnType(i + 1)));
-  } finally { prepared.destroySync(); }
-  const g = quoteIdent(column(0));
+  const { types, head } = await renderedRows(conn, rows);
+  const values = types.map((type, i) => renderValueProjection(quoteIdent(renderColumn(i + 1)), type));
+  const g = quoteIdent(renderColumn(0));
   const anchored = rows.anchors !== false
     ? `CASE WHEN ST_GeometryType(${g}) = 'POINT' THEN NULL ELSE ST_PointOnSurface(${g}) END`
     : "CAST(NULL AS GEOMETRY)";
-  // Positional names keep generated columns apart from any the layer's SQL
-  // returns. The rows are evaluated once; each projection reads them.
-  const query = `WITH __dezfil_render_rows(${Array.from({ length: width }, (_, i) => quoteIdent(column(i))).join(", ")}) AS MATERIALIZED (${source})
+  const query = `${head}
     SELECT ${point("__dezfil_render_shape")} AS __dezfil_render_point,
       CASE WHEN __dezfil_render_text IS NOT NULL AND NOT regexp_matches(__dezfil_render_text, ${RESPELLED})
         THEN struct_pack(bytes := strlen(__dezfil_render_text), text := __dezfil_render_text) END,
@@ -165,11 +174,11 @@ async function readInlineFeatures<F>(
  * exponent, or a negative zero. Elsewhere the engine writes each double's
  * shortest exact digits, as JavaScript does, once a whole number's ".0" is
  * dropped, so the text's length is the parsed value's serialized length. */
-const RESPELLED = String.raw`'[0-9][eE]|-0[,\]]'`;
+export const RESPELLED = String.raw`'[0-9][eE]|-0[,\]]'`;
 
 /** A two-dimensional, non-empty point with finite coordinates. Conditions
  * nest: the engine evaluates every operand of AND. */
-function plainPoint(g: string): string {
+export function plainPoint(g: string): string {
   return `CASE WHEN ${g} IS NOT NULL AND ST_GeometryType(${g}) = 'POINT' AND NOT ST_IsEmpty(${g}) AND NOT ST_HasZ(${g}) AND NOT ST_HasM(${g})
     THEN isfinite(ST_X(${g})) AND isfinite(ST_Y(${g})) ELSE false END`;
 }
@@ -185,9 +194,9 @@ function point(g: string): string {
 function readGeometry(points: DuckDBVector, plain: DuckDBVector | null, respelled: DuckDBVector, r: number, budget: ByteBudget): unknown {
   const coordinates = points.getItem(r) as DuckDBListValue | null;
   if (coordinates !== null) {
-    const geometry = { type: "Point", coordinates: coordinates.items as number[] };
-    budget.take(jsonBytes(geometry));
-    return geometry;
+    const [x, y] = coordinates.items as [number, number];
+    budget.take(POINT_BYTES + jsonBytes(x) + jsonBytes(y));
+    return { type: "Point", coordinates: [x, y] };
   }
   const text = plain as DuckDBStructVector | null;
   if (text?.isItemValid(r)) {
@@ -197,7 +206,7 @@ function readGeometry(points: DuckDBVector, plain: DuckDBVector | null, respelle
   return decodeGeoJSON(respelled, r, budget);
 }
 
-function column(i: number): string {
+export function renderColumn(i: number): string {
   return `__dezfil_render_${i}`;
 }
 
