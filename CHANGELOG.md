@@ -7,24 +7,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Fixed
-
-- On a published map and in an embed, the widget cards count the part of the
-  time that a reader leaves the timeline at, as they do in the builder. The
-  points followed the timeline before, and the numbers stayed at the whole time.
-  The numbers come once the timeline rests, not while it plays. In the API,
-  `POST /api/published/{token}/widget-values` takes the window as `timeline`.
-- **Fit to data** on a published map works after the timeline was moved, also
-  where the timeline's layer is a large one drawn from tiles. It said there that
-  the map could not be fitted.
-- A published map of the whole world is fitted anew when you turn your phone, as
-  every other map is. It kept the place it had in the old shape.
-- On a phone on its side, a tall pop-up low on a published map stays whole on the
-  screen. Its last pixels were below it.
-- In the builder the timeline's x says **Hide timeline**. It said **Collapse
-  timeline**, but it takes the timeline off the map until you press **Playback**
-  at the filter again.
-
 ## [0.5.0]
 
 No 0.4.0 was published. What was meant for it is in this release.
@@ -80,6 +62,17 @@ No 0.4.0 was published. What was meant for it is in this release.
 
 ### Fixed
 
+- On a published map and in an embed, the widget cards count the part of the
+  time that a reader leaves the timeline at, as they do in the builder. The
+  points followed the timeline before, and the numbers stayed at the whole time.
+  The numbers come once the timeline rests, not while it plays. In the API,
+  `POST /api/published/{token}/widget-values` takes the window as `timeline`.
+- **Fit to data** on a published map works after the timeline was moved, also
+  where the timeline's layer is a large one drawn from tiles. It said there that
+  the map could not be fitted.
+- In the builder the timeline's x says **Hide timeline**. It said **Collapse
+  timeline**, but it takes the timeline off the map until you press **Playback**
+  at the filter again.
 - A change to a map or a workflow is no longer lost while the server is busy,
   starting or out of reach. It stays on the page, which says **Not saved yet.
   Trying again…** and saves it once the server answers. Up to 0.3.0 the change
