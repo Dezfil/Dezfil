@@ -1,18 +1,29 @@
+import type { Metadata } from "next";
 import { resolvePublication } from "@/lib/publish/publication-scope";
 import { notFound } from "next/navigation";
 import { PublishedPaused } from "@/components/viewer/PublishedPaused";
 import { PublishedView } from "@/components/viewer/PublishedView";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { basemapUrl, readerBasemapChoices } from "@/lib/basemap-offer";
+import { browserTitle } from "@/lib/browser-title";
+import { opensFramed } from "@/lib/map-opening";
 import { getPublishedThemeByToken } from "@/lib/metadata/maps";
+import { instanceDefaults } from "@/lib/settings/defaults";
 
-export default async function PublishedPage({
-  params,
-  searchParams,
-}: {
+interface Props {
   params: Promise<{ token: string }>;
   searchParams: Promise<{ embed?: string }>;
-}) {
+}
+
+/** The tab says the map's name, and so does the preview of a shared link.
+ * A link that opens no map keeps the root's title, whatever the reason. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { token } = await params;
+  const publication = publicAccessPaused() ? null : resolvePublication(token);
+  return publication ? { title: browserTitle({ name: publication.map.name }) } : {};
+}
+
+export default async function PublishedPage({ params, searchParams }: Props) {
   const { token } = await params;
   // The generated embed snippet marks its URL and the marked view renders
   // the reduced control set. Read server-side and handed down, per the
@@ -21,7 +32,8 @@ export default async function PublishedPage({
   const { embed } = await searchParams;
   // Before the link is looked up, as every published operation asks it.
   if (publicAccessPaused()) return <PublishedPaused />;
-  if (!resolvePublication(token)) notFound();
+  const publication = resolvePublication(token);
+  if (!publication) notFound();
   // data-published-view pins the published chrome scope (earlier typefaces,
   // page texture) independent of light/dark; data-view-theme carries the
   // authored default, server-stamped so the first paint is right. That
@@ -38,6 +50,7 @@ export default async function PublishedPage({
         basemapUrl={basemapUrl()}
         basemaps={readerBasemapChoices(token)}
         embedded={embed === "1"}
+        framed={opensFramed(publication.map.viewport, instanceDefaults())}
       />
     </div>
   );

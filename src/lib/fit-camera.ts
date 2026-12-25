@@ -95,11 +95,41 @@ export function fitCamera(
   const availableHeight = size.height - padding.top - padding.bottom;
   if (availableWidth < 0 || availableHeight < 0) return null;
   const zoom = Math.min(Math.log2(Math.min(availableWidth / spanX, availableHeight / spanY)), maxZoom);
+  return inOpenPart([(nw[0] + se[0]) / 2, (nw[1] + se[1]) / 2], zoom, padding, view);
+}
+
+/** The camera that shows a point of the zoom 0 world in the middle of what
+ * the padding leaves open, rather than in the canvas's own. */
+function inOpenPart([x, y]: [number, number], zoom: number, padding: FitPadding, view: { bearing: number; pitch: number }): FitCamera {
   const [offsetX, offsetY] = rotate(
     [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2],
     (view.bearing * Math.PI) / 180,
   );
   const scale = 1 / 2 ** zoom;
-  const [lng, lat] = unproject((nw[0] + se[0]) / 2 - offsetX * scale, (nw[1] + se[1]) / 2 - offsetY * scale);
+  const [lng, lat] = unproject(x - offsetX * scale, y - offsetY * scale);
   return { lng, lat, zoom, pitch: view.pitch, bearing: view.bearing };
+}
+
+/** The page an author is taken to have framed a map for, in CSS pixels. A
+ * saved view names a middle and a zoom, not the size it was seen in. */
+export const AUTHOR_FRAME = { width: 1280, height: 720 } as const;
+
+/**
+ * The camera that shows, clear of this canvas's padding, the ground that a
+ * saved view covers in the author's frame. It works on the frame as it was
+ * seen, so a turned map keeps what it showed and no more. As in a fit, the
+ * pitch is applied after and does not enter it. Null when the padding leaves
+ * no room.
+ */
+export function fitView(
+  saved: { lng: number; lat: number; zoom: number },
+  size: { width: number; height: number },
+  padding: FitPadding,
+  view: { bearing: number; pitch: number },
+): FitCamera | null {
+  const width = size.width - padding.left - padding.right;
+  const height = size.height - padding.top - padding.bottom;
+  if (width <= 0 || height <= 0) return null;
+  const share = Math.min(width / AUTHOR_FRAME.width, height / AUTHOR_FRAME.height);
+  return inOpenPart(project(saved.lng, saved.lat), saved.zoom + Math.log2(share), padding, view);
 }

@@ -54,7 +54,7 @@ import { FailedLayers } from "./FailedLayers";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
-import { useRefitOnTurn } from "./small/refit-on-turn";
+import { useSmallFraming } from "./small/small-framing";
 import { useSmallScreen } from "./small-screen";
 import type { ViewerParts } from "./viewer-parts";
 import styles from "./PublishedView.module.css";
@@ -105,6 +105,7 @@ export function PublishedView({
   basemapUrl,
   basemaps = BASEMAPS,
   embedded = false,
+  framed: opensFramed = false,
 }: {
   token: string;
   basemapUrl: string;
@@ -116,6 +117,10 @@ export function PublishedView({
    * only. An embed is usually small and sits inside someone else's page,
    * where a theme or basemap switch belongs to the host, not to us. */
   embedded?: boolean;
+  /** Whether the map opens framed to its data. The page decides it as it is
+   * served, by the builder's own rule (map-opening.ts): only a map with no
+   * view of its own does, every other opens at its author's view. */
+  framed?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("loading");
   const [view, setView] = useState<ViewData | null>(null);
@@ -173,7 +178,11 @@ export function PublishedView({
   const onCovered = useCallback((covered: FitPadding | null) => {
     coveredRef.current = covered;
   }, []);
-  const noteFit = useRefitOnTurn({ shape: small, fitBounds, covered: coveredRef, page: viewerRootRef, camera: cameraRef, refit: setFitBounds });
+  const saved = useMemo(
+    () => (view && !opensFramed ? { ...view.viewport, pitch: view.viewport.pitch ?? 0, bearing: view.viewport.bearing ?? 0 } : null),
+    [view, opensFramed],
+  );
+  const frameSmall = useSmallFraming({ shape: small, saved, fitBounds, covered: coveredRef, page: viewerRootRef, camera: cameraRef, refit: setFitBounds });
   const setRangeRef = useRef<
     ((layerId: string, field: string, range: [number, number]) => void) | null
   >(null);
@@ -225,12 +234,12 @@ export function PublishedView({
             speed: data.timeline.speed,
           });
         }
-        // Frame the data once — a poll refresh must not move the camera.
-        // The frame is the EFFECTIVE extent: a published map with a live
-        // filter or an initial timeline window would otherwise open
-        // framing rows it is not drawing, and only correct itself if the
-        // reader happened to press Fit.
-        if (!framed.current) {
+        // Frame the data once, on a map with no view of its own — a poll
+        // refresh must not move the camera. The frame is the EFFECTIVE
+        // extent: a published map with a live filter or an initial timeline
+        // window would otherwise open framing rows it is not drawing, and
+        // only correct itself if the reader happened to press Fit.
+        if (opensFramed && !framed.current) {
           const dims: Record<string, LiveDim[]> = {};
           for (const l of data.layers) {
             if (l.liveFilters?.length) dims[l.id] = l.liveFilters;
@@ -272,7 +281,7 @@ export function PublishedView({
     return () => {
       cancelled = true;
     };
-  }, [token, pollTick]);
+  }, [token, pollTick, opensFramed]);
 
   // Tiles still preparing when the page loaded: poll (within the published
   // freshness bound) until they settle, then draw.
@@ -720,8 +729,7 @@ export function PublishedView({
           covered={coveredRef}
           onZoomHandle={(handle) => {
             cameraRef.current = handle;
-            // The map makes the first fit as it mounts.
-            if (handle) noteFit();
+            if (handle) frameSmall(handle);
           }}
           onBearingChange={setBearing}
           onPitchChange={setPitch}

@@ -1069,6 +1069,17 @@
   color: var(--fg);
   font-size: var(--text-body);
 }
+/* With something to do next: the words, the action after them, and the
+   dismissal at the end of the line. */
+.notice[data-offers] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.notice[data-offers] > :last-child {
+  margin-left: auto;
+}
 
 /* Inline value fragments inside prose: counts, sizes and times read the
    UI face with tabular figures (contextual rule, narrowing for chrome

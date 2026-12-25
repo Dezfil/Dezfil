@@ -26,7 +26,7 @@ vi.mock("@/components/builder/MapBuilder", () => ({ MapBuilder: () => null }));
 vi.mock("@/components/reader/MapReader", () => ({ MapReader: () => null }));
 vi.mock("@/components/viewer/PublishedView", () => ({ PublishedView: () => null }));
 vi.mock("./render/[id]/RenderExportView", () => ({ RenderExportView: () => null }));
-vi.mock("@/lib/publish/publication-scope", () => ({ resolvePublication: () => ({}) }));
+vi.mock("@/lib/publish/publication-scope", () => ({ resolvePublication: () => ({ map: { viewport: { lng: 0, lat: 0, zoom: 1 } } }) }));
 const who = vi.hoisted(() => ({ account: "pat", db: null as unknown }));
 vi.mock("next/headers", () => ({
   headers: async () =>

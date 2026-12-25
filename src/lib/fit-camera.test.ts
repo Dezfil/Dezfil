@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIT_MAX_ZOOM, fitCamera, paddingAround, type FitCamera } from "./fit-camera";
+import { AUTHOR_FRAME, FIT_MAX_ZOOM, fitCamera, fitView, paddingAround, type FitCamera } from "./fit-camera";
 import type { Bounds } from "./geo-bounds";
 
 // The test's own Web Mercator, written from the projection's definition,
@@ -110,5 +110,48 @@ describe("the margin on a page that covers a part of its map", () => {
     expect(padding.top / padding.bottom).toBeCloseTo(84 / 154, 6);
     expect([padding.left, padding.right]).toEqual([24, 24]);
     expect(fitCamera([[79, 5], [82, 10]], small, padding, flat)).not.toBeNull();
+  });
+});
+
+describe("fitView", () => {
+  const phone = { width: 390, height: 844 };
+  const padding = { top: 80, right: 24, bottom: 270, left: 24 };
+  /** Where the author's page showed a place, off its middle, and where the phone shows it, off the middle of its open part. */
+  const offMiddle = (camera: FitCamera, size: { width: number; height: number }, middle: [number, number], place: [number, number]) => {
+    const [x, y] = onScreen(camera, size, ...place);
+    return [x - middle[0], y - middle[1]];
+  };
+
+  it.each([
+    ["flat and north up", { lng: 13.4, lat: 52.52, zoom: 11.2, bearing: 0, pitch: 0 }],
+    ["turned and tilted", { lng: -74, lat: 40.7, zoom: 17.5, bearing: 38, pitch: 45 }],
+  ])("shows all that the author's page showed, in the open part and no smaller than it must (%s)", (_name, view) => {
+    const camera = fitView(view, phone, padding, view)!;
+    expect([camera.bearing, camera.pitch]).toEqual([view.bearing, view.pitch]);
+    // 342 of the phone's pixels are open for the 1280 of the author's page.
+    const share = 342 / 1280;
+    expect(2 ** (camera.zoom - view.zoom)).toBeCloseTo(share, 10);
+    // The author's middle is the middle of the open part, 24 to 366 by 80 to 574.
+    const middle = onScreen(camera, phone, view.lng, view.lat);
+    expect(middle[0]).toBeCloseTo(195, 6);
+    expect(middle[1]).toBeCloseTo(327, 6);
+    // And a place near a corner of the author's page keeps its direction and its share of the way.
+    const far = 0.4 / 2 ** (view.zoom - 8);
+    const place: [number, number] = [view.lng + far, view.lat - far / 2];
+    const there = offMiddle(view, AUTHOR_FRAME, [640, 360], place);
+    const here = offMiddle(camera, phone, [195, 327], place);
+    expect(here[0]).toBeCloseTo(there[0] * share, 6);
+    expect(here[1]).toBeCloseTo(there[1] * share, 6);
+  });
+
+  it("goes by the height where the open part is the wider one", () => {
+    const view = { lng: 0, lat: 0, zoom: 5, bearing: 0, pitch: 0 };
+    const camera = fitView(view, { width: 844, height: 390 }, { top: 60, right: 100, bottom: 60, left: 60 }, view)!;
+    expect(2 ** (camera.zoom - 5)).toBeCloseTo(270 / 720, 10);
+  });
+
+  it("answers nothing where the page leaves no room", () => {
+    const view = { lng: 0, lat: 0, zoom: 5, bearing: 0, pitch: 0 };
+    expect(fitView(view, { width: 40, height: 40 }, even(20), view)).toBeNull();
   });
 });

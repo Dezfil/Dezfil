@@ -10,27 +10,38 @@ const NOTICE_MS = 4000;
  * failure note's tones. */
 export type NoticeTone = "ok" | "warn" | "danger";
 
+/** One thing to do next, offered beside the words. */
+export interface NoticeAction {
+  label: string;
+  onAct: () => void;
+}
+
+type Shown = { notice: string | null; tone: NoticeTone; action: NoticeAction | null };
+const NOTHING: Shown = { notice: null, tone: "ok", action: null };
+
 /**
  * A transient, self-clearing notice (extraction of the builder's
  * import-notice mechanics): `show` replaces the current text and
  * re-arms the timer; showing null clears immediately. A warning or a
  * failure stays until it is dismissed or replaced, since it may be the
- * only account of what went wrong. The pending timer is cleaned up on
+ * only account of what went wrong, and so does one that offers an action,
+ * which must not go away under the hand. The pending timer is cleaned up on
  * unmount.
  */
 export function useTransientNotice(): {
   notice: string | null;
   tone: NoticeTone;
-  show: (text: string | null, tone?: NoticeTone) => void;
+  action: NoticeAction | null;
+  show: (text: string | null, tone?: NoticeTone, action?: NoticeAction | null) => void;
 } {
-  const [shown, setShown] = useState<{ notice: string | null; tone: NoticeTone }>({ notice: null, tone: "ok" });
+  const [shown, setShown] = useState<Shown>(NOTHING);
   const timer = useRef<number | null>(null);
-  const show = useCallback((text: string | null, tone: NoticeTone = "ok") => {
-    setShown({ notice: text, tone });
+  const show = useCallback((text: string | null, tone: NoticeTone = "ok", action: NoticeAction | null = null) => {
+    setShown({ notice: text, tone, action });
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
-    if (text !== null && tone === "ok") {
-      timer.current = window.setTimeout(() => setShown({ notice: null, tone: "ok" }), NOTICE_MS);
+    if (text !== null && tone === "ok" && action === null) {
+      timer.current = window.setTimeout(() => setShown(NOTHING), NOTICE_MS);
     }
   }, []);
   useEffect(
@@ -39,5 +50,5 @@ export function useTransientNotice(): {
     },
     [],
   );
-  return { notice: shown.notice, tone: shown.tone, show };
+  return { ...shown, show };
 }

@@ -317,18 +317,17 @@ test("zoom 24 is actual camera and label paint in builder, reader, and server im
 
     await page.goto(`/v/${token}`);
     await expect(page.locator("canvas#deckgl-overlay")).toBeVisible();
-    // The published surface deliberately starts by fitting its effective
-    // data, capped at 15. Allow that documented opening move, observe that
-    // its floor-24 label is absent, then drive the real reader control to
-    // the shared ceiling. Against the old runtime cap, the control stopped
-    // at 22 and this label stayed absent.
-    await page.waitForTimeout(2_000);
-    expect(await paintedLabelPixels()).toBe(0);
-    const zoomIn = page.getByRole("button", { name: "Zoom in" });
-    for (let zoom = 16; zoom <= 24; zoom += 1) {
-      await zoomIn.click();
-      await page.waitForTimeout(1_500);
-    }
+    // The page opens at the author's view, at the shared ceiling, where the
+    // floor-24 label paints. One step out it is gone; the real reader
+    // control then drives back to the ceiling and brings it again. Against
+    // the old runtime cap the map stood at 22 and this label stayed absent.
+    await expect
+      .poll(paintedLabelPixels, { timeout: 30_000 })
+      .toBeGreaterThan(10);
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect.poll(paintedLabelPixels, { timeout: 30_000 }).toBe(0);
+    await page.waitForTimeout(1_500);
+    await page.getByRole("button", { name: "Zoom in" }).click();
     await expect
       .poll(paintedLabelPixels, { timeout: 30_000 })
       .toBeGreaterThan(10);

@@ -7,6 +7,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A published map and its embed open at the view you left the map at in the
+  builder: the same middle, zoom, turn and tilt. Before, they showed that view
+  for a moment and then moved to frame all the data. A phone shows the area
+  that your view covers on a wide screen, clear of the name and the card.
+  **Fit to data** still frames the data. A map nobody has framed, such as one
+  made through the API with no view of its own, opens on its data as before.
+
+### Fixed
+
+- The browser tab of a published map and its embed says the map's name, such as
+  **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
+  link. It said only **Dezfil**.
+- After you upload a file on **Home**, the notice that its dataset is ready
+  offers **Add to a map**, or **Open** where the dataset has nothing to draw
+  yet, and stays until you close it. It offered nothing and went away.
+- On the **SQL** page, a file that finishes uploading after you close **Add
+  data** is said under the button, as it is on the other pages: that its dataset
+  is ready, or why it could not be imported. Nothing was said before, not even
+  of a failure. The dialog also closes by itself there once every file is in.
+
 ## [0.5.0]
 
 No 0.4.0 was published. What was meant for it is in this release.
