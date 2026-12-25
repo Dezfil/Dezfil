@@ -9,11 +9,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [0.5.0]
 
+No 0.4.0 was published. What was meant for it is in this release.
+
 ### Added
 
 - With a sign-in service, the **Account** page has a line that leads to the
   service's own page, where people manage the account they sign in with.
   It says to sign out there too on a shared computer.
+- A pause of public access, for an instance started from a restored backup.
+  Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
+  link, embed and published API call as unavailable: a page that says **Map
+  unavailable**, and `503 public_access_paused` in the API. Signing in and all
+  signed-in work go on. The health check carries `publicAccessPaused` while
+  the pause is on, and the publish panel says that published maps are paused.
+  A start without the variable opens every link again at its old address. The
+  restore steps use it, so owners can check their maps first.
 
 ### Changed
 
@@ -32,12 +42,29 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   shows `Restarting (1)` and tries again, and comes up by itself once the cause
   is gone. A container without a restart policy shows `Exited (1)`. Before,
   Dezfil stayed up and answered every page with `Internal Server Error`.
+- The question on a project's delete button names what stays: **Delete? Its maps
+  and data stay**. It said **Members stay**, which read as people.
+- The server drops the framework's revalidation headers from outside requests,
+  since the app uses none.
+- SQL refuses a coordinate definition that contradicts itself or has a part
+  Dezfil does not know, as it does one that names a file. Write the system's
+  code instead, such as `EPSG:25832`. The system that a geometry brings along
+  is held to the same rule, and transformations nested in one another many
+  times over are refused.
+- A JSON file whose `crs` is a link, or is not clear, is refused. The file has
+  to name its coordinate system itself, such as `EPSG:4326`.
+- A GeoJSON, a GeoParquet, a Shapefile or a GeoPackage whose coordinate system
+  names a file, contradicts itself or is not clear is refused.
+- The pictures on the cards of Templates, Home and Maps arrive in the size a
+  card shows, a tenth of the bytes or less, and one the browser already has is
+  drawn at once. A map copied from a template, whose card took the template's
+  whole picture, is served the same way.
 
 ### Fixed
 
 - A change to a map or a workflow is no longer lost while the server is busy,
   starting or out of reach. It stays on the page, which says **Not saved yet.
-  Trying again…** and saves it once the server answers. Up to 0.4.0 the change
+  Trying again…** and saves it once the server answers. Up to 0.3.0 the change
   was taken back at once. A change made against a version that somebody else
   has changed since is still refused, never written over theirs.
   What adds, copies, removes or reorders, and publishing a map, are sent once as
@@ -96,33 +123,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and delete something. The start takes the space it needs from the reserve and
   says so in the log, and it clears away uploads and engine files that a stop
   cut off before it opens the store.
-
-### Upgrading from 0.4.0
-
-- Compatibility: a dataset from a file with a feature on each line may lack rows
-  that the file has. Compare the count of its rows with the lines of the file,
-  and import the file again, or refresh the dataset if it came from a link.
-- Compatibility: an ArcGIS JSON that names its coordinate system on its shapes
-  alone, and a Parquet file with a definition over several lines, imported
-  before, keep the coordinates of the file. If a map does not show their shapes
-  where they are, import the file again, or refresh the dataset if it came from
-  a link.
-- Compatibility: a dataset from a GeoJSON whose `crs` is plain text and stands
-  far behind its features keeps the coordinates of the file too. A refresh turns
-  them to WGS 84.
-- Compatibility: a file with a feature on each line is refused where a line is
-  no JSON, such as one in single quotes, or no feature, such as `{}`, and at a
-  refresh too.
-- Compatibility: Dezfil copies a file with a feature on each line once while it
-  imports it, so the data folder needs room for twice the size of the file.
-- Compatibility: a dataset from a Shapefile whose `.shp` and `.dbf` do not hold
-  the same number of rows lacks the rows behind the shorter one. Import the file
-  again, or refresh the dataset if it came from a link.
-- Compatibility: a dataset from a JSON file or a GeoPackage with text that is not
-  UTF-8 cannot be opened. Delete it, save the file in that encoding, or correct
-  the text in the GeoPackage, and import it again.
-- The question on a project's delete button names what stays: **Delete? Its maps
-  and data stay**. It said **Members stay**, which read as people.
 - In the builder and on a template's page the timeline stands beside the widget
   cards, narrower where it has to be. In a window 1440 pixels wide the cards
   covered its end handle and its close button. The status line at the foot
@@ -130,40 +130,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - While a visible layer has nothing on the map yet and is still coming, the
   builder and a template's page say **Loading layers…** on the map. Before, a
   map with a large layer looked empty for some seconds.
-
-## [0.4.0]
-
-### Added
-
-- A pause of public access, for an instance started from a restored backup.
-  Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
-  link, embed and published API call as unavailable: a page that says **Map
-  unavailable**, and `503 public_access_paused` in the API. Signing in and all
-  signed-in work go on. The health check carries `publicAccessPaused` while
-  the pause is on, and the publish panel says that published maps are paused.
-  A start without the variable opens every link again at its old address. The
-  restore steps use it, so owners can check their maps first.
-
-### Changed
-
-- The server drops the framework's revalidation headers from outside requests,
-  since the app uses none.
-- SQL refuses a coordinate definition that contradicts itself or has a part
-  Dezfil does not know, as it does one that names a file. Write the system's
-  code instead, such as `EPSG:25832`. The system that a geometry brings along
-  is held to the same rule, and transformations nested in one another many
-  times over are refused.
-- A JSON file whose `crs` is a link, or is not clear, is refused. The file has
-  to name its coordinate system itself, such as `EPSG:4326`.
-- A GeoJSON, a GeoParquet, a Shapefile or a GeoPackage whose coordinate system
-  names a file, contradicts itself or is not clear is refused.
-- The pictures on the cards of Templates, Home and Maps arrive in the size a
-  card shows, a tenth of the bytes or less, and one the browser already has is
-  drawn at once. A map copied from a template, whose card took the template's
-  whole picture, is served the same way.
-
-### Fixed
-
 - Dates in GeoJSON files, Shapefiles and GeoPackages are stored as they stand
   in the file. Up to 0.3.0, a date before 1970 in the first two was stored one
   day late, a blank date in a Shapefile, or an empty text in a date column of a
@@ -347,6 +313,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
   without a warning and connects without the certificate check. To go back to
   0.3.0, restore the backup taken before the upgrade, as Upgrade says.
+- Compatibility: a dataset from a file with a feature on each line may lack rows
+  that the file has. Compare the count of its rows with the lines of the file,
+  and import the file again, or refresh the dataset if it came from a link.
+- Compatibility: an ArcGIS JSON that names its coordinate system on its shapes
+  alone, and a Parquet file with a definition over several lines, imported
+  before, keep the coordinates of the file. If a map does not show their shapes
+  where they are, import the file again, or refresh the dataset if it came from
+  a link.
+- Compatibility: a dataset from a GeoJSON whose `crs` is plain text and stands
+  far behind its features keeps the coordinates of the file too. A refresh turns
+  them to WGS 84.
+- Compatibility: a file with a feature on each line is refused where a line is
+  no JSON, such as one in single quotes, or no feature, such as `{}`, and at a
+  refresh too.
+- Compatibility: Dezfil copies a file with a feature on each line once while it
+  imports it, so the data folder needs room for twice the size of the file.
+- Compatibility: a dataset from a Shapefile whose `.shp` and `.dbf` do not hold
+  the same number of rows lacks the rows behind the shorter one. Import the file
+  again, or refresh the dataset if it came from a link.
+- Compatibility: a dataset from a JSON file or a GeoPackage with text that is not
+  UTF-8 cannot be opened. Delete it, save the file in that encoding, or correct
+  the text in the GeoPackage, and import it again.
 
 ## [0.3.0]
 
@@ -658,8 +646,7 @@ These notes are for an instance that ran a build from before this release.
   made them.
 
 [Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.4.0
+[0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Dezfil/Dezfil/releases/tag/v0.1.0
