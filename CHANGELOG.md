@@ -121,6 +121,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Compatibility: a dataset from a JSON file or a GeoPackage with text that is not
   UTF-8 cannot be opened. Delete it, save the file in that encoding, or correct
   the text in the GeoPackage, and import it again.
+- The question on a project's delete button names what stays: **Delete? Its maps
+  and data stay**. It said **Members stay**, which read as people.
 
 ## [0.4.0]
 

@@ -165,6 +165,13 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     root.render(<SignedIn account={bo}><ProjectsScreen /></SignedIn>);
   });
 
+  it("says what stays when a project is deleted, in the words of the menu", async () => {
+    await mount();
+    await click(button("Delete Port traffic"));
+    const armed = button("Really delete Port traffic? Its maps, workflows and data stay, unfiled");
+    expect(armed?.textContent).toBe("Delete? Its maps and data stay");
+  });
+
   it("carries the home departure notice for one Projects visit", async () => {
     function Visit() {
       const { remember } = useDepartureNotice();
