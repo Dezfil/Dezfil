@@ -10,16 +10,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
-import { readApiFailure, type ApiErrorBody, type DataTable, type TableListing } from "../api";
+import { readApiFailure, type ApiErrorBody, type TableListing } from "../api";
 import { AddDataDialog } from "../AddDataDialog";
 import { AddToMapDialog } from "../AddToMapDialog";
-import { skippedNotice, skipTone } from "../skipped-members";
 import { Spinner } from "../Spinner";
 import { useOpeningDefaults } from "../screen-defaults";
 import type { SqlEditorHandle } from "../sql-editor-handle";
 import type { SqlPosition } from "../sql-editor-extensions";
-import type { NoticeTone } from "../use-transient-notice";
-import { useUploadQueue } from "../use-upload-queue";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
@@ -43,6 +40,7 @@ import {
 } from "./sql-history";
 import { referencedTables } from "../sql-editor-extensions";
 import { SQL_KEYS, readStored, writeStored } from "./sql-storage";
+import { useConsoleImports } from "./use-console-imports";
 import { useSchemaInventory } from "./use-schema-inventory";
 import { useTableListing } from "./use-table-listing";
 import { useConsoleSplits } from "./use-console-splits";
@@ -155,11 +153,6 @@ export function SqlConsole() {
 
   /* ---- dialogs ---- */
   const [mapSubject, setMapSubject] = useState<{ sql: string; name: string; label: string } | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [importNote, setImportNote] = useState<{ text: string; tone: NoticeTone } | null>(null);
-  // An import that left something out has said so: that its datasets are
-  // ready does not take the place of it.
-  const skipped = useRef(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   // The header card reaches this pane's right edge, following the pane
   // as it is dragged wider or narrower.
@@ -439,25 +432,7 @@ export function SqlConsole() {
   }, []);
 
   /* ---- add data (the existing dialog), refresh on completion ---- */
-  const uploadQueue = useUploadQueue({
-    onFileImported: () => listing.refresh(),
-    onListingStale: () => listing.refresh(),
-    onSettled: () => listing.refresh(),
-  });
-  const onTableCreated = useCallback(
-    (t: DataTable) => {
-      listing.refresh();
-      inventory.invalidate(t.name);
-      setAddOpen(false);
-      if (!skipped.current) setImportNote({ text: `${t.name} is ready.`, tone: "ok" });
-    },
-    [listing, inventory],
-  );
-  useEffect(() => {
-    if (importNote?.tone !== "ok") return;
-    const t = setTimeout(() => setImportNote(null), 6000);
-    return () => clearTimeout(t);
-  }, [importNote]);
+  const imports = useConsoleImports({ refresh: listing.refresh, invalidate: inventory.invalidate });
 
   /* ---- what the results area shows ---- */
   const selectedTable = useMemo(
@@ -598,20 +573,17 @@ export function SqlConsole() {
           <button
             type="button"
             className={styles.addData}
-            onClick={() => {
-              skipped.current = false;
-              setAddOpen(true);
-            }}
+            onClick={imports.begin}
             title="Upload a file or import from a source"
           >
             <PlusIcon /> Add data
           </button>
-          {importNote === null ? null : importNote.tone === "ok" ? (
+          {imports.note === null ? null : imports.note.tone === "ok" ? (
             <p className={styles.footNote} role="status">
-              {importNote.text}
+              {imports.note.text}
             </p>
           ) : (
-            <ErrorNote className={styles.footWarn} tone={importNote.tone} message={importNote.text} onDismiss={() => setImportNote(null)} />
+            <ErrorNote className={styles.footWarn} tone={imports.note.tone} message={imports.note.text} onDismiss={imports.dismissNote} />
           )}
         </div>
       </aside>
@@ -760,23 +732,7 @@ export function SqlConsole() {
         subject={mapSubject}
         onClose={() => setMapSubject(null)}
       />
-      <AddDataDialog
-        open={addOpen}
-        onClose={() => {
-          uploadQueue.dismiss();
-          setAddOpen(false);
-        }}
-        onTableCreated={onTableCreated}
-        onPostgisTableCreated={(table) => {
-          listing.refresh();
-          inventory.invalidate(table.name);
-        }}
-        onSkipped={(s) => {
-          skipped.current = s.length > 0;
-          setImportNote(s.length ? { text: skippedNotice(s), tone: skipTone(s) } : null);
-        }}
-        uploadQueue={uploadQueue}
-      />
+      <AddDataDialog {...imports.dialog} />
     </div>
   );
 }

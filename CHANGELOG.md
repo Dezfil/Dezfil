@@ -24,6 +24,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - After you upload a file on **Home**, the notice that its dataset is ready
   offers **Add to a map**, or **Open** where the dataset has nothing to draw
   yet, and stays until you close it. It offered nothing and went away.
+- On the **SQL** page, a file that finishes uploading after you close **Add
+  data** is said under the button, as it is on the other pages: that its dataset
+  is ready, or why it could not be imported. Nothing was said before, not even
+  of a failure. The dialog also closes by itself there once every file is in.
 
 ## [0.5.0]
 
