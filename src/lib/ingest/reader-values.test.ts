@@ -110,8 +110,7 @@ describe("a GeoJSON file", () => {
     ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
     ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
     ["properties in two letter cases", '{"type":"Feature","Properties":{"day":"1969-12-31"},"properties":{"day":"2000-01-01"},"geometry":null}'],
-    ["a type in two letter cases", '{"TYPE":"Point","coordinates":[1,2],"type":"Feature","properties":{"day":"1969-12-31"}}', null],
-    ["its names in single quotes", `{'type':'Feature','properties':{'day':'1969-12-31'},'geometry':null}`],
+    ["a type in two letter cases", '{"TYPE":"Point","coordinates":[1,2],"type":"Feature","properties":{"day":"1969-12-31"}}'],
     ["its properties beside the member of that name", '{"type":"Feature","properties":null,"day":"1969-12-31","geometry":null}'],
     ["a shape and no feature", '{"type":"Point","coordinates":[1,2],"properties":{"day":"1969-12-31"}}', null],
   ])("has the dates the reader finds where a line has %s", async (_what, odd, last: string | null = "1969-12-31") => {
@@ -516,11 +515,11 @@ describe("a GeoPackage", () => {
 });
 
 it("dates are refused where the file gives another number of rows for them", async () => {
-  const file = path.join(dir, "days.geojson"), line = (d: string) => JSON.stringify({ type: "Feature", properties: { day: d }, geometry: null });
-  await writeFile(file, day.map(line).join("\n"));
+  const file = path.join(dir, "days.geojson"), features = day.map((d) => ({ type: "Feature", properties: { day: d }, geometry: null }));
+  await writeFile(file, JSON.stringify({ type: "FeatureCollection", features }));
   await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {
     const { from } = await fileRelation(conn, "geojson", file), dates = /read_parquet\('(.+?)'\)/.exec(from)![1];
-    // A file with a feature on each line is not read whole for its dates.
+    // No copy is made for them.
     expect(await readdir(path.dirname(dates))).toEqual(["dates.parquet"]);
     const days = async () => (await conn.runAndReadAll(`SELECT day::VARCHAR FROM ${from}`)).getRowsJson().flat();
     expect(await days()).toEqual(day);

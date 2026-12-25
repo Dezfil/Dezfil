@@ -1302,7 +1302,7 @@
         "tmp/*/*"
       ]
     },
-    "location:src/lib/ingest/ingest.ts#buildArtifact.copy:ingestScratchDir": {
+    "location:src/lib/ingest/ingest.ts#convertJson.copy:ingestScratchDir": {
       "stores": [
         "file:tmp"
       ],
@@ -1310,7 +1310,7 @@
         "tmp"
       ]
     },
-    "location:src/lib/ingest/ingest.ts#buildArtifact.copy:path.join": {
+    "location:src/lib/ingest/ingest.ts#convertJson.copy:path.join": {
       "stores": [
         "file:tmp"
       ],
@@ -1318,7 +1318,7 @@
         "tmp/*.geojson"
       ]
     },
-    "location:src/lib/ingest/ingest.ts#buildArtifact:ingestScratchDir": {
+    "location:src/lib/ingest/ingest.ts#convertJson:ingestScratchDir": {
       "stores": [
         "file:tmp"
       ],
@@ -3723,6 +3723,16 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/ingest/json-texts.ts#BETWEEN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/ingest/json-texts.ts#SHAPES": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/ingest/json-system.ts#SYSTEM": {
       "stores": [
         "memory:immutable-configuration"
@@ -4441,7 +4451,7 @@
         "tmp/*"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#buildArtifact.meta:convertFile": {
+    "writer:src/lib/ingest/ingest.ts#convertJson.meta:convertFile": {
       "stores": [
         "file:tmp"
       ],
@@ -4449,7 +4459,7 @@
         "tmp/*.geojson"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#buildArtifact.prepared:prepareGeojson": {
+    "writer:src/lib/ingest/ingest.ts#convertJson.prepared:prepareGeojson": {
       "stores": [
         "file:tmp"
       ],
@@ -4457,7 +4467,7 @@
         "tmp/*.geojson"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#buildArtifact:mkdir": {
+    "writer:src/lib/ingest/ingest.ts#convertJson:mkdir": {
       "stores": [
         "file:tmp"
       ],
@@ -5050,7 +5060,7 @@
         "tmp/*"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#buildArtifact:registerAccountFile": {
+    "writer:src/lib/ingest/ingest.ts#convertJson:registerAccountFile": {
       "stores": [
         "file:account-files"
       ],
@@ -7913,6 +7923,30 @@
       ],
       "roots": [
         "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/json-texts.ts#asOneList.copy:scratchFor": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/json-texts.ts#asOneList.copy:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/list.geojson"
+      ]
+    },
+    "writer:src/lib/ingest/json-texts.ts#asOneList:createWriteStream": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/list.geojson"
       ]
     },
     "location:src/lib/ingest/file-reader.ts#systemOf.question:scratchFor": {
