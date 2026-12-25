@@ -574,7 +574,7 @@ test("a fresh table is offered without a reload, and an empty spatial result lan
     timeout: 90_000,
   });
   await expect(page.locator("[data-success-facts]")).toContainText(
-    "0 rows · spatial: no geometries to classify",
+    "0 rows · Geometry: no geometries to classify",
   );
   await expect(page.locator("[data-run-notice]")).toContainText(/is on the map/);
   expect(await page.locator('ul[class*="LayerList"] > li').count()).toBe(
