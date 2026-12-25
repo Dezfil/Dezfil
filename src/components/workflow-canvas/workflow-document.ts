@@ -1,5 +1,6 @@
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { DocumentSequence } from "../document-sequence";
+import { saveUntilAnswered } from "../save-again";
 import type { WorkflowListing, WorkflowStep } from "../workflow-model";
 import type { LayoutRead } from "./placement";
 
@@ -39,6 +40,17 @@ export class WorkflowDocument extends DocumentSequence {
     const response = await this.writeFetch(path, init);
     if (response.ok) this.receive(await response.clone().json().catch(() => null), path, init.method);
     return response;
+  };
+  /** A save the canvas makes by itself, inside its reserved turn: sent
+   * until the server has answered it. `find` reads the workflow when a try
+   * may have been stored without its answer, and gives what the answer
+   * would have held. */
+  save = async (path: string, init: RequestInit, made: number, find: () => Promise<object | null>): Promise<Response> => {
+    const sent = await saveUntilAnswered<unknown, object>({ sequence: this, path, init, made, find });
+    if (sent.kind === "refused") return sent.response;
+    if (sent.kind === "over") return this.refusal();
+    this.receive(sent.body, path, init.method);
+    return Response.json(sent.body);
   };
   request: typeof fetch = (path, init) => this.enqueue(() => this.send(String(path), init ?? {}));
 }

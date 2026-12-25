@@ -21,7 +21,10 @@ it("a stale layout keeps the last accepted position and halts queued definitions
   saves.save({ positions: { n: { x: 120, y: 80 } }, notes: [] });
   w.calls[0].refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
   await w.settle();
-  expect(w.calls).toHaveLength(1);
+  w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...recipe, name: "Theirs", editRevision: "foreign" } });
+  w.pending("GET", "/api/recipes/w/layout")[0].ok({ layout: { ...layout, editRevision: "foreign" } });
+  await w.settle();
+  expect(w.calls.filter((call) => call.method !== "GET")).toHaveLength(1);
   await params; await doc.idle();
   expect(states.at(-1)).toMatchObject({ kind: "stale" });
   expect(states.at(-1)).not.toHaveProperty("retry");

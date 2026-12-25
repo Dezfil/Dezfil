@@ -13,6 +13,7 @@ import type {
   CustomPalette,
   CustomPaletteStop,
 } from "@/lib/metadata/palettes";
+import { readApiError } from "../api";
 import { GradientRamp } from "../GradientRamp";
 import { ErrorNote } from "../ui/ErrorNote";
 import { IconButton } from "../ui/IconButton";
@@ -277,10 +278,7 @@ export function PaletteControl({
         body: JSON.stringify({ label, stops }),
       });
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { message?: string };
-        } | null;
-        setEditorError(body?.error?.message ?? "Could not save the palette.");
+        setEditorError(await readApiError(response));
         return;
       }
       const saved = (await response.json()) as CustomPalette;

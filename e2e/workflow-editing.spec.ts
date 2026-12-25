@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { FIXTURES_DIR, seedCsv, seedFile, trackConsole } from "./support";
+import { failSave } from "./save-faults";
 
 /**
  * The canvas, editing: adding from the pane, loose sources, linking
@@ -437,7 +438,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await expect.poll(async () => (await readRecipe(page, id)).steps.find((s) => s.id === base)?.proposedParameters).toBeNull();
   });
 
-  await test.step("Saving… then Saved; Couldn't save with Retry keeps the typed value; ten quick edits reload to the last", async () => {
+  await test.step("Saving… then Saved; a dropped connection keeps the typed value and saves it once it is back; ten quick edits reload to the last", async () => {
     const node = member(page, `${stations}_count`);
     await tileOf(node).click();
     const sql = panel(page).getByLabel(/^sql/);
@@ -447,12 +448,11 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     expect(await whispered(page)).toContain("Saving…");
     await context.setOffline(true);
     await sql.fill(`SELECT count(*) AS kept FROM ${stations}_base`);
-    await expect(page.getByText(/Couldn.t save/)).toBeVisible();
+    const waiting = page.locator('[data-save-status="waiting"]');
+    await expect(waiting).toHaveText("Not saved yet. Trying again…");
     await expect(sql).toHaveValue(`SELECT count(*) AS kept FROM ${stations}_base`);
     await context.setOffline(false);
-    await watchWhisper(page);
-    await page.getByRole("button", { name: "Retry" }).click();
-    await expect.poll(() => whispered(page)).toContain("Saved");
+    await expect(waiting).toHaveText("Saved", { timeout: 30_000 });
     await expect.poll(async () => (await readRecipe(page, id)).steps.find((s) => s.id === reader)?.parameters.sql).toBe(`SELECT count(*) AS kept FROM ${stations}_base`);
     for (let i = 1; i <= 10; i++) await sql.fill(`SELECT count(*) AS n${i} FROM ${stations}_base`);
     await expect.poll(async () => (await readRecipe(page, id)).steps.find((s) => s.id === reader)?.parameters.sql, { timeout: 10_000 }).toBe(`SELECT count(*) AS n10 FROM ${stations}_base`);
@@ -464,12 +464,12 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
 
   // The centroid added below takes its name from the selected node's output.
   let centroidName = "";
-  await test.step("a position write aborted after a node was added leaves one node; Retry keeps its position without a second", async () => {
-    let aborted = 0;
+  await test.step("a position write refused after a node was added leaves one node; Retry keeps its position without a second", async () => {
+    let refused = 0;
     await page.route(`**/api/recipes/${id}/layout`, (route) => {
-      if (route.request().method() === "PUT" && aborted === 0) {
-        aborted += 1;
-        return route.abort();
+      if (route.request().method() === "PUT" && refused === 0) {
+        refused += 1;
+        return failSave(route);
       }
       return route.continue();
     });
@@ -553,10 +553,10 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await expect.poll(async () => (await readRecipe(page, id)).steps.some((s) => s.id === gone)).toBe(false);
   });
 
-  // The failures this test induced (offline, an aborted layout write) are
+  // The failures this test induced (offline, a refused layout write) are
   // the browser's own lines about them; anything else is a defect.
   const induced = (e: { text: string; url?: string }) =>
-    /ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_NETWORK_CHANGED/.test(e.text) && (e.url ?? "").includes(`/api/`);
+    /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|status of 500/.test(e.text) && (e.url ?? "").includes(`/api/`);
   // The unparseable SQL this test types is refused by the dry run, by design.
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e) && !dryRunRefusal(e));
   expect(unexpected).toEqual([]);

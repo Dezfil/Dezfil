@@ -16,6 +16,7 @@ import { useMapHistory } from "./use-map-history";
 import { acceptedMapWrite } from "./builder-write-response";
 import { withoutRefusedLegendText } from "./refused-legend-text";
 import { DocumentSequence } from "../document-sequence";
+import { readAgain } from "../read-again";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
 
@@ -275,7 +276,7 @@ export function useBuilderReload({
         let body!: MapWithLayers;
         for (let attempt = 0; attempt < 3; attempt++) {
           const seqAtStart = truthSeqRef.current;
-          const response = recoverySeed ? Response.json(recoverySeed.map) : await fetch(`/api/maps/${mapId}`);
+          const response = recoverySeed ? Response.json(recoverySeed.map) : await readAgain(`/api/maps/${mapId}`);
           if (!response.ok) throw new Error(await readApiError(response));
           body = (await response.json()) as MapWithLayers & {
             projectId?: string | null;

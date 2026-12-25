@@ -4,6 +4,9 @@ import type { Account } from "@/lib/metadata/accounts";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { accountRequest, failureMessage } from "@/components/settings/api";
+import { readApiFailure } from "../api";
+import { readAgain } from "../read-again";
+import { sendUntilTaken } from "../send-again";
 import { landingRoute } from "./entry-settings";
 import { EntryStage } from "./EntryStage";
 import { accountChanged } from "./private-state";
@@ -14,15 +17,17 @@ interface Entry { instanceName: string | null; landingPage?: string | null }
 type Arrival = { state: "arriving" } | { state: "refused"; message: string } | { state: "signed-in"; account: Account };
 
 const NO_TICKET = "This sign-in link is unavailable. Start sign-in again.";
+/** A sign-in link is good for a short time only. */
+const ARRIVING_MS = 60_000;
 const UNREACHABLE = "This instance could not be reached. Start sign-in again.";
 
 /** The refusal in the words the person reads. */
-function refusal(error: { code?: string; message?: string; retryAt?: string } | undefined): string {
-  if (error?.code === "rate_limited" && error.retryAt) return `Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`;
-  return error?.message ?? "This sign-in could not be completed. Start sign-in again.";
+function refusal(error: { code: string; message: string; retryAt?: string }): string {
+  if (error.code === "rate_limited" && error.retryAt) return `Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`;
+  return error.message;
 }
 
-const readEntry = () => fetch("/api/auth/entry", { cache: "no-store" })
+const readEntry = (read: typeof readAgain) => read("/api/auth/entry", { cache: "no-store" })
   .then(response => response.ok ? response.json() as Promise<Entry> : null).catch(() => null);
 
 /**
@@ -44,19 +49,20 @@ export function ArrivalScreen() {
     began.current = true;
     const ticket = new URLSearchParams(window.location.hash.slice(1)).get("ticket");
     window.history.replaceState(window.history.state, "", window.location.pathname);
-    const read = readEntry().then(value => { setEntry(value); return value; });
+    let known: Entry | null = null;
+    void readEntry(readAgain).then(value => { known = value; setEntry(value); });
     void (async () => {
       if (!ticket) { setArrival({ state: "refused", message: NO_TICKET }); return; }
       try {
-        const response = await fetch("/api/auth/external/arrive", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket }), cache: "no-store" });
+        const response = await sendUntilTaken(() => fetch("/api/auth/external/arrive", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket }), cache: "no-store" }), { longest: ARRIVING_MS });
         if (response.ok) {
           accountChanged();
-          const place = await read;
+          const place = known ?? await readEntry(fetch);
           window.location.replace(new URL(landingRoute(place?.landingPage), window.location.origin).href);
           return;
         }
-        const error = (await response.json().catch(() => null))?.error;
-        setArrival(error?.code === "already_signed_in" && error.account ? { state: "signed-in", account: error.account } : { state: "refused", message: refusal(error) });
+        const error: { code: string; message: string; account?: Account; retryAt?: string } = await readApiFailure(response);
+        setArrival(error.code === "already_signed_in" && error.account ? { state: "signed-in", account: error.account } : { state: "refused", message: refusal(error) });
       } catch { setArrival({ state: "refused", message: UNREACHABLE }); }
     })();
   }, []);

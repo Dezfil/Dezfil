@@ -36,7 +36,9 @@ it.each([false, true])("settles a promoted run without rebasing queued edits (pe
     expect(editor.drafts.get("a")?.parameters.sql).toBe("SELECT 3");
     const request = w.pending("PATCH", "/api/recipes/w/steps/a")[0];
     expect(request.headers.get("X-Edit-Revision")).toBe("planned");
-    request.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
+    request.refuse(409, "stale_revision", "This item has changed. Reload it before trying again."); await w.settle();
+    w.pending("GET", "/api/recipes/w")[0].ok({ recipe: promoted });
+    w.pending("GET", "/api/recipes/w/layout")[0].ok({ layout: { ...layout, editRevision: "promoted" } });
     expect(await edit).toMatchObject({ kind: "refused", code: "stale_revision" });
     expect(editor.drafts.get("a")?.parameters.sql).toBe("SELECT 3");
   }

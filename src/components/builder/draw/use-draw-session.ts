@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readApiError } from "../../api";
+import type { SaveWatch } from "../../save-again";
+import { sendUntilTaken } from "../../send-again";
 import {
   registerDrawClose,
   registerDrawUndo,
@@ -29,8 +31,17 @@ interface SessionState {
   committed: { id: string; kind: string }[];
 }
 
+/** The drawing one dock opening makes: its first stored shape names the
+ * dataset, and every later one of the same opening joins it, also when the
+ * dock has closed while they waited. */
+interface Drawing {
+  table?: string;
+}
+
 export interface DrawSessionApi {
   session: SessionState | null;
+  /** Drawn shapes the server has not taken yet, for the map to keep showing. */
+  waiting: SketchFeatureBody[];
   commit: (feature: SketchFeatureBody) => Promise<void>;
   deleteFeature: (selection: DrawSelection) => Promise<void>;
   moveVertex: (
@@ -40,8 +51,12 @@ export interface DrawSessionApi {
   ) => Promise<void>;
 }
 
+const JSON_BODY = { "content-type": "application/json" };
+
 export function useDrawSession(opts: {
   request?: typeof fetch;
+  /** Says beside the map that a change waits for the server. */
+  saves?: SaveWatch;
   mapId: string;
   /** The map reload — a minted layer arrives like any other new layer,
    * and the minted id is selected. */
@@ -58,6 +73,7 @@ export function useDrawSession(opts: {
 }): DrawSessionApi {
   const {
     request = fetch,
+    saves,
     mapId,
     onLayerMinted,
     refreshTable,
@@ -70,195 +86,173 @@ export function useDrawSession(opts: {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+  const [waiting, setWaiting] = useState<SketchFeatureBody[]>([]);
   // Closing the dock fences in-flight commits: a create or
   // append that settles after the close must not repopulate the session
-  // it belonged to. The counter bumps at close; captured before every
-  // await, checked before every setSession.
-  const generationRef = useRef(0);
+  // it belonged to. Each opening has its own drawing, replaced at close.
+  const drawingRef = useRef<Drawing>({});
   const laneRef = useRef<Promise<void>>(Promise.resolve());
-
-  const lane = useCallback((work: () => Promise<void>): Promise<void> => {
-    const run = laneRef.current.then(work, work);
-    laneRef.current = run.catch(() => undefined);
-    return run;
+  // Waiting ends with the page.
+  const lifeRef = useRef<AbortSignal | undefined>(undefined);
+  useEffect(() => {
+    const life = new AbortController();
+    lifeRef.current = life.signal;
+    return () => life.abort();
   }, []);
 
-  const commit = useCallback(
-    (feature: SketchFeatureBody): Promise<void> =>
-      lane(async () => {
-        const current = sessionRef.current;
-        const generation = generationRef.current;
+  /** One change after the other. A server too busy to take one is asked
+   * again; any other refusal is said once and the change is over. */
+  const change = useCallback(
+    (
+      failed: string,
+      send: () => Promise<Response>,
+      done: (response: Response) => Promise<void>,
+    ): Promise<void> => {
+      const work = async () => {
+        const signal = lifeRef.current;
+        if (signal?.aborted) return;
         try {
-          if (!current) {
-            const r = await request(`/api/maps/${mapId}/sketches`, {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ feature }),
-            });
-            if (!r.ok) {
-              announce(await readApiError(r));
-              return;
-            }
-            const made = (await r.json()) as {
-              table: string;
-              layerId: string;
-              layerName: string;
-              featureId: string;
-            };
-            if (generation !== generationRef.current) return;
-            setSession({
-              table: made.table,
-              layerId: made.layerId,
-              layerName: made.layerName,
-              committed: [{ id: made.featureId, kind: feature.kind }],
-            });
-            onLayerMinted(made.layerId);
-            await reloadSketches();
-            return;
-          }
-          const r = await fetch(
-            `/api/sketches/${current.table}/features`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ feature }),
-            },
-          );
-          if (!r.ok) {
-            announce(await readApiError(r));
-            return;
-          }
-          const body = (await r.json()) as { featureId: string };
-          if (generation === generationRef.current)
-            setSession({
-              ...current,
-              committed: [
-                ...current.committed,
-                { id: body.featureId, kind: feature.kind },
-              ],
-            });
-          await refreshTable(current.table);
-          await reloadSketches();
+          const response = await sendUntilTaken(send, { saves, signal });
+          if (signal?.aborted) return;
+          if (response.ok) await done(response);
+          else announce(await readApiError(response));
         } catch (cause) {
+          if (signal?.aborted) return;
           announce(
-            `The shape could not be saved. ${
+            `${failed} ${
               cause instanceof Error ? cause.message : "Network failure."
             }`,
           );
         }
-      }),
-    [request, lane, mapId, announce, onLayerMinted, refreshTable, reloadSketches],
+      };
+      const run = laneRef.current.then(work, work);
+      laneRef.current = run.catch(() => undefined);
+      return run;
+    },
+    [announce, saves],
+  );
+
+  const commit = useCallback(
+    (feature: SketchFeatureBody): Promise<void> => {
+      const drawing = drawingRef.current;
+      const init = {
+        method: "POST",
+        headers: JSON_BODY,
+        body: JSON.stringify({ feature }),
+      };
+      setWaiting((shapes) => [...shapes, feature]);
+      return change(
+        "The shape could not be saved.",
+        () =>
+          drawing.table
+            ? fetch(`/api/sketches/${drawing.table}/features`, init)
+            : request(`/api/maps/${mapId}/sketches`, init),
+        async (response) => {
+          const { table } = drawing;
+          const made = (await response.json()) as {
+            featureId: string;
+            table: string;
+            layerId: string;
+            layerName: string;
+          };
+          const committed = { id: made.featureId, kind: feature.kind };
+          const open = drawing === drawingRef.current;
+          if (!table) {
+            drawing.table = made.table;
+            if (open)
+              setSession({
+                table: made.table,
+                layerId: made.layerId,
+                layerName: made.layerName,
+                committed: [committed],
+              });
+            onLayerMinted(made.layerId);
+          } else {
+            if (open)
+              setSession((was) =>
+                was && { ...was, committed: [...was.committed, committed] },
+              );
+            await refreshTable(table);
+          }
+          await reloadSketches();
+        },
+      ).finally(() =>
+        setWaiting((shapes) => shapes.filter((shape) => shape !== feature)),
+      );
+    },
+    [change, request, mapId, onLayerMinted, refreshTable, reloadSketches],
+  );
+
+  /** The shape is gone from the store, so from the session too. */
+  const forget = useCallback(
+    async (table: string, featureId: string) => {
+      setSession((was) =>
+        was && was.table === table
+          ? { ...was, committed: was.committed.filter((c) => c.id !== featureId) }
+          : was,
+      );
+      await refreshTable(table);
+      await reloadSketches();
+    },
+    [refreshTable, reloadSketches],
   );
 
   const deleteFeature = useCallback(
-    (selection: DrawSelection): Promise<void> =>
-      lane(async () => {
-        try {
-          const r = await fetch(
-            `/api/sketches/${selection.table}/features/${selection.featureId}`,
-            { method: "DELETE" },
-          );
-          if (!r.ok) {
-            announce(await readApiError(r));
-            return;
-          }
-          const current = sessionRef.current;
-          if (current && current.table === selection.table)
-            setSession({
-              ...current,
-              committed: current.committed.filter(
-                (c) => c.id !== selection.featureId,
-              ),
-            });
+    ({ table, featureId }: DrawSelection): Promise<void> =>
+      change(
+        "The shape could not be deleted.",
+        () => fetch(`/api/sketches/${table}/features/${featureId}`, { method: "DELETE" }),
+        async () => {
           onSelectionGone();
-          await refreshTable(selection.table);
-          await reloadSketches();
-        } catch (cause) {
-          announce(
-            `The shape could not be deleted. ${
-              cause instanceof Error ? cause.message : "Network failure."
-            }`,
-          );
-        }
-      }),
-    [lane, announce, onSelectionGone, refreshTable, reloadSketches],
+          await forget(table, featureId);
+        },
+      ),
+    [change, forget, onSelectionGone],
   );
 
   const moveVertex = useCallback(
     (
-      selection: DrawSelection,
+      { table, featureId }: DrawSelection,
       vertexIndex: number,
       position: [number, number],
     ): Promise<void> =>
-      lane(async () => {
-        try {
-          const r = await fetch(
-            `/api/sketches/${selection.table}/features/${selection.featureId}`,
-            {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ vertexIndex, position }),
-            },
-          );
-          if (!r.ok) {
-            announce(await readApiError(r));
-            return;
-          }
-          await refreshTable(selection.table);
+      change(
+        "The vertex could not be moved.",
+        () =>
+          fetch(`/api/sketches/${table}/features/${featureId}`, {
+            method: "PATCH",
+            headers: JSON_BODY,
+            body: JSON.stringify({ vertexIndex, position }),
+          }),
+        async () => {
+          await refreshTable(table);
           await reloadSketches();
-        } catch (cause) {
-          announce(
-            `The vertex could not be moved. ${
-              cause instanceof Error ? cause.message : "Network failure."
-            }`,
-          );
-        }
-      }),
-    [lane, announce, refreshTable, reloadSketches],
+        },
+      ),
+    [change, refreshTable, reloadSketches],
   );
 
   // The session's undo: remove the latest committed shape.
   useEffect(() => {
     registerDrawUndo(() => {
       const current = sessionRef.current;
-      if (!current || current.committed.length === 0) return;
-      const last = current.committed[current.committed.length - 1];
-      void lane(async () => {
-        try {
-          const r = await fetch(
-            `/api/sketches/${current.table}/features/${last.id}`,
-            { method: "DELETE" },
-          );
-          if (!r.ok) {
-            announce(await readApiError(r));
-            return;
-          }
-          const s = sessionRef.current;
-          if (s)
-            setSession({
-              ...s,
-              committed: s.committed.filter((c) => c.id !== last.id),
-            });
-          await refreshTable(current.table);
-          await reloadSketches();
-        } catch (cause) {
-          announce(
-            `The undo could not be confirmed. ${
-              cause instanceof Error ? cause.message : "Network failure."
-            }`,
-          );
-        }
-      });
+      const last = current?.committed.at(-1);
+      if (!current || !last) return;
+      void change(
+        "The undo could not be confirmed.",
+        () => fetch(`/api/sketches/${current.table}/features/${last.id}`, { method: "DELETE" }),
+        () => forget(current.table, last.id),
+      );
     });
     return () => registerDrawUndo(null);
-  }, [lane, announce, refreshTable, reloadSketches]);
+  }, [change, forget]);
 
   // Closing the dock ends the session: announce what was
   // saved; an empty session vanishes silently.
   useEffect(() => {
     registerDrawClose(() => {
       const current = sessionRef.current;
-      generationRef.current += 1;
+      drawingRef.current = {};
       setSession(null);
       if (!current || current.committed.length === 0) return;
       const n = current.committed.length;
@@ -269,5 +263,5 @@ export function useDrawSession(opts: {
     return () => registerDrawClose(null);
   }, [announce]);
 
-  return { session, commit, deleteFeature, moveVertex };
+  return { session, waiting, commit, deleteFeature, moveVertex };
 }

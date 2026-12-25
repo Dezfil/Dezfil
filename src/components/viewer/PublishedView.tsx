@@ -18,6 +18,7 @@ import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { readApiFailure } from "../api";
+import { readAgain } from "../read-again";
 import {
   NETWORK_FAILURE,
   type EndpointResult,
@@ -197,7 +198,7 @@ export function PublishedView({
     };
     (async () => {
       try {
-        const response = await fetch(
+        const response = await readAgain(
           `/api/published/${encodeURIComponent(token)}`,
         );
         if (response.status === 404) {

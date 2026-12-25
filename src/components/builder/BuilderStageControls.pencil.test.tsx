@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { BuilderStageControls } from "./BuilderStageControls";
+import { SaveWatch } from "../save-again";
 import type { CameraHandle } from "../map/camera-handle";
 
 /**
@@ -24,7 +25,7 @@ function pencil(open: boolean, drawCamera: CameraHandle | null): string {
   const html = renderToStaticMarkup(
     <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}}
       mapFull={false} onMapFull={() => {}} drawCamera={drawCamera} draw={drawWith(open)}
-      saving={false} notice={null} />,
+      saving={false} saves={new SaveWatch()} notice={null} />,
   );
   const tag = html.match(/<button[^>]*aria-label="(?:Draw|Finish drawing)"[^>]*>/)?.[0];
   expect(tag, "the draw control is rendered").toBeDefined();

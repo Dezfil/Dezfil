@@ -9,6 +9,7 @@ import { STALE_MESSAGE } from "../document-sequence";
 import { useTransientNotice } from "../use-transient-notice";
 import { SAVE_STATUS_EXIT_MS } from "../ui/SaveStatusChip";
 import { BuilderStageControls } from "./BuilderStageControls";
+import { SaveWatch } from "../save-again";
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useDrawSession } from "./draw/use-draw-session";
 
@@ -50,7 +51,7 @@ it.each([
     return <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}}
       mapFull={false} onMapFull={() => {}} drawCamera={null}
       draw={{ mode: { open: false, tool: null, selected: null }, session, selectedRing: null, moveVertex: session.moveVertex } as Parameters<typeof BuilderStageControls>[0]["draw"]}
-      saving={!mutations.stale && mutations.pendingSaves > 0} notice={notice.notice} />;
+      saving={!mutations.stale && mutations.pendingSaves > 0} saves={new SaveWatch()} notice={notice.notice} />;
   }
   const flush = async (work: () => void) => act(async () => { work(); await setImmediate(); });
   await flush(() => root.render(<Builder />));

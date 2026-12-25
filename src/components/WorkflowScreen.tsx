@@ -26,6 +26,7 @@ import { canvasGraph } from "./workflow-canvas/graph";
 import { importedInHome } from "./workflow-canvas/home-names";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import type { LayoutRead } from "./workflow-canvas/placement";
+import { storedName } from "./workflow-canvas/lost-save";
 import { savedWhisper, type Whisper } from "./workflow-canvas/save-whisper";
 import type { SaveState } from "./workflow-canvas/use-layout-saves";
 import { useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
@@ -317,12 +318,13 @@ function WorkflowEditor({
   const rename = useCallback(
     async (next: string) => {
       setWhisper({ owner: "rename", text: "Saving…" });
+      const made = Date.now();
       try {
-        const response = await editorDocument.request(`/api/recipes/${id}`, {
+        const response = await editorDocument.enqueue(() => editorDocument.save(`/api/recipes/${id}`, {
           method: "PATCH",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ name: next }),
-        });
+        }, made, () => storedName(editorDocument, next)));
         if (!response.ok) throw new Error(await readApiError(response));
         setRenamed(next);
         setWhisper({ owner: "rename", text: "Saved" });

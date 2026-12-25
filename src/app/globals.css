@@ -276,6 +276,12 @@ html[hidden] > * {
   display: none !important;
 }
 
+/* A workspace that waits for its server longer than a moment stays hidden
+   as it was, and draws the one line that says so. */
+html[data-waiting] body > :not([data-server-wait]) {
+  display: none !important;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

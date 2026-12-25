@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { BuilderStageControls } from "./BuilderStageControls";
+import { SaveWatch } from "../save-again";
 
 type Props = Parameters<typeof BuilderStageControls>[0];
 const draw = {
@@ -14,7 +15,7 @@ const draw = {
 function stage(notice: Props["notice"]): string {
   const html = renderToStaticMarkup(
     <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}}
-      mapFull={false} onMapFull={() => {}} drawCamera={null} draw={draw} saving={false} notice={notice} />,
+      mapFull={false} onMapFull={() => {}} drawCamera={null} draw={draw} saving={false} saves={new SaveWatch()} notice={notice} />,
   );
   return html;
 }

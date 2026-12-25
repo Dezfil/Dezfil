@@ -25,6 +25,10 @@ it.each(["<html>Gateway timeout</html>", { error: "proxy timeout" }, { message: 
   const { handlers, request } = upload(); request.answer(504, body);
   expect(handlers.lost).toHaveBeenCalledOnce(); expect(handlers.refused).not.toHaveBeenCalled();
 });
+it.each([429, 503])("says that the server is busy when a proxy hands no file on: %i", status => {
+  const { handlers, request } = upload(); request.answer(status, "<html>Come back later</html>");
+  expect(handlers.refused).toHaveBeenCalledExactlyOnceWith("The server is busy. Try again in a moment."); expect(handlers.lost).not.toHaveBeenCalled();
+});
 it("keeps a disconnected response as a transport loss", () => {
   const { handlers, request } = upload(); request.onerror?.();
   expect(handlers.lost).toHaveBeenCalledOnce(); expect(handlers.refused).not.toHaveBeenCalled();
