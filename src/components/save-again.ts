@@ -20,20 +20,33 @@ const QUIET: SaveState = { out: false, since: null, late: false };
 
 /** What a document's own saves are doing, for the page to say. */
 export class SaveWatch {
-  private open = 0;
+  /** The saves on their way, and since when each has waited. */
+  private open = new Set<{ since: number | null }>();
   private state = QUIET;
   private listeners = new Set<() => void>();
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = (): SaveState => this.state;
-  private set(state: SaveState) { this.state = state; this.listeners.forEach((listener) => listener()); }
-  begin(): void { if (this.open++ === 0) this.set({ ...this.state, out: true }); }
-  waits(since: number): void { if (this.state.since === null) this.set({ ...this.state, since, late: false }); }
-  end(stored: boolean): void {
-    if (--this.open > 0) return;
-    this.set({ out: false, since: null, late: this.state.late || (stored && this.state.since !== null) });
+  private tell(late: boolean) {
+    const waiting = [...this.open].flatMap(({ since }) => since === null ? [] : [since]);
+    const since = waiting.length ? Math.min(...waiting) : null;
+    const state = { out: this.open.size > 0, since, late: late && since === null };
+    if (state.out === this.state.out && state.since === this.state.since && state.late === this.state.late) return;
+    this.state = state;
+    this.listeners.forEach((listener) => listener());
+  }
+  /** A save sets out. What is said of it ends with it, whatever else is on
+   * its way. */
+  begin(): { waits: (since: number) => void; end: (stored: boolean) => void } {
+    const save: { since: number | null } = { since: null };
+    this.open.add(save);
+    this.tell(this.state.late);
+    return {
+      waits: (since) => { save.since ??= since; this.tell(false); },
+      end: (stored) => { this.open.delete(save); this.tell(this.state.late || (stored && save.since !== null)); },
+    };
   }
   /** The page has said long enough that a late save is stored. */
-  said(): void { if (this.state.late) this.set({ ...this.state, late: false }); }
+  said(): void { this.tell(false); }
 }
 
 /** A read the server did not answer. */
@@ -79,7 +92,7 @@ export async function saveUntilAnswered<T, F = T>({ sequence, path, init, made, 
   const method = init.method ?? "GET";
   const over = () => sequence.stale || sequence.disposed;
   let stored = false;
-  sequence.saves.begin();
+  const save = sequence.saves.begin();
   try {
     if (over()) return { kind: "refused", response: sequence.refusal() };
     for (let sent = false, waits = 0; ; sent = true) {
@@ -113,9 +126,9 @@ export async function saveUntilAnswered<T, F = T>({ sequence, path, init, made, 
       }
       // A connection that dropped once is most often back at once.
       if (cut && !sent) continue;
-      sequence.saves.waits(made);
+      save.waits(made);
       await pause(waitAfter(++waits, asked), sequence.ended);
       if (over()) return { kind: "over" };
     }
-  } finally { sequence.saves.end(stored); }
+  } finally { save.end(stored); }
 }

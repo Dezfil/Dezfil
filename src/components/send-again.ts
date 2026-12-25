@@ -23,7 +23,7 @@ export async function sendUntilTaken(send: () => Promise<Response>, { saves, sig
 } = {}): Promise<Response> {
   const began = Date.now();
   let stored = false;
-  saves?.begin();
+  const save = saves?.begin();
   try {
     for (let waits = 1; ; waits++) {
       const answer = await send();
@@ -32,9 +32,9 @@ export async function sendUntilTaken(send: () => Promise<Response>, { saves, sig
         stored = answer.ok;
         return answer;
       }
-      if (waits === 1) { saves?.waits(began); said?.(); }
+      if (waits === 1) { save?.waits(began); said?.(); }
       await pause(wait, signal);
       if (signal?.aborted) return answer;
     }
-  } finally { saves?.end(stored); }
+  } finally { save?.end(stored); }
 }

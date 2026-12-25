@@ -133,6 +133,28 @@ it("is refused over somebody else's change, and the document halts", async () =>
   expect(sequence.saves.snapshot()).toEqual({ out: false, since: null, late: false });
 });
 
+it("says of each save what became of it, whatever else is on its way", async () => {
+  const drawn = sequence.saves.begin();
+  const saved = save();
+  patch()[0].refuse(503, "later", "Come back later."); await turn(1_000);
+  expect(sequence.saves.snapshot()).toEqual({ out: true, since: 1_000, late: false });
+  read()[0].ok({ name: "new" });
+  expect((await saved).kind).toBe("found");
+  expect(sequence.saves.snapshot()).toEqual({ out: true, since: null, late: true });
+  drawn.end(false);
+  expect(sequence.saves.snapshot()).toEqual({ out: false, since: null, late: true });
+});
+
+it("says since when the oldest of the edits waits that is not stored", async () => {
+  const [first, second] = [sequence.saves.begin(), sequence.saves.begin()];
+  second.waits(3_000); first.waits(2_000);
+  expect(sequence.saves.snapshot().since).toBe(2_000);
+  first.end(true);
+  expect(sequence.saves.snapshot()).toEqual({ out: true, since: 3_000, late: false });
+  second.end(false);
+  expect(sequence.saves.snapshot()).toEqual({ out: false, since: null, late: false });
+});
+
 it.each([400, 403, 404, 409, 500])("hands on a refusal with %i after one try", async (status) => {
   const saved = save();
   patch()[0].refuse(status, "no", "No.");
