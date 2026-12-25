@@ -151,7 +151,7 @@ it("answers a private object read in place as a failed fetch with the credential
   expect(outcome).toMatchObject({
     code: "remote_fetch_failed",
     status: 502,
-    message: expect.stringContaining("Private buckets need credentials configured in the server environment."),
+    message: expect.stringMatching(/^Could not fetch .*Private buckets need credentials configured in the server environment\.$/),
   });
   expect(listTables()).toEqual([]);
 });

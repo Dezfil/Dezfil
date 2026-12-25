@@ -9,7 +9,7 @@ import { currentTrustedOperation, withTrustedOperation } from "./trusted-operati
 import { EvaluationCancelled } from "./api/errors";
 
 vi.mock("./limits", () => ({ limits: { queryTimeoutMs: 100, dataProcessingTimeoutMs: 1000, trustedMemoryMb: 3072 } }));
-vi.mock("./settings/remedy", () => ({ settingRemedy: () => "Change the time limit." }));
+vi.mock("./settings/remedy", () => ({ settingRemedy: () => "Change the time limit.", serverAdvice: (own: string) => own }));
 
 const conn = { run: vi.fn(), runAndReadAll: vi.fn(), interrupt: vi.fn(), disconnectSync: vi.fn() };
 const connect = vi.fn();

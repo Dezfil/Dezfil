@@ -14,6 +14,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { MAP_SHOT_STYLE, tiltDiagnostic } from "./support";
+import { failSave, SAVE_FAILED } from "./save-faults";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -220,7 +221,7 @@ async function consumeTransportAbort(errors: ConsoleError[]) {
   const find = () =>
     errors.findIndex(
       (entry) =>
-        /net::ERR_/i.test(entry.text) &&
+        /net::ERR_|status of 500/i.test(entry.text) &&
         /\/api\/layers\//.test(entry.url ?? entry.text),
     );
   await expect.poll(find).toBeGreaterThanOrEqual(0);
@@ -495,19 +496,19 @@ test("the core loop through the real UI", async ({ page, context }) => {
     const opacity = page.getByRole("slider", { name: "Layer opacity" });
     await expect(opacity).toHaveValue("1");
 
-    // A real transport rejection must unwind the appearance draft, reconcile
+    // A refused save must unwind the appearance draft, reconcile
     // to durable state, and leave the very next gesture usable.
     const settled = await mapShot();
-    let abortNextPatch = true;
-    const abort = async (route: import("@playwright/test").Route) => {
-      if (abortNextPatch && route.request().method() === "PATCH") {
-        abortNextPatch = false;
-        await route.abort("connectionfailed");
+    let failNextPatch = true;
+    const fail = async (route: import("@playwright/test").Route) => {
+      if (failNextPatch && route.request().method() === "PATCH") {
+        failNextPatch = false;
+        await failSave(route);
       } else {
         await route.continue();
       }
     };
-    await page.route(/\/api\/layers\/[^/]+$/, abort);
+    await page.route(/\/api\/layers\/[^/]+$/, fail);
     await beginSliderDrag(page, opacity, 0.45);
     expect(patches).toBe(0);
     await expect
@@ -516,7 +517,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
     await expect(
-      page.getByText(/layer save could not be confirmed/i),
+      page.getByText(SAVE_FAILED),
     ).toBeVisible();
     await expect(opacity).toHaveValue("1");
     // Pixel-settle polls get a patient window: under machine load the
@@ -525,11 +526,11 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .poll(async () => (await mapShot()).equals(settled), { timeout: 30_000 })
       .toBe(true);
     await consumeTransportAbort(consoleErrors);
-    await page.unroute(/\/api\/layers\/[^/]+$/, abort);
+    await page.unroute(/\/api\/layers\/[^/]+$/, fail);
 
     // Immediate successful movement (without reload) is an exact canvas
     // restyle: one release PATCH. Undo crosses only that accepted gesture,
-    // proving the aborted preview never entered history.
+    // proving the refused preview never entered history.
     patches = 0;
     refetches = 0;
     await beginSliderDrag(page, opacity, 0.6);
@@ -917,19 +918,19 @@ test("the core loop through the real UI", async ({ page, context }) => {
     expect(beforeBreaks).toBeDefined();
     const allCells = await mapShot();
 
-    // Query-shaping recovery uses a genuine transport abort too. The failed
+    // Query-shaping recovery meets a refused save too. The failed
     // gesture must clear its worker preview, restore exact cells and breaks,
     // and permit the same control to succeed immediately without a reload.
-    let abortNextPatch = true;
-    const abort = async (route: import("@playwright/test").Route) => {
-      if (abortNextPatch && route.request().method() === "PATCH") {
-        abortNextPatch = false;
-        await route.abort("connectionfailed");
+    let failNextPatch = true;
+    const fail = async (route: import("@playwright/test").Route) => {
+      if (failNextPatch && route.request().method() === "PATCH") {
+        failNextPatch = false;
+        await failSave(route);
       } else {
         await route.continue();
       }
     };
-    await page.route(/\/api\/layers\/[^/]+$/, abort);
+    await page.route(/\/api\/layers\/[^/]+$/, fail);
     await beginSliderDrag(page, maxThumb, 0.55);
     expect(patches).toBe(0);
     await expect
@@ -938,21 +939,20 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
     await expect(
-      page.getByText(/layer save could not be confirmed/i),
+      page.getByText(SAVE_FAILED),
     ).toBeVisible();
     await expect(maxThumb).toHaveValue(authoritativeMax);
     await expect
       .poll(async () => (await mapShot()).equals(allCells), { timeout: 30_000 })
       .toBe(true);
     await expect(page.getByText("Approximate preview")).toHaveCount(0);
-    // A save that never reached the server is retired against the map's
-    // own read: the exact cells come back from the render already held,
-    // with no render request.
+    // A refusal stored nothing: the exact cells come back from the render
+    // already held, with no render request.
     expect(refetches).toBe(0);
     const afterFailure = await readBuilderLayer(page, tableName);
     expect(afterFailure.viz.fill?.breaks).toEqual(beforeBreaks);
     await consumeTransportAbort(consoleErrors);
-    await page.unroute(/\/api\/layers\/[^/]+$/, abort);
+    await page.unroute(/\/api\/layers\/[^/]+$/, fail);
 
     patches = 0;
     refetches = 0;
@@ -1205,8 +1205,8 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     await page.getByRole("button", { name: /seen/ }).click();
     const timeline = page.getByTestId("timeline");
     await expect(timeline).toBeVisible();
-    // The widget's own close collapses; the row's labeled toggle re-docks.
-    await timeline.getByRole("button", { name: "Collapse timeline" }).click();
+    // The widget's own close hides it; the row's labeled toggle re-docks.
+    await timeline.getByRole("button", { name: "Hide timeline" }).click();
     await expect(timeline).toBeHidden();
     await page
       .getByRole("button", { name: "Show on map timeline" })
@@ -1259,23 +1259,23 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     await saveSettled(page);
 
     // A timeline release follows the same rollback contract as the filter
-    // row. Abort the real PATCH, then prove the live window and GPU filter
+    // row. Refuse the PATCH, then prove the live window and GPU filter
     // return to authoritative state before the same handle succeeds without
     // a reload.
     const startThumb = timeline.getByRole("slider", { name: "Window start" });
     const authoritativeStart = await startThumb.getAttribute("aria-valuenow");
     expect(authoritativeStart).not.toBeNull();
     const authoritativeTimeMap = await mapShot();
-    let abortNextPatch = true;
-    const abort = async (route: import("@playwright/test").Route) => {
-      if (abortNextPatch && route.request().method() === "PATCH") {
-        abortNextPatch = false;
-        await route.abort("connectionfailed");
+    let failNextPatch = true;
+    const fail = async (route: import("@playwright/test").Route) => {
+      if (failNextPatch && route.request().method() === "PATCH") {
+        failNextPatch = false;
+        await failSave(route);
       } else {
         await route.continue();
       }
     };
-    await page.route(/\/api\/layers\/[^/]+$/, abort);
+    await page.route(/\/api\/layers\/[^/]+$/, fail);
     await beginSliderDrag(page, startThumb, 0.45);
     await expect(startThumb).not.toHaveAttribute(
       "aria-valuenow",
@@ -1286,7 +1286,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .toBe(true);
     await page.mouse.up();
     await expect(
-      page.getByText(/layer save could not be confirmed/i),
+      page.getByText(SAVE_FAILED),
     ).toBeVisible();
     await expect(startThumb).toHaveAttribute(
       "aria-valuenow",
@@ -1299,7 +1299,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .toBe(true);
     await expect(page.getByText("Approximate preview")).toHaveCount(0);
     await consumeTransportAbort(consoleErrors);
-    await page.unroute(/\/api\/layers\/[^/]+$/, abort);
+    await page.unroute(/\/api\/layers\/[^/]+$/, fail);
 
     let recoveryPatches = 0;
     const recoveryCounter = (req: { method(): string; url(): string }) => {

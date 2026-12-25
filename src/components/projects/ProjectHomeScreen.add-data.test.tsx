@@ -19,6 +19,7 @@ const hosted = vi.hoisted(() => ({
     open: boolean;
     projectId?: string | null;
     onTableCreated: (table: unknown) => void;
+    onSkipped: (skipped: unknown[]) => void;
     onClose: () => void;
   },
   queue: null as null | { projectId?: string | null; onSettled?: (report: unknown) => void },
@@ -107,6 +108,11 @@ async function press(element: HostElement) {
 }
 const addData = () => container.querySelectorAll("button").find((b) => b.textContent?.includes("Add data"))!;
 const notices = () => container.querySelectorAll('[role="status"]').map((n) => n.textContent);
+/** The note's look: the page's quiet line, or the failure note in its tone. */
+const shown = () => [
+  ...container.querySelectorAll('[role="status"]').map((n) => ["success", n.textContent]),
+  ...container.querySelectorAll('[role="alert"]').map((n) => [n.getAttribute("data-tone"), n.querySelector("p")?.textContent]),
+];
 const report = (over: Record<string, unknown>) => ({
   files: 1, imported: 0, failed: 0, unconfirmed: 0, notStarted: 0, entries: [], tables: [], skips: [], dismissed: false, batch: 1, ...over,
 });
@@ -149,6 +155,35 @@ describe("an empty project's Add data", () => {
     expect(notices()).toEqual(["Stopped. 1 queued file was not started."]);
   });
 
+  it("keeps what an import left out until it is dismissed, from files and from a link", async () => {
+    const dismiss = () => act(async () => container.querySelector('[role="alert"]')!.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Dismiss")!.click());
+    const minute = () => act(async () => { vi.advanceTimersByTime(60_000); });
+    await open();
+    await press(addData());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      Object.assign(host.window, { setTimeout, clearTimeout });
+      // Files that all landed close the dialog, and the note stays behind it.
+      await act(async () => hosted.queue!.onSettled!(report({ imported: 1, tables: [{ name: "roads" }], skips: [{ source: "roads.zip", layer: "roads.shp", reason: "2 rows have no shape", imported: true }] })));
+      expect(hosted.addData?.open).toBe(false);
+      await minute();
+      expect(shown()).toEqual([["warn", "roads is ready. Imported with something missing: roads.zip: roads.shp (2 rows have no shape)"]]);
+      await dismiss();
+      expect(shown()).toEqual([]);
+      // A link says it as its answer lands, before the table it made.
+      await act(async () => {
+        hosted.addData!.onSkipped([{ layer: "styles", reason: "no geometry" }]);
+        hosted.addData!.onTableCreated({ name: "roads" });
+      });
+      await minute();
+      expect(shown()).toEqual([["warn", "Skipped 1 member: styles (no geometry)"]]);
+      await dismiss();
+      expect(shown()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says how an upload ended when Add data was closed during it, and clears the settled batch", async () => {
     await open();
     // Open, the dialog keeps a batch that did not land cleanly, its notes
@@ -174,7 +209,7 @@ describe("an empty project's Add data", () => {
       }));
     });
     await settle();
-    expect(notices()).toEqual(["1 table ready. · roads.csv could not be imported · rivers.zip unconfirmed, check the listing"]);
+    expect(shown()).toEqual([["warn", "1 table ready. · roads.csv could not be imported · rivers.zip unconfirmed, check the listing"]]);
     expect(hosted.resets).toBe(1);
     // A clean batch settling after the close is said too.
     await act(async () => {

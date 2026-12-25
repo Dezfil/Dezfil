@@ -13,17 +13,17 @@ function memory(): Storage {
 }
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn> }; fetch: typeof fetch };
-let doc: EventTarget & { documentElement: { hidden: boolean }; visibilityState: string; title: string };
+let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: () => void }; visibilityState: string; title: string };
 let dispose: (() => void) | undefined;
 beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal("localStorage", memory()); vi.stubGlobal("sessionStorage", memory());
   win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/copied-id", replace: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
-  doc = Object.assign(new EventTarget(), { documentElement: { hidden: false }, visibilityState: "visible", title: "Alice's map" });
+  doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "Alice's map" });
   vi.stubGlobal("window", win); vi.stubGlobal("document", doc);
   openPrivateState("alice");
 });
-afterEach(() => { dispose?.(); dispose = undefined; vi.unstubAllGlobals(); });
+afterEach(() => { dispose?.(); dispose = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it("mounts only after a fresh identity read, preserves same-account reload drafts and retires on a changed identity", async () => {
   writeStored(SQL_KEYS.draft, { text: "Alice's SQL" });
@@ -230,21 +230,35 @@ it.each(["keeps", "takes"] as const)("reads the session for a Back or Forward th
     expect(doc.documentElement.hidden).toBe(true); expect(ready).toHaveBeenLastCalledWith(false);
   } finally { letGo(); }
 });
-it.each([
-  ["signed out", async () => Response.json({ error: { code: "unauthorized" } }, { status: 401 })],
-  ["unreachable", async () => { throw new TypeError("Failed to fetch"); }],
-] as const)("ends the document on a kept Back or Forward when the session read finds it %s", async (_case, answer) => {
+it("ends the document on a kept Back or Forward when the session read finds it signed out", async () => {
   const transport = vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } }));
   win.fetch = transport;
   const ready = vi.fn(); dispose = watchPrivateWorkspace("alice", ready); await flush();
   const letGo = keepTraversals(() => true);
   try {
-    transport.mockImplementation(answer);
+    transport.mockImplementation(async () => Response.json({ error: { code: "unauthorized" } }, { status: 401 }));
     win.dispatchEvent(new Event("popstate"));
     await flush();
     expect(win.location.replace).toHaveBeenCalledOnce();
     expect(doc.documentElement.hidden).toBe(true);
   } finally { letGo(); }
+});
+it("holds a kept Back or Forward while the server does not answer, and hands it on once it does", async () => {
+  vi.useFakeTimers();
+  const transport = vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } }));
+  win.fetch = transport;
+  dispose = watchPrivateWorkspace("alice", vi.fn()); await flush();
+  const router = vi.fn(); win.addEventListener("popstate", router);
+  const letGo = keepTraversals(() => true);
+  try {
+    transport.mockImplementationOnce(async () => { throw new TypeError("Failed to fetch"); });
+    win.dispatchEvent(new Event("popstate"));
+    await vi.advanceTimersByTimeAsync(TRAVERSAL_GRACE_MS);
+    expect(router).not.toHaveBeenCalled(); expect(doc.documentElement.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(router).toHaveBeenCalledOnce(); expect(doc.documentElement.hidden).toBe(false);
+    expect(win.location.replace).not.toHaveBeenCalled();
+  } finally { letGo(); vi.useRealTimers(); }
 });
 it("keeps a kept step's page shown while the session is read, and keeps the document when the session still names its account", async () => {
   const transport = vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } }));
@@ -290,6 +304,8 @@ it("rechecks focus and visibility with storage unavailable, retaining valid same
   const transport = vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } }));
   win.fetch = transport;
   vi.stubGlobal("localStorage", undefined); vi.stubGlobal("sessionStorage", undefined);
+  // A document that has been open for a while, so it is not one loaded again and again.
+  vi.spyOn(performance, "now").mockReturnValue(60_000);
   dispose = watchPrivateWorkspace("alice", vi.fn()); await flush();
   conversation.set({ input: "in-memory draft" });
   win.dispatchEvent(new Event("focus")); await flush();

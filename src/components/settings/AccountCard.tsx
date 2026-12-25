@@ -58,8 +58,9 @@ function accountUnit(account: Account, external: boolean): SaveUnit {
  * changed email asks for the current password), then Change password on
  * its own button. Save and Cancel show only while a field differs from
  * what was saved; no Reset, since an account has no defaults. With a sign-in
- * service the email is read-only and there is no password to change. */
-export function AccountCard({ account, external = false }: { account: Account; external?: boolean }) {
+ * service the email is read-only, there is no password to change, and one line
+ * leads to the service's own page, once its address is read. */
+export function AccountCard({ account, external = false, service = null }: { account: Account; external?: boolean; service?: string | null }) {
   const ids = useId();
   const form = useRef<HTMLFormElement>(null);
   const [unit, card] = useSaveUnit("account", () => accountUnit(account, external));
@@ -97,5 +98,6 @@ export function AccountCard({ account, external = false }: { account: Account; e
       {card.saveLine && <SaveLine busy={card.busy} onCancel={() => unit.cancel()} />}
     </form>
     {!external && <PasswordCard />}
+    {service && <Note>Manage the account you sign in with at <a href={service} rel="noreferrer" className={styles.link}>{new URL(service).host}</a>. Signing out of Dezfil may leave you signed in there. On a shared computer, sign out there too.</Note>}
   </SettingsCard>;
 }

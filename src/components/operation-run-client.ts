@@ -13,6 +13,10 @@
  * likely to press again.
  */
 
+import { unexplainedAnswer } from "./failure-copy";
+import { readAgain } from "./read-again";
+import { isLater } from "./server-wait";
+
 export type RunState =
   | "queued"
   | "running"
@@ -54,7 +58,7 @@ async function readError(response: Response, fallback: string): Promise<string> 
     const body = (await response.json()) as { error?: { message?: string } };
     return body.error?.message ?? fallback;
   } catch {
-    return fallback;
+    return isLater(response.status) ? unexplainedAnswer(response.status) : fallback;
   }
 }
 
@@ -104,7 +108,7 @@ export async function runOperationToCompletion(
 
     let polled: Response;
     try {
-      polled = await doFetch(`/api/operations/runs/${encodeURIComponent(run.id)}`);
+      polled = await readAgain(`/api/operations/runs/${encodeURIComponent(run.id)}`, { signal: options.signal }, doFetch);
     } catch {
       return failed("Lost contact with the run. Check the run list.");
     }

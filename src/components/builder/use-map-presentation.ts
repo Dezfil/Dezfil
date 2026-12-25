@@ -21,6 +21,7 @@ import {
 import { readApiFailure } from "../api";
 import type { HeatmapPreviewSetter, RenderedLayer } from "../map/MapCanvas";
 import type { CameraHandle } from "../map/camera-handle";
+import { useDockStart } from "../map/use-dock-start";
 import { useLiftClearance } from "../map/use-lift-clearance";
 import { useLegendPlacement } from "../map/use-legend-placement";
 import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state";
@@ -37,6 +38,7 @@ import { useBuilderWidgets } from "./use-builder-widgets";
 import { useCameraState } from "./use-camera-state";
 import { useLegendLayers } from "./use-legend-layers";
 import { draftedStyle } from "./style-draft";
+import { useDrawnTiles, useLayersLoading } from "./use-first-drawing";
 import { useLiveFilters } from "./use-live-filters";
 
 /**
@@ -189,6 +191,8 @@ export function useMapPresentation({
   const [legendCandidateEl, setLegendCandidateEl] =
     useState<HTMLElement | null>(null);
   const [widgetStackEl, setWidgetStackEl] = useState<HTMLElement | null>(null);
+  // The widget cards' whole column, a docked legend with it.
+  const [cardsEl, setCardsEl] = useState<HTMLElement | null>(null);
   const [creditEl, setCreditEl] = useState<HTMLElement | null>(null);
   const [bottomLeftCornerEl, setBottomLeftEl] = useState<HTMLElement | null>(
     null,
@@ -208,13 +212,18 @@ export function useMapPresentation({
   // A docked bottom-right candidate is the hidden corner itself. Its lift
   // only repositions that probe for placement measurement; the visible
   // credit has its own element, measurement, and `creditLift` consumer.
-  const cornerLift = useLiftClearance(timelineDockEl, bottomCornerEl);
+  // Beside the cards the dock begins past a lower-left legend where the
+  // whole bar fits there, and the legend stays on the ground.
+  const dockStart = useDockStart(timelineDockEl, bottomLeftCornerEl, cardsEl);
+  const dockPlace = `${dockStart}:${cardsEl !== null}`;
+  const cornerLift = useLiftClearance(timelineDockEl, bottomCornerEl, dockPlace);
   // The credit shares the bottom band the dock reclaims when the status
   // pill hides; CSS applies its lift only in that state.
-  const creditLift = useLiftClearance(timelineDockEl, creditEl);
+  const creditLift = useLiftClearance(timelineDockEl, creditEl, dockPlace);
   // Live canvas → status bar stream; only the bar re-renders.
   const [statusChannel] = useState(createStatusChannel);
 
+  const { drawnTiles, onTilesDrawn } = useDrawnTiles();
   const renderedLayers: RenderedLayer[] = useMemo(() => {
     if (!map) return [];
     return map.layers.map((l) => {
@@ -230,6 +239,7 @@ export function useMapPresentation({
               url: r.tiles.url,
               minZoom: r.tiles.minZoom,
               maxZoom: r.tiles.maxZoom,
+              onDrawn: () => onTilesDrawn(l.id),
             }
           : null;
       return {
@@ -247,7 +257,11 @@ export function useMapPresentation({
         tiles,
       };
     });
-  }, [map, renders, sliderDrafts, appearanceDrafts]);
+  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn]);
+  // A canvas that could not start draws nothing, and says so itself.
+  const [canvasFailed, setCanvasFailed] = useState(false);
+  const onCanvasFailed = useCallback(() => setCanvasFailed(true), []);
+  const layersLoading = useLayersLoading(renderedLayers, renders, drawnTiles) && !canvasFailed;
 
   // The legend inputs live in their own module (the at-touch
   // decomposition slice), carrying rendered geometry for the swatch rule.
@@ -388,10 +402,18 @@ export function useMapPresentation({
     legendDocked,
     cornerLift,
     creditLift,
+    /** Where the stage's foot begins past a lower-left legend, in px. */
+    dockStart,
+    /** A visible layer's first drawing is under way. */
+    layersLoading,
+    onCanvasFailed,
     setTimelineDockEl,
     setBottomLeftCornerEl,
     setBottomRightCornerEl,
     setWidgetStackEl,
+    setCardsEl,
+    /** The widget cards' column: the status pill keeps clear of it. */
+    cardsEl,
     setCreditEl,
     /** The credit's element: the status pill keeps clear of it. */
     creditEl,

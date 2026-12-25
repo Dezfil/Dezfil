@@ -223,6 +223,17 @@ describe("shapefile zip", () => {
     expect(byLayer.get("south/roads")).toBe(2);
   });
 
+  it("lands a zip that the Mac's Finder made, files or folder", async () => {
+    const attributes = Buffer.from("0005160700020000", "hex"), stem = "points";
+    for (const prefix of ["", "roads/"]) {
+      const members = await mintShapefileMembers({ key: "mac", stem, prefix });
+      const zip = buildZip([...members, ...members.map((m) => ({ name: `__MACOSX/${prefix}._${path.basename(m.name)}`, data: attributes })), { name: `${prefix}._loose.shp`, data: attributes }]);
+      await writeFile(path.join(dir, "mac.zip"), zip);
+      const { tables, skipped } = await ingestSource(testAccountScope(), path.join(dir, "mac.zip"), "mac.zip");
+      expect([tables.map((t) => t.rowCount), skipped]).toEqual([[4], []]);
+    }
+  });
+
   it("refuses a zip with no shapefile inside, leaving nothing", async () => {
     const zipPath = path.join(dir, "nada.zip");
     await writeFile(
@@ -231,7 +242,10 @@ describe("shapefile zip", () => {
     );
     await expect(ingestSource(testAccountScope(), zipPath, "nada.zip")).rejects.toMatchObject({
       code: "malformed_file",
+      message: "The file could not be read as shapefile: the zip contains no shapefile (.shp), 1 other member(s)",
     });
+    await writeFile(zipPath, buildZip([{ name: "__MACOSX/._readme.txt", data: "" }]));
+    await expect(ingestSource(testAccountScope(), zipPath, "nada.zip")).rejects.toThrow(/contains no shapefile \(\.shp\)$/);
     expect(listTables()).toEqual([]);
     expect(await artifactsOnDisk()).toEqual([]);
     expect(await scratchResidue()).toEqual([]);
@@ -492,6 +506,12 @@ describe("kml / kmz", () => {
     expect(result.tables[0].name).toBe("packed");
     expect(result.tables[0].rowCount).toBe(3);
     expect(await scratchResidue()).toEqual([]);
+  });
+
+  it("lands a .kmz that the Mac's Finder zipped, its additions first", async () => {
+    const data = buildKml([{ name: "stops", points: [[13.4, 52.5, "a"]] }]);
+    await writeFile(path.join(dir, "mac.kmz"), buildZip([{ name: "__MACOSX/._stops.kml", data: Buffer.from("0005160700020000", "hex") }, { name: "stops.kml", data }]));
+    expect((await ingestSource(testAccountScope(), path.join(dir, "mac.kmz"), "mac.kmz")).tables.map((t) => t.rowCount)).toEqual([1]);
   });
 
   it("refuses a .kmz with no KML document inside", async () => {

@@ -10,17 +10,21 @@ import styles from "./Widgets.module.css";
  * the stage reads as applying; when the settle fails, the canonical
  * render is showing and this surface says so — the selection is visibly
  * unapplied (gate decision 1), named per layer, with a retry.
+ * The builder's stage also says here that layers are loading while one of
+ * them has drawn nothing yet.
  */
 export function SettleStatus({
   states,
   layerNames,
   audience,
   onRetry,
+  layersLoading = false,
 }: {
   states: Record<string, AnswerState>;
   layerNames: Record<string, string>;
   audience: "author" | "reader";
   onRetry: (layerId: string) => void;
+  layersLoading?: boolean;
 }) {
   const failed = Object.entries(states).filter(
     ([, s]) => s.status === "failed",
@@ -28,7 +32,7 @@ export function SettleStatus({
   const busy = Object.values(states).some(
     (s) => s.status === "updating" || s.status === "loading",
   );
-  if (failed.length === 0 && !busy) return null;
+  if (failed.length === 0 && !busy && !layersLoading) return null;
   return (
     <div className={styles.settleStatus} data-settle-status>
       {failed.map(([id, s]) => (
@@ -53,6 +57,11 @@ export function SettleStatus({
       {busy && (
         <div className={styles.settleBusy} data-settle-busy>
           Applying selection…
+        </div>
+      )}
+      {layersLoading && (
+        <div className={styles.settleBusy} role="status" data-layers-loading>
+          Loading layers…
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ const host = process as typeof process & { [key]?: { service: PictureService; st
  * page. Timers are unreferenced and there is only one service across bundles. */
 export function startPictures(baseUrl = `http://127.0.0.1:${process.env.PORT ?? "3000"}`): void {
   if (host[key]) return;
-  metadataDb().prepare("UPDATE map_pictures SET work_key = NULL, work_owner = NULL, work_expires_at = NULL, work_inputs = NULL").run();
+  metadataDb().prepare("UPDATE map_pictures SET work_key = NULL, work_owner = NULL, work_expires_at = NULL, work_inputs = NULL WHERE work_key IS NOT NULL").run();
   const service = new PictureService({ baseUrl });
   registerRetainedStore({ drain: () => service.drain(), busy: () => service.busy, clear: () => service.clearPendingData() });
   const stopChanges = observePictureChanges(event => {

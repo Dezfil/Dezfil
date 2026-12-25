@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { MAKI_CATEGORIES, makiUrl } from "@/lib/maki";
 import type { IconViz } from "@/lib/viz";
 import type { SanitizedIcon } from "@/lib/icon-sanitize";
+import { readApiError } from "../../api";
 import { PlusIcon } from "../../ui/icons";
 import styles from "./IconPicker.module.css";
 
@@ -47,15 +48,11 @@ export function IconPicker({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ svg }),
       });
-      const body = (await response.json()) as SanitizedIcon & {
-        error?: { message: string };
-      };
+      const refusal = response.ok ? null : await readApiError(response);
+      const icon = response.ok ? await response.json() as SanitizedIcon : null;
       if (seq !== submitSeq.current) return;
-      if (!response.ok) {
-        setError(body.error?.message ?? "The SVG could not be accepted.");
-        return;
-      }
-      setPending(body);
+      setError(refusal);
+      setPending(icon);
     } catch {
       if (seq === submitSeq.current) setError("The check request failed.");
     } finally {

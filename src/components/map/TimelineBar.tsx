@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { DistributionBars } from "@/components/builder/Distribution";
 import { PlayIcon, PauseIcon, XIcon } from "@/components/ui/icons";
 import {
@@ -16,8 +16,8 @@ import styles from "./TimelineBar.module.css";
  * and the band as a whole), play/pause with adjustable speed, and a loop.
  * Live window moves go out through `onWindow` every frame — the canvas
  * applies them on the GPU; nothing else re-renders. `onSettle` fires when
- * a gesture or playback stops: the builder persists the window there, the
- * viewer ignores it.
+ * a gesture or playback stops: the builder persists the window there, and a
+ * published page counts its cards under it.
  */
 
 export const TIMELINE_SPEEDS = [0.5, 1, 2, 4, 8] as const;
@@ -42,7 +42,7 @@ interface Props {
     win: [number, number],
   ) => void | boolean | Promise<void | boolean>;
   onSpeed?: (speed: number) => void;
-  /** Builder only: collapse the timeline back to the filter row. */
+  /** Builder only: take the timeline off the map, back to the filter row. */
   onClose?: () => void;
 }
 
@@ -250,7 +250,7 @@ export function TimelineBar({
   const nextSpeed = () =>
     speeds[(speeds.indexOf(speed) + 1) % speeds.length] ?? 1;
 
-  // Collapsing mid-play (or mid-tap-burst) settles the window first.
+  // Hiding mid-play (or mid-tap-burst) settles the window first.
   const close = () => {
     if (playing) {
       setPlaying(false);
@@ -273,8 +273,8 @@ export function TimelineBar({
           <button
             className={styles.iconBtn}
             onClick={close}
-            aria-label="Collapse timeline"
-            data-hint="Collapse timeline"
+            aria-label="Hide timeline"
+            data-hint="Hide timeline"
           >
             <XIcon />
           </button>
@@ -307,6 +307,7 @@ export function TimelineBar({
         <div
           className={styles.track}
           ref={trackRef}
+          style={{ "--window-share": (win[1] - win[0]) / span } as CSSProperties}
           onPointerMove={onDragMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}

@@ -45,6 +45,7 @@ const hosted = vi.hoisted(() => ({
     projectId?: string | null;
     onTableCreated: (table: unknown) => void;
     onPostgisTableCreated: (table: unknown) => void;
+    onSkipped: (skipped: unknown[]) => void;
     onClose: () => void;
   },
   queue: null as null | { projectId?: string | null; onSettled?: (report: unknown) => void; onFileImported?: () => void },
@@ -587,6 +588,42 @@ describe("Start", () => {
     });
     await settle();
     expect(shown()).toEqual([["success", "wells is ready."]]);
+  });
+
+  it("keeps what an import left out until it is dismissed, from files and from a link", async () => {
+    const shown = () => [
+      ...container.querySelectorAll('[role="status"]').map((n) => ["success", n.textContent]),
+      ...container.querySelectorAll('[role="alert"]').map((n) => [n.getAttribute("data-tone"), n.querySelector("p")?.textContent]),
+    ];
+    const dismiss = () => act(async () => container.querySelector('[role="alert"]')!.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Dismiss")!.click());
+    const minute = () => act(async () => { vi.advanceTimersByTime(60_000); });
+    await open();
+    await press(start().querySelector('[data-start-action="add-data"]')!);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      Object.assign(host.window, { setTimeout, clearTimeout });
+      // Files that all landed close the dialog, and the note stays behind it.
+      await act(async () => hosted.queue!.onSettled!({
+        files: 1, imported: 1, failed: 0, unconfirmed: 0, notStarted: 0, entries: [], tables: [{ name: "roads" }], dismissed: false, batch: 1,
+        skips: [{ source: "roads.zip", layer: "roads.shp", reason: "2 rows have no shape", imported: true }],
+      }));
+      expect(hosted.addData?.open).toBe(false);
+      await minute();
+      expect(shown()).toEqual([["warn", "roads is ready. Imported with something missing: roads.zip: roads.shp (2 rows have no shape)"]]);
+      await dismiss();
+      expect(shown()).toEqual([]);
+      // A link says it as its answer lands, before the table it made.
+      await act(async () => {
+        hosted.addData!.onSkipped([{ layer: "styles", reason: "no geometry" }]);
+        hosted.addData!.onTableCreated({ name: "roads" });
+      });
+      await minute();
+      expect(shown()).toEqual([["warn", "Skipped 1 member: styles (no geometry)"]]);
+      await dismiss();
+      expect(shown()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("closes Add data as the Data page does: a settled batch cleared, the files not started stopped and said", async () => {

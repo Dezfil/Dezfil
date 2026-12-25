@@ -2,6 +2,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { failSave } from "./save-faults";
 import { seedCsv, trackConsole } from "./support";
 
 /**
@@ -510,7 +511,7 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     await page.keyboard.press("ControlOrMeta+c");
     await expect(notice(page)).toContainText("Copied Buffer");
     expect(JSON.parse(await clipboardText(page)).operation).toBe("buffer");
-    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await page.keyboard.press("ControlOrMeta+v");
     await expect.poll(async () => (await readRecipe(page, w.id)).steps.length).toBe(steps + 1);
     const retry = page.getByRole("button", { name: "Retry" });
@@ -536,10 +537,10 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
   });
 
   // This test induces three: the add operation's 400 for the unknown tool, the layout write it
-  // aborted, and the panel's dry run refused for the node that names a vanished table.
+  // failed, and the panel's dry run refused for the node that names a vanished table.
   const induced = (e: { text: string; url?: string }) =>
     (/status of 400/.test(e.text) && /\/steps$/.test(e.url ?? "")) ||
-    (/ERR_FAILED/.test(e.text) && /\/layout$/.test(e.url ?? "")) ||
+    (/status of 500/.test(e.text) && /\/layout$/.test(e.url ?? "")) ||
     (/status of 40[04]/.test(e.text) && /\/api\/operations\/run$/.test(e.url ?? ""));
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e));
   expect(unexpected).toEqual([]);

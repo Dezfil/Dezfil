@@ -1,5 +1,6 @@
 import * as maplibregl from "@/lib/maplibre";
 import { MAP_MAX_PITCH, MAP_MAX_ZOOM, MAP_MIN_PITCH, MAP_MIN_ZOOM } from "@/lib/map-runtime-limits";
+import { coverCanvas, floorFor } from "@/lib/world-cover";
 import type { CameraViewport } from "./camera-handle";
 
 export const CANVAS_CAMERA_OPTIONS = {
@@ -9,16 +10,6 @@ export const CANVAS_CAMERA_OPTIONS = {
   minPitch: MAP_MIN_PITCH,
   maxPitch: MAP_MAX_PITCH,
 };
-
-/** Web-Mercator y normalized to [0, 1] — 0 at the world's north edge
- * (85.051°), 1 at its south. Matches MapLibre's internal projection. */
-const mercatorY = (lat: number) =>
-  (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360;
-const latFromMercatorY = (y: number) =>
-  (360 / Math.PI) * Math.atan(Math.exp(((180 - y * 360) * Math.PI) / 180)) - 90;
-
-/** The lowest zoom at which the world is as tall as a canvas this high. */
-const floorFor = (height: number) => Math.max(MAP_MIN_ZOOM, Math.log2(height / 512));
 
 /** The camera slice shared by builder, reader, preview and server render.
  * Keep the world covering the canvas, including asymmetric view padding.
@@ -40,24 +31,14 @@ export function attachCanvasCamera(
   // it commits it: a resize is constrained before the resize event lets the
   // floor rise. So the floor comes from the canvas, which is resized first,
   // and not from getMinZoom(), unless the canvas has no height to go by.
-  const coverage = (lat: number, zoom: number) => {
-    const height = instance.getCanvas().clientHeight;
-    const floor = height > 0 ? floorFor(height) : instance.getMinZoom();
-    const z = Math.min(Math.max(zoom, floor), MAP_MAX_ZOOM);
-    const worldSize = 512 * Math.pow(2, z);
-    const padding = instance.getPadding();
-    const offset = ((padding.top ?? 0) - (padding.bottom ?? 0)) / 2;
-    const lo = height / 2 + offset;
-    const hi = worldSize - height / 2 + offset;
-    return { z, worldSize, lo, hi, y: mercatorY(lat) * worldSize };
-  };
   const constrain = (lngLat: maplibregl.LngLat, zoom: number) => {
-    const { z, worldSize, lo, hi, y } = coverage(lngLat.lat, zoom);
-    const clamped = lo <= hi ? Math.min(Math.max(y, lo), hi) : (lo + hi) / 2;
-    return {
-      center: new maplibregl.LngLat(lngLat.lng, latFromMercatorY(clamped / worldSize)),
-      zoom: z,
-    };
+    const height = instance.getCanvas().clientHeight;
+    const padding = instance.getPadding();
+    const held = coverCanvas({ lat: lngLat.lat, zoom }, height, {
+      floor: height > 0 ? floorFor(height) : instance.getMinZoom(),
+      offset: ((padding.top ?? 0) - (padding.bottom ?? 0)) / 2,
+    });
+    return { center: new maplibregl.LngLat(lngLat.lng, held.lat), zoom: held.zoom };
   };
   instance.setTransformConstrain(constrain);
 

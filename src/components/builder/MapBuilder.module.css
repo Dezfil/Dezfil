@@ -258,8 +258,36 @@
   border-radius: 0;
 }
 
+/* The stage's foot while widget cards stand at its right edge: the free
+   width between the stage's left inset and the cards, a daylight of 16 px
+   on either side. What stands bottom-center (the timeline, the settle
+   notes) centers in it and is never wider. Without cards none of the three
+   is set, and each falls back to the stage's own center. A lower-left
+   legend the whole timeline fits beside moves the start past itself
+   (use-dock-start). */
+.canvasCol[data-cards] {
+  --foot-start: 16px;
+  --foot-end: calc(32px + var(--stage-stack-right) + var(--cards-width));
+  --foot-center: calc(50% + (var(--foot-start) - var(--foot-end)) / 2);
+  --foot-width: calc(100% - var(--foot-start) - var(--foot-end));
+}
+
+:global(body[data-map-full]) .canvasCol[data-cards] {
+  --foot-start: var(--stage-left);
+}
+
+/* The status pill stands under the timeline, so it follows it there. On
+   its own it keeps the stage's center and slides clear of what shares its
+   band (use-status-priority). */
+.canvasCol[data-cards][data-docked] {
+  --pill-center: var(--foot-center);
+  --pill-width: var(--foot-width);
+}
+
 .canvas {
   position: relative;
+  /* Above the docked timeline: the band a lifted corner rests on. */
+  --foot-clear: 182px;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -380,7 +408,7 @@
    height (112px measured) over its resting bottom. */
 .timelineDock ~ .overlayCorner[data-corner="bottom-left"][data-lift],
 .timelineDock ~ .overlayCorner[data-corner="bottom-right"][data-lift] {
-  bottom: 182px;
+  bottom: var(--foot-clear);
   /* Entering the lift is escape, not choreography: a collision detected
      mid-resize has already begun, so the corner gets out fast (review
      round two); the glide back down keeps the panel pace. */
@@ -434,6 +462,13 @@
     left var(--dur-panel) var(--ease-panel);
 }
 
+/* The open draw dock stands in the middle of the same line, 352 px wide:
+   a message wraps beside it and not under it. */
+.statusCorner[data-beside-dock] {
+  right: calc(50% + 184px);
+  min-width: 120px;
+}
+
 :global(body[data-map-full]) .statusCorner {
   top: 62px;
   left: calc(var(--stage-left) + 46px);
@@ -478,12 +513,14 @@
   top: 62px;
 }
 
-/* The docked timeline: bottom-center, above the status pill.
+/* The docked timeline: bottom-center, above the status pill, and beside
+   the widget cards while there are any, narrower where it has to be.
    In fullscreen, bottom-center overlays center on the free area right of
    the floating inspector — the docked stage's center, so nothing jumps. */
 .timelineDock {
   position: absolute;
-  left: 50%;
+  left: var(--foot-center, 50%);
+  max-width: var(--foot-width, none);
   transform: translateX(-50%);
   bottom: 60px;
   z-index: 5;
@@ -494,13 +531,14 @@
 }
 
 .timelineDock > * {
+  max-width: 100%;
   pointer-events: auto;
 }
 
 :global(body[data-map-full]) .timelineDock {
   /* Centred on the free area right of the edge: half of what the edge and
      the right gutter take between them. */
-  left: calc(50% + (var(--stage-left) - var(--gutter)) / 2);
+  left: var(--foot-center, calc(50% + (var(--stage-left) - var(--gutter)) / 2));
 }
 
 /* ---- errors / fallbacks ---- */

@@ -25,7 +25,6 @@ import {
 import { deriveTableName } from "./naming";
 import {
   detectFormat,
-  ident,
   ingestFile,
   lit,
   measureArtifact,
@@ -33,8 +32,11 @@ import {
   type IngestProvenance,
 } from "./ingest";
 import { extractArchive } from "./container";
-import { fileLayers, fileRelation, prepareKml, UNREADABLE } from "./file-reader";
+import { unreadable, UNREADABLE } from "./engine-words";
+import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
+import { inWgs84, isTurned, requireTurned } from "./file-source";
 import { ingestScratchDir } from "./scratch";
+import { fillUp } from "./shapefile-rows";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
 /**
@@ -59,10 +61,13 @@ function malformed(format: GdalFormat, detail: string): ApiError {
   );
 }
 
-/** A member of the import answer that did not become a table. */
+/** A member of the import answer that did not become a table, or lacks a part
+ * of what the others hold. */
 export interface SkippedLayer {
   layer: string;
   reason: string;
+  /** Its table was made, and lacks what the reason says. */
+  imported?: true;
 }
 
 /** What an import created — one table for the single-file formats, one
@@ -82,7 +87,12 @@ export interface PreparedSource {
   datasets: string[];
   /** Scratch directory to remove when the import settles, if any. */
   scratchDir: string | null;
+  /** The files in it that end before the others do. */
+  short?: SkippedLayer[];
 }
+
+/** A file's name in the archive it came in. */
+const archiveName = (scratchDir: string, file: string) => path.relative(scratchDir, file).replace(/\\/g, "/");
 
 /** Expand a container into the ingest scratch area when the format needs
  * it, and write a KML out for its reader there; a GeoPackage passes through. */
@@ -112,10 +122,19 @@ export async function prepareSource(
       if (shp.length === 0) {
         throw malformed(
           "shapefile",
-          `the zip contains no shapefile (.shp), ${files.length} other member(s)`,
+          `the zip contains no shapefile (.shp)${files.length ? `, ${files.length} other member(s)` : ""}`,
         );
       }
-      return { datasets: shp.map((f) => path.join(scratchDir, f)), scratchDir };
+      const datasets = shp.map((f) => path.join(scratchDir, f)), short: SkippedLayer[] = [];
+      // All of them together may grow by as much as an archive may unpack to.
+      let room = budget.uploadMaxBytes;
+      for (const dataset of datasets) {
+        const found = await fillUp(dataset, room).catch((error) => { rethrowStorageFailure(error); throw unreadable("shapefile", error); });
+        if (!found) continue;
+        room -= found.grown;
+        short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason, imported: true });
+      }
+      return { datasets, scratchDir, short };
     }
 
     // .kmz: by convention the document is doc.kml at the root; failing that, the first .kml member.
@@ -166,10 +185,7 @@ async function enumerateDataset(
   } catch (error) {
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-    throw malformed(
-      format,
-      error instanceof Error ? error.message : "unreadable file",
-    );
+    throw unreadable(format, error);
   }
   if (layers === null) {
     throw malformed(format, UNREADABLE);
@@ -204,16 +220,13 @@ export async function enumerateLayers(
   prepared: PreparedSource,
 ): Promise<{ spatial: SpatialLayer[]; skipped: SkippedLayer[] }> {
   const spatial: SpatialLayer[] = [];
-  const skipped: SkippedLayer[] = [];
+  const skipped: SkippedLayer[] = [...prepared.short ?? []];
   for (const datasetPath of prepared.datasets) {
     // Shapefile identity is the archive-relative path, extension stripped
     // and slashes normalized — stable across import and refresh.
     const datasetName =
       format === "shapefile" && prepared.scratchDir
-        ? path
-            .relative(prepared.scratchDir, datasetPath)
-            .replace(/\\/g, "/")
-            .replace(/\.[^.]*$/, "")
+        ? archiveName(prepared.scratchDir, datasetPath).replace(/\.[^.]*$/, "")
         : undefined;
     for (const layer of await enumerateDataset(
       conn,
@@ -230,17 +243,6 @@ export async function enumerateLayers(
     }
   }
   return { spatial, skipped };
-}
-
-/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
-function crsFromType(columnType: string): string | null {
-  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
-  return match ? match[1] : null;
-}
-
-function isWgs84(crs: string): boolean {
-  const c = crs.toUpperCase();
-  return c === "OGC:CRS84" || c === "EPSG:4326";
 }
 
 /**
@@ -262,38 +264,34 @@ export async function buildLayerArtifact(
     if (missing) throw malformed(format, missing);
   };
   if (replay) {
-    const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
-    await requireWhole(from);
-    return replayGeometryRelation(conn, from, artifact, replay);
+    try {
+      const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+      await requireWhole(from);
+      return await replayGeometryRelation(conn, from, artifact, replay);
+    } catch (error) {
+      rethrowStorageFailure(error);
+      if (error instanceof ApiError || isTrustedOperationRefusal(error)) throw error;
+      throw unreadable(format, error);
+    }
   }
   let crsAssumed = false;
   let geometryColumn: string | null = null;
   try {
-    const { from, columns } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+    const { from, columns, number } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
     const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
     geometryColumn = geom?.name ?? null;
 
-    let select = `SELECT * FROM ${from}`;
-    if (geom) {
-      const crs = crsFromType(geom.type);
-      if (crs === null) {
-        // The file declared no CRS — assumed WGS84, honestly flagged.
-        crsAssumed = true;
-      } else if (!isWgs84(crs)) {
-        select = `SELECT * EXCLUDE (${ident(geom.name)}), ST_Transform(${ident(
-          geom.name,
-        )}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.name)} FROM ${from}`;
-      }
-    }
+    const crs = geom ? crsFromType(geom.type) : null;
+    // The file declared no CRS: assumed WGS84, honestly flagged.
+    crsAssumed = !!geom && crs === null;
+    const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
     await conn.run(`COPY (${select}) TO ${lit(artifact)} (FORMAT PARQUET)`);
+    if (isTurned(crs)) await requireTurned(conn, artifact, { geometry: geom!.name, crs }, layer.name, number ?? undefined);
   } catch (error) {
     await removeAccountFile(artifact, { force: true });
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-    throw malformed(
-      format,
-      error instanceof Error ? error.message : "unknown parse error",
-    );
+    throw unreadable(format, error);
   }
 
   try {

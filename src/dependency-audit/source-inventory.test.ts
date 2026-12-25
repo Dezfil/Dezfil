@@ -32,6 +32,7 @@ describe("MVT-only source inventory", () => {
     expect(found.files).toBeGreaterThan(200);
     expect(errorsNeedingReview(found.errors)).toEqual([]);
     expect(found.imports.sort()).toEqual([
+      `src/components/map/patient-tiles.ts: ${GEO}#MVTLayer`,
       `src/components/map/tiled-layer.test.ts: ${GEO}#MVTLayer`,
       `src/components/map/tiled-layer.ts: ${GEO}#MVTLayer`,
     ]);

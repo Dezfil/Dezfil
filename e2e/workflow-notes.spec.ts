@@ -3,6 +3,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { failSave } from "./save-faults";
 import { seedCsv, trackConsole } from "./support";
 
 /**
@@ -615,7 +616,7 @@ test("the saves: Saving and Saved, a cut write with a change meanwhile and Retry
     const recipeAfter = await readRecipe(page, id);
     expect(String(recipeAfter.updatedAt) > String(recipeBefore.updatedAt)).toBe(true);
     expect(stepDefinitions(recipeAfter.steps)).toEqual(stepDefinitions(recipeBefore.steps));
-    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await menu(page).locator("[data-note-swatch='pink']").click();
     await expect(page.getByText("Couldn’t save")).toBeVisible();
     await expect(noteEl(page, "s1")).toHaveAttribute("data-color", "pink");
@@ -687,7 +688,7 @@ test("the saves: Saving and Saved, a cut write with a change meanwhile and Retry
     await putLayout(page, other, { notes: ninetyNine });
     await page.goto(`/workflows/${other}`);
     await settled(page);
-    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await tool(page).click();
     // Ninety-nine notes fill the fitted view: the hundredth by Enter, at the centre.
     await page.keyboard.press("Enter");

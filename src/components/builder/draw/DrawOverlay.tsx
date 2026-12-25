@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { CameraHandle } from "../../map/camera-handle";
+import type { SketchGeometry } from "@/lib/sketch/geometry";
 import { formatDistanceKm, haversineKm } from "@/lib/geo-measure";
 import {
   registerDraftCancel,
@@ -50,14 +51,19 @@ const SNAP_PX = 10;
 /** Freehand sampling distance, in screen pixels. */
 const SAMPLE_PX = 3;
 
+const NONE: SketchFeatureBody[] = [];
+
 export function DrawOverlay({
   camera,
   commit,
+  waiting = NONE,
   selectedGeometry,
   onMoveVertex,
 }: {
   camera: CameraHandle | null;
   commit: (feature: SketchFeatureBody) => Promise<void>;
+  /** Finished shapes that are not stored yet; they stay on the map. */
+  waiting?: SketchFeatureBody[];
   /** The selected feature's geometry, ground truth from the sketch
    * read, whatever its kind; null while nothing is selected. */
   selectedGeometry: SelectedSketchGeometry | null;
@@ -349,7 +355,22 @@ export function DrawOverlay({
     );
   };
 
-  const draftShapes: React.ReactNode[] = [];
+  const draftShapes: React.ReactNode[] = waiting.map(({ kind, geometry }, i) => {
+    const shape = selectionMarkFor(kind, geometry as SketchGeometry);
+    if (shape?.shape === "outline")
+      return (
+        <path
+          key={`waiting-${i}`}
+          data-waiting=""
+          className={shape.closed ? styles.draftEdge : styles.draftLine}
+          d={path(shape.trace, shape.closed)}
+        />
+      );
+    const p = shape && toScreen(shape.position);
+    return p && (
+      <circle key={`waiting-${i}`} data-waiting="" className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
+    );
+  });
   if (armedShape && camera) {
     if (mode.tool === "point" && cursor) {
       const p = toScreen(cursor);
@@ -527,7 +548,7 @@ export function DrawOverlay({
 
   const hasHandles = mark?.shape === "outline" && mark.handles.length > 0;
 
-  if (!mode.open && !selectedGeometry) return null;
+  if (!mode.open && !selectedGeometry && !waiting.length) return null;
   return (
     <svg
       ref={measureRef}

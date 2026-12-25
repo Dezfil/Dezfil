@@ -9,6 +9,7 @@ import { admitInstanceCreation, checkInstanceCreationLimit } from "./instance-li
 import { dispatchAssistantTestRoute } from "./assistant/testing/route-dispatch";
 import { testClient } from "./mcp/test-client";
 import { recordCreationAttempt } from "../../test-support/instance-limit-assistant";
+import { forgetSignInMode, outsideSignIn } from "../../test-support/outside-sign-in";
 
 let f: ReturnType<typeof instanceSettingsFixture>, mapId: string;
 beforeEach(() => {
@@ -18,7 +19,7 @@ beforeEach(() => {
   createProject(scope, { name: "Original project" }, f.db);
   writeStoredSettings({ mapsLimit: 1, projectsLimit: 1, peopleLimit: 2 }, f.db);
 });
-afterEach(() => f.close());
+afterEach(() => { f.close(); forgetSignInMode(); });
 
 const roads = [
   { tool: "create_map", path: () => "/api/maps", args: () => ({ name: "Refused" }), key: "mapsLimit", count: 1 },
@@ -78,6 +79,33 @@ describe("instance creation admission", () => {
     const response = await call(roads[0], false);
     expect(response.status).toBe(409);
     expect((await response.json()).error.message).toContain("Change DEZFIL_MAPS_LIMIT and restart");
+  });
+
+  const ADVICE: Record<string, string> = {
+    mapsLimit: 'This instance holds its limit of 1 map. Delete one you no longer need. Whoever runs this server can change "Maps on this instance".',
+    projectsLimit: 'This instance holds its limit of 1 project. Delete one you no longer need. Whoever runs this server can change "Projects on this instance".',
+    peopleLimit: 'This instance holds its limit of 2 people. Delete an account that is no longer needed. Whoever runs this server can change "People on this instance".',
+  };
+  it("tells a person who signs in through an outside service what to delete, on the page, over the API and over MCP", async () => {
+    vi.stubEnv("DEZFIL_MAPS_LIMIT", "1"); vi.stubEnv("DEZFIL_PROJECTS_LIMIT", "1"); vi.stubEnv("DEZFIL_PEOPLE_LIMIT", "2");
+    outsideSignIn();
+    const client = await testClient(request => {
+      request.headers.set("authorization", `Bearer ${f.token.secret}`);
+      return dispatchAssistantTestRoute(request);
+    });
+    try {
+      for (const road of roads) {
+        for (const token of [false, true]) expect((await (await call(road, token)).json()).error.message, road.tool).toBe(ADVICE[road.key]);
+        const answer = await client.callTool({ name: road.tool, arguments: road.args() });
+        expect(answer.structuredContent, road.tool).toMatchObject({ result: { error: { message: ADVICE[road.key] } } });
+      }
+    } finally { await client.close(); }
+  });
+
+  it("leaves a limit an admin may change to the admin, with an outside service too", async () => {
+    outsideSignIn();
+    expect((await (await call(roads[0], false)).json()).error.message)
+      .toBe('This instance holds its limit of 1 map. Delete one you no longer need. An admin can change "Maps on this instance".');
   });
 
   it("returns the same refusal through the stock MCP client and real API dispatch", async () => {

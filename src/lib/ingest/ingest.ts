@@ -21,8 +21,11 @@ import {
 } from "@/lib/metadata/tables";
 import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
-import { prepareGeojson, UNREADABLE } from "./file-reader";
-import { geometryColumnOfSelect, planSource } from "./file-source";
+import { UNREADABLE, unreadable, whyUnreadable } from "./engine-words";
+import { prepareGeojson } from "./file-reader";
+import { RefusedFile } from "./json-system";
+import { asOneList, whereBroken } from "./json-texts";
+import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
@@ -78,11 +81,27 @@ export async function buildArtifact(
   const format = detectFormat(filenameForFormat);
   if (format === "csv") await requireCsvContent(sourcePath);
   await mkdir(path.dirname(artifact), { recursive: true });
+  if (format !== "geojson") return convertFile(format, sourcePath, artifact, replay);
+  const listed = await asOneList(sourcePath).catch((error) => { rethrowStorageFailure(error); throw error instanceof RefusedFile ? unreadable(format, error) : error; });
+  let meta: ArtifactMeta;
+  try {
+    meta = await convertJson(listed?.file ?? sourcePath, artifact, replay);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === "malformed_file" && whyUnreadable(format, error.cause) === UNREADABLE)) throw error;
+    const broken = await whereBroken(sourcePath, listed !== null);
+    throw broken ? unreadable(format, broken) : error;
+  }
+  if (listed && listed.features !== meta.rowCount) throw unreadable(format, new RefusedFile(`it holds ${listed.features.toLocaleString("en-US")} features, and only ${meta.rowCount.toLocaleString("en-US")} of them can be read`));
+  return meta;
+}
+
+async function convertJson(sourcePath: string, artifact: string, replay?: GeometryReplay): Promise<ArtifactMeta> {
+  const format = "geojson";
   try {
     return await convertFile(format, sourcePath, artifact, replay);
   } catch (error) {
-    if (format !== "geojson" || !(error instanceof ApiError && error.code === "malformed_file")) throw error;
-    const copy = path.join(ingestScratchDir(), `${randomUUID()}.geojson`), owner = fileAccountId(sourcePath);
+    if (!(error instanceof ApiError && error.code === "malformed_file")) throw error;
+    const copy = path.join(ingestScratchDir(), `${randomUUID()}.geojson`), owner = fileAccountId(sourcePath) ?? fileAccountId(path.dirname(sourcePath));
     if (owner) registerAccountFile(owner, copy);
     try {
       await mkdir(ingestScratchDir(), { recursive: true });
@@ -115,18 +134,13 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,
       );
+      if (plan.turned !== undefined) await requireTurned(conn, artifact, plan.turned);
     } catch (error) {
       // A saved choice that no longer fits the file says so itself.
-      if (replay && (format !== "geojson" || error instanceof ApiError)) throw error;
+      if (replay && error instanceof ApiError) throw error;
       rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-      throw new ApiError(
-        "malformed_file",
-        `The file could not be read as ${format}: ${
-          format === "geojson" ? UNREADABLE : error instanceof Error ? error.message : "unknown parse error"
-        }`,
-        422,
-      );
+      throw unreadable(format, error);
     }
 
     const measured = await measureArtifact(conn, artifact, geometryColumn);

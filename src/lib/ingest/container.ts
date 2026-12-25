@@ -71,6 +71,10 @@ function sanitizeEntryName(raw: string): string | null {
   return safe.length > 0 ? safe.join("/") : null;
 }
 
+/** What the Mac's Finder adds to a zip: the attributes of each file, under
+ * the file's own name with `._` before it. */
+const FINDER_EXTRA = /^__MACOSX\/|(?:^|\/)\._[^/]*$/;
+
 interface Directory {
   entries: ArchiveEntry[];
   /** Entries whose names failed sanitization — listed so callers can refuse
@@ -227,6 +231,7 @@ export async function listArchive(
         }
         continue;
       }
+      if (FINDER_EXTRA.test(name)) continue;
       if (method !== 0 && method !== 8) {
         throw malformed(
           displayName,

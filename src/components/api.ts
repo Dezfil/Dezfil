@@ -4,7 +4,7 @@ import type { RecipeOrigin } from "@/lib/metadata/recipes";
 import type { WorkflowListing } from "./workflow-model";
 import type { MapOverview } from "@/lib/map-service";
 import type { OperationDef } from "@/lib/operations/catalog";
-import { serverUnreachable } from "./failure-copy";
+import { serverUnreachable, unexplainedAnswer } from "./failure-copy";
 
 export type { DataTable, TableInspection, TableListing, MapOverview };
 
@@ -23,7 +23,7 @@ export async function readApiError(response: Response): Promise<string> {
     const body = (await response.json()) as ApiErrorBody;
     return body.error.message;
   } catch {
-    return `Request failed (${response.status})`;
+    return unexplainedAnswer(response.status);
   }
 }
 
@@ -32,14 +32,14 @@ export async function readApiError(response: Response): Promise<string> {
  * the documented `internal` code, never to raw text. */
 export async function readApiFailure(
   response: Response,
-): Promise<{ code: string; message: string }> {
+): Promise<ApiErrorBody["error"]> {
   try {
     const body = (await response.json()) as ApiErrorBody;
     if (body?.error?.code && body?.error?.message) return body.error;
   } catch {
     // fall through to the generic shape
   }
-  return { code: "internal", message: `Request failed (${response.status})` };
+  return { code: "internal", message: unexplainedAnswer(response.status) };
 }
 
 export function formatCount(n: number): string {

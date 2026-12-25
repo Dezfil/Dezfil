@@ -1,12 +1,16 @@
-import { withSkips } from "./skipped-members";
+import { skipTone, underSource, withSkips } from "./skipped-members";
 import type { SettleReport } from "./upload-queue";
 import type { NoticeTone } from "./use-transient-notice";
 
+/** Every file of the batch landed, though one may lack a part. */
+const landed = (report: SettleReport) => report.failed === 0 && report.unconfirmed === 0 && report.notStarted === 0;
+
 /** A settled batch's outcome: a batch that landed whole is a success, one
  * where nothing landed and a file failed is a failure, and anything between
- * (some landed, an answer lost, files stopped) is a warning. */
+ * (some landed, an answer lost, files stopped, a part of a file left out) is a
+ * warning. */
 export function settleTone(report: SettleReport): NoticeTone {
-  if (report.failed === 0 && report.unconfirmed === 0 && report.notStarted === 0) return "ok";
+  if (landed(report)) return skipTone(report.skips);
   return report.failed > 0 && report.imported === 0 && report.unconfirmed === 0 ? "danger" : "warn";
 }
 
@@ -33,7 +37,7 @@ export function uploadSettleNotice(report: SettleReport): {
   tone: NoticeTone;
 } {
   const tone = settleTone(report);
-  const clean = tone === "ok";
+  const clean = landed(report);
   const bits: string[] = [];
   if (report.tables.length === 1 && report.files === 1) {
     bits.push(`${report.tables[0].name} is ready.`);
@@ -60,10 +64,7 @@ export function uploadSettleNotice(report: SettleReport): {
   const text = withSkips(
     bits.join(" · "),
     report.skips.length
-      ? report.skips.map(({ source, layer, reason }) => ({
-          layer: `${source}: ${layer}`,
-          reason,
-        }))
+      ? report.skips.map(underSource)
       : null,
   );
   return { text, clean, tone };

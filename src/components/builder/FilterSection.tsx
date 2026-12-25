@@ -164,12 +164,12 @@ export function FilterSection({
                       className={styles.playback}
                       data-active={docked}
                       aria-label={
-                        docked ? "Collapse timeline" : "Show on map timeline"
+                        docked ? "Hide timeline" : "Show on map timeline"
                       }
                       aria-pressed={docked}
                       title={
                         docked
-                          ? "Collapse the map timeline"
+                          ? "Take this filter off the map timeline"
                           : "Play this filter on the map timeline"
                       }
                       onClick={() =>

@@ -3,11 +3,14 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import { HookHarness, hookReact } from "../workflow-canvas/hook-harness";
 import { wire } from "../workflow-canvas/fetch-wire";
 vi.mock("react", () => hookReact);
+/** Resolves the wait before a save's next try. */
+let resume: (() => void)[] = [];
+vi.mock("../server-wait", async original => ({ ...await original<typeof import("../server-wait")>(), pause: () => new Promise<void>(done => { resume.push(done); }) }));
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useStyleAppearanceCommit } from "./use-style-appearance-commit";
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAllGlobals(); });
+afterEach(() => { resume = []; cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAllGlobals(); });
 function setup() {
   const w = wire();
   const initial = { id: "m", name: "Map", editRevision: "seen", layers: [
@@ -34,42 +37,41 @@ function setup() {
     style: (id: string) => map.layers.find(layer => layer.id === id)!.style, map: () => map };
 }
 
-it("restores the failed layer's own opacity and keeps its banner through another layer's success", async () => {
+it("sends a lost layer edit again, before another layer's edit made meanwhile", async () => {
   const c = setup();
   const lost = c.h.value.commit("b", { opacity: 0.6 });
   c.w.pending("PATCH", "/api/layers/b")[0].cut();
-  expect(await lost).toBe(false);
   const other = c.h.value.commit("a", { opacity: 0.75 });
   await c.w.settle();
-  c.w.pending("PATCH", "/api/layers/a")[0].ok({ ...c.initial.layers[0], style: { opacity: 0.75 }, editRevision: "other" });
+  expect(c.w.pending("PATCH", "/api/layers/a")).toHaveLength(0);
+  expect([c.opacity("a"), c.opacity("b")]).toEqual(["0.75", "0.6"]);
+  const again = c.w.pending("PATCH", "/api/layers/b")[0];
+  expect(again.headers.get("X-Edit-Revision")).toBe("seen");
+  expect(again.body).toEqual({ style: { opacity: 0.6 } });
+  again.ok({ ...c.initial.layers[1], style: { opacity: 0.6 }, editRevision: "again" });
+  expect(await lost).toBe(true); await c.w.settle();
+  const save = c.w.pending("PATCH", "/api/layers/a")[0];
+  expect(save.headers.get("X-Edit-Revision")).toBe("again");
+  save.ok({ ...c.initial.layers[0], style: { opacity: 0.75 }, editRevision: "other" });
   expect(await other).toBe(true);
-  expect(c.opacity("a")).toBe("0.75");
-  expect(c.opacity("b")).toBe("1");
-  expect(c.h.render().failures["layer:b"]).toContain("could not be confirmed");
-  expect(c.h.value.failures["layer:a"]).toBeUndefined();
+  expect([c.opacity("a"), c.opacity("b")]).toEqual(["0.75", "0.6"]);
+  expect(c.h.render().failures).toEqual({});
   expect(c.h.value.drafts.hasLayer("b")).toBe(false);
-  expect(c.clearAppearanceDraft).toHaveBeenCalledWith("b");
-  const retry = c.h.value.commit("b", { opacity: 0.6 });
-  await c.w.settle();
-  const save = c.w.pending("PATCH", "/api/layers/b")[0];
-  expect(save.headers.get("X-Edit-Revision")).toBe("other");
-  save.ok({ ...c.initial.layers[1], style: { opacity: 0.6 }, editRevision: "retried" });
-  expect(await retry).toBe(true);
-  expect(c.h.render().failures["layer:b"]).toBeUndefined();
 });
 
-it("retires only the lost gesture while later gestures wait for their own answers", async () => {
+it("keeps a later edit of the layer drawn while the lost one goes out again", async () => {
   const c = setup();
   const lost = c.h.value.commit("b", { opacity: 0.6 });
   const queued = c.h.value.commit("b", { opacity: 0.4 });
-  c.w.pending("PATCH", "/api/layers/b")[0].cut();
-  await lost; await c.w.settle();
-  expect(c.opacity("a")).toBe("0.8");
+  c.w.pending("PATCH", "/api/layers/b")[0].cut(); await c.w.settle();
   expect(c.opacity("b")).toBe("0.4");
   expect(c.h.value.authoritativeLayersRef.current.b.style.opacity).toBe(1);
+  c.w.pending("PATCH", "/api/layers/b")[0].ok({ ...c.initial.layers[1], style: { opacity: 0.6 }, editRevision: "again" });
+  expect(await lost).toBe(true); await c.w.settle();
+  expect(c.opacity("b")).toBe("0.4");
   const save = c.w.pending("PATCH", "/api/layers/b")[0];
   expect(save.body).toEqual({ style: { opacity: 0.4 } });
-  expect(save.headers.get("X-Edit-Revision")).toBe("seen");
+  expect(save.headers.get("X-Edit-Revision")).toBe("again");
   save.ok({ ...c.initial.layers[1], style: { opacity: 0.4 }, editRevision: "queued" });
   expect(await queued).toBe(true);
 });
@@ -88,23 +90,55 @@ it.each(["cut", "truncated", "bodyFailure"] as const)("reconciles a %s accepted 
   expect(c.w.calls.filter(call => call.path === "/api/layers/b")).toHaveLength(1);
   save.ok({ ...c.initial.layers[0], style: { opacity: 0.75 }, editRevision: "queued" });
   await queued;
-  expect(c.h.render().failures["layer:b"]).toContain("could not be confirmed");
+  expect(await lost).toBe(true);
+  expect(c.h.render().failures["layer:b"]).toBeUndefined();
 });
 
-it.each(["another edit", "unreadable", "stale", "reloaded"])("keeps the layer draft and its old basis after an outcome that is %s", async outcome => {
+it("never writes a layer edit over another change found after a lost answer", async () => {
   const c = setup();
-  if (outcome === "another edit") c.read({ ...c.initial, name: "Elsewhere", editRevision: "foreign", layers: [c.initial.layers[0], { ...c.initial.layers[1], style: { ...c.initial.layers[1].style, opacity: 0.6 } }] });
-  if (outcome === "unreadable") c.read(null);
+  c.read({ ...c.initial, name: "Elsewhere", editRevision: "foreign", layers: [c.initial.layers[0], { ...c.initial.layers[1], style: { ...c.initial.layers[1].style, opacity: 0.6 } }] });
   const lost = c.h.value.commit("b", { opacity: 0.6 });
-  const save = c.w.pending("PATCH", "/api/layers/b")[0];
-  if (outcome === "reloaded") c.h.value.reloadEpochRef.current++;
-  if (outcome === "stale") save.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
-  else save.cut();
+  c.w.pending("PATCH", "/api/layers/b")[0].cut(); await c.w.settle();
+  const again = c.w.pending("PATCH", "/api/layers/b")[0];
+  expect(again.headers.get("X-Edit-Revision")).toBe("seen");
+  again.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
   await lost;
+  expect(c.h.value.sequence.stale).toBe(true);
   expect(c.opacity("b")).toBe("0.6");
   expect(c.h.value.drafts.hasLayer("b")).toBe(true);
   expect(c.h.value.sequence.revision).toBe("seen");
-  if (outcome === "stale") expect(c.fetch.mock.calls.filter(([path]) => path === "/api/maps/m")).toHaveLength(0);
+});
+
+it("keeps a layer edit drawn and unsaved while nothing answers, and reads before it sends again", async () => {
+  const c = setup();
+  c.read(null);
+  const lost = c.h.value.commit("b", { opacity: 0.6 });
+  c.w.pending("PATCH", "/api/layers/b")[0].cut(); await c.w.settle();
+  const reads = () => c.fetch.mock.calls.filter(([path]) => path === "/api/maps/m").length;
+  const sent = () => c.w.calls.filter(call => call.method === "PATCH").length;
+  for (let tries = 1; tries <= 3; tries++) {
+    expect([reads(), sent(), resume.length]).toEqual([tries, 1, 1]);
+    expect(c.opacity("b")).toBe("0.6");
+    expect(c.h.value.drafts.hasLayer("b")).toBe(true);
+    expect(c.h.value.sequence.saves.snapshot().since).not.toBeNull();
+    resume.pop()!(); await c.w.settle();
+  }
+  c.read(c.initial); resume.pop()!(); await c.w.settle();
+  c.w.pending("PATCH", "/api/layers/b")[0].ok({ ...c.initial.layers[1], style: { opacity: 0.6 }, editRevision: "stored" });
+  expect(await lost).toBe(true);
+  expect(c.h.value.drafts.hasLayer("b")).toBe(false);
+});
+
+it("keeps the layer draft after a stale refusal, once a read shows another change", async () => {
+  const c = setup();
+  c.read({ ...c.initial, name: "Elsewhere", editRevision: "foreign" });
+  const refused = c.h.value.commit("b", { opacity: 0.6 });
+  c.w.pending("PATCH", "/api/layers/b")[0].refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
+  await refused;
+  expect(c.opacity("b")).toBe("0.6");
+  expect(c.h.value.drafts.hasLayer("b")).toBe(true);
+  expect(c.h.value.sequence.revision).toBe("seen");
+  expect(c.fetch.mock.calls.filter(([path]) => path === "/api/maps/m")).toHaveLength(1);
 });
 
 it("takes a refused layer edit off the screen, keeps its failure line, and draws a later gesture over what the server stores", async () => {

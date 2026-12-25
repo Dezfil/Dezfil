@@ -7,8 +7,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.5.0]
+
+No 0.4.0 was published. What was meant for it is in this release.
+
 ### Added
 
+- With a sign-in service, the **Account** page has a line that leads to the
+  service's own page, where people manage the account they sign in with.
+  It says to sign out there too on a shared computer.
 - A pause of public access, for an instance started from a restored backup.
   Started with `DEZFIL_PAUSE_PUBLIC_ACCESS=1`, Dezfil answers every published
   link, embed and published API call as unavailable: a page that says **Map
@@ -20,8 +27,34 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A sign-in service can open an instance at `/sign-in?go=home`. The page then
+  goes straight on to the service, without a press on **Continue to sign in**.
+- A published map has a layout for phones, upright and on their side. One card
+  holds the timeline, the legend and the widget cards, and its handle pulls it
+  up and down, by finger or keyboard. The buttons are large enough for a
+  finger, a long map name takes two lines until you tap it, and the map opens
+  with its data clear of the name and the card. An embed gets the same layout
+  where its frame is narrower than 640 pixels, or lower than 480 and narrower
+  than 960. Every larger page or embed looks as it did, and so do the pictures
+  of a map.
+- A start that fails ends Dezfil with the status 1, and the last line of the log
+  names the cause: `[start] Dezfil could not start: ...`. Docker Compose then
+  shows `Restarting (1)` and tries again, and comes up by itself once the cause
+  is gone. A container without a restart policy shows `Exited (1)`. Before,
+  Dezfil stayed up and answered every page with `Internal Server Error`.
+- The question on a project's delete button names what stays: **Delete? Its maps
+  and data stay**. It said **Members stay**, which read as people.
 - The server drops the framework's revalidation headers from outside requests,
   since the app uses none.
+- SQL refuses a coordinate definition that contradicts itself or has a part
+  Dezfil does not know, as it does one that names a file. Write the system's
+  code instead, such as `EPSG:25832`. The system that a geometry brings along
+  is held to the same rule, and transformations nested in one another many
+  times over are refused.
+- A JSON file whose `crs` is a link, or is not clear, is refused. The file has
+  to name its coordinate system itself, such as `EPSG:4326`.
+- A GeoJSON, a GeoParquet, a Shapefile or a GeoPackage whose coordinate system
+  names a file, contradicts itself or is not clear is refused.
 - The pictures on the cards of Templates, Home and Maps arrive in the size a
   card shows, a tenth of the bytes or less, and one the browser already has is
   drawn at once. A map copied from a template, whose card took the template's
@@ -29,6 +62,85 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- On a published map and in an embed, the widget cards count the part of the
+  time that a reader leaves the timeline at, as they do in the builder. The
+  points followed the timeline before, and the numbers stayed at the whole time.
+  The numbers come once the timeline rests, not while it plays. In the API,
+  `POST /api/published/{token}/widget-values` takes the window as `timeline`.
+- **Fit to data** on a published map works after the timeline was moved, also
+  where the timeline's layer is a large one drawn from tiles. It said there that
+  the map could not be fitted.
+- In the builder the timeline's x says **Hide timeline**. It said **Collapse
+  timeline**, but it takes the timeline off the map until you press **Playback**
+  at the filter again.
+- A change to a map or a workflow is no longer lost while the server is busy,
+  starting or out of reach. It stays on the page, which says **Not saved yet.
+  Trying again…** and saves it once the server answers. Up to 0.3.0 the change
+  was taken back at once. A change made against a version that somebody else
+  has changed since is still refused, never written over theirs.
+  What adds, copies, removes or reorders, and publishing a map, are sent once as
+  before, and the page says so when one of them failed.
+- A page left open does not load over and over while the server cannot answer
+  who is signed in. It says **Waiting for the server…** and then goes on with
+  everything in it.
+- Map tiles, and the instance's own imagery, that the server had no time for
+  come after a while without a reload. What has not come for ten minutes is
+  asked for again when you move the map.
+- A shape you draw stays on the map while a proxy answers that the server is
+  busy, and is stored once the server takes it. Where the server is out of
+  reach, the page still drops the shape and says so.
+- Where a proxy answers that the server is busy, forms, queries and uploads say
+  so in plain words, in place of `Request failed (503)` or an answer that the
+  server could not be reached.
+- On an instance with external sign-in, a message at a limit no longer asks for
+  a variable and a restart, which the people who sign in there cannot change.
+  It says what they can do, such as deleting a map, and then that whoever runs
+  the server can change the limit. The API and MCP give the same answer.
+- A JSON file of features one after the other, on a line each or not, is read
+  whole or refused, and the sentence names the line: one that is cut off,
+  damaged, or no feature. It is read behind a byte order mark too, and importing
+  it takes a tenth of the memory.
+- A GeoJSON with anything behind its end, such as a second collection, is
+  refused, and the sentence says where that begins.
+- An ArcGIS JSON that names its coordinate system on its shapes alone is turned
+  to WGS 84 by it, and so is a Parquet file with a definition written over
+  several lines. A GeoJSON's `crs` far behind its features is read also where it
+  is plain text.
+- A GeoJSON with a property named `crs`, or with a text that holds one, as a
+  printed Python dictionary does, is imported. Where the file's own `crs` is of
+  a kind Dezfil does not know, the sentence shows it and says what to write.
+- A refresh of a dataset whose projection you chose looks at the coordinate
+  system the file names by then. Where that is another one, the refresh is
+  refused and the dataset keeps its data.
+- A GeoJSON, a Shapefile or a GeoPackage with a column `ogc_fid` of its own, as
+  exports from PostGIS have it, is imported and keeps that column. In a dataset
+  from such a GeoJSON the number of each feature is in the column `fid`.
+- A GeoPackage with a layer whose coordinate system is undefined is imported with
+  all its layers. That layer is taken for WGS 84, its dataset says **WGS84
+  assumed**, and you can choose its projection there.
+- A Shapefile whose text or column names are cut in the middle of a UTF-8 sign,
+  as its fixed widths can do, is imported, each text up to that sign.
+- A Shapefile keeps every row where its `.shp` and its `.dbf` do not hold the
+  same number: a shape without a row has no attributes, and a row without a
+  shape has no geometry. The notice names the file that is short and says by how
+  many rows, and so does `skipped` in the API's answer, with `imported: true`.
+- A notice that a part of a file was skipped, or imported with something missing,
+  is a warning now and stays until you dismiss it. It was gone after four
+  seconds, and on the SQL page the name of the new dataset took its place at
+  once. In the map builder a file that failed is said until you dismiss it too.
+- A JSON file or a GeoPackage with text that is not UTF-8 is refused, and the
+  sentence names the column, and the row of a GeoPackage.
+- Dezfil starts on a disk that is full to the last byte, so that you can sign in
+  and delete something. The start takes the space it needs from the reserve and
+  says so in the log, and it clears away uploads and engine files that a stop
+  cut off before it opens the store.
+- In the builder and on a template's page the timeline stands beside the widget
+  cards, narrower where it has to be. In a window 1440 pixels wide the cards
+  covered its end handle and its close button. The status line at the foot
+  keeps clear of the cards too.
+- While a visible layer has nothing on the map yet and is still coming, the
+  builder and a template's page say **Loading layers…** on the map. Before, a
+  map with a large layer looked empty for some seconds.
 - Dates in GeoJSON files, Shapefiles and GeoPackages are stored as they stand
   in the file. Up to 0.3.0, a date before 1970 in the first two was stored one
   day late, a blank date in a Shapefile, or an empty text in a date column of a
@@ -53,9 +165,35 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A JSON-FG file is read by its `geometry`, in WGS 84. Its times are not read,
   and a file with a shape that stands only under `place` is refused: save it
   as GeoJSON first.
-- A GeoJSON file that cannot be read is refused in one plain sentence, at an
-  import and at a refresh.
+- A file that cannot be read is refused in one plain sentence, at an import and
+  at a refresh, also where you set the dataset's geometry by hand. For a CSV it
+  names the line, the column and what was expected there; for a GeoJSON with
+  two properties whose names differ in capital letters only, as `name` and
+  `Name`, it says which.
 - A KML file whose element names carry a prefix can be imported.
+- A GeoJSON or a TopoJSON that names a projection in its `crs` member, and an
+  ArcGIS JSON in one, are turned to WGS 84 as they import, like the other
+  kinds. Up to 0.3.0 they kept their own coordinates, so a map did not show
+  their shapes where they are. A TopoJSON or an ArcGIS JSON that names none is
+  taken for WGS 84 and says **WGS84 assumed**, and you can choose its
+  projection.
+- A JSON file that names a coordinate system Dezfil does not know, or names one
+  only inside its features, is refused in a sentence that says so and what to
+  do. It was taken for WGS 84. The usual ways to write WGS 84, such as
+  `EPSG 4326` or `WGS_1984`, are read as such, and a `crs` that names nothing
+  counts as none.
+- A file with a geometry that cannot be turned to WGS 84, such as a point far
+  outside of what its projection covers, is refused. The sentence says how many
+  there are, the first row and what to check. They were stored without a place.
+- A Shapefile keeps its signs, in its text and in the names of its columns,
+  also where they are written in a code page of Windows, ISO 8859 or DOS. Text
+  that is all UTF-8 is read as that, whatever the file names. Text that names
+  no encoding and is not in UTF-8 is taken for Windows-1252. Up to 0.3.0 such a
+  file was refused, or came in as a dataset that could not be opened. One in a
+  page Dezfil does not read is refused, and the sentence names it.
+- A Shapefile or a KMZ zipped by the Mac's Finder can be imported, and so can a
+  template: the files the Finder adds, in `__MACOSX` and with names that begin
+  with `._`, are passed over.
 - GeoPackages are read without a second thread, so an import is steady on a
   busy server too. Files out of which rows were deleted, and files that store
   no count of their rows, were at risk there: up to 0.3.0 their import could
@@ -73,6 +211,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Security
 
+- A JSON file whose `crs` is a link is refused, and the reader of geospatial
+  files has no way to the network of its own. That does not reach hosts that a
+  `NO_PROXY` variable in the container's environment names: leave it unset for
+  Dezfil if nothing else needs it.
+- Dezfil looks at a coordinate definition, in a file or in SQL, part by part
+  before the projection library has it, and in a file also at what the file
+  reader makes of it. One that names a file, contradicts itself or has a part
+  Dezfil does not know is refused.
 - PostGIS connections can check the server they reach. With **Check the
   server's certificate** on, Dezfil sends the user name and password only
   after the server shows a certificate that a trusted authority issued for the
@@ -117,6 +263,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `NODE_EXTRA_CA_CERTS`, clear **Check the server's certificate**, or send
   `sslVerify: false` or `sslmode=require`. A connection without SSL has no
   check, so a request with `ssl: false` works as before.
+- Compatibility: a PostGIS connection you saved goes on as it is, encrypted and
+  without the check of the certificate. To have it checked, turn on **Check the
+  server's certificate** under **Settings** on the connection's page.
+- Compatibility: SQL that writes a coordinate system by hand is refused where a
+  part of it is not known to Dezfil, or where it is written loosely: `EPSG: 25832`
+  with a space, or a `+proj=…` with `<>` or a `;` at its end or a `+title` of
+  several words. A layer, also on a published map, a widget or a workflow step
+  with such SQL shows an error until you change it. Write the system's code
+  instead, such as `EPSG:25832`. Nothing you saved is changed.
+- Compatibility: a computed column that you gave no name gets another one, where
+  `ST_Transform` in it is given only the system to turn to, as in
+  `ST_Area(ST_Transform(geom, 'EPSG:25832'))`, or where `ST_Transform` or
+  `ST_SetCRS` stands behind the geometry, as in `geom.ST_Transform(…)`. A filter,
+  a color, a label, a widget or a later workflow step that uses the column does
+  not find it. Give the column a name with `AS`, and choose it there again.
+- Compatibility: some files that 0.3.0 took are refused, at an import and at a
+  refresh, and the sentence says why and what to do: a file of another kind than
+  its name says; one whose coordinate system is not clear or is not known; one
+  with a geometry that cannot be read or cannot be turned to WGS 84; a JSON-FG
+  file with a shape only under `place`; a GeoPackage layer without row numbers;
+  and a Shapefile with text in a code page Dezfil does not read. At a refresh
+  the dataset keeps the data it has.
 - Compatibility: datasets you imported keep the dates stored with them. Import
   the file again, or refresh a dataset that came from a link, if it was a
   Shapefile with blanks in a date column, a GeoPackage with empty or unreadable
@@ -133,11 +301,51 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and its row numbers `fid`:
   `SELECT count(*) - count(DISTINCT fid) FROM trees`. With more than 0, import
   the file again, or refresh a dataset that came from a link.
-- Compatibility: every connection the API answers carries `sslVerify` beside
-  `ssl`. A client that refuses unknown fields must accept it.
+- Compatibility: a GeoJSON, a TopoJSON or an ArcGIS JSON in a projection,
+  imported before, keeps the coordinates of the file. If a map does not show
+  its shapes, import the file again, or refresh the dataset if it came from a
+  link. If a map's SQL or a workflow turned such a dataset itself, take that
+  step out when you refresh or import it again.
+- Compatibility: a GeoJSON in longitude and latitude whose `crs` holds
+  something Dezfil does not know, or a link, is refused, at a refresh too. Name
+  it `EPSG:4326` there, or remove the `crs`.
+- Compatibility: import a Shapefile again, or refresh its dataset if it came
+  from a link, if the dataset gives an error where its rows are shown, or has
+  wrong or missing letters. The first came of text in a code page such as
+  Windows-1252, the second of a file that names a page of DOS, or names
+  ISO 8859-1 and holds UTF-8, or signs that only Windows has there, such as €
+  or curved quotes. The SQL page counts the rows with such letters, here for the
+  column `species` of the dataset `trees`:
+  `SELECT count(*) FROM trees WHERE regexp_matches(species, '[\x{80}-\x{9F}]|[ÂÃ][\x{A0}-\x{BF}]')`.
+- Compatibility: three answers of the API have a new field: each connection
+  `sslVerify` beside `ssl`, `GET /api/config` `publicAccessPaused`, and the
+  instance settings `pausePublicAccess`. A client that refuses unknown fields
+  must accept them.
 - Compatibility: the metadata database gains one column. 0.3.0 starts on it
   without a warning and connects without the certificate check. To go back to
   0.3.0, restore the backup taken before the upgrade, as Upgrade says.
+- Compatibility: a dataset from a file with a feature on each line may lack rows
+  that the file has. Compare the count of its rows with the lines of the file,
+  and import the file again, or refresh the dataset if it came from a link.
+- Compatibility: an ArcGIS JSON that names its coordinate system on its shapes
+  alone, and a Parquet file with a definition over several lines, imported
+  before, keep the coordinates of the file. If a map does not show their shapes
+  where they are, import the file again, or refresh the dataset if it came from
+  a link.
+- Compatibility: a dataset from a GeoJSON whose `crs` is plain text and stands
+  far behind its features keeps the coordinates of the file too. A refresh turns
+  them to WGS 84.
+- Compatibility: a file with a feature on each line is refused where a line is
+  no JSON, such as one in single quotes, or no feature, such as `{}`, and at a
+  refresh too.
+- Compatibility: Dezfil copies a file with a feature on each line once while it
+  imports it, so the data folder needs room for twice the size of the file.
+- Compatibility: a dataset from a Shapefile whose `.shp` and `.dbf` do not hold
+  the same number of rows lacks the rows behind the shorter one. Import the file
+  again, or refresh the dataset if it came from a link.
+- Compatibility: a dataset from a JSON file or a GeoPackage with text that is not
+  UTF-8 cannot be opened. Delete it, save the file in that encoding, or correct
+  the text in the GeoPackage, and import it again.
 
 ## [0.3.0]
 
@@ -448,7 +656,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Dezfil/Dezfil/releases/tag/v0.1.0

@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
+import { serverAdvice } from "@/lib/settings/remedy";
 import { lit } from "@/lib/ingest/ingest";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { buildInlineAnswer, type FeatureBuilder } from "@/lib/query/render-features";
@@ -29,7 +30,7 @@ const feature: FeatureBuilder<AnsweredSketchFeature> = (row) => {
 function sketchBytesRefusal(limit: number): ApiError {
   return new ApiError(
     "render_bytes_exceeded",
-    `This sketch's features are larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map. Raise DEZFIL_RENDER_CAP_BYTES and restart to edit it.`,
+    `This sketch's features are larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map. ${serverAdvice("Raise DEZFIL_RENDER_CAP_BYTES and restart to edit it.", "Draw in a new layer, or ask whoever runs this server.")}`,
     422,
   );
 }

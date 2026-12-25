@@ -157,3 +157,27 @@
   white-space: nowrap;
   max-width: 170px;
 }
+
+/* On a small published page the name spans the top: the chip stands under it,
+   on the side the buttons leave free, and a pop-up's close is a finger wide. */
+:global([data-viewer-small]) .offline {
+  top: calc(var(--viewer-name-bottom) + 10px);
+  left: auto;
+  right: calc(var(--viewer-card-width, 0px) + 12px);
+  transform: none;
+}
+
+:global([data-viewer-small]) .popup {
+  padding-right: 42px;
+}
+
+:global([data-viewer-small]) .popup[data-below] {
+  transform: translate(-50%, 14px);
+}
+
+:global([data-viewer-small]) .popupClose {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+}

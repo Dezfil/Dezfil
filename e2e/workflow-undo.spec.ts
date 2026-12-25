@@ -3,6 +3,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Locator, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { seedCsv, trackConsole } from "./support";
+import { failSave } from "./save-faults";
 
 /**
  * Undo and redo on the canvas: the stack's nine buttons in the
@@ -860,7 +861,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
     expect(definitionOf(stepById(await readRecipe(page, w.id), free))).toEqual(freeAfter);
     // The second half cut: the holder's link is back, the taker keeps its own, and the notice says
     // so.
-    await page.route(`**/api/recipes/${w.id}/steps/${w.filt}`, (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+    await page.route(`**/api/recipes/${w.id}/steps/${w.filt}`, (route) => (route.request().method() === "PATCH" ? failSave(route) : route.continue()));
     await undo(page);
     await expect.poll(async () => stepById(await readRecipe(page, w.id), free)?.parameters.input).toBe(points);
     expect(stepById(await readRecipe(page, w.id), w.filt)?.parameters.input).toBe(points);
@@ -961,7 +962,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
   // The dry run refuses the free node's preview while it has no input, and
   // the cut edit is the test's own; nothing else on the wire is expected.
   const induced = (e: { text: string; url?: string }) =>
-    (/status of 400/.test(e.text) && /\/api\/operations\/run$/.test(e.url ?? "")) || (/ERR_FAILED/.test(e.text) && /\/steps\//.test(e.url ?? ""));
+    (/status of 400/.test(e.text) && /\/api\/operations\/run$/.test(e.url ?? "")) || (/status of 500/.test(e.text) && /\/steps\//.test(e.url ?? ""));
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e));
   expect(unexpected).toEqual([]);
 });
@@ -1302,7 +1303,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await dragMember(page, bufName, 80, 40);
     await expect.poll(async () => (await readLayout(page, id)).steps[buf]).not.toEqual(start);
     const dragged = (await readLayout(page, id)).steps[buf];
-    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await undo(page);
     await expect(statusChip(page)).toContainText(/Couldn.t save/);
     await expect(retryBtn(page)).toBeVisible();
@@ -1320,7 +1321,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     // The node has run, so this undo travels the proposal's own road: the
     // cut covers both, the edit's PATCH and the discard's DELETE.
     const cutStep = `**/api/recipes/${id}/steps/${fast}**`;
-    await page.route(cutStep, (route) => (["PATCH", "DELETE"].includes(route.request().method()) ? route.abort() : route.continue()));
+    await page.route(cutStep, (route) => (["PATCH", "DELETE"].includes(route.request().method()) ? failSave(route) : route.continue()));
     await undo(page);
     await expect(statusChip(page)).toContainText(/Couldn.t save/);
     await expect(retryBtn(page)).toBeVisible();
@@ -1385,7 +1386,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     const start = (await readLayout(page, id)).steps[buf];
     await dragMember(page, bufName, 40, 24);
     await expect(statusChip(page)).toHaveText("Saved");
-    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await undo(page);
     await expect(statusChip(page)).toContainText(/Couldn.t save/);
     await expect(retryBtn(page)).toBeVisible();
@@ -1405,7 +1406,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await panel(page).getByRole("spinbutton", { name: /^distance/ }).fill("512");
     await expect.poll(distanceOf).toBe(512);
     const cut = `**/api/recipes/${id}/steps/${buf}`;
-    await page.route(cut, (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+    await page.route(cut, (route) => (route.request().method() === "PATCH" ? failSave(route) : route.continue()));
     await undo(page);
     await expect(retryBtn(page)).toBeVisible();
     await page.unroute(cut);
@@ -1444,7 +1445,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
   await test.step("a layout-save Retry pressed after the canvas is locked sends nothing and keeps Retry; unlocking lets the same Retry write", async () => {
     await page.keyboard.press("Escape");
     const before = (await readLayout(page, id)).steps[buf];
-    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+    await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await dragMember(page, bufName, 56, 32);
     await expect(retryBtn(page)).toBeVisible();
     const moved = await wrapper(page, buf).evaluate((el) => (el as HTMLElement).style.transform);
@@ -1516,7 +1517,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
 
   // The cut routes are the test's own, as is the failing statement's dry run and run.
   const induced = (e: { text: string; url?: string }) =>
-    (/ERR_FAILED/.test(e.text) && /\/api\/recipes\//.test(e.url ?? "")) || (/status of 40[09]/.test(e.text) && /\/api\/(operations\/run|recipes\/)/.test(e.url ?? ""));
+    (/ERR_FAILED|status of 500/.test(e.text) && /\/api\/recipes\//.test(e.url ?? "")) || (/status of 40[09]/.test(e.text) && /\/api\/(operations\/run|recipes\/)/.test(e.url ?? ""));
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e));
   expect(unexpected).toEqual([]);
 });

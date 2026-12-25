@@ -18,6 +18,7 @@ import { BuilderDrafts } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
 import { DocumentSequence, patchIntent } from "../document-sequence";
+import { readStored, saveUntilAnswered } from "../save-again";
 import { layerEditNeedsRender, mapEditRenders } from "./render-field-refresh";
 
 /** Who raised a failure — and therefore who owns clearing it. */
@@ -261,6 +262,7 @@ export function useMutationLane({
       const compose = typeof request === "function" ? request : patchIntent(map, request);
       const ticket = drafts.map(compose);
       setMap(current => current ? { ...current, ...compose(current) } : current);
+      const made = Date.now();
       const result = sequence.enqueue(async () => {
         if (sequence.stale) return false;
         // A queued whole-object body (basemap group toggles) built at call
@@ -272,7 +274,6 @@ export function useMutationLane({
         // any layer confirmed after this point outranks what comes back.
         const sentAt = truthSeqRef.current;
         const epoch = reloadEpochRef.current;
-        const revision = sequence.revision;
         const before = serverMapRef.current;
         // A widget or timeline edit can make a layer read a field its render
         // was built without, or shift which filters the canvas applies:
@@ -282,64 +283,27 @@ export function useMutationLane({
             mapEditRenders(before, applied, rendersRef.current).map((id) => refreshLayer(id)),
           );
         };
-        const rollback = () => {
-          if (sequence.stale || reloadEpochRef.current !== epoch) return;
-          // An outage is not a stale refusal. Retire only the failed gesture
-          // and rebuild from confirmed state with the remaining intent. Do not
-          // feed optimistic field tickets back through response application.
-          drafts.discard(ticket);
-          setMap(current => serverMapRef.current ? drafts.apply(serverMapRef.current) : current);
-        };
-        const unconfirmed = async (cause: unknown) => {
-          fail(
-            "map",
-            `The map save could not be confirmed. ${
-              cause instanceof Error ? cause.message : "Network failure."
-            }`,
-          );
-          // Read once inside the ordered turn. Only a confirmed outcome
-          // supplies the next basis; stale refusals never enter this path.
-          if (!revision) return;
-          try {
-            const read = await fetch(`/api/maps/${mapId}`, { cache: "no-store" });
-            if (!read.ok) { rollback(); return; }
-            const current = await read.json() as MapWithLayers;
-            if (sequence.stale || reloadEpochRef.current !== epoch) return;
-            const currentRevision = acceptedDocumentFacts(current).editRevision;
-            if (!currentRevision) return;
-            if (confirmsMapPatch(before, opts.adopt ? opts.adopt(body, current) : body, current)) {
-              drafts.accepted(ticket, before);
-              applyMapResponse(current, true, sentAt);
-              await refreshRenders(current);
-            } else if (currentRevision === revision) {
-              // The unchanged basis proves this request never landed.
-              // Drop only its optimistic intent; later gestures remain.
-              drafts.discard(ticket);
-              applyMapResponse(current, false, sentAt);
-            }
-          } catch { rollback(); }
-        };
-
-        let response: Response;
-        try {
-          response = await track(
-            sequence.writeFetch(`/api/maps/${mapId}`, {
-              method: "PATCH",
-              headers: sequence.headers({
-                "content-type": "application/json",
-                ...(opts.changeGroup
-                  ? { "X-Change-Group": opts.changeGroup }
-                  : null),
-              }),
-              body: JSON.stringify(opts.sends ?? body),
-            }),
-          );
-        } catch (cause) {
-          await unconfirmed(cause);
-          return false;
-        }
-        if (!response.ok) {
-          fail("map", await readApiError(response));
+        const sent = await track(saveUntilAnswered<MapWithLayers>({
+          sequence, made,
+          path: `/api/maps/${mapId}`,
+          init: {
+            method: "PATCH",
+            headers: {
+              "content-type": "application/json",
+              ...(opts.changeGroup
+                ? { "X-Change-Group": opts.changeGroup }
+                : null),
+            },
+            body: JSON.stringify(opts.sends ?? body),
+          },
+          find: async () => {
+            const read = await readStored<MapWithLayers>(`/api/maps/${mapId}`);
+            return read && confirmsMapPatch(before, opts.adopt ? opts.adopt(body, read) : body, read) ? read : null;
+          },
+        }));
+        if (sent.kind === "over") return false;
+        if (sent.kind === "refused") {
+          fail("map", await readApiError(sent.response));
           // A refusal stores nothing: the gesture leaves the screen and the
           // fields it drew show the stored map. A stale refusal halts the
           // editor instead, its unsaved values kept for copying.
@@ -351,13 +315,7 @@ export function useMutationLane({
           }
           return false;
         }
-        let updated: MapWithLayers;
-        try {
-          updated = (await response.json()) as MapWithLayers;
-        } catch (cause) {
-          await unconfirmed(cause);
-          return false;
-        }
+        const updated = sent.body;
         // A clean save clears this lane's standing failure — and only
         // this lane's.
         clearFailure("map");
@@ -449,13 +407,13 @@ export function useMutationLane({
       const compose = typeof request === "function" ? request : patchIntent(shown, request);
       const ticket = drafts.layer(layerId, current => compose(current));
       setMap(current => current ? { ...current, layers: current.layers.map(layer => layer.id === layerId ? { ...layer, ...compose(layer) } : layer) } : current);
+      const made = Date.now();
       const result = sequence.enqueue(async () => {
         if (sequence.stale) return null;
         const current = authoritativeLayersRef.current[layerId];
         if (!current) return null;
         const body = compose(current);
         const epoch = reloadEpochRef.current;
-        const revision = sequence.revision;
         const before = serverMapRef.current;
         const sentAt = truthSeqRef.current;
         // Failures are owned per layer lane: a save that fails on one
@@ -499,48 +457,18 @@ export function useMutationLane({
         const refreshes =
           (!opts.skipRefresh && changesRender) ||
           layerEditNeedsRender(current, { ...current, ...body } as Layer, serverMapRef.current, rendersRef.current[layerId]);
-        const recover = async (cause: unknown): Promise<null> => {
-          const detail = cause instanceof Error ? cause.message : "Network failure.";
-          fail(lane, `The layer save could not be confirmed. ${detail}`);
-          if (!revision) return null;
-          try {
-            const read = await fetch(`/api/maps/${mapId}`, { cache: "no-store" });
-            if (!read.ok) return null;
-            const recovered = await read.json() as MapWithLayers;
-            if (sequence.stale || reloadEpochRef.current !== epoch) return null;
-            const currentRevision = acceptedDocumentFacts(recovered).editRevision;
-            if (!currentRevision) return null;
-            if (confirmsLayerPatch(before, layerId, body, recovered)) {
-              drafts.accepted(ticket, before);
-              applyMapResponse(recovered, true, sentAt);
-              if (refreshes) await refreshLayer(layerId);
-            } else if (currentRevision === revision) {
-              // Only this failed gesture is gone. Other layers and later
-              // gestures still own their drafts and failure notices. Its
-              // legend text leaves the legend as a refused save's does.
-              drafts.discard(ticket);
-              applyMapResponse(recovered, false, sentAt);
-              const truth = serverMapRef.current ? drafts.apply(serverMapRef.current) : null;
-              retireLegendLive(layerId, body, truth?.layers.find((layer) => layer.id === layerId));
-            }
-          } catch { /* An unknown outcome keeps its draft and accepted basis. */ }
-          return null;
-        };
-
-        let response: Response;
-        try {
-          response = await track(
-            sequence.writeFetch(`/api/layers/${layerId}`, {
-              method: "PATCH",
-              headers: sequence.headers(headers),
-              body: JSON.stringify(body),
-            }),
-          );
-        } catch (error) {
-          return recover(error);
-        }
-        if (!response.ok) {
-          fail(lane, await readApiError(response));
+        const sent = await track(saveUntilAnswered<Layer, MapWithLayers>({
+          sequence, made,
+          path: `/api/layers/${layerId}`,
+          init: { method: "PATCH", headers, body: JSON.stringify(body) },
+          find: async () => {
+            const read = await readStored<MapWithLayers>(`/api/maps/${mapId}`);
+            return read && confirmsLayerPatch(before, layerId, body, read) ? read : null;
+          },
+        }));
+        if (sent.kind === "over") return null;
+        if (sent.kind === "refused") {
+          fail(lane, await readApiError(sent.response));
           // As on the map lane: the refused gesture leaves the screen, a
           // stale refusal keeps it for copying.
           if (sequence.stale) return null;
@@ -552,12 +480,6 @@ export function useMutationLane({
           }
           return null;
         }
-        let updated: Layer;
-        try {
-          updated = (await response.json()) as Layer;
-        } catch (error) {
-          return recover(error);
-        }
         // A confirmed layer save clears this lane's standing failure —
         // the coupling that made a stale banner wait for a basemap
         // change.
@@ -567,7 +489,16 @@ export function useMutationLane({
           return null;
         }
         drafts.accepted(ticket, serverMapRef.current);
-        syncAuthoritativeLayer(updated, true);
+        let updated: Layer;
+        if (sent.kind === "stored") {
+          updated = sent.body;
+          syncAuthoritativeLayer(updated, true);
+        } else {
+          // Found by a read, which answers with the whole map.
+          updated = sent.body.layers.find((layer) => layer.id === layerId)!;
+          applyMapResponse(sent.body, true, sentAt);
+          clearLegendLive(layerId, updated);
+        }
         // Anything that changes the effective query needs fresh render data —
         // except a settled timeline window, whose caller skips the refetch:
         // docked data does not depend on the window. So does a field the
@@ -588,13 +519,14 @@ export function useMutationLane({
       setMap,
       drafts,
       authoritativeLayersRef,
+      clearLegendLive,
       refreshLayer,
       syncAuthoritativeLayer,
       serverMapRef,
       track,
       clearFailure,
       fail,
-          reloadEpochRef,
+      reloadEpochRef,
       rendersRef,
       retireLegendLive,
     ],

@@ -84,6 +84,9 @@
   font-size: var(--text-meta);
   color: var(--fg-muted);
 }
+.footWarn {
+  margin-top: 8px;
+}
 
 /* The vertical handle between pane and work area (the gutter itself) */
 .vsplit {

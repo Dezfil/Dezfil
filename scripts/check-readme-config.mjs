@@ -36,10 +36,12 @@
 //     PORT, HOSTNAME, NEXT_RUNTIME (runtime-provided), PATH (the system's
 //     program search path, read to find a configured program given by
 //     name), DUCKDB_EXTENSION_DIR (set by the Dockerfile to the baked
-//     bundle; overriding it defeats the offline guarantee) and
+//     bundle; overriding it defeats the offline guarantee),
 //     UV_THREADPOOL_SIZE (the runtime's own worker pool size, which the
 //     runtime reads; the server reads it only to size the share PostGIS
-//     source calls may take).
+//     source calls may take) and GDAL_HTTP_PROXY and GDAL_HTTPS_PROXY (the
+//     app sets them itself for the geospatial reader, whatever the
+//     environment says).
 // Script DEZFIL_TEST_* reads are documented too: the image observers are
 // part of the reproducible operator recipes. So is a DEZFIL_TEST_* seam the
 // server code itself reads (process.env, outside test files): it is test
@@ -56,7 +58,7 @@ import ts from "typescript";
 import { settingsSource } from "./settings-source.mjs";
 import { areaOf, SETTINGS_AREAS, TEST_SEAMS, WIRING_TABLE, tableRegions } from "./settings-tables.mjs";
 
-const PLATFORM = new Set(["NODE_ENV", "PORT", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "DUCKDB_EXTENSION_DIR", "UV_THREADPOOL_SIZE"]);
+const PLATFORM = new Set(["NODE_ENV", "PORT", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "DUCKDB_EXTENSION_DIR", "UV_THREADPOOL_SIZE", "GDAL_HTTP_PROXY", "GDAL_HTTPS_PROXY"]);
 const DOCUMENTED_PLATFORM = new Set([...PLATFORM, "NEXT_TELEMETRY_DISABLED"]);
 
 /** The configuration overview, whose links name the settings tables. */

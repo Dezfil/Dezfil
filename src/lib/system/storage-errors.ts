@@ -1,6 +1,6 @@
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { ApiError } from "@/lib/api/errors";
-import { storageMessage } from "./storage-state";
+import { readStorageState, STORAGE_MB, storageMessage, type StorageState } from "./storage-state";
 
 function engineIoFailure(error: unknown, reason: RegExp): boolean {
   const message = (error as { message?: unknown } | null)?.message;
@@ -8,10 +8,17 @@ function engineIoFailure(error: unknown, reason: RegExp): boolean {
     /(?:write|writing|create|creating|open)/i.test(message) && reason.test(message);
 }
 
-export function isStorageExhausted(error: unknown): boolean {
+function nothingFree(read: () => StorageState): boolean {
+  try { return read().free < STORAGE_MB; } catch { return false; }
+}
+
+export function isStorageExhausted(error: unknown, read: () => StorageState = readStorageState): boolean {
   if (!error || typeof error !== "object") return false;
   const { code } = error as { code?: unknown };
   if (code === "ENOSPC" || code === "SQLITE_FULL" || code === "storage_exhausted") return true;
+  // SQLite answers SQLITE_FULL where a full disk refuses a write, but not for
+  // the store's shared memory file: that is an I/O error, as on a broken disk.
+  if (code === "SQLITE_IOERR_SHMSIZE") return nothingFree(read);
   // DuckDB's native binding supplies text, not errno. Require an I/O write
   // failure ending in the operating system's reason, outside quoted paths.
   return engineIoFailure(error, /: No space left on device\s*$/i);

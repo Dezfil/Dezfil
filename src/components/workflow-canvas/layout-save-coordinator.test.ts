@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { wire } from "./fetch-wire";
 import { LayoutSaveCoordinator, type LayoutSnapshot, type SaveState } from "./layout-save-coordinator";
 import type { LayoutNote, LayoutRead } from "./placement";
+import type { WorkflowListing } from "../workflow-model";
 import { WorkflowDocument } from "./workflow-document";
 
 const W = "w1";
@@ -30,7 +31,7 @@ describe("the production layout save coordinator", () => {
     await w.settle();
     const moved = { positions: { n1: { x: 48, y: 40 } }, notes };
     if (queued) coordinator.save(moved);
-    w.pending("PUT", `/api/recipes/${W}/layout`)[0].cut();
+    w.pending("PUT", `/api/recipes/${W}/layout`)[0].refuse(500, "internal", "The server failed.");
     await w.settle();
     if (!queued) {
       expect(states.at(-1)?.kind).toBe("failed");
@@ -67,7 +68,7 @@ describe("the production layout save coordinator", () => {
     await w.settle();
     const first = w.pending("PUT", `/api/recipes/${W}/layout`)[0];
     expect(first.body).toEqual({ steps: { n1: { x: 48, y: 40 } }, sources: {}, notes: [] });
-    first.cut();
+    first.refuse(500, "internal", "The server failed.");
     await w.settle();
     const failed = states.at(-1);
     expect(failed?.kind).toBe("failed");
@@ -111,4 +112,46 @@ it("undoing a note removal restores the first note before the second", async () 
   inverse.ok({ layout: { ...layout, editRevision: "restored" } }); await document.idle();
   expect(document.layout?.notes).toEqual(notes);
   vi.unstubAllGlobals();
+});
+
+describe("an arrangement whose answer never came", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const recipe = (editRevision: string, name = "Workflow") => ({ id: W, name, editRevision, steps: [{ id: "n1", parameters: {} }] }) as unknown as WorkflowListing;
+  const layout: LayoutRead = { ...EMPTY, steps: { n1: { x: 0, y: 0 } }, editRevision: "seen" };
+  const moved = { n1: { x: 48, y: 40 } };
+  function setup() {
+    const w = wire(); vi.stubGlobal("fetch", w.fetch);
+    const states: SaveState[] = [];
+    const document = new WorkflowDocument(W); document.install(recipe("seen"), layout);
+    const coordinator = new LayoutSaveCoordinator(W, layout, { graph: { members: [], edges: [], presentSourceCount: 0 }, onState: (state) => states.push(state), lockReason: () => null, say() {} }, document);
+    coordinator.save({ positions: moved, notes: [] });
+    const put = () => w.pending("PUT", `/api/recipes/${W}/layout`);
+    const holds = async (revision: string, held: LayoutRead, name?: string) => {
+      w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: recipe(revision, name) });
+      w.pending("GET", `/api/recipes/${W}/layout`)[0].ok({ layout: { ...held, editRevision: revision } });
+      await w.settle();
+    };
+    return { w, states, document, coordinator, put, holds };
+  }
+
+  it("is found stored and not sent again", async () => {
+    const c = setup();
+    c.put()[0].cut(); await c.w.settle(); await c.holds("stored", { ...layout, steps: moved, updatedAt: "now" });
+    await c.document.idle();
+    expect(c.w.calls.map((call) => call.method)).toEqual(["PUT", "GET", "GET"]);
+    expect(c.document.revision).toBe("stored");
+    expect(c.states.map((state) => state.kind)).toEqual(["saving", "saved"]);
+    expect(c.coordinator.pending()).toBe(false);
+  });
+
+  it("goes out again when it did not arrive, and never over somebody else's change", async () => {
+    const c = setup();
+    c.put()[0].cut(); await c.w.settle(); await c.holds("theirs", { ...layout, steps: moved }, "Renamed by somebody else");
+    expect(c.put()[0].body).toEqual({ steps: moved, sources: {}, notes: [] });
+    expect(c.put()[0].headers.get("X-Edit-Revision")).toBe("seen");
+    c.put()[0].refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
+    await c.w.settle(); await c.holds("theirs", { ...layout, steps: moved }, "Renamed by somebody else"); await c.document.idle();
+    expect(c.states.at(-1)?.kind).toBe("stale");
+    expect(c.document.recipe?.name).toBe("Workflow");
+  });
 });

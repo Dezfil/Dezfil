@@ -1,16 +1,34 @@
 import { ACCOUNT_CHANGED_EVENT, ACCOUNT_STORAGE_KEY, closePrivateState, openPrivateState } from "./private-state";
 import { privateFetch } from "./private-fetch";
 import { endTraversalsWith, traversalKept, traversalTaker } from "./kept-traversals";
+import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
+import { forgetReloadsSoon, waitBeforeReload } from "./reload-count";
 
 /** How long a Back or Forward held for the session read keeps the page
  * on screen before hiding it: a session read on the same server answers
  * well within it, so the page is hidden only when the read is slow. */
 export const TRAVERSAL_GRACE_MS = 120;
+/** How long the page is only hidden while the server owes an answer about
+ * the session, before a line says what it is waiting for. */
+export const WAIT_SAID_MS = 500;
+
+/** The account the server names, or null when it names none. Undefined when
+ * the server did not answer: it is busy, starting or gone, or the answer
+ * was cut. That says nothing about the account. */
+async function namedAccount(ask: () => Promise<Response>, asked: (ms: number) => void): Promise<string | null | undefined> {
+  try {
+    const response = await ask();
+    if (isLater(response.status) || response.status >= 500) { asked(retryAfterMs(response.headers)); return undefined; }
+    if (!response.ok) return null;
+    const body = await response.json() as { account?: { id?: string } } | null;
+    return body?.account?.id ?? null;
+  } catch { return undefined; }
+}
 
 /** A document belongs to one account. A change ends that document, so Next's
  * route cache, React state, module caches and pending downloads cannot become
  * another person's workspace. No private children mount before the handshake. */
-export function watchPrivateWorkspace(accountId: string, ready: (value: boolean) => void): () => void {
+export function watchPrivateWorkspace(accountId: string, ready: (value: boolean) => void, waiting: (value: boolean) => void = () => {}): () => void {
   const transport = window.fetch.bind(window);
   const lifetime = new AbortController();
   let stopped = false, checking = 0, initialized = false;
@@ -19,16 +37,49 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   let grace: ReturnType<typeof setTimeout> | null = null;
   /** A held step being handed on to the window's other listeners. */
   let replaying = false;
-  const conceal = () => { document.documentElement.hidden = true; };
+  /** Reads of the session the server did not answer, and the earliest the next may be sent. */
+  let unanswered = 0, notBefore = 0;
+  /** Whether the line that says what the page waits for is drawn, and the wait for it. */
+  let saying = false;
+  let said: ReturnType<typeof setTimeout> | null = null;
+  /** What had the focus as the wait began. */
+  let focused: Element | null = null;
+  let again: ReturnType<typeof setTimeout> | null = null;
+  /** Stops what forgets the earlier reloads; null until the page is shown. */
+  let keepCount: (() => void) | null = null;
+  /** Hides all of the page, the line of a longer wait aside. */
+  const conceal = () => { document.documentElement.hidden = !saying; };
+  const say = (value: boolean) => {
+    if (said) { clearTimeout(said); said = null; }
+    if (saying === value) return;
+    saying = value;
+    document.documentElement.toggleAttribute("data-waiting", value);
+    waiting(value);
+  };
+  /** The page as it was before the wait. */
+  const reveal = () => {
+    const [longer, had] = [saying, focused];
+    focused = null; unanswered = 0; notBefore = 0;
+    say(false);
+    document.documentElement.hidden = false;
+    keepCount ??= forgetReloadsSoon();
+    // A page that is not drawn keeps what is typed and open, but no focus.
+    if (longer && had?.isConnected) (had as HTMLElement).focus({ preventScroll: true });
+  };
   const release = () => {
     held = [];
     if (grace) { clearTimeout(grace); grace = null; }
   };
   const reload = () => {
     if (stopped) return;
-    stopped = true; checking++; release();
+    stopped = true; checking++; release(); keepCount?.();
     conceal(); document.title = "Dezfil"; lifetime.abort(); closePrivateState(); ready(false);
-    window.location.replace(window.location.href);
+    // A page holding unsaved work must not ask to stay: what it held is gone.
+    window.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
+    const wait = waitBeforeReload();
+    if (!wait) { window.location.replace(window.location.href); return; }
+    say(true); conceal();
+    again = setTimeout(() => { window.location.replace(window.location.href); }, wait);
   };
   /** A Back or Forward nobody keeps, or one a page let go: the document
    * reloads at the address the browser shows. Nothing is torn down first,
@@ -39,26 +90,40 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     if (stopped) return;
     window.location.replace(window.location.href);
   };
-  const guarded =privateFetch(accountId, window.location.origin, transport, lifetime.signal, reload);
+  const guarded = privateFetch(accountId, window.location.origin, transport, lifetime.signal, reload);
   window.fetch = guarded;
   /** Read the session; a changed or ended account ends the document, a
-   * matching one shows it and hands on the steps held for it. `hide`
-   * keeps the page hidden until the read agrees. */
+   * matching one shows it and hands on the steps held for it. A server that
+   * does not answer has said neither: the page stays as it is, hidden, and
+   * asks again after a while, each time later. `hide` keeps the page hidden
+   * until the read agrees. */
   const check = async (hide = true) => {
     if (stopped) return;
     const version = ++checking;
+    const over = () => stopped || version !== checking || lifetime.signal.aborted;
+    focused ??= document.activeElement;
     if (hide) conceal();
-    try {
-      const response = await transport("/api/auth/session", { cache: "no-store", signal: lifetime.signal });
-      const body = response.ok ? await response.json() : null;
-      if (stopped || version !== checking) return;
-      if (body?.account?.id !== accountId) { reload(); return; }
+    if (!saying) said ??= setTimeout(() => { said = null; say(true); conceal(); }, WAIT_SAID_MS);
+    for (;;) {
+      const wait = notBefore - Date.now();
+      if (wait > 0) await pause(wait, lifetime.signal);
+      // Nobody looks at a page in the background: it asks once it is looked at.
+      if (over() || (unanswered > 0 && document.visibilityState === "hidden")) return;
+      let asked = 0;
+      const named = await namedAccount(
+        () => transport("/api/auth/session", { cache: "no-store", signal: lifetime.signal }),
+        (ms) => { asked = ms; },
+      );
+      if (over()) return;
+      if (named === undefined) { notBefore = Date.now() + waitAfter(++unanswered, asked); continue; }
+      if (named !== accountId) { reload(); return; }
       if (!initialized) { openPrivateState(accountId); initialized = true; ready(true); }
       const steps = held;
       release();
-      document.documentElement.hidden = false;
+      reveal();
       for (const step of steps) step();
-    } catch { if (!stopped && version === checking) reload(); }
+      return;
+    }
   };
   /** A kept step, handed to the window's other listeners (the router's
    * first) with the state it arrived with. */
@@ -112,6 +177,8 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   void check();
   return () => {
     stopped = true; checking++; lifetime.abort(); release();
+    say(false); if (again) clearTimeout(again);
+    keepCount?.();
     withdraw();
     if (window.fetch === guarded) window.fetch = transport;
     window.removeEventListener("storage", storage);

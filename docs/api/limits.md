@@ -182,7 +182,7 @@ Read `previewRows` and `renderCapFeatures` through `GET /api/config`.
 | Template downloads and copies; image exports; map and profile pictures | Refused. The previous picture stays. |
 | Inline renders, usable tile archives and published pages | Readable. A layer needing a new archive answers `storage_full` in its initial errored-layer answer. |
 | Map and layer saves, settings and token creation | Still admitted by the threshold |
-| Signing in, revoking, unpublishing, cache clearing; deleting datasets, maps, workflows, projects and accounts | Use the recovery reserve if needed |
+| Starting Dezfil; signing in, revoking, unpublishing, cache clearing; deleting datasets, maps, workflows, projects and accounts | Use the recovery reserve if needed |
 | Account compaction | Needs twice the metadata store's size free; deletion stays unfinished until space returns. |
 
 | Read | Capacity field | Caching |
@@ -373,7 +373,7 @@ To upload a bigger file, use **Add data** in the app or `POST /api/tables` over 
 |---|---|
 | Nothing set | Each count limit defaults to `0`, meaning no limit. |
 | A limit below the count | Nothing is deleted. Reading, editing, sharing, publishing, unpublishing, exporting and deleting continue. Ownership transfers change no count. |
-| Creation at or above a limit | `409 instance_limit_reached`. A refused template copy keeps its installation and creates no project, map or dataset. Delete an item or raise the limit. The message names the editable setting, or its locking variable and a restart. |
+| Creation at or above a limit | `409 instance_limit_reached`. A refused template copy keeps its installation and creates no project, map or dataset. Delete an item or raise the limit. The message names the editable setting, or its locking variable and a restart. With [external sign-in](../self-host/configuration/external-sign-in.md#what-changes), it says who can change a locked setting instead. |
 | An unfinished account deletion | It occupies a place even after profile erasure. Finish it through [Users](../self-host/users.md#a-row-says-deletion-unfinished). Deactivating someone frees no place. |
 | The first owner | Creation is exempt. |
 | An invited person's arrival | Activates their existing account and consumes no extra place, in either sign-in mode. |

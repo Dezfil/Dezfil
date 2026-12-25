@@ -220,7 +220,8 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(readout).toBeVisible({ timeout: 30_000 });
     await expect(readout).toHaveAttribute("data-drawn", String(f.featureCount));
     await expect(readout).toContainText(`${f.featureCount} features`);
-    await expect(readout).toContainText(f.geometryType ?? "");
+    expect(f.geometryType).toBe("POINT");
+    await expect(readout).toContainText("Points");
     expect(t.crsAssumed).toBe(true);
     await expect(readout).toContainText("WGS84 assumed");
   });

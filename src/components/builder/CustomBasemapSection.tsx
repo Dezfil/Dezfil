@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { pastedStyleCopy, pastedStyleCredit } from "@/lib/basemap-pasted";
 import type { CustomBasemap } from "@/lib/metadata/maps";
 import type { StyleInspection } from "@/lib/net/inspect-style";
+import { readApiError } from "../api";
 import styles from "./CustomBasemapSection.module.css";
 
 /**
@@ -83,18 +84,10 @@ export function CustomBasemapSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: trimmed }),
       });
-      const result = (await response.json()) as StyleInspection & {
-        error?: { message: string };
-      };
+      const result: StyleInspection = response.ok ? await response.json() as StyleInspection
+        : { verdict: "not_style", detail: await readApiError(response) };
       if (controller.signal.aborted || seq !== checkSeq.current) return; // a newer check took over
-      setVerdict(
-        response.ok
-          ? result
-          : {
-              verdict: "not_style",
-              detail: result.error?.message ?? "The check failed.",
-            },
-      );
+      setVerdict(result);
     } catch {
       if (!controller.signal.aborted && seq === checkSeq.current) {
         setVerdict({

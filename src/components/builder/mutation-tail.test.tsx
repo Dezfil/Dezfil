@@ -14,6 +14,7 @@ import { useBuilderCamera } from "./use-builder-camera";
 import { useBuilderWidgets } from "./use-builder-widgets";
 import { useWidgetListActions } from "./use-widget-list-actions";
 
+vi.mock("../server-wait", async original => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/maps/m" }));
 vi.mock("./export/ExportControl", () => ({ ExportControl: () => null }));
 vi.mock("./publish/PublishControl", () => ({ PublishControl: () => null }));
@@ -29,7 +30,7 @@ const inputHandlers = (element: HostElement) => {
   return (element as unknown as Record<string, { onChange: (event: { target: { value: string } }) => void; onBlur: () => void }>)[key];
 };
 
-it("surfaces every map control failure, ignores held undo, and heals a silent camera failure without unhandled rejections", async () => {
+it("surfaces every map control's refusal, ignores held undo, and sends a lost camera again without a word or an unhandled rejection", async () => {
   const host = installDomHost();
   vi.stubGlobal("HTMLElement", HostElement);
   const w = wire(); vi.stubGlobal("fetch", w.fetch);
@@ -43,7 +44,6 @@ it("surfaces every map control failure, ignores held undo, and heals a silent ca
   }
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); process.off("unhandledRejection", unhandled); });
-  // The preceding lost response accepted Dark; the outage left two notes.
   const initial = { id: "m", name: "Map", basemap: "dark", customBasemap: null, basemapLayers: null, layers: [], widgets: [note("first"), note("accepted")], widgetsPublished: true, editRevision: "accepted" } as unknown as MapWithLayers;
   const history = { canUndo: true, canRedo: false, editRevision: "accepted", undoTarget: { eligible: true, reason: null, steps: [] } };
   let editor!: ReturnType<typeof useBuilderMutations>;
@@ -94,9 +94,8 @@ it("surfaces every map control failure, ignores held undo, and heals a silent ca
   for (const [name, change] of controls) {
     await change();
     expect(w.pending("PATCH", "/api/maps/m"), name).toHaveLength(1);
-    await flush(() => w.pending("PATCH", "/api/maps/m")[0].cut());
-    expect(banner()?.textContent, name).toContain("map save could not be confirmed");
-    await flush(() => w.pending("GET", "/api/maps/m")[0].ok(initial));
+    await flush(() => w.pending("PATCH", "/api/maps/m")[0].refuse(400, "invalid_request", "This change is not valid."));
+    expect(banner()?.textContent, name).toContain("This change is not valid.");
     await flush(() => {
       for (const read of w.pending("GET", "/api/maps/m/history")) read.ok(history);
     });
@@ -123,8 +122,12 @@ it("surfaces every map control failure, ignores held undo, and heals a silent ca
   expect(lost.headers.has("X-Edit-Revision")).toBe(false);
   await flush(() => lost.cut());
   expect(host.document.querySelectorAll("[data-map-error]")).toHaveLength(0);
-  expect(editor.pendingSaves).toBe(0);
+  const again = w.pending("PATCH", "/api/maps/m")[0];
+  expect(again.body).toEqual({ viewport: first });
+  // Moved on meanwhile: only the newest position follows.
+  await flush(() => camera({ ...first, lng: 13.05 }));
   await flush(() => camera(next));
+  await flush(() => again.ok({ ...initial, viewport: first }));
   expect(w.pending("PATCH", "/api/maps/m")).toHaveLength(1);
   const repaired = w.pending("PATCH", "/api/maps/m")[0];
   expect(repaired.body).toEqual({ viewport: next });

@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { ApiError, EvaluationCancelled, type ErrorCode } from "./api/errors";
 import { RESOURCE_ERROR_STATUSES } from "./api/error-catalogue";
 import { limits } from "./limits";
-import { settingRemedy } from "./settings/remedy";
+import { serverAdvice, settingRemedy } from "./settings/remedy";
 
 export const TRUSTED_SETTLEMENT_MS = 35_000;
 
@@ -56,7 +56,7 @@ export function isLifetimeOutcome(error: unknown): error is ApiError | Evaluatio
 export function trustedMemoryRefusal(name: string, resource: "memory" | "scratch", memoryMb = limits.trustedMemoryMb): ApiError {
   const budget = resource === "scratch" ? memoryMb * 4 : memoryMb;
   return new ApiError("engine_memory_exceeded",
-    `${name} exceeded the ${budget} MB ${resource} budget shared by trusted data work. Reduce the work, or raise DEZFIL_TRUSTED_MEMORY_MB and restart.`,
+    `${name} exceeded the ${budget} MB ${resource} budget shared by trusted data work. Reduce the work, or ${serverAdvice("raise DEZFIL_TRUSTED_MEMORY_MB and restart")}.`,
     RESOURCE_ERROR_STATUSES.engine_memory_exceeded);
 }
 

@@ -394,9 +394,9 @@ export function ProjectsScreen({
         {owned && (
           <CardDelete
             label={`Delete ${p.name}`}
-            armedLabel={`Really delete ${p.name}? Its members stay, unfiled`}
+            armedLabel={`Really delete ${p.name}? Its maps, workflows and data stay, unfiled`}
             hint="Delete project"
-            question="Delete? Members stay"
+            question="Delete? Its maps and data stay"
             disabled={deletingId === p.id}
             onConfirm={() => deleteProject(p.id)}
           />

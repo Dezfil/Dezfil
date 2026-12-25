@@ -30,6 +30,7 @@ export async function runContainer({ image, standalone, port, root, scratch }) {
     await until(() => { try { docker('exec', name, 'node', '-e', `fetch('${base}/api/health',{signal:AbortSignal.timeout(500)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))`); return true; } catch { return false; } }, Boolean, 'Container did not become ready', 30_000);
     const output = docker('exec', name, 'node', '/probes/storage-volume-probe.mjs', base);
     result = JSON.parse(output.trim().split('\n').at(-1)); assert.equal(result.label, 'confirmed');
+    result.starts = JSON.parse(docker('exec', name, 'node', '/probes/storage-volume-start.mjs', base).trim().split('\n').at(-1)).report;
   } catch (error) { result = { label: 'failed', message: error.message, output: error.stderr?.toString().trim() }; process.exitCode = 1; }
   finally {
     if (launched) {

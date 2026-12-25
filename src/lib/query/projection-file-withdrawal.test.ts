@@ -70,6 +70,41 @@ it("refuses all file-bearing CRS forms independently of existence and projection
   }
  }
 });
+it("keeps the name of a column that nobody named, where the system is written out", async () => {
+ const from = "FROM (SELECT ST_Point(9, 50) AS geom, 'EPSG:4326' AS code) t", checked = (crs: string) => `cast_to_type(main.__dezfil_checked_crs(CAST(${crs} AS VARCHAR)), ${crs})`;
+ for (const [call, name] of [["ST_Area(ST_Transform(geom, 'EPSG:4326', 'EPSG:25832'))", `st_area(st_transform(geom, ${checked("'EPSG:4326'")}, ${checked("'EPSG:25832'")}))`], ["ST_X(ST_Transform(geom, code, 'EPSG:25832', always_xy := true))", `st_x(st_transform(geom, ${checked("code")}, ${checked("'EPSG:25832'")}, always_xy := CAST('t' AS BOOLEAN)))`],
+  ["ST_X(ST_SetCRS(geom, 'EPSG:4326'))", `st_x(st_setcrs(geom, ${checked("'EPSG:4326'")}))`]]) expect((await executeQuery(scope(), `SELECT ${call} ${from}`)).columns.map((column) => column.name), call).toEqual([name]);
+});
+it("asks for a geometry's system without a change to the answer, its errors or its cost", async () => {
+ const from = "FROM (SELECT ST_SetCRS(ST_Point(9, 50), 'OGC:CRS84') AS g, ST_Point(9, 50) AS bare, 'EPSG:3857' AS code) t";
+ for (const call of ["ST_Transform(g, 'EPSG:25832')", "ST_Transform(g, 'EPSG:25832', true)", "g.ST_Transform('EPSG:25832')", "t.g.ST_Transform('EPSG:25832')", "(g).ST_Transform('EPSG:' || '25832')", "main.ST_Transform(g, 'EPSG:25832')", "system.main.ST_Transform(g, 'EPSG:25832')", "system.ST_Transform(g, 'EPSG:25832')", "bare.ST_Transform('OGC:CRS84', 'EPSG:25832')", "bare.ST_SetCRS('OGC:CRS84').ST_Transform('EPSG:25832')", `ST_Transform(ST_Transform(ST_Transform(g, 'EPSG:3857'), 'OGC:CRS84'), 'EPSG:25832')`]) {
+  const { preview, columns } = await executeQuery(scope(), `SELECT ST_AsText(ST_ReducePrecision(${call}, 1)) AS value, ${call} AS geometry ${from}`);
+  expect(preview[0].value, call).toBe("POINT (500000 5538631)");
+  expect(columns[1].type, call).toBe(call.includes("'OGC:CRS84', '") ? "GEOMETRY" : "GEOMETRY('EPSG:25832')");
+ }
+ for (const [call, message] of [["ST_Transform(bare, 'EPSG:3857')", "Source geometry must have a coordinate reference system"], ["bare.ST_Transform('EPSG:3857', true)", "Source geometry must have a coordinate reference system"], ["ST_Transform(g, code)", "The 'target_crs' parameter must be a constant"], ["ST_Transform(ST_AsWKB(g), 'EPSG:3857')", "'ST_Transform(BLOB, VARCHAR)'"], ["nowhere.ST_Transform('EPSG:3857')", 'Referenced column "nowhere" not found']]) {
+  await expect(executeQuery(scope(), `SELECT ${call} AS value ${from}`), call).rejects.toMatchObject({ code: "sql_error", message: expect.stringContaining(message) });
+ }
+ const conn = await connectQueryInstance();
+ try {
+  const plan = async (sql: string) => String((await conn.runAndReadAll(`EXPLAIN ${sql}`)).getRowObjects()[0].explain_value);
+  for (const geometry of ["ST_SetCRS(ST_Buffer(ST_Point(i, 50), 1), 'EPSG:4326')", "ST_SetCRS(ST_Union_Agg(ST_Point(i, 50)), 'EPSG:4326')", "(SELECT ST_SetCRS(ST_Point(max(i), 50), 'EPSG:4326') FROM range(3) r(i))"]) {
+   const sql = `SELECT ST_Transform(${geometry}, 'EPSG:3857') AS value FROM range(3) r(i)`;
+   expect(await plan(await namedSql(conn, sql)), geometry).toBe(await plan(sql));
+  }
+ } finally { conn.disconnectSync(); }
+});
+it("refuses transformations that are nested without end, before they are written out", async () => {
+ const nested = (depth: number, step: (inner: string) => string) => { let sql = "ST_SetCRS(ST_Point(9, 50), 'EPSG:4326')"; for (let i = 0; i < depth; i++) sql = step(sql); return sql; };
+ for (const step of [(inner: string) => `ST_Transform(${inner}, 'EPSG:4326')`, (inner: string) => `ST_SetCRS(ST_Point(9, 50), ST_CRS(${inner}))`]) {
+  expect((await executeQuery(scope(), `SELECT ST_AsText(${nested(6, step)}) AS value`)).preview).toEqual([{ value: "POINT (9 50)" }]);
+  await expect(executeQuery(scope(), `SELECT ST_AsText(${nested(40, step)}) AS value`)).rejects.toMatchObject({ code: "sql_rejected", message: expect.stringContaining("nested too deeply") });
+ }
+ // Not where the source is written, as in all that Dezfil writes itself, nor where one query stands on another.
+ expect((await executeQuery(scope(), `SELECT ST_AsText(${nested(40, (inner) => `ST_Transform(${inner}, 'EPSG:4326', 'EPSG:4326', always_xy := true)`)}) AS value`)).preview).toEqual([{ value: "POINT (9 50)" }]);
+ let stacked = "SELECT ST_SetCRS(ST_Point(9, 50), 'EPSG:4326') AS geom"; for (let i = 0; i < 40; i++) stacked = `SELECT ST_Transform(geom, 'EPSG:4326') AS geom FROM (${stacked})`;
+ expect((await executeQuery(scope(), `SELECT ST_AsText(geom) AS value FROM (${stacked})`)).preview).toEqual([{ value: "POINT (9 50)" }]);
+});
 it("preserves EPSG, inline CRS, typed geometry, boxes, points and computed CRS values", async () => {
  const definitions = ["EPSG:4326", "+proj=longlat +ellps=WGS84 +pm=10 +type=crs", "+proj=longlat +datum=WGS84 +nadgrids=@null +type=crs"];
  for (const crs of definitions) {

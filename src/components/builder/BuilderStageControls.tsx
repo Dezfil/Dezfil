@@ -11,6 +11,8 @@ import type { useDrawIntegration } from "./draw/use-draw-integration";
 import type { CameraHandle } from "../map/camera-handle";
 import type { NoticeTone } from "../use-transient-notice";
 import { CompressIcon, ExpandIcon, FitIcon, PencilIcon } from "../ui/icons";
+import type { SaveWatch } from "../save-again";
+import { useSaveLine } from "../use-save-line";
 import {
   SAVE_STATUS_EXIT_MS,
   SaveStatusChip,
@@ -42,7 +44,8 @@ export function BuilderStageControls({
   onMapFull,
   draw,
   drawCamera,
-  saving,
+  saving: writing,
+  saves,
   notice,
 }: {
   cameraRef: React.RefObject<CameraHandle | null>;
@@ -57,13 +60,20 @@ export function BuilderStageControls({
    * indication, which stands until every write settles, failures
    * included, and has no Saved and no retry. */
   saving: boolean;
+  /** What the edits still to be stored are doing. */
+  saves: SaveWatch;
   /** The four-second notice channel: imports,
    * partial outcomes and failures, skipped members, stopped files,
    * dismissed PostGIS outcomes, source-edit confirmations, and drawing
    * confirmations, refusals and failures. A settled upload carries its
-   * tone; a warning or failure reads in the chip's failure tone. */
-  notice: string | { text: string; tone: NoticeTone } | null;
+   * tone; a warning or failure reads in the chip's failure tone, and
+   * stays until it is dismissed. */
+  notice: string | { text: string; tone: NoticeTone; onDismiss?: () => void } | null;
 }) {
+  // An edit that waits for the server has its own line in place of
+  // "Saving…".
+  const { waiting, line } = useSaveLine(saves);
+  const saving = writing && !waiting;
   // The exit the header span had for free, because it kept its literal
   // mounted: the line is marked off the moment the counter settles, and
   // the words stay until the chip has closed on them, so a short write
@@ -127,7 +137,7 @@ export function BuilderStageControls({
           lifetime. Neither suppresses the other — choosing between them
           would hide an in-flight save behind a notice's four seconds, or
           spend a notice's whole hold behind a save. */}
-      <SaveStatusCorner className={styles.statusCorner} data-save-status-corner>
+      <SaveStatusCorner className={styles.statusCorner} data-save-status-corner data-beside-dock={draw.mode.open || undefined}>
         <SaveStatusChip
           channels={[
             {
@@ -135,6 +145,7 @@ export function BuilderStageControls({
               on: saving,
               message: savingWords ? { text: "Saving…" } : null,
             },
+            line,
             {
               key: "notice",
               message:
@@ -142,7 +153,10 @@ export function BuilderStageControls({
                   ? null
                   : typeof notice === "string"
                     ? { text: notice }
-                    : { text: notice.text, ...(notice.tone === "ok" ? {} : { tone: "bad" as const }) },
+                    : {
+                        text: notice.text,
+                        ...(notice.tone === "ok" ? {} : { tone: "bad" as const, action: notice.onDismiss && { label: "Dismiss", run: notice.onDismiss } }),
+                      },
               announce: true,
             },
           ]}
@@ -153,6 +167,7 @@ export function BuilderStageControls({
       <DrawOverlay
         camera={drawCamera}
         commit={draw.session.commit}
+        waiting={draw.session.waiting}
         selectedGeometry={draw.selectedRing}
         onMoveVertex={draw.moveVertex}
       />

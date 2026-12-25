@@ -1,5 +1,5 @@
 import type { Layer as DeckLayer } from "@deck.gl/core";
-import { MVTLayer } from "@deck.gl/geo-layers";
+import type { MVTLayer } from "@deck.gl/geo-layers";
 import { GeoJsonLayer } from "@deck.gl/layers";
 
 import {
@@ -12,6 +12,7 @@ import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
+import { PatientMVTLayer } from "./patient-tiles";
 import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
 
 /**
@@ -27,7 +28,13 @@ export interface TiledLayerDefinition {
   id: string;
   style: LayerStyle;
   viz?: LayerViz;
-  tiles?: { url: string; minZoom?: number; maxZoom?: number } | null;
+  tiles?: {
+    url: string;
+    minZoom?: number;
+    maxZoom?: number;
+    /** Every tile in view has drawn, or has failed for good. */
+    onDrawn?: () => void;
+  } | null;
 }
 
 export interface TiledLayerRuntime {
@@ -61,11 +68,12 @@ export function createTiledLayer(
   const label = layer.style.label && paintedLabel(layer.style.label, labelTone);
   const tiledExtrusion = extrusionScale(layer.style, layer.viz);
 
-  return new MVTLayer({
+  return new PatientMVTLayer({
     id: `${layer.id}:mvt${suffix}`,
     data: tiles.url,
     minZoom: tiles.minZoom,
     maxZoom: tiles.maxZoom,
+    onViewportLoad: tiles.onDrawn,
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.
     loadOptions: {

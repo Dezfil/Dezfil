@@ -205,7 +205,9 @@ async function ensureObjectStoreSupport(
 /** Map a DuckDB read failure on a remote source to an honest error. */
 function mapObjectStoreError(url: string, error: unknown): never {
   rethrowStorageFailure(error);
-  const message = error instanceof Error ? error.message : String(error);
+  // The engine's own words, which a refusal of the file keeps to itself.
+  const said = error instanceof ApiError && error.cause instanceof Error ? error.cause : error;
+  const message = said instanceof Error ? said.message : String(said);
   if (isTrustedOperationRefusal(error) && (!(error instanceof ApiError) || error.code !== "malformed_file")) throw error;
   if (
     /HTTP|40[0-9]|50[0-9]|Connection|resolve|timed? ?out|credential|Access Denied|No files found/i.test(
@@ -214,7 +216,7 @@ function mapObjectStoreError(url: string, error: unknown): never {
   ) {
     throw new ApiError(
       "remote_fetch_failed",
-      `Could not fetch ${url}: ${message}. Private buckets need credentials configured in the server environment.`,
+      `Could not fetch ${url}: ${message.split("\n", 1)[0]}. Private buckets need credentials configured in the server environment.`,
       502,
     );
   }

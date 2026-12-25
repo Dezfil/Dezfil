@@ -1,5 +1,6 @@
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { DataTable } from "./api";
+import { unexplainedAnswer } from "./failure-copy";
 import type { SkippedMember } from "./skipped-members";
 import type { UploadTransport } from "./upload-queue";
 
@@ -23,13 +24,19 @@ export const xhrTransport: UploadTransport = (file, handlers, context) => {
     if (e.lengthComputable) handlers.progress(e.loaded / e.total);
   };
   xhr.onerror = () => handlers.lost();
+  // A proxy's own "busy" handed no file on, so nothing can have been
+  // imported. Any other answer without the app's words leaves that open.
+  const unexplained = () => {
+    if (xhr.status === 429 || xhr.status === 503) handlers.refused(unexplainedAnswer(xhr.status));
+    else handlers.lost();
+  };
   xhr.onload = () => {
     try {
       const body = JSON.parse(xhr.responseText);
       if (xhr.status >= 400) {
         if (typeof body?.error?.code === "string" && Object.hasOwn(ERROR_CATALOGUE, body.error.code) && typeof body.error.message === "string") {
           handlers.refused(body.error.message);
-        } else handlers.lost();
+        } else unexplained();
       } else {
         // Container formats answer with every table they created; each
         // file's answer bubbles as it lands.
@@ -40,7 +47,7 @@ export const xhrTransport: UploadTransport = (file, handlers, context) => {
         handlers.imported(answer.tables ?? [answer], answer.skipped ?? []);
       }
     } catch {
-      handlers.lost();
+      unexplained();
     }
   };
   xhr.send(form);

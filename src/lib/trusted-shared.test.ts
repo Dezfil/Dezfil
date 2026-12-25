@@ -5,7 +5,7 @@ import { admitTrustedOperation, currentTrustedOperation } from "./trusted-operat
 import { sharedTrustedWork } from "./trusted-shared";
 import { EvaluationCancelled } from "./api/errors";
 
-vi.mock("./settings/remedy", () => ({ settingRemedy: () => "Change the time limit." }));
+vi.mock("./settings/remedy", () => ({ settingRemedy: () => "Change the time limit.", serverAdvice: (own: string) => own }));
 beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] }));
 afterEach(() => vi.useRealTimers());
 

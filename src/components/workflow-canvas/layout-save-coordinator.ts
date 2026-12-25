@@ -1,8 +1,8 @@
 import { readApiError } from "../api";
-import { serverUnreachable } from "../failure-copy";
 import type { Positions } from "./arrange";
 import type { CanvasGraph } from "./graph";
 import type { LayoutNote, LayoutRead } from "./placement";
+import { storedLayout } from "./lost-save";
 import { WorkflowDocument } from "./workflow-document";
 import { fieldIntent } from "../document-sequence";
 
@@ -93,7 +93,7 @@ export class LayoutSaveCoordinator implements LayoutSaves {
     this.current = ports;
   }
 
-  private send = async (snapshot: LayoutSnapshot, ticket: number): Promise<void> => {
+  private send = async (snapshot: LayoutSnapshot, ticket: number, made: number): Promise<void> => {
       if (this.document.stale || this.document.disposed) { this.current.onState({ kind: "stale" }); return; }
       const doc = this.document.layout ?? this.base;
       const steps: Record<string, { x: number; y: number }> = {};
@@ -115,16 +115,13 @@ export class LayoutSaveCoordinator implements LayoutSaves {
       }
       this.current.onState({ kind: "saving" });
       try {
-        let response: Response;
-        try {
-          response = await this.document.send(`/api/recipes/${this.id}/layout`, {
-            method: "PUT",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ steps, sources, notes: snapshot.notes }),
-          });
-        } catch {
-          throw new Error(serverUnreachable("save the arrangement"));
-        }
+        const sent = { steps, sources, notes: snapshot.notes };
+        const response = await this.document.save(`/api/recipes/${this.id}/layout`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(sent),
+        }, made, () => storedLayout(this.document, sent));
+        if (this.document.disposed) return;
         if (!response.ok) throw new Error(await readApiError(response));
         this.base = ((await response.json()) as { layout: LayoutRead }).layout;
         for (const pending of this.intents.keys()) if (pending <= ticket) this.intents.delete(pending);
@@ -160,12 +157,13 @@ export class LayoutSaveCoordinator implements LayoutSaves {
     this.latest = snapshot;
     this.document.draftLayout = snapshot;
     this.pendingCount++;
+    const made = Date.now();
     void this.document.enqueue(async () => {
       let next = this.snapshotOf(this.document.layout ?? this.base);
       // Include unresolved predecessors; accepted changes have already
       // retired and must not overwrite the server's returned layout.
       for (const [pending, compose] of this.intents) if (pending <= ticket) next = compose(next);
-      try { await this.send(next, ticket); }
+      try { await this.send(next, ticket, made); }
       finally { this.pendingCount--; }
     });
   };

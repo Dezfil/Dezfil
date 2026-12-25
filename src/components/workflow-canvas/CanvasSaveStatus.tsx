@@ -1,11 +1,16 @@
 "use client";
 
 import { SaveStatusChip, SaveStatusCorner } from "../ui/SaveStatusChip";
+import { SaveWatch } from "../save-again";
+import { useSaveLine } from "../use-save-line";
 import type { Whisper } from "./save-whisper";
 import { useViewOnly } from "./view-only";
 import { useCanvasRecovery } from "./WorkflowRecovery";
 import { CanvasStaleStatus } from "./CanvasStaleStatus";
 import styles from "./CanvasSaveStatus.module.css";
+
+/** Where a canvas has no document of its own, nothing waits. */
+const NOTHING = new SaveWatch();
 
 /**
  * The workflow's save status on its own stage: one chip at the canvas's
@@ -21,8 +26,12 @@ import styles from "./CanvasSaveStatus.module.css";
  */
 export function CanvasSaveStatus({ whisper }: { whisper: Whisper | null }) {
   // A Viewer's page saves nothing; the chip says so where saving would show.
-  const { stale } = useCanvasRecovery();
+  const { stale, document } = useCanvasRecovery();
   const viewOnly = useViewOnly();
+  // An edit that had to wait for the server has its own line, in place of
+  // the whisper's "Saving…" and "Saved".
+  const { line } = useSaveLine(document?.saves ?? NOTHING);
+  if (line.on && whisper && !whisper.tone && whisper.owner !== "import") whisper = null;
   return (
     <SaveStatusCorner className={styles.canvasCorner} data-save-status-corner>
       {stale ? <CanvasStaleStatus /> : <SaveStatusChip
@@ -39,6 +48,7 @@ export function CanvasSaveStatus({ whisper }: { whisper: Whisper | null }) {
                     action: whisper.action,
                   },
           },
+          line,
         ]}
       />}
     </SaveStatusCorner>

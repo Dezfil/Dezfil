@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 import { attachIdleStamp } from "./idle-stamp";
 import { createPaintedStyleStamp } from "./painted-style";
+import { attachPatientImagery, styleComesBack } from "./patient-imagery";
 
 /** A plain-background style shown while/if basemap tiles are unreachable —
  * data layers still render. Degrade, don't break. */
@@ -107,6 +108,9 @@ export function useBasemapStyle(
     // And whether the map is at rest, its tiles loaded: the painted
     // stamp alone says the style arrived, not that it is drawn.
     attachIdleStamp(instance, instance.getContainer());
+    attachPatientImagery(instance);
+    let removed = false;
+    instance.on("remove", () => { removed = true; });
     instance.on("style.load", (event) => {
       // The fallback's own load must not clear a pending real failure.
       const fallback = isFallbackStyle(instance.getStyle() ?? {});
@@ -134,6 +138,13 @@ export function useBasemapStyle(
         } catch {
           /* Already swapped */
         }
+        // A style this server had no time for is drawn once it answers.
+        void styleComesBack(styleUrl, e?.error).then((back) => {
+          if (!back || removed || basemapUrlRef.current !== styleUrl) return;
+          setFailedUrl(null);
+          rootPending.current = true;
+          instance.setStyle(styleUrl);
+        });
       }
     });
   }, []);

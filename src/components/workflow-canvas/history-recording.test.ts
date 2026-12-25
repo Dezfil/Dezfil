@@ -72,10 +72,10 @@ function coordinator() {
     serve(call);
     await w.settle();
   };
-  /** Everything on the wire fails: the browser never hears an answer. */
+  /** Everything on the wire fails. */
   const cutAll = async () => {
     while (w.calls.some((c) => !c.answered)) {
-      for (const call of w.calls.filter((c) => !c.answered)) call.cut();
+      for (const call of w.calls.filter((c) => !c.answered)) call.refuse(500, "internal", "Couldn't save the change.");
       await w.settle();
     }
   };

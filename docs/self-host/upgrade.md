@@ -132,7 +132,7 @@ curl http://localhost:3000/api/health
 {"status":"ready"}
 ```
 
-The first start after an upgrade updates the data before Dezfil answers, so it can take longer than usual. If `curl` reports an error, wait a few seconds and run it again.
+The first start after an upgrade updates the data before Dezfil answers, so it can take longer than usual. If `curl` reports an error, wait a few seconds and run it again. Pages people left open wait for the server and go on by themselves.
 
 Then check the data in the app:
 

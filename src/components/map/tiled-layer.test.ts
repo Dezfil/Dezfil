@@ -230,6 +230,15 @@ describe("createTiledLayer", () => {
     expect(props.renderSubLayers).toBeTypeOf("function");
   });
 
+  it("says when every tile in view has drawn", () => {
+    const onDrawn = () => {};
+    const result = createTiledLayer(
+      { ...tiled, tiles: { ...tiled.tiles!, onDrawn } },
+      { interactive: true, markScale: 1, labelTone: "light" },
+    ) as MVTLayer;
+    expect(result.props.onViewportLoad).toBe(onDrawn);
+  });
+
   it("rejects construction without a usable tiled source", () => {
     expect(() =>
       createTiledLayer(

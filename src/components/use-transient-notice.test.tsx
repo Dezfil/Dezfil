@@ -10,7 +10,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("clears a success after its four seconds, holds a warning or failure, and lets a surface with no dismiss keep the four seconds in any tone", async () => {
+it("clears a success after its four seconds, and holds a warning or failure until it is dismissed", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout });
@@ -32,9 +32,9 @@ it("clears a success after its four seconds, holds a warning or failure, and let
   await after(60_000);
   expect([notice.notice, notice.tone]).toEqual(["roads.csv could not be imported", "danger"]);
 
-  await act(async () => notice.show("roads.csv could not be imported", "warn", false));
-  await after(3999);
-  expect([notice.notice, notice.tone]).toEqual(["roads.csv could not be imported", "warn"]);
-  await after(1);
+  await act(async () => notice.show("Skipped 1 member: styles (no geometry)", "warn"));
+  await after(60_000);
+  expect([notice.notice, notice.tone]).toEqual(["Skipped 1 member: styles (no geometry)", "warn"]);
+  await act(async () => notice.show(null));
   expect(notice.notice).toBeNull();
 });

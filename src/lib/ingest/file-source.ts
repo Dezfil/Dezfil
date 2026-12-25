@@ -1,7 +1,9 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
+import { GRIDS } from "@/lib/query/crs-grids";
 import { planCsvSource } from "./csv-source";
-import { fileRelation } from "./file-reader";
+import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
+import { RefusedFile, requireNamedSystems } from "./json-system";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -10,6 +12,8 @@ export interface SourcePlan {
   select: string;
   /** The geometry column, where the plan knows it already. */
   geometryColumn?: string | null;
+  /** The geometry column and its system, where the plan turns it to WGS 84. */
+  turned?: { geometry: string; crs: string };
   crsAssumed: boolean;
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
@@ -32,15 +36,44 @@ export async function geometryColumnOfSelect(
   );
 }
 
-/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
-function crsFromType(columnType: string): string | null {
-  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
-  return match ? match[1] : null;
+/** Whether a geometry in this system is turned. */
+export function isTurned(crs: string | null): crs is string {
+  return !!crs && !isWgs84(crs);
 }
-
 function isWgs84(crs: string): boolean {
   const c = crs.toUpperCase();
   return c === "OGC:CRS84" || c === "EPSG:4326";
+}
+
+/** A file's rows, with the geometry turned to WGS 84 where the file has it in
+ * another system. */
+export function inWgs84(from: string, geometry: string, crs: string | null): string {
+  if (!isTurned(crs)) return `SELECT * FROM ${from}`;
+  return `SELECT * EXCLUDE (${ident(geometry)}), ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)} FROM ${from}`;
+}
+
+/** The grid that a system cannot do without, by its proper name. One that it
+ * can do without has an "@" before it. */
+function gridOf(crs: string): string | null {
+  return [...crs.matchAll(/"value":\s*"([\w.+@,-]+)"/g)].flatMap(([, names]) => names.split(",")).find((name) => GRIDS.has(name)) ?? null;
+}
+
+/** Refuses a file with a geometry that could not be turned to WGS 84: a place
+ * outside of what its coordinate system covers comes out of the turn without a
+ * finite number, and so does every place of a system that needs a grid. PROJ
+ * has the grids' names here, and none of their files. A row goes by its own
+ * `number` where it has one, or else by its place. */
+export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConnection, artifact: string, { geometry, crs }: { geometry: string; crs: string }, layer?: string, number?: string): Promise<void> {
+  // A column without one value is none of geometries once it is written.
+  const [kept] = (await conn.runAndReadAll(`DESCRIBE SELECT ${ident(geometry)} FROM read_parquet(${lit(artifact)})`)).getRowObjects();
+  if (!String(kept.column_type).startsWith("GEOMETRY")) return;
+  const [west, east, south, north] = ["ST_XMin", "ST_XMax", "ST_YMin", "ST_YMax"].map((edge) => `${edge}(${ident(geometry)})`);
+  const [row] = (await conn.runAndReadAll(`SELECT count(*) AS n, ${number === undefined ? "min(file_row_number) + 1" : `min_by(${ident(number)}, file_row_number)`} AS first FROM read_parquet(${lit(artifact)}, file_row_number := true)
+    WHERE NOT (isfinite(${west}) AND isfinite(${east}) AND isfinite(${south}) AND isfinite(${north}) AND ${west} <= ${east} AND ${south} <= ${north})`)).getRowObjects();
+  const lost = Number(row.n), said = (n: unknown) => Number(n).toLocaleString("en-US");
+  if (!lost) return;
+  const grid = gridOf(crs);
+  throw new RefusedFile(grid ? `its coordinate system needs the grid "${grid}", and Dezfil has no file of it: save the data in WGS 84 first` : `${said(lost)} ${lost === 1 ? "geometry" : "geometries"}${layer === undefined ? "" : ` of "${layer}"`} cannot be turned to WGS 84, the first in row ${said(row.first)}: correct or remove what is wrong there, or check the coordinate system the file names`);
 }
 
 /** Blob columns by these names are probed as WKB geometry. */
@@ -63,21 +96,15 @@ export async function planSource(
           column_type: string;
         }[]
       ).map((c) => ({ name: c.column_name, type: c.column_type }));
+      requireNamedSystems("geoparquet", columns);
 
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       if (geom) {
+        // No crs field means WGS84: GeoParquet defines it as CRS84.
         const crs = crsFromType(geom.type);
-        if (crs && !isWgs84(crs)) {
-          // Declared non-WGS84 CRS: normalize so it renders in place.
-          return {
-            select: `SELECT * EXCLUDE (${ident(geom.name)}), ST_Transform(${ident(geom.name)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geom.name)} FROM ${from}`,
-            crsAssumed: false,
-            headerSuspect: false,
-          };
-        }
-        // WGS84, or no crs field (GeoParquet defines that as CRS84).
         return {
-          select: `SELECT * FROM ${from}`,
+          select: inWgs84(from, geom.name, crs),
+          turned: isTurned(crs) ? { geometry: geom.name, crs } : undefined,
           crsAssumed: false,
           headerSuspect: false,
         };
@@ -110,12 +137,16 @@ export async function planSource(
       };
     }
     case "geojson": {
-      const { from, columns } = await fileRelation(conn, "geojson", sourcePath);
-      // GeoJSON is WGS84 by specification — declared, not assumed.
+      const { from, columns, named } = await fileRelation(conn, "geojson", sourcePath);
+      const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
+      // A GeoJSON is in WGS84 by its specification, declared and not assumed,
+      // and an older one may name another system, as an ArcGIS JSON does.
+      const crs = geom ? await jsonSystem(conn, sourcePath, crsFromType(geom.type), named, columns) : null;
       return {
-        select: `SELECT * FROM ${from}`,
-        geometryColumn: columns.find((c) => c.type.startsWith("GEOMETRY"))?.name ?? null,
-        crsAssumed: false,
+        select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
+        geometryColumn: geom?.name ?? null,
+        turned: isTurned(crs) ? { geometry: geom!.name, crs } : undefined,
+        crsAssumed: crs === "",
         headerSuspect: false,
       };
     }

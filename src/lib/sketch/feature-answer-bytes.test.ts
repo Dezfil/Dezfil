@@ -11,6 +11,7 @@ import { retirementsSettled } from "@/lib/ingest/retire";
 import { withConnection } from "@/lib/duckdb";
 import { lit } from "@/lib/ingest/sql";
 import { readFeatures, type StoredSketchFeature } from "./read";
+import { forgetSignInMode, outsideSignIn } from "../../../test-support/outside-sign-in";
 import { appendFeature, createSketch, deleteFeature, listFeatures, moveVertex } from "./store";
 
 /**
@@ -29,6 +30,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
+  forgetSignInMode();
   await retirementsSettled();
   closeMetadataDb();
   delete process.env.DEZFIL_DATA_DIR;
@@ -65,6 +67,14 @@ describe("a sketch's features under the byte limit", () => {
     expect(await read(table)).toEqual(whole);
     process.env.DEZFIL_RENDER_CAP_BYTES = String(bytesOf(whole) - 1);
     await expect(read(table)).rejects.toMatchObject({ code: "render_bytes_exceeded", status: 422, message: expect.stringMatching(SENTENCE) });
+  });
+
+  it("says what is left to a person who signs in through an outside service", async () => {
+    const table = await sketch(line, point);
+    process.env.DEZFIL_RENDER_CAP_BYTES = "10";
+    outsideSignIn();
+    await expect(read(table)).rejects.toMatchObject({ code: "render_bytes_exceeded",
+      message: "This sketch's features are larger than 10 bytes, the limit for one layer drawn in the map. Draw in a new layer, or ask whoever runs this server." });
   });
 
   it("counts a feature without a kind as the text it is answered with", async () => {

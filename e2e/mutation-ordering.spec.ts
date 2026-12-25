@@ -6,6 +6,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { failSave, SAVE_FAILED } from "./save-faults";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -61,12 +62,12 @@ async function readMap(page: Page): Promise<JourneyMap> {
   }, mapIdOf(page));
 }
 
-/** Consume the browser's expected console shadow of an intentional abort. */
+/** Consume the browser's expected console shadow of an injected fault. */
 async function consumeTransportAbort(errors: ConsoleError[], route: RegExp) {
   const find = () =>
     errors.findIndex(
       (entry) =>
-        /net::ERR_/i.test(entry.text) && route.test(entry.url ?? entry.text),
+        /net::ERR_|status of 500/i.test(entry.text) && route.test(entry.url ?? entry.text),
     );
   await expect.poll(find).toBeGreaterThanOrEqual(0);
   errors.splice(find(), 1);
@@ -277,8 +278,7 @@ test("mutations order, recover, and tell the truth", async ({
       .toBe(true);
   });
 
-  await test.step("a lost map request rolls back and says so", async () => {
-    const before = await readMap(page);
+  await test.step("a lost map request goes out again and is stored", async () => {
     let abortNext = true;
     const abort = async (route: Route) => {
       if (abortNext && isMapPatch(route) && !isCameraPatch(route)) {
@@ -291,16 +291,10 @@ test("mutations order, recover, and tell the truth", async ({
 
     await page.getByRole("tab", { name: "Basemap" }).click();
     await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await expect(
-      page.getByText(/map save could not be confirmed/i),
-    ).toBeVisible();
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
+    await expect.poll(async () => (await readMap(page)).basemap).toBe("dark");
     await page.unroute(/\/api\/maps\/[^/]+$/, abort);
-
-    // Reconciled to the server's actual state — the refused edit is gone.
-    await expect.poll(async () => (await readMap(page)).basemap).toBe(
-      before.basemap,
-    );
+    await expect(page.locator("[data-map-error]")).toHaveCount(0);
   });
 
   await test.step("a lost map response reconciles without a second write", async () => {
@@ -327,25 +321,41 @@ test("mutations order, recover, and tell the truth", async ({
     };
     await page.route(/\/api\/maps\/[^/]+$/, loseResponse);
 
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await expect(
-      page.getByText(/map save could not be confirmed/i),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Light", exact: true }).click();
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
+    await saveSettled(page);
     await page.unroute(/\/api\/maps\/[^/]+$/, loseResponse);
 
     // The server committed: the durable value stands, found by re-reading
-    // rather than guessing — and the write was never retried.
-    await expect.poll(async () => (await readMap(page)).basemap).toBe("dark");
+    // rather than guessing, and the write was never sent again.
+    await expect.poll(async () => (await readMap(page)).basemap).toBe("light");
     expect(patches).toBe(1);
+    await expect(page.locator("[data-map-error]")).toHaveCount(0);
     page.off("request", count);
   });
 
   await test.step("banners have owners and dismiss", async () => {
-    // The standing map failure above is still visible; a successful LAYER
-    // save must not clear it — that arbitrary coupling was the defect.
-    const mapBanner = page.getByText(/map save could not be confirmed/i);
-    await expect(mapBanner).toBeVisible();
+    const mapBanner = page.locator("[data-map-error][data-lane='map']");
+    const refuseNext = async () => {
+      let next = true;
+      const refuse = async (route: Route) => {
+        if (!next || !isMapPatch(route) || isCameraPatch(route)) return route.continue();
+        next = false;
+        return failSave(route);
+      };
+      await page.route(/\/api\/maps\/[^/]+$/, refuse);
+      return () => page.unroute(/\/api\/maps\/[^/]+$/, refuse);
+    };
+    let clean = await refuseNext();
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(mapBanner).toContainText(SAVE_FAILED);
+    await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
+    await clean();
+    // The refused edit left the page and was never stored.
+    await expect.poll(async () => (await readMap(page)).basemap).toBe("light");
+
+    // A successful LAYER save must not clear it: that arbitrary coupling
+    // was the defect.
 
     await page.getByRole("tab", { name: "Layers" }).click();
     const opacity = await ensureLayerSelected(page, tableName);
@@ -356,29 +366,18 @@ test("mutations order, recover, and tell the truth", async ({
 
     // Its own lane's next success clears it.
     await page.getByRole("tab", { name: "Basemap" }).click();
-    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
     await saveSettled(page);
     await expect(mapBanner).toBeHidden();
 
     // And a standing failure can simply be dismissed.
-    let abortNext = true;
-    const abort = async (route: Route) => {
-      if (abortNext && isMapPatch(route) && !isCameraPatch(route)) {
-        abortNext = false;
-        return route.abort("connectionfailed");
-      }
-      return route.continue();
-    };
-    await page.route(/\/api\/maps\/[^/]+$/, abort);
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    clean = await refuseNext();
+    await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect(mapBanner).toBeVisible();
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
-    await page.unroute(/\/api\/maps\/[^/]+$/, abort);
+    await clean();
 
-    await page
-      .locator("[data-map-error]", { has: mapBanner })
-      .getByRole("button", { name: "Dismiss" })
-      .click();
+    await mapBanner.getByRole("button", { name: "Dismiss" }).click();
     await expect(mapBanner).toBeHidden();
   });
 
@@ -409,21 +408,21 @@ test("mutations order, recover, and tell the truth", async ({
     // The new layer is selected on add; fail a save on it.
     const opacity = page.getByRole("slider", { name: "Layer opacity" });
     await expect(opacity).toBeVisible();
-    let abortNext = true;
-    const abort = async (route: Route) => {
-      if (abortNext && route.request().method() === "PATCH") {
-        abortNext = false;
-        return route.abort("connectionfailed");
+    let failNext = true;
+    const fail = async (route: Route) => {
+      if (failNext && route.request().method() === "PATCH") {
+        failNext = false;
+        return failSave(route);
       }
       return route.continue();
     };
-    await page.route(/\/api\/layers\/[^/]+$/, abort);
+    await page.route(/\/api\/layers\/[^/]+$/, fail);
     await opacity.fill("0.6");
     await opacity.blur();
-    const layerBanner = page.getByText(/layer save could not be confirmed/i);
+    const layerBanner = page.locator("[data-map-error][data-lane^='layer:']");
     await expect(layerBanner).toBeVisible();
     await consumeTransportAbort(consoleErrors, /\/api\/layers\//);
-    await page.unroute(/\/api\/layers\/[^/]+$/, abort);
+    await page.unroute(/\/api\/layers\/[^/]+$/, fail);
 
     // A successful save on the OTHER layer leaves the banner standing.
     // (The value anchors prove the panel switched before the fill: the
@@ -472,25 +471,23 @@ test("mutations order, recover, and tell the truth", async ({
     await saveSettled(page);
     expect((await readMap(page)).widgets).toHaveLength(2);
 
-    // The failing edit: a third note whose write never reaches the server.
-    let abortNext = true;
-    const abort = async (route: Route) => {
-      if (abortNext && isMapPatch(route) && !isCameraPatch(route)) {
-        abortNext = false;
-        return route.abort("connectionfailed");
+    // The failing edit: a third note the server refuses.
+    let failNext = true;
+    const fail = async (route: Route) => {
+      if (failNext && isMapPatch(route) && !isCameraPatch(route)) {
+        failNext = false;
+        return failSave(route);
       }
       return route.continue();
     };
-    await page.route(/\/api\/maps\/[^/]+$/, abort);
+    await page.route(/\/api\/maps\/[^/]+$/, fail);
     await page.locator("[data-add-widget-row]").click();
     await page.locator('[data-add-type="note"]').click();
     await page.getByRole("textbox", { name: "Text" }).fill("refused");
     await page.getByRole("button", { name: "Add note", exact: true }).click();
-    await expect(
-      page.getByText(/map save could not be confirmed/i),
-    ).toBeVisible();
+    await expect(page.locator("[data-map-error][data-lane='map']")).toContainText(SAVE_FAILED);
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
-    await page.unroute(/\/api\/maps\/[^/]+$/, abort);
+    await page.unroute(/\/api\/maps\/[^/]+$/, fail);
 
     // Only the refused edit is gone: the accepted one survives on screen
     // and durably — the rollback did not overshoot.
@@ -509,26 +506,13 @@ test("mutations order, recover, and tell the truth", async ({
       .click();
   });
 
-  await test.step("an unreachable server rolls optimistic state back", async () => {
-    // The ordinary outage: the PATCH fails AND the recovery read fails.
-    // Optimistic widgets must not stand indefinitely as if accepted — the
-    // builder falls back to the last server-confirmed state.
-    let abortPatch = true;
-    let abortGet = true;
+  await test.step("an unreachable server loses no edit, and stores it once it is back", async () => {
+    // The ordinary outage: writes and reads both fail for some seconds.
+    let gone = true, asked = 0;
     const outage = async (route: Route) => {
-      if (abortPatch && isMapPatch(route) && !isCameraPatch(route)) {
-        abortPatch = false;
-        return route.abort("connectionfailed");
-      }
-      if (
-        !abortPatch &&
-        abortGet &&
-        route.request().method() === "GET"
-      ) {
-        abortGet = false;
-        return route.abort("connectionfailed");
-      }
-      return route.continue();
+      if (!gone || isCameraPatch(route)) return route.continue();
+      asked += 1;
+      return route.abort("connectionfailed");
     };
     await page.route(/\/api\/maps\/[^/]+$/, outage);
 
@@ -536,32 +520,25 @@ test("mutations order, recover, and tell the truth", async ({
     await page.locator('[data-add-type="note"]').click();
     await page.getByRole("textbox", { name: "Text" }).fill("outage");
     await page.getByRole("button", { name: "Add note", exact: true }).click();
-    await expect(
-      page.getByText(/map save could not be confirmed/i),
-    ).toBeVisible();
-    // Both legs of the outage really happened.
-    await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
-    await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
-    await page.unroute(/\/api\/maps\/[^/]+$/, outage);
+    const line = page.locator('[data-save-status="waiting"]');
+    await expect(line).toHaveText("Not saved yet. Trying again…");
+    await expect.poll(() => asked).toBeGreaterThan(2);
+    const card = page.locator('[data-widget-card="note"]', { hasText: "outage" });
+    await expect(card).toBeVisible();
+    await expect(page.locator("[data-map-error]")).toHaveCount(0);
 
-    // The optimistic card is rolled back, not left standing; the durable
-    // set never changed.
-    await expect(
-      page.locator('[data-widget-card="note"]', { hasText: "outage" }),
-    ).toHaveCount(0);
-    await expect
-      .poll(async () => (await readMap(page)).widgets.length)
-      .toBe(2);
-    await page
-      .locator("[data-map-error][data-lane='map']")
-      .getByRole("button", { name: "Dismiss" })
-      .click();
+    gone = false;
+    await expect(line).toHaveText("Saved", { timeout: 30_000 });
+    await expect(card).toBeVisible();
+    expect((await readMap(page)).widgets).toHaveLength(3);
+    await page.unroute(/\/api\/maps\/[^/]+$/, outage);
+    for (; asked > 0; asked -= 1) await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
   });
 
   await test.step("each map-level control surfaces its own failure", async () => {
     // The lane is shared, but each control must actually reach it. Drive
     // a failure through each in turn and require the banner every time.
-    const banner = page.getByText(/map save could not be confirmed/i);
+    const banner = page.locator("[data-map-error][data-lane='map']");
     const controls: [string, () => Promise<void>][] = [
       [
         "rename",
@@ -598,19 +575,19 @@ test("mutations order, recover, and tell the truth", async ({
     ];
 
     for (const [name, act] of controls) {
-      let abortNext = true;
-      const abort = async (route: Route) => {
-        if (abortNext && isMapPatch(route) && !isCameraPatch(route)) {
-          abortNext = false;
-          return route.abort("connectionfailed");
+      let failNext = true;
+      const fail = async (route: Route) => {
+        if (failNext && isMapPatch(route) && !isCameraPatch(route)) {
+          failNext = false;
+          return failSave(route);
         }
         return route.continue();
       };
-      await page.route(/\/api\/maps\/[^/]+$/, abort);
+      await page.route(/\/api\/maps\/[^/]+$/, fail);
       await act();
       await expect(banner, `${name} must surface its failure`).toBeVisible();
       await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
-      await page.unroute(/\/api\/maps\/[^/]+$/, abort);
+      await page.unroute(/\/api\/maps\/[^/]+$/, fail);
       await page
         .locator("[data-map-error][data-lane='map']")
         .getByRole("button", { name: "Dismiss" })
@@ -680,7 +657,7 @@ test("mutations order, recover, and tell the truth", async ({
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await page.unroute(/\/api\/maps\/[^/]+$/, abort);
 
-    // No banner: the camera is unrecorded and the next gesture repairs it.
+    // No banner: the camera is unrecorded, and goes out again by itself.
     await expect(page.locator("[data-map-error]")).toHaveCount(0);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();

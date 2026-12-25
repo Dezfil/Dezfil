@@ -1,4 +1,5 @@
 import { limits } from "@/lib/limits";
+import { serverAdvice } from "@/lib/settings/remedy";
 import type { ToolDef } from "./tools";
 import { toolRequest } from "./request";
 import { validArguments } from "./validate";
@@ -119,7 +120,7 @@ export async function executeTool(
           message:
             `The download is ${sizeText}, over the ` +
             `${Math.round(cap / 1024 / 1024)} MB tool-attachment limit. ` +
-            `${remedy}, or raise DEZFIL_TOOL_ATTACHMENT_MAX_MB.`,
+            `${remedy}, or ${serverAdvice("raise DEZFIL_TOOL_ATTACHMENT_MAX_MB")}.`,
         },
       },
     });

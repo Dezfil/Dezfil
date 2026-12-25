@@ -15,7 +15,7 @@ import { limits } from "@/lib/limits";
 import { ApiError } from "@/lib/api/errors";
 import { readCapped } from "@/lib/net/read-capped";
 import { openRemote, transportCode, type RemoteResponse } from "@/lib/net/remote-fetch";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import { addressOrigin, resolveServiceAddress } from "@/lib/settings/service-address";
 import { normalizeQl } from "./query";
 
@@ -294,7 +294,7 @@ export async function fetchOverpass(
           "remote_too_large",
           `The Overpass response exceeded the local bound of ${Math.round(
             localBound / (1024 * 1024),
-          )} MB (2× DEZFIL_OVERPASS_MAXSIZE_MB). Narrow the area or the tags and retry.`,
+          )} MB${serverAdvice(" (2× DEZFIL_OVERPASS_MAXSIZE_MB)", "")}. Narrow the area or the tags and retry.`,
           413,
         );
       }

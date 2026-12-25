@@ -1,5 +1,5 @@
 import { currentTrustedOperation } from "@/lib/trusted-operation";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import { inDelegatedDeletionWork, inDeletionWork } from "@/lib/auth/account-deletion-work";
 import { authorityOf } from "./context";
 import { admitEvaluationWork } from "./work-admission";
@@ -111,7 +111,7 @@ function memoryError(): ApiError {
     "query_memory_exceeded",
     `The query exceeded the ${Math.round(
       limits.queryMemoryMb,
-    )} MB memory budget shared by all queries. Narrow it down, or raise DEZFIL_QUERY_MEMORY_MB.`,
+    )} MB memory budget shared by all queries. Narrow it down, or ${serverAdvice("raise DEZFIL_QUERY_MEMORY_MB")}.`,
     400,
   );
 }

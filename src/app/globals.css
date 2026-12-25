@@ -106,6 +106,8 @@
   --radius-lg: 14px;
   --radius-card: 20px;
   --gutter: 14px;
+  /* The widget cards' column on a map: what stands beside it reads this. */
+  --cards-width: 248px;
   --control: 38px;
   --radius-control: 12px;
 
@@ -273,6 +275,12 @@ html[hidden] {
 }
 
 html[hidden] > * {
+  display: none !important;
+}
+
+/* A workspace that waits for its server longer than a moment stays hidden
+   as it was, and draws the one line that says so. */
+html[data-waiting] body > :not([data-server-wait]) {
   display: none !important;
 }
 

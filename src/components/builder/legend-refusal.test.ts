@@ -84,6 +84,8 @@ it("keeps the refused title drawn when the map changed elsewhere, for copying be
   c.save("Refused title");
   c.w.pending("PATCH", "/api/layers/a")[0].refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
   await c.w.settle();
+  c.w.pending("GET", "/api/maps/m")[0].ok({ ...readBack(c.stored), name: "Theirs", editRevision: "foreign" });
+  await c.w.settle();
   expect(c.h.value.sequence.stale).toBe(true);
   expect(c.drawnTitle()).toBe("Refused title");
   expect(c.h.value.legendLive.a?.legendTitle).toBe("Refused title");
@@ -129,7 +131,7 @@ it("keeps a variable name typed since a refused one on the legend, and the store
 /** The map as the server reads it back, at the revision the editor last saw. */
 const readBack = (layer: Record<string, unknown>) => ({ id: "m", name: "Map", editRevision: "seen", legendOrder: null, layers: [layer] });
 
-it("takes a legend title whose answer was lost off the drawn legend once the map read back shows it was not stored", async () => {
+it("keeps a lost legend title drawn and sends it again once the map read back shows it was not stored", async () => {
   const c = setup();
   c.type("Lost title");
   c.save("Lost title");
@@ -138,22 +140,25 @@ it("takes a legend title whose answer was lost off the drawn legend once the map
   await c.w.settle();
   c.w.pending("GET", "/api/maps/m")[0].ok(readBack(c.stored));
   await c.w.settle();
-  expect(c.map().layers[0].legendTitle).toBe("Stored title");
-  expect(c.drawnTitle(), "the legend kept text the server never stored").toBe("Stored title");
-  expect(c.h.value.legendLive.a?.legendTitle).toBeUndefined();
+  expect(c.drawnTitle()).toBe("Lost title");
+  const again = c.w.pending("PATCH", "/api/layers/a")[0];
+  expect(again.body).toEqual({ legendTitle: "Lost title" });
+  again.ok({ ...c.stored, legendTitle: "Lost title", editRevision: "stored" });
+  await c.w.settle();
+  expect(c.map().layers[0].legendTitle).toBe("Lost title");
+  expect(c.drawnTitle()).toBe("Lost title");
+  expect(c.h.value.failures["layer:a"]).toBeUndefined();
 });
 
-it("keeps a variable name typed since a lost one on the legend, and the stored one where the read back shows the lost one was not stored", async () => {
+it("keeps a variable name typed since a refused one on the legend, and the stored one in the place of the refused one", async () => {
   const c = setup({ fill: "Stored fill" });
-  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Lost fill" } });
-  c.h.value.tab.onAttrs("a", { fill: "Lost fill" });
+  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Refused fill" } });
+  c.h.value.tab.onAttrs("a", { fill: "Refused fill" });
   c.h.render();
   // Typed since, not saved yet.
-  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Lost fill", radius: "Typed radius" } });
+  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Refused fill", radius: "Typed radius" } });
   c.h.render();
-  c.w.pending("PATCH", "/api/layers/a")[0].cut();
-  await c.w.settle();
-  c.w.pending("GET", "/api/maps/m")[0].ok(readBack(c.stored));
+  c.w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "legendAttrs.fill is too long.");
   await c.w.settle();
   expect(legendItems(c.h.render().legend)[0]?.attrs, "the legend kept a name the server never stored").toEqual({ fill: "Stored fill", radius: "Typed radius" });
   expect(c.h.value.legendLive.a?.legendAttrs).toEqual({ fill: "Stored fill", radius: "Typed radius" });

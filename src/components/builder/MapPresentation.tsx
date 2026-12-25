@@ -2,6 +2,7 @@
 
 import type {
   ComponentProps,
+  CSSProperties,
   Dispatch,
   ReactNode,
   Ref,
@@ -127,6 +128,7 @@ export function MapPresentation({
     setBottomLeftCornerEl,
     setBottomRightCornerEl,
     setWidgetStackEl,
+    setCardsEl,
     setCreditEl,
   } = stage;
   return (
@@ -151,6 +153,7 @@ export function MapPresentation({
           searchMarker={stage.searchMarker}
           onSearchMarkerDismiss={stage.dismissSearchMarker}
           onStatus={stage.statusChannel.emit}
+          onInitialWebGLFailure={stage.onCanvasFailed}
           onLabelCounts={canvas?.onLabelCounts}
           onBasemapGroups={canvas?.onBasemapGroups}
           customBasemap={basemap.custom}
@@ -182,14 +185,19 @@ export function MapPresentation({
         />
       </div>
 
-      <div className={styles.canvasCol}>
+      <div
+        className={styles.canvasCol}
+        data-cards={stage.railVisible || undefined}
+        data-docked={timeline !== null || undefined}
+        style={stage.dockStart === null ? undefined : ({ "--foot-start": `${stage.dockStart}px` } as CSSProperties)}
+      >
         {/* The export card's "current view" measures THIS box — the map
             window the author actually sees (the map layer behind it is
             full-viewport and merely clip-pathed). */}
         <div className={styles.canvas} data-drag-canvas ref={windowRef}>
           {overlay}
           {/* The docked timeline: bottom-center, over the map, between
-              the corner overlays. */}
+              the corner overlays and beside the widget cards. */}
           {timeline && (
             <div className={styles.timelineDock} ref={setTimelineDockEl}>
               <TimelineBar {...timeline} />
@@ -218,6 +226,7 @@ export function MapPresentation({
             <WidgetRail
               widgets={stage.visibleWidgets}
               widgetsOnlyRef={setWidgetStackEl}
+              railRef={setCardsEl}
               values={stage.dash.values}
               valuesState={stage.dash.valuesState}
               audience={audience}
@@ -263,6 +272,7 @@ export function MapPresentation({
             )}
             audience={audience}
             onRetry={stage.dash.retrySettle}
+            layersLoading={stage.layersLoading}
           />
           {controls}
           {/* The basemap credit, tucked in the map's lower right — out of
@@ -285,6 +295,7 @@ export function MapPresentation({
             credit={stage.creditEl}
             legend={stage.bottomLeftCornerEl}
             legendRight={stage.bottomRightCornerEl}
+            cards={stage.cardsEl}
           />
         )}
       </div>

@@ -555,7 +555,10 @@ export const TABLE_SCHEMAS = {
       "GeoPackage, KML/KMZ) can hold several layers: the answer is " +
       "then the first created table plus `tables` — every table the " +
       "import created, one per spatial layer — and `skipped`, the " +
-      "members that did not become tables and why.",
+      "members that did not become tables and why. An entry of " +
+      "`skipped` with `imported: true` was not left out: its table was " +
+      "made, and the reason says what is missing in it, such as " +
+      "attributes for some of its shapes.",
     allOf: [
       { $ref: "#/components/schemas/Table" },
       {
@@ -569,6 +572,7 @@ export const TABLE_SCHEMAS = {
               properties: {
                 layer: { type: "string" },
                 reason: { type: "string" },
+                imported: { type: "boolean" },
               },
             },
           },

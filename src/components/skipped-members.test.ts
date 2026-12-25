@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { withSkips } from "./skipped-members";
+import { attributedSkippedNotice, skippedNotice, withSkips } from "./skipped-members";
 import { uploadSettleNotice } from "./upload-settle-notice";
 
 const skip = { layer: "parcels.gpkg: styles", reason: "no geometry" };
@@ -22,4 +22,21 @@ it("says a lone file's table with its skipped members as one sentence each", () 
     skips: [{ source: "parcels.gpkg", layer: "styles", reason: "no geometry" }],
   });
   expect(text).toBe("parcels is ready. Skipped 1 member: parcels.gpkg: styles (no geometry)");
+});
+
+it("does not call a member skipped whose table was made", () => {
+  const part = { layer: "roads.dbf", reason: "it has 10 rows for 3,000 shapes: 2,990 shapes came without attributes", imported: true };
+  const said = "Imported with something missing: roads.dbf (it has 10 rows for 3,000 shapes: 2,990 shapes came without attributes)";
+  expect(skippedNotice([part])).toBe(said);
+  expect(withSkips("roads is ready.", [part])).toBe(`roads is ready. ${said}`);
+  // One that was left out beside it keeps its own sentence and its own count.
+  expect(skippedNotice([part, skip])).toBe(`Skipped 1 member: parcels.gpkg: styles (no geometry). ${said}`);
+  expect(attributedSkippedNotice([{ ...part, source: "town.zip" }])).toBe(said.replace("roads.dbf", "town.zip: roads.dbf"));
+  const { text } = uploadSettleNotice({
+    files: 1, imported: 1, failed: 0, unconfirmed: 0, notStarted: 0, dismissed: false, batch: 1,
+    entries: [{ id: 1, name: "town.zip", state: "imported", progress: 1, error: null }],
+    tables: [{ name: "roads" } as Parameters<typeof uploadSettleNotice>[0]["tables"][number]],
+    skips: [{ source: "town.zip", ...part }],
+  });
+  expect(text).toBe(`roads is ready. ${said.replace("roads.dbf", "town.zip: roads.dbf")}`);
 });

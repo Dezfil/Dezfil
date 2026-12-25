@@ -10,14 +10,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
-import type { ApiErrorBody, DataTable, TableListing } from "../api";
+import { readApiFailure, type ApiErrorBody, type DataTable, type TableListing } from "../api";
 import { AddDataDialog } from "../AddDataDialog";
 import { AddToMapDialog } from "../AddToMapDialog";
-import { skippedNotice } from "../skipped-members";
+import { skippedNotice, skipTone } from "../skipped-members";
 import { Spinner } from "../Spinner";
 import { useOpeningDefaults } from "../screen-defaults";
 import type { SqlEditorHandle } from "../sql-editor-handle";
 import type { SqlPosition } from "../sql-editor-extensions";
+import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue } from "../use-upload-queue";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
@@ -155,7 +156,10 @@ export function SqlConsole() {
   /* ---- dialogs ---- */
   const [mapSubject, setMapSubject] = useState<{ sql: string; name: string; label: string } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [importNote, setImportNote] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<{ text: string; tone: NoticeTone } | null>(null);
+  // An import that left something out has said so: that its datasets are
+  // ready does not take the place of it.
+  const skipped = useRef(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   // The header card reaches this pane's right edge, following the pane
   // as it is dragged wider or narrower.
@@ -284,11 +288,11 @@ export function SqlConsole() {
           body: JSON.stringify({ sql: trimmed, geometry: "geojson" }),
           signal: c.signal,
         });
-        const body = (await response.json()) as QueryRun | ApiErrorBody;
+        const body = response.ok ? (await response.json()) as QueryRun : await readApiFailure(response);
         if (id !== runId.current) return;
         const tables = referencedTables(trimmed, Object.keys(inventory.completion.tables));
         if (!response.ok) {
-          const err = (body as ApiErrorBody).error;
+          const err = body as ApiErrorBody["error"];
           setView({ kind: "error", code: err.code, message: err.message });
           setLastExecution(failedSnapshot(trimmed, err.code, err.message));
           const inFragment = err.position ?? locateNamed(trimmed, err.message);
@@ -445,12 +449,12 @@ export function SqlConsole() {
       listing.refresh();
       inventory.invalidate(t.name);
       setAddOpen(false);
-      setImportNote(`${t.name} is ready.`);
+      if (!skipped.current) setImportNote({ text: `${t.name} is ready.`, tone: "ok" });
     },
     [listing, inventory],
   );
   useEffect(() => {
-    if (!importNote) return;
+    if (importNote?.tone !== "ok") return;
     const t = setTimeout(() => setImportNote(null), 6000);
     return () => clearTimeout(t);
   }, [importNote]);
@@ -594,15 +598,20 @@ export function SqlConsole() {
           <button
             type="button"
             className={styles.addData}
-            onClick={() => setAddOpen(true)}
+            onClick={() => {
+              skipped.current = false;
+              setAddOpen(true);
+            }}
             title="Upload a file or import from a source"
           >
             <PlusIcon /> Add data
           </button>
-          {importNote && (
+          {importNote === null ? null : importNote.tone === "ok" ? (
             <p className={styles.footNote} role="status">
-              {importNote}
+              {importNote.text}
             </p>
+          ) : (
+            <ErrorNote className={styles.footWarn} tone={importNote.tone} message={importNote.text} onDismiss={() => setImportNote(null)} />
           )}
         </div>
       </aside>
@@ -762,7 +771,10 @@ export function SqlConsole() {
           listing.refresh();
           inventory.invalidate(table.name);
         }}
-        onSkipped={(s) => setImportNote(s.length ? skippedNotice(s) : null)}
+        onSkipped={(s) => {
+          skipped.current = s.length > 0;
+          setImportNote(s.length ? { text: skippedNotice(s), tone: skipTone(s) } : null);
+        }}
         uploadQueue={uploadQueue}
       />
     </div>
