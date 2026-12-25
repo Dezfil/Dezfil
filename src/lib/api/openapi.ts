@@ -1,3 +1,4 @@
+import { timelineWindow } from "./openapi-timeline-window";
 import { STORAGE_STATE_SCHEMA } from "./openapi-storage";
 import { APP_VERSION } from "./version";
 import { EXTERNAL_SIGN_IN_PATHS, EXTERNAL_SIGN_IN_SCHEMAS } from "./openapi-external-sign-in";
@@ -776,28 +777,7 @@ export function buildOpenApiDocument() {
                     selections: {
                       $ref: "#/components/schemas/WidgetSelections",
                     },
-                    timeline: {
-                      type: ["object", "null"],
-                      description:
-                        "The reader's window on the map's docked timeline, " +
-                        "in place of the stored one. The layer and the field " +
-                        "are the docked ones, never stated here; on a map " +
-                        "without a published timeline it does nothing. " +
-                        "Omitted or null, the stored window counts.",
-                      properties: {
-                        min: {
-                          type: ["string", "null"],
-                          description:
-                            "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end.",
-                        },
-                        max: {
-                          type: ["string", "null"],
-                          description:
-                            "ISO-8601 time, no earlier than `min`; null is an open end.",
-                        },
-                      },
-                      required: ["min", "max"],
-                    },
+                    timeline: timelineWindow("a map without a published timeline"),
                   },
                 },
               },

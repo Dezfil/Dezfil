@@ -3,8 +3,8 @@ import { timeToMs, type TimeWindowMs } from "@/lib/time";
 
 /**
  * The window a reader leaves the docked timeline at, between the strip, the
- * map and the server. The map draws it and the cards count under it, so both
- * take it in one shape.
+ * map and the server, on a published page and on a map opened signed in. The
+ * map draws it and the cards count under it, so both take it in one shape.
  */
 
 /** The window as the strip lets go of it: whole milliseconds, which is as
@@ -21,9 +21,9 @@ export function msToTimeValue(ms: number | null): string | null {
 }
 
 /** The reader's window as a request carries it. Nothing while it is the
- * publication's own: the server knows that one, to the last digit. */
+ * stored one: the server knows that one, to the last digit. */
 export function movedWindow(
-  timeline: PublishedTimeline | null | undefined,
+  timeline: Pick<PublishedTimeline, "window"> | null | undefined,
   window: TimeWindowMs | null | undefined,
 ): { min: string | null; max: string | null } | undefined {
   if (!timeline || !window) return undefined;
