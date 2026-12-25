@@ -267,7 +267,7 @@ Nothing printed means a `data.before-restore` folder is in the way: move it away
 
 ### After a restore, the log says "Data directory /data is not writable"
 
-Every page, health included, answers `Internal Server Error`, and `docker logs dezfil` shows the line. The restored files belong to another user. When only the files inside `/data` do, the line is `attempt to write a readonly database` instead. Either way, give them to `node`, then restart Dezfil:
+Dezfil does not start, so no page opens, and `docker logs dezfil` ends with the line. The restored files belong to another user. When only the files inside `/data` do, the line is `attempt to write a readonly database` instead. Either way, give them to `node`, then restart Dezfil:
 
 ```sh title="Terminal"
 docker run --rm --user root --entrypoint sh -v dezfil-data:/data ghcr.io/dezfil/dezfil -c 'chown -R node:node /data'

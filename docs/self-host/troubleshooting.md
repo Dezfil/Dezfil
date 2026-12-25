@@ -55,7 +55,7 @@ As an admin, also open **Settings** > **System**. The **Status** card shows the 
 
 ### Dezfil does not start
 
-`curl` answers `Internal Server Error`, and so does every page, while `docker ps` shows the container `Up`. A refused proxy setting stops the container instead: `Exited (1)`, or `Restarting (1)` under Compose. The end of the log names the cause, after `An error occurred while loading instrumentation hook:` or `Error:`.
+No page opens, and `docker ps -a` shows `Exited (1)`, or `Restarting (1)` under Compose, where Docker keeps trying. The log's last line names the cause, after `[start] Dezfil could not start:`. A refused proxy setting comes after `Error:`.
 
 After a fix, [replace the container](configuration.md#set-a-variable) if you changed a variable, or else run `docker restart dezfil`:
 

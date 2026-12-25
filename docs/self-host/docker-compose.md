@@ -74,7 +74,7 @@ volumes:
 - `127.0.0.1:3000:3000` serves Dezfil on port 3000 of this machine only. To serve it under your domain, see [Reverse proxy and HTTPS](reverse-proxy.md).
 - `dezfil-data:/data` keeps everything Dezfil stores in the `dezfil-data` volume. `name: dezfil-data` keeps that exact name; without it, Compose adds the folder's name, as in `dezfil_dezfil-data`.
 - `env_file: .env` passes the variables you write in step 3 to Dezfil.
-- `restart: unless-stopped` starts Dezfil again after a crash and whenever Docker starts, unless you stopped it with `docker compose stop`.
+- `restart: unless-stopped` starts Dezfil again after a crash or a failed start, and whenever Docker starts, unless you stopped it with `docker compose stop`.
 - `healthcheck` asks `/api/health` from inside the container every 30 seconds. After three failures in a row, Docker marks the container unhealthy, but it does not restart it for that.
 - `logging` caps the container's logs at three files of 10 MB each, so a long-running instance does not fill the disk.
 
@@ -182,9 +182,13 @@ Use that value in step 3. The volume keeps its `secret.key`, so its backups stil
 
 Make the keys file of step 3 in the folder that holds `compose.yaml`, then start again.
 
+### `docker compose ps` shows `Restarting (1)`
+
+Dezfil could not start, and Docker tries again after a longer pause each time. The last line of `docker compose logs` names the cause, and [Start-up](troubleshooting.md#start-up) the fix.
+
 ### The health status reads `unhealthy`
 
-Run `curl http://localhost:3000/api/health`. `Internal Server Error` means Dezfil did not start: [Start-up](troubleshooting.md#start-up) names the causes. An answer of `{"status":"unready", ...}` gives a reason, which [Health answers "unready"](troubleshooting.md#health-answers-unready) explains.
+Run `curl http://localhost:3000/api/health`. An answer of `{"status":"unready", ...}` gives a reason, which [Health answers "unready"](troubleshooting.md#health-answers-unready) explains.
 
 ### Settings says "The instance’s encryption key cannot read the saved address. Save it again."
 

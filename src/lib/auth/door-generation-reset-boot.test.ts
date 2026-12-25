@@ -28,10 +28,9 @@ it.each([true, false])("the startup hook applies a reset before serving, with ex
 for (const enabled of [true, false]) it.each(["-1", "1.5", "NaN", "Infinity", "9007199254740992", "1e3", "0x7", "+7", "invalid"])(
   `refuses malformed reset %j before opening the store, with external sign-in enabled: ${enabled}`, async value => {
     mode(enabled); vi.stubEnv("DEZFIL_EXTERNAL_SIGN_IN_GENERATION_RESET", value);
-    const open = vi.spyOn(metadata, "metadataDb"), log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const open = vi.spyOn(metadata, "metadataDb");
     const before = f.snapshot();
     await expect(register()).rejects.toThrow("DEZFIL_EXTERNAL_SIGN_IN_GENERATION_RESET must be a non-negative safe whole number.");
     expect(open).not.toHaveBeenCalled(); expect(f.snapshot()).toEqual(before);
-    expect(log).toHaveBeenCalledExactlyOnceWith("[auth] DEZFIL_EXTERNAL_SIGN_IN_GENERATION_RESET must be a non-negative safe whole number.");
   },
 );

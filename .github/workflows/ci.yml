@@ -302,6 +302,15 @@ jobs:
         run: |
           DEZFIL_DATA_DIR=$(mktemp -d "$RUNNER_TEMP/dezfil-pause-XXXXXX") \
             node scripts/public-pause-driver.mjs --container dezfil:ci --journeys --port 3411
+      # Only the built app shows what the framework does with a start that failed.
+      - name: A failed start ends the container, with the cause as the log's last line
+        timeout-minutes: 2
+        run: |
+          status=0
+          docker run --rm --network=none -e DEZFIL_SESSION_COOKIE='not a name' dezfil:ci > "$RUNNER_TEMP/failed-start.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/failed-start.log"
+          test "$status" = 1
+          tail -n 1 "$RUNNER_TEMP/failed-start.log" | grep -F '[start] Dezfil could not start: DEZFIL_SESSION_COOKIE must be '
       - name: Shared derivation bounds, busy recovery and native timing
         run: |
           docker run -d --rm --name dezfil-derivation-ci --network=none \
