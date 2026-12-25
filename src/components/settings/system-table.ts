@@ -62,6 +62,9 @@ export function shownValue(setting: ReadSetting): ShownValue {
     return count ? { text: keysWords(count) } : NOT_SET;
   }
   if (setting.kind === "secret") return (value as { set?: boolean } | null)?.set ? { text: "Set" } : NOT_SET;
+  // No default stands in for this one, so the row says what its value does
+  // instead of only that there is one.
+  if (setting.key === "builtInBasemapsUrl" && setting.invalidOverride) return { text: "Not usable, so the built-in basemaps are not drawn" };
   if (setting.kind === "address") {
     const address = value as { set?: boolean; origin?: string; unreadable?: boolean } | null;
     if (!address?.set) return NOT_SET;

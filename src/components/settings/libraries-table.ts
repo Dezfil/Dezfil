@@ -47,8 +47,16 @@ export const BUILT_IN_STYLES: readonly BuiltInStyleRow[] = (["dark", "light", "s
   keys: `basemap style ${key} offered hidden picker`,
 }));
 
-/** What a built-in style's row says under its name. */
-export const BUILT_IN_META = "OpenFreeMap · built in";
+/** What a built-in style's row says under its name: where it is drawn from,
+ * by name for the default host and by host for one of the operator's own.
+ * With a host the server cannot use it is drawn from nowhere, and the host
+ * is not said. */
+const BUILT_IN_WORDS = "built in";
+function builtInOrigin(setting: ReadSetting | undefined): string {
+  if (setting?.invalidOverride) return BUILT_IN_WORDS;
+  const origin = setting?.source === "environment" ? (setting.value as { origin?: string } | null)?.origin : undefined;
+  return `${origin ? hostOf(origin) : "OpenFreeMap"} · ${BUILT_IN_WORDS}`;
+}
 
 /** Whether a map may take a style address the library does not offer. */
 export const SINGLE_MAP_ROW = {
@@ -113,7 +121,7 @@ export function builtInRows(settings: Settings): BuiltInStyleRow[] {
 
 /** What a built-in row says under its name: the built-in styles' source, Satellite's host. */
 export function builtInMeta(row: BuiltInStyleRow, settings: Settings): string {
-  if (row.key !== "satellite") return BUILT_IN_META;
+  if (row.key !== "satellite") return builtInOrigin(settings.builtInBasemapsUrl);
   const origin = (settings.satelliteUrl?.value as { origin?: string } | null)?.origin;
   return origin ? hostOf(origin) : "";
 }
