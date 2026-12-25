@@ -16,6 +16,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Fit to data** still frames the data. A map nobody has framed, such as one
   made through the API with no view of its own, opens on its data as before.
 
+### Fixed
+
+- The browser tab of a published map and its embed says the map's name, such as
+  **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
+  link. It said only **Dezfil**.
+
 ## [0.5.0]
 
 No 0.4.0 was published. What was meant for it is in this release.

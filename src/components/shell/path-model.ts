@@ -3,6 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { onPrivateReset, privateStateOpen } from "../auth/private-state";
 
+export { browserTitle } from "@/lib/browser-title";
+
 /**
  * The shell's one path model: object pages contribute what they know —
  * their name and, when unambiguous, their project — and the shell reads
@@ -62,27 +64,6 @@ export function usePathObject(path: string): PathObject | null {
     () => pathObjectFor(path),
     () => null,
   );
-}
-
-/**
- * The browser title, the reference's compact hierarchy: an object page
- * never repeats its section; absent parts are skipped, never left as
- * empty separators.
- */
-export function browserTitle(parts: {
-  name?: string | null;
-  project?: string | null;
-  section?: string | null;
-  instance?: string | null;
-}): string {
-  const tail = parts.instance?.trim() || "Dezfil";
-  if (parts.name) {
-    return [parts.name, parts.project || null, tail]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  if (parts.section) return `${parts.section} · ${tail}`;
-  return tail;
 }
 
 /**

@@ -12,8 +12,8 @@ import { useProjectName } from "./use-project-name";
 
 /**
  * The one owner of the browser title inside the workspace. Renders
- * nothing; the published viewer never mounts it, so its title stays the
- * root's.
+ * nothing; the published viewer never mounts it, and its page names itself
+ * as it is served.
  */
 export function ShellTitle() {
   const pathname = usePathname();
