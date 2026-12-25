@@ -295,7 +295,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "far");
     const out = member(page, `${table}_stage`).locator("[class*='tOut']").first();
     expect(await out.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
-    await expect(member(page, `${table}_stage`).locator("[class*='tName']")).toBeVisible();
+    await expect(member(page, `${table}_stage`).getByText("SQL step", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Fit to view" }).click();
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "near");
   });
