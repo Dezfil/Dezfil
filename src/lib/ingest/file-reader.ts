@@ -45,10 +45,11 @@ async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: str
   return columns;
 }
 
-/** Extract the CRS parameter from a GEOMETRY('<crs>') column type. */
+/** The coordinate system in a column's type, GEOMETRY('<crs>'), or null for a
+ * bare one. A definition may stand over several lines. */
 export function crsFromType(columnType: string): string | null {
-  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/);
-  return match ? match[1] : null;
+  const match = columnType.match(/^GEOMETRY\('(.+)'\)$/s);
+  return match ? match[1].replaceAll("''", "'") : null;
 }
 
 /** The file as a relation, its columns, and each `crs` a JSON file holds. Of a

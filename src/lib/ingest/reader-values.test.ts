@@ -15,7 +15,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { withTrustedOperation } from "@/lib/trusted-operation";
-import { fileRelation } from "./file-reader";
+import { crsFromType, fileRelation } from "./file-reader";
 import { ingestSource } from "./gdal-formats";
 import { refreshTable } from "./refresh";
 import { importFromUrl } from "./remote";
@@ -256,6 +256,23 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     const { file, geometryColumn } = getTableByName(table.name)!;
     const [[x, y]] = await withConnection(async (conn) => (await conn.runAndReadAll(`SELECT ST_X(g), ST_Y(g) FROM (SELECT ${ident(geometryColumn!)} AS g FROM read_parquet(${lit(path.join(dir, "data", file))}))`)).getRows());
     expect([Number(x).toFixed(4), Number(y).toFixed(4)]).toEqual(["13.4050", "52.5200"]);
+  });
+});
+
+it("a system comes out of a column's type as it stands there", () => {
+  expect([crsFromType("GEOMETRY"), crsFromType("GEOMETRY('EPSG:3857')"), crsFromType("GEOMETRY('LOCAL_CS[\"Carte d''ici\",\n UNIT[\"m\",1]]')")]).toEqual([null, "EPSG:3857", 'LOCAL_CS["Carte d\'ici",\n UNIT["m",1]]']);
+});
+describe("a system as a Parquet file of the engine's own has it", () => {
+  const utm = (between: string, name = "ETRS89 / UTM zone 32N") => [`PROJCRS["${name}"`, 'BASEGEOGCRS["ETRS89",DATUM["European Terrestrial Reference System 1989",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]]]',
+    'CONVERSION["UTM zone 32N",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433]],PARAMETER["Longitude of natural origin",9,ANGLEUNIT["degree",0.0174532925199433]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1]],PARAMETER["False northing",0,LENGTHUNIT["metre",1]]]',
+    'CS[Cartesian,2]', 'AXIS["easting",east]', 'AXIS["northing",north]', 'LENGTHUNIT["metre",1]]'].join(`,${between}`);
+  it.each<[string, string]>([["on one line", utm("")], ["over several lines", utm("\n    ")], ["over several lines of Windows", utm("\r\n\t")], ["with an apostrophe in its name", utm("", "Carte d'ici")]])("is read %s", async (_how, crs) => {
+    const file = path.join(dir, "made.parquet"), [east, north, lon, lat] = GRIDS[25832][0];
+    await withConnection((conn) => conn.run(`COPY (SELECT 1 AS a, ST_SetCRS(ST_Point(${east}, ${north}), ${lit(crs)}) AS geom) TO ${lit(file)} (FORMAT PARQUET, GEOPARQUET_VERSION 'NONE')`));
+    const { rows } = await stored("utm.parquet", await readFile(file));
+    const [, x, y] = /^POINT \((\S+) (\S+)\)$/.exec(String(rows[0].geom))!;
+    expect(Number(x)).toBeCloseTo(lon, 8);
+    expect(Number(y)).toBeCloseTo(lat, 8);
   });
 });
 
