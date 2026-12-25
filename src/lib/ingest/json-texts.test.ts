@@ -72,6 +72,13 @@ describe("a file of features one after the other", () => {
     expect(await rows([three[0], long, three[2]].join("\n"))).toEqual(planted);
   });
 
+  it.each<[string, (long: string) => string]>([
+    ["in the order of the alphabet, as programs write them that sort", (long) => `{"geometry":{"coordinates":[1,50],"type":"Point"},"properties":{"n":1,"text":"${long}"},"type":"Feature"}`],
+    ["behind text that looks like it", (long) => `{"geometry":{"coordinates":[1,50],"type":"Point"},"properties":{"n":1,"text":"${long} \\"type\\":\\"Point\\"}","type":"Topology"},"type":"Feature"}`],
+  ])("is read whole where the first is long and says at its end what it is: %s", async (_how, first) => {
+    expect(await rows([first("ü}".repeat(500_000)), three[1], three[2]].join("\n"))).toEqual(planted);
+  });
+
   it("is turned by the system that each of them names", async () => {
     const crs = '{"type":"name","properties":{"name":"EPSG:25832"}}', at = (n: number) => `{"type":"Feature","crs":${crs},"properties":{"n":${n}},"geometry":{"type":"Point","coordinates":[500000,${5_500_000 + n}]}}`;
     for (const between of ["\n", ""]) {
@@ -117,6 +124,10 @@ describe("a file that holds more than its features, or less", () => {
     ["records that are no features", '{"a":1}\n{"a":2}', second("2")],
     ["a collection cut off", list(...three).slice(0, -40), open("1")],
   ])("is refused, and the sentence says where: %s", (_what, content, why) => refused(content, why));
+
+  it("is refused where the first is long and no feature", async () => {
+    await refused([`{"a":"${"b".repeat(1_100_000)}"}`, three[1]].join("\n"), second("2"));
+  });
 
   it("counts the lines of a long file", async () => {
     await refused([...Array.from({ length: 12_000 }, (_, n) => tree(n)), tree(1).slice(0, 30)].join("\n"), open("12,001"));

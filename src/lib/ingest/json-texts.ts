@@ -2,13 +2,14 @@ import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
-import { headOf, scratchFor } from "./file-reader";
-import { ownValue, RefusedFile } from "./json-system";
+import { headOf, scratchFor, tailOf } from "./file-reader";
+import { lastOwnValue, ownValue, RefusedFile } from "./json-system";
 
-/** An object in a JSON file that stands in no other: where it begins, whether
- * it ends, and its bytes where they are kept. One that is not `whole` is the
- * last that is told of: an object without an end, or `none` at all. */
-interface JsonText { at: number; is: "whole" | "open" | "none"; bytes: Buffer }
+/** An object in a JSON file that stands in no other: where it begins and
+ * ends, whether it does, and its bytes where they are kept. One that is not
+ * `whole` is the last that is told of: an object without an end, or `none` at
+ * all. */
+interface JsonText { at: number; end: number; is: "whole" | "open" | "none"; bytes: Buffer }
 
 const QUOTE = 0x22, BACKSLASH = 0x5c, MARK = [0xef, 0xbb, 0xbf], RECORD = 0x1e;
 /** What may stand between two of them: white space, and the sign that begins
@@ -32,17 +33,17 @@ async function* textsOf(file: string, keep: boolean): AsyncGenerator<JsonText> {
         if (!depth++) [begun, from] = [before + i, i];
       } else if (depth && (sign === 0x7d || sign === 0x5d)) {
         if (--depth) continue;
-        yield { at: begun, is: "whole", bytes: keep ? Buffer.concat([...kept, piece.subarray(from, i + 1)]) : piece.subarray(0, 0) };
+        yield { at: begun, end: before + i + 1, is: "whole", bytes: keep ? Buffer.concat([...kept, piece.subarray(from, i + 1)]) : piece.subarray(0, 0) };
         kept = [];
       } else if (!depth && !BETWEEN.has(sign) && MARK[before + i] !== sign) {
-        yield { at: before + i, is: "none", bytes: piece.subarray(0, 0) };
+        yield { at: before + i, end: before + i, is: "none", bytes: piece.subarray(0, 0) };
         return;
       }
     }
     if (depth && keep) kept.push(piece.subarray(from));
     before += piece.length;
   }
-  if (depth) yield { at: begun, is: "open", bytes: Buffer.concat(kept) };
+  if (depth) yield { at: begun, end: before, is: "open", bytes: Buffer.concat(kept) };
 }
 
 /** The line of a file that a byte is in, for a sentence. */
@@ -76,7 +77,8 @@ export async function asOneList(file: string): Promise<{ file: string; features:
   for await (const text of textsOf(file, false)) if (first.push(text) === 2) break;
   const head = await headOf(file, 1_000_000), record = head.replace(/^\xef\xbb\xbf/, "").charCodeAt(0) === RECORD;
   if (first[0]?.is !== "whole" || first.length < 2 && !record) return null;
-  const kind = ownValue(head, "type"), a = (one: string | null) => one === '"Feature"' || SHAPES.has(one!);
+  // The first may be long and say only at its end what it is, as in a file whose names are sorted.
+  const kind = ownValue(head, "type") ?? lastOwnValue(await tailOf(file, 1_000_000, first[0].end), "type"), a = (one: string | null) => one === '"Feature"' || SHAPES.has(one!);
   if (first.length === 2 && !a(kind)) throw new RefusedFile(`something else begins in line ${await lineOf(file, first[1].at)}, behind the end of what it holds: save that as a file of its own, or remove it`);
   const copy = path.join(await scratchFor(file), "list.geojson");
   let features = 0;

@@ -287,13 +287,14 @@ export async function headOf(file: string, bytes: number): Promise<string> {
   }
 }
 
-/** The last bytes of a file that is longer than that, a sign each. */
-async function tailOf(file: string, bytes: number): Promise<string> {
+/** The last bytes before `end`, or of the whole file, where more than that
+ * stand there, a sign each. */
+export async function tailOf(file: string, bytes: number, end?: number): Promise<string> {
   const handle = await open(file, "r");
   try {
-    const { size } = await handle.stat();
-    if (size <= bytes) return "";
-    const { buffer, bytesRead } = await handle.read(Buffer.alloc(bytes), 0, bytes, size - bytes);
+    const to = end ?? (await handle.stat()).size;
+    if (to <= bytes) return "";
+    const { buffer, bytesRead } = await handle.read(Buffer.alloc(bytes), 0, bytes, to - bytes);
     return buffer.toString("latin1", 0, bytesRead);
   } finally {
     await handle.close();
