@@ -3433,6 +3433,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/basemap-default-host.ts#DEFAULT_BUILT_IN_ADDRESSES": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/basemap.ts#BASEMAPS": {
       "stores": [
         "memory:immutable-configuration"
