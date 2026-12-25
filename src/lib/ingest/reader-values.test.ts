@@ -240,6 +240,7 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     ["plain text", { crs: "Gauß-Krüger" }, '"Gauß-Krüger"'],
     ["a bare number", { crs: 25832 }, '"25832"'],
     ["another number written loosely", { crs: named("EPSG 25832") }, '"EPSG 25832"'],
+    ["a urn of something else", { crs: { type: "OGC", properties: { urn: "urn:ogc:def:datum:EPSG::6326" } } }, '"urn:ogc:def:datum:EPSG::6326"'],
     ["a list", { crs: ["EPSG:25832"] }, '"["EPSG:25832"]"'],
   ])("a crs that cannot be read is said to be so: %s", async (_what, more, name) => {
     const why = `its "crs" names a coordinate system Dezfil does not know: ${name}${remedy("crs")}`;

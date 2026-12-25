@@ -272,7 +272,7 @@ async function systemOf(conn: DuckDBConnection, file: string, said: string): Pro
   await requireNamedSystem(question);
   const system = crsFromType((await columnsOf(conn, "geojson", reading(question, ["GeoJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type);
   // The reader takes a point with a height for EPSG:4979 where it knows no system.
-  if (system !== "EPSG:4979" || /\b4979\b/.test(said)) return system ?? "";
+  if (system && (system !== "EPSG:4979" || /\b4979\b/.test(said))) return system;
   throw unknownSystem("crs", said);
 }
 
