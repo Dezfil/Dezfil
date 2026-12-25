@@ -11,6 +11,7 @@ import { SignedIn } from "./sharing/signed-in";
 import { cssRules } from "./testing/css-rules";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import type { WorkflowListing } from "./workflow-model";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The project a map or workflow card is in, on the card's footer: the
@@ -118,7 +119,7 @@ const screens = [
         projects, all: [],
         scoped: [map("m1", "Station catchments", "berlin"), map("m2", "Berth occupancy", null), map("m3", "Quay survey", "gone")],
       };
-      return <MapsScreen />;
+      return <MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />;
     },
   },
   {
@@ -147,7 +148,7 @@ describe("the Maps page's layer count", () => {
         { ...map("m3", "Quay survey", null), layerCount: 0, layerColors: [] },
       ],
     };
-    await open(<MapsScreen />);
+    await open(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     for (const [name, words, dots] of [
       ["Station catchments", "2 layers", ["rgb(1, 2, 3)", "rgb(4, 5, 6)"]],
       ["Berth occupancy", "1 layer", ["rgb(7, 8, 9)"]],

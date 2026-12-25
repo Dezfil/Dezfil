@@ -62,7 +62,7 @@ export function EmptyHome({
   onRetryCatalogue: () => void;
   /** The instance's basemaps, which the line for the rows' map pictures
    * credits. */
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
 }) {
   const me = useSignedInSqlName();
   const items = useMemo(

@@ -4,6 +4,7 @@ import { ProjectHomeScreen } from "./ProjectHomeScreen";
 import { ProjectHomeReader } from "./home-reader";
 import { useProjectHome, type ProjectRecordWire } from "./home-read";
 import { invalidateProjects } from "../shell/use-project-name";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 const crumb = vi.hoisted(() => ({
   onRename: (name: string): void => { throw new Error(`No rendered rename callback for ${name}`); },
@@ -58,7 +59,7 @@ describe("project-home mutation cache", () => {
     let release!: (response: Response) => void;
     const fetcher = vi.fn(() => new Promise<Response>((resolve) => { release = resolve; }));
     vi.stubGlobal("fetch", fetcher);
-    renderToStaticMarkup(<ProjectHomeScreen id="a" files />);
+    renderToStaticMarkup(<ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="a" files />);
     crumb.onRename("Saved new name");
     expect(fetcher).toHaveBeenCalledWith("/api/projects/a", expect.objectContaining({
       method: "PATCH", body: JSON.stringify({ name: "Saved new name" }),

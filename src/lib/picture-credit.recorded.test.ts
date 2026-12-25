@@ -6,7 +6,7 @@ import { GET as listMaps } from "@/app/api/maps/route";
 import { publishPictureFixture } from "@/lib/test-support/picture-fixture";
 import { saveThumbnail } from "@/lib/map-thumbnails";
 import { POST as duplicate } from "@/app/api/maps/[id]/duplicate/route";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import { pictureBasemaps } from "@/lib/basemap-offer";
 import { createMap, updateMap } from "@/lib/map-service";
 import { closeMetadataDb } from "@/lib/metadata/db";
@@ -14,6 +14,7 @@ import { readDocumentRevision } from "@/lib/metadata/revisions";
 import type { MapOverview } from "@/lib/map-service";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { picturesCredit } from "./picture-credit";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A picture's credit is the credit of what it drew. The basemap a map's

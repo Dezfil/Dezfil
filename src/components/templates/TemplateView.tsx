@@ -43,7 +43,7 @@ import styles from "./TemplateView.module.css";
  */
 
 interface BasemapProps {
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapOverrideUrl: string | null;
   basemapOverrideAttribution: AttributionLine[];
   basemaps: BasemapStyle[];

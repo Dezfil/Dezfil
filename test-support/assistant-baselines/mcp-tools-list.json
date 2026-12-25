@@ -1,6 +1,6 @@
 {
   "count": 166,
-  "overall": "e085614bd6b9275e6b040e8834988de02049e89800c35ad0dfd2a3f94e741591",
+  "overall": "825bc0f31dcd5e57c89d89e1176fb320cde194567a040babf59d5f24e358f9fe",
   "tools": {
     "sign_everyone_out": "4d0df86dc39f3ff5326ad5c26c546724e023fde7e2c10101bc6509ec252e7123",
     "get_account": "bdb509f7c0b7dd82b52b9cdd2aa6604f0c178f38eb22d8277fbab536ce86eb52",
@@ -41,7 +41,7 @@
     "preview_table_geometry": "6884507fa51b0989d86bcdd2534c96043fee4413e4597786e88fceb0c9bf267b",
     "list_geometry_projections": "cdf11f09286d9af09753a8dc36588275c8f3475412ba4aeddd98227a909ccd25",
     "check_health": "0cf0f533e5e09dd52b8d45e2873a1f291ab335ade4e3d471424c5a1ad795d58a",
-    "get_config": "da37a01730c65e7a08956597a6cd86b02ab84897d3dde519918c7d967c6212a8",
+    "get_config": "34f2b65663d2e6443b853058eac74ed1572921381919814a2645035ed7de51e7",
     "list_palettes": "5a47a8393621b7520755454eb9b6216af281f7c8314fb800865165256c2c0080",
     "create_palette": "440af3bcc7aeb04570a3b95d4cddacd26d3c501511b1b8e5cc5869664f7f901d",
     "delete_palette": "b8c0b60a1e230638c186bdf035dd61602b0d9655f72cccd5c9ba6044a265af97",
@@ -166,7 +166,7 @@
     "get_published_fields": "a21ee4d3e6719388d34f26a9e358ea6cbccda6332f113ae6f453ff44edf4d081",
     "revoke_inactive_publication": "35aa8cd3f0ad3cdb18fac0865b8c40754c67f6d1e4b66a8f03415c4fb603fd75",
     "read_table_catalogue": "6dc31cf370f13e765839d845495840cb1732b77906b781f378ddd91c563fa424",
-    "view_published_map": "4590db193f1f14a4fb5558383bf0d387ca849d43ffea6b8e42c6577d80865d5a",
+    "view_published_map": "16b0829fd2c597e7be8e5a3a2a73bfdd7ce5024d63e862962398fb437c688e07",
     "published_layer_extent": "1471373809f5bc7f159b8d9bd8b357e576371e319e9bf2d89643708515713d3f"
   }
 }

@@ -7,6 +7,7 @@ import type { PersonLabel } from "../sharing/people";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import type { WorkflowListing } from "../workflow-model";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The project home's runs, over its real reads answering through fetch:
@@ -114,7 +115,7 @@ async function settle() {
   for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
 async function open() {
-  await act(async () => root.render(<SignedIn account={ADA}><ProjectHomeScreen id="p1" files /></SignedIn>));
+  await act(async () => root.render(<SignedIn account={ADA}><ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="p1" files /></SignedIn>));
   await settle();
 }
 async function press(element: HostElement) {

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import { BasemapPanel } from "./BasemapPanel";
-import { BASEMAPS, SATELLITE_STYLE_URL, type BasemapStyle } from "@/lib/basemap";
+import { SATELLITE_STYLE_URL, type BasemapStyle } from "@/lib/basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Imagery is a configured basemap: a card for it in every install would

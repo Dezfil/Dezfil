@@ -3,7 +3,7 @@
 import * as maplibregl from "@/lib/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { builtInBasemapUrl } from "@/lib/basemap";
+import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
 import { useTheme } from "@/components/theme";
 import type { Bbox } from "@/lib/bbox";
 import { ringBbox, type Ring } from "@/lib/overture/query";
@@ -447,7 +447,7 @@ export function MiniMap({
       () =>
         new maplibregl.Map({
           container: containerRef.current!,
-          style: builtInBasemapUrl(theme === "dark" ? "dark" : "light"),
+          style: DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
           center: initialViewport
             ? [initialViewport.lng, initialViewport.lat]
             : [10, 30],
@@ -538,7 +538,7 @@ export function MiniMap({
 
   useEffect(() => {
     mapRef.current?.setStyle(
-      builtInBasemapUrl(theme === "dark" ? "dark" : "light"),
+      DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
     );
   }, [theme]);
 

@@ -70,7 +70,7 @@ export async function loadReader(
 }
 
 interface BasemapProps {
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapOverrideUrl: string | null;
   basemapOverrideAttribution: AttributionLine[];
   basemaps: BasemapStyle[];

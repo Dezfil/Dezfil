@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BASEMAPS, SATELLITE_STYLE_URL, type BasemapStyle } from "./basemap";
-import { BUILT_IN_PICTURE_BASEMAPS, picturesCredit, type PictureBasemaps, type PicturedMap } from "./picture-credit";
+import { SATELLITE_STYLE_URL, type BasemapStyle } from "./basemap";
+import { picturesCredit, type PictureBasemaps, type PicturedMap } from "./picture-credit";
+import { BASEMAPS, BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * What one line for a page of map pictures names: the credit of each

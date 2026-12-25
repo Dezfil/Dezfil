@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Corner } from "@/lib/corners";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { BASEMAPS } from "@/lib/basemap";
 import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerRenderData } from "../builder/render-data";
 import { ReaderStage } from "./MapReader";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Where the reader draws the legend, through the builder's own

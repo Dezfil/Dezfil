@@ -3438,12 +3438,7 @@
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/basemap.ts#BASEMAPS": {
-      "stores": [
-        "memory:immutable-configuration"
-      ]
-    },
-    "memory:src/lib/picture-credit.ts#BUILT_IN_PICTURE_BASEMAPS": {
+    "memory:src/lib/basemap.ts#BUILT_IN_STYLES": {
       "stores": [
         "memory:immutable-configuration"
       ]

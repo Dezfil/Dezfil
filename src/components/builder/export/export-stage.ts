@@ -28,7 +28,7 @@ export function buildExportStage(input: {
   map: MapWithLayers;
   appearance: Appearance;
   layers: RenderedLayer[];
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapKind: BasemapKind;
   labelTone: LabelTone;
   fallbackColor: string;

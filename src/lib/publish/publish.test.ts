@@ -2,7 +2,7 @@ import { readDocumentRevision as readEditRevision } from "@/lib/metadata/revisio
 import { getLayer as readEditLayer } from "@/lib/metadata/maps";
 import { privateTileAccess } from "@/lib/tiles/access";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
@@ -34,6 +34,9 @@ import { removeTable } from "@/lib/table-service";
 import { publishedMessage } from "@/lib/api/error-catalogue";
 import { generateToken, TOKEN_LENGTH } from "./token";
 import { rateLimit, resetRateLimits } from "./rate-limit";
+import { fromJsonSchema } from "@modelcontextprotocol/server";
+import { buildOpenApiDocument } from "@/lib/api/openapi";
+import { UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 
 let dir: string;
 
@@ -776,6 +779,46 @@ describe("published theme", () => {
     } finally {
       delete process.env.DEZFIL_BASEMAP_URL;
     }
+  });
+
+  it("gives a link published before the operator named a host that host's addresses, with nothing published again", async () => {
+    const auto = await mapWithLayer(), streets = await mapWithLayer();
+    updateMap(testAccountScope(), streets.id, { basemap: "streets" }, { expectedRevision: readEditRevision({ kind: "map", id: streets.id })?.editRevision });
+    const links = [auto, streets].map((map) => publishMap(testAccountScope(), map.id, { theme: "light" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision }).token);
+    const now = Date.now();
+    expect((await getPublishedView(links[0], now))!.basemapUrl).toContain("openfreemap");
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "https://maps.example");
+    // The server starts again with the variable, holding no view it answered before.
+    resetPublishCache();
+    try {
+      const [first, second] = await Promise.all(links.map((token) => getPublishedView(token, now)));
+      expect(first).toMatchObject({ basemapUrl: "https://maps.example/styles/positron",
+        basemapForTheme: { light: "https://maps.example/styles/positron", dark: "https://maps.example/styles/dark" }, basemapPinned: false });
+      expect(second).toMatchObject({ basemapUrl: "https://maps.example/styles/liberty", basemapForTheme: null });
+      expect(JSON.stringify([first, second])).not.toContain("openfreemap");
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("gives no address for a built-in style while the operator's host is unusable: the pair stays a pair, and nothing stands in", async () => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", UNUSABLE_BUILT_IN_HOSTS[1][1]);
+    try {
+      const auto = await mapWithLayer(), dark = await mapWithLayer();
+      updateMap(testAccountScope(), dark.id, { basemap: "dark" }, { expectedRevision: readEditRevision({ kind: "map", id: dark.id })?.editRevision });
+      const [autoLink, darkLink] = [auto, dark].map((map) => publishMap(testAccountScope(), map.id, {}, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision }).token);
+      const now = Date.now();
+      const view = await getPublishedView(autoLink, now);
+      expect(view).toMatchObject({ basemapUrl: null, basemapForTheme: { light: null, dark: null }, basemapKey: null, basemapPinned: false, basemapKind: "vector" });
+      expect(view!.basemapAttribution[0].label).toBe("© OpenMapTiles");
+      // As the description gives both: a client that follows it meets no surprise.
+      const { basemapUrl, basemapForTheme } = buildOpenApiDocument().components.schemas.PublishedView.properties;
+      const described = fromJsonSchema({ type: "object", required: ["basemapUrl", "basemapForTheme"], properties: { basemapUrl, basemapForTheme } } as Parameters<typeof fromJsonSchema>[0]);
+      expect((await described["~standard"].validate(view)).issues).toBeUndefined();
+      expect(JSON.stringify(view)).not.toMatch(/openfreemap|seeded/i);
+      vi.stubEnv("DEZFIL_BASEMAP_URL", "https://example.test/pinned.json");
+      resetPublishCache();
+      expect(await getPublishedView(autoLink, now)).toMatchObject({ basemapUrl: "https://example.test/pinned.json", basemapForTheme: null, basemapPinned: true });
+      expect(await getPublishedView(darkLink, now)).toMatchObject({ basemapUrl: null, basemapForTheme: null, basemapKey: "dark", basemapPinned: true });
+    } finally { vi.unstubAllEnvs(); }
   });
 
   it("a duplicated map carries no publication default", async () => {

@@ -88,13 +88,15 @@ export interface PublishedView {
    * reads dark until published anew. */
   theme: PublishedTheme;
   /** Resolved basemap style URL for the authored theme — the published
-   * page's first render uses exactly this. */
-  basemapUrl: string;
+   * page's first render uses exactly this. Null for a built-in style with
+   * no address on this instance: the data draws on the plain background. */
+  basemapUrl: string | null;
   /** Non-null when the basemap follows the effective theme (a genuine
    * Auto with no deployment override): the style for each mode, so the
    * reader toggle can swap without another round trip. Fixed choices and
-   * overridden Auto stay on basemapUrl in both themes. */
-  basemapForTheme: { light: string; dark: string } | null;
+   * overridden Auto stay on basemapUrl in both themes. It stays a pair
+   * where the built-in styles have no address, both sides null. */
+  basemapForTheme: { light: string | null; dark: string | null } | null;
   /** The authored basemap choice; null = Auto. The reader's
    * picker marks its card from this and resolves a return to Auto — the
    * resolved URL alone cannot say whether Auto or an explicit style that

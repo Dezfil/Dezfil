@@ -13,6 +13,7 @@ import { useBuilderMutations } from "./use-builder-mutations";
 import { useBuilderCamera } from "./use-builder-camera";
 import { useBuilderWidgets } from "./use-builder-widgets";
 import { useWidgetListActions } from "./use-widget-list-actions";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 vi.mock("../server-wait", async original => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/maps/m" }));
@@ -63,7 +64,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
       <HeaderChrome map={map!} projectId={null} history={editor.history} onUndo={() => void editor.applyHistory("undo")} onRedo={() => void editor.applyHistory("redo")}
         onRename={name => void editor.patchMap({ name })} assistant={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
       <BuilderFailureNotes failures={editor.failures} clearFailure={editor.clearFailure} activeDownloads={[]} downloadFailures={[]} />
-      <BasemapTab map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
+      <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <WidgetsTab map={map!} onChange={actions.apply} onPreview={setPreview} onPublishedToggle={on => void editor.patchMap({ widgetsPublished: on })} />
       <output>{widgets.visibleWidgets.map(widget => widget.note).join(",")}</output>
     </>;

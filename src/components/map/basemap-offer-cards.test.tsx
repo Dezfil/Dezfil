@@ -4,9 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BasemapPanel } from "@/components/builder/BasemapPanel";
 import { HostEvent, installDomHost, type HostElement } from "@/components/testing/dom-host";
-import { BASEMAPS, SATELLITE_STYLE_URL, type BasemapStyle } from "@/lib/basemap";
+import { SATELLITE_STYLE_URL, type BasemapStyle } from "@/lib/basemap";
 import type { CustomBasemap } from "@/lib/metadata/maps";
 import { BasemapPicker } from "./BasemapPicker";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The two places a person chooses a basemap, the builder's panel and the

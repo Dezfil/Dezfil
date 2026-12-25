@@ -3,7 +3,8 @@
 import * as maplibregl from "@/lib/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { BASEMAP_FALLBACKS, builtInBasemapUrl } from "@/lib/basemap";
+import { BASEMAP_FALLBACKS } from "@/lib/basemap";
+import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
 import { useTheme } from "@/components/theme";
 import { attemptTablePreviewWebGLMap } from "./table-preview-webgl";
 import styles from "./FeaturePreviewMap.module.css";
@@ -120,7 +121,7 @@ export function FeaturePreviewMap({
       () =>
         new maplibregl.Map({
           container: containerRef.current!,
-          style: builtInBasemapUrl(theme === "dark" ? "dark" : "light"),
+          style: DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
           center: [10, 30],
           zoom: 1.2,
           ...maplibregl.MAP_RENDERER_OPTIONS,

@@ -10,6 +10,10 @@ export interface PictureQueueOptions {
   now(): number;
   available(): boolean;
   building(mapId: string): boolean;
+  /** Whether a map cannot be drawn whole for a reason that no attempt
+   * changes. Its row waits as it is: nothing is tried, nothing fails, and
+   * the picture it has stays served. */
+  held(mapId: string): boolean;
   capacity(): number;
   run(state: PictureState): Promise<void>;
   /** Told of each attempt that ends failed, after the row records it,
@@ -34,7 +38,7 @@ export class PictureQueue {
         settlePicture(state.mapId, state.requestedGeneration, { state: "waiting", nextAttemptAt: now }, o.db);
         state.nextAttemptAt = now;
       }
-      if (state.nextAttemptAt > now || o.building(state.mapId)) continue;
+      if (state.nextAttemptAt > now || o.building(state.mapId) || o.held(state.mapId)) continue;
       if (this.running.size >= o.capacity()) break;
       const active = o.db.prepare("SELECT 1 FROM maps m JOIN accounts a ON a.id = m.owner_id WHERE m.id = ? AND a.status = 'active'").get(state.mapId);
       if (!active) continue;

@@ -983,8 +983,11 @@ export function buildOpenApiDocument() {
             storage: STORAGE_STATE_SCHEMA,
             instanceLimits: INSTANCE_LIMITS_SCHEMA,
             basemapUrl: {
-              type: "string",
-              description: "The deployment default style (override or dark).",
+              type: ["string", "null"],
+              description:
+                "The deployment default style (override or dark). Null " +
+                "while it is the built-in dark style and that has no " +
+                "address (see `basemaps`).",
             },
             basemapOverrideUrl: {
               type: ["string", "null"],
@@ -1003,7 +1006,14 @@ export function buildOpenApiDocument() {
                     enum: ["dark", "light", "streets", "satellite"],
                   },
                   label: { type: "string" },
-                  url: { type: "string" },
+                  url: {
+                    type: ["string", "null"],
+                    description:
+                      "The style's address. Null for a built-in style " +
+                      "while DEZFIL_BUILT_IN_BASEMAPS_URL holds a value the " +
+                      "server cannot use: a map on it draws its data on a " +
+                      "plain background, and no other address stands in.",
+                  },
                   kind: {
                     type: "string",
                     enum: ["vector", "imagery"],
@@ -2758,10 +2768,13 @@ export function buildOpenApiDocument() {
                 "and the next load starts from it again.",
             },
             basemapUrl: {
-              type: "string",
+              type: ["string", "null"],
               description:
                 "Resolved basemap style URL for the authored theme — the " +
-                "published page's first render uses exactly this.",
+                "published page's first render uses exactly this. Null for " +
+                "a built-in style that has no address on this instance " +
+                "(DEZFIL_BUILT_IN_BASEMAPS_URL holds a value the server " +
+                "cannot use): draw the data on a plain background.",
             },
             basemapForTheme: {
               type: ["object", "null"],
@@ -2775,7 +2788,9 @@ export function buildOpenApiDocument() {
                 "the published viewer the Dark and Light styles are " +
                 "excepted, and the reader's theme control moves them " +
                 "as a pair — they are the two modes. Streets and Satellite " +
-                "stay fixed there too.",
+                "stay fixed there too. Where the built-in styles have no " +
+                "address on this instance it stays a pair, and `light` and " +
+                "`dark` are both null.",
             },
             basemapKey: {
               type: ["string", "null"],

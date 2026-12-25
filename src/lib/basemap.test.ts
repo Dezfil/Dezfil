@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { SETTING_CATALOGUE } from "@/lib/settings/catalogue";
 import {
   BASEMAP_KEYS,
-  BASEMAPS,
   BASEMAP_FALLBACKS,
   BASEMAP_FALLBACK_COLOR,
   BUILT_IN_ATTRIBUTION,
@@ -10,11 +9,12 @@ import {
   SATELLITE_STYLE_URL,
   basemapCreditIn,
   basemapKindIn,
-  builtInBasemapUrl,
   isBasemapKey,
   offeredOnly,
   type BasemapStyle,
 } from "./basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
+import { builtInBasemapUrl } from "./basemap-offer";
 
 /**
  * What the browser may know about basemaps: the built-in styles, their

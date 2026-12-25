@@ -12,7 +12,7 @@ import { PictureQueue } from "./queue";
 import { getPictureState, requestPicture, requestRemake, retirePicture, RETIREMENT_FAILURES, type PictureState } from "./state";
 import { initializePicture, adoptPicture } from "./migration";
 import { reconcilePictureFiles } from "./reconcile";
-import { pictureTarget, publishPicture } from "./publication";
+import { pictureTarget, publishPicture, withoutBasemap } from "./publication";
 import { mintPictureCredential, revokePictureCredential, renewPictureCredential } from "./credential";
 import { inputsAreCurrent, readAttemptInputs } from "./inputs";
 import { cardDefinition, completePicture, pictureRequest, type PictureImages } from "./card";
@@ -40,6 +40,9 @@ export class PictureService {
     this.queue = new PictureQueue({ db: metadataDb(), now: this.now, available: () => this.rendererReady,
       capacity: () => Math.max(1, limits.exportRenderConcurrency - 1),
       building: mapId => !!metadataDb().prepare("SELECT 1 FROM layer_tiles t JOIN layers l ON l.id = t.layer_id WHERE l.map_id = ? AND l.visible = 1 AND t.state = 'building'").get(mapId),
+      // Every road to a card picture ends in this queue, so none draws a
+      // map without its basemap, whoever asked.
+      held: withoutBasemap,
       failed: (state, attemptCount) => (attemptCount >= RETIREMENT_FAILURES ? this.retireIfSavedView(state) : undefined),
       run: async state => {
         try { await (options.run ?? (state => this.render(state)))(state); }

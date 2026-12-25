@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { dispatchAssistantTestRoute } from "@/lib/assistant/testing/route-dispatch";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import { pictureBasemaps } from "@/lib/basemap-offer";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { lookDefinition } from "@/lib/export/map-look";
@@ -20,6 +20,7 @@ import { recordedEvidence } from "@/lib/thumbnail-evidence";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
 import { FIXTURE_CREDIT_NOTE, buildTemplate, writeShippedFolder, type BuiltTemplate } from "../../../test-support/templates/builder";
 import * as shippedIndex from "./shipped-index";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The credit a copy carries, on the server's surfaces: the note widget is

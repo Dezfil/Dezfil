@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BASEMAPS,
   BUILT_IN_CREDIT_TEXT,
   offeredOnly,
   type BasemapKey,
@@ -43,7 +42,7 @@ interface Props {
    * offered or not: only an offered one is a card, while the map's own
    * style keeps its kind for the group toggles. Imagery is configured
    * rather than shipped, so it is a card only where it is configured. */
-  basemaps?: BasemapStyle[];
+  basemaps: BasemapStyle[];
   onPick: (key: BasemapKey | null) => void;
   /** The styles the instance's library offers, after the built-in ones. */
   libraryStyles?: LibraryStyleOffer[];
@@ -75,7 +74,7 @@ export function BasemapPanel({
   onRemoveCustom,
   groupsPresent,
   overridden,
-  basemaps = BASEMAPS,
+  basemaps,
   onPick,
   libraryStyles = [],
   onPickLibrary = () => {},

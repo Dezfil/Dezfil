@@ -15,7 +15,8 @@
  * Dependency-free beyond the basemap domain: reaches the client bundle.
  */
 
-import { BASEMAPS, type AttributionLine, type BasemapKey, type BasemapStyle } from "./basemap";
+import type { AttributionLine, BasemapKey, BasemapStyle } from "./basemap";
+import { DEFAULT_BUILT_IN_ADDRESSES } from "./basemap-default-host";
 import { effectiveBasemap, type EffectiveBasemap } from "./basemap-effective";
 import type { CustomBasemap } from "./metadata/maps";
 
@@ -24,23 +25,15 @@ import type { CustomBasemap } from "./metadata/maps";
  * deployment's own style with its credit. */
 export interface PictureBasemaps {
   basemaps: BasemapStyle[];
-  defaultUrl: string;
+  defaultUrl: string | null;
   overrideUrl: string | null;
   overrideAttribution: AttributionLine[];
 }
 
-/** The built-in styles alone, for a host the server hands nothing. */
-export const BUILT_IN_PICTURE_BASEMAPS: PictureBasemaps = {
-  basemaps: BASEMAPS,
-  defaultUrl: BASEMAPS[0].url,
-  overrideUrl: null,
-  overrideAttribution: [],
-};
-
 /** The basemap a picture was drawn on, as recorded when it was saved: the
  * style's address, its kind, whether the map's own style drew it rather
  * than one of the instance's, and the credit it claimed then. */
-export type DrawnBasemap = Pick<EffectiveBasemap, "url" | "kind" | "custom" | "attribution">;
+export type DrawnBasemap = Pick<EffectiveBasemap, "kind" | "custom" | "attribution"> & { url: string };
 
 /** A map as a listing carries it: its basemap, whether it has a picture
  * the viewer is served, and the basemap that picture was drawn on (none
@@ -52,14 +45,16 @@ export interface PicturedMap {
   thumbnailBasemap?: DrawnBasemap | null;
 }
 
+const BUILT_IN_URLS = new Set<string>(Object.values(DEFAULT_BUILT_IN_ADDRESSES));
+
 /** The order the credits stand in, whatever order the page lists its
  * maps in: the built-in styles, Satellite, the deployment's own style,
- * then each map's own style by its address. */
-const BUILT_IN_URLS = new Set(BASEMAPS.map((b) => b.url));
-function standing(url: string, custom: boolean, imagery: boolean): number {
+ * then each map's own style by its address. A style with no address is a
+ * built-in one: no other is without. */
+function standing(url: string | null, custom: boolean, imagery: boolean): number {
   if (custom) return 3;
   if (imagery) return 1;
-  return BUILT_IN_URLS.has(url) ? 0 : 2;
+  return url === null || BUILT_IN_URLS.has(url) ? 0 : 2;
 }
 
 /** The credit lines of the basemaps a page's pictures were drawn on, a
@@ -86,7 +81,7 @@ export function picturesCredit(
       });
       return {
         rank: standing(drawn.url, drawn.custom, drawn.kind === "imagery"),
-        url: drawn.url,
+        url: drawn.url ?? "",
         lines: drawn.attribution,
       };
     })

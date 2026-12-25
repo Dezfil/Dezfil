@@ -32,21 +32,29 @@ export function isFallbackStyle(style: {
   return metadata?.["dezfil:fallback"] === true;
 }
 
+/** What a canvas starts on: the style's address, or the plain background
+ * for a style that has none. */
+export const startingStyle = (basemapUrl: string | null, fallbackColor: string): string | maplibregl.StyleSpecification =>
+  basemapUrl ?? emptyStyle(fallbackColor);
+
 /**
  * The basemap style lifecycle, extracted from the shared canvas: the
  * in-place style swap when the choice changes, the offline fallback on
  * load failure, and a reactive fallback background — a theme switch
  * recolors an already-failed canvas even when the style URL itself does
  * not change (an explicit basemap or an overridden Auto). Failure is
- * remembered per style URL, so switching basemaps retries.
+ * remembered per style URL, so switching basemaps retries. A style with no
+ * address (a built-in one, on an instance whose host for them the server
+ * cannot use) counts as failed from the start: nothing is asked of any
+ * host, and the canvas draws the same plain background.
  */
 export function useBasemapStyle(
   map: React.RefObject<maplibregl.Map | null>,
-  basemapUrl: string,
+  basemapUrl: string | null,
   fallbackColor: string,
 ): { basemapFailed: boolean; attach: (instance: maplibregl.Map) => void } {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const basemapFailed = failedUrl !== null && failedUrl === basemapUrl;
+  const basemapFailed = basemapUrl === null || failedUrl === basemapUrl;
 
   // The error handler is bound once at attach; it reads current props
   // through refs so basemap changes apply without re-initializing the map.
@@ -73,6 +81,8 @@ export function useBasemapStyle(
     if (!map.current || appliedUrl.current === basemapUrl) return;
     appliedUrl.current = basemapUrl;
     setFailedUrl(null);
+    // With no address the reactive half below draws the plain background.
+    if (basemapUrl === null) return;
     rootPending.current = true;
     map.current.setStyle(basemapUrl);
   }, [map, basemapUrl]);
@@ -125,6 +135,7 @@ export function useBasemapStyle(
       const sourceId = (e as { sourceId?: string }).sourceId;
       const failedResource = err?.url ? String(err.url) : null;
       const styleUrl = basemapUrlRef.current;
+      if (styleUrl === null) return;
       const rootFailure =
         !sourceId &&
         (failedResource === styleUrl ||
