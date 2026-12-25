@@ -45,27 +45,72 @@ export const MANY = 8;
  * reader does not know passes: a property may have that name. What each of them says comes back, as it is written,
  * each once and no more than `MANY` and one of a kind. */
 export async function requireNamedSystem(file: string): Promise<NamedSystems> {
-  const operation = currentTrustedOperation(), said = { crs: new Set<string>(), spatialReference: new Set<string>() };
-  let text = "";
   try {
-    for await (const piece of createReadStream(file, { highWaterMark: 256 * 1024, signal: operation?.signal }) as AsyncIterable<Buffer>)
-      text = lookOver(text + piece.toString("latin1"), false, said);
-    lookOver(text, true, said);
+    return await systemsIn(file);
+  } catch (error) {
+    if (!(error instanceof InSingleQuotes)) throw error;
+    return systemsIn(file, await textsInDoubleQuotes(file) ? "a text" : "a name");
+  }
+}
+
+/** A name in single quotes with something behind it: a member's name to the
+ * reader, but part of a text where the file writes its texts as JSON does. */
+class InSingleQuotes extends Error {}
+type Single = "a text" | "a name" | undefined;
+
+/** The file's text, piece by piece, a sign each byte. */
+async function* piecesOf(file: string): AsyncGenerator<string> {
+  const operation = currentTrustedOperation();
+  try {
+    for await (const piece of createReadStream(file, { highWaterMark: 256 * 1024, signal: operation?.signal }) as AsyncIterable<Buffer>) yield piece.toString("latin1");
   } catch (error) {
     operation?.assertCanCommit();
     throw error;
   }
+}
+
+async function systemsIn(file: string, single?: Single): Promise<NamedSystems> {
+  const said = { crs: new Set<string>(), spatialReference: new Set<string>() };
+  let text = "";
+  for await (const piece of piecesOf(file)) text = lookOver(text + piece, false, said, single);
+  lookOver(text, true, said, single);
   return { crs: [...said.crs], spatialReference: [...said.spatialReference] };
+}
+
+/** Whether a file has every text between double quotes, and nothing JSON does
+ * not know where the reader could begin another text: a quote of the other kind,
+ * a comment or a "\\" outside of them, or a line break in one. */
+async function textsInDoubleQuotes(file: string): Promise<boolean> {
+  const outside = /["'/\\]/g, within = /"|\\[ -ÿ]?|[^ -ÿ]/g;
+  let inside = false, rest = "";
+  for await (const piece of piecesOf(file)) {
+    const text = rest + piece;
+    rest = "";
+    for (let at = 0; ;) {
+      const sign = inside ? within : outside;
+      sign.lastIndex = at;
+      const [found] = sign.exec(text) ?? [];
+      if (found === undefined) break;
+      at = sign.lastIndex;
+      if (found === '"') inside = !inside;
+      else if (inside && found === "\\" && at === text.length) rest = found;
+      else if (found.length === 1) return false;
+    }
+  }
+  return !inside;
 }
 
 /** Looks a piece of a file over, and returns the end of it that only the next
  * piece makes clear. */
-function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatialReference: Set<string> }): string {
+function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatialReference: Set<string> }, single: Single): string {
   let seen = 0;
   for (const found of text.matchAll(SYSTEM)) {
     seen = found.index + found[0].length;
     if (!last && text.length - seen < SYSTEM_ROOM) return text.slice(found.index);
+    const quoted = found[1] === "'" || found[3] === "'";
+    if (quoted && single === "a text") continue;
     const system = found[3] ? systemBehind(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2]) : null;
+    if (quoted && single === undefined && system !== "") throw new InSingleQuotes();
     if (system === null) throw notClear("geojson");
     const its = found[2] ? said.crs : said.spatialReference;
     if (system && its.size <= MANY) its.add(system);

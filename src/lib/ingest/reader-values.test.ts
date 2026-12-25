@@ -323,6 +323,19 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     const catalogue = JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs: named(`EPSG:${25830 + a}`) }, geometry: { type: "Point", coordinates } })) });
     expect(await imported(catalogue)).toEqual({ at: degrees9, assumed: false });
   });
+  it("a text may hold what looks like a system, in single quotes too", async () => {
+    const holding = (more: object) => points(degrees9, {}).replaceAll('"properties":{', `"properties":{${JSON.stringify(more).slice(1, -1)},`);
+    const meta = { driver: "GeoJSON", text: "it's {'driver': 'GPKG', 'crs': {'init': 'epsg:25832'}, 'count': 5}", "crs'": { type: "link", href: "notes" }, note: "a \\ b \" 'spatialReference' : {'wkid': 1}" };
+    expect((await imported(holding(meta))).at).toEqual(degrees9);
+    // A long one, over the ends of the pieces a file is read in.
+    expect((await imported(holding({ ...meta, note: `${"x".repeat(262_144 * 2 - 400)}'crs': {'init': 'epsg:25832'}\\` }))).at).toEqual(degrees9);
+  });
+  it("a file with its names in single quotes is looked over with them", async () => {
+    const text = points(degrees9, { crs: { type: "link", properties: { href: "notes" } } });
+    // The reader takes each line for itself where a file has one feature on each.
+    const lines = text.replace(',"features"', `,"note":"\n{'crs':{'type':'link'},'type':'Feature'}\n","features"`).replace('"crs"', "'crs'");
+    for (const odd of [lines, lines.replace("\n{", "\\\n{"), text.replace('"crs"', "'crs'"), text.replace('"type":"FeatureCollection"', `'type':"FeatureCollection"`).replace('"crs"', "'crs'"), `/*"*/${text.replace('"crs"', "'crs'")}`]) await expect(imported(odd), odd.slice(0, 80)).rejects.toMatchObject({ code: "malformed_file" });
+  });
   it("so is one that holds something else by that name, or a system written out", async () => {
     const holding = (crs: unknown) => JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs }, geometry: { type: "Point", coordinates } })) });
     for (const crs of [{ type: "cash register", number: 5 }, { type: "GeographicCRS", name: "WGS 84", id: { authority: "EPSG", code: 4326 } }]) expect(await imported(holding(crs)), JSON.stringify(crs)).toEqual({ at: degrees9, assumed: false });
