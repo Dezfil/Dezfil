@@ -38,6 +38,22 @@ export const startingStyle = (basemapUrl: string | null, fallbackColor: string):
   basemapUrl ?? emptyStyle(fallbackColor);
 
 /**
+ * Whether an error of the map's is its root style's own, which alone
+ * degrades a map to the plain background. While the root style is pending
+ * (setStyle → style.load), any error without a sourceId that doesn't name a
+ * sub-resource is the root's: fetch failures, parse errors and the spec's
+ * validation errors alike, which no keyword list matched reliably. After
+ * load, only an error carrying the style URL itself qualifies.
+ */
+export function rootStyleFailed(event: unknown, styleUrl: string, pending: boolean): boolean {
+  const { error, sourceId } = (event ?? {}) as { error?: { message?: string; url?: string | URL }; sourceId?: string };
+  if (sourceId) return false;
+  const failedResource = error?.url ? String(error.url) : null;
+  return failedResource === styleUrl ||
+    (failedResource === null && pending && !/tile|glyph|sprite/i.test(String(error?.message ?? "")));
+}
+
+/**
  * The basemap style lifecycle, extracted from the shared canvas: the
  * in-place style swap when the choice changes, the offline fallback on
  * load failure, and a reactive fallback background — a theme switch
@@ -72,9 +88,7 @@ export function useBasemapStyle(
   // change clears the failure memory first — switching away and back is
   // a genuine retry, which the reactive fallback below must not clobber.
   //
-  // The root style is "pending" from each setStyle until its style.load: any non-source error in that window is the
-  // root style's own — fetch failures, parse errors, and the spec's
-  // validation errors alike, which no keyword list matched reliably.
+  // The root style is "pending" from each setStyle until its style.load.
   const rootPending = useRef(true);
   const appliedUrl = useRef(basemapUrl);
   useEffect(() => {
@@ -100,12 +114,7 @@ export function useBasemapStyle(
 
   // Basemap unreachable (offline / air-gapped) or invalid: fall back to
   // plain background; data layers still render. Only the ROOT style's
-  // own failure degrades the canvas: while the
-  // root style is pending (setStyle → style.load), any error without a
-  // sourceId that doesn't name a sub-resource is the root's — fetch
-  // failures, parse errors and the spec's validation errors alike,
-  // which no keyword list matched reliably. After load, only an error
-  // carrying the style URL itself qualifies.
+  // own failure degrades the canvas (`rootStyleFailed`).
   const attach = useCallback((instance: maplibregl.Map) => {
     // The host carries which style is painted (the thumbnail capture
     // labels its theme by it): the request that completed, told apart
@@ -128,21 +137,9 @@ export function useBasemapStyle(
       stamp.onStyleLoad(event as { style?: unknown }, basemapUrlRef.current, fallback);
     });
     instance.on("error", (e) => {
-      const err = e?.error as
-        | { message?: string; url?: string | URL }
-        | undefined;
-      const msg = String(err?.message ?? "");
-      const sourceId = (e as { sourceId?: string }).sourceId;
-      const failedResource = err?.url ? String(err.url) : null;
       const styleUrl = basemapUrlRef.current;
       if (styleUrl === null) return;
-      const rootFailure =
-        !sourceId &&
-        (failedResource === styleUrl ||
-          (failedResource === null &&
-            rootPending.current &&
-            !/tile|glyph|sprite/i.test(msg)));
-      if (rootFailure) {
+      if (rootStyleFailed(e, styleUrl, rootPending.current)) {
         setFailedUrl(styleUrl);
         try {
           instance.setStyle(emptyStyle(fallbackColorRef.current));

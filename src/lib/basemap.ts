@@ -82,6 +82,12 @@ export const BUILT_IN_STYLES: readonly (Omit<BasemapStyle, "url"> & { key: Built
   { key: "streets", label: "Streets", kind: "vector", attribution: BUILT_IN_ATTRIBUTION },
 ];
 
+/** The style a preview map draws on in each theme, null for none. */
+export interface PreviewBasemaps {
+  light: string | null;
+  dark: string | null;
+}
+
 /** The instance setting that offers each style, keyed as the change
  * operation takes it: off, the style is drawn where a map is on it and
  * offered nowhere a basemap is chosen. */

@@ -3,8 +3,6 @@
 import * as maplibregl from "@/lib/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
-import { useTheme } from "@/components/theme";
 import type { Bbox } from "@/lib/bbox";
 import { ringBbox, type Ring } from "@/lib/overture/query";
 import {
@@ -23,6 +21,7 @@ import styles from "./MiniMap.module.css";
 import attribution from "./map/maplibre-attribution.module.css";
 import previewMap from "./map/FeaturePreviewMap.module.css";
 import { attemptTablePreviewWebGLMap } from "./map/table-preview-webgl";
+import { attachPreviewStyle, previewStyle, usePreviewGround, type PreviewGround } from "./map/preview-basemap";
 
 export interface MiniViewport {
   lng: number;
@@ -157,6 +156,8 @@ export function MiniMap({
   const normalized = mode === "poly" ? "draw" : mode;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  /** Moves the map to the other theme's style. */
+  const showGroundRef = useRef<((ground: PreviewGround) => void) | null>(null);
   const [rect, setRect] = useState<RectFractions>(DEFAULT_RECT);
   const [poly, setPoly] = useState<Ring>([]);
   /** Draw mode: false while collecting points; true once finished. */
@@ -186,7 +187,7 @@ export function MiniMap({
   const [layerData, setLayerData] = useState<
     Record<string, TableFeaturesBody>
   >({});
-  const { theme } = useTheme();
+  const { url: groundUrl, color: groundColor } = usePreviewGround();
 
   const modeRef = useRef(normalized);
   const rectRef = useRef(rect);
@@ -442,12 +443,13 @@ export function MiniMap({
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const ground = { url: groundUrl, color: groundColor };
     const attempted = attemptTablePreviewWebGLMap(
       containerRef.current,
       () =>
         new maplibregl.Map({
           container: containerRef.current!,
-          style: DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
+          style: previewStyle(ground),
           center: initialViewport
             ? [initialViewport.lng, initialViewport.lat]
             : [10, 30],
@@ -465,6 +467,9 @@ export function MiniMap({
     const map = attempted.value;
     map.doubleClickZoom.disable();
     mapRef.current = map;
+    // An area is drawn on a loaded map, and a map whose style never loads
+    // never is: a failed one gives way to the plain background.
+    showGroundRef.current = attachPreviewStyle(map, ground);
     // The compact attribution starts expanded and only collapses on the
     // first interaction — start it collapsed; the ⓘ toggle keeps it
     // reachable.
@@ -531,16 +536,15 @@ export function MiniMap({
     return () => {
       map.remove();
       mapRef.current = null;
+      showGroundRef.current = null;
     };
     // The map is created once; theme changes restyle it below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    mapRef.current?.setStyle(
-      DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
-    );
-  }, [theme]);
+    showGroundRef.current?.({ url: groundUrl, color: groundColor });
+  }, [groundUrl, groundColor]);
 
   // The polygon-bearing tables — the Data box's contents. Loaded on the
   // first entry into pick mode; nothing loads in other modes (v2).

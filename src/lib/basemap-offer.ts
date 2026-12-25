@@ -12,6 +12,7 @@ import {
   type BasemapKind,
   type BasemapStyle,
   type BuiltInKey,
+  type PreviewBasemaps,
 } from "./basemap";
 import { satelliteBasemap } from "./basemap-satellite";
 import { builtInAddresses, builtInHost } from "./built-in-basemaps";
@@ -131,6 +132,19 @@ export function basemapFollowsTheme(key: BasemapKey | null): boolean {
  * style still pins Auto in both themes. */
 export function autoBasemapUrlForTheme(theme: "light" | "dark"): string | null {
   return basemapOverrideUrl() ?? builtInBasemapUrl(theme);
+}
+
+/**
+ * What a preview map draws on in each theme, a preview having no basemap of
+ * its own to follow: the built-in Light and Dark on the host the operator
+ * named for them; with none named, or one the server cannot use, the
+ * deployment's own style in both themes where it is set, else the built-in
+ * pair, which has no address in the second case.
+ */
+export function previewBasemaps(): PreviewBasemaps {
+  const own = builtInHost().state === "own";
+  const style = (theme: "light" | "dark") => (own ? builtInBasemapUrl(theme) : autoBasemapUrlForTheme(theme));
+  return { light: style("light"), dark: style("dark") };
 }
 
 /** A map's drawn basemap kind. Null (Auto or the deployment default) is

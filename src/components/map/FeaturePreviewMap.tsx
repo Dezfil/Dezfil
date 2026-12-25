@@ -3,22 +3,14 @@
 import * as maplibregl from "@/lib/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { BASEMAP_FALLBACKS } from "@/lib/basemap";
-import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
 import { useTheme } from "@/components/theme";
 import { attemptTablePreviewWebGLMap } from "./table-preview-webgl";
 import styles from "./FeaturePreviewMap.module.css";
 import attribution from "./maplibre-attribution.module.css";
 import { previewInk } from "./preview-ink";
+import { attachPreviewStyle, previewStyle, usePreviewGround } from "./preview-basemap";
 
 type Bounds = [[number, number], [number, number]];
-
-/** Basemap unreachable: a plain background so the features still render. */
-const emptyStyle = (color: string): maplibregl.StyleSpecification => ({
-  version: 8,
-  sources: {},
-  layers: [{ id: "bg", type: "background", paint: { "background-color": color } }],
-});
 
 /** Walk a FeatureCollection for its lng/lat extent. */
 export function featureBounds(geojson: unknown): Bounds | null {
@@ -74,7 +66,8 @@ export interface FeatureHover {
 
 /**
  * The feature preview primitive (extracted from the table preview map):
- * a MapLibre basemap following the theme, a GeoJSON collection drawn in
+ * a basemap following the theme, as the workspace shell hands it to every
+ * preview (`preview-basemap.tsx`), a GeoJSON collection drawn in
  * the one preview ink (polygons filled and outlined, lines stroked,
  * points as circles), fitted to its extent — refitted when the
  * collection changes — with the degrade-don't-break contract: a failing
@@ -93,6 +86,7 @@ export function FeaturePreviewMap({
   children?: React.ReactNode;
 }) {
   const { theme } = useTheme();
+  const { url: groundUrl, color: groundColor } = usePreviewGround();
   const containerRef = useRef<HTMLDivElement>(null);
   // The map whose style has loaded: assigned by that map's own style.load,
   // cleared when the map goes or a style swap begins, and read by the
@@ -116,12 +110,13 @@ export function FeaturePreviewMap({
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const ground = { url: groundUrl, color: groundColor };
     const attempted = attemptTablePreviewWebGLMap(
       containerRef.current,
       () =>
         new maplibregl.Map({
           container: containerRef.current!,
-          style: DEFAULT_BUILT_IN_ADDRESSES[theme === "dark" ? "dark" : "light"],
+          style: previewStyle(ground),
           center: [10, 30],
           zoom: 1.2,
           ...maplibregl.MAP_RENDERER_OPTIONS,
@@ -142,22 +137,8 @@ export function FeaturePreviewMap({
       loadedMapRef.current = map;
       setStyleEpoch((n) => n + 1);
     });
-    let failed = false;
-    map.on("error", (e) => {
-      const msg = String(e?.error?.message ?? "");
-      if (!failed && /style|fetch|load|network/i.test(msg)) {
-        failed = true;
-        // Not loaded again until the fallback's own style.load says so.
-        loadedMapRef.current = null;
-        try {
-          map.setStyle(
-            emptyStyle(BASEMAP_FALLBACKS[theme === "dark" ? "dark" : "light"]),
-          );
-        } catch {
-          /* Already swapped */
-        }
-      }
-    });
+    // Not loaded again until the plain background's own style.load says so.
+    attachPreviewStyle(map, ground, () => { loadedMapRef.current = null; });
     // Hover readout, when a host listens: the topmost feature under the
     // pointer across the three layers; leaving clears.
     const layers = ["table-circle", "table-fill", "table-line"];
@@ -208,7 +189,7 @@ export function FeaturePreviewMap({
     };
     // The basemap follows the theme by remount — cheap, and the preview
     // holds no user state worth preserving across a theme flip.
-  }, [theme]);
+  }, [theme, groundUrl, groundColor]);
 
   useEffect(() => {
     // Only a map whose own style has loaded takes the features; the epoch

@@ -16,6 +16,7 @@ import {
   offeredBasemaps,
   offeredSwitches,
   pictureBasemaps,
+  previewBasemaps,
   readerBasemapChoices,
   resolveBasemapAttribution,
   resolveBasemapKind,
@@ -126,6 +127,29 @@ describe("the built-in styles on a host of the operator's own", () => {
     // the default are that style, as ever.
     for (const key of ["dark", "light", "streets"] as const) expect(resolveBasemapUrl(key), key).toBeNull();
     for (const key of [null, "satellite"] as const) expect(resolveBasemapUrl(key), String(key)).toBe("https://tiles.internal/style.json");
+  });
+});
+
+/** What a preview map draws on: a preview has no basemap to follow. */
+describe("the style a preview map draws on", () => {
+  const OWN_HOST = "https://maps.example", OWN_STYLE = "https://tiles.internal/style.json";
+  const HOST_PAIR = { light: `${OWN_HOST}/styles/positron`, dark: `${OWN_HOST}/styles/dark` };
+  it.each([
+    ["neither is set: the default host's pair", undefined, undefined, { light: BASEMAPS[1].url, dark: BASEMAPS[0].url }],
+    ["the deployment's own style is set: that, in both themes", undefined, OWN_STYLE, { light: OWN_STYLE, dark: OWN_STYLE }],
+    ["a host is named: that host's pair", OWN_HOST, undefined, HOST_PAIR],
+    ["both are set: the host's pair", OWN_HOST, OWN_STYLE, HOST_PAIR],
+    ["the host is unusable: nothing", UNUSABLE_BUILT_IN_HOSTS[0][1], undefined, { light: null, dark: null }],
+    ["the host is unusable and an own style is set: that style", UNUSABLE_BUILT_IN_HOSTS[0][1], OWN_STYLE, { light: OWN_STYLE, dark: OWN_STYLE }],
+  ])("while %s", (_, host, style, pair) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", style);
+    expect(previewBasemaps()).toEqual(pair);
+  });
+
+  it("ignores what an admin offers: hiding a style hides it from the pickers alone", () => {
+    writeStoredSettings({ "basemaps.dark": false, "basemaps.light": false }, db);
+    expect(previewBasemaps()).toEqual({ light: BASEMAPS[1].url, dark: BASEMAPS[0].url });
   });
 });
 
