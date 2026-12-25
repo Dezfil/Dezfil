@@ -33,6 +33,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   nothing. `POST /api/published/{token}/extent/{layerId}` takes the window in
   the form the widget values take it, times without a zone, and answers a layer
   that fails with the documented sentence for its code.
+- A published heatmap or cluster layer is sent with the paint it draws with:
+  one color and its opacity. Colors by category and labels set for another way
+  of drawing the layer stay in the builder.
 
 ## [0.5.0]
 
