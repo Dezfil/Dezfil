@@ -20,7 +20,7 @@ beforeAll(async () => {
     "src/lib/settings/instance-defaults.ts", "src/lib/settings/instance-security.ts", "src/lib/settings/types.ts", "src/lib/settings/state.ts",
     "src/lib/system/storage-fence.ts", "src/lib/system/storage-admission.ts", "src/lib/system/storage-state.ts", "src/lib/system/storage-errors.ts",
     "src/lib/system/storage-answer.ts",
-    "src/lib/api/errors.ts", "src/lib/api/error-catalogue.ts", "src/lib/auth/errors.ts",
+    "src/lib/api/errors.ts", "src/lib/api/error-catalogue.ts", "src/lib/auth/errors.ts", "src/lib/auth/external-sign-in/config.ts",
     "src/lib/project-scope.ts", "src/app/api/tables/route.ts",
   ];
   const mocks = new Map([

@@ -25,6 +25,7 @@ import {
 } from "@/lib/metadata/tiles";
 import { currentInputs } from "@/lib/table-deps";
 import { collectInputs, inputsKey, NO_INPUTS, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
+import { serverAdvice } from "@/lib/settings/remedy";
 import {
   removeTileEvidence,
   evidencedLayerIds,
@@ -207,7 +208,7 @@ async function runTippecanoe(input: string, output: string, signal: AbortSignal)
     run.reason === "timed_out"
       ? `Tiling exceeded the ${Math.round(
           limits.tileBuildTimeoutMs / 1000,
-        )}s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.`
+        )}s tile-build timeout. Narrow the layer, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`
       : run.detail || "The tiler failed.",
   );
 }

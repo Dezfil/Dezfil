@@ -6,6 +6,7 @@ import { namedSql } from "@/lib/query/named-sql";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
 import type { LayerFilter } from "@/lib/viz";
+import { serverAdvice } from "@/lib/settings/remedy";
 
 /**
  * Stage one of a tile build: stream the layer's effective simple-features
@@ -77,7 +78,7 @@ export async function exportGeoJsonSeq(
           "tile_build_timeout",
           `Exporting the layer's result exceeded the ${Math.round(
             limits.tileBuildTimeoutMs / 1000,
-          )}s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.`,
+          )}s tile-build timeout. Narrow the layer, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`,
           408,
         ),
     },
