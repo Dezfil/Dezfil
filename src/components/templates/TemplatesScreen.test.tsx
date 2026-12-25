@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetTemplatesForTests } from "./list-memory";
 import type { CatalogueState, TemplateCard, TemplateList } from "@/lib/templates/card";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { TemplatesScreen } from "./TemplatesScreen";
@@ -67,6 +68,7 @@ let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
+  forgetTemplatesForTests();
   nav.push.mockReset();
   listed = list([harbour, reach, storms], catalogue("listed"));
   refreshAnswer = async () => Response.json(listed);
@@ -113,7 +115,7 @@ describe("the Templates page's cards", () => {
     await open();
     const c = card("harbour-depths");
     const img = c.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/api/templates/harbour-depths/picture?v=2&theme=light");
+    expect(img?.getAttribute("src")).toBe("/api/templates/harbour-depths/picture?v=2&theme=light&width=720");
     expect(field(c, "place")?.textContent).toBe("Hamburg");
     expect(field(c, "title")?.textContent).toBe("Harbour depths");
     expect(field(c, "date")?.textContent).toBe("Oct 2026");
@@ -135,6 +137,15 @@ describe("the Templates page's cards", () => {
     expect(c.querySelectorAll("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Make a copy of Harbour depths"]);
   });
 
+  it("fetches the first screen's pictures first and the rest as they come near", async () => {
+    listed = list(Array.from({ length: 14 }, (_, i) => ({ ...harbour, id: `harbour-${i}` })), catalogue("listed"));
+    refreshAnswer = async () => Response.json(listed);
+    await open();
+    const order = cards().map((c) => [c.querySelector("img")!.getAttribute("loading"), c.querySelector("img")!.getAttribute("fetchPriority")]);
+    expect(order.slice(0, 12)).toEqual(Array(12).fill(["eager", "high"]));
+    expect(order.slice(12)).toEqual(Array(2).fill(["lazy", "low"]));
+  });
+
   it("lets the date's and the credit's hints show, their words marked as not explaining them", async () => {
     // The hint layer shows no bubble over visible words unless they are
     // marked: the date alone does not say it is the data's, and the credit
@@ -153,7 +164,7 @@ describe("the Templates page's cards", () => {
     await open();
     const c = card("storm-tracks");
     expect(field(c, "date")?.textContent).toBe("29 Aug 2024");
-    expect(c.querySelector("img")?.getAttribute("src")).toBe("/api/templates/storm-tracks/picture?v=1&theme=light");
+    expect(c.querySelector("img")?.getAttribute("src")).toBe("/api/templates/storm-tracks/picture?v=1&theme=light&width=720");
   });
 
   it("draws a workflow example's graph as its picture, its tools on a line of their own, and an absent version's size", async () => {
@@ -309,6 +320,31 @@ describe("the page and the catalogue's refresh", () => {
     await settle();
     expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
     expect(line()).toBeNull();
+  });
+
+  it("draws every card at once on the way back, though the server has only just started and answers nothing yet", async () => {
+    refreshAnswer = async () => Response.json(list([harbour, reach], catalogue("listed")));
+    await open();
+    expect(cards()).toHaveLength(2);
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    listed = list([harbour], catalogue("not_read"));
+    let release: (response: Response) => void = () => {};
+    refreshAnswer = () => new Promise((resolve) => { release = resolve; });
+    let answerList: (response: Response) => void = () => {};
+    const before = fetchSpy.getMockImplementation() as (input: string, init?: RequestInit) => Promise<Response>;
+    fetchSpy.mockImplementation(async (input: string, init?: RequestInit) =>
+      String(input) === "/api/templates" ? new Promise<Response>((resolve) => { answerList = resolve; }) : before(input, init));
+    await open();
+    expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
+    // In place, not risen into it: the person has seen these cards.
+    expect(cards().map((c) => c.style.animation)).toEqual(["none", "none"]);
+    await act(async () => answerList(Response.json(listed)));
+    await settle();
+    expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
+    await act(async () => release(Response.json(list([harbour, reach, storms], catalogue("listed")))));
+    await settle();
+    expect(cards()).toHaveLength(3);
   });
 
   it("keeps the list's cards and says the server's sentence when the refresh is refused", async () => {

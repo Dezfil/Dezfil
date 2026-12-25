@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AttentionArea, type AttentionRowView } from "../projects/AttentionArea";
 import { useSignedInLabel } from "../sharing/signed-in";
 import { useInstanceName } from "../shell/path-model";
 import { TemplateCopyDialog } from "../templates/TemplateCopyDialog";
-import { templateAddress } from "../templates/template-model";
+import { templateAddress, templatePictureAddresses } from "../templates/template-model";
+import { holdPicturesWhenIdle } from "../held-pictures";
 import { useTheme } from "../theme";
 import { ErrorNote } from "../ui/ErrorNote";
 import { useTransientNotice } from "../use-transient-notice";
@@ -59,6 +60,9 @@ export function HomeScreen({
   // A workflow example's tools are named once the operations are read.
   const labelOf = operations ? opLabel : null;
   const { theme } = useTheme();
+  // The Templates page's pictures, so it opens with all of them.
+  const templates = reads.templates.status === "ready" ? reads.templates.value.templates : null;
+  useEffect(() => (templates ? holdPicturesWhenIdle(templatePictureAddresses(templates, theme)) : undefined), [templates, theme]);
   const view = useMemo(
     () => homeView(reads, { name: label?.name ?? null, sqlName: label?.sqlName ?? null }),
     [reads, label],

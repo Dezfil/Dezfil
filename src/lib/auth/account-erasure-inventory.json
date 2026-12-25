@@ -567,6 +567,16 @@
       "rule": "Forget every remembered over-limit layer answer, so no outcome read from erased layers or data survives.",
       "fixture": "memory:src/lib/render-over-limit.ts#remembered"
     },
+    "memory:src/lib/pictures/small-picture.ts#sizes.kept": {
+      "action": "purge",
+      "rule": "Forget every small size made of a picture, since a deleted account's map picture may be among them. The remaining pictures' sizes are made again when they are asked for.",
+      "fixture": "memory:src/lib/pictures/small-picture.ts#sizes.kept"
+    },
+    "memory:src/lib/pictures/small-picture.ts#sizes.making": {
+      "action": "purge",
+      "rule": "Drain all retained work to physical settlement before clearing its associated query store; independent durable records remain unchanged.",
+      "fixture": "memory:src/lib/pictures/small-picture.ts#sizes.making"
+    },
     "memory:cached-secret-key": {
       "action": "retain",
       "rule": "Keep the cached instance key."
@@ -4176,6 +4186,63 @@
     "memory:src/lib/render-over-limit.ts#remembered": {
       "stores": [
         "memory:src/lib/render-over-limit.ts#remembered"
+      ]
+    },
+    "memory:src/lib/pictures/small-picture.ts#sizes": {
+      "stores": [
+        "memory:src/lib/pictures/small-picture.ts#sizes.kept",
+        "memory:src/lib/pictures/small-picture.ts#sizes.making"
+      ]
+    },
+    "memory:src/lib/pictures/small-picture.ts#sizes.kept": {
+      "stores": [
+        "memory:src/lib/pictures/small-picture.ts#sizes.kept"
+      ]
+    },
+    "memory:src/lib/pictures/small-picture.ts#sizes.making": {
+      "stores": [
+        "memory:src/lib/pictures/small-picture.ts#sizes.making"
+      ]
+    },
+    "memory:src/lib/layer-drawing.ts#drawnBy": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/layer-drawing.ts#layerDrawing": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/layer-drawing.ts#layerDrawing.context": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/layer-drawing.ts#layerDrawing.inputs": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/layer-drawing.ts#layerDrawing.{ home, datasets, outputs }": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "location:src/lib/layer-drawing.ts#artifactStamp.found:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/layer-drawing.ts#artifactStamp.found:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
       ]
     },
     "memory:src/lib/search/provider.ts#INVALID": {

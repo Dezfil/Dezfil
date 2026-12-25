@@ -148,6 +148,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   to name its coordinate system itself, such as `EPSG:4326`.
 - A GeoJSON, a GeoParquet, a Shapefile or a GeoPackage whose coordinate system
   names a file, contradicts itself or is not clear is refused.
+- The pictures on the cards of Templates, Home and Maps arrive in the size a
+  card shows, a tenth of the bytes or less, and one the browser already has is
+  drawn at once. A map copied from a template, whose card took the template's
+  whole picture, is served the same way.
 
 ### Fixed
 

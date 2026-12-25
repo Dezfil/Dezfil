@@ -14,6 +14,7 @@ import "@/lib/geometry/service";
 import "@/lib/history-admission-cache";
 import "@/lib/layer-admission";
 import "@/lib/render-over-limit";
+import "@/lib/pictures/small-picture";
 export async function eraseAccountQueryState(accountId: string, db: Database): Promise<void> {
   db.transaction(() => requireDeletingAccount(accountId, db)).immediate();
   await purgeQueryStores();

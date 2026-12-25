@@ -1,3 +1,4 @@
+import { privateResponse } from "@/lib/auth/http";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/errors";
@@ -27,10 +28,10 @@ export async function GET(_request: Request, { params }: Params) {
     requireLayer(scope, id);
     const [tz, tx, ty] = [coordinate(z), coordinate(x), coordinate(y)];
     if (tz === null || tx === null || ty === null) {
-      return new NextResponse(null, { status: 204 });
+      return privateResponse(new NextResponse(null, { status: 204 }));
     }
     const tile = await readPrivateTile(scope, id, tz, tx, ty);
-    if (!tile) return new NextResponse(null, { status: 204 });
+    if (!tile) return privateResponse(new NextResponse(null, { status: 204 }));
     return new NextResponse(Buffer.from(tile), {
       status: 200,
       headers: {
@@ -39,6 +40,6 @@ export async function GET(_request: Request, { params }: Params) {
       },
     });
   } catch (error) {
-    return errorResponse(error);
+    return privateResponse(errorResponse(error));
   }
 }
