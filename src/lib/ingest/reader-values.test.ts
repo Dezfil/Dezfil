@@ -106,6 +106,36 @@ describe("a GeoJSON file", () => {
     expect(rows).toEqual([["1849-12-31"], ["1969-12-30"], ["1969-12-31"], ["2026-12-23"]].map(([before], i) => ({ OGC_FID: String(i), featureType: "road", day: day[i], at: `${before} 22:30:00`, geom: shapes[0][0] })));
   });
 
+  describe("with a column by the name the reader has for a row's number", () => {
+    const given = (props: Row[], ids: (number | string | undefined)[] = []) => props.map((properties, i) => ({ type: "Feature", ...(ids[i] === undefined ? {} : { id: ids[i] }), properties, geometry: { type: "Point", coordinates: [i, 2] } }));
+    const all = (features: object[]) => JSON.stringify({ type: "FeatureCollection", features }), lines = (features: object[]) => features.map((one) => JSON.stringify(one)).join("\n");
+    const kept = (name: string, more: (i: number) => Row = () => ({})) => [7, 5].map((n, i) => ({ fid: String(i), ...more(i), [name]: String(n), day: day[i], geom: `POINT (${i} 2)` }));
+    const own = (name: string, more: Row = {}) => [7, 5].map((n, i) => ({ [name]: n, day: day[i], ...more }));
+    it.each<[string, string, Row[]]>([
+      ["no ids", all(given(own("ogc_fid"))), kept("ogc_fid")],
+      ["no ids, a feature on each line", lines(given(own("OGC_FID"))), kept("OGC_FID")],
+      ["numbers for ids", all(given(own("ogc_fid"), [50, 40])), kept("ogc_fid", (i) => ({ fid: ["50", "40"][i] }))],
+      ["numbers for ids, a feature on each line", lines(given(own("ogc_fid"), [50, 40])), kept("ogc_fid", (i) => ({ fid: ["50", "40"][i] }))],
+      ["words for ids", all(given(own("ogc_fid"), ["roads.7", "roads.5"])), kept("ogc_fid", (i) => ({ id: ["roads.7", "roads.5"][i] }))],
+      ["ids and a column fid of its own", all(given(own("ogc_fid", { FID: 1, fid_: 2 }), [50, 40])), kept("ogc_fid", (i) => ({ fid__: ["50", "40"][i], FID: "1", fid_: "2" })).map(({ fid, ...row }) => { void fid; return row; })],
+      ["TopoJSON", JSON.stringify({ type: "Topology", arcs: [], objects: { x: { type: "GeometryCollection", geometries: own("ogc_fid").map((properties, i) => ({ type: "Point", coordinates: [i, 2], properties })) } } }), kept("ogc_fid", () => ({ id: null }))],
+    ])("keeps it, and the ids beside it: %s", async (_what, text, expected) => {
+      const { types, rows } = await stored("numbered.geojson", text);
+      expect(rows.map((row) => Object.fromEntries(Object.entries(row).map(([name, value]) => [name, typeof value === "number" ? String(value) : value])))).toEqual(expected);
+      expect(types).toMatchObject({ day: "DATE" });
+    });
+    it("keeps it where it holds dates", async () => {
+      for (const write of [all, lines]) expect((await stored("numbered.geojson", write(given([{ ogc_fid: day[0] }, { ogc_fid: day[1] }])))).rows).toEqual([0, 1].map((i) => ({ fid: String(i), ogc_fid: day[i], geom: `POINT (${i} 2)` })));
+    });
+    it("keeps it in the JSON of ArcGIS, in a system of its own", async () => {
+      const [x, y, lon, lat] = GRIDS[25832][0];
+      const { rows } = await stored("numbered.json", JSON.stringify({ geometryType: "esriGeometryPoint", fields: [{ name: "ogc_fid", type: "esriFieldTypeInteger", alias: "ogc_fid" }], features: [{ attributes: { ogc_fid: 7 }, geometry: { x, y, spatialReference: { wkid: 25832 } } }] }));
+      expect(rows).toMatchObject([{ fid: "0", ogc_fid: "7" }]);
+      const [, east, north] = /^POINT \((\S+) (\S+)\)$/.exec(String(rows[0].geom))!;
+      expect([Number(east), Number(north)]).toEqual([expect.closeTo(lon, 7), expect.closeTo(lat, 7)]);
+    });
+  });
+
   it.each([
     ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
     ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
@@ -441,6 +471,18 @@ describe("a Shapefile", () => {
       expect(made.types).toMatchObject({ name: "VARCHAR", whole: "INTEGER", real: "DOUBLE", yes: "VARCHAR", day: "DATE", last: "DATE", geom: "GEOMETRY('EPSG:4326')" });
       expect(made.rows).toEqual(given.map((row, i) => ({ OGC_FID: String(i), ...row, geom: some[i] ?? null })));
     }
+  });
+
+  it.each(["ogc_fid", "OGC_FID"])("is stored value for value with a column %s of its own", async (name) => {
+    const file = path.join(dir, "roads.shp"), rows = [["Straße", "70", "", "T", "18500101", "19691231"], ["b", "-2", "", "F", "19691231", ""], ["c", "", "", "T", "", "18991231"]];
+    await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(i, 2) AS geom, 1 AS id FROM range(3) t(i)) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
+    const as = (table: Buffer) => stored("roads.zip", buildZip([...["shp", "shx"].map((end) => ({ name: `roads.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "roads.dbf", data: table }]));
+    const number = dbf(rows, "last");
+    number.write(name, number.indexOf("whole"));
+    expect((await as(number)).rows).toEqual([["Straße", "70", "T", day[0], day[1]], ["b", "-2", "F", day[1], null], ["c", null, "T", null, "1899-12-31"]].map(([a, n, yes, on, last], i) => ({ name: a, [name]: n, real: null, yes, day: on, last, geom: `POINT (${i} 2)` })));
+    const date = await as(dbf(rows, name));
+    expect(date.types).toMatchObject({ [name]: "DATE" });
+    expect(date.rows.map((row) => [row.whole, row[name]])).toEqual([["70", day[1]], ["-2", null], [null, "1899-12-31"]]);
   });
 
   /** A Shapefile of one point with this table, and what names its encoding. */

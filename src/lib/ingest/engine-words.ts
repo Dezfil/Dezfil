@@ -60,7 +60,7 @@ export function whyUnreadable(format: TableFormat, error: unknown): string {
   if (text) return `${text[1]}: ${format === "geopackage" ? "correct it there" : "save the file in that encoding"}`;
   const twice = /^Binder Error: table "[^"\n]*" has duplicate column name "([^\n]{1,200})"/.exec(message);
   if (twice) {
-    return /^(?:geom|OGC_FID|fid)$/i.test(twice[1])
+    return /^(?:geom|fid)$/i.test(twice[1])
       ? `it has a column named ${shown(twice[1])}, a name Dezfil gives to one of its own: rename the column`
       : `it has the column name ${shown(twice[1])} twice, and capital letters make no difference: rename one`;
   }

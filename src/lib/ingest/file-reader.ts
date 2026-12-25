@@ -50,17 +50,21 @@ async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: str
 const MADE_UP = "OGC_FID", TAKEN = /^Binder Error: table "[^"\n]*" has duplicate column name "OGC_FID"/i;
 
 /** What the reader gives of a file: the relation, its columns, and which of
- * them is a GeoPackage row's own number, or null where it has none. A layer
- * may have a column by the name of the number that is made up: that one is
- * left out then, and says nothing of the row. */
+ * them is a GeoPackage row's own number, or null where it has none. A file may
+ * have a column by the name of the number that is made up. That number is left
+ * out then, but in a JSON file, where it holds the ids of the features: there it
+ * goes by another name. */
 async function rowsAs(conn: DuckDBConnection, format: ReaderFormat, read: string): Promise<{ from: string; columns: FileColumn[]; number: string | null }> {
   try {
     const columns = await columnsOf(conn, format, read);
     return { from: read, columns, number: format === "geopackage" && columns[0].name !== MADE_UP ? columns[0].name : null };
   } catch (error) {
-    if (format !== "geopackage" || !(error instanceof Error) || !TAKEN.test(error.message)) throw error;
-    const made = ident(randomUUID()), from = `(SELECT * EXCLUDE (${made}) FROM ${read} AS r(${made}))`;
-    return { from, columns: await columnsOf(conn, format, from), number: null };
+    if (!(error instanceof Error) || !TAKEN.test(error.message)) throw error;
+    const made = ident(randomUUID()), from = `(SELECT * EXCLUDE (${made}) FROM ${read} AS r(${made}))`, columns = await columnsOf(conn, format, from);
+    if (format !== "geojson") return { from, columns, number: null };
+    let id = "fid";
+    while (columns.some(({ name }) => name.toLowerCase() === id)) id += "_";
+    return { from: `(SELECT * FROM ${read} AS r(${id}))`, columns: [{ name: id, type: "BIGINT" }, ...columns], number: null };
   }
 }
 
@@ -139,7 +143,8 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
     ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
     : await inWords(conn, format, path.resolve(file), folder, names, encoding);
   try {
-    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
+    // The reader's number is not asked for, and a date may stand under its name.
+    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words} AS w(${ident(randomUUID())})) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
     // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
@@ -211,7 +216,7 @@ const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.cod
  * have no zone. */
 async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
   for (const kind of DRIVERS.geojson.slice(0, -1)) {
-    try { await columnsOf(conn, "geojson", reading(file, [kind])); return kind; } catch { /* another one */ }
+    try { await rowsAs(conn, "geojson", reading(file, [kind])); return kind; } catch { /* another one */ }
   }
   return DRIVERS.geojson.at(-1)!;
 }
