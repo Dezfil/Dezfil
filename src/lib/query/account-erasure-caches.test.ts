@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { resetQueryInstance, connectQueryInstance } from "@/lib/duckdb";
@@ -20,6 +21,7 @@ import { registerTableViews } from "./views";
 import { trackInflight, readersForTests } from "./inflight";
 import { eraseAccountQueryState } from "./account-erasure-query";
 import { rememberOverLimit, overLimitLayersForTests } from "@/lib/render-over-limit";
+import { makeSmallPicture, smallPicturesForTests } from "@/lib/pictures/small-picture";
 import { erasureInventory } from "@/lib/auth/account-erasure-inventory";
 import { proveErasure, type ErasureProbe } from "../../../test-support/account-erasure-proof";
 const root = process.env.DEZFIL_DATA_DIR!; let directory: string;
@@ -44,6 +46,9 @@ it("purges populated publication, inspection and input-collection stores, includ
   // Distinct keys force actual held resolution instead of a remembered hit.
   for (const map of maps) metadataDb().prepare("UPDATE layers SET sql = sql || ' ' WHERE map_id = ?").run(map.id);
   const rememberedBefore = publicationNamespacesForTests(), viewsBefore = [0, 1].map(i => publicationViewForTests(`token-${i}`));
+  const { default: sharp } = await import("sharp"), png = (shade: number) => sharp({ create: { width: 8, height: 8, channels: 3, background: { r: shade, g: 0, b: 0 } } }).png().toBuffer();
+  const pictures = await Promise.all([10, 20, 30, 40].map(png)), named = (picture: Buffer) => createHash("sha256").update(picture).digest("base64url");
+  for (const picture of pictures.slice(0, 2)) expect(await makeSmallPicture(picture, 720)).not.toBeNull();
   const hold = Promise.withResolvers<void>(), gates = conns.map(() => Promise.withResolvers<void>());
   for (let i = 0; i < 2; i++) {
     const original = conns[i].extractStatements.bind(conns[i]);
@@ -61,6 +66,9 @@ it("purges populated publication, inspection and input-collection stores, includ
   // Registration itself uses no held SQL parsing, so evidence becomes populated.
   while (!collectors[0]?.[0].entries.size || !collectors[1]?.[0].entries.size) await new Promise(r => setImmediate(r));
   const readers = scopes.map(() => trackInflight(hold.promise));
+  vi.spyOn(sharp.prototype, "toBuffer").mockImplementation(async () => { await hold.promise; return Buffer.from("late size"); });
+  const small = pictures.slice(2).map((picture) => makeSmallPicture(picture, 720));
+  const sized = (where: "kept" | "making", of: Buffer[]) => of.map(picture => smallPicturesForTests()[where].filter(name => name.startsWith(named(picture)))) as [string[], string[]];
   const outsideControl = () => ({ store: "table:data_tables", entries: (metadataDb().prepare("SELECT id FROM data_tables ORDER BY id").all() as { id: string }[]).map(r => r.id) });
   const observations: Record<string, () => [string[], string[]]> = {
     "query/publication-namespace.ts#remembered": () => maps.map(m => publicationNamespacesForTests().filter(k => k.includes(m.id))) as [string[], string[]],
@@ -73,6 +81,8 @@ it("purges populated publication, inspection and input-collection stores, includ
     "query/evaluation-inputs.ts#collecting": () => collectors.map(c => [...c[0].entries.keys()]) as [string[], string[]],
     "query/evaluation-inputs.ts#collections": () => inputCollectionsForTests() ? [["target collection"], ["control collection"]] : [[], []],
     "query/inflight.ts#inflight": () => readersForTests() ? [["target reader"], ["control reader"]] : [[], []],
+    "pictures/small-picture.ts#sizes.kept": () => sized("kept", pictures.slice(0, 2)),
+    "pictures/small-picture.ts#sizes.making": () => sized("making", pictures.slice(2)),
     "render-over-limit.ts#remembered": () => layerIds.map(id => overLimitLayersForTests().filter(k => k === id)) as [string[], string[]],
   };
   const probes: Record<string, ErasureProbe> = Object.fromEntries(Object.entries(observations).map(([suffix, observe]) => [`memory:src/lib/${suffix}`, { populate() {}, dispose() {}, observe() { const [target, control] = observe(); return { target, control, outsideControl: outsideControl() }; } }]));
@@ -83,12 +93,12 @@ it("purges populated publication, inspection and input-collection stores, includ
       const { eraseAccountQueryState: erase } = await import("./account-erasure-query");
       let done = false; const erased = erase("target", metadataDb()).then(() => { done = true; });
       await new Promise(r => setImmediate(r)); expect(done).toBe(false);
-      hold.resolve(); await Promise.all([...namespaces, ...views, ...inspections, ...collections, ...readers]);
+      hold.resolve(); await Promise.all([...namespaces, ...views, ...inspections, ...collections, ...readers, ...small]);
       expect(publicationNamespacesForTests()).toEqual(rememberedBefore);
       expect([0, 1].map(i => publicationViewForTests(`token-${i}`))).toEqual(viewsBefore);
       for (const conn of conns) conn.disconnectSync(); await erased;
     });
     expect(await inspect(tables[1], async () => "fresh provider inspection")).toBe("fresh provider inspection");
     expect(await resolvePublishedView("token-1", 1, async () => ({ name: "fresh view" }) as unknown as PublishedView)).toEqual({ name: "fresh view" });
-  } finally { hold.resolve(); await Promise.allSettled([...namespaces, ...views, ...inspections, ...collections, ...readers]); for (const conn of conns) conn.disconnectSync(); if ((metadataDb().prepare("SELECT status FROM accounts WHERE id = 'target'").get() as { status: string })?.status === "deleting") await eraseAccountQueryState("target", metadataDb()); (await import("@/lib/metadata/db")).closeMetadataDb(); }
+  } finally { hold.resolve(); await Promise.allSettled([...namespaces, ...views, ...inspections, ...collections, ...readers, ...small]); for (const conn of conns) conn.disconnectSync(); if ((metadataDb().prepare("SELECT status FROM accounts WHERE id = 'target'").get() as { status: string })?.status === "deleting") await eraseAccountQueryState("target", metadataDb()); (await import("@/lib/metadata/db")).closeMetadataDb(); }
 });

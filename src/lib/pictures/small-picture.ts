@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { registerQueryStore } from "@/lib/query/retained";
 import { keptWidth, SMALL_PICTURE_WIDTHS } from "./shapes";
 
 /**
@@ -10,7 +11,9 @@ import { keptWidth, SMALL_PICTURE_WIDTHS } from "./shapes";
  * the templates' cards ahead, when the server starts and when the catalogue
  * has been read, any other when it is first asked for. A size takes some
  * tens of milliseconds, so nothing is written to disk; a restart makes them
- * again. Who may see a picture is decided before its PNG comes here.
+ * again. Who may see a picture is decided before its PNG comes here. When
+ * an account is deleted all sizes are forgotten, since a map's picture may
+ * be among them; whoever is left has theirs made again.
  */
 
 /** The most bytes the kept sizes hold together: the cards of a hundred
@@ -37,10 +40,15 @@ const key = Symbol.for("dezfil.small-pictures");
 const host = globalThis as typeof globalThis & { [key]?: Sizes };
 const sizes: Sizes = host[key] ??= { kept: new Map(), bytes: 0, making: new Map(), running: 0, waiting: [] };
 
-export function forgetSmallPicturesForTests(): void {
+function forgetSmallPictures(): void {
   sizes.kept.clear();
   sizes.bytes = 0;
 }
+registerQueryStore({ drain: async () => { while (sizes.making.size) await Promise.all(sizes.making.values()); }, busy: () => sizes.making.size > 0, clear: forgetSmallPictures });
+
+export const forgetSmallPicturesForTests = forgetSmallPictures;
+/** The names of what is kept and of what is being made. */
+export const smallPicturesForTests = (): { kept: string[]; making: string[] } => ({ kept: [...sizes.kept.keys()], making: [...sizes.making.keys()] });
 
 async function inPlace<T>(work: () => Promise<T>): Promise<T> {
   if (sizes.running >= PLACES) await new Promise<void>((resolve) => sizes.waiting.push(resolve));
