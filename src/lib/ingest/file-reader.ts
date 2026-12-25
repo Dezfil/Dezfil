@@ -8,7 +8,7 @@ import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
 import { NO_DATES, shown, systemName } from "./engine-words";
-import { MANY, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
+import { lastOwnValue, MANY, type NamedSystems, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { pageOf } from "./shapefile-text";
 import { ident, lit } from "./sql";
@@ -52,12 +52,12 @@ export function crsFromType(columnType: string): string | null {
   return match ? match[1].replaceAll("''", "'") : null;
 }
 
-/** The file as a relation, its columns, and each `crs` a JSON file holds. Of a
+/** The file as a relation, its columns, and each system a JSON file names. Of a
  * file with layers, one that `fileLayers` named: the reader ends the process
  * on a layer that is not there. Read it to its end: a LIMIT over a file with
  * dates is refused. */
-export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: string[] }> {
-  const named = format === "geojson" ? await requireNamedSystem(file) : [];
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: NamedSystems }> {
+  const named = format === "geojson" ? await requireNamedSystem(file) : { crs: [], spatialReference: [] };
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
   const columns = await columnsOf(conn, format, read), from = format === "kml" ? read : await datesAsWritten(conn, format, file, layer, read, columns, page?.encoding);
@@ -188,19 +188,30 @@ const nameIn = (names: ReadonlySet<string>, said: string) => names.has(systemNam
  * empty where the file names none. The reader is `told` of it by a GeoJSON
  * whose own `crs` it can read, and by an ArcGIS JSON with an EPSG number. Of a
  * `crs` it cannot read it says nothing, and takes the file for WGS 84. */
-export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: string[], columns: FileColumn[]): Promise<string> {
-  const head = await headOf(file, 1_000_000), said = ownValue(head, "crs"), own = said === null || nameIn(NONE, said) ? null : said;
-  const system = own !== null ? await systemOf(conn, file, own)
-    : told ?? (await kindOf(conn, file) === "ESRIJSON" ? await arcgisSystem(conn, head) : "");
+export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: NamedSystems, columns: FileColumn[]): Promise<string> {
+  const said = await ownSystem(file, "crs"), own = said === null || nameIn(NONE, said) ? null : said;
+  // Asking for the kind opens the file once more.
+  const arcgis = own === null && (told === null || named.spatialReference.length > 0) && await kindOf(conn, file) === "ESRIJSON";
+  if (arcgis) return arcgisSystem(conn, file, told, named.spatialReference);
+  const system = own !== null ? await systemOf(conn, file, own) : told ?? "";
   // A column by that name holds what it likes.
   if (columns.some(({ name }) => /^crs$/i.test(name))) return system;
+  return onlySystem("crs", system, named.crs, async (one) => nameIn(NONE, one) ? null : one === own ? system : systemOf(conn, file, one));
+}
+
+/** What a member of a file's root object says, also far behind its features. */
+async function ownSystem(file: string, name: string): Promise<string | null> {
+  return ownValue(await headOf(file, 1_000_000), name) ?? lastOwnValue(await tailOf(file, 1_000_000), name);
+}
+
+/** The system of the file, where none that is named inside it is another one. */
+async function onlySystem(member: string, system: string, named: string[], systemIn: (said: string) => Promise<string | null>): Promise<string> {
   if (named.length > MANY) throw new RefusedFile("it names more than one coordinate system");
   const degrees = (crs: string) => crs === "" || /^(?:EPSG:(?:4326|4979)|OGC:CRS84h?)$/i.test(crs);
   for (const said of named) {
-    if (nameIn(NONE, said)) continue;
-    const inside = said === own ? system : await systemOf(conn, file, said);
-    if (inside !== system && !(degrees(inside) && degrees(system)))
-      throw new RefusedFile(`the coordinate system ${shown(systemName(said))} is named inside the file, and not for the file as a whole: name it once, in a "crs" at the start of the file`);
+    const inside = await systemIn(said);
+    if (inside !== null && inside !== system && !(degrees(inside) && degrees(system)))
+      throw new RefusedFile(`the coordinate system ${shown(member === "crs" ? systemName(said) : referenceName(said))} is named inside the file, and not for the file as a whole: name it once, in a "${member}" at the start of the file`);
   }
   return system;
 }
@@ -221,13 +232,27 @@ async function systemOf(conn: DuckDBConnection, file: string, said: string): Pro
   throw unknownSystem("crs", said);
 }
 
-/** The system of an ArcGIS JSON that has no EPSG number: by the number ArcGIS
- * has for it, or empty where the file names none. */
-async function arcgisSystem(conn: DuckDBConnection, head: string): Promise<string> {
-  const said = ownValue(head, "spatialReference");
-  let reference: Record<string, unknown> = {};
-  try { reference = Object(JSON.parse(said ?? "{}")); } catch { /* none that can be read */ }
-  const numbers = [reference.latestWkid, reference.wkid].map(String).filter((number) => /^[1-9]\d{0,6}$/.test(number));
+/** The system of an ArcGIS JSON: the file's own, or else the one its shapes
+ * name. The reader does not see those, nor a number that is not EPSG's. */
+async function arcgisSystem(conn: DuckDBConnection, file: string, told: string | null, named: string[]): Promise<string> {
+  const systemIn = async (said: string) => {
+    const question = path.join(await scratchFor(file), "system.json");
+    await writeFile(question, `{"displayFieldName":"","geometryType":"esriGeometryPoint","spatialReference":${said},"fields":[{"name":"a","type":"esriFieldTypeInteger"}],"features":[{"attributes":{"a":1},"geometry":{"x":0,"y":0}}]}`, "latin1");
+    return crsFromType((await columnsOf(conn, "geojson", reading(question, ["ESRIJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type) ?? await arcgisNumber(conn, said);
+  };
+  let own = await ownSystem(file, "spatialReference"), system = told ?? await arcgisNumber(conn, own);
+  for (const said of named.slice(0, MANY)) if (system === null) [own, system] = [said, await systemIn(said)];
+  // ArcGIS has a number of its own for a system, and names EPSG's beside it or not.
+  const numbers = numbersIn(referenceOf(own));
+  return onlySystem("spatialReference", system ?? "", named, async (said) => numbersIn(referenceOf(said)).some((number) => numbers.includes(number)) ? system : systemIn(said));
+}
+const referenceOf = (said: string | null): Record<string, unknown> => { try { return Object(JSON.parse(said ?? "{}")); } catch { return {}; } };
+const numbersIn = ({ latestWkid, wkid }: Record<string, unknown>) => [latestWkid, wkid].map(String).filter((number) => /^[1-9]\d{0,6}$/.test(number));
+const referenceName = (said: string) => String(numbersIn(referenceOf(said)).at(-1) ?? referenceOf(said).wkt);
+
+/** A system by the number ArcGIS has for it, or null where none is named. */
+async function arcgisNumber(conn: DuckDBConnection, said: string | null): Promise<string | null> {
+  const reference = referenceOf(said), numbers = numbersIn(reference);
   for (const number of numbers) {
     try {
       await conn.runAndReadAll(`SELECT ST_Transform(ST_Point(0, 0), 'ESRI:${number}', 'EPSG:4326', always_xy := true)`);
@@ -235,7 +260,7 @@ async function arcgisSystem(conn: DuckDBConnection, head: string): Promise<strin
     } catch { currentTrustedOperation()?.assertCanCommit(); }
   }
   if (numbers.length || reference.wkt) throw unknownSystem("spatialReference", JSON.stringify(numbers.at(-1) ?? reference.wkt));
-  return "";
+  return null;
 }
 
 /** Room for all the reader looks at to tell the kind of a file. */
@@ -256,6 +281,19 @@ export async function headOf(file: string, bytes: number): Promise<string> {
   const handle = await open(file, "r");
   try {
     const { buffer, bytesRead } = await handle.read(Buffer.alloc(bytes), 0, bytes, 0);
+    return buffer.toString("latin1", 0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The last bytes of a file that is longer than that, a sign each. */
+async function tailOf(file: string, bytes: number): Promise<string> {
+  const handle = await open(file, "r");
+  try {
+    const { size } = await handle.stat();
+    if (size <= bytes) return "";
+    const { buffer, bytesRead } = await handle.read(Buffer.alloc(bytes), 0, bytes, size - bytes);
     return buffer.toString("latin1", 0, bytesRead);
   } finally {
     await handle.close();

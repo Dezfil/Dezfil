@@ -3,7 +3,7 @@ import type { DataTable, TableFormat } from "@/lib/metadata/tables";
 import { ApiError } from "@/lib/api/errors";
 import { isCanonicalEquivalent } from "@/lib/crs";
 import { suspectCsvHeader } from "@/lib/ingest/csv-geometry";
-import { fileRelation } from "@/lib/ingest/file-reader";
+import { crsFromType, fileRelation, jsonSystem } from "@/lib/ingest/file-reader";
 import { requireNamedSystems } from "@/lib/ingest/json-system";
 import { ident, lit } from "@/lib/ingest/sql";
 import { buildGeometryArtifact } from "./build";
@@ -17,7 +17,7 @@ function conflictingSource(message: string): never {
 }
 /** Re-read original values before any ordinary converter consumes/reprojects
  * them. The current output is never a refresh input. */
-export async function replayGeometryRelation(conn: DuckDBConnection, from: string, artifact: string, replay: GeometryReplay) {
+export async function replayGeometryRelation(conn: DuckDBConnection, from: string, artifact: string, replay: GeometryReplay, systemOf = async ({ type }: { type: string }) => crsFromType(type)) {
   const { table, state } = replay;
   const choice = parseGeometryChoice(state.replayChoice ?? state.choice);
   let relation = from;
@@ -27,9 +27,9 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
     const selected = columns.find(c => c.name === choice.columns[0]);
     if (!selected) throw new ApiError("column_unavailable", `Column "${choice.columns[0]}" is no longer available.`, 400);
     geometryColumn = selected.name;
-    const declared = selected.type.match(/^GEOMETRY\('(.+)'\)$/)?.[1];
+    const declared = await systemOf(selected);
     if (declared) {
-      const code = isCanonicalEquivalent(selected.type) ? 4326 : Number(declared.match(/^EPSG:([0-9]+)$/i)?.[1]);
+      const code = /^[\w:. -]+$/.test(declared) && isCanonicalEquivalent(`GEOMETRY('${declared}')`) ? 4326 : Number(declared.match(/^EPSG:([0-9]+)$/i)?.[1]);
       if (!code || code !== choice.epsg) conflictingSource(`The fresh source declares ${declared}. The saved projection cannot override it.`);
     }
     if (selected.type === "BLOB") {
@@ -48,7 +48,11 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
   return built;
 }
 export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
-  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : format === "geoparquet" ? `read_parquet(${lit(sourcePath)})` : (await fileRelation(conn, "geojson", sourcePath)).from;
+  if (format === "geojson") {
+    const { from, columns, named } = await fileRelation(conn, format, sourcePath);
+    return replayGeometryRelation(conn, from, artifact, replay, ({ type }) => jsonSystem(conn, sourcePath, crsFromType(type), named, columns));
+  }
+  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : `read_parquet(${lit(sourcePath)})`;
   if (format === "geoparquet") requireNamedSystems(format, await geometryColumns(conn, from));
   return replayGeometryRelation(conn, from, artifact, replay);
 }

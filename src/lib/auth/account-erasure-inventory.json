@@ -7973,6 +7973,30 @@
         "tmp/*/system.geojson"
       ]
     },
+    "location:src/lib/ingest/file-reader.ts#arcgisSystem.systemIn.question:scratchFor": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*"
+      ]
+    },
+    "location:src/lib/ingest/file-reader.ts#arcgisSystem.systemIn.question:path.join": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/system.json"
+      ]
+    },
+    "writer:src/lib/ingest/file-reader.ts#arcgisSystem.systemIn:writeFile": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/*/system.json"
+      ]
+    },
     "writer:src/lib/ingest/file-reader.ts#scratchFor:mkdir": {
       "stores": [
         "file:tmp"

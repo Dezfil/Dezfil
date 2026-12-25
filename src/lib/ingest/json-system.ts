@@ -33,6 +33,8 @@ const KINDS = /^(?:name|epsg|ogc$)/i;
 /** Room for the longest of those, and for what a file says of a system. */
 const SYSTEM_NAME = 128, SYSTEM_ROOM = 16 * 1024;
 
+/** What a file's members of each name say. */
+export interface NamedSystems { crs: string[]; spatialReference: string[] }
 /** More systems than a file has. */
 export const MANY = 8;
 
@@ -40,10 +42,10 @@ export const MANY = 8;
  * or names a file is refused, and so is one whose system is not clear or of a
  * kind that is not known. The whole file is looked over, piece by piece: a
  * `crs` may stand behind the features, and in any one geometry. Where it
- * stands is not asked. What each `crs` says comes back, as it is written, each
- * once and no more than `MANY` and one. */
-export async function requireNamedSystem(file: string): Promise<string[]> {
-  const operation = currentTrustedOperation(), said = new Set<string>();
+ * stands is not asked. What each of them says comes back, as it is written,
+ * each once and no more than `MANY` and one of a kind. */
+export async function requireNamedSystem(file: string): Promise<NamedSystems> {
+  const operation = currentTrustedOperation(), said = { crs: new Set<string>(), spatialReference: new Set<string>() };
   let text = "";
   try {
     for await (const piece of createReadStream(file, { highWaterMark: 256 * 1024, signal: operation?.signal }) as AsyncIterable<Buffer>)
@@ -53,19 +55,20 @@ export async function requireNamedSystem(file: string): Promise<string[]> {
     operation?.assertCanCommit();
     throw error;
   }
-  return [...said];
+  return { crs: [...said.crs], spatialReference: [...said.spatialReference] };
 }
 
 /** Looks a piece of a file over, and returns the end of it that only the next
  * piece makes clear. */
-function lookOver(text: string, last: boolean, said: Set<string>): string {
+function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatialReference: Set<string> }): string {
   let seen = 0;
   for (const found of text.matchAll(SYSTEM)) {
     seen = found.index + found[0].length;
     if (!last && text.length - seen < SYSTEM_ROOM) return text.slice(found.index);
     const system = found[3] ? systemBehind(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2]) : null;
     if (system === null) throw notClear("geojson");
-    if (system && found[2] && said.size <= MANY) said.add(system);
+    const its = found[2] ? said.crs : said.spatialReference;
+    if (system && its.size <= MANY) its.add(system);
   }
   return text.slice(Math.max(seen, text.length - SYSTEM_NAME));
 }
@@ -133,10 +136,35 @@ export function* ownMembers(head: string, name: string): Generator<number> {
  * a plain value. Null where the head holds none, or one that says nothing. */
 export function ownValue(head: string, name: string): string | null {
   for (const at of ownMembers(head, name)) {
-    const [before, value] = /^\s*:\s*(\{|"(?:[^"\\]|\\.){0,4000}"|\[[^\]]{0,4000}\]|[^\s",{}[\]]{1,40})/s.exec(head.slice(at, at + SYSTEM_ROOM)) ?? [];
-    if (before === undefined) continue;
-    const text = value === "{" ? objectAt(head.slice(at, at + SYSTEM_ROOM), before.length - 1) : value!;
-    return text === "null" ? null : text;
+    const text = valueAt(head, at);
+    if (text !== undefined) return text;
   }
   return null;
+}
+/** What stands behind a member's name, null where that says nothing. */
+function valueAt(text: string, at: number): string | null | undefined {
+  const [before, value] = /^\s*:\s*(\{|"(?:[^"\\]|\\.){0,4000}"|\[[^\]]{0,4000}\]|[^\s",{}[\]]{1,40})/s.exec(text.slice(at, at + SYSTEM_ROOM)) ?? [];
+  if (before === undefined) return undefined;
+  const written = value === "{" ? objectAt(text.slice(at, at + SYSTEM_ROOM), before.length - 1) : value!;
+  return written === "null" ? null : written;
+}
+
+/** The same for a member near the end of a file, of which only that is at hand.
+ * One of the root object has one bracket more behind it that closes than open. */
+export function lastOwnValue(tail: string, name: string): string | null {
+  for (const found of [...tail.matchAll(new RegExp(`"${name}"(?=\\s*:)`, "g"))].slice(-MANY)) {
+    const at = found.index + found[0].length;
+    if (depthBehind(tail, at) === -1) return valueAt(tail, at) ?? null;
+  }
+  return null;
+}
+function depthBehind(text: string, from: number): number {
+  let depth = 0;
+  for (let at = from; at < text.length; at++) {
+    const sign = text[at];
+    if (sign === '"') for (at++; at < text.length && text[at] !== '"'; at++) { if (text[at] === "\\") at++; }
+    else if (sign === "{" || sign === "[") depth++;
+    else if (sign === "}" || sign === "]") depth--;
+  }
+  return depth;
 }
