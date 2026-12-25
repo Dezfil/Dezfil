@@ -45,16 +45,22 @@ export interface PicturedMap {
   thumbnailBasemap?: DrawnBasemap | null;
 }
 
-const BUILT_IN_URLS = new Set<string>(Object.values(DEFAULT_BUILT_IN_ADDRESSES));
+/** The addresses that stand for a built-in style: those the instance draws
+ * them from now, null where they have none, and the default host's, where a
+ * picture may have been drawn before the operator named a host, or by a
+ * template's makers. */
+function builtInUrls(instance: PictureBasemaps): Set<string | null> {
+  const inForce = instance.basemaps.filter((b) => b.kind === "vector").map((b) => b.url);
+  return new Set([...Object.values(DEFAULT_BUILT_IN_ADDRESSES), ...inForce]);
+}
 
 /** The order the credits stand in, whatever order the page lists its
  * maps in: the built-in styles, Satellite, the deployment's own style,
- * then each map's own style by its address. A style with no address is a
- * built-in one: no other is without. */
-function standing(url: string | null, custom: boolean, imagery: boolean): number {
-  if (custom) return 3;
-  if (imagery) return 1;
-  return url === null || BUILT_IN_URLS.has(url) ? 0 : 2;
+ * then each map's own style by its address. */
+function standing(drawn: Pick<EffectiveBasemap, "url" | "custom" | "kind">, builtIn: ReadonlySet<string | null>): number {
+  if (drawn.custom) return 3;
+  if (drawn.kind === "imagery") return 1;
+  return builtIn.has(drawn.url) ? 0 : 2;
 }
 
 /** The credit lines of the basemaps a page's pictures were drawn on, a
@@ -65,6 +71,7 @@ export function picturesCredit(
   instance: PictureBasemaps,
   theme: "light" | "dark",
 ): AttributionLine[] {
+  const builtIn = builtInUrls(instance);
   const credits = maps
     .filter((m) => m.hasThumbnail)
     .map((m) => {
@@ -80,7 +87,7 @@ export function picturesCredit(
         overrideAttribution: instance.overrideAttribution,
       });
       return {
-        rank: standing(drawn.url, drawn.custom, drawn.kind === "imagery"),
+        rank: standing(drawn, builtIn),
         url: drawn.url ?? "",
         lines: drawn.attribution,
       };

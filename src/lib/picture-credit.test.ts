@@ -75,4 +75,21 @@ describe("the line for a page of map pictures", () => {
       .toEqual(["© OpenMapTiles", "© OpenStreetMap", "© Internal Tiles"]);
     expect(named([pictured(null)], { ...pinned, overrideAttribution: [] })).toEqual([]);
   });
+
+  it("stands a built-in style's credit first wherever it was drawn from: the host in force, the default host, or no host now", () => {
+    // The deployment's own style sorts before either host by its address.
+    const own: PictureBasemaps = { ...WITH_SATELLITE, overrideUrl: "https://a.internal/style.json", overrideAttribution: [{ label: "© Internal Tiles" }],
+      basemaps: [...BASEMAPS.map((b) => ({ ...b, url: `https://maps.example/${b.key}` })), SATELLITE] };
+    const nowhere = { ...own, basemaps: [...BASEMAPS.map((b) => ({ ...b, url: null })), SATELLITE] };
+    const internal = { ...pictured(null), thumbnailBasemap: { url: "https://a.internal/style.json", kind: "vector" as const, custom: false, attribution: own.overrideAttribution } };
+    const drawnAt = (url: string) => ({ ...pictured("dark"), thumbnailBasemap: { url, kind: "vector" as const, custom: false, attribution: [OMT, OSM] } });
+    for (const [picture, instance] of [
+      [drawnAt("https://maps.example/dark"), own], [drawnAt(BASEMAPS[0].url), own], [drawnAt(BASEMAPS[0].url), nowhere],
+      // With no record, the map's basemap now: on the host in force, or nowhere.
+      [pictured("dark"), own], [pictured("dark"), nowhere],
+    ] as const) {
+      expect(named([internal, pictured("satellite"), picture], instance).map((line) => line.label))
+        .toEqual(["© OpenMapTiles", "© OpenStreetMap", "© Imagery Provider", "© Internal Tiles"]);
+    }
+  });
 });

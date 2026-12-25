@@ -141,6 +141,25 @@ describe("a map whose basemap has no address", () => {
     expect((await servedThumbnails(scope, [id])).get(id)).toMatchObject({ url: "https://maps.example/styles/dark" });
   });
 
+  it("is asked for once more for each address the host moves to, and not for the same one written another way", async () => {
+    for (const basemap of ["dark", null] as const) {
+      vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", undefined);
+      metadataDb().exec("DELETE FROM maps");
+      const { id } = await pictured(basemap);
+      const drawnAt = async (host: string | undefined) => {
+        vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
+        const { service, launches, settle } = pictures();
+        await service.look(); await settle();
+        return [launches.length, (await servedThumbnails(scope, [id])).get(id)?.url];
+      };
+      const style = basemap === null ? "positron" : "dark";
+      expect(await drawnAt("https://maps.example")).toEqual([1, `https://maps.example/styles/${style}`]);
+      expect(await drawnAt("https://maps.example/")).toEqual([0, `https://maps.example/styles/${style}`]);
+      expect(await drawnAt("https://maps.example/two")).toEqual([1, `https://maps.example/two/styles/${style}`]);
+      expect(await drawnAt(undefined)).toEqual([1, `https://tiles.openfreemap.org/styles/${style}`]);
+    }
+  });
+
   it("is no map on a style of its own, or on Auto where the deployment sets its own style", async () => {
     unusable();
     vi.stubEnv("DEZFIL_BASEMAP_URL", OWN_STYLE);

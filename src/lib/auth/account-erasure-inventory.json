@@ -3443,11 +3443,6 @@
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/picture-credit.ts#BUILT_IN_URLS": {
-      "stores": [
-        "memory:immutable-configuration"
-      ]
-    },
     "memory:src/lib/duckdb.ts#connectionGenerations": {
       "stores": [
         "memory:src/lib/duckdb.ts#connectionGenerations"
