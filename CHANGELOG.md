@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- On a published map and in an embed, the widget cards count the part of the
+  time that a reader leaves the timeline at, as they do in the builder. The
+  points followed the timeline before, and the numbers stayed at the whole time.
+  The numbers come once the timeline rests, not while it plays. In the API,
+  `POST /api/published/{token}/widget-values` takes the window as `timeline`.
+- **Fit to data** on a published map works after the timeline was moved, also
+  where the timeline's layer is a large one drawn from tiles. It said there that
+  the map could not be fitted.
+
 ## [0.5.0]
 
 No 0.4.0 was published. What was meant for it is in this release.

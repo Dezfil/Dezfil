@@ -13,7 +13,9 @@ import { publishMap, resetPublishCache } from "@/lib/publish/publish-service";
 import { resetRateLimits } from "@/lib/publish/rate-limit";
 import type { MapWidget } from "@/lib/widgets";
 import type { WidgetValues } from "@/lib/widget-service";
+import { movedWindow } from "@/components/viewer/published-window";
 import { POST } from "./route";
+import { POST as EXTENT } from "../extent/[layerId]/route";
 
 /**
  * The reader's window on a published timeline: the cards count what it
@@ -176,5 +178,16 @@ describe("a published card under the reader's window", () => {
     expect((await ask({ timeline: MARCH_AND_APRIL })).response.headers.get("cache-control")).toBe("private, no-store");
     token = "0".repeat(token.length);
     expect((await ask({ timeline: MARCH_AND_APRIL })).status).toBe(404);
+  });
+
+  it("is understood as the page writes it, by the cards and by Fit", async () => {
+    const page = { layerId: trips, field: "seen", speed: 1, window: { min: "2024-02-01", max: null }, extent: { min: "", max: "" }, bins: [] };
+    const timeline = movedWindow(page, [Date.UTC(2024, 2, 15, 12), Date.UTC(2024, 3, 30)]);
+    expect((await numbers({ timeline })).count).toBe(2);
+    const fit = await EXTENT(
+      socketRequest(new Request(`http://localhost/api/published/${token}/extent/${trips}`, { method: "POST", body: JSON.stringify({ timeline }) })),
+      { params: Promise.resolve({ token, layerId: trips }) },
+    );
+    expect(await fit.json()).toEqual({ kind: "extent", box: [3, 3, 4, 4] });
   });
 });

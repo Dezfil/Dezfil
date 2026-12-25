@@ -14,11 +14,6 @@ export type ExtentAnswer =
   | { ok: true; box: [number, number, number, number] | null }
   | { ok: false; message: string };
 
-/** Epoch milliseconds as the wire's time value; null stays open-ended. */
-export function msToTimeValue(ms: number | null): string | null {
-  return ms === null ? null : new Date(ms).toISOString();
-}
-
 export async function fetchPublishedExtent(
   token: string,
   layerId: string,

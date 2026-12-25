@@ -16,8 +16,8 @@ import styles from "./TimelineBar.module.css";
  * and the band as a whole), play/pause with adjustable speed, and a loop.
  * Live window moves go out through `onWindow` every frame — the canvas
  * applies them on the GPU; nothing else re-renders. `onSettle` fires when
- * a gesture or playback stops: the builder persists the window there, the
- * viewer ignores it.
+ * a gesture or playback stops: the builder persists the window there, and a
+ * published page counts its cards under it.
  */
 
 export const TIMELINE_SPEEDS = [0.5, 1, 2, 4, 8] as const;

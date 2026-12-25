@@ -4,9 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import type { LayerRenderData } from "@/lib/layer-service";
-import type { WidgetValues } from "@/lib/widget-service";
-import type { LayerFilter } from "@/lib/viz";
-import type { WidgetSelection } from "@/lib/widgets";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { HintLayer } from "../ui/HintLayer";
 import {
@@ -16,12 +13,7 @@ import {
 import { LIVE_FILTER_SLOTS, type LiveDim } from "@/lib/live-filters";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
-import { readApiFailure } from "../api";
 import { readAgain } from "../read-again";
-import {
-  NETWORK_FAILURE,
-  type EndpointResult,
-} from "../widgets/dashboard-state";
 import {
   useWidgetDashboard,
   type DashboardLayer,
@@ -34,7 +26,9 @@ import {
   mergeExtent,
   type ExtentLayer,
 } from "@/lib/map-extent";
-import { fetchPublishedExtent, msToTimeValue } from "./published-extent";
+import { fetchPublishedExtent } from "./published-extent";
+import { publishedEndpoints } from "./published-endpoints";
+import { movedWindow, msToTimeValue } from "./published-window";
 import {
   BASEMAPS,
   BASEMAP_FALLBACKS,
@@ -381,48 +375,10 @@ export function PublishedView({
   // opens unselected and nothing persists.
   const widgets = useMemo(() => view?.widgets ?? [], [view]);
   const legendCorner = view?.legendCorner ?? "bottom-left";
-  const widgetEndpoints = useMemo(
-    () => ({
-      values: async (
-        selections: WidgetSelection[],
-      ): Promise<EndpointResult<WidgetValues>> => {
-        try {
-          const r = await fetch(
-            `/api/published/${encodeURIComponent(token)}/widget-values`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ selections }),
-            },
-          );
-          if (!r.ok) return { ok: false, error: await readApiFailure(r) };
-          return { ok: true, data: (await r.json()) as WidgetValues };
-        } catch {
-          return { ok: false, error: NETWORK_FAILURE };
-        }
-      },
-      settle: async (
-        layerId: string,
-        filters: LayerFilter[],
-      ): Promise<EndpointResult<LayerRenderData>> => {
-        try {
-          const r = await fetch(
-            `/api/published/${encodeURIComponent(token)}/render/${layerId}`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ selections: filters }),
-            },
-          );
-          if (!r.ok) return { ok: false, error: await readApiFailure(r) };
-          return { ok: true, data: (await r.json()) as LayerRenderData };
-        } catch {
-          return { ok: false, error: NETWORK_FAILURE };
-        }
-      },
-    }),
-    [token],
-  );
+  // The cards count under the window the reader left the timeline at. It
+  // reaches here once the strip has come to rest, as the builder's does.
+  const readerWindow = useMemo(() => movedWindow(view?.timeline, timeState?.window), [view, timeState]);
+  const widgetEndpoints = useMemo(() => publishedEndpoints(token, readerWindow), [token, readerWindow]);
   const dashboardLayers: DashboardLayer[] = useMemo(
     () =>
       (view?.layers ?? []).map((l) => ({
@@ -440,7 +396,7 @@ export function PublishedView({
     widgets,
     layers: dashboardLayers,
     endpoints: widgetEndpoints,
-    revision: token,
+    revision: `${token} ${readerWindow?.min} ${readerWindow?.max}`,
   });
   // Shipped live filters, the scrubbed timeline, and widget selections
   // share the fixed GPU slots.

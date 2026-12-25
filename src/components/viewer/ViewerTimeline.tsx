@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { PublishedTimeline } from "@/lib/publish/publish-service";
 import { timeToMs, type TimeWindowMs } from "@/lib/time";
 import { TimelineBar } from "../map/TimelineBar";
+import { settledWindow } from "./published-window";
 
 /**
  * The time strip of a published page: scrub, play and speed work for the
@@ -29,6 +30,7 @@ export function ViewerTimeline({
   onSettle: (win: TimeWindowMs) => void;
   onSpeed: (speed: number) => void;
 }) {
+  const extent: [number, number] = [timeToMs(timeline.extent.min), timeToMs(timeline.extent.max)];
   // A window still on its way when the strip is taken down.
   const moving = useRef<TimeWindowMs | null>(null);
   const settle = useRef(onSettle);
@@ -45,17 +47,17 @@ export function ViewerTimeline({
   return (
     <TimelineBar
       title={timeline.field}
-      extent={[timeToMs(timeline.extent.min), timeToMs(timeline.extent.max)]}
+      extent={extent}
       bins={timeline.bins}
       window={window}
       speed={speed}
       onWindow={(win) => {
-        moving.current = win;
+        moving.current = settledWindow(win, extent);
         onWindow(win);
       }}
       onSettle={(win) => {
         moving.current = null;
-        onSettle(win);
+        onSettle(settledWindow(win, extent));
       }}
       onSpeed={onSpeed}
     />
