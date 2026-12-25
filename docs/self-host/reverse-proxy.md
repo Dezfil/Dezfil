@@ -228,7 +228,7 @@ A trusted proxy sent forwarding headers that disagree, such as a `Forwarded` hea
 
 The proxy, or Dezfil, answers 429, 502, 503 or 504, or nothing at all: Dezfil is starting, stopped or has too much to do, or the proxy allows fewer requests than a map makes.
 
-Open pages ask again, later each time and no sooner than a `Retry-After` header says, and go on once Dezfil answers. A map or workflow keeps its unsaved changes on the page until then. Nobody has to reload.
+Open pages ask again, later each time and no sooner than a `Retry-After` header says, and go on once Dezfil answers. A map or workflow keeps its unsaved changes on the page until then. Nobody has to reload. A map tile that has not come for ten minutes is asked for again when the map is moved.
 
 If it lasts, check that Dezfil runs, and raise the request limit you set in the proxy: a map asks for dozens of tiles at once.
 

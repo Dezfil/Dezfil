@@ -14,12 +14,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Trying again…** and saves it once the server answers. Up to 0.4.0 the change
   was taken back at once. A change made against a version that somebody else
   has changed since is still refused, never written over theirs.
+  What adds, copies, removes or reorders, and publishing a map, are sent once as
+  before, and the page says so when one of them failed.
 - A page left open does not load over and over while the server cannot answer
   who is signed in. It says **Waiting for the server…** and then goes on with
   everything in it.
 - Map tiles, and the instance's own imagery, that the server had no time for
-  come after a while without a reload.
-- A shape you draw stays on the map and is stored once a busy server takes it.
+  come after a while without a reload. What has not come for ten minutes is
+  asked for again when you move the map.
+- A shape you draw stays on the map while a proxy answers that the server is
+  busy, and is stored once the server takes it. Where the server is out of
+  reach, the page still drops the shape and says so.
 - Where a proxy answers that the server is busy, forms, queries and uploads say
   so in plain words, in place of `Request failed (503)` or an answer that the
   server could not be reached.
