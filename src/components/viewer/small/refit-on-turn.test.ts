@@ -33,3 +33,36 @@ describe("a map after a fit", () => {
     expect(stillAsFitted({ ...last, covered: null }, fitted)).toBe(false);
   });
 });
+
+/**
+ * The whole world is wider than an upright phone at the lowest zoom the map
+ * goes to, where the world is as tall as the page: the fit asks for less and
+ * the map holds it there, its middle on the equator. Worked out by hand: the
+ * world is 512 pixels at zoom 0, so the page's 844 make that zoom
+ * log2(844 / 512) = 0.721, and the 342 left for the data ask for -0.582.
+ */
+describe("a map of the whole world after a fit", () => {
+  const world: Bounds = [[-180, -56], [180, 72]];
+  const upright: LastFit = { ...last, bounds: world };
+  const held = { lng: 0, lat: 0, zoom: Math.log2(844 / 512), bearing: 0, pitch: 0 };
+
+  it("is as fitted where the map held the fit back", () => {
+    expect(stillAsFitted(upright, held)).toBe(true);
+  });
+
+  it("is as fitted where the map names the other side of the date line", () => {
+    // 412 pixels are left for half the world's 256, and the data's middle, at
+    // 150 degrees, stands 136 pixels left of the page's: 59 degrees further.
+    const side: LastFit = {
+      bounds: [[60, -20], [240, 20]], size: { width: 844, height: 390 }, covered: { top: 56, right: 328, bottom: 56, left: 56 },
+    };
+    const lng = 150 + (136 * 360) / (412 * 2);
+    expect(lng).toBeGreaterThan(180);
+    expect(stillAsFitted(side, { ...held, lng: lng - 360, zoom: Math.log2(412 / 256) })).toBe(true);
+  });
+
+  it("is not once the reader moved it", () => {
+    expect(stillAsFitted(upright, { ...held, zoom: held.zoom + 0.5 })).toBe(false);
+    expect(stillAsFitted(upright, { ...held, lng: 30 })).toBe(false);
+  });
+});

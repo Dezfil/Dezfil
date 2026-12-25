@@ -17,6 +17,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Fit to data** on a published map works after the timeline was moved, also
   where the timeline's layer is a large one drawn from tiles. It said there that
   the map could not be fitted.
+- A published map of the whole world is fitted anew when you turn your phone, as
+  every other map is. It kept the place it had in the old shape.
 
 ## [0.5.0]
 
