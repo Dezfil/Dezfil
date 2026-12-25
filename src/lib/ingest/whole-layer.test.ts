@@ -166,6 +166,62 @@ describe("a Shapefile", () => {
     expect(await upload("roads.zip", zipped({ ...whole, shp: Buffer.concat([whole.shp, Buffer.alloc(40)]) }))).toEqual([ROWS]);
   });
 
+  /** The first rows of a table, with what stands behind them or without it. */
+  const first = (rows: number, dbf: Buffer, behind = false) => {
+    const next = Buffer.from(behind ? dbf : dbf.subarray(0, dbf.readUInt16LE(8) + rows * dbf.readUInt16LE(10)));
+    next.writeUInt32LE(rows, 4);
+    return next;
+  };
+  /** The index of the first shapes alone. */
+  const shapes = (n: number, shx: Buffer) => { const next = Buffer.from(shx.subarray(0, 100 + 8 * n)); next.writeUInt32BE(next.length / 2, 24); return next; };
+  async function rowsOf(parts: Partial<Parts>) {
+    const file = path.join(dir, "roads.zip");
+    writeFileSync(file, zipped(parts));
+    const { tables: [table], skipped } = await ingestSource(testAccountScope(), file, "roads.zip");
+    const rows = await withConnection(async (conn) => (await conn.runAndReadAll(`SELECT OGC_FID::INTEGER, name, ST_AsText(geom) FROM read_parquet(${lit(path.join(dir, "data", table.file))}) ORDER BY 1`)).getRowsJson());
+    return { count: table.rowCount, rows, skipped };
+  }
+  const road = (i: number, given: { name?: boolean; geom?: boolean }) => [i, given.name === false ? null : `road ${i}`, given.geom === false ? null : `POINT (${i % 180} 1)`];
+  const each = (given: (i: number) => { name?: boolean; geom?: boolean }) => Array.from({ length: ROWS }, (_, i) => road(i, given(i)));
+
+  it.each([["10 rows", 10, false], ["no rows", 0, false], ["10 rows by its head, with others behind them", 10, true]])("whose table has %s keeps every shape, and tells which came without attributes", async (_what, n, behind) => {
+    expect(await rowsOf({ ...whole, dbf: first(n, whole.dbf, behind) })).toEqual({
+      count: ROWS, rows: each((i) => ({ name: i < n })),
+      skipped: [{ layer: "roads.dbf", reason: `it has ${n} rows for 3,000 shapes: ${(ROWS - n).toLocaleString("en-US")} shapes came without attributes` }],
+    });
+  });
+
+  it("whose table has more rows than there are shapes keeps every row, and tells which came without a geometry", async () => {
+    expect(await rowsOf({ ...whole, shx: shapes(ROWS - 1, whole.shx) })).toEqual({
+      count: ROWS, rows: each((i) => ({ geom: i < ROWS - 1 })), skipped: [{ layer: "roads.shp", reason: "it has 2,999 shapes for 3,000 rows: 1 row came without a geometry" }],
+    });
+    expect((await rowsOf({ ...whole, shx: shapes(10, whole.shx) })).rows).toEqual(each((i) => ({ geom: i < 10 })));
+  });
+
+  it("whose table is short leaves out the rows that are marked deleted, and those alone", async () => {
+    const { count, rows } = await rowsOf({ ...whole, dbf: deleted(first(10, whole.dbf)) });
+    expect(count).toBe(ROWS - 1);
+    expect(rows).toEqual(each((i) => ({ name: i < 10 })).filter((_, i) => i !== 5));
+  });
+
+  it("whose table would grow past what an upload may unpack to is refused, and so are several that do it together", async () => {
+    vi.stubEnv("DEZFIL_UPLOAD_MAX_MB", "1");
+    const wide = (size: number) => { const table = Buffer.alloc(65 + 10 * size, " "); whole.dbf.copy(table, 0, 0, 65); table.writeUInt16LE(size, 10); table.writeUInt32LE(10, 4); return table; };
+    const refused = { code: "malformed_file", message: "The file could not be read as shapefile: its table has 10 rows for 3,000 shapes: correct it, or take the .dbf file out of the zip" };
+    await expect(upload("roads.zip", zipped({ ...whole, dbf: wide(400) }))).rejects.toMatchObject(refused);
+    expect(await upload("roads.zip", zipped({ ...whole, dbf: wide(200) }))).toEqual([ROWS]);
+    const two = ["a", "b"].flatMap((name) => Object.entries({ ...whole, dbf: wide(200) }).map(([part, data]) => ({ name: `${name}.${part}`, data })));
+    await expect(upload("roads.zip", buildZip(two))).rejects.toMatchObject(refused);
+    expect(await readdir(path.join(dir, "data", "tmp")).catch(() => [])).toEqual([]);
+  });
+
+  it("whose table came short keeps every shape at a refresh", async () => {
+    remote = zipped(whole);
+    const [table] = (await importFromUrl(testAccountScope(), "https://fixture.test/roads.zip")).tables;
+    remote = zipped({ ...whole, dbf: first(10, whole.dbf) });
+    expect(await refreshTable(testAccountScope(), table.name)).toMatchObject({ rowCount: ROWS });
+  });
+
   it("whose shapes or attributes are cut off is refused", async () => {
     for (const parts of [{ ...whole, shp: half(whole.shp) }, { ...whole, dbf: half(whole.dbf) }]) {
       await expect(upload("roads.zip", zipped(parts))).rejects.toMatchObject(damaged("shapefile", "roads"));

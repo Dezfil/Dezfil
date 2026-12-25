@@ -432,6 +432,17 @@ describe("a Shapefile", () => {
     ]);
   });
 
+  it("is stored value for value as far as its table and its shapes go, and with nothing in the place of the rest", async () => {
+    const shapes = ["POLYGON Z ((0 0 1, 3 3 2, 3 0 3, 0 0 1))", "POLYGON Z ((0 0 1, 1 1 1, 1 0 1, 0 0 1))"], file = path.join(dir, "Orte.shp"), table = [["Straße", "1", "1.500", "T", "18500101", "19691231"], ["b", "-2", "-0.250", "F", "19691231", "19700101"]];
+    const full = [{ name: "Straße", whole: "1", real: "1.5", yes: "T", day: day[0], last: day[1] }, { name: "b", whole: "-2", real: "-0.25", yes: "F", day: day[1], last: day[2] }], none = { name: null, whole: null, real: null, yes: null, day: null, last: null };
+    for (const [some, rows, given] of [[shapes, table.slice(0, 1), [full[0], none]], [shapes.slice(0, 1), table, full]] as const) {
+      await withConnection((conn) => conn.run(`COPY (SELECT ST_GeomFromText(unnest([${some.map(lit).join(", ")}])) AS geom, 1 AS id) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:4326')`));
+      const made = await stored("values.zip", buildZip([...["shp", "shx", "prj"].map((end) => ({ name: `Orte.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "Orte.dbf", data: dbf([...rows], "last") }]));
+      expect(made.types).toMatchObject({ name: "VARCHAR", whole: "INTEGER", real: "DOUBLE", yes: "VARCHAR", day: "DATE", last: "DATE", geom: "GEOMETRY('EPSG:4326')" });
+      expect(made.rows).toEqual(given.map((row, i) => ({ OGC_FID: String(i), ...row, geom: some[i] ?? null })));
+    }
+  });
+
   /** A Shapefile of one point with this table, and what names its encoding. */
   async function pointWith(table: Buffer, cpg: string | null = null): Promise<Buffer> {
     const file = path.join(dir, "days.shp");

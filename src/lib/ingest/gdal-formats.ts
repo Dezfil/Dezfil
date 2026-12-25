@@ -36,6 +36,7 @@ import { unreadable, UNREADABLE } from "./engine-words";
 import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
 import { inWgs84, isTurned, requireTurned } from "./file-source";
 import { ingestScratchDir } from "./scratch";
+import { fillUp } from "./shapefile-rows";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
 /**
@@ -60,7 +61,8 @@ function malformed(format: GdalFormat, detail: string): ApiError {
   );
 }
 
-/** A member of the import answer that did not become a table. */
+/** A member of the import answer that did not become a table, or lacks a part
+ * of what the others hold. */
 export interface SkippedLayer {
   layer: string;
   reason: string;
@@ -83,7 +85,12 @@ export interface PreparedSource {
   datasets: string[];
   /** Scratch directory to remove when the import settles, if any. */
   scratchDir: string | null;
+  /** The files in it that end before the others do. */
+  short?: SkippedLayer[];
 }
+
+/** A file's name in the archive it came in. */
+const archiveName = (scratchDir: string, file: string) => path.relative(scratchDir, file).replace(/\\/g, "/");
 
 /** Expand a container into the ingest scratch area when the format needs
  * it, and write a KML out for its reader there; a GeoPackage passes through. */
@@ -116,7 +123,16 @@ export async function prepareSource(
           `the zip contains no shapefile (.shp)${files.length ? `, ${files.length} other member(s)` : ""}`,
         );
       }
-      return { datasets: shp.map((f) => path.join(scratchDir, f)), scratchDir };
+      const datasets = shp.map((f) => path.join(scratchDir, f)), short: SkippedLayer[] = [];
+      // All of them together may grow by as much as an archive may unpack to.
+      let room = budget.uploadMaxBytes;
+      for (const dataset of datasets) {
+        const found = await fillUp(dataset, room).catch((error) => { rethrowStorageFailure(error); throw unreadable("shapefile", error); });
+        if (!found) continue;
+        room -= found.grown;
+        short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason });
+      }
+      return { datasets, scratchDir, short };
     }
 
     // .kmz: by convention the document is doc.kml at the root; failing that, the first .kml member.
@@ -202,16 +218,13 @@ export async function enumerateLayers(
   prepared: PreparedSource,
 ): Promise<{ spatial: SpatialLayer[]; skipped: SkippedLayer[] }> {
   const spatial: SpatialLayer[] = [];
-  const skipped: SkippedLayer[] = [];
+  const skipped: SkippedLayer[] = [...prepared.short ?? []];
   for (const datasetPath of prepared.datasets) {
     // Shapefile identity is the archive-relative path, extension stripped
     // and slashes normalized — stable across import and refresh.
     const datasetName =
       format === "shapefile" && prepared.scratchDir
-        ? path
-            .relative(prepared.scratchDir, datasetPath)
-            .replace(/\\/g, "/")
-            .replace(/\.[^.]*$/, "")
+        ? archiveName(prepared.scratchDir, datasetPath).replace(/\.[^.]*$/, "")
         : undefined;
     for (const layer of await enumerateDataset(
       conn,
