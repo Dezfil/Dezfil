@@ -28,6 +28,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The arrow keys bring an end of the map's timeline back to the end of the time.
+  As many presses back as forth stopped up to two seconds short of it, so the
+  map and its cards left out the last rows.
 - The browser tab of a published map and its embed says the map's name, such as
   **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
   link. It said only **Dezfil**.
