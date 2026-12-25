@@ -99,6 +99,36 @@ describe("the arrival", () => {
   });
 });
 
+describe("the arrival at a busy server", () => {
+  const proxy = () => new Response("<html>Come back later</html>", { status: 503, headers: { "retry-after": "2" } });
+
+  it("hands the ticket over again while nothing has taken it, and arrives", async () => {
+    vi.useFakeTimers();
+    try {
+      const answers = [proxy, proxy];
+      answer = () => (answers.shift() ?? (() => Response.json({ account: ACCOUNT })))();
+      await act(async () => root.render(<ArrivalScreen />));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500); });
+      expect(arrivals()).toHaveLength(1);
+      expect(container.querySelector('[role="status"]')?.textContent).toBe("Signing you in…");
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+      expect(arrivals()).toHaveLength(3);
+      expect(replaced).toEqual(["https://dezfil.example/maps"]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("says so once the ticket is too old to hand over again", async () => {
+    vi.useFakeTimers();
+    try {
+      answer = proxy;
+      await act(async () => root.render(<ArrivalScreen />));
+      await act(async () => { await vi.advanceTimersByTimeAsync(70_000); });
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("The server is busy. Try again in a moment.");
+      expect(startForm()).not.toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe("in a browser that already holds a session", () => {
   beforeEach(() => {
     answer = () => Response.json({ error: { code: "already_signed_in", message: "Sign out of the current account before signing in through the sign-in service.", account: ACCOUNT } }, { status: 409 });

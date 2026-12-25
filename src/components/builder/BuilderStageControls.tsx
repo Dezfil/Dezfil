@@ -136,7 +136,7 @@ export function BuilderStageControls({
           lifetime. Neither suppresses the other — choosing between them
           would hide an in-flight save behind a notice's four seconds, or
           spend a notice's whole hold behind a save. */}
-      <SaveStatusCorner className={styles.statusCorner} data-save-status-corner>
+      <SaveStatusCorner className={styles.statusCorner} data-save-status-corner data-beside-dock={draw.mode.open || undefined}>
         <SaveStatusChip
           channels={[
             {
@@ -163,6 +163,7 @@ export function BuilderStageControls({
       <DrawOverlay
         camera={drawCamera}
         commit={draw.session.commit}
+        waiting={draw.session.waiting}
         selectedGeometry={draw.selectedRing}
         onMoveVertex={draw.moveVertex}
       />

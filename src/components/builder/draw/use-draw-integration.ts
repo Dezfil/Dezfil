@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { FeaturePickHandler, PickedFeature } from "../../map/canvas-pointer";
 import type { SketchGeometry } from "@/lib/sketch/geometry";
+import type { SaveWatch } from "../../save-again";
 import {
   resetDraw,
   setDrawSelection,
@@ -63,6 +64,7 @@ export interface DrawIntegration {
 
 export function useDrawIntegration(opts: {
   request?: typeof fetch;
+  saves?: SaveWatch;
   mapId: string;
   reloadKey: number;
   /** Reload the map; the minted layer id arrives selected. */
@@ -136,6 +138,7 @@ export function useDrawIntegration(opts: {
 
   const session = useDrawSession({
     request: opts.request,
+    saves: opts.saves,
     mapId,
     onLayerMinted: (layerId) => {
       reload();

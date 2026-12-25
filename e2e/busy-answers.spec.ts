@@ -329,6 +329,32 @@ test("a map opened while the server is busy is drawn after a wait, with its laye
 
 // ---- what the person starts
 
+test("shapes drawn while the server is busy stay on the map and are stored in their order", async ({ page }) => {
+  const { map } = await openMap(page, "Drawn");
+  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  await page.getByRole("toolbar", { name: "Draw tools" }).getByRole("button", { name: "Draw points" }).click();
+  const isShape = (asked: { method: string; path: string }) => asked.method === "POST" && /\/(sketches|features)$/.test(asked.path);
+  const from = front.seen.length;
+  front.answer((asked) => (isShape(asked) ? BUSY : null));
+  await page.mouse.click(760, 340);
+  await page.mouse.click(820, 380);
+  await expect(page.locator("[data-waiting]")).toHaveCount(2);
+  await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+  // The words stand beside the open dock, not under it.
+  const chip = (await page.locator("[data-save-status-chip]").boundingBox())!, dock = (await page.getByRole("toolbar", { name: "Draw tools" }).boundingBox())!;
+  expect(chip.x + chip.width).toBeLessThan(dock.x);
+  await page.waitForTimeout(4_000);
+  await expect(page.locator("[data-waiting]")).toHaveCount(2);
+  await expect(page.getByText(/could not be saved|Request failed|The server is busy/)).toHaveCount(0);
+
+  front.answer(null);
+  await expect(page.locator("[data-waiting]")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByText("2 points", { exact: true })).toBeVisible({ timeout: 20_000 });
+  const sketches = (await api(page, "GET", `/api/maps/${map}/sketches`)) as { rowCount: number }[];
+  expect(sketches.map(({ rowCount }) => rowCount)).toEqual([2]);
+  expect(front.seen.slice(from).filter(isShape).filter((asked) => asked.status !== 503)).toHaveLength(2);
+});
+
 test("a form, a query and an upload say in the app's own words that the server is busy, and are not sent twice", async ({ page }) => {
   const busy = page.getByText("The server is busy. Try again in a moment.");
   let from = 0;

@@ -434,6 +434,13 @@
     left var(--dur-panel) var(--ease-panel);
 }
 
+/* The open draw dock stands in the middle of the same line, 352 px wide:
+   a message wraps beside it and not under it. */
+.statusCorner[data-beside-dock] {
+  right: calc(50% + 184px);
+  min-width: 120px;
+}
+
 :global(body[data-map-full]) .statusCorner {
   top: 62px;
   left: calc(var(--stage-left) + 46px);

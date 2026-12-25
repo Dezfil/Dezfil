@@ -79,6 +79,19 @@ async function select(kind: string, geometry: SketchGeometry) {
   ));
 }
 
+describe("a shape that is not stored yet", () => {
+  it.each(CASES)("stays on the map as a draft, with the dock closed: %s", async (kind, geometry) => {
+    await act(async () => root.render(
+      <DrawOverlay camera={camera} commit={async () => {}} waiting={[{ kind, geometry }]} selectedGeometry={null} onMoveVertex={async () => {}} />,
+    ));
+    const [shape, ...others] = container.querySelectorAll("[data-waiting]");
+    expect(others).toEqual([]);
+    expect(/_(draft\w+)_/.exec(shape.className)?.[1]).toBe(kind === "point" ? "draftGhost" : kind === "line" ? "draftLine" : "draftEdge");
+    expect(container.querySelectorAll("[data-selection-mark]")).toHaveLength(0);
+    if (kind === "point") expect(Number(shape.getAttribute("cx"))).toBeCloseTo(405);
+  });
+});
+
 describe("the selected shape's mark", () => {
   it.each(CASES)("stands out on a selected %s: glow, casing, then the outline, one shape traced three times", async (kind, geometry) => {
     await select(kind, geometry);
