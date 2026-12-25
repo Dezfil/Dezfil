@@ -25,6 +25,7 @@ it.each<[string, string]>([
   ["WKT with a mark at its end", `${esri} ;\r\n`],
   ["WKT 2 of a planet, measured from its middle", 'GEODCRS["Mars (2015) / Ocentric",DATUM["Mars (2015)",ELLIPSOID["Mars (2015)",3396190,169.894447223612,LENGTHUNIT["metre",1]]],PRIMEM["Reference Meridian",0],CS[spherical,2],AXIS["planetocentric latitude (U)",north],AXIS["planetocentric longitude (V)",east],ANGLEUNIT["degree",0.0174532925199433],ID["IAU_2015",49902]]'],
   ["WKT with a quote in a name", mercator.replace("WGS 84 / Pseudo-Mercator", 'Netz ""Alt"" Köln')],
+  ["WKT with its code in the name", esri.replace("GCS_ETRS_1989", "GCS_ETRS_1989 (EPSG ID 4258)")],
   ["WKT with its area", esri.replace(/\]$/, ',METADATA["Europe",-16.1,32.88,40.18,84.73,0.0,0.0174532925199433,0.0,1258]]')],
   ["WKT 2 on several lines", `GEOGCRS["ETRS89",\n    ENSEMBLE["European Terrestrial Reference System 1989 ensemble",\n        MEMBER["European Terrestrial Reference Frame 1989"],\n        ELLIPSOID["GRS 1980",6378137,298.257222101,\n            LENGTHUNIT["metre",1]],\n        ENSEMBLEACCURACY[0.1]],\n    PRIMEM["Greenwich",0,\n        ANGLEUNIT["degree",0.0174532925199433]],\n    CS[ellipsoidal,2],\n        AXIS["geodetic latitude (Lat)",north,\n            ORDER[1]],\n        AXIS["geodetic longitude (Lon)",east,\n            ORDER[2]],\n    USAGE[\n        SCOPE["Spatial referencing."],\n        AREA["Europe: Albania; Andorra; a part = [here]."],\n        BBOX[32.88,-16.1,84.73,40.18]],\n    ID["EPSG",4258]]`],
   ["WKT 2 with a turned pole", 'GEOGCRS["unnamed",BASEGEOGCRS["unknown",DATUM["unnamed",ELLIPSOID["Sphere",6371229,0]]],DERIVINGCONVERSION["unknown",METHOD["PROJ ob_tran o_proj=longlat"],PARAMETER["o_lon_p",0],PARAMETER["o_lat_p",39.25],PARAMETER["lon_0",18]],CS[ellipsoidal,2],AXIS["longitude",east],AXIS["latitude",north],ANGLEUNIT["degree",0.0174532925199433]]'],
@@ -55,7 +56,7 @@ it("lets no definition through with a part that is not known", () => {
 
 it("takes a system's own code as a plain whole number or as a name", () => {
   const system = (code: unknown) => JSON.stringify({ type: "GeographicCRS", name: "ETRS89", datum: { type: "GeodeticReferenceFrame", name: "a" }, id: { authority: "EPSG", code } });
-  const written = (code: unknown) => [esri.replace(/\]$/, `,AUTHORITY["EPSG","${code}"]]`)];
+  const written = (code: unknown) => [esri.replace(/\]$/, `,AUTHORITY["EPSG","${code}"]]`), esri.replace("GCS_ETRS_1989", `GCS_ETRS_1989 (EPSG ID ${code})`)];
   for (const code of [4258, 2 ** 31 - 1, 1 - 2 ** 31]) expect(crsReferencesFile(system(code)), String(code)).toBe(false);
   for (const code of [4258.5, 2 ** 31, -(2 ** 31), 2 ** 60]) expect(crsReferencesFile(system(code), true), String(code)).toBe(true);
   for (const code of ["4258", " 4258 ", "004258", "200043300", "CRS84", "LAMB93", "-1", ""]) for (const text of [system(code), ...written(code)]) expect(crsReferencesFile(text), text).toBe(false);

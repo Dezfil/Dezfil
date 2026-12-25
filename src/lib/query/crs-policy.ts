@@ -113,14 +113,20 @@ const FROM_THE_MIDDLE = /^(?:Cartesian|spherical)$/i;
  * these alike. One of degrees on an ellipsoid with the code of a system from the
  * middle of the earth contradicts itself. */
 const CODE = /^[\t-\r ]*(?:\d{0,9}[\t-\r ]*$|[^\d\s+.])/;
-const plainCode = (authority: unknown, code: unknown, version: unknown) => (typeof code === "number" ? Number.isInteger(code) && Math.abs(code) < 2 ** 31 : typeof code !== "string" || CODE.test(code))
+const plainCode = (authority: unknown, code: unknown, version?: unknown) => (typeof code === "number" ? Number.isInteger(code) && Math.abs(code) < 2 ** 31 : typeof code !== "string" || CODE.test(code))
   && [authority, `${authority}_${version}`].every((name) => !GEOCENTRIC.has(`${name}:${Number(code) || code}`.toUpperCase()));
+/** The code at the end of a name, as in "ETRS89 (EPSG ID 4258)". PROJ takes it
+ * for the system's own. */
+function codeIn(name: string): string | undefined {
+  const text = name.replace(/ \(deprecated\)$/, ""), at = text.indexOf(" (EPSG ID ");
+  return at >= 0 && text.endsWith(")") ? text.slice(at + 10, -1) : undefined;
+}
 function plainNode({ value, children }: WktNode, grids: boolean): boolean {
   if (!children.length) return !NODES.has(value);
   const [{ name }, second] = children;
   if (value === "BBOX" && !plainArea(...children.map((child) => child.name))) return false;
   if (/^(?:BASE)?GEO[GD]\w*C(?:RS|S)$/.test(value) && !FROM_THE_MIDDLE.test(children.find((child) => child.value === "CS")?.children[0]?.name ?? "")
-    && !children.every((child) => !/^(?:AUTHORITY|ID)$/.test(child.value) || plainCode(child.children[0]?.name, child.children[1]?.name, child.children[2]?.name))) return false;
+    && !(plainCode("EPSG", codeIn(name)) && children.every((child) => !/^(?:AUTHORITY|ID)$/.test(child.value) || plainCode(child.children[0]?.name, child.children[1]?.name, child.children[2]?.name)))) return false;
   if (MEANING.has(value) && children.some((child) => child.name.includes('"'))) return false;
   if (value === "EXTENSION") return children.length === 2 && (/^PROJ4$/i.test(name) ? plainParameters(second.name, grids) : /^PROJ4_GRIDS$/i.test(name) && plainGrid(second.name, grids));
   if (value === "PARAMETERFILE" && !(second && plainGrid(second.name, grids))
