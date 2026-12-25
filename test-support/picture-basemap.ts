@@ -21,6 +21,10 @@ export const STUB_CREDIT = "Tiles by the stub host";
 export interface PictureBasemapOptions {
   /** Built-in names this host lacks: it answers them "not found". */
   missing?: readonly BuiltInName[];
+  /** Grounds of this host's own, for a proof that tells two hosts apart. */
+  grounds?: Partial<Record<BuiltInName, readonly number[]>>;
+  /** How long a built-in style waits for its answer, in milliseconds. */
+  delay?: number;
   /** Serve over https with this key and certificate. */
   tls?: { key: string; cert: string };
   /** The origin the documents name instead of the listener's own, for a
@@ -33,7 +37,7 @@ const rgb = (colour: readonly number[]) => `rgb(${colour.join(",")})`;
 /** What a host of the built-in styles answers at `path`, or null for a path
  * it does not have: the three styles at their three names, each naming its
  * own tiles, fonts and icons on this host, and what they name. */
-function builtInAnswer(path: string, origin: string, missing: readonly BuiltInName[], pixel: Uint8Array): { type: string; body: string | Uint8Array } | null {
+function builtInAnswer(path: string, origin: string, { missing = [], grounds }: PictureBasemapOptions, pixel: Uint8Array): { type: string; body: string | Uint8Array } | null {
   const json = (value: unknown) => ({ type: "application/json", body: JSON.stringify(value) });
   const style = /^\/styles\/([a-z]+)$/.exec(path)?.[1] as BuiltInName | undefined;
   if (style && style in BUILT_IN_GROUNDS && !missing.includes(style)) return json({
@@ -43,7 +47,7 @@ function builtInAnswer(path: string, origin: string, missing: readonly BuiltInNa
       place: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [0, 0] } } },
     },
     layers: [
-      { id: "ground", type: "background", paint: { "background-color": rgb(BUILT_IN_GROUNDS[style]) } },
+      { id: "ground", type: "background", paint: { "background-color": rgb(grounds?.[style] ?? BUILT_IN_GROUNDS[style]) } },
       { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": rgb(PICTURE_LAND) } },
       { id: "place", type: "symbol", source: "place", layout: { "text-field": "Null Island", "text-font": ["Stub Sans"] } },
     ],
@@ -104,10 +108,13 @@ export async function pictureBasemap(options: PictureBasemapOptions = {}) {
       return; // Accept the request but send neither headers nor bytes.
     }
     const address = new URL(request.url ?? "/", "http://fixture");
-    const builtIn = builtInAnswer(address.pathname, origin, options.missing ?? [], tile);
+    const builtIn = builtInAnswer(address.pathname, origin, options, tile);
     if (builtIn) {
-      if (address.pathname.startsWith("/styles/")) styles++;
-      response.setHeader("content-type", builtIn.type); response.end(builtIn.body);
+      const style = address.pathname.startsWith("/styles/");
+      if (style) styles++;
+      response.setHeader("content-type", builtIn.type);
+      if (style && options.delay) setTimeout(() => { response.end(builtIn.body); }, options.delay);
+      else response.end(builtIn.body);
     } else if (address.pathname === "/box.json") {
       styles++;
       const [w, s, e, n] = ["w", "s", "e", "n"].map(key => Number(address.searchParams.get(key)));

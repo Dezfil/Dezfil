@@ -11,6 +11,7 @@ import { provisionJourney } from "../scripts/journey-auth.mjs";
 import { journeyApi } from "../scripts/journey-http.mjs";
 import { captureBasis } from "../scripts/revision-fixtures.mjs";
 import { pictureBasemap } from "./picture-basemap";
+import { pointStyle } from "./picture-pixels";
 
 /**
  * Servers of this checkout's build for the proofs of where the built-in
@@ -79,6 +80,8 @@ export async function startInstance({ data, environment = {}, readyWithin = 60_0
       PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "production", TZ: "UTC", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port),
       NODE_OPTIONS: `--import=${preload}`, DEZFIL_TEST_NAMES_LOG: names,
       DEZFIL_DATA_DIR: data, DEZFIL_EGRESS_ALLOWLIST: "127.0.0.1", DEZFIL_CHROMIUM_PATH: path.join(data, "no-browser"),
+      // A port nothing listens on: the area pickers read no real source.
+      DEZFIL_OVERTURE_S3_ENDPOINT: "127.0.0.1:9", DEZFIL_OVERPASS_URL: "http://127.0.0.1:9/",
       ...environment,
     },
   });
@@ -154,8 +157,11 @@ export async function seedPeople(base: string): Promise<Seeded> {
 }
 
 /** The one layer the proofs' maps draw: four points round Null Island, far
- * enough apart to frame. */
-export const LAYER = { name: "Stations", sql: "SELECT i AS id, ST_Point(i % 2, i // 2) AS geom FROM range(4) t(i)" };
+ * enough apart to frame, in a colour no basemap here has. */
+export const LAYER_COLOUR = [233, 90, 45] as const;
+export const LAYER = {
+  name: "Stations", sql: "SELECT i AS id, ST_Point(i % 2, i // 2) AS geom FROM range(4) t(i)", style: pointStyle(LAYER_COLOUR, 10),
+};
 
 /** A map in the shared project with that layer, on the basemap `patch` names. */
 export async function seedMap({ api, project }: Pick<Seeded, "api" | "project">, name: string, patch: Record<string, unknown>): Promise<string> {
@@ -165,6 +171,16 @@ export async function seedMap({ api, project }: Pick<Seeded, "api" | "project">,
   expectAnswer(await api("PATCH", `/api/maps/${map.id}`, { basis, body: { viewport: { lng: 0.5, lat: 0.5, zoom: 5 }, ...patch } }), 200, `set ${name}`);
   return map.id;
 }
+
+/** Publishes a map, and answers its link's token. */
+export async function publish({ api }: Pick<Seeded, "api">, map: string): Promise<string> {
+  const basis = captureBasis(expectAnswer(await api("GET", `/api/maps/${map}`), 200, "read the map to publish"));
+  return (expectAnswer(await api("POST", `/api/maps/${map}/publish`, { basis }), 201, "publish the map") as unknown as { token: string }).token;
+}
+
+/** What the stand-in's Dark is drawn on: no colour of the stub host's, so a
+ * picture says which of the two it was drawn from. */
+export const STAND_IN_DARK = [96, 24, 32] as const;
 
 /**
  * A stand-in for the default host on this machine: the three styles over
@@ -176,9 +192,9 @@ export async function seedMap({ api, project }: Pick<Seeded, "api" | "project">,
  */
 export async function defaultHostStandIn(folder: string, browser: string) {
   const [key, cert] = [path.join(folder, "stand-in.key"), path.join(folder, "stand-in.pem")];
-  await promisify(execFile)("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2",
+  await promisify(execFile)("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
     "-subj", `/CN=${DEFAULT_HOST}`, "-addext", `subjectAltName=DNS:${DEFAULT_HOST}`, "-keyout", key, "-out", cert]);
-  const host = await pictureBasemap({ origin: `https://${DEFAULT_HOST}`, tls: { key: await readFile(key, "utf8"), cert: await readFile(cert, "utf8") } });
+  const host = await pictureBasemap({ origin: `https://${DEFAULT_HOST}`, grounds: { dark: STAND_IN_DARK }, tls: { key: await readFile(key, "utf8"), cert: await readFile(cert, "utf8") } });
   const renderer = path.join(folder, "renderer.sh");
   await writeFile(renderer, `#!/bin/sh\nexec "${browser}" --ignore-certificate-errors "$@"\n`);
   await chmod(renderer, 0o700);

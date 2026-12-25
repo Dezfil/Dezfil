@@ -76,3 +76,14 @@ it("a built-in style the fixture is told to lack is not found, the others served
     expect((await fetch(`${fixture.origin}/styles/dark`)).status).toBe(200);
   } finally { await fixture.close(); }
 });
+
+it("a host that stands in for another names that one, draws grounds of its own, and answers a style after its delay", async () => {
+  const fixture = await pictureBasemap({ origin: "https://maps.example", grounds: { dark: [1, 2, 3] }, delay: 200 });
+  try {
+    const asked = Date.now();
+    const style = await (await fetch(`http://127.0.0.1:${fixture.port}/styles/dark`)).json();
+    expect(Date.now() - asked).toBeGreaterThanOrEqual(190);
+    expect(style.layers[0].paint["background-color"]).toBe("rgb(1,2,3)");
+    expect([style.sprite, style.glyphs, style.sources.openmaptiles.url].map((url) => new URL(url).origin)).toEqual(Array(3).fill("https://maps.example"));
+  } finally { await fixture.close(); }
+});
