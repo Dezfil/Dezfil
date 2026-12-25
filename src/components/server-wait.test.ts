@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isLater, passesSoon, pause, retryAfterMs, waitAfter } from "./server-wait";
+import { isLater, passesSoon, pause, retryAfterMs, waitAfter, whenShown } from "./server-wait";
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const none = () => 0, most = () => 1;
 const asks = (value?: string) => new Headers(value === undefined ? {} : { "retry-after": value });
 
@@ -52,4 +52,20 @@ it("takes too many requests and a proxy's plain answer for a moment, the app's o
   expect(passesSoon(own(503, { "retry-after": "1" }))).toBe(true);
   expect(passesSoon(own(503))).toBe(false);
   expect(passesSoon(new Response("", { status: 500 }))).toBe(false);
+});
+
+it("waits while nobody looks at the page, and not once the work is over", async () => {
+  const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("document", page);
+  expect(await whenShown()).toBe(false);
+  page.visibilityState = "hidden";
+  const shown = vi.fn(), over = vi.fn(), stop = new AbortController();
+  void whenShown().then(shown); void whenShown(stop.signal).then(over);
+  page.dispatchEvent(new Event("visibilitychange")); await Promise.resolve();
+  expect(shown).not.toHaveBeenCalled();
+  stop.abort(); await Promise.resolve();
+  expect(over).toHaveBeenCalledOnce(); expect(shown).not.toHaveBeenCalled();
+  page.visibilityState = "visible"; page.dispatchEvent(new Event("visibilitychange")); await Promise.resolve();
+  expect(shown).toHaveBeenCalledOnce();
+  expect(await whenShown(stop.signal)).toBe(false);
 });

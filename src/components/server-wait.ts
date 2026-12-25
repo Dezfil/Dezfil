@@ -53,3 +53,19 @@ export function pause(ms: number, signal?: AbortSignal): Promise<void> {
     signal?.addEventListener("abort", done);
   });
 }
+
+/** Waits while nobody looks at the page, or until the signal ends. Answers
+ * whether there was anything to wait for. */
+export function whenShown(signal?: AbortSignal): Promise<boolean> {
+  if (document.visibilityState !== "hidden" || signal?.aborted) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const look = () => {
+      if (document.visibilityState === "hidden" && !signal?.aborted) return;
+      document.removeEventListener("visibilitychange", look);
+      signal?.removeEventListener("abort", look);
+      resolve(true);
+    };
+    document.addEventListener("visibilitychange", look);
+    signal?.addEventListener("abort", look);
+  });
+}
