@@ -19,6 +19,7 @@ import type { DrawnBasemap } from "./picture-credit";
 import { KEPT_SHAPE, PICTURE_RECIPE, PICTURE_SHAPE_NAMES, keptWidth, type PictureShape } from "./pictures/shapes";
 import { LABEL_RECIPE_VERSION } from "./style/label-recipe";
 import type { PictureImages } from "./pictures/card";
+import { smallPicture } from "./pictures/small-picture";
 import { retiredPictures } from "./pictures/state";
 import {
   evidencedImages,
@@ -464,9 +465,9 @@ export interface PictureAnswer {
  * or a width named, the kept size of that picture: the narrowest of the
  * shape at least that wide, else the widest; a shape alone its widest, a
  * width alone the kept shape's. The PNG's evidence decides whether any of
- * them is served. A picture without kept sizes answers its PNG whatever
- * is named, as does a set whose size file is missing. A retired picture
- * answers nothing.
+ * them is served. A picture without kept sizes, or whose size file is
+ * missing, answers a small size made of its PNG where a width is named,
+ * else the PNG. A retired picture answers nothing.
  */
 export async function readPicture(
   scope: AccountScope,
@@ -515,6 +516,13 @@ async function readPublished(
       requireMap(scope, mapId);
       if (!servableTo(scope, mapId, inputs)) continue;
       if (kept) return { bytes: kept, type: "image/webp" };
+    }
+    if (want.width !== undefined) {
+      const small = await smallPicture(bytes, want.width);
+      // Decided again, as above, for what took a moment to make.
+      requireMap(scope, mapId);
+      if (!servableTo(scope, mapId, inputs)) continue;
+      if (small) return { bytes: small, type: "image/webp" };
     }
     return { bytes, type: "image/png" };
   }

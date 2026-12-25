@@ -1,3 +1,4 @@
+import { SMALL_PICTURE_WIDTHS } from "@/lib/pictures/shapes";
 import type { CatalogueState, TemplateCard, TemplateList } from "@/lib/templates/card";
 import { TEMPLATE_TAGS, type TemplateSource, type TemplateStep, type TemplateTag } from "@/lib/templates/format";
 import { formatBytes } from "../api";
@@ -88,10 +89,17 @@ export function templateAddress(id: string): string {
   return `/templates/${encodeURIComponent(id)}`;
 }
 
-/** A card's map picture in the viewer's theme. The version keys the
- * browser's cache, so a newer version's picture is never the older's. */
-export function templatePictureAddress(id: string, version: number, theme: Theme): string {
-  return `/api/templates/${encodeURIComponent(id)}/picture?v=${version}&theme=${theme}`;
+/** A card's map picture in the viewer's theme, in the size its host shows.
+ * The version keys the browser's cache, so a newer version's picture is
+ * never the older's. */
+export function templatePictureAddress(id: string, version: number, theme: Theme, shown: keyof typeof SMALL_PICTURE_WIDTHS): string {
+  return `/api/templates/${encodeURIComponent(id)}/picture?v=${version}&theme=${theme}&width=${SMALL_PICTURE_WIDTHS[shown]}`;
+}
+
+/** The addresses of the pictures the Templates page's cards draw; a
+ * workflow example's card draws its steps instead. */
+export function templatePictureAddresses(cards: readonly TemplateCard[], theme: Theme): string[] {
+  return cards.filter((card) => card.picture === "kept" && !card.steps).map((card) => templatePictureAddress(card.id, card.version, theme, "card"));
 }
 
 /** Whether the page asks the server to read the catalogue again: never

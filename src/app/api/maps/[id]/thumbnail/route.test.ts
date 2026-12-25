@@ -3,6 +3,7 @@ import { saveThumbnail } from "@/lib/map-thumbnails";
 import { POST as duplicate } from "../duplicate/route";
 import { isolatePictureData } from "@/lib/test-support/picture-data";
 import { afterAll, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import { testAccountScope, testAccountRequest } from "@/lib/test-support/accounts";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
@@ -87,6 +88,22 @@ it("refuses a retired picture to a plain read and to a read of a tag the browser
   }
 });
 
+it("lets the browser draw a copy at once and check it after only where the address names the version, under the same cookie, and still refuses", async () => {
+  const scope = testAccountScope(), map = createMap(scope, "Versioned");
+  await publishPictureFixture(scope, map.id, sizedPicture("light"), sizedPicture("dark"));
+  const first = await get(map.id, "?v=server-1&shape=card&width=720");
+  expect(first.headers.get("cache-control")).toBe("private, max-age=0, stale-while-revalidate=2592000");
+  expect(first.headers.get("vary")).toBe("Cookie");
+  const tag = first.headers.get("etag")!;
+  const again = await get(map.id, "?v=server-1&shape=card&width=720", { "if-none-match": tag });
+  expect(again.status).toBe(304);
+  expect(again.headers.get("cache-control")).toBe("private, max-age=0, stale-while-revalidate=2592000");
+  metadataDb().prepare("UPDATE map_pictures SET retired = 1 WHERE map_id = ?").run(map.id);
+  const refused = await get(map.id, "?v=server-1&shape=card&width=720", { "if-none-match": tag });
+  expect(refused.status).toBe(404);
+  expect(refused.headers.get("cache-control")).toBe("private, no-store");
+});
+
 it.each(["?width=0", "?width=-5", "?width=1.5", "?width=wide", "?width=", "?shape=square", "?shape=", "?shape=card&width=1e3"])("refuses a bad shape or width like a bad theme (%s), unkept", async query => {
   const scope = testAccountScope(), map = createMap(scope, "Refused");
   await publishPictureFixture(scope, map.id, sizedPicture("light"), sizedPicture("dark"));
@@ -104,6 +121,19 @@ it("answers an older picture's PNG whatever is named", async () => {
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(await response.text()).toBe(query.includes("dark") ? "dark" : "light");
   }
+});
+
+it("answers a width of a picture that keeps no sizes, a template copy's, as a small one made of it", async () => {
+  const scope = testAccountScope(), map = createMap(scope, "Copied");
+  const png = await sharp({ create: { width: 1280, height: 800, channels: 3, background: "#408060" } }).png().toBuffer();
+  await publishPictureFixture(scope, map.id, png, png);
+  const card = await get(map.id, "?v=server-1&shape=card&width=720");
+  expect(card.headers.get("content-type")).toBe("image/webp");
+  expect(await sharp(Buffer.from(await card.arrayBuffer())).metadata()).toMatchObject({ width: 720, height: 450 });
+  expect((await get(map.id, "?v=server-1&shape=card&width=720", { "if-none-match": card.headers.get("etag")! })).status).toBe(304);
+  const whole = await get(map.id, "?v=server-1");
+  expect(whole.headers.get("content-type")).toBe("image/png");
+  expect(Buffer.from(await whole.arrayBuffer())).toEqual(png);
 });
 
 it("tags each answer by its bytes and answers an unchanged picture without them, after the same serving checks", async () => {

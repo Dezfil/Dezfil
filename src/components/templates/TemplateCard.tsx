@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { TemplateCard as Card } from "@/lib/templates/card";
 import { IconDownload, IconDuplicate, MapPlaceholder } from "../gallery-icons";
 import gallery from "../gallery.module.css";
-import { PictureImage } from "../PictureImage";
+import { PictureImage, pictureOrder } from "../PictureImage";
 import type { Theme } from "../theme";
 import { WorkflowThumb } from "../WorkflowThumb";
 import styles from "./Templates.module.css";
@@ -31,6 +31,7 @@ import {
 export function TemplateCard({
   card,
   index,
+  still = false,
   theme,
   groupOf,
   labelOf,
@@ -40,6 +41,8 @@ export function TemplateCard({
   card: Card;
   /** Its place in the grid, for the rise-in's stagger. */
   index: number;
+  /** Drawn in place with no rise-in: a card the person has already seen. */
+  still?: boolean;
   theme: Theme;
   /** Operation id to its catalog group, for a node's hue. */
   groupOf: (operation: string) => string | null;
@@ -55,7 +58,7 @@ export function TemplateCard({
     <article
       className={gallery.card}
       data-template={card.id}
-      style={{ animationDelay: `${Math.min(45 + index * 45, 380)}ms` }}
+      style={still ? { animation: "none" } : { animationDelay: `${Math.min(45 + index * 45, 380)}ms` }}
     >
       <div
         role="link"
@@ -77,7 +80,7 @@ export function TemplateCard({
             </>
           ) : (
             <>
-              <TemplatePicture card={card} theme={theme} />
+              <TemplatePicture card={card} place={index} theme={theme} />
               {/* Over a picture with no fade the place stands on glass,
                   legible over light and dark pictures alike. */}
               <span className={gallery.placeLabel} data-field="place">
@@ -145,14 +148,14 @@ export function TemplateCard({
 /** A map template's picture in the viewer's theme over the chart-paper
  * placeholder, which shows alone when the server holds no picture or the
  * picture does not load. */
-function TemplatePicture({ card, theme }: { card: Card; theme: Theme }) {
-  const src = templatePictureAddress(card.id, card.version, theme);
+function TemplatePicture({ card, place, theme }: { card: Card; place: number; theme: Theme }) {
+  const src = templatePictureAddress(card.id, card.version, theme, "card");
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <>
       <MapPlaceholder />
       {card.picture === "kept" && failed !== src && (
-        <PictureImage address={src} src={src} onFailed={() => setFailed(src)} />
+        <PictureImage address={src} {...pictureOrder(place)} src={src} onFailed={() => setFailed(src)} />
       )}
     </>
   );

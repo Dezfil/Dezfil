@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { coveredWidth, KEPT_SHAPE, PICTURE_SHAPE } from "@/lib/pictures/shapes";
 import { MapPlaceholder } from "./gallery-icons";
-import { PictureImage } from "./PictureImage";
+import { PictureImage, pictureOrder } from "./PictureImage";
 import { mapCardImageAddress } from "./map-card-image";
 import type { PictureCard } from "./picture-poll";
 import { useFreshPicture } from "./PicturePoll";
@@ -54,9 +54,10 @@ function useStripBox(inside: RefObject<Element | null>): Box | null | undefined 
  * The strip measures its box before the image is first drawn and offers
  * the picture's kept sizes with the width the picture covers there, so the
  * browser fetches the size this screen needs at its density. A box it
- * cannot measure gets the default picture.
+ * cannot measure gets the default picture. A host that may list many maps
+ * names the card's place, and the first screen's are fetched first.
  */
-export function MapStrip({ map: listed }: { map: PictureCard }) {
+export function MapStrip({ map: listed, place }: { map: PictureCard; place?: number }) {
   const { theme } = useTheme();
   const map = useFreshPicture(listed);
   const placeholder = useRef<SVGSVGElement>(null);
@@ -73,7 +74,7 @@ export function MapStrip({ map: listed }: { map: PictureCard }) {
     <>
       <MapPlaceholder ref={placeholder} />
       {src && address && failed !== address && (
-        <PictureImage address={address} src={src} {...(sized ?? {})} onFailed={() => setFailed(address)} />
+        <PictureImage address={address} {...pictureOrder(place)} src={src} {...(sized ?? {})} onFailed={() => setFailed(address)} />
       )}
     </>
   );

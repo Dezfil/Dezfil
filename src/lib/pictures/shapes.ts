@@ -130,3 +130,8 @@ export function coveredWidth(box: { width: number; height: number }): number {
 export function keptWidth(widths: readonly number[], wanted: number): number {
   return widths.find((width) => width >= wanted) ?? widths[widths.length - 1];
 }
+
+/** The widths made of a picture that keeps none of its own, as a template's
+ * and its copy's: a card's, twice the width it shows for a dense screen, and
+ * the wide lead's on Home, which is all such a picture has. */
+export const SMALL_PICTURE_WIDTHS = { card: 720, lead: 1280 } as const;

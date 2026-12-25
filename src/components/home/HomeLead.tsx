@@ -206,7 +206,7 @@ function TemplateLead({
  * placeholder, which shows alone when the server holds no picture or the
  * picture does not load. */
 function LeadPicture({ card, theme }: { card: TemplateCard; theme: Theme }) {
-  const src = templatePictureAddress(card.id, card.version, theme);
+  const src = templatePictureAddress(card.id, card.version, theme, "lead");
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <>

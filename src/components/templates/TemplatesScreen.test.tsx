@@ -115,7 +115,7 @@ describe("the Templates page's cards", () => {
     await open();
     const c = card("harbour-depths");
     const img = c.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/api/templates/harbour-depths/picture?v=2&theme=light");
+    expect(img?.getAttribute("src")).toBe("/api/templates/harbour-depths/picture?v=2&theme=light&width=720");
     expect(field(c, "place")?.textContent).toBe("Hamburg");
     expect(field(c, "title")?.textContent).toBe("Harbour depths");
     expect(field(c, "date")?.textContent).toBe("Oct 2026");
@@ -137,6 +137,15 @@ describe("the Templates page's cards", () => {
     expect(c.querySelectorAll("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Make a copy of Harbour depths"]);
   });
 
+  it("fetches the first screen's pictures first and the rest as they come near", async () => {
+    listed = list(Array.from({ length: 14 }, (_, i) => ({ ...harbour, id: `harbour-${i}` })), catalogue("listed"));
+    refreshAnswer = async () => Response.json(listed);
+    await open();
+    const order = cards().map((c) => [c.querySelector("img")!.getAttribute("loading"), c.querySelector("img")!.getAttribute("fetchPriority")]);
+    expect(order.slice(0, 12)).toEqual(Array(12).fill(["eager", "high"]));
+    expect(order.slice(12)).toEqual(Array(2).fill(["lazy", "low"]));
+  });
+
   it("lets the date's and the credit's hints show, their words marked as not explaining them", async () => {
     // The hint layer shows no bubble over visible words unless they are
     // marked: the date alone does not say it is the data's, and the credit
@@ -155,7 +164,7 @@ describe("the Templates page's cards", () => {
     await open();
     const c = card("storm-tracks");
     expect(field(c, "date")?.textContent).toBe("29 Aug 2024");
-    expect(c.querySelector("img")?.getAttribute("src")).toBe("/api/templates/storm-tracks/picture?v=1&theme=light");
+    expect(c.querySelector("img")?.getAttribute("src")).toBe("/api/templates/storm-tracks/picture?v=1&theme=light&width=720");
   });
 
   it("draws a workflow example's graph as its picture, its tools on a line of their own, and an absent version's size", async () => {
@@ -328,6 +337,8 @@ describe("the page and the catalogue's refresh", () => {
       String(input) === "/api/templates" ? new Promise<Response>((resolve) => { answerList = resolve; }) : before(input, init));
     await open();
     expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
+    // In place, not risen into it: the person has seen these cards.
+    expect(cards().map((c) => c.style.animation)).toEqual(["none", "none"]);
     await act(async () => answerList(Response.json(listed)));
     await settle();
     expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);

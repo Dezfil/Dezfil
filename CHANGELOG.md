@@ -22,6 +22,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The server drops the framework's revalidation headers from outside requests,
   since the app uses none.
+- The pictures on the cards of Templates, Home and Maps arrive in the size a
+  card shows, a tenth of the bytes or less, and one the browser already has is
+  drawn at once. A map copied from a template, whose card took the template's
+  whole picture, is served the same way.
 
 ### Fixed
 

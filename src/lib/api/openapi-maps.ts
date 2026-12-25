@@ -45,6 +45,16 @@ const PICTURE_WIDTH_PARAM = {
     "positive whole number is refused.",
 };
 
+const PICTURE_VERSION_PARAM = {
+  name: "v",
+  in: "query",
+  required: false,
+  schema: { type: "string" },
+  description:
+    "The picture's version, the listing's `pictureVersion`. It chooses " +
+    "nothing: naming it lets the browser draw a kept copy before it asks again.",
+};
+
 export const MAP_COLLECTION_PATHS = {
   "/api/maps": {
     get: op(mapAccess({
@@ -192,23 +202,29 @@ export const MAP_RESOURCE_PATHS = {
         "sizes share one proportion, 968 by 494, which a card's box " +
         "crops to its own; a picture kept earlier in two shapes answers " +
         "the one named, and a width alone its card shape. A picture " +
-        "made before sizes were kept answers its PNG whatever is named. " +
-        "Every answer carries an entity tag of its bytes and " +
-        "`Cache-Control: private, no-cache`, so a client may keep it but " +
-        "asks again before each use; a request whose `If-None-Match` " +
+        "that keeps no sizes, as one made before they were kept or the one " +
+        "a template's copy starts with, answers a small WebP made of it " +
+        "where a width is named, or its PNG while that cannot be made. " +
+        "Every answer carries an entity tag of its bytes and may be kept " +
+        "by the client it was sent to: with `v`, the listing's " +
+        "`pictureVersion`, a browser draws its copy at once and asks again " +
+        "behind it (`stale-while-revalidate`), under the same cookie only; " +
+        "without it the client asks again before each use " +
+        "(`private, no-cache`). A request whose `If-None-Match` " +
         "names the current tag is answered 304 without the bytes, after " +
         "the same serving checks as a full read.",
       tag: "Maps",
       // UI sugar, not a map capability — outside the agent tool set.
       tool: false,
       effects: READ_ONLY,
-      parameters: [pathParam("id", "Map id."), THUMBNAIL_THEME_PARAM, PICTURE_SHAPE_PARAM, PICTURE_WIDTH_PARAM],
+      parameters: [pathParam("id", "Map id."), THUMBNAIL_THEME_PARAM, PICTURE_SHAPE_PARAM, PICTURE_WIDTH_PARAM, PICTURE_VERSION_PARAM],
       responses: {
         "200": {
           description: "The snapshot: the PNG, or with a shape or a width named, a kept size.",
           headers: {
             ETag: { description: "The entity tag of these bytes.", schema: { type: "string" } },
-            "Cache-Control": { description: "private, no-cache", schema: { type: "string", const: "private, no-cache" } },
+            "Cache-Control": { description: "private, no-cache, or with a version named, private, max-age=0 with a stale-while-revalidate of thirty days.", schema: { type: "string" } },
+            Vary: { description: "Cookie: a kept copy answers the sign-in it was sent to.", schema: { type: "string" } },
           },
           content: {
             "image/png": { schema: { type: "string", format: "binary" } },

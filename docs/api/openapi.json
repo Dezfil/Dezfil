@@ -17391,7 +17391,7 @@
     "/api/templates/{id}/picture": {
       "get": {
         "summary": "Read a template's picture",
-        "description": "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. The picture is private; the browser keeps it for good where the address names in v the version the card takes, else asks again on every use; refusals are private, no-store. The card's map picture as PNG, in the theme named (light when none is): from disk for a shipped or downloaded version, else as the catalogue's last list kept it. 404 not_found when its card's picture is not kept; an unknown id answers 404 template_not_listed.",
+        "description": "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. The picture is private; the browser keeps it for good where the address names in v the version the card takes, else asks again on every use; refusals are private, no-store. The card's map picture as PNG, in the theme named (light when none is): from disk for a shipped or downloaded version, else as the catalogue's last list kept it. Naming a width answers a small size of it as WebP, the narrowest kept at least that wide, else the widest; while that size cannot be made in time, the PNG. 404 not_found when its card's picture is not kept; an unknown id answers 404 template_not_listed.",
         "tags": [
           "Templates"
         ],
@@ -17433,13 +17433,30 @@
               "minimum": 1
             },
             "description": "The version the picture is meant to be of. It chooses nothing: naming the card's own lets the browser keep the picture for good."
+          },
+          {
+            "name": "width",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999
+            },
+            "description": "The width in screen pixels the image will cover; the kept sizes are 720 and 1280 wide. Anything but a positive whole number is refused."
           }
         ],
         "responses": {
           "200": {
-            "description": "The picture.",
+            "description": "The picture: the PNG, or with a width named, a small size of it.",
             "content": {
               "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -17580,11 +17597,22 @@
               "minimum": 1
             },
             "description": "The version the picture is meant to be of. It chooses nothing: naming the card's own lets the browser keep the picture for good."
+          },
+          {
+            "name": "width",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999
+            },
+            "description": "The width in screen pixels the image will cover; the kept sizes are 720 and 1280 wide. Anything but a positive whole number is refused."
           }
         ],
         "responses": {
           "200": {
-            "description": "The picture."
+            "description": "The picture: the PNG, or with a width named, a small size of it."
           },
           "400": {
             "description": "Error with a machine-readable code and human message."
@@ -46660,7 +46688,7 @@
     "/api/maps/{id}/thumbnail": {
       "get": {
         "summary": "Read a map's snapshot",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The last complete PNG the server made for this map, the maps screen's card image. 404 while no picture is served. A map whose basemap follows the theme carries one image per theme: name the theme to read that one. The fallback order: the named theme's image, then the map's single image, then the other theme's; a request naming no theme answers the light image, then dark, then the single image. An image the reader may not be served (one that drew a dataset beyond their reach, or an unattributed one read by anyone but the owner) is passed over like a missing one; when none is left the answer is the same 404 as for a map with no image at all. The maps listing's `hasThumbnail` says beforehand whether there is one. Naming a shape or a width answers one of the sizes the server keeps of that picture, as WebP: the narrowest at least that wide, else the widest; a shape alone answers the widest. The sizes share one proportion, 968 by 494, which a card's box crops to its own; a picture kept earlier in two shapes answers the one named, and a width alone its card shape. A picture made before sizes were kept answers its PNG whatever is named. Every answer carries an entity tag of its bytes and `Cache-Control: private, no-cache`, so a client may keep it but asks again before each use; a request whose `If-None-Match` names the current tag is answered 304 without the bytes, after the same serving checks as a full read.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The last complete PNG the server made for this map, the maps screen's card image. 404 while no picture is served. A map whose basemap follows the theme carries one image per theme: name the theme to read that one. The fallback order: the named theme's image, then the map's single image, then the other theme's; a request naming no theme answers the light image, then dark, then the single image. An image the reader may not be served (one that drew a dataset beyond their reach, or an unattributed one read by anyone but the owner) is passed over like a missing one; when none is left the answer is the same 404 as for a map with no image at all. The maps listing's `hasThumbnail` says beforehand whether there is one. Naming a shape or a width answers one of the sizes the server keeps of that picture, as WebP: the narrowest at least that wide, else the widest; a shape alone answers the widest. The sizes share one proportion, 968 by 494, which a card's box crops to its own; a picture kept earlier in two shapes answers the one named, and a width alone its card shape. A picture that keeps no sizes, as one made before they were kept or the one a template's copy starts with, answers a small WebP made of it where a width is named, or its PNG while that cannot be made. Every answer carries an entity tag of its bytes and may be kept by the client it was sent to: with `v`, the listing's `pictureVersion`, a browser draws its copy at once and asks again behind it (`stale-while-revalidate`), under the same cookie only; without it the client asks again before each use (`private, no-cache`). A request whose `If-None-Match` names the current tag is answered 304 without the bytes, after the same serving checks as a full read.",
         "tags": [
           "Maps"
         ],
@@ -46715,6 +46743,15 @@
               "maximum": 999999999
             },
             "description": "The width in screen pixels the image will cover. Anything but a positive whole number is refused."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The picture's version, the listing's `pictureVersion`. It chooses nothing: naming it lets the browser draw a kept copy before it asks again."
           }
         ],
         "responses": {
@@ -46728,10 +46765,15 @@
                 }
               },
               "Cache-Control": {
-                "description": "private, no-cache",
+                "description": "private, no-cache, or with a version named, private, max-age=0 with a stale-while-revalidate of thirty days.",
                 "schema": {
-                  "type": "string",
-                  "const": "private, no-cache"
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Cookie: a kept copy answers the sign-in it was sent to.",
+                "schema": {
+                  "type": "string"
                 }
               }
             },
@@ -47011,6 +47053,15 @@
               "maximum": 999999999
             },
             "description": "The width in screen pixels the image will cover. Anything but a positive whole number is refused."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The picture's version, the listing's `pictureVersion`. It chooses nothing: naming it lets the browser draw a kept copy before it asks again."
           }
         ],
         "responses": {
@@ -47024,10 +47075,15 @@
                 }
               },
               "Cache-Control": {
-                "description": "private, no-cache",
+                "description": "private, no-cache, or with a version named, private, max-age=0 with a stale-while-revalidate of thirty days.",
                 "schema": {
-                  "type": "string",
-                  "const": "private, no-cache"
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Cookie: a kept copy answers the sign-in it was sent to.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
