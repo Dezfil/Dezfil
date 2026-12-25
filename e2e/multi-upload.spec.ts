@@ -451,7 +451,7 @@ test("skips from two container files stay visible together, each under its sourc
     0,
     { timeout: 30_000 },
   );
-  const notice = page.getByRole("status");
+  const notice = page.getByRole("alert").filter({ hasText: "Skipped" });
   await expect(notice).toContainText("Skipped 2 members");
   await expect(notice).toContainText(`${gpA}.gpkg: first_lookup`);
   await expect(notice).toContainText(`${gpB}.gpkg: second_lookup`);

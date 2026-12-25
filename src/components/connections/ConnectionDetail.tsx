@@ -14,7 +14,7 @@ import { ErrorNote } from "@/components/ui/ErrorNote";
 import { WarnIcon, XIcon } from "@/components/ui/icons";
 import { AddDataDialog } from "@/components/AddDataDialog";
 import { BackLink } from "@/components/BackLink";
-import { skippedNotice } from "@/components/skipped-members";
+import { skippedNotice, skipTone } from "@/components/skipped-members";
 import { uploadSettleNotice } from "@/components/upload-settle-notice";
 import type { NoticeTone } from "@/components/use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "@/components/use-upload-queue";
@@ -123,7 +123,7 @@ export function ConnectionDetail({ id }: { id: string }) {
       if (addOpenRef.current) {
         if (clean) {
           setAddOpen(false);
-          setNotice(text);
+          setNotice(text === null ? null : { text, tone });
         }
       } else {
         setNotice(text === null ? null : { text, tone });
@@ -550,7 +550,7 @@ export function ConnectionDetail({ id }: { id: string }) {
         }}
         onSkipped={(s) => {
           skipped.current = s.length > 0;
-          setNotice(s.length ? skippedNotice(s) : null);
+          setNotice(s.length ? { text: skippedNotice(s), tone: skipTone(s) } : null);
         }}
         uploadQueue={uploadQueue}
         initialPostgisConnectionId={id}

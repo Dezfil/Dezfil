@@ -206,16 +206,20 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
       ).toBeVisible({ timeout: 30_000 });
 
       // The skipped attribute member is visible AFTER the dialog closed
-      // — a transient notice naming member and reason.
+      // — a warning naming member and reason.
       await expect(
         page.getByRole("dialog", { name: "Add data" }),
       ).toHaveCount(0);
-      const notice = page.getByRole("status");
+      const notice = page.getByRole("alert").filter({ hasText: "Skipped" });
       await expect(notice).toContainText("Skipped 1 member");
       await expect(notice).toContainText("lookup");
       await expect(notice).toContainText("no geometry");
-      // Transient per the existing notice pattern: it expires on its own.
-      await expect(notice).toHaveCount(0, { timeout: 10_000 });
+      // It stays until it is dismissed: longer than the four seconds of a
+      // notice that all went well.
+      await page.waitForTimeout(5_000);
+      await expect(notice).toBeVisible();
+      await notice.getByRole("button", { name: "Dismiss" }).click();
+      await expect(notice).toHaveCount(0);
     });
 
     await test.step("upload: KMZ through the same container road", async () => {
@@ -230,7 +234,7 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
       // fires before the created table renders its link, so absence
       // after the link is a settled fact, not a race.
       await expect(
-        page.getByRole("status").filter({ hasText: "Skipped" }),
+        page.getByRole("alert").filter({ hasText: "Skipped" }),
       ).toHaveCount(0);
     });
 
@@ -405,7 +409,7 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
       ).toBeVisible({ timeout: 30_000 });
     });
 
-    await test.step("builder: the skip notice reaches the whisper after the dialog closes", async () => {
+    await test.step("builder: the skip notice stays on the map after the dialog closes", async () => {
       await page.getByRole("button", { name: "Add layer", exact: true }).click();
       // The rail entry carries a description in its accessible name.
       await page.getByText("Files", { exact: true }).first().click();
@@ -424,6 +428,13 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
         timeout: 15_000,
       });
       await expect(page.getByText(/lookup \(no geometry/)).toBeVisible();
+      await page.waitForTimeout(5_000);
+      await expect(page.getByText(/Skipped 1 member/)).toBeVisible();
+      // Beside a message of two lines its word stays on one.
+      const dismiss = page.locator('[data-save-status="notice"]').getByRole("button", { name: "Dismiss" });
+      expect((await dismiss.boundingBox())!.height).toBeLessThan(24);
+      await dismiss.click();
+      await expect(page.getByText(/Skipped 1 member/)).toHaveCount(0);
       // Both spatial members became builder layers through the dialog
       // road — the fan-out itself, not just the notice.
       await expect(

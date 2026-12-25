@@ -1,3 +1,5 @@
+import type { NoticeTone } from "./use-transient-notice";
+
 /**
  * Skipped container members: the import answer names every member the
  * format's reader enumerated but did not import, with its reason, and
@@ -27,6 +29,10 @@ export function skippedNotice(skipped: SkippedMember[]): string {
     ...(short.length ? [`Imported with something missing: ${said(short)}`] : []),
   ].join(". ");
 }
+
+/** An import that left something out is a warning, though it went through:
+ * its notice stays until the person has read what is not there. */
+export const skipTone = (skipped: SkippedMember[] | null): NoticeTone => (skipped?.length ? "warn" : "ok");
 
 /** Each member named under its source file. */
 export const underSource = ({ source, layer, ...rest }: AttributedSkip): SkippedMember => ({ ...rest, layer: `${source}: ${layer}` });

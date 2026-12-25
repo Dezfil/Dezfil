@@ -137,5 +137,10 @@ describe("uploadBatchNotice", () => {
     expect(uploadBatchNotice(report([entry("wells.csv", "imported")]), "Added wells to this map")).toEqual({
       text: "Added wells to this map", tone: "ok",
     });
+    expect(uploadBatchNotice({
+      ...report([entry("roads.zip", "imported")]), skips: [{ source: "roads.zip", layer: "roads.shp", reason: "2 rows have no shape", imported: true }],
+    }, "Added roads to this map")).toEqual({
+      text: "Added roads to this map. Imported with something missing: roads.zip: roads.shp (2 rows have no shape)", tone: "warn",
+    });
   });
 });
