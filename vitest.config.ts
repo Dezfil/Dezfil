@@ -1,5 +1,9 @@
+import { mkdirSync } from "fs";
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "url";
+
+// The tests put folders of their own into this one, whichever runs first.
+if (process.env.DEZFIL_DATA_DIR) mkdirSync(process.env.DEZFIL_DATA_DIR, { recursive: true });
 
 export default defineConfig({
   test: {
