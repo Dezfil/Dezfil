@@ -242,6 +242,10 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     ["another number written loosely", { crs: named("EPSG 25832") }, '"EPSG 25832"'],
     ["a urn of something else", { crs: { type: "OGC", properties: { urn: "urn:ogc:def:datum:EPSG::6326" } } }, '"urn:ogc:def:datum:EPSG::6326"'],
     ["a list", { crs: ["EPSG:25832"] }, '"["EPSG:25832"]"'],
+    ["a kind nobody knows", { crs: { type: "proj4", properties: { proj4: "+proj=utm +zone=32" } } }, '"{"type":"proj4","properties":{"proj4":"+proj=utm +zone=32"}}"'],
+    ["a good name in such a kind", { crs: { type: "office", properties: { name: "EPSG:25832" } } }, '"{"type":"office","properties":{"name":"EPSG:25832"}}"'],
+    ["a good name in no kind", { crs: { properties: { name: "EPSG:25832" } } }, '"{"properties":{"name":"EPSG:25832"}}"'],
+    ["a whole definition", { crs: { type: "GeographicCRS", name: "Köln" } }, '"{"type":"GeographicCRS","name":"Köln"}"'],
   ])("a crs that cannot be read is said to be so: %s", async (_what, more, name) => {
     const why = `its "crs" names a coordinate system Dezfil does not know: ${name}${remedy("crs")}`;
     for (const at of [degrees9, degrees9.map((one) => [...one, 5])]) await expect(imported(points(at, more))).rejects.toMatchObject(refused(why));
@@ -318,6 +322,10 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
   it("a column of systems is a column", async () => {
     const catalogue = JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs: named(`EPSG:${25830 + a}`) }, geometry: { type: "Point", coordinates } })) });
     expect(await imported(catalogue)).toEqual({ at: degrees9, assumed: false });
+  });
+  it("so is one that holds something else by that name, or a system written out", async () => {
+    const holding = (crs: unknown) => JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs }, geometry: { type: "Point", coordinates } })) });
+    for (const crs of [{ type: "cash register", number: 5 }, { type: "GeographicCRS", name: "WGS 84", id: { authority: "EPSG", code: 4326 } }]) expect(await imported(holding(crs)), JSON.stringify(crs)).toEqual({ at: degrees9, assumed: false });
   });
   it.each<[string, string]>([["ArcGIS JSON", query(degrees9, {})], ["ArcGIS JSON with an empty number", query(degrees9, { wkid: null })], ["TopoJSON", topology(degrees9)]])("%s that names none is taken for WGS 84, which is told", async (_kind, text) => {
     expect(await imported(text)).toEqual({ at: degrees9, assumed: true });

@@ -27,9 +27,9 @@ const spelled = (name: string) => [...name].map((letter) => {
 /** The members that say a file's coordinate system, GeoJSON's and ArcGIS's, in
  * either quotes or ended by a null. */
 const SYSTEM = new RegExp(`(["'])(?:(${spelled("crs")})|${spelled("spatialReference")})(?:(["'])|\\\\u0000|\0)`, "gi");
-/** The kinds of system the reader knows in a GeoJSON, but for a link: two by how
- * they begin, one whole. */
-const KINDS = /^(?:name|epsg|ogc$)/i;
+/** The kinds of system in a GeoJSON that say where it is to be found, by how they
+ * begin. */
+const ELSEWHERE = /^(?:url|link)/i;
 /** Room for the longest of those, and for what a file says of a system. */
 const SYSTEM_NAME = 128, SYSTEM_ROOM = 16 * 1024;
 
@@ -39,10 +39,10 @@ export interface NamedSystems { crs: string[]; spatialReference: string[] }
 export const MANY = 8;
 
 /** A JSON file names its coordinate system itself. One whose system is a link
- * or names a file is refused, and so is one whose system is not clear or of a
- * kind that is not known. The whole file is looked over, piece by piece: a
- * `crs` may stand behind the features, and in any one geometry. Where it
- * stands is not asked. What each of them says comes back, as it is written,
+ * or names a file is refused, and so is one whose system is not clear. The whole
+ * file is looked over, piece by piece: a `crs` may stand behind the features,
+ * and in any one geometry. Where it stands is not asked, and one of a kind the
+ * reader does not know passes: a property may have that name. What each of them says comes back, as it is written,
  * each once and no more than `MANY` and one of a kind. */
 export async function requireNamedSystem(file: string): Promise<NamedSystems> {
   const operation = currentTrustedOperation(), said = { crs: new Set<string>(), spatialReference: new Set<string>() };
@@ -92,7 +92,7 @@ function systemBehind(behind: string, strict: boolean, arcgis: boolean): string 
     if ([...written.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gs)].filter(([, its]) => its).length !== members) return null;
     // Every member that can say a system is looked at, whatever its kind.
     const from = arcgis ? [system] : membersOf(system, "properties"), says = arcgis ? ["wkt", "wkid", "latestwkid"] : ["name", "code", "urn"];
-    if (!arcgis && membersOf(system, "type").some((kind) => kind !== null && !KINDS.test(String(kind)))) return null;
+    if (!arcgis && membersOf(system, "type").some((kind) => ELSEWHERE.test(String(kind)))) return null;
     return from.flatMap((its) => says.flatMap((name) => membersOf(its, name))).some((said) => crsReferencesFile(typeof said === "string" ? said : JSON.stringify(said), true)) ? null : written;
   } catch {
     return null;

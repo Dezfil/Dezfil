@@ -273,7 +273,8 @@ async function systemOf(conn: DuckDBConnection, file: string, said: string): Pro
   const system = crsFromType((await columnsOf(conn, "geojson", reading(question, ["GeoJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type);
   // The reader takes a point with a height for EPSG:4979 where it knows no system.
   if (system && (system !== "EPSG:4979" || /\b4979\b/.test(said))) return system;
-  throw unknownSystem("crs", said);
+  // One of no kind the reader knows is shown as it is written, whatever its name.
+  throw unknownSystem("crs", said.startsWith("{") && !/"type"\s*:\s*"(?:name|epsg|ogc")/i.test(said) ? JSON.stringify(said) : said);
 }
 
 /** The system of an ArcGIS JSON: the file's own, or else the one its shapes
