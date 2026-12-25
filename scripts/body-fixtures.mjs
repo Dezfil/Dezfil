@@ -8,7 +8,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L1 1"/>';
 export const iconFixture = { viz: { type: 'icon', glyph: 'cafe', customSvg: svg + ' '.repeat(FIXTURE_BOUNDS.svgBytes - svg.length - 6) + '</svg>' } };
 export const sketchFixture = { feature: { kind: 'line', geometry: { type: 'LineString', coordinates: Array.from({ length: FIXTURE_BOUNDS.vertices }, (_, i) => [(i % 2 ? -1 : 1) * 179.12345678901234, (i % 2 ? -1 : 1) * 89.12345678901234]) } } };
 export const widgetFixture = { selections: widgetIds.map(widgetId => ({ widgetId, kind: 'exclude', values: Array.from({ length: 50 }, (_, i) => String(i).padStart(32, 'x')) })) };
-export const extentFixture = { ...widgetFixture, timeline: { min: '2026-01-01T00:00:00.000Z', max: '2026-12-31T00:00:00.000Z' } };
+export const extentFixture = { ...widgetFixture, timeline: { min: '2026-01-01T00:00:00.000', max: '2026-12-31T00:00:00.000' } };
 export const renderFixture = width => ({ selections: fields.map(field => ({ field, kind: 'values', values: Array.from({ length: 200 }, (_, i) => String(i).padStart(width, 'x')) })) });
 export const viewerFixture = { selections: fields.slice(0, 12).map(field => ({ field, kind: 'values', values: viewerValues })) };
 export const exportFixture = { definition: {

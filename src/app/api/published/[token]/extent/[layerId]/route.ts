@@ -2,12 +2,13 @@ import { withRouteGate, gateOnly } from "@/lib/auth/route-gate";
 import { publishedJsonBody } from "@/lib/publish/published-body";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
+import { publishedMessage } from "@/lib/api/error-catalogue";
 import { resolvePublication, requirePublicationScope } from "@/lib/publish/publication-scope";
 import { layerExtent } from "@/lib/extent-service";
 import { admitPublishedRequest } from "@/lib/publish/source-admission";
 import { isValidSelections, selectionFilter } from "@/lib/widgets";
 import { assertPublishedSelections } from "@/lib/widget-service";
-import { timeToMs } from "@/lib/time";
+import { readerWindow, underReaderWindow } from "@/lib/publish/reader-window";
 import type { LayerFilter } from "@/lib/viz";
 
 type Params = { params: Promise<{ token: string; layerId: string }> };
@@ -19,9 +20,9 @@ type Params = { params: Promise<{ token: string; layerId: string }> };
  *
  * The reader never names a field. Widget selections arrive keyed by widget
  * id and their field comes from the stored widget, exactly as the
- * widget-values lane does it; the timeline window's field comes from the
- * map's stored dock. That is what keeps this from becoming a way to query
- * a column the publication does not expose.
+ * widget-values lane does it; so does the timeline window, which moves the
+ * published timeline or nothing. That is what keeps this from becoming a
+ * way to query a column the publication does not expose.
  *
  * Empty is a distinct outcome from a failure: filtering everything away is
  * a normal thing for a reader to do.
@@ -33,6 +34,7 @@ async function read(request: Request, { params }: Params) {
     admitPublishedRequest(request);
 
     const body = await publishedJsonBody(request);
+    const window = readerWindow(body.timeline);
 
     const snapshot = resolvePublication(token);
     if (!snapshot) {
@@ -80,23 +82,11 @@ async function read(request: Request, { params }: Params) {
       }
     }
 
-    // The timeline's field is the map's, never the request's.
-    const dock = snapshot.map.timeline;
-    const window = body.timeline as { min?: unknown; max?: unknown } | undefined;
-    if (dock && dock.layerId === layerId && window) {
-      const bound = (value: unknown) =>
-        typeof value === "string" && Number.isFinite(timeToMs(value))
-          ? value
-          : null;
-      extra.push({
-        field: dock.field,
-        kind: "timerange",
-        min: bound(window.min),
-        max: bound(window.max),
-      });
-    }
-
-    const extent = await layerExtent(snapshot.scope, layer, extra, request.signal);
+    const [drawn] = await underReaderWindow(snapshot.scope, snapshot.map.timeline, [layer], window, request.signal);
+    const extent = await layerExtent(snapshot.scope, drawn, extra, request.signal).catch((error: unknown) => {
+      // The documented sentence for the code, as every published answer has.
+      throw error instanceof ApiError ? new ApiError(error.code, publishedMessage(error.code), error.status) : error;
+    });
     requirePublicationScope(snapshot.scope);
     return NextResponse.json(extent, {
       headers: { "cache-control": "private, no-store" },
