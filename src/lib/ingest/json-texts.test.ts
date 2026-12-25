@@ -7,7 +7,11 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { listTables } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { ingestSource } from "./gdal-formats";
+import { whereBroken } from "./json-texts";
 import { lit } from "./sql";
+
+// As it is, and watched.
+vi.mock("./json-texts", { spy: true });
 
 let dir: string;
 beforeEach(() => {
@@ -127,6 +131,14 @@ describe("a file that holds more than its features, or less", () => {
 
   it("is refused where the first is long and no feature", async () => {
     await refused([`{"a":"${"b".repeat(1_100_000)}"}`, three[1]].join("\n"), second("2"));
+  });
+
+  it("is looked over for damage only where the reader gives no reason of its own", async () => {
+    const look = vi.mocked(whereBroken).mockClear();
+    await expect(upload([tree(1, ',"Name":1,"name":2'), three[1]].join("\n"))).rejects.toThrow('it has the column name "name" twice');
+    expect(look).not.toHaveBeenCalled();
+    await refused([three[0], tree(2).replace('"n":2', '"n":two')].join("\n"), broken("2"));
+    expect(look).toHaveBeenCalledOnce();
   });
 
   it("counts the lines of a long file", async () => {
