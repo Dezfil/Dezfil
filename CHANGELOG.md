@@ -25,6 +25,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   that your view covers on a wide screen, clear of the name and the card.
   **Fit to data** still frames the data. A map nobody has framed, such as one
   made through the API with no view of its own, opens on its data as before.
+- A map with a large layer opens faster the second time: your browser keeps the
+  layer's drawing and its tiles and asks the server on every use whether they
+  still hold. A layer that changed is loaded anew, and one you can no longer
+  reach is refused. The copy stays on the device after you sign out, until the
+  browser lets it go.
 
 ### Fixed
 

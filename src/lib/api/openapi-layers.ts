@@ -342,14 +342,16 @@ export const LAYER_QUERY_PATHS = {
       ],
       responses: {
         "200": {
-          description: "The tile.",
+          description: "The tile. Private, no-cache with an entity tag that names the archive's build: a browser may keep it and asks again " +
+            "on every use, after the same access check. Refusals, and a tile of an archive no finished build names, are private, no-store.",
           content: {
             "application/vnd.mapbox-vector-tile": {
               schema: { type: "string", format: "binary" },
             },
           },
         },
-        "204": { description: "No tile at these coordinates." },
+        "204": { description: "No tile at these coordinates. Kept as a tile is." },
+        "304": { description: "The archive is unchanged for this reader: its entity tag matches If-None-Match." },
       },
     }))),
   },

@@ -1,3 +1,5 @@
+import { keptLayerAnswer } from "@/lib/auth/kept-answers";
+
 /** Fence both response headers and body consumption, including assistant
  * streams and export tickets. Aborting alone does not fence an already-read
  * body or a transport that settles after cancellation. */
@@ -42,7 +44,12 @@ export function privateFetch(accountId: string, origin: string, transport: typeo
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set("x-dezfil-account", accountId);
     const signal = AbortSignal.any([lifetime, ...(init?.signal ? [init.signal] : input instanceof Request ? [input.signal] : [])]);
-    const response = await transport(input, { ...init, headers, signal, cache: "no-store" });
+    // The browser keeps none of a person's answers, but for a layer's drawing
+    // and its tiles, and shows no copy of those before the server has been
+    // asked whether this account may still have it.
+    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const cache = keptLayerAnswer(url.pathname, method) ? "no-cache" : "no-store";
+    const response = await transport(input, { ...init, headers, signal, cache });
     assertCurrent();
     if (response.status === 401) { rejected(); assertCurrent(); throw new DOMException("The session ended.", "AbortError"); }
     return guardedResponse(response, assertCurrent);

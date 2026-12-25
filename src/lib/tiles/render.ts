@@ -80,8 +80,8 @@ export async function tiledRender(
   }
   const info = await tileArchiveInfo(layer.id);
   requireTileAccess(opts.tileAccess, layer.id);
-  // The version parameter lets tiles cache aggressively: a rebuild changes
-  // builtAt, which changes every tile URL.
+  // The version parameter tells one build's tiles from the next's: a rebuild
+  // changes builtAt, which changes every tile URL.
   const version = status.builtAt ? Date.parse(status.builtAt) : 0;
   return {
     ...base,
