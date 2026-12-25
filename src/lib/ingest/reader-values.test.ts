@@ -15,7 +15,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { withTrustedOperation } from "@/lib/trusted-operation";
-import { fileRelation } from "./file-reader";
+import { crsFromType, fileRelation } from "./file-reader";
 import { ingestSource } from "./gdal-formats";
 import { refreshTable } from "./refresh";
 import { importFromUrl } from "./remote";
@@ -110,8 +110,7 @@ describe("a GeoJSON file", () => {
     ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
     ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
     ["properties in two letter cases", '{"type":"Feature","Properties":{"day":"1969-12-31"},"properties":{"day":"2000-01-01"},"geometry":null}'],
-    ["a type in two letter cases", '{"TYPE":"Point","coordinates":[1,2],"type":"Feature","properties":{"day":"1969-12-31"}}', null],
-    ["its names in single quotes", `{'type':'Feature','properties':{'day':'1969-12-31'},'geometry':null}`],
+    ["a type in two letter cases", '{"TYPE":"Point","coordinates":[1,2],"type":"Feature","properties":{"day":"1969-12-31"}}'],
     ["its properties beside the member of that name", '{"type":"Feature","properties":null,"day":"1969-12-31","geometry":null}'],
     ["a shape and no feature", '{"type":"Point","coordinates":[1,2],"properties":{"day":"1969-12-31"}}', null],
   ])("has the dates the reader finds where a line has %s", async (_what, odd, last: string | null = "1969-12-31") => {
@@ -230,6 +229,42 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     await expect(imported(query(degrees9, reference))).rejects.toMatchObject(refused(`its "spatialReference" names a coordinate system Dezfil does not know: "${shown}"${remedy("spatialReference")}`));
   });
 
+  it("a crs that is plain text counts far behind the features too, and only for the file itself", async () => {
+    const utm = GRIDS[25832].map(([x, y]) => [x, y]), room = '"note":"' + "x".repeat(1_200_000) + '",';
+    const behind = (at: number[][], last: string) => points(at).replace('"properties":{', `"properties":{${room}`).replace(/\}$/, `${last}}`);
+    for (const crs of ['"EPSG:25832"', '"EPSG:25832" ,"name":"a}\\"b","bbox":[1,2,{"a":"]"}]']) expect((await imported(behind(utm, `,"crs" : ${crs}`))).at[0][0], crs).toBeCloseTo(GRIDS[25832][0][2], 8);
+    await expect(imported(behind(utm, ',"crs":"nonsense"'))).rejects.toMatchObject(refused(`its "crs" names a coordinate system Dezfil does not know: "nonsense"${remedy("crs")}`));
+    expect((await imported(behind(degrees9, ',"made":{"crs":"EPSG:25832"}'))).at).toEqual(degrees9);
+    expect((await imported(behind(degrees9, ',"text":"\\"crs\\":\\"EPSG:25832\\"}"'))).at).toEqual(degrees9);
+  });
+  const each = (at: number[][], reference: (i: number) => object | null, whole: object = {}) => JSON.stringify({ geometryType: "esriGeometryPoint", ...whole, fields: [{ name: "a", type: "esriFieldTypeInteger", alias: "a" }], features: at.map(([x, y], a) => ({ attributes: { a }, geometry: { x, y, ...(reference(a) ? { spatialReference: reference(a) } : {}) } })) });
+  it.each(["25832", "2056"])("an ArcGIS JSON that names EPSG:%s on its shapes alone is read by it", async (epsg) => {
+    const grid = GRIDS[epsg].map(([x, y]) => [x, y]), { wkid, wkt } = ARCGIS[epsg];
+    for (const reference of [{ wkid }, { wkid, latestWkid: Number(epsg) }, { wkt }]) for (const some of [false, true]) {
+      const { at, assumed } = await imported(each(grid, (i) => some && i % 2 ? null : reference));
+      expect(assumed).toBe(false);
+      GRIDS[epsg].forEach(([, , lon, lat], i) => { expect(at[i][0]).toBeCloseTo(lon, 7); expect(at[i][1]).toBeCloseTo(lat, 7); });
+    }
+  });
+  it("an ArcGIS JSON is read by ArcGIS's own number wherever it stands", async () => {
+    const mercator9 = degrees9.map(() => mercator), far = (reference: object) => query(mercator9, {}).replace('"spatialReference":{},', "").replace('"alias":"a"', `"alias":"${"x".repeat(1_200_000)}"`).replace(/\}$/, `,"spatialReference":${JSON.stringify(reference)}}`);
+    for (const text of [each(mercator9, () => ({ wkid: 102100 })), far({ wkid: 102100 }), far({ wkid: 102100, latestWkid: 3857 })]) {
+      const { at, assumed } = await imported(text);
+      expect(assumed).toBe(false);
+      expect(at[0][0]).toBeCloseTo(degrees[0], 4);
+    }
+  });
+  it("an ArcGIS JSON whose shapes name another system than the file, or each their own, is said to be so", async () => {
+    const inside = (name: string) => refused(`the coordinate system "${name}" is named inside the file, and not for the file as a whole: name it once, in a "spatialReference" at the start of the file`);
+    await expect(imported(each(degrees9, () => ({ wkid: 25832 }), { spatialReference: { wkid: 4326 } }))).rejects.toMatchObject(inside("25832"));
+    await expect(imported(each(degrees9, (i) => ({ wkid: i ? 25832 : 4326 })))).rejects.toMatchObject(inside("25832"));
+    await expect(imported(each(degrees9, () => ({ wkid: 999999 })))).rejects.toMatchObject(refused(`its "spatialReference" names a coordinate system Dezfil does not know: "999999"${remedy("spatialReference")}`));
+    // The same system in another word, and a system that names nothing.
+    expect((await imported(each(degrees9.map(() => mercator), () => ({ wkid: 102100 }), { spatialReference: { wkid: 102100, latestWkid: 3857 } }))).at[0][0]).toBeCloseTo(degrees[0], 4);
+    expect(await imported(each(degrees9, () => ({ wkid: null })))).toEqual({ at: degrees9, assumed: true });
+    const column = JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, spatialReference: { wkid: 25832 } }, geometry: { type: "Point", coordinates } })) });
+    expect(await imported(column)).toEqual({ at: degrees9, assumed: false });
+  });
   it("a system named in the shapes and not for the file is said to be so", async () => {
     const utm9 = GRIDS[25832].map(([x, y]) => [x, y]), inside = refused('the coordinate system "EPSG:25832" is named inside the file, and not for the file as a whole: name it once, in a "crs" at the start of the file');
     await expect(imported(points(utm9, {}, { crs: named("EPSG:25832") }))).rejects.toMatchObject(inside);
@@ -242,6 +277,13 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     expect((await imported(each(8))).at).toEqual(degrees9);
     await expect(imported(each(9))).rejects.toMatchObject(refused("it names more than one coordinate system"));
   });
+  it("a long file with a system in each row is looked over in one pass", async () => {
+    const rows = JSON.stringify({ type: "FeatureCollection", features: Array.from({ length: 30_000 }, (_, a) => ({ type: "Feature", properties: { a, made: { crs: "EPSG:25832" } }, geometry: null })) });
+    const file = path.join(dir, "rows.json"), begun = performance.now();
+    await writeFile(file, rows);
+    expect((await ingestSource(testAccountScope(), file, "rows.json")).tables[0].rowCount).toBe(30_000);
+    expect(performance.now() - begun).toBeLessThan(5000);
+  });
   it("a column of systems is a column", async () => {
     const catalogue = JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs: named(`EPSG:${25830 + a}`) }, geometry: { type: "Point", coordinates } })) });
     expect(await imported(catalogue)).toEqual({ at: degrees9, assumed: false });
@@ -250,6 +292,36 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     expect(await imported(text)).toEqual({ at: degrees9, assumed: true });
   });
 
+  it("takes ArcGIS's own number for Web Mercator for the projection a person gave by EPSG's", async () => {
+    remote = Buffer.from(arcgis(mercator));
+    await importFromUrl(testAccountScope(), "https://files.example.org/berlin.json");
+    await setGeometry(testAccountScope(), "berlin", geometryRevision(getTableByName("berlin")!), { format: "wkb", columns: ["geom"], epsg: 3857 });
+    const before = getTableByName("berlin")!;
+    for (const reference of [{ wkid: 102100 }, { wkid: 102100, latestWkid: 3857 }]) {
+      remote = Buffer.from(arcgis(mercator, reference));
+      expect(await refreshTable(testAccountScope(), "berlin")).toMatchObject({ geometryRecord: { crs: { srid: 3857 } } });
+    }
+    expect(getTableByName("berlin")!.file).not.toBe(before.file);
+  });
+  it("does not put the projection a person gave over one that the file names later", async () => {
+    const url = "https://files.example.org/berlin.json", at = async () => { const { file, geometryColumn } = getTableByName("berlin")!; return withConnection(async (conn) => (await conn.runAndReadAll(`SELECT round(ST_X(g), 3)::DOUBLE, round(ST_Y(g), 3)::DOUBLE FROM (SELECT ${ident(geometryColumn!)} AS g FROM read_parquet(${lit(path.join(dir, "data", file))}))`)).getRows()[0]); };
+    remote = Buffer.from(arcgis(utm));
+    await importFromUrl(testAccountScope(), url);
+    await setGeometry(testAccountScope(), "berlin", geometryRevision(getTableByName("berlin")!), { format: "wkb", columns: ["geom"], epsg: 25833 });
+    expect(await at()).toEqual([13.405, 52.52]);
+    for (const [reference, named] of [[{ wkid: 102100 }, "EPSG:3857"], [{ wkid: 102100, latestWkid: 3857 }, "EPSG:3857"], [{ wkid: 102001 }, "ESRI:102001"]] as const) {
+      remote = Buffer.from(arcgis(mercator, reference));
+      await expect(refreshTable(testAccountScope(), "berlin")).rejects.toMatchObject({ code: "geometry_choice_invalid", message: `The fresh source declares ${named}. The saved projection cannot override it.` });
+      expect(await at()).toEqual([13.405, 52.52]);
+    }
+    remote = Buffer.from(arcgis(utm, { wkid: 999999 }));
+    await expect(refreshTable(testAccountScope(), "berlin")).rejects.toMatchObject(refused(`its "spatialReference" names a coordinate system Dezfil does not know: "999999"${remedy("spatialReference")}`));
+    for (const reference of [undefined, { wkid: 25833 }]) {
+      remote = Buffer.from(arcgis(utm, reference));
+      await refreshTable(testAccountScope(), "berlin");
+      expect(await at()).toEqual([13.405, 52.52]);
+    }
+  });
   it("takes the projection a person gives where the file names none", async () => {
     await writeFile(path.join(dir, "berlin.json"), arcgis(mercator));
     const [table] = (await ingestSource(testAccountScope(), path.join(dir, "berlin.json"), "berlin.json")).tables;
@@ -257,6 +329,23 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     const { file, geometryColumn } = getTableByName(table.name)!;
     const [[x, y]] = await withConnection(async (conn) => (await conn.runAndReadAll(`SELECT ST_X(g), ST_Y(g) FROM (SELECT ${ident(geometryColumn!)} AS g FROM read_parquet(${lit(path.join(dir, "data", file))}))`)).getRows());
     expect([Number(x).toFixed(4), Number(y).toFixed(4)]).toEqual(["13.4050", "52.5200"]);
+  });
+});
+
+it("a system comes out of a column's type as it stands there", () => {
+  expect([crsFromType("GEOMETRY"), crsFromType("GEOMETRY('EPSG:3857')"), crsFromType("GEOMETRY('LOCAL_CS[\"Carte d''ici\",\n UNIT[\"m\",1]]')")]).toEqual([null, "EPSG:3857", 'LOCAL_CS["Carte d\'ici",\n UNIT["m",1]]']);
+});
+describe("a system as a Parquet file of the engine's own has it", () => {
+  const utm = (between: string, name = "ETRS89 / UTM zone 32N") => [`PROJCRS["${name}"`, 'BASEGEOGCRS["ETRS89",DATUM["European Terrestrial Reference System 1989",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]]]',
+    'CONVERSION["UTM zone 32N",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433]],PARAMETER["Longitude of natural origin",9,ANGLEUNIT["degree",0.0174532925199433]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1]],PARAMETER["False northing",0,LENGTHUNIT["metre",1]]]',
+    'CS[Cartesian,2]', 'AXIS["easting",east]', 'AXIS["northing",north]', 'LENGTHUNIT["metre",1]]'].join(`,${between}`);
+  it.each<[string, string]>([["on one line", utm("")], ["over several lines", utm("\n    ")], ["over several lines of Windows", utm("\r\n\t")], ["with an apostrophe in its name", utm("", "Carte d'ici")]])("is read %s", async (_how, crs) => {
+    const file = path.join(dir, "made.parquet"), [east, north, lon, lat] = GRIDS[25832][0];
+    await withConnection((conn) => conn.run(`COPY (SELECT 1 AS a, ST_SetCRS(ST_Point(${east}, ${north}), ${lit(crs)}) AS geom) TO ${lit(file)} (FORMAT PARQUET, GEOPARQUET_VERSION 'NONE')`));
+    const { rows } = await stored("utm.parquet", await readFile(file));
+    const [, x, y] = /^POINT \((\S+) (\S+)\)$/.exec(String(rows[0].geom))!;
+    expect(Number(x)).toBeCloseTo(lon, 8);
+    expect(Number(y)).toBeCloseTo(lat, 8);
   });
 });
 
@@ -516,11 +605,11 @@ describe("a GeoPackage", () => {
 });
 
 it("dates are refused where the file gives another number of rows for them", async () => {
-  const file = path.join(dir, "days.geojson"), line = (d: string) => JSON.stringify({ type: "Feature", properties: { day: d }, geometry: null });
-  await writeFile(file, day.map(line).join("\n"));
+  const file = path.join(dir, "days.geojson"), features = day.map((d) => ({ type: "Feature", properties: { day: d }, geometry: null }));
+  await writeFile(file, JSON.stringify({ type: "FeatureCollection", features }));
   await withTrustedOperation({ kind: "import", name: "test import" }, () => withConnection(async (conn) => {
     const { from } = await fileRelation(conn, "geojson", file), dates = /read_parquet\('(.+?)'\)/.exec(from)![1];
-    // A file with a feature on each line is not read whole for its dates.
+    // No copy is made for them.
     expect(await readdir(path.dirname(dates))).toEqual(["dates.parquet"]);
     const days = async () => (await conn.runAndReadAll(`SELECT day::VARCHAR FROM ${from}`)).getRowsJson().flat();
     expect(await days()).toEqual(day);

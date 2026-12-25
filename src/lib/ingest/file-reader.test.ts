@@ -110,10 +110,11 @@ describe("a GeoJSON file", () => {
 
   it("is refused in one plain sentence where the content is of another kind or damaged", async () => {
     const lines = (...objects: unknown[]) => objects.map((one) => JSON.stringify(one)).join("\n"), roadsOf = (count: number) => ({ type: "FeatureCollection", features: Array(count).fill(roads({ featureType: "road" })) });
-    for (const content of [lines({ a: 1 }, { a: 2 }), lines({ lat: 52.5, lon: 13.4, featureType: "road" }, { lat: 52.6, lon: 13.5, featureType: "road" }), lines({}, {}), lines(collection, collection), lines(roadsOf(2), roadsOf(3)), JSON.stringify(roadsOf(2)) + JSON.stringify(roadsOf(3)), JSON.stringify({ type: "FeatureCollection", featureType: "road", features: [1, null] })]) {
-      await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
+    for (const content of [lines({ a: 1 }, { a: 2 }), lines({ lat: 52.5, lon: 13.4, featureType: "road" }, { lat: 52.6, lon: 13.5, featureType: "road" }), lines({}, {}), lines(collection, collection), lines(roadsOf(2), roadsOf(3)), JSON.stringify(roadsOf(2)) + JSON.stringify(roadsOf(3))]) {
+      await refused("places.geojson", content, /^The file could not be read as geojson: something else begins in line [12], behind the end of what it holds: /);
     }
-    for (const content of [JSON.stringify(collection).slice(0, 60), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), '{"featureType":"road"}', JSON.stringify({ type: "Roads", featureType: "road", features: [feature] })]) {
+    await refused("places.geojson", JSON.stringify(collection).slice(0, 60), /^The file could not be read as geojson: what begins in line 1 has no end: /);
+    for (const content of [JSON.stringify({ type: "FeatureCollection", featureType: "road", features: [1, null] }), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), '{"featureType":"road"}', JSON.stringify({ type: "Roads", featureType: "road", features: [feature] })]) {
       await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
     }
   });
