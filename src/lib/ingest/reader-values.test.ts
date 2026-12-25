@@ -604,6 +604,34 @@ describe("a GeoPackage", () => {
     }
   });
 
+  it("with a layer that names no system keeps it, its places as they stand, and the other layers", async () => {
+    // By its standard, -1 and 0 stand for places on a plane and in degrees in a system nobody has named.
+    const layers = [["known", 4326, false], ["plane", -1, true], ["degrees", 0, true], ["nowhere", 77, true]] as const, file = path.join(dir, "made.gpkg");
+    const made = () => {
+      rmSync(file, { force: true });
+      buildGpkg(file, layers.map(([name]) => ({ name, kind: "points", rows: [[13.405, 52.52, name], [7, 51, "b"]] })));
+      const db = new Database(file);
+      try { for (const [name, id] of layers) for (const table of ["gpkg_contents", "gpkg_geometry_columns"]) db.prepare(`UPDATE ${table} SET srs_id = ? WHERE table_name = ?`).run(id, name); } finally { db.close(); }
+      return readFileSync(file);
+    };
+    remote = made();
+    const { tables } = await importFromUrl(testAccountScope(), "https://fixture.test/made.gpkg");
+    expect(tables.map(({ sourceParams, crsAssumed }) => [sourceParams!.layer, crsAssumed])).toEqual(layers.map(([name, , assumed]) => [name, assumed]));
+    const at = (name: string) => withConnection(async (conn) => (await conn.runAndReadAll(`SELECT typeof(g), ST_X(g), ST_Y(g), name FROM (SELECT ${ident(getTableByName(name)!.geometryColumn!)} AS g, name FROM read_parquet(${lit(path.join(dir, "data", getTableByName(name)!.file))}))`)).getRows());
+    for (const { name, sourceParams } of tables) {
+      const rows = await at(name);
+      expect(rows.map(([, ...values]) => values)).toEqual([[13.405, 52.52, sourceParams!.layer], [7, 51, "b"]]);
+      expect(rows.every(([type]) => isCanonicalEquivalent(String(type)))).toBe(true);
+    }
+    // The system that a person chooses then counts, now and at a refresh.
+    const plane = tables[1].name;
+    await setGeometry(testAccountScope(), plane, geometryRevision(getTableByName(plane)!), { format: "wkb", columns: ["geom"], epsg: 3857 });
+    const turned = await at(plane);
+    expect(turned[0][1]).toBeCloseTo(0.0001204, 7);
+    await refreshTable(testAccountScope(), plane);
+    expect(await at(plane)).toEqual(turned);
+  });
+
   /** Fifty rows, the later ones with the earlier days, and the day once more as text. */
   const indexed = (change: string): Buffer => {
     const file = path.join(dir, "made.gpkg");

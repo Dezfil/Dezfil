@@ -80,22 +80,33 @@ export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat,
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
   const { from: rows, columns, number } = await rowsAs(conn, format, read), from = format === "kml" ? rows : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
-  if (!page) return { from: format === "geojson" || format === "geopackage" ? inUtf8(from, columns, number) : from, columns, number, named };
+  if (format === "geojson" || format === "geopackage") return { ...asKept(from, columns, number), number, named };
+  if (!page) return { from, columns, number, named };
   return {
     from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
     columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named,
   };
 }
 
-/** The rows, with a refusal for a text that is not UTF-8, which it has to be in
- * a JSON file and in a GeoPackage. Nothing else asks for it, and what is stored
- * with such a text cannot be opened. A list is one text here. */
-function inUtf8(from: string, columns: FileColumn[], number: string | null): string {
-  const texts = columns.filter(({ type }) => /^VARCHAR(?:\[\])*$/.test(type)).map(({ name }) => {
-    const text = ident(name), row = number === null ? "" : ` || ', in row ' || format('{:,}', ${ident(number)})`;
-    return `CASE WHEN ${text} IS NULL OR TRY(decode(encode(${text}::VARCHAR))) IS NOT NULL THEN ${text} ELSE error(${lit(notUtf8(name))}${row}) END AS ${text}`;
+/** What the reader calls the two systems that a GeoPackage has by its standard
+ * for places on a plane and in degrees whose system nobody has named. */
+const UNNAMED = /^GEOMETRY\('\{"\$schema":"[^"]*","type":"(?:EngineeringCRS","name":"Undefined Cartesian|GeographicCRS","name":"Undefined geographic) SRS"/;
+
+/** The rows as they are kept. A text that is not UTF-8 is refused, which it has
+ * to be in a JSON file and in a GeoPackage: nothing else asks for it, and what
+ * is stored with such a text cannot be opened. A list is one text here. And a
+ * geometry whose system is undefined has none. */
+function asKept(from: string, columns: FileColumn[], number: string | null): { from: string; columns: FileColumn[] } {
+  const row = number === null ? "" : ` || ', in row ' || format('{:,}', ${ident(number)})`;
+  const other = columns.flatMap(({ name, type }) => {
+    const its = ident(name);
+    if (UNNAMED.test(type)) return [`${its}::GEOMETRY AS ${its}`];
+    return /^VARCHAR(?:\[\])*$/.test(type) ? [`CASE WHEN ${its} IS NULL OR TRY(decode(encode(${its}::VARCHAR))) IS NOT NULL THEN ${its} ELSE error(${lit(notUtf8(name))}${row}) END AS ${its}`] : [];
   });
-  return texts.length ? `(SELECT * REPLACE (${texts.join(", ")}) FROM ${from})` : from;
+  return {
+    from: other.length ? `(SELECT * REPLACE (${other.join(", ")}) FROM ${from})` : from,
+    columns: columns.map(({ name, type }) => ({ name, type: UNNAMED.test(type) ? "GEOMETRY" : type })),
+  };
 }
 
 /** The engine's words for a date or a time from the words in a file, or null
