@@ -1,4 +1,4 @@
-import { withSkips } from "./skipped-members";
+import { underSource, withSkips } from "./skipped-members";
 import type { SettleReport } from "./upload-queue";
 import type { NoticeTone } from "./use-transient-notice";
 
@@ -60,10 +60,7 @@ export function uploadSettleNotice(report: SettleReport): {
   const text = withSkips(
     bits.join(" · "),
     report.skips.length
-      ? report.skips.map(({ source, layer, reason }) => ({
-          layer: `${source}: ${layer}`,
-          reason,
-        }))
+      ? report.skips.map(underSource)
       : null,
   );
   return { text, clean, tone };

@@ -9,7 +9,7 @@ import type { DataTable } from "../api";
 import { readApiError } from "../api";
 import { useTransientNotice, type NoticeTone } from "../use-transient-notice";
 import { failedFilesClause, settleTone } from "../upload-settle-notice";
-import { withSkips, type SkippedMember } from "../skipped-members";
+import { underSource, withSkips, type SkippedMember } from "../skipped-members";
 import {
   useUploadQueue,
   type SettleReport,
@@ -76,10 +76,7 @@ export function uploadBatchNotice(
   const text = withSkips(
     bits.join(" · "),
     report.skips.length
-      ? report.skips.map(({ source, layer, reason }) => ({
-          layer: `${source}: ${layer}`,
-          reason,
-        }))
+      ? report.skips.map(underSource)
       : null,
   );
   return { text, tone: settleTone(report) };

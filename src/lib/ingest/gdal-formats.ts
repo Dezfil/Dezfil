@@ -66,6 +66,8 @@ function malformed(format: GdalFormat, detail: string): ApiError {
 export interface SkippedLayer {
   layer: string;
   reason: string;
+  /** Its table was made, and lacks what the reason says. */
+  imported?: true;
 }
 
 /** What an import created — one table for the single-file formats, one
@@ -130,7 +132,7 @@ export async function prepareSource(
         const found = await fillUp(dataset, room).catch((error) => { rethrowStorageFailure(error); throw unreadable("shapefile", error); });
         if (!found) continue;
         room -= found.grown;
-        short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason });
+        short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason, imported: true });
       }
       return { datasets, scratchDir, short };
     }

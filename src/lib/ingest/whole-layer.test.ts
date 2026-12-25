@@ -187,13 +187,13 @@ describe("a Shapefile", () => {
   it.each([["10 rows", 10, false], ["no rows", 0, false], ["10 rows by its head, with others behind them", 10, true]])("whose table has %s keeps every shape, and tells which came without attributes", async (_what, n, behind) => {
     expect(await rowsOf({ ...whole, dbf: first(n, whole.dbf, behind) })).toEqual({
       count: ROWS, rows: each((i) => ({ name: i < n })),
-      skipped: [{ layer: "roads.dbf", reason: `it has ${n} rows for 3,000 shapes: ${(ROWS - n).toLocaleString("en-US")} shapes came without attributes` }],
+      skipped: [{ layer: "roads.dbf", reason: `it has ${n} rows for 3,000 shapes: ${(ROWS - n).toLocaleString("en-US")} shapes came without attributes`, imported: true }],
     });
   });
 
   it("whose table has more rows than there are shapes keeps every row, and tells which came without a geometry", async () => {
     expect(await rowsOf({ ...whole, shx: shapes(ROWS - 1, whole.shx) })).toEqual({
-      count: ROWS, rows: each((i) => ({ geom: i < ROWS - 1 })), skipped: [{ layer: "roads.shp", reason: "it has 2,999 shapes for 3,000 rows: 1 row came without a geometry" }],
+      count: ROWS, rows: each((i) => ({ geom: i < ROWS - 1 })), skipped: [{ layer: "roads.shp", reason: "it has 2,999 shapes for 3,000 rows: 1 row came without a geometry", imported: true }],
     });
     expect((await rowsOf({ ...whole, shx: shapes(10, whole.shx) })).rows).toEqual(each((i) => ({ geom: i < 10 })));
   });

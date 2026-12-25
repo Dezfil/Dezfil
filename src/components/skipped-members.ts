@@ -1,13 +1,16 @@
 /**
  * Skipped container members: the import answer names every member the
- * format's reader enumerated but did not import, with its reason. The
- * notice pairs each member with that reason — visibility only; the
- * answer itself is unchanged.
+ * format's reader enumerated but did not import, with its reason, and
+ * every one that was imported with something missing. The notice pairs
+ * each member with that reason — visibility only; the answer itself is
+ * unchanged.
  */
 
 export interface SkippedMember {
   layer: string;
   reason: string;
+  /** Its table was made, and lacks what the reason says. */
+  imported?: boolean;
 }
 
 /** A skip with the file it came from: a batch's skips
@@ -17,23 +20,21 @@ export interface AttributedSkip extends SkippedMember {
 }
 
 export function skippedNotice(skipped: SkippedMember[]): string {
-  const members = skipped
-    .map((s) => `${s.layer} (${s.reason})`)
-    .join(", ");
-  return skipped.length === 1
-    ? `Skipped 1 member: ${members}`
-    : `Skipped ${skipped.length} members: ${members}`;
+  const said = (members: SkippedMember[]) => members.map((s) => `${s.layer} (${s.reason})`).join(", ");
+  const out = skipped.filter((s) => !s.imported), short = skipped.filter((s) => s.imported);
+  return [
+    ...(out.length ? [`Skipped ${out.length} member${out.length === 1 ? "" : "s"}: ${said(out)}`] : []),
+    ...(short.length ? [`Imported with something missing: ${said(short)}`] : []),
+  ].join(". ");
 }
+
+/** Each member named under its source file. */
+export const underSource = ({ source, layer, ...rest }: AttributedSkip): SkippedMember => ({ ...rest, layer: `${source}: ${layer}` });
 
 /** The batch form: each member named under its source file,
  * so two files' skips never blur together. */
 export function attributedSkippedNotice(skipped: AttributedSkip[]): string {
-  const members = skipped
-    .map((s) => `${s.source}: ${s.layer} (${s.reason})`)
-    .join(", ");
-  return skipped.length === 1
-    ? `Skipped 1 member: ${members}`
-    : `Skipped ${skipped.length} members: ${members}`;
+  return skippedNotice(skipped.map(underSource));
 }
 
 /** The builder's whisper is last-wins, so each created table's notice
