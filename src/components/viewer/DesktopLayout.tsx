@@ -26,7 +26,7 @@ export function DesktopLayout({
   credit,
 }: ViewerParts) {
   // Bottom corner stacks lift above the docked timeline only when their
-  // horizontal extents would actually collide, as a field round found.
+  // horizontal extents would actually collide.
   const [timelineDockEl, setTimelineDockEl] = useState<HTMLElement | null>(
     null,
   );
