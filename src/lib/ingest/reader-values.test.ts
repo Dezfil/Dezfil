@@ -590,6 +590,19 @@ describe("a GeoPackage", () => {
     expect(rows.filter((row) => row.day !== row.written || row.at && row.at !== `${row.written} 10:00:00`)).toEqual([]);
   });
 
+  // The reader's name for a number it makes up itself.
+  const table = (columns: string, as: string) => `CREATE TABLE kept (${columns}); INSERT INTO kept SELECT ${as} FROM harbours; DROP TABLE harbours; ALTER TABLE kept RENAME TO harbours`;
+  it.each([
+    ["a view's row number", view("fid AS OGC_FID, geom, name, written, day")],
+    ["a view's row number, written small and last", view("geom, name, written, day, fid AS ogc_fid")],
+    ["a number in a table without row numbers", table("geom BLOB, name TEXT, written TEXT, day DATE, OGC_FID INTEGER", "geom, name, written, day, fid")],
+    ["a number in a table with names for its rows", table("name TEXT PRIMARY KEY, ogc_fid INTEGER, geom BLOB, written TEXT, day DATE", "name, fid, geom, written, day")],
+  ])("is stored value for value with a column OGC_FID: %s", async (_what, change) => {
+    const { types, rows } = await stored("numbered.gpkg", indexed(change)), name = /ogc_fid/i.exec(change)![0];
+    expect(types).toEqual({ [name]: "BIGINT", name: "VARCHAR", written: "VARCHAR", day: "DATE", geom: "GEOMETRY('EPSG:4326')" });
+    expect(rows).toEqual(Array.from({ length: 50 }, (_, i) => { const day = new Date(Date.UTC(2020, 1, 29 - i)).toISOString().slice(0, 10); return { [name]: String(i + 1), name: `harbour ${i}`, written: day, day, geom: `POINT (${i} 1)` }; }));
+  });
+
   it("has its dates refused where the rows come in another order for them", async () => {
     const file = path.join(dir, "an upload");
     await writeFile(file, indexed(""));

@@ -262,7 +262,7 @@ export async function buildLayerArtifact(
   let crsAssumed = false;
   let geometryColumn: string | null = null;
   try {
-    const { from, columns } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+    const { from, columns, number } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
     const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
     geometryColumn = geom?.name ?? null;
 
@@ -271,7 +271,7 @@ export async function buildLayerArtifact(
     crsAssumed = !!geom && crs === null;
     const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
     await conn.run(`COPY (${select}) TO ${lit(artifact)} (FORMAT PARQUET)`);
-    if (isTurned(crs)) await requireTurned(conn, artifact, { geometry: geom!.name, crs }, layer.name, format === "geopackage" && columns[0].name !== "OGC_FID" ? columns[0].name : undefined);
+    if (isTurned(crs)) await requireTurned(conn, artifact, { geometry: geom!.name, crs }, layer.name, number ?? undefined);
   } catch (error) {
     await removeAccountFile(artifact, { force: true });
     rethrowStorageFailure(error);

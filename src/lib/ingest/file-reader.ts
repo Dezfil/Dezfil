@@ -45,6 +45,25 @@ async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: str
   return columns;
 }
 
+/** The reader puts a number of its own before the columns of each row, and names
+ * it so where the file has none for its rows. */
+const MADE_UP = "OGC_FID", TAKEN = /^Binder Error: table "[^"\n]*" has duplicate column name "OGC_FID"/i;
+
+/** What the reader gives of a file: the relation, its columns, and which of
+ * them is a GeoPackage row's own number, or null where it has none. A layer
+ * may have a column by the name of the number that is made up: that one is
+ * left out then, and says nothing of the row. */
+async function rowsAs(conn: DuckDBConnection, format: ReaderFormat, read: string): Promise<{ from: string; columns: FileColumn[]; number: string | null }> {
+  try {
+    const columns = await columnsOf(conn, format, read);
+    return { from: read, columns, number: format === "geopackage" && columns[0].name !== MADE_UP ? columns[0].name : null };
+  } catch (error) {
+    if (format !== "geopackage" || !(error instanceof Error) || !TAKEN.test(error.message)) throw error;
+    const made = ident(randomUUID()), from = `(SELECT * EXCLUDE (${made}) FROM ${read} AS r(${made}))`;
+    return { from, columns: await columnsOf(conn, format, from), number: null };
+  }
+}
+
 /** The coordinate system in a column's type, GEOMETRY('<crs>'), or null for a
  * bare one. A definition may stand over several lines. */
 export function crsFromType(columnType: string): string | null {
@@ -52,19 +71,19 @@ export function crsFromType(columnType: string): string | null {
   return match ? match[1].replaceAll("''", "'") : null;
 }
 
-/** The file as a relation, its columns, and each system a JSON file names. Of a
- * file with layers, one that `fileLayers` named: the reader ends the process
- * on a layer that is not there. Read it to its end: a LIMIT over a file with
- * dates is refused. */
-export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: NamedSystems }> {
+/** The file as a relation, its columns, the one that numbers a GeoPackage's
+ * rows, and each system a JSON file names. Of a file with layers, one that
+ * `fileLayers` named: the reader ends the process on a layer that is not there.
+ * Read it to its end: a LIMIT over a file with dates is refused. */
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; number: string | null; named: NamedSystems }> {
   const named = format === "geojson" ? await requireNamedSystem(file) : { crs: [], spatialReference: [] };
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
-  const columns = await columnsOf(conn, format, read), from = format === "kml" ? read : await datesAsWritten(conn, format, file, layer, read, columns, page?.encoding);
-  if (!page) return { from, columns, named };
+  const { from: rows, columns, number } = await rowsAs(conn, format, read), from = format === "kml" ? rows : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
+  if (!page) return { from, columns, number, named };
   return {
     from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
-    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), named,
+    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named,
   };
 }
 
@@ -85,13 +104,11 @@ function fromWords({ name, type }: FileColumn): string | null {
  * So these columns are read once more as words, and made into dates here. A
  * word that is no date to the engine stays what the reader makes of it, but
  * in a Shapefile. */
-async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], encoding?: string): Promise<string> {
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], own: string | null, encoding?: string): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
   const folder = await scratchFor(file), here = randomUUID();
-  // A row's own number, where a file has one. The reader's name for a number
-  // it makes up says that there may be none.
-  const number = format === "geopackage" && columns[0].name !== "OGC_FID" ? ident(columns[0].name) : "0";
+  const number = own === null ? "0" : ident(own);
   const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
   // Every column of a GeoPackage is asked for, as the first reading does it: an
   // index that covers what is asked for gives the rows in an order of its own.
