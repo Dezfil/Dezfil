@@ -52,3 +52,7 @@ it("lets no definition through with a part that is not known", () => {
   for (const text of known) expect(crsReferencesFile(text), text).toBe(false);
   for (const text of [known[0].replace(/\]$/, ',OFFICE["harbour"]]'), `${known[1]} +office=harbour`, known[2].replace("}", ',"office":"harbour"}')]) expect(crsReferencesFile(text, true), text).toBe(true);
 });
+
+it("lets no definition through with a null in it, behind which nobody reads", () => {
+  for (const text of [esri.replace("GCS_ETRS_1989", "GCS\0ETRS_1989"), "ETRS89\0"]) expect(crsReferencesFile(text), text).toBe(true);
+});

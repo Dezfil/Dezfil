@@ -15,7 +15,7 @@ const LONGEST = 100_000;
  * with its shift, and nobody can change it, while whoever writes SQL can give
  * the code. */
 export function crsReferencesFile(text: string, grids = false): boolean {
-  if (text.length > LONGEST) return true;
+  if (text.length > LONGEST || text.includes("\0")) return true;
   if (NAMED.test(text)) return false;
   try {
     if (/^[ \t\r\n]*\{/.test(text)) return !plainJson(JSON.parse(text), grids);
