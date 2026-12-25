@@ -12,16 +12,16 @@ export function startingView(defaults: InstanceDefaults): Viewport {
 /**
  * Whether a map opens framed to its data rather than at its saved view.
  *
- * A map opens where it was saved, which is also what its card picture
- * shows. Only a map still at the starting view it was made with has no
- * view of its own yet (made through the API or the assistant and never
+ * A map opens where it was saved, in the builder, in the reader and on its
+ * published page. Only a map still at the starting view it was made with has
+ * no view of its own yet (made through the API or the assistant and never
  * framed), so its first opening frames what it draws. A camera move, a view
  * set through the API and a layer added in the builder all replace the
  * starting view; a copy carries its source's view, whichever it is.
  *
  * The comparison is with the starting view the instance offers now: a map
  * made before an administrator moved it reads as having a view of its own
- * and opens where its card shows it.
+ * and opens there.
  */
 export function opensFramed(viewport: Viewport, defaults: InstanceDefaults): boolean {
   const start = startingView(defaults);

@@ -35,8 +35,7 @@ for (const [name, camera] of cameras) {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/maps");
-    // No layers: an intentional fit-to-data opening would replace the
-    // saved fixture and test a different contract.
+    // No layers: the hosts are compared on the saved camera alone.
     const id = await createMap(page, `camera bounds ${name}`);
     await patchMap(page, id, { viewport: camera,
       customBasemap: { url: basemap.url, name: "loopback basemap", force: true } });

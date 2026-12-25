@@ -4,7 +4,9 @@ import { PublishedPaused } from "@/components/viewer/PublishedPaused";
 import { PublishedView } from "@/components/viewer/PublishedView";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { basemapUrl, readerBasemapChoices } from "@/lib/basemap-offer";
+import { opensFramed } from "@/lib/map-opening";
 import { getPublishedThemeByToken } from "@/lib/metadata/maps";
+import { instanceDefaults } from "@/lib/settings/defaults";
 
 export default async function PublishedPage({
   params,
@@ -21,7 +23,8 @@ export default async function PublishedPage({
   const { embed } = await searchParams;
   // Before the link is looked up, as every published operation asks it.
   if (publicAccessPaused()) return <PublishedPaused />;
-  if (!resolvePublication(token)) notFound();
+  const publication = resolvePublication(token);
+  if (!publication) notFound();
   // data-published-view pins the published chrome scope (earlier typefaces,
   // page texture) independent of light/dark; data-view-theme carries the
   // authored default, server-stamped so the first paint is right. That
@@ -38,6 +41,7 @@ export default async function PublishedPage({
         basemapUrl={basemapUrl()}
         basemaps={readerBasemapChoices(token)}
         embedded={embed === "1"}
+        framed={opensFramed(publication.map.viewport, instanceDefaults())}
       />
     </div>
   );

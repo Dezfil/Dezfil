@@ -29,6 +29,9 @@ export interface CameraHandle {
    * hold it. A jump, not an ease: the preview must be settled by the
    * time the next frame is composed. */
   setZoom: (zoom: number) => void;
+  /** Stand at an exact camera at once, in the size the page has now: a page
+   * that opens there is never painted anywhere else first. */
+  showView: (view: CameraViewport) => void;
   /** Ease bearing and pitch back to a flat, north-up view. */
   resetNorth: () => void;
   /** Ease the camera to a tilt; reduced motion jumps, and
@@ -102,6 +105,11 @@ export function cameraHandle(
     },
     setZoom: (zoom: number) => {
       instance.jumpTo({ zoom });
+    },
+    showView: ({ lng, lat, ...rest }: CameraViewport) => {
+      // A turned page asks before the map has read its new size.
+      instance.resize();
+      instance.jumpTo({ center: [lng, lat], ...rest });
     },
     resetNorth: () => {
       instance.easeTo({ bearing: 0, pitch: 0, duration: 450, ...aboutTheOpenPart() });

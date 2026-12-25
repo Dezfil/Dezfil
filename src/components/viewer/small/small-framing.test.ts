@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bounds } from "@/lib/geo-bounds";
-import { stillAsFitted, type LastFit } from "./refit-on-turn";
+import { stillAsFitted, type LastFit } from "./small-framing";
 
 /** Whether the map is where the last fit put it, which a turned phone asks
  * before it fits again: a map the reader has moved is theirs. */
@@ -31,6 +31,25 @@ describe("a map after a fit", () => {
   it("is not where no fit was made, or none on a small page", () => {
     expect(stillAsFitted(null, fitted)).toBe(false);
     expect(stillAsFitted({ ...last, covered: null }, fitted)).toBe(false);
+  });
+});
+
+/**
+ * What the author's view held, on the same phone. Worked out by hand: 342 of
+ * its pixels are left for the 1280 of the author's page, which is
+ * log2(342 / 1280) = -1.904 of zoom, and the view's middle comes to stand 95
+ * pixels above the page's.
+ */
+describe("a map that opened at its author's view", () => {
+  const opened: LastFit = { view: { lng: 80.8, lat: 0, zoom: 8, bearing: 0, pitch: 0 }, size: last.size, covered: last.covered };
+  const zoom = 8 + Math.log2(342 / 1280);
+  // At the equator a pixel is as many degrees up as across.
+  const stands = { lng: 80.8, lat: -(95 * 360) / (512 * 2 ** zoom), zoom, bearing: 0, pitch: 0 };
+
+  it("is as it opened while nobody moves it, and not once it is", () => {
+    expect(stillAsFitted(opened, stands)).toBe(true);
+    expect(stillAsFitted(opened, { ...stands, zoom: 8 })).toBe(false);
+    expect(stillAsFitted(opened, { ...stands, lat: 0 })).toBe(false);
   });
 });
 

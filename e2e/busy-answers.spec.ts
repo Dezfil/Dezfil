@@ -277,9 +277,9 @@ test("tiles the server had no time for come by themselves, in the builder and on
     await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("features · tiled", { timeout: 120_000 });
     const token = await publishMap(page, map);
 
-    // The published page opens at the stored view and then frames its data,
-    // so imagery of the deeper zoom is out of view again before it can come.
-    for (const [where, address, zoom] of [["builder", `/maps/${map}`, 6], ["published page", `/v/${token}`, 5]] as const) {
+    // Both open at the stored view, whose imagery goes no deeper than zoom 6.
+    const zoom = 6;
+    for (const [where, address] of [["builder", `/maps/${map}`], ["published page", `/v/${token}`]] as const) {
       await test.step(where, async () => {
         const isTile = (asked: { path: string }) => asked.path.includes("/tiles/");
         const kind = (path: string) => (path.includes("/satellite/") ? "imagery" : "layer");

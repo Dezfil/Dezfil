@@ -49,7 +49,7 @@ You should see the person under **People with access**, and a line such as **Add
 
 The project appears on their **Projects** page, and its card shows your first name and their role. Dezfil sends no notice: tell them yourself.
 
-You can add only people with an active account on your Dezfil. An admin invites the others on [Users](../self-host/users.md).
+You can add only people with an active account on your Dezfil. An admin invites others on [Users](../self-host/users.md).
 
 ## What Viewers and Editors can do
 
@@ -98,7 +98,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 You should see **Published**, the link, **Copy link** and **Open**. **Preview** in the top bar opens the published page.
 
-Readers see the map as it is, and your later edits reach them on their next load. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
+Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 
 By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its hover and click pop-ups show. **Reset to automatic** restores the default. On a published map, **Fields this will share** reads **Shared fields**.
 
@@ -140,7 +140,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 - `?embed=1` shows the embedded view: the map with zoom, north and, while it is ticked, **Fit to data**, without 3D tilt, the theme switch, the basemap picker or the coordinates.
 - `width="100%"` fills the column. Change `height="480"` to suit your page.
 - A frame narrower than 640 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
-- The embed is the published map: your edits reach it, and **Unpublish** takes it down too.
+- Your edits reach the embed, and **Unpublish** takes it down too.
 
 > [!NOTE]
 > An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. Under **Off**, the panel has no **Embed** button and embeds already on other sites stop showing the map.
@@ -148,7 +148,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 ## Export an image
 
 1. In the map builder, click **Export** and pick **Image**. A dialog opens with a preview of your current view.
-2. Frame the picture: drag the preview to move the map, scroll to zoom.
+2. Drag the preview to move the map, scroll to zoom.
 3. Pick a **Shape** and a **Size**. To add a title, type it in **Title**.
 4. Click **Download PNG**. You should see **Preparing image…**, then your browser saves a PNG named after the map.
 
@@ -157,7 +157,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 | Option | What you choose |
 |---|---|
 | **Shape** | **16:9**, **4:3**, **1:1**, or **Custom**: drag the preview's bottom or right edge |
-| **Size** | 1280, 1920 or 2560 pixels wide. A size that would be over 4,096 pixels tall is grayed out |
+| **Size** | 1280, 1920 or 2560 pixels wide. Sizes over 4,096 pixels tall are grayed out |
 | **Title** | Up to 200 characters, in size **XS**, **S**, **M** or **L** |
 | **Legend** | **Include the legend**, and its size. It sits in the corner the map's legend uses |
 | **Widgets** | On a map with widgets, a switch for each one, and their size |
@@ -166,7 +166,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 
 The options change only the image. A new dialog opens at 1920 pixels wide and **4:3**; an admin changes that in **Settings** › **Publishing** › **Image export**.
 
-For a layer's data rather than a picture, pick **Data** in the same menu.
+For a layer's data, pick **Data** in the same menu.
 
 ## Export a project
 
@@ -187,7 +187,7 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**, such as `https://intranet.example.com`.
 
-**Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out a little, widen the map or use fullscreen.
+**Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out, widen the map or use fullscreen.
 
 **The builder says "This item has changed. Reload it before trying again."** The map changed after you opened it, for example by an Editor. Click **Reload**, then **Copy SQL** to keep SQL you have not saved, then **Reload** again.
 

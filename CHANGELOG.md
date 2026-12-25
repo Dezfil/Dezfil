@@ -7,6 +7,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A published map and its embed open at the view you left the map at in the
+  builder: the same middle, zoom, turn and tilt. Before, they showed that view
+  for a moment and then moved to frame all the data. A phone shows the area
+  that your view covers on a wide screen, clear of the name and the card.
+  **Fit to data** still frames the data. A map nobody has framed, such as one
+  made through the API with no view of its own, opens on its data as before.
+
 ## [0.5.0]
 
 No 0.4.0 was published. What was meant for it is in this release.

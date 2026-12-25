@@ -64,4 +64,15 @@ describe("the imperative camera handle", () => {
     expect(vi.mocked(map.zoomTo).mock.calls).toEqual([[5, { around }], [3, { around }]]);
     expect(vi.mocked(map.easeTo).mock.calls).toEqual([[{ bearing: 0, pitch: 0, duration: 450, around }]]);
   });
+
+  it("stands at a camera at once, in the size the page has now", () => {
+    const asked: string[] = [];
+    const map = {
+      ...mapStub({ lng: 0, lat: 0, zoom: 4, pitch: 0, bearing: 0 }),
+      resize: () => { asked.push("resize"); },
+      jumpTo: (to: unknown) => { asked.push(JSON.stringify(to)); },
+    } as unknown as maplibregl.Map;
+    cameraHandle(map, () => ({})).showView({ lng: 7, lat: 46, zoom: 8.5, pitch: 30, bearing: -20 });
+    expect(asked).toEqual(["resize", JSON.stringify({ center: [7, 46], zoom: 8.5, pitch: 30, bearing: -20 })]);
+  });
 });
