@@ -17,7 +17,7 @@ order: 2
 
 - **You need:** a map you can edit and at least one dataset. The steps use the World cities map from [Your first map](../start/first-map.md), which makes both.
 
-Every change in the builder saves as you make it. **Undo** at the top of the page takes the last one back.
+Every change in the builder saves as you make it. While it says **Not saved yet**, keep the page open. **Undo** at the top of the page takes the last one back.
 
 ## 1. Add a layer
 

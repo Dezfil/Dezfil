@@ -7,6 +7,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- A change to a map or a workflow is no longer lost while the server is busy,
+  starting or out of reach. It stays on the page, which says **Not saved yet.
+  Trying again…** and saves it once the server answers. Up to 0.4.0 the change
+  was taken back at once. A change made against a version that somebody else
+  has changed since is still refused, never written over theirs.
+- A page left open does not load over and over while the server cannot answer
+  who is signed in. It says **Waiting for the server…** and then goes on with
+  everything in it.
+- Map tiles, and the instance's own imagery, that the server had no time for
+  come after a while without a reload.
+- A shape you draw stays on the map and is stored once a busy server takes it.
+- Where a proxy answers that the server is busy, forms, queries and uploads say
+  so in plain words, in place of `Request failed (503)` or an answer that the
+  server could not be reached.
+
 ### Added
 
 - A pause of public access, for an instance started from a restored backup.

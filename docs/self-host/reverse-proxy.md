@@ -224,6 +224,14 @@ A trusted proxy sent forwarding headers that disagree, such as a `Forwarded` hea
 
 `docker logs dezfil` shows `Error: Invalid ingress address` or `Error: Invalid trusted proxy network`. `DEZFIL_TRUSTED_PROXIES` takes IP addresses and networks such as `172.17.0.0/16`, separated by commas. A host name is refused.
 
+### Pages say "Waiting for the server…", "Not saved yet. Trying again…" or "The server is busy."
+
+The proxy, or Dezfil, answers 429, 502, 503 or 504, or nothing at all: Dezfil is starting, stopped or has too much to do, or the proxy allows fewer requests than a map makes.
+
+Open pages ask again, later each time and no sooner than a `Retry-After` header says, and go on once Dezfil answers. A map or workflow keeps its unsaved changes on the page until then. Nobody has to reload.
+
+If it lasts, check that Dezfil runs, and raise the request limit you set in the proxy: a map asks for dozens of tiles at once.
+
 ### Uploads over 1 MB fail behind nginx
 
 nginx refuses larger requests unless told otherwise. Add `client_max_body_size 0;` to the server block, then reload nginx.
