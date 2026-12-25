@@ -648,19 +648,20 @@ export async function readTemplateForAddress(id: string, db: Database = metadata
   }
 }
 
-/** A template's picture in one theme, or null when none can be read. */
-export async function templatePicture(id: string, theme: TemplateTheme, db: Database = metadataDb()): Promise<Buffer | null> {
+/** A template's picture in one theme with the version it is of, or null
+ * when none can be read. */
+export async function templatePicture(id: string, theme: TemplateTheme, db: Database = metadataDb()): Promise<{ bytes: Buffer; version: number } | null> {
   const found = await find(id, db);
   if (found.card.present && found.installed) {
     try {
       const bytes = await readFile(path.join(found.installed.folder, found.facts.pictures[theme]));
-      return bytes.length <= TEMPLATE_PICTURE_MAX_BYTES && isPng(bytes) ? bytes : null;
+      return bytes.length <= TEMPLATE_PICTURE_MAX_BYTES && isPng(bytes) ? { bytes, version: found.card.version } : null;
     } catch {
       return null;
     }
   }
   const picture = found.listed?.picture;
-  return picture?.state === "kept" ? picture[theme] : null;
+  return picture?.state === "kept" ? { bytes: picture[theme], version: found.card.version } : null;
 }
 
 /**

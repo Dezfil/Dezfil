@@ -126,9 +126,9 @@ describe("the list", () => {
     expect(picturePaths().sort()).toEqual(["/pictures/harbour-stations-1-dark.png", "/pictures/harbour-stations-1-light.png"]);
     // The pictures answer as the catalogue served them; the shipped and
     // downloaded ones from disk.
-    expect(await templatePicture("harbour-stations", "dark", f.db)).toEqual(A1.files.binaries.get("pictures/dark.png"));
-    expect(await templatePicture("quiet-park", "light", f.db)).toEqual(C1.files.binaries.get("pictures/light.png"));
-    expect(await templatePicture("busy-stations", "dark", f.db)).toEqual(B1.files.binaries.get("pictures/dark.png"));
+    expect((await templatePicture("harbour-stations", "dark", f.db))?.bytes).toEqual(A1.files.binaries.get("pictures/dark.png"));
+    expect((await templatePicture("quiet-park", "light", f.db))?.bytes).toEqual(C1.files.binaries.get("pictures/light.png"));
+    expect((await templatePicture("busy-stations", "dark", f.db))?.bytes).toEqual(B1.files.binaries.get("pictures/dark.png"));
     expect(await listTemplates(f.db)).toEqual(list);
     expect(indexRequests()).toBe(1);
   });
@@ -155,7 +155,7 @@ describe("the list", () => {
     await catalogue.publish([B2]);
     const [card] = (await refreshCatalogue(f.db)).templates;
     expect(card).toMatchObject({ id: "busy-stations", version: 2, title: B2.facts.title, installed: 1, listed: 2, present: false, size: B2.size, picture: "kept" });
-    expect(await templatePicture("busy-stations", "light", f.db)).toEqual(B2.files.binaries.get("pictures/light.png"));
+    expect((await templatePicture("busy-stations", "light", f.db))?.bytes).toEqual(B2.files.binaries.get("pictures/light.png"));
   });
 
   it("carries a workflow example's steps on its card and its read, listed before it is downloaded and once it is, and none on a map template's", async () => {
@@ -375,7 +375,7 @@ describe("the pictures", () => {
     expect(list.templates.map((c) => [c.id, c.picture])).toEqual([["harbour-stations", "kept"], ["busy-stations", "too_large"], ["quiet-park", "kept"]]);
     expect(list.catalogue.state).toBe("listed");
     expect(await templatePicture("busy-stations", "dark", f.db)).toBeNull();
-    expect(await templatePicture("quiet-park", "dark", f.db)).toEqual(C1.files.binaries.get("pictures/dark.png"));
+    expect((await templatePicture("quiet-park", "dark", f.db))?.bytes).toEqual(C1.files.binaries.get("pictures/dark.png"));
   });
 
   it("keeps none for an entry whose picture is missing or not a PNG", async () => {
@@ -531,7 +531,7 @@ describe("the catalogue on a folder", () => {
     expect(ids(list.templates)).toEqual(["harbour-stations@1", "busy-stations@1"]);
     expect(list.catalogue).toMatchObject({ state: "listed", host: null, folder: true });
     expect(JSON.stringify(list)).not.toContain(dir);
-    expect(await templatePicture("busy-stations", "light", f.db)).toEqual(B1.files.binaries.get("pictures/light.png"));
+    expect((await templatePicture("busy-stations", "light", f.db))?.bytes).toEqual(B1.files.binaries.get("pictures/light.png"));
     expect(catalogue.requests).toEqual([]);
   });
 

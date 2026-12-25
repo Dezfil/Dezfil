@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TemplateList } from "@/lib/templates/card";
+import { rememberedTemplates, rememberTemplates, standingTemplates } from "@/components/templates/list-memory";
 import type { MapOverview, TableListing } from "../api";
 import { readRecipes } from "../api";
 import { readJson } from "../projects/home-read";
@@ -115,7 +116,8 @@ async function refreshTemplates(): Promise<TemplateList | null> {
  * refresh's answer for it. The refresh is asked once per answer of the
  * list read, never while the catalogue is off or its saved address cannot
  * be read, so a retried list asks again; an answer for a list that has
- * since been read again is dropped. */
+ * since been read again is dropped. Until the first answer the list this
+ * tab drew last stands (list-memory.ts). */
 function useTemplateList(listRead: HomeRead<TemplateList>): HomeRead<TemplateList> {
   const [refreshed, setRefreshed] = useState<{ of: TemplateList; list: TemplateList } | null>(null);
   const asked = asksRefresh(listRead) && listRead.status === "ready" ? listRead.value : null;
@@ -129,13 +131,17 @@ function useTemplateList(listRead: HomeRead<TemplateList>): HomeRead<TemplateLis
       current = false;
     };
   }, [asked]);
-  return useMemo(
-    () =>
-      listRead.status === "ready" && refreshed?.of === listRead.value
-        ? { status: "ready", value: refreshed.list }
-        : listRead,
-    [listRead, refreshed],
-  );
+  const [remembered] = useState(rememberedTemplates);
+  const drawn = useMemo<HomeRead<TemplateList>>(() => {
+    if (listRead.status === "failed") return listRead;
+    const held = listRead.status === "ready" ? listRead.value : null;
+    const list = standingTemplates(held, held !== null && refreshed?.of === held ? refreshed.list : null, remembered);
+    return list ? { status: "ready", value: list } : listRead;
+  }, [listRead, refreshed, remembered]);
+  useEffect(() => {
+    if (drawn.status === "ready") rememberTemplates(drawn.value);
+  }, [drawn]);
+  return drawn;
 }
 
 export interface HomeReadsHandle {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetTemplatesForTests } from "../templates/list-memory";
 import type { TemplateCard, TemplateList } from "@/lib/templates/card";
 import type { MapOverview, TableListing } from "../api";
 import { SignedIn } from "../sharing/signed-in";
@@ -157,6 +158,7 @@ const LISTS: Record<string, string> = {
 };
 
 beforeEach(() => {
+  forgetTemplatesForTests();
   nav.push.mockReset();
   instance.name = null;
   hosted.copying = [];

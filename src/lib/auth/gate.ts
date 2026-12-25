@@ -16,12 +16,14 @@ import { assertRequestOrigin, authFailure, privateResponse, requestAuth, request
 
 /** The signed-in answers the browser may keep: a map picture and a
  * person's picture, each kept under its entity tag and asked for again on
- * every use, so the serving check decides each time. The route sets its own
- * caching; its refusals stay unkept. Every other signed-in answer is never
- * kept. */
+ * every use, so the serving check decides each time; and what a template
+ * shows, which is published open data and never changes under its version:
+ * its picture and its layers. The route sets its own caching; its refusals
+ * stay unkept. Every other signed-in answer is never kept. */
 function revalidatedRead(pathname: string, method: string): boolean {
   return (method === "GET" || method === "HEAD") &&
-    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname));
+    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname) ||
+      /^\/api\/templates\/[^/]+\/picture$/.test(pathname) || /^\/api\/layers\/template\.[^/]+\/(?:render|tiles\/[^/]+\/[^/]+\/[^/]+)$/.test(pathname));
 }
 
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */

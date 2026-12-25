@@ -1,12 +1,21 @@
+import { createHash, randomUUID } from "node:crypto";
 import { collectPictureEvaluation } from "@/lib/pictures/inputs";
 import { largeBodyText } from "@/lib/api/json-body";
 import { privateTileAccess } from "@/lib/tiles/access";
+import { privateResponse } from "@/lib/auth/http";
 import { requireRequestScope } from "@/lib/auth/scope-http";
+import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
 import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
+
+/** A template's layer never changes under its version, whose number its id
+ * carries, so one tag stands for its drawing as long as this server runs,
+ * and a browser that holds it is answered without drawing it again. */
+const RUN = randomUUID();
+const templateLayerTag = (id: string) => `"${createHash("sha256").update(`${RUN} ${id}`).digest("base64url")}"`;
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -23,11 +32,21 @@ export async function GET(request: Request, { params }: Params) {
     const scope = requireRequestScope(request);
     const { id } = await params;
     const layer = requireLayer(scope, id);
+    if (isTemplateDocumentId(id)) {
+      const tag = templateLayerTag(id);
+      if (request.headers.get("if-none-match")?.split(",").some((named) => named.trim().replace(/^W\//, "") === tag)) {
+        return new NextResponse(null, { status: 304, headers: { etag: tag, "cache-control": "private, no-cache" } });
+      }
+    }
     const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, { tileAccess: privateTileAccess(scope, id) }));
     requireLayer(scope, id);
-    return NextResponse.json(render);
+    if (!isTemplateDocumentId(id)) return NextResponse.json(render);
+    // Drawn whole, it stays as it is; tiles and a refusal are asked for anew.
+    return render.ok && render.mode === "inline"
+      ? NextResponse.json(render, { headers: { etag: templateLayerTag(id), "cache-control": "private, no-cache" } })
+      : privateResponse(NextResponse.json(render));
   } catch (error) {
-    return errorResponse(error);
+    return privateResponse(errorResponse(error));
   }
 }
 

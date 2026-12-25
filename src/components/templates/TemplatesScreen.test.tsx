@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetTemplatesForTests } from "./list-memory";
 import type { CatalogueState, TemplateCard, TemplateList } from "@/lib/templates/card";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { TemplatesScreen } from "./TemplatesScreen";
@@ -67,6 +68,7 @@ let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
+  forgetTemplatesForTests();
   nav.push.mockReset();
   listed = list([harbour, reach, storms], catalogue("listed"));
   refreshAnswer = async () => Response.json(listed);
@@ -309,6 +311,29 @@ describe("the page and the catalogue's refresh", () => {
     await settle();
     expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
     expect(line()).toBeNull();
+  });
+
+  it("draws every card at once on the way back, though the server has only just started and answers nothing yet", async () => {
+    refreshAnswer = async () => Response.json(list([harbour, reach], catalogue("listed")));
+    await open();
+    expect(cards()).toHaveLength(2);
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    listed = list([harbour], catalogue("not_read"));
+    let release: (response: Response) => void = () => {};
+    refreshAnswer = () => new Promise((resolve) => { release = resolve; });
+    let answerList: (response: Response) => void = () => {};
+    const before = fetchSpy.getMockImplementation() as (input: string, init?: RequestInit) => Promise<Response>;
+    fetchSpy.mockImplementation(async (input: string, init?: RequestInit) =>
+      String(input) === "/api/templates" ? new Promise<Response>((resolve) => { answerList = resolve; }) : before(input, init));
+    await open();
+    expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
+    await act(async () => answerList(Response.json(listed)));
+    await settle();
+    expect(cards().map((c) => c.getAttribute("data-template"))).toEqual(["harbour-depths", "market-reach"]);
+    await act(async () => release(Response.json(list([harbour, reach, storms], catalogue("listed")))));
+    await settle();
+    expect(cards()).toHaveLength(3);
   });
 
   it("keeps the list's cards and says the server's sentence when the refresh is refused", async () => {
