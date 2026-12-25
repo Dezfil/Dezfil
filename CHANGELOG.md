@@ -7,6 +7,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- On an instance with external sign-in, a message at a limit no longer asks for
+  a variable and a restart, which the people who sign in there cannot change.
+  It says what they can do, such as deleting a map, and then that whoever runs
+  the server can change the limit. The API and MCP give the same answer.
+
 ### Added
 
 - A pause of public access, for an instance started from a restored backup.

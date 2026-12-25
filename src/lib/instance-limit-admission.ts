@@ -2,7 +2,7 @@ import type { Database } from "better-sqlite3";
 import { ApiError } from "./api/errors";
 import { instanceCounts, type InstanceCounts } from "./instance-limits";
 import { countLimitValues } from "./settings/instance-limit-values";
-import { settingRemedy } from "./settings/remedy";
+import { serverAdvice, settingRemedy } from "./settings/remedy";
 
 const KEYS = { maps: "mapsLimit", projects: "projectsLimit", people: "peopleLimit" } as const;
 const SINGULAR = { maps: "map", projects: "project", people: "person" } as const;
@@ -24,6 +24,6 @@ export function checkInstanceCreationLimit(kind: keyof InstanceCounts, db: Datab
   const key = KEYS[kind];
   const noun = limit === 1 ? SINGULAR[kind] : kind;
   throw new ApiError("instance_limit_reached",
-    `This instance holds its limit of ${limit} ${noun}. Delete one, or raise the limit. ${settingRemedy(key)}`,
+    `This instance holds its limit of ${limit} ${noun}. ${serverAdvice("Delete one, or raise the limit. ", "")}${settingRemedy(key)}`,
     409, { key, limit, count });
 }
