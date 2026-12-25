@@ -12,6 +12,14 @@ const LATER = new Set([429, 502, 503, 504]);
 /** Whether an answer only says that there is none for now. */
 export const isLater = (status: number): boolean => LATER.has(status);
 
+/** Whether asking the same again soon can be of use. The app's own refusal
+ * with one of these statuses names a state in its words (public access is
+ * paused, say), which lasts; only "too many requests" passes by itself. */
+export function passesSoon(response: Response): boolean {
+  if (!isLater(response.status)) return false;
+  return response.status === 429 || response.headers.has("retry-after") || !/json/.test(response.headers.get("content-type") ?? "");
+}
+
 const FIRST_MS = 1_000;
 const LONGEST_MS = 60_000;
 /** Up to this much of a wait is added at random, so that pages that met the

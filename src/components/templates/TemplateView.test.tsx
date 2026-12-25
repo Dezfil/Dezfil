@@ -27,6 +27,7 @@ import { TemplateView } from "./TemplateView";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 const probe = vi.hoisted(() => ({ stage: null as null | Record<string, unknown> }));
+vi.mock("../server-wait", async (original) => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/templates/opened",
   useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }),
@@ -300,15 +301,17 @@ describe("a map template opened", () => {
     expect(mapReads()).toBe(1);
     fail = "network";
     await act(async () => retry().click());
-    await settle();
-    expect(mapReads()).toBe(2);
+    // A server that is gone for a moment is asked some times over first.
+    for (let i = 0; i < 6; i += 1) await settle();
+    const asked = mapReads();
+    expect(asked).toBeGreaterThan(2);
     expect(text(fold("layers"))).not.toContain("Reading the layers");
     expect(text(fold("layers"))).toContain("Is the server reachable?");
     expect(stageNote()).toContain("Is the server reachable?");
     fail = null;
     await act(async () => retry().click());
     await settle();
-    expect(mapReads()).toBe(3);
+    expect(mapReads()).toBe(asked + 1);
     expect(fold("layers").querySelectorAll("[data-layer-sql]").map((s) => text(s)))
       .toEqual(["SELECT * FROM stations", "SELECT * FROM districts"]);
     expect(probe.stage).toMatchObject({ mapId: HARBOUR_MAP.id });

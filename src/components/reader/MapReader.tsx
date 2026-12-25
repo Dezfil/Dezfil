@@ -8,6 +8,7 @@ import type { AttributionLine, BasemapStyle } from "@/lib/basemap";
 import { useTheme } from "@/components/theme";
 import { readApiError } from "../api";
 import { serverUnreachable } from "../failure-copy";
+import { readAgain } from "../read-again";
 import { contributePath, releasePath } from "../shell/path-model";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
@@ -56,7 +57,7 @@ export async function loadReader(
 ): Promise<ReaderData> {
   let response: Response;
   try {
-    response = await fetcher(`/api/maps/${mapId}`);
+    response = await readAgain(`/api/maps/${mapId}`, {}, fetcher);
   } catch {
     throw new Error(serverUnreachable("load the map"));
   }

@@ -2,6 +2,7 @@ import type { LayerRenderData } from "@/lib/layer-service";
 import { boundsOf, expandBounds, type Bounds } from "@/lib/geo-bounds";
 import type { ExtentLayer } from "@/lib/map-extent";
 import type { LiveDim } from "@/lib/live-filters";
+import { readAgain } from "../read-again";
 
 export type GeometryKind = "point" | "line" | "polygon" | "mixed" | null;
 
@@ -121,9 +122,8 @@ export async function fetchLayerRender(
   fetcher: typeof fetch = fetch,
 ): Promise<LayerRenderData> {
   try {
-    const response = await fetcher(`/api/layers/${layerId}/render`);
-    const body = (await response.json()) as LayerRenderData;
-    return body;
+    const response = await readAgain(`/api/layers/${layerId}/render`, {}, fetcher);
+    return (await response.json()) as LayerRenderData;
   } catch {
     return {
       layerId,

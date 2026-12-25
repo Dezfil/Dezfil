@@ -1,6 +1,11 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test, expect, type Page } from "@playwright/test";
 import { startFront, type Front, type Instead } from "./busy-front";
-import { addLayer, createMap, routeHouse } from "./support";
+import { addLayer, createMap, publishMap, routeHouse } from "./support";
+
+// The tile test needs DEZFIL_RENDER_CAP_FEATURES=2000 and
+// DEZFIL_EGRESS_ALLOWLIST=127.0.0.1 on the server, like the layer matrix.
 
 /**
  * What a person sees while the server is busy, starting or gone. The app
@@ -244,3 +249,80 @@ for (const [what, instead] of KINDS) {
     expect(editsSince(from).filter((asked) => asked.status === 200).map((asked) => asked.method)).toEqual(["PATCH", "PUT"]);
   });
 }
+
+// ---- what the map draws
+
+test("tiles the server had no time for come by themselves, in the builder and on the published page", async ({ page, baseURL }) => {
+  test.setTimeout(300_000);
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const imagery = createServer((_, answer) => { answer.writeHead(200, { "content-type": "image/png" }); answer.end(png); });
+  await new Promise<void>((resolve) => { imagery.listen(0, "127.0.0.1", resolve); });
+  const setImagery = (url: string | null) => page.request.patch(`${baseURL}/api/instance/settings`, {
+    headers: { origin: new URL(baseURL!).origin }, data: { satelliteUrl: url, satelliteAttribution: url && "Imagery fixture" },
+  });
+  try {
+    await page.goto(`${front.url}/maps`);
+    await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
+    expect((await setImagery(`http://127.0.0.1:${(imagery.address() as AddressInfo).port}/{z}/{x}/{y}.png`)).status()).toBe(200);
+    const map = await createMap(page, `Tiles ${runId}`);
+    await addLayer(page, map, "Berths", "SELECT ST_Point(-10 + (i % 160) * 0.25, 38 + (i // 160) * 0.12) AS geometry, i FROM range(0, 24001) AS r(i)");
+    await page.evaluate(async (id) => {
+      const read = async () => ((await (await fetch(`/api/maps/${id}`, { cache: "no-store" })).json()) as { editRevision: string }).editRevision;
+      for (const body of [{ basemap: "satellite" }, { viewport: { lng: 10, lat: 47, zoom: 5.4, bearing: 0, pitch: 0 } }]) {
+        const stored = await fetch(`/api/maps/${id}`, { method: "PATCH", headers: { "content-type": "application/json", "X-Edit-Revision": await read() }, body: JSON.stringify(body) });
+        if (!stored.ok) throw new Error(await stored.text());
+      }
+    }, map);
+    await page.goto(`${front.url}/maps/${map}`);
+    await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("features · tiled", { timeout: 120_000 });
+    const token = await publishMap(page, map);
+
+    // The published page opens at the stored view and then frames its data,
+    // so imagery of the deeper zoom is out of view again before it can come.
+    for (const [where, address, zoom] of [["builder", `/maps/${map}`, 6], ["published page", `/v/${token}`, 5]] as const) {
+      await test.step(where, async () => {
+        const isTile = (asked: { path: string }) => asked.path.includes("/tiles/");
+        const kind = (path: string) => (path.includes("/satellite/") ? "imagery" : "layer");
+        const from = front.seen.length;
+        front.answer((asked) => (isTile(asked) ? BUSY : null));
+        await page.goto(`${front.url}${address}`);
+        await expect.poll(() => new Set(front.seen.slice(from).filter(isTile).map((asked) => kind(asked.path))).size, { timeout: 30_000 }).toBe(2);
+        await page.waitForTimeout(6_000);
+        const busy = front.seen.slice(from).filter(isTile);
+        const inView = (path: string) => kind(path) === "layer" || Number(/\/tiles\/(\d+)\//.exec(path)?.[1]) <= zoom;
+        const missing = new Set(busy.map((asked) => asked.path));
+        // Nobody asks for all of them over and over: a few ask for the rest.
+        expect(busy.length).toBeLessThanOrEqual(missing.size + 6 * 3 + 4 * 3);
+
+        front.answer(null);
+        await expect.poll(() => {
+          const there = new Set(front.seen.slice(from).filter((asked) => asked.status === 200 || asked.status === 204).map((asked) => asked.path));
+          return [...missing].filter((path) => inView(path) && !there.has(path));
+        }, { timeout: 60_000 }).toEqual([]);
+        // And then it is quiet again.
+        const after = front.seen.length;
+        await page.waitForTimeout(3_000);
+        expect(front.seen.slice(after).filter(isTile)).toEqual([]);
+        await test.info().attach(where, { body: await page.screenshot(), contentType: "image/png" });
+      });
+    }
+  } finally {
+    await setImagery(null);
+    imagery.close();
+  }
+});
+
+test("a map opened while the server is busy is drawn after a wait, with its layers", async ({ page }) => {
+  const { map } = await openMap(page, "Opened");
+  const same = async () => front.seen.filter((asked) => asked.path === `/maps/${map}`).length;
+  const loads = await same();
+  front.answer((asked) => (/^\/api\/(maps|layers)\//.test(asked.path) ? BUSY : null));
+  await page.goto(`${front.url}/maps/${map}`);
+  await page.waitForTimeout(4_000);
+  await expect(page.locator("[data-map-error]")).toHaveCount(0);
+  await expect(page.getByText(/Request failed|Come back later/)).toHaveCount(0);
+  front.answer(null);
+  await expect(layerMenu(page)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("1 feature", { timeout: 30_000 });
+  expect(await same()).toBe(loads + 1);
+});

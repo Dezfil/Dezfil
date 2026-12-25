@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isLater, pause, retryAfterMs, waitAfter } from "./server-wait";
+import { isLater, passesSoon, pause, retryAfterMs, waitAfter } from "./server-wait";
 
 afterEach(() => { vi.useRealTimers(); });
 const none = () => 0, most = () => 1;
@@ -42,4 +42,14 @@ it("stops waiting as soon as nobody waits any more", async () => {
   await vi.advanceTimersByTimeAsync(0);
   expect(over).toHaveBeenCalledOnce();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("takes too many requests and a proxy's plain answer for a moment, the app's own words for a state", () => {
+  const own = (status: number, headers = {}) => Response.json({ error: { code: "x", message: "Words." } }, { status, headers });
+  expect(passesSoon(new Response("Come back later.", { status: 503 }))).toBe(true);
+  expect(passesSoon(new Response("<h1>Bad gateway</h1>", { status: 502 }))).toBe(true);
+  expect(passesSoon(own(429))).toBe(true);
+  expect(passesSoon(own(503, { "retry-after": "1" }))).toBe(true);
+  expect(passesSoon(own(503))).toBe(false);
+  expect(passesSoon(new Response("", { status: 500 }))).toBe(false);
 });
