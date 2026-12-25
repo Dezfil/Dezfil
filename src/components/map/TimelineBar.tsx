@@ -42,7 +42,7 @@ interface Props {
     win: [number, number],
   ) => void | boolean | Promise<void | boolean>;
   onSpeed?: (speed: number) => void;
-  /** Builder only: collapse the timeline back to the filter row. */
+  /** Builder only: take the timeline off the map, back to the filter row. */
   onClose?: () => void;
 }
 
@@ -250,7 +250,7 @@ export function TimelineBar({
   const nextSpeed = () =>
     speeds[(speeds.indexOf(speed) + 1) % speeds.length] ?? 1;
 
-  // Collapsing mid-play (or mid-tap-burst) settles the window first.
+  // Hiding mid-play (or mid-tap-burst) settles the window first.
   const close = () => {
     if (playing) {
       setPlaying(false);
@@ -273,8 +273,8 @@ export function TimelineBar({
           <button
             className={styles.iconBtn}
             onClick={close}
-            aria-label="Collapse timeline"
-            data-hint="Collapse timeline"
+            aria-label="Hide timeline"
+            data-hint="Hide timeline"
           >
             <XIcon />
           </button>

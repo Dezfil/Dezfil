@@ -21,6 +21,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   every other map is. It kept the place it had in the old shape.
 - On a phone on its side, a tall pop-up low on a published map stays whole on the
   screen. Its last pixels were below it.
+- In the builder the timeline's x says **Hide timeline**. It said **Collapse
+  timeline**, but it takes the timeline off the map until you press **Playback**
+  at the filter again.
 
 ## [0.5.0]
 

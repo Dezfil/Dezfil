@@ -1205,8 +1205,8 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     await page.getByRole("button", { name: /seen/ }).click();
     const timeline = page.getByTestId("timeline");
     await expect(timeline).toBeVisible();
-    // The widget's own close collapses; the row's labeled toggle re-docks.
-    await timeline.getByRole("button", { name: "Collapse timeline" }).click();
+    // The widget's own close hides it; the row's labeled toggle re-docks.
+    await timeline.getByRole("button", { name: "Hide timeline" }).click();
     await expect(timeline).toBeHidden();
     await page
       .getByRole("button", { name: "Show on map timeline" })
