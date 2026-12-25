@@ -182,7 +182,7 @@ Read `previewRows` and `renderCapFeatures` through `GET /api/config`.
 | Template downloads and copies; image exports; map and profile pictures | Refused. The previous picture stays. |
 | Inline renders, usable tile archives and published pages | Readable. A layer needing a new archive answers `storage_full` in its initial errored-layer answer. |
 | Map and layer saves, settings and token creation | Still admitted by the threshold |
-| Signing in, revoking, unpublishing, cache clearing; deleting datasets, maps, workflows, projects and accounts | Use the recovery reserve if needed |
+| Starting Dezfil; signing in, revoking, unpublishing, cache clearing; deleting datasets, maps, workflows, projects and accounts | Use the recovery reserve if needed |
 | Account compaction | Needs twice the metadata store's size free; deletion stays unfinished until space returns. |
 
 | Read | Capacity field | Caching |

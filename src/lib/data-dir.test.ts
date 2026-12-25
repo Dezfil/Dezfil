@@ -1,7 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtemp, rm, chmod, readdir } from "node:fs/promises";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { mkdtemp, rm, chmod, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ensureDataDir } from "./data-dir";
+
+vi.mock("node:fs/promises", async (original) => { const real = await original<typeof import("node:fs/promises")>(); return { ...real, writeFile: vi.fn(real.writeFile) }; });
 
 const cleanups: string[] = [];
 
@@ -36,5 +38,10 @@ describe("ensureDataDir", () => {
     const root = await tempRoot();
     await chmod(root, 0o555);
     await expect(ensureDataDir(root)).rejects.toThrow(/not writable/);
+  });
+
+  it("passes on a full volume, whose file system may refuse even an empty file", async () => {
+    vi.mocked(writeFile).mockRejectedValueOnce(Object.assign(new Error("ENOSPC: no space left on device, open"), { code: "ENOSPC" }));
+    await expect(ensureDataDir(await tempRoot())).resolves.toBeUndefined();
   });
 });

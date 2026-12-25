@@ -75,6 +75,25 @@ export async function withStorageRecovery<T>(work: () => T | Promise<T>): Promis
   });
 }
 
+/** A start on a full volume. Opening the store alone takes new blocks, and
+ * nobody can sign in to free any before the start is done, so it draws on the
+ * reserve by itself: a slice at once where next to nothing is free, and one
+ * more each time a step finds no room. Each step can be taken again, and no
+ * writer is at work that had to be fenced. The refill makes the reserve whole. */
+export async function startWithReserve(start: () => Promise<void>, read: () => StorageState = readStorageState): Promise<void> {
+  const draw = () => {
+    const drawn = releaseSlice();
+    console.warn(drawn ? `[storage] The disk is full. The start took space from the reserve: ${Math.round(read().free / STORAGE_MB)} MB free now.`
+      : "[storage] The disk is full and the reserve is used up. If Dezfil does not start, free space on the volume and restart it.");
+    return drawn;
+  };
+  if (read().free < STORAGE_RELEASE_BYTES / 2) draw();
+  for (;;) {
+    try { return await start(); }
+    catch (error) { if (!isStorageExhausted(error, read) || !draw()) throw error; }
+  }
+}
+
 /** Cleanup helpers call this only around writes, after their work drains. */
 export type StorageRecovery = typeof withStorageRecovery;
 
