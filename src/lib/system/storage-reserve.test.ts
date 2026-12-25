@@ -114,6 +114,12 @@ describe("a start", () => {
     expect(await start(1, STORAGE_RESERVE_BYTES, SLICE - 1024 * 1024)).toEqual([SLICE - 1024 * 1024]);
     expect(held()).toBe(STORAGE_RESERVE_BYTES); expect(said).toEqual([]);
   });
+  it("draws all of the reserve before it gives up, and says that it is used up", async () => {
+    await expect(start(9 * SLICE)).rejects.toBe(full);
+    expect(held()).toBe(0);
+    expect(said).toHaveLength(9);
+    expect(said.at(-1)).toContain("the reserve is used up");
+  });
   it("takes what there is of a reserve that was cut in the making", async () => {
     expect(await start(1, 3 * 1024 * 1024 + 17)).toEqual([3 * 1024 * 1024 + 17]);
     expect(held()).toBe(0);
@@ -124,6 +130,19 @@ describe("a start", () => {
     expect(said.at(-1)).toBe("[storage] The disk is full and the reserve is used up. If Dezfil does not start, free space on the volume and restart it.");
     rmSync(file());
     await expect(startWithReserve(async () => { throw full; }, () => ({ ...plenty(), free: 0 }))).rejects.toBe(full);
+  });
+  it("ends where a step never finds room though the volume has it, and the reserve is whole again each time", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let runs = 0;
+    const start = async () => {
+      if (++runs > 50) return;
+      await replenishStorageReserve(plenty);
+      throw full;
+    };
+    await expect(startWithReserve(start, plenty)).rejects.toBe(full);
+    expect(runs).toBe(1 + STORAGE_RESERVE_BYTES / SLICE);
+    expect(log.mock.calls.join()).not.toContain("the reserve is used up");
+    log.mockRestore();
   });
   it("spends nothing on another failure", async () => {
     await replenishStorageReserve(plenty);
