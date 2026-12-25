@@ -58,6 +58,7 @@
     "probe:published-auth": "node scripts/published-auth-probe.mjs",
     "e2e:keyboard": "playwright test e2e/keyboard-journey.spec.ts e2e/keyboard-interactions.spec.ts e2e/a11y-census.spec.ts",
     "e2e:a11y-pixels": "playwright test e2e/a11y-resting-pixels.spec.ts",
+    "e2e:basemaps": "playwright test --config=playwright.basemaps.config.ts",
     "e2e:layers": "playwright test e2e/layer-matrix-1.spec.ts e2e/layer-matrix-2.spec.ts",
     "e2e:imports": "playwright test e2e/import-matrix-1.spec.ts e2e/import-matrix-2.spec.ts",
     "e2e:sqlbridge": "playwright test e2e/sql-result-layer.spec.ts",

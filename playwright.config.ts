@@ -13,8 +13,9 @@ const webkitInstalled = existsSync(webkit.executablePath());
 export default defineConfig({
   globalSetup: "./e2e/auth.setup.ts",
   testDir: "./e2e",
-  // This journey owns a provider and a separately configured app instance.
-  testIgnore: "provider-cancellation.spec.ts",
+  // The first owns a provider and a separately configured app instance; the
+  // second starts its own servers (playwright.basemaps.config.ts).
+  testIgnore: ["provider-cancellation.spec.ts", "built-in-basemaps.spec.ts"],
   workers: 1,
   retries: 0,
   // The whole journey must fit the pipeline's budget; individual expect

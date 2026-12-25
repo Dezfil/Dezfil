@@ -1,12 +1,61 @@
-import { createServer } from "node:http";
+import { createServer, type RequestListener } from "node:http";
+import { createServer as createSecureServer } from "node:https";
 import { connect, type AddressInfo } from "node:net";
 import { encodePng } from "../src/lib/export/png-codec";
 
 export const PICTURE_GROUND = [245, 240, 230] as const;
 export const PICTURE_LAND = [100, 40, 150] as const;
-/** One request the ground answered, or is answering: when it arrived,
- * when its answer was sent, and when its connection closed unanswered. */
-export interface GroundRequest { path: string; started: number; answered?: number; closed?: number }
+/** One request the ground answered, or is answering: who asked, when it
+ * arrived, when its answer was sent, and when its connection closed
+ * unanswered. */
+export interface GroundRequest { path: string; agent: string; started: number; answered?: number; closed?: number }
+
+/** The ground each of the three built-in style names draws here, so a
+ * picture or a page says by its colour which of them it is on. */
+export const BUILT_IN_GROUNDS = { dark: [26, 42, 58], positron: [240, 230, 200], liberty: [200, 224, 240] } as const;
+export type BuiltInName = keyof typeof BUILT_IN_GROUNDS;
+/** The credit the built-in styles' tile description carries: words of its
+ * own, so a page that shows them read them from this host. */
+export const STUB_CREDIT = "Tiles by the stub host";
+
+export interface PictureBasemapOptions {
+  /** Built-in names this host lacks: it answers them "not found". */
+  missing?: readonly BuiltInName[];
+  /** Serve over https with this key and certificate. */
+  tls?: { key: string; cert: string };
+  /** The origin the documents name instead of the listener's own, for a
+   * host that stands in for another name. */
+  origin?: string;
+}
+
+const rgb = (colour: readonly number[]) => `rgb(${colour.join(",")})`;
+
+/** What a host of the built-in styles answers at `path`, or null for a path
+ * it does not have: the three styles at their three names, each naming its
+ * own tiles, fonts and icons on this host, and what they name. */
+function builtInAnswer(path: string, origin: string, missing: readonly BuiltInName[], pixel: Uint8Array): { type: string; body: string | Uint8Array } | null {
+  const json = (value: unknown) => ({ type: "application/json", body: JSON.stringify(value) });
+  const style = /^\/styles\/([a-z]+)$/.exec(path)?.[1] as BuiltInName | undefined;
+  if (style && style in BUILT_IN_GROUNDS && !missing.includes(style)) return json({
+    version: 8, name: style, sprite: `${origin}/sprites/${style}/sprite`, glyphs: `${origin}/fonts/{fontstack}/{range}.pbf`,
+    sources: {
+      openmaptiles: { type: "vector", url: `${origin}/planet/${style}` },
+      place: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [0, 0] } } },
+    },
+    layers: [
+      { id: "ground", type: "background", paint: { "background-color": rgb(BUILT_IN_GROUNDS[style]) } },
+      { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": rgb(PICTURE_LAND) } },
+      { id: "place", type: "symbol", source: "place", layout: { "text-field": "Null Island", "text-font": ["Stub Sans"] } },
+    ],
+  });
+  const tiles = /^\/planet\/([a-z]+)$/.exec(path)?.[1];
+  if (tiles) return json({ tilejson: "3.0.0", attribution: STUB_CREDIT, minzoom: 0, maxzoom: 14, tiles: [`${origin}/planet/${tiles}/{z}/{x}/{y}.pbf`] });
+  // An empty vector tile, and a glyph range that holds no glyph.
+  if (/^\/planet\/[a-z]+\/\d+\/\d+\/\d+\.pbf$/.test(path) || /^\/fonts\/[^/]+\/\d+-\d+\.pbf$/.test(path)) return { type: "application/x-protobuf", body: new Uint8Array() };
+  if (/^\/sprites\/[a-z]+\/sprite(@2x)?\.json$/.test(path)) return json({});
+  if (/^\/sprites\/[a-z]+\/sprite(@2x)?\.png$/.test(path)) return { type: "image/png", body: pixel };
+  return null;
+}
 
 /** Real style and tile responses. Run beside the isolated renderer with
  * DEZFIL_EGRESS_ALLOWLIST=127.0.0.1; no browser interception is involved.
@@ -14,15 +63,17 @@ export interface GroundRequest { path: string; started: number; answered?: numbe
  * coordinates, so a picture's camera can be read back from its pixels.
  * `/hold.json?ms=&w=&s=&e=&n=` draws the ground with land tiles inside that
  * box only, each answered `ms` milliseconds after it is asked for, or never
- * when `ms` is "never"; every request is recorded with its times. */
-export async function pictureBasemap() {
+ * when `ms` is "never"; every request is recorded with its times.
+ * `/styles/dark`, `/styles/positron` and `/styles/liberty` are the three
+ * built-in styles as an operator's own host serves them. */
+export async function pictureBasemap(options: PictureBasemapOptions = {}) {
   let origin = "", styles = 0, tiles = 0, held = 0, closed = 0;
   const requests: GroundRequest[] = [];
   const tile = encodePng({ width: 1, height: 1, rgba: new Uint8Array([...PICTURE_LAND, 255]) });
-  const server = createServer((request, response) => {
+  const answer: RequestListener = (request, response) => {
     response.setHeader("access-control-allow-origin", "*");
     response.setHeader("cache-control", "no-store");
-    const record: GroundRequest = { path: request.url ?? "/", started: Date.now() };
+    const record: GroundRequest = { path: request.url ?? "/", agent: request.headers["user-agent"] ?? "", started: Date.now() };
     requests.push(record);
     response.on("finish", () => { record.answered = Date.now(); });
     response.on("close", () => { if (record.answered === undefined) record.closed = Date.now(); });
@@ -53,7 +104,11 @@ export async function pictureBasemap() {
       return; // Accept the request but send neither headers nor bytes.
     }
     const address = new URL(request.url ?? "/", "http://fixture");
-    if (address.pathname === "/box.json") {
+    const builtIn = builtInAnswer(address.pathname, origin, options.missing ?? [], tile);
+    if (builtIn) {
+      if (address.pathname.startsWith("/styles/")) styles++;
+      response.setHeader("content-type", builtIn.type); response.end(builtIn.body);
+    } else if (address.pathname === "/box.json") {
       styles++;
       const [w, s, e, n] = ["w", "s", "e", "n"].map(key => Number(address.searchParams.get(key)));
       response.setHeader("content-type", "application/json");
@@ -80,10 +135,12 @@ export async function pictureBasemap() {
       tiles++;
       response.setHeader("content-type", "image/png"); response.end(tile);
     } else { response.writeHead(404); response.end(); }
-  });
+  };
+  const server = options.tls ? createSecureServer(options.tls, answer) : createServer(answer);
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { origin, traffic: () => ({ styles, tiles, held, closed }), requests: () => requests.map(r => ({ ...r })), close: async () => {
+  const { port } = server.address() as AddressInfo;
+  origin = options.origin ?? `${options.tls ? "https" : "http"}://127.0.0.1:${port}`;
+  return { origin, port, traffic: () => ({ styles, tiles, held, closed }), requests: () => requests.map(r => ({ ...r })), close: async () => {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   } };
