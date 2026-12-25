@@ -32,7 +32,6 @@ import type { LayerStyle } from "@/lib/style/style";
 import { fallbackLabelTone, withLabelFallbacks } from "@/lib/style/label-recipe";
 import {
   effectiveStyle,
-  isAggregated,
   isOdViz,
   type LayerViz,
   type LegendAttrs,
@@ -41,6 +40,7 @@ import { liveFilters, liveDim, type LiveDim } from "@/lib/live-filters";
 import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
 import { resolvePublishedView } from "./publication-resolution";
+import { dockedWindow } from "./reader-window";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
 export { getPublicationState, publishMap, unpublishMap, assertNotUsingPublishTokenAsAuth,
   type PublishState, type PublicationState, type PublishSettings } from "./publication-state";
@@ -286,16 +286,11 @@ async function publishedTimeline(
   layers: Layer[],
   signal?: AbortSignal,
 ): Promise<PublishedTimeline | null> {
-  if (!timeline) return null;
-  const layer = layers.find((l) => l.id === timeline.layerId);
-  // A hidden layer's timeline would scrub data no reader can see — its
-  // extent and bins are that data's shape, so the dock degrades away with
-  // it.
-  if (!layer || !layer.visible || isAggregated(layer.viz)) return null;
-  const filter = layer.filters.find(
-    (f) => f.kind === "timerange" && f.field === timeline.field,
-  );
-  if (!filter || filter.kind !== "timerange") return null;
+  // A hidden layer's extent and bins are its data's shape, so the dock
+  // degrades away with it.
+  const docked = dockedWindow(timeline, layers);
+  if (!timeline || !docked) return null;
+  const { layer, filter } = docked;
   try {
     const stats = await layerFieldStats(scope, layer, timeline.field, signal);
     if (stats.kind !== "time" || stats.min == null || stats.max == null) {

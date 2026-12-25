@@ -757,7 +757,9 @@ export function buildOpenApiDocument() {
             "published-view guarantees — the token must currently resolve, " +
             "the map must ship widgets, selections pass stored-filter " +
             "validation, and the anonymous viewer rate limit applies. " +
-            "Responses are private and never stored.",
+            "With `timeline`, the widgets of the layer that carries the " +
+            "map's docked timeline count under the reader's window instead " +
+            "of the stored one. Responses are private and never stored.",
           tag: "Publish",
           tool: false,
           effects: READ_ONLY,
@@ -773,6 +775,28 @@ export function buildOpenApiDocument() {
                   properties: {
                     selections: {
                       $ref: "#/components/schemas/WidgetSelections",
+                    },
+                    timeline: {
+                      type: ["object", "null"],
+                      description:
+                        "The reader's window on the map's docked timeline, " +
+                        "in place of the stored one. The layer and the field " +
+                        "are the docked ones, never stated here; on a map " +
+                        "without a published timeline it does nothing. " +
+                        "Omitted or null, the stored window counts.",
+                      properties: {
+                        min: {
+                          type: ["string", "null"],
+                          description:
+                            "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end.",
+                        },
+                        max: {
+                          type: ["string", "null"],
+                          description:
+                            "ISO-8601 time, no earlier than `min`; null is an open end.",
+                        },
+                      },
+                      required: ["min", "max"],
                     },
                   },
                 },

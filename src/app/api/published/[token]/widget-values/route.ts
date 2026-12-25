@@ -10,6 +10,7 @@ import {
 } from "@/lib/widget-service";
 import { isValidSelections } from "@/lib/widgets";
 import { admitPublishedRequest } from "@/lib/publish/source-admission";
+import { readerWindow, underReaderWindow } from "@/lib/publish/reader-window";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -17,8 +18,9 @@ type Params = { params: Promise<{ token: string }> };
  * Widget values for a published view: the live half of the dashboard. Same
  * computation as the builder path, under the published-view guarantees: the
  * token must currently resolve, the map must ship widgets, reader-supplied
- * selections pass the same validation and escaping as stored filters, and
- * the shared viewer rate limit applies. Unpublish cuts this off by
+ * selections and the reader's window on the map's own timeline pass the same
+ * validation and escaping as stored filters, and the shared viewer rate limit
+ * applies. Unpublish cuts this off by
  * construction — the snapshot read is the authorization.
  */
 async function read(request: Request, { params }: Params) {
@@ -37,6 +39,7 @@ async function read(request: Request, { params }: Params) {
         400,
       );
     }
+    const window = readerWindow(body.timeline);
 
     const snapshot = resolvePublication(token);
     if (!snapshot || !snapshot.map.widgetsPublished) {
@@ -60,7 +63,7 @@ async function read(request: Request, { params }: Params) {
     );
     const values = await computeWidgetValues(snapshot.scope,
       snapshot.map,
-      snapshot.layers,
+      await underReaderWindow(snapshot.scope, snapshot.map.timeline, snapshot.layers, window, request.signal),
       active,
       undefined,
       request.signal,

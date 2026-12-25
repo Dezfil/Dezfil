@@ -61748,7 +61748,7 @@
     "/api/published/{token}/widget-values": {
       "post": {
         "summary": "Widget values for a published view",
-        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The live half of a published dashboard: the same batched computation as the builder path, under the published-view guarantees — the token must currently resolve, the map must ship widgets, selections pass stored-filter validation, and the anonymous viewer rate limit applies. Responses are private and never stored.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. At most 65,536 wire bytes. Excess answers 413 `request_body_too_large` before JSON parsing. Empty bodies keep their default selections. The live half of a published dashboard: the same batched computation as the builder path, under the published-view guarantees — the token must currently resolve, the map must ship widgets, selections pass stored-filter validation, and the anonymous viewer rate limit applies. With `timeline`, the widgets of the layer that carries the map's docked timeline count under the reader's window instead of the stored one. Responses are private and never stored.",
         "tags": [
           "Publish"
         ],
@@ -61777,6 +61777,33 @@
                 "properties": {
                   "selections": {
                     "$ref": "#/components/schemas/WidgetSelections"
+                  },
+                  "timeline": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The reader's window on the map's docked timeline, in place of the stored one. The layer and the field are the docked ones, never stated here; on a map without a published timeline it does nothing. Omitted or null, the stored window counts.",
+                    "properties": {
+                      "min": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+                      },
+                      "max": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
                   }
                 }
               }
