@@ -95,6 +95,7 @@ export async function saveUntilAnswered<T, F = T>({ sequence, path, init, made, 
   const save = sequence.saves.begin();
   try {
     if (over()) return { kind: "refused", response: sequence.refusal() };
+    const headers = sequence.headers(init.headers);
     for (let sent = false, waits = 0; ; sent = true) {
       let asked = 0, cut = false;
       try {
@@ -103,7 +104,7 @@ export async function saveUntilAnswered<T, F = T>({ sequence, path, init, made, 
           if (found) { stored = true; return { kind: "found", body: found }; }
           if (over()) return { kind: "over" };
         }
-        const response = await fetch(path, { ...init, headers: sequence.headers(init.headers) });
+        const response = await fetch(path, { ...init, headers });
         if (response.ok) {
           const body = await response.json() as T;
           stored = true;

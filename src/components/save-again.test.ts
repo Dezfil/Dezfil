@@ -133,6 +133,17 @@ it("is refused over somebody else's change, and the document halts", async () =>
   expect(sequence.saves.snapshot()).toEqual({ out: false, since: null, late: false });
 });
 
+it("keeps the revision its turn began with, whatever the page has read since", async () => {
+  const saved = save();
+  patch()[0].refuse(503, "later", "Come back later."); await turn(500);
+  sequence.accept({ editRevision: "theirs" });
+  await turn(500);
+  read()[0].ok({ name: "old" }); await turn();
+  expect(patch()[0].headers.get("X-Edit-Revision")).toBe("seen");
+  patch()[0].ok({ name: "new" });
+  expect((await saved).kind).toBe("stored");
+});
+
 it("says of each save what became of it, whatever else is on its way", async () => {
   const drawn = sequence.saves.begin();
   const saved = save();
