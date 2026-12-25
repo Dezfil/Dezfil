@@ -21,6 +21,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The browser tab of a published map and its embed says the map's name, such as
   **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
   link. It said only **Dezfil**.
+- After you upload a file on **Home**, the notice that its dataset is ready
+  offers **Add to a map**, or **Open** where the dataset has nothing to draw
+  yet, and stays until you close it. It offered nothing and went away.
 
 ## [0.5.0]
 

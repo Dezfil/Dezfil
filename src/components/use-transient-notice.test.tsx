@@ -37,4 +37,14 @@ it("clears a success after its four seconds, and holds a warning or failure unti
   expect([notice.notice, notice.tone]).toEqual(["Skipped 1 member: styles (no geometry)", "warn"]);
   await act(async () => notice.show(null));
   expect(notice.notice).toBeNull();
+
+  // One that offers a next step does not go away under the hand.
+  const action = { label: "Add to a map", onAct: () => {} };
+  await act(async () => notice.show("wells is ready.", "ok", action));
+  await after(60_000);
+  expect([notice.notice, notice.action]).toEqual(["wells is ready.", action]);
+  await act(async () => notice.show("cafes is ready."));
+  expect(notice.action).toBeNull();
+  await after(4000);
+  expect(notice.notice).toBeNull();
 });

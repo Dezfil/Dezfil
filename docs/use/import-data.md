@@ -22,15 +22,15 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click it and choose them. You should see each file's name, upload progress and place in the batch, such as (1 of 3).
+2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click to choose them. You should see each file's name, upload progress and place in the batch, such as (1 of 3).
 
 When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
-Dropping files anywhere on the **Data** page also starts an upload.
+Files dropped anywhere on the **Data** page upload too.
 
 Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. A taken name gets `_2`, `_3` and so on.
 
-A file that fails stays in the dialog with the reason; the rest still uploads.
+A file that fails stays in the dialog with the reason; the rest uploads.
 
 When the **Data** page shows one project, what you import joins it. See [Share and publish](share-and-publish.md).
 
@@ -169,7 +169,7 @@ An upload cannot be refreshed: a new version lands beside the old one as a new d
 
 ## Next steps
 
-- Put a dataset on a map: [Build a map](build-a-map.md), or **Add to a map** on the dataset page.
+- Put a dataset on a map: [Build a map](build-a-map.md), or **Add to a map** on its page or after an upload on **Home**.
 - Share datasets through a project: [Share and publish](share-and-publish.md).
 - Query your datasets: [Query with SQL](sql.md).
 - Import from a script or an AI agent: the [API quickstart](../api/quickstart.md) and [Connect an AI agent](../api/mcp.md).

@@ -96,7 +96,7 @@ export function HomeScreen({
     () => (reads.workflows.status === "ready" ? [...reads.workflows.value] : []),
     [reads.workflows],
   );
-  const { notice, tone: noticeTone, show: showNotice } = useTransientNotice();
+  const { notice, tone: noticeTone, action: noticeAction, show: showNotice } = useTransientNotice();
   const [actionError, setActionError] = useState<string | null>(null);
   const [copying, setCopying] = useState<string | null>(null);
   // Beside a lead, or one still being worked out, Start stands two by two;
@@ -110,7 +110,7 @@ export function HomeScreen({
         {view.welcome}
       </h1>
       {actionError && <ErrorNote message={actionError} onDismiss={() => setActionError(null)} />}
-      <TransientNotice notice={notice} tone={noticeTone} onDismiss={() => showNotice(null)} />
+      <TransientNotice notice={notice} tone={noticeTone} action={noticeAction} onDismiss={() => showNotice(null)} />
       <div className={styles.leadRow} data-form={form} data-beside={lead.kind}>
         <LeadPlace
           lead={lead}

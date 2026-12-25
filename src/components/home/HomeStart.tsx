@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readApiError } from "../api";
 import { AddDataDialog } from "../AddDataDialog";
+import { AddToMapDialog, tableSubject } from "../AddToMapDialog";
 import { IconData, IconSql, IconWorkflow } from "../gallery-icons";
 import gallery from "../gallery.module.css";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
@@ -12,8 +13,9 @@ import { skippedNotice, skipTone } from "../skipped-members";
 import { PlusIcon } from "../ui/icons";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
-import type { NoticeTone } from "../use-transient-notice";
+import type { NoticeAction, NoticeTone } from "../use-transient-notice";
 import styles from "./Home.module.css";
+import { nextStep } from "./next-step";
 
 /**
  * Start: the product's own four ways to begin, beside the lead two by two
@@ -40,8 +42,9 @@ export function HomeStart({
   form: StartForm;
   /** A dataset may have landed: Home re-reads the datasets. */
   onDatasetsChanged: () => void;
-  /** An import's outcome, as the other hosts of Add data say it. */
-  onNotice: (text: string | null, tone?: NoticeTone) => void;
+  /** An import's outcome, as the other hosts of Add data say it, and what
+   * to do next with what it made. */
+  onNotice: (text: string | null, tone?: NoticeTone, action?: NoticeAction | null) => void;
   onError: (message: string) => void;
 }) {
   const router = useRouter();
@@ -51,6 +54,7 @@ export function HomeStart({
   const [creatingMap, setCreatingMap] = useState(false);
   const [naming, setNaming] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [toMap, setToMap] = useState<string | null>(null);
   const addingRef = useRef(adding);
   useEffect(() => {
     // Queue events are asynchronous; the mirror is current by then.
@@ -89,18 +93,22 @@ export function HomeStart({
     onSettled: (report) => {
       onDatasetsChanged();
       const { text, clean, tone } = uploadSettleNotice(report);
+      const next = nextStep(report);
+      const action = next && (next.kind === "map"
+        ? { label: "Add to a map", onAct: () => setToMap(next.dataset) }
+        : { label: "Open", onAct: () => router.push(next.href) });
       if (addingRef.current) {
         // A batch that landed whole closes the dialog with its outcome;
         // anything else keeps it open, its notes readable there.
         if (clean) {
           setAdding(false);
-          onNotice(text, tone);
+          onNotice(text, tone, action);
         }
       } else {
         // Closed during the upload: the outcome is said on Home, the only
         // account of it now, in the look of how it went, and the settled
         // batch is dropped so the next open starts fresh.
-        onNotice(text, tone);
+        onNotice(text, tone, action);
         queueRef.current?.reset();
       }
     },
@@ -162,6 +170,7 @@ export function HomeStart({
         </Link>
       </div>
 
+      <AddToMapDialog key={toMap ?? "closed"} subject={tableSubject(toMap)} onClose={() => setToMap(null)} />
       {naming && <NewWorkflowDialog projectId={null} onClose={() => setNaming(false)} />}
       <AddDataDialog
         open={adding}

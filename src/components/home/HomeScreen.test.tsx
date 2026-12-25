@@ -560,6 +560,60 @@ describe("Start", () => {
     expect(hosted.resets).toBe(2);
   });
 
+  describe("the next step after an upload", () => {
+    const settled = (tables: Record<string, unknown>[], over: Record<string, unknown> = {}) => act(async () => {
+      hosted.queue!.onSettled!({ files: 1, imported: 1, failed: 0, unconfirmed: 0, notStarted: 0, entries: [], tables, skips: [], dismissed: false, batch: 1, ...over });
+    });
+    // The lead's card has an Open of its own: these are the notice's buttons, its cross aside.
+    const offered = () => [...container.querySelectorAll("[data-offers]"), ...container.querySelectorAll('[role="alert"]')]
+      .flatMap((notice) => notice.querySelectorAll("button")).filter((b) => b.textContent);
+    // A dialog stands in the page's body, beside Home.
+    const dialogs = () => container.ownerDocument!.querySelectorAll('[role="dialog"]').map((d) => d.getAttribute("aria-label"));
+
+    it("puts one file's dataset on a map, through the dialog of the Data page", async () => {
+      await open();
+      await settled([{ name: "cafes", geometryColumn: "geom" }]);
+      expect(offered().map((b) => b.textContent)).toEqual(["Add to a map"]);
+      expect(dialogs()).toEqual([]);
+      await press(offered()[0]);
+      expect(dialogs()).toEqual(["Add cafes to a map"]);
+      expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it("offers it where the file landed with something left out", async () => {
+      await open();
+      await settled([{ name: "roads", geometryColumn: "geom" }], { skips: [{ source: "roads.gpkg", layer: "styles", reason: "no geometry" }] });
+      expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(offered().map((b) => b.textContent)).toEqual(["Add to a map"]);
+    });
+
+    it("opens a dataset that has nothing to draw", async () => {
+      await open();
+      await settled([{ name: "price list", geometryColumn: null }]);
+      expect(offered().map((b) => b.textContent)).toEqual(["Open"]);
+      await press(offered()[0]);
+      expect(nav.push).toHaveBeenCalledWith("/tables/price%20list");
+    });
+
+    it.each([
+      ["several files", [{ name: "a", geometryColumn: "geom" }, { name: "b", geometryColumn: "geom" }], { files: 2, imported: 2 }],
+      ["one file of several datasets", [{ name: "a", geometryColumn: "geom" }, { name: "b", geometryColumn: "geom" }], {}],
+      ["a file that failed", [], { imported: 0, failed: 1, entries: [{ name: "a.csv", state: "failed" }] }],
+    ])("offers nothing after %s", async (_what, tables, over) => {
+      await open();
+      await settled(tables, over);
+      expect(offered()).toEqual([]);
+    });
+
+    it("goes when it is dismissed", async () => {
+      await open();
+      await settled([{ name: "cafes", geometryColumn: "geom" }]);
+      await press(container.querySelector('[aria-label="Dismiss"]')!);
+      expect(container.querySelectorAll('[role="status"]')).toHaveLength(0);
+      expect(offered()).toEqual([]);
+    });
+  });
+
   it("says a settled upload in the look of its outcome: all done as a success, all failed as a failure, some of each as a warning", async () => {
     // The notice's look: the success notice, or the failure note in its tone.
     const shown = () => [
