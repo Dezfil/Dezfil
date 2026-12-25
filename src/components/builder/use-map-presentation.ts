@@ -38,6 +38,7 @@ import { useBuilderWidgets } from "./use-builder-widgets";
 import { useCameraState } from "./use-camera-state";
 import { useLegendLayers } from "./use-legend-layers";
 import { draftedStyle } from "./style-draft";
+import { useDrawnTiles, useLayersLoading } from "./use-first-drawing";
 import { useLiveFilters } from "./use-live-filters";
 
 /**
@@ -222,6 +223,7 @@ export function useMapPresentation({
   // Live canvas → status bar stream; only the bar re-renders.
   const [statusChannel] = useState(createStatusChannel);
 
+  const { drawnTiles, onTilesDrawn } = useDrawnTiles();
   const renderedLayers: RenderedLayer[] = useMemo(() => {
     if (!map) return [];
     return map.layers.map((l) => {
@@ -237,6 +239,7 @@ export function useMapPresentation({
               url: r.tiles.url,
               minZoom: r.tiles.minZoom,
               maxZoom: r.tiles.maxZoom,
+              onDrawn: () => onTilesDrawn(l.id),
             }
           : null;
       return {
@@ -254,7 +257,11 @@ export function useMapPresentation({
         tiles,
       };
     });
-  }, [map, renders, sliderDrafts, appearanceDrafts]);
+  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn]);
+  // A canvas that could not start draws nothing, and says so itself.
+  const [canvasFailed, setCanvasFailed] = useState(false);
+  const onCanvasFailed = useCallback(() => setCanvasFailed(true), []);
+  const layersLoading = useLayersLoading(renderedLayers, renders, drawnTiles) && !canvasFailed;
 
   // The legend inputs live in their own module (the at-touch
   // decomposition slice), carrying rendered geometry for the swatch rule.
@@ -397,6 +404,9 @@ export function useMapPresentation({
     creditLift,
     /** Where the stage's foot begins past a lower-left legend, in px. */
     dockStart,
+    /** A visible layer's first drawing is under way. */
+    layersLoading,
+    onCanvasFailed,
     setTimelineDockEl,
     setBottomLeftCornerEl,
     setBottomRightCornerEl,

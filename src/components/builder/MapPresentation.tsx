@@ -153,6 +153,7 @@ export function MapPresentation({
           searchMarker={stage.searchMarker}
           onSearchMarkerDismiss={stage.dismissSearchMarker}
           onStatus={stage.statusChannel.emit}
+          onInitialWebGLFailure={stage.onCanvasFailed}
           onLabelCounts={canvas?.onLabelCounts}
           onBasemapGroups={canvas?.onBasemapGroups}
           customBasemap={basemap.custom}
@@ -271,6 +272,7 @@ export function MapPresentation({
             )}
             audience={audience}
             onRetry={stage.dash.retrySettle}
+            layersLoading={stage.layersLoading}
           />
           {controls}
           {/* The basemap credit, tucked in the map's lower right — out of

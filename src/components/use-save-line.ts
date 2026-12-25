@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { SaveWatch } from "./save-again";
 import { SAVE_STATUS_EXIT_MS, type SaveStatusChannel } from "./ui/SaveStatusChip";
 import { useLingering } from "./ui/use-lingering";
+import { useStanding } from "./ui/use-standing";
 import { useUnsavedNavigation } from "./use-unsaved-navigation";
 
 /** After this long the line also says since when. */
@@ -12,18 +13,6 @@ const SINCE_AFTER_MS = 60_000;
 const SAID_MS = 4_000;
 /** A save out for longer than this may never be answered. */
 const SLOW_MS = 2_000;
-
-/** Whether `on` has stayed so for this long. */
-function useStanding(on: boolean, ms: number): boolean {
-  const [standing, setStanding] = useState(false);
-  if (!on && standing) setStanding(false);
-  useEffect(() => {
-    if (!on) return;
-    const timer = setTimeout(() => setStanding(true), ms);
-    return () => clearTimeout(timer);
-  }, [on, ms]);
-  return on && standing;
-}
 
 /** What a page says while an edit waits for a busy or missing server, and
  * once it is stored after all. Until then leaving the page asks first. */

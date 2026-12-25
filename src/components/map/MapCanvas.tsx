@@ -78,7 +78,7 @@ import { MapPopup, MapTooltip } from "./MapPopup";
 import styles from "./MapCanvas.module.css";
 import { cameraHandle, type CameraHandle } from "./camera-handle";
 import { attemptInitialWebGLMap } from "./initial-webgl-failure";
-import { createTiledLayer } from "./tiled-layer";
+import { createTiledLayer, type TiledLayerDefinition } from "./tiled-layer";
 import { attachCanvasMotion, attachCanvasNotifications } from "./canvas-notifications";
 import { attachCanvasCamera, CANVAS_CAMERA_OPTIONS } from "./canvas-camera";
 import { BasemapOfflineNotice } from "./BasemapOfflineNotice";
@@ -98,7 +98,7 @@ export interface RenderedLayer {
   geojson: unknown;
   /** Vector tiles for an over-cap layer: set when ready. Takes
    * precedence over geojson — a tiled layer has no inline data. */
-  tiles?: { url: string; minZoom?: number; maxZoom?: number } | null;
+  tiles?: TiledLayerDefinition["tiles"];
 }
 
 interface HeatPoint {

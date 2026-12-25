@@ -28,7 +28,13 @@ export interface TiledLayerDefinition {
   id: string;
   style: LayerStyle;
   viz?: LayerViz;
-  tiles?: { url: string; minZoom?: number; maxZoom?: number } | null;
+  tiles?: {
+    url: string;
+    minZoom?: number;
+    maxZoom?: number;
+    /** Every tile in view has drawn, or has failed for good. */
+    onDrawn?: () => void;
+  } | null;
 }
 
 export interface TiledLayerRuntime {
@@ -67,6 +73,7 @@ export function createTiledLayer(
     data: tiles.url,
     minZoom: tiles.minZoom,
     maxZoom: tiles.maxZoom,
+    onViewportLoad: tiles.onDrawn,
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.
     loadOptions: {

@@ -127,6 +127,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   cards, narrower where it has to be. In a window 1440 pixels wide the cards
   covered its end handle and its close button. The status line at the foot
   keeps clear of the cards too.
+- While a visible layer has nothing on the map yet and is still coming, the
+  builder and a template's page say **Loading layers…** on the map. Before, a
+  map with a large layer looked empty for some seconds.
 
 ## [0.4.0]
 
