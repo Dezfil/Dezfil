@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
-import { NO_DATES, shown, systemName } from "./engine-words";
+import { NO_DATES, notUtf8, shown, systemName } from "./engine-words";
 import { lastOwnValue, MANY, type NamedSystems, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { pageOf } from "./shapefile-text";
@@ -80,11 +80,22 @@ export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat,
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
   const { from: rows, columns, number } = await rowsAs(conn, format, read), from = format === "kml" ? rows : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
-  if (!page) return { from, columns, number, named };
+  if (!page) return { from: format === "geojson" || format === "geopackage" ? inUtf8(from, columns, number) : from, columns, number, named };
   return {
     from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
     columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named,
   };
+}
+
+/** The rows, with a refusal for a text that is not UTF-8, which it has to be in
+ * a JSON file and in a GeoPackage. Nothing else asks for it, and what is stored
+ * with such a text cannot be opened. A list is one text here. */
+function inUtf8(from: string, columns: FileColumn[], number: string | null): string {
+  const texts = columns.filter(({ type }) => /^VARCHAR(?:\[\])*$/.test(type)).map(({ name }) => {
+    const text = ident(name), row = number === null ? "" : ` || ', in row ' || format('{:,}', ${ident(number)})`;
+    return `CASE WHEN ${text} IS NULL OR TRY(decode(encode(${text}::VARCHAR))) IS NOT NULL THEN ${text} ELSE error(${lit(notUtf8(name))}${row}) END AS ${text}`;
+  });
+  return texts.length ? `(SELECT * REPLACE (${texts.join(", ")}) FROM ${from})` : from;
 }
 
 /** The engine's words for a date or a time from the words in a file, or null

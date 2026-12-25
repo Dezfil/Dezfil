@@ -657,6 +657,47 @@ describe("a GeoPackage", () => {
   });
 });
 
+describe("text that is not UTF-8 is refused, and the column named", () => {
+  /** Text in a file, its bytes each written as the sign of their number. */
+  const collection = (value: string) => Buffer.from(`{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"n":1,"day":"1969-12-31","road":"a"},"geometry":null},{"type":"Feature","properties":{"n":2,"day":"1969-12-31","road":${value}},"geometry":{"type":"Point","coordinates":[1,2]}}]}`, "latin1");
+  const why = (kind: string, row = "", what = "save the file in that encoding") => ({ code: "malformed_file", status: 422, message: `The file could not be read as ${kind}: its column "road" holds text that is not UTF-8${row}: ${what}` });
+  const geopackage = (value: Buffer) => {
+    const file = path.join(dir, "made.gpkg");
+    buildGpkg(file, [{ name: "roads", kind: "points", rows: Array.from({ length: 2000 }, (_, i) => [1, 2, `road ${i}`]) }]);
+    const db = new Database(file);
+    try { db.exec(`ALTER TABLE roads ADD COLUMN road TEXT; ALTER TABLE roads ADD COLUMN day DATE; UPDATE roads SET road = name, day = '1969-12-31'`); db.prepare("UPDATE roads SET road = CAST(? AS TEXT) WHERE fid = 1204").run(value); } finally { db.close(); }
+    return readFileSync(file);
+  };
+  it.each<[string, string, Buffer]>([
+    ["a GeoJSON in Latin-1", "a.geojson", collection('"Stra\xdfe"')],
+    ["one text of a list", "a.geojson", Buffer.from('{"type":"Feature","properties":{"road":["a","Stra\xdfe"]},"geometry":null}', "latin1")],
+    ["an object", "a.geojson", collection('{"a":{"b":"Stra\xdfe"}}')],
+    ["a sign cut in the middle", "a.geojson", collection('"Gr\xc3\xb6\xc3"')],
+    ["a feature on each line", "a.geojson", Buffer.from('{"type":"Feature","properties":{"road":"a"},"geometry":null}\n{"type":"Feature","properties":{"road":"Stra\xdfe"},"geometry":null}', "latin1")],
+    ["TopoJSON", "a.json", Buffer.from('{"type":"Topology","arcs":[],"objects":{"x":{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,2],"properties":{"road":"Stra\xdfe"}}]}}}', "latin1")],
+    ["the JSON of ArcGIS", "a.json", Buffer.from('{"geometryType":"esriGeometryPoint","spatialReference":{"wkid":4326},"fields":[{"name":"road","type":"esriFieldTypeString"}],"features":[{"attributes":{"road":"Stra\xdfe"},"geometry":{"x":1,"y":2}}]}', "latin1")],
+  ])("%s", async (_what, name, content) => {
+    await expect(stored(name, content)).rejects.toMatchObject(why("geojson"));
+    expect(await readdir(path.join(dir, "data", "tables")).catch(() => [])).toEqual([]);
+  });
+  it("a GeoPackage, with the row", async () => {
+    await expect(stored("a.gpkg", geopackage(Buffer.from("Stra\xdfe", "latin1")))).rejects.toMatchObject(why("geopackage", ", in row 1,204", "correct it there"));
+    expect(await readdir(path.join(dir, "data", "tables")).catch(() => [])).toEqual([]);
+  });
+  it("and every sign of UTF-8 is kept", async () => {
+    const odd = "ß€漢😀 \ufffd \u0301 \u200b\u00a0";
+    for (const value of [odd, [odd, ""], { [odd]: [odd] }]) expect((await stored("a.geojson", JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", properties: { road: value }, geometry: null }] }))).rows[0].road).toBe(typeof value === "string" ? odd : Array.isArray(value) ? `[${odd}, '']` : `{ "${odd}": [ "${odd}" ] }`);
+    expect((await stored("a.gpkg", geopackage(Buffer.from(odd)))).rows[1203].road).toBe(odd);
+  });
+  it("and a refresh leaves the dataset as it was", async () => {
+    remote = collection('"Stra\xc3\x9fe"');
+    const [table] = (await importFromUrl(testAccountScope(), "https://fixture.test/roads.geojson")).tables;
+    remote = collection('"Stra\xdfe"');
+    await expect(refreshTable(testAccountScope(), table.name)).rejects.toMatchObject(why("geojson"));
+    expect(getTableByName(table.name)).toEqual(table);
+  });
+});
+
 it("dates are refused where the file gives another number of rows for them", async () => {
   const file = path.join(dir, "days.geojson"), features = day.map((d) => ({ type: "Feature", properties: { day: d }, geometry: null }));
   await writeFile(file, JSON.stringify({ type: "FeatureCollection", features }));
