@@ -67,3 +67,8 @@ it("takes a system's own code as a plain whole number or as a name", () => {
 it("lets no definition through with a null in it, behind which nobody reads", () => {
   for (const text of [esri.replace("GCS_ETRS_1989", "GCS\0ETRS_1989"), "ETRS89\0"]) expect(crsReferencesFile(text), text).toBe(true);
 });
+
+it("takes no definition in round brackets for a name", () => {
+  for (const text of ["GEOGCS(harbour)", " vert_cs (harbour (metre))", "PROJCRS\n(harbour)"]) expect(crsReferencesFile(text, true), text).toBe(true);
+  for (const name of ["MGI (Ferro) / Austria GK West Zone", "Harbour area (local)", "GEOGCS harbour"]) expect(crsReferencesFile(name), name).toBe(false);
+});
