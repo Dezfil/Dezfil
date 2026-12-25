@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 import type { WorkflowStep } from "../workflow-model";
-import { editCall as call, UncertainEdits, type EditAnswer as Answer } from "./edit-transport";
+import { editCall as call, type EditAnswer as Answer } from "./edit-transport";
+import { storedEdit } from "./lost-save";
 import { EditDrafts, type EditRejection } from "./edit-drafts";
 import { WorkflowDocument } from "./workflow-document";
 import { fieldIntent } from "../document-sequence";
@@ -110,7 +111,7 @@ const UNBOUND_RETRY_PORTS: RetryPorts = {
   },
 };
 
-type Pending = { revision: number; parameters: Record<string, unknown>; owner: (() => void) | null };
+type Pending = { revision: number; made: number; parameters: Record<string, unknown>; owner: (() => void) | null };
 type ParameterIntent = (accepted: Record<string, unknown> | undefined) => Record<string, unknown> | undefined;
 
 /** The coordinator as a plain object: its methods call one another for
@@ -118,7 +119,6 @@ type ParameterIntent = (accepted: Record<string, unknown> | undefined) => Record
  * Exported for its tests, which run it over a fetch they answer by hand;
  * the screen makes it through `useRecipeEdits`. */
 export class RecipeEditor implements RecipeCoordinator {
-  private uncertain: UncertainEdits;
   private recoveredAdditions = new WeakMap<AddInput, WorkflowStep>();
   readonly drafts = new EditDrafts();
   private latest = new Map<string, { parameters: Record<string, unknown>; intents: Map<number, ParameterIntent> }>();
@@ -145,7 +145,6 @@ export class RecipeEditor implements RecipeCoordinator {
     readonly document = new WorkflowDocument(id),
   ) {
     this.current = ports;
-    this.uncertain = new UncertainEdits(`/api/recipes/${id}/steps`, (path, init) => this.document.send(String(path), init ?? {}));
     this.retryCurrent = retryPorts;
   }
 
@@ -217,9 +216,10 @@ export class RecipeEditor implements RecipeCoordinator {
   }
 
   private async sendEdit(stepId: string, pending: Pending): Promise<EditOutcome> {
-    const { parameters, owner, revision } = pending;
+    const { parameters, owner, revision, made } = pending;
     this.publish({ kind: "saving" });
-    const result = await this.uncertain.send(stepId, parameters);
+    const result = await call(`/api/recipes/${this.id}/steps/${stepId}`, { method: "PATCH", body: JSON.stringify({ parameters }) }, "save the change",
+      (path, init) => this.document.save(String(path), init ?? {}, made, () => storedEdit(this.document, stepId, parameters)));
     if (result.ok) {
       const body = result.body as { step: WorkflowStep; applied: "active" | "proposed" };
       const intents = this.latest.get(stepId)?.intents;
@@ -244,13 +244,14 @@ export class RecipeEditor implements RecipeCoordinator {
     const intents = previous?.intents ?? new Map<number, ParameterIntent>();
     intents.set(revision, fieldIntent(before, parameters));
     this.latest.set(stepId, { parameters, intents });
+    const made = Date.now();
     return this.track(this.document.enqueue(() => {
       const accepted = this.document.step(stepId);
       let next = accepted?.proposedParameters ?? accepted?.parameters;
       // Earlier failures remain part of this edit. Successful predecessors
       // retire their intent before this turn, so their returned values win.
       for (const [ticket, compose] of intents) if (ticket <= revision) next = compose(next);
-      return this.sendEdit(stepId, { parameters: next ?? parameters, owner, revision });
+      return this.sendEdit(stepId, { parameters: next ?? parameters, owner, revision, made });
     }));
   }
 

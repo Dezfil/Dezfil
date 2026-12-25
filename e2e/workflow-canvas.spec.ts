@@ -4,6 +4,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { seedCsv, trackConsole } from "./support";
+import { failSave } from "./save-faults";
 
 /**
  * The canvas, reading: the browser flow for what the API says and the
@@ -184,7 +185,7 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
 
   await test.step("a failed save keeps the arrangement and Retry writes it", async () => {
     await page.route("**/api/recipes/*/layout", (route) =>
-      route.request().method() === "PUT" ? route.abort() : route.continue(),
+      route.request().method() === "PUT" ? failSave(route) : route.continue(),
     );
     const beforeBox = (await member(page, `${table}_two`).boundingBox())!;
     await dragBy(page, member(page, `${table}_two`), 0, 120);
@@ -200,10 +201,10 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
     expect(after[two].y).toBeGreaterThan(after[one].y);
   });
 
-  // The failure arm aborted a layout write on purpose; the browser logs
-  // that abort as a resource failure. Everything else must be clean.
+  // The failure arm refused a layout write on purpose; the browser logs
+  // that answer as a resource failure. Everything else must be clean.
   const induced = (e: { text: string; url?: string }) =>
-    /\/api\/recipes\/[^/]+\/layout$/.test(e.url ?? "") && /ERR_FAILED/.test(e.text);
+    /\/api\/recipes\/[^/]+\/layout$/.test(e.url ?? "") && /status of 500/.test(e.text);
   expect(consoleErrors.filter((e) => !induced(e) && !isAllowedConsoleError(e.text, e.url))).toEqual([]);
 });
 

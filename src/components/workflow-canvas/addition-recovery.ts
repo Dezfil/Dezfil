@@ -6,14 +6,14 @@ import { fetchLayout, fetchWorkflow } from "./workflow-read";
 
 const facts = ["editRevision", "lastChangedAt", "lastChangedBy", "updatedAt"];
 const without = (value: object, ignored: string[]) => Object.fromEntries(Object.entries(value).filter(([key]) => !ignored.includes(key)));
-const stable = (value: unknown): string => JSON.stringify(value, (_key, item) =>
+export const stable = (value: unknown): string => JSON.stringify(value, (_key, item) =>
   item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 const definition = (step: WorkflowStep) => without(step, [...facts, "summary", "output", "condition", "conditions", "causes", "missingInputs", "inputs", "reads", "latestAttempt", "lastSuccessAt"]);
-const recipeContents = (recipe: WorkflowListing) => ({
+export const recipeContents = (recipe: WorkflowListing) => ({
   ...without(recipe, [...facts, "summary"]), steps: recipe.steps.map(definition),
 });
-const layoutContents = (layout: LayoutRead, recipe: WorkflowListing) => ({
+export const layoutContents = (layout: LayoutRead, recipe: WorkflowListing) => ({
   ...without(layout, facts),
   // Reads prune positions of deleted nodes; a preceding accepted removal
   // can still leave such a position in the client's saved layout snapshot.

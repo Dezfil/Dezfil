@@ -208,3 +208,39 @@ test("leaving the page asks first while an edit waits, and never once it is stor
   await expect.poll(() => page.url()).not.toBe(url);
   expect(asked).toHaveLength(1);
 });
+
+for (const [what, instead] of KINDS) {
+  test(`edits of a workflow meet ${what}: they stay, say so, and are stored once the server is back`, async ({ page }) => {
+    await page.goto(`${front.url}/workflows`);
+    await expect(page.getByRole("heading", { name: "Workflows", exact: true })).toBeVisible();
+    const { recipe } = (await api(page, "POST", "/api/recipes", { name: `Waiting ${runId}` })) as { recipe: { id: string } };
+    const step = await page.evaluate(async ({ id, name }) => {
+      const read = (await (await fetch(`/api/recipes/${id}`)).json()) as { recipe: { editRevision: string } };
+      const added = await fetch(`/api/recipes/${id}/steps`, { method: "POST", headers: { "content-type": "application/json", "X-Edit-Revision": read.recipe.editRevision },
+        body: JSON.stringify({ operation: "sql_step", parameters: { name, sql: "SELECT 1 AS one" } }) });
+      return ((await added.json()) as { step: { id: string } }).step;
+    }, { id: recipe.id, name: `waiting_${runId}` });
+    await page.goto(`${front.url}/workflows/${recipe.id}`);
+    await page.locator(`.react-flow__node[data-id="${step.id}"] [data-node]`).click();
+    const sql = page.locator('[data-node-panel] [data-param="sql"]');
+    await expect(sql).toBeVisible();
+
+    const from = front.seen.length;
+    front.answer((asked) => (asked.path.startsWith("/api/recipes/") && !asked.path.endsWith("/runs") ? instead : null));
+    await sql.fill("SELECT 2 AS two");
+    await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Arrange by dependency" }).click();
+    await page.waitForTimeout(3_000);
+    await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+    await expect(page.locator('[data-save-status="whisper"]')).toHaveText("");
+
+    front.answer(null);
+    await expect(waitingLine(page)).toHaveText("Saved", { timeout: 30_000 });
+    const stored = async () => ((await api(page, "GET", `/api/recipes/${recipe.id}`)) as { recipe: { steps: { parameters: { sql: string } }[] } }).recipe.steps[0].parameters.sql;
+    await expect.poll(stored).toBe("SELECT 2 AS two");
+    await expect.poll(async () => Object.keys(((await api(page, "GET", `/api/recipes/${recipe.id}/layout`)) as { layout: { steps: object } }).layout.steps)).toEqual([step.id]);
+    await expect(page.locator("[data-stale-recovery]")).toHaveCount(0);
+    expect(editsSince(from).filter((asked) => asked.status === 200).map((asked) => asked.method)).toEqual(["PATCH", "PUT"]);
+  });
+}
