@@ -326,3 +326,45 @@ test("a map opened while the server is busy is drawn after a wait, with its laye
   await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("1 feature", { timeout: 30_000 });
   expect(await same()).toBe(loads + 1);
 });
+
+// ---- what the person starts
+
+test("a form, a query and an upload say in the app's own words that the server is busy, and are not sent twice", async ({ page }) => {
+  const busy = page.getByText("The server is busy. Try again in a moment.");
+  let from = 0;
+  const posts = (path: string) => front.seen.slice(from).filter((asked) => asked.method === "POST" && asked.path.startsWith(path)).length;
+  const goTo = async (path: string) => { front.answer(null); await page.goto(`${front.url}${path}`); from = front.seen.length; };
+  const refuse = (path: string) => front.answer((asked) => (asked.method === "POST" && asked.path.startsWith(path) ? { status: 503, retryAfter: 1, body: "<html>Come back later</html>" } : null));
+
+  await test.step("a form", async () => {
+    await goTo("/projects");
+    await page.getByRole("button", { name: "New project", exact: true }).click();
+    refuse("/api/projects");
+    await page.getByLabel("Name", { exact: true }).fill(`Harbour ${runId}`);
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(busy).toBeVisible();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(`Harbour ${runId}`);
+    await page.waitForTimeout(3_000);
+    expect(posts("/api/projects")).toBe(1);
+  });
+  await test.step("a query", async () => {
+    await goTo("/sql");
+    await page.locator(".cm-content").click();
+    await page.keyboard.type("SELECT 1 AS one");
+    refuse("/api/query");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(busy).toBeVisible();
+    await page.waitForTimeout(3_000);
+    expect(posts("/api/query")).toBe(1);
+  });
+  await test.step("an upload", async () => {
+    await goTo("/data");
+    await page.getByRole("button", { name: "Add data" }).first().click();
+    refuse("/api/tables");
+    await page.locator('input[type="file"]').setInputFiles({ name: `berths_${runId}.csv`, mimeType: "text/csv", buffer: Buffer.from("lon,lat\n13,52\n") });
+    await expect(busy).toBeVisible();
+    await expect(page.getByText(/may still have imported/)).toHaveCount(0);
+    await page.waitForTimeout(3_000);
+    expect(posts("/api/tables")).toBe(1);
+  });
+});

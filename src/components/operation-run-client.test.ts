@@ -110,12 +110,42 @@ describe("watching a run to completion", () => {
       throw new Error("network down");
     }) as unknown as typeof fetch;
 
-    const outcome = await runOperationToCompletion(
-      { sql: "SELECT 1", name: "x" },
-      { fetchImpl, pollMs: 1 },
-    );
-    expect(outcome.ok).toBe(false);
-    expect(calls).toBe(2);
+    vi.useFakeTimers();
+    try {
+      const outcome = runOperationToCompletion(
+        { sql: "SELECT 1", name: "x" },
+        { fetchImpl, pollMs: 1 },
+      );
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect((await outcome).ok).toBe(false);
+      expect(calls).toBeLessThan(7);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("goes on watching a run while the server is busy, and starts it only once", async () => {
+    const answers = [
+      new Response("Come back later", { status: 503 }),
+      new Response("Slow down", { status: 429 }),
+      json({ run: { id: "r", state: "succeeded", output: { id: "t1", name: "saved_name" } } }),
+    ];
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) =>
+      init?.method === "POST" ? json({ run: { id: "r", state: "running" } }) : answers.shift()!) as unknown as typeof fetch;
+    vi.useFakeTimers();
+    try {
+      const outcome = runOperationToCompletion({ sql: "SELECT 1", name: "x" }, { fetchImpl, pollMs: 1 });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await outcome).toEqual({ ok: true, name: "saved_name" });
+      expect(fetchImpl).toHaveBeenCalledTimes(4);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it.each([
+    [503, "The server is busy. Try again in a moment."],
+    [504, "The server did not answer."],
+  ])("says in plain words that the server gave no answer of its own (%i)", async (status, message) => {
+    const fetchImpl = vi.fn(async () => new Response("<html></html>", { status })) as unknown as typeof fetch;
+    expect(await runOperationToCompletion({ sql: "SELECT 1", name: "x" }, { fetchImpl })).toEqual({ ok: false, message });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("stops watching when told to, without pretending the run stopped", async () => {

@@ -5,6 +5,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
+import { readApiError, readApiFailure } from "../api";
+import { readAgain } from "../read-again";
 import styles from "./EntryScreen.module.css";
 import { accountChanged } from "./private-state";
 import { landingRoute } from "./entry-settings";
@@ -35,10 +37,9 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
   const setup = mode === "setup", redeem = mode === "redeem", external = mode === "external";
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/auth/entry", { cache: "no-store", signal: controller.signal }).then(async response => {
-      const value = await response.json();
-      if (!response.ok) throw new Error(value.error?.message ?? "This instance is unavailable. Try again.");
-      const info = value as Entry;
+    readAgain("/api/auth/entry", { cache: "no-store", signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error(await readApiError(response));
+      const info = await response.json() as Entry;
       if (mode === "setup" && !info.setupRequired) { window.location.replace("/sign-in"); return; }
       if (mode === "sign-in" && info.setupRequired) { window.location.replace("/setup"); return; }
       if (mode === "redeem") setSecret(new URLSearchParams(window.location.hash.slice(1)).get("secret") ?? "");
@@ -52,12 +53,11 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
       const endpoint = setup ? "/api/auth/setup" : redeem ? "/api/auth/redeem" : "/api/auth/sign-in";
       const body = setup ? { name, email, password } : redeem ? { secret, password } : { email, password };
       const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
-      const value = await response.json();
       if (!response.ok) {
-        const error = value.error as Failure;
-        if (error?.code === "setup_complete") { window.location.replace("/sign-in"); return; }
-        if (error?.code === "rate_limited" && error.retryAt) throw new Error(`Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`);
-        throw new Error(error?.message ?? "This request could not be completed. Try again.");
+        const error: Failure = await readApiFailure(response);
+        if (error.code === "setup_complete") { window.location.replace("/sign-in"); return; }
+        if (error.code === "rate_limited" && error.retryAt) throw new Error(`Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`);
+        throw new Error(error.message);
       }
       accountChanged();
       window.location.replace(new URL(landingRoute(entry?.landingPage), window.location.origin).href);

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { failureMessage } from "@/components/settings/api";
+import { readApiFailure } from "../api";
 import type { HandOver } from "./SignInHandOver";
 import styles from "./UsersScreen.module.css";
 
@@ -20,13 +21,13 @@ export function InviteUserRow({ onCreated, onCancel, onReactivate, onRefused }: 
     try {
       const response = await fetch("/api/users", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, email, isAdmin: admin }), cache: "no-store" });
-      const body = await response.json();
       if (!response.ok) {
-        if (body.error?.canReactivate === true && typeof body.error.accountId === "string") setReactivateId(body.error.accountId);
+        const refusal: { message: string; canReactivate?: boolean; accountId?: string } = await readApiFailure(response);
+        if (refusal.canReactivate === true && typeof refusal.accountId === "string") setReactivateId(refusal.accountId);
         onRefused?.();
-        throw new Error(body.error?.message ?? "The invitation could not be created.");
+        throw new Error(refusal.message);
       }
-      onCreated(body as HandOver);
+      onCreated(await response.json() as HandOver);
     } catch (error) { setError(failureMessage(error)); }
     finally { setBusy(false); }
   }

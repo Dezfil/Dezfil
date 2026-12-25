@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
-import type { ApiErrorBody, DataTable, TableListing } from "../api";
+import { readApiFailure, type ApiErrorBody, type DataTable, type TableListing } from "../api";
 import { AddDataDialog } from "../AddDataDialog";
 import { AddToMapDialog } from "../AddToMapDialog";
 import { skippedNotice } from "../skipped-members";
@@ -284,11 +284,11 @@ export function SqlConsole() {
           body: JSON.stringify({ sql: trimmed, geometry: "geojson" }),
           signal: c.signal,
         });
-        const body = (await response.json()) as QueryRun | ApiErrorBody;
+        const body = response.ok ? (await response.json()) as QueryRun : await readApiFailure(response);
         if (id !== runId.current) return;
         const tables = referencedTables(trimmed, Object.keys(inventory.completion.tables));
         if (!response.ok) {
-          const err = (body as ApiErrorBody).error;
+          const err = body as ApiErrorBody["error"];
           setView({ kind: "error", code: err.code, message: err.message });
           setLastExecution(failedSnapshot(trimmed, err.code, err.message));
           const inFragment = err.position ?? locateNamed(trimmed, err.message);

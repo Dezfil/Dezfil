@@ -117,6 +117,17 @@ describe("the sign-in page", () => {
     expect(replaced).toEqual(["https://dezfil.example/maps"]);
   });
 
+  it("says that a busy server took no password, in words of its own", async () => {
+    const answered = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => init?.method === "POST" ? new Response("<html></html>", { status: 503 }) : answered(url, init));
+    await open("sign-in");
+    await type("Email", "ada@example.test");
+    await type("Password", "paper cranes at sunrise");
+    await submit();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The server is busy. Try again in a moment.");
+    expect(replaced).toEqual([]);
+  });
+
   it("lands Home for a landing value it does not know, never using the value as an address", async () => {
     entry.landingPage = "//elsewhere.example/steal";
     await open("sign-in");
