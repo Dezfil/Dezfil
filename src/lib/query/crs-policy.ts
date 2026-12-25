@@ -107,10 +107,14 @@ const MEANING = new Set(["EXTENSION", "PARAMETERFILE", "PARAMETER", "METHOD", "P
 const plainArea = (...sides: unknown[]) => [90, 180, 90, 180].every((end, i) => Math.abs(Number(sides[i])) <= end) && Number(sides[1]) !== 180 && Number(sides[3]) !== -180;
 /** The axes of a system that measures from the middle of the earth. */
 const FROM_THE_MIDDLE = /^(?:Cartesian|spherical)$/i;
-/** The code a system gives itself, read as the database reads a number, its
- * authority with and without a version. One of degrees on an ellipsoid with the
- * code of a system from the middle of the earth contradicts itself. */
-const plainCode = (authority: unknown, code: unknown, version: unknown) => [authority, `${authority}_${version}`].every((name) => !GEOCENTRIC.has(`${name}:${Number(code) || code}`.toUpperCase()));
+/** The code a system gives itself, its authority with and without a version. A
+ * number is whole and fits into 32 bits. A text has up to nine digits, or begins
+ * with no number, as "CRS84" does. The database, the reader and this look read
+ * these alike. One of degrees on an ellipsoid with the code of a system from the
+ * middle of the earth contradicts itself. */
+const CODE = /^[\t-\r ]*(?:\d{0,9}[\t-\r ]*$|[^\d\s+.])/;
+const plainCode = (authority: unknown, code: unknown, version: unknown) => (typeof code === "number" ? Number.isInteger(code) && Math.abs(code) < 2 ** 31 : typeof code !== "string" || CODE.test(code))
+  && [authority, `${authority}_${version}`].every((name) => !GEOCENTRIC.has(`${name}:${Number(code) || code}`.toUpperCase()));
 function plainNode({ value, children }: WktNode, grids: boolean): boolean {
   if (!children.length) return !NODES.has(value);
   const [{ name }, second] = children;

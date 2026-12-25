@@ -53,6 +53,16 @@ it("lets no definition through with a part that is not known", () => {
   for (const text of [known[0].replace(/\]$/, ',OFFICE["harbour"]]'), `${known[1]} +office=harbour`, known[2].replace("}", ',"office":"harbour"}')]) expect(crsReferencesFile(text, true), text).toBe(true);
 });
 
+it("takes a system's own code as a plain whole number or as a name", () => {
+  const system = (code: unknown) => JSON.stringify({ type: "GeographicCRS", name: "ETRS89", datum: { type: "GeodeticReferenceFrame", name: "a" }, id: { authority: "EPSG", code } });
+  const written = (code: unknown) => [esri.replace(/\]$/, `,AUTHORITY["EPSG","${code}"]]`)];
+  for (const code of [4258, 2 ** 31 - 1, 1 - 2 ** 31]) expect(crsReferencesFile(system(code)), String(code)).toBe(false);
+  for (const code of [4258.5, 2 ** 31, -(2 ** 31), 2 ** 60]) expect(crsReferencesFile(system(code), true), String(code)).toBe(true);
+  for (const code of ["4258", " 4258 ", "004258", "200043300", "CRS84", "LAMB93", "-1", ""]) for (const text of [system(code), ...written(code)]) expect(crsReferencesFile(text), text).toBe(false);
+  for (const code of ["4258.0", "+4258", "4258e0", "0x10a2", "4258abc", "4258 b", "4258,1", ".4258", "2000433000"]) for (const text of [system(code), ...written(code)]) expect(crsReferencesFile(text, true), text).toBe(true);
+  expect(crsReferencesFile(system(0).replace('"id":{"authority":"EPSG","code":0}', '"ids":[{"authority":"EPSG","code":4258.5}]'), true)).toBe(true);
+});
+
 it("lets no definition through with a null in it, behind which nobody reads", () => {
   for (const text of [esri.replace("GCS_ETRS_1989", "GCS\0ETRS_1989"), "ETRS89\0"]) expect(crsReferencesFile(text), text).toBe(true);
 });
