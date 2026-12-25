@@ -37,6 +37,16 @@ describe("a settled upload batch, told as one notice in the look of its outcome"
     });
   });
 
+  it("a batch whose files all landed, one without all it holds, is done and takes the warning look", () => {
+    const landed = report([entry("roads.zip", "imported")], [table("roads")]);
+    expect(uploadSettleNotice({ ...landed, skips: [{ source: "roads.zip", layer: "roads.shp", reason: "2 rows have no shape", imported: true }] })).toEqual({
+      text: "roads is ready. Imported with something missing: roads.zip: roads.shp (2 rows have no shape)", clean: true, tone: "warn",
+    });
+    expect(uploadSettleNotice({ ...landed, skips: [{ source: "roads.zip", layer: "styles", reason: "no geometry" }] })).toEqual({
+      text: "roads is ready. Skipped 1 member: roads.zip: styles (no geometry)", clean: true, tone: "warn",
+    });
+  });
+
   it("a file whose answer was lost is a warning, never a failure or a success", () => {
     expect(uploadSettleNotice(report([entry("rivers.zip", "unconfirmed", "The answer was lost.")])).tone).toBe("warn");
     expect(uploadSettleNotice(report([entry("roads.csv", "failed", "No rows."), entry("rivers.zip", "unconfirmed", "Lost.")])).tone).toBe("warn");

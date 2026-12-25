@@ -8,7 +8,7 @@ import { AddDataDialog } from "../AddDataDialog";
 import { IconData, IconSql, IconWorkflow } from "../gallery-icons";
 import gallery from "../gallery.module.css";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
-import { skippedNotice } from "../skipped-members";
+import { skippedNotice, skipTone } from "../skipped-members";
 import { PlusIcon } from "../ui/icons";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -94,7 +94,7 @@ export function HomeStart({
         // anything else keeps it open, its notes readable there.
         if (clean) {
           setAdding(false);
-          onNotice(text);
+          onNotice(text, tone);
         }
       } else {
         // Closed during the upload: the outcome is said on Home, the only
@@ -178,7 +178,7 @@ export function HomeStart({
         }}
         onPostgisTableCreated={onDatasetsChanged}
         onSkipped={(skipped) => {
-          if (skipped.length) onNotice(skippedNotice(skipped));
+          if (skipped.length) onNotice(skippedNotice(skipped), skipTone(skipped));
         }}
         uploadQueue={uploadQueue}
       />

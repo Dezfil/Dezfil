@@ -61,8 +61,9 @@ export function BuilderStageControls({
    * partial outcomes and failures, skipped members, stopped files,
    * dismissed PostGIS outcomes, source-edit confirmations, and drawing
    * confirmations, refusals and failures. A settled upload carries its
-   * tone; a warning or failure reads in the chip's failure tone. */
-  notice: string | { text: string; tone: NoticeTone } | null;
+   * tone; a warning or failure reads in the chip's failure tone, and
+   * stays until it is dismissed. */
+  notice: string | { text: string; tone: NoticeTone; onDismiss?: () => void } | null;
 }) {
   // The exit the header span had for free, because it kept its literal
   // mounted: the line is marked off the moment the counter settles, and
@@ -142,7 +143,10 @@ export function BuilderStageControls({
                   ? null
                   : typeof notice === "string"
                     ? { text: notice }
-                    : { text: notice.text, ...(notice.tone === "ok" ? {} : { tone: "bad" as const }) },
+                    : {
+                        text: notice.text,
+                        ...(notice.tone === "ok" ? {} : { tone: "bad" as const, action: notice.onDismiss && { label: "Dismiss", run: notice.onDismiss } }),
+                      },
               announce: true,
             },
           ]}

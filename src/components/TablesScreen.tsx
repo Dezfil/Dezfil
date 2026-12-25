@@ -21,7 +21,7 @@ import { useTableDelete } from "./use-table-delete";
 import { useStorageFullLine } from "./use-instance-rules";
 import { useTransientNotice } from "./use-transient-notice";
 import { TransientNotice } from "./TransientNotice";
-import { skippedNotice } from "./skipped-members";
+import { skippedNotice, skipTone } from "./skipped-members";
 import { uploadSettleNotice } from "./upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "./use-upload-queue";
 import { SOURCE_COLORS, isRefreshableImport } from "./table-chips";
@@ -317,7 +317,7 @@ export function TablesScreen({
         // outcome; anything else keeps it open with its notes readable.
         if (clean) {
           setDialogOpen(false);
-          showImportNotice(text);
+          showImportNotice(text, tone);
         }
       } else {
         // The host was dismissed mid-batch: the outcome still lands,
@@ -949,7 +949,7 @@ export function TablesScreen({
         }}
         onSkipped={(s) => {
           skipped.current = s.length > 0;
-          showImportNotice(s.length ? skippedNotice(s) : null);
+          showImportNotice(s.length ? skippedNotice(s) : null, skipTone(s));
         }}
         uploadQueue={uploadQueue}
         initialPostgisConnectionId={postgisDoor}

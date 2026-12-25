@@ -139,6 +139,8 @@
 /* The chip's one action: Retry after a failed layout or recipe save. */
 @layer kit {
   .action {
+    /* Beside a message of several lines it keeps its word whole. */
+    flex: none;
     margin-left: 8px;
     font-family: var(--font-ui);
     font-size: 11px;

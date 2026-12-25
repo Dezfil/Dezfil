@@ -106,6 +106,36 @@ describe("a GeoJSON file", () => {
     expect(rows).toEqual([["1849-12-31"], ["1969-12-30"], ["1969-12-31"], ["2026-12-23"]].map(([before], i) => ({ OGC_FID: String(i), featureType: "road", day: day[i], at: `${before} 22:30:00`, geom: shapes[0][0] })));
   });
 
+  describe("with a column by the name the reader has for a row's number", () => {
+    const given = (props: Row[], ids: (number | string | undefined)[] = []) => props.map((properties, i) => ({ type: "Feature", ...(ids[i] === undefined ? {} : { id: ids[i] }), properties, geometry: { type: "Point", coordinates: [i, 2] } }));
+    const all = (features: object[]) => JSON.stringify({ type: "FeatureCollection", features }), lines = (features: object[]) => features.map((one) => JSON.stringify(one)).join("\n");
+    const kept = (name: string, more: (i: number) => Row = () => ({})) => [7, 5].map((n, i) => ({ fid: String(i), ...more(i), [name]: String(n), day: day[i], geom: `POINT (${i} 2)` }));
+    const own = (name: string, more: Row = {}) => [7, 5].map((n, i) => ({ [name]: n, day: day[i], ...more }));
+    it.each<[string, string, Row[]]>([
+      ["no ids", all(given(own("ogc_fid"))), kept("ogc_fid")],
+      ["no ids, a feature on each line", lines(given(own("OGC_FID"))), kept("OGC_FID")],
+      ["numbers for ids", all(given(own("ogc_fid"), [50, 40])), kept("ogc_fid", (i) => ({ fid: ["50", "40"][i] }))],
+      ["numbers for ids, a feature on each line", lines(given(own("ogc_fid"), [50, 40])), kept("ogc_fid", (i) => ({ fid: ["50", "40"][i] }))],
+      ["words for ids", all(given(own("ogc_fid"), ["roads.7", "roads.5"])), kept("ogc_fid", (i) => ({ id: ["roads.7", "roads.5"][i] }))],
+      ["ids and a column fid of its own", all(given(own("ogc_fid", { FID: 1, fid_: 2 }), [50, 40])), kept("ogc_fid", (i) => ({ fid__: ["50", "40"][i], FID: "1", fid_: "2" })).map(({ fid, ...row }) => { void fid; return row; })],
+      ["TopoJSON", JSON.stringify({ type: "Topology", arcs: [], objects: { x: { type: "GeometryCollection", geometries: own("ogc_fid").map((properties, i) => ({ type: "Point", coordinates: [i, 2], properties })) } } }), kept("ogc_fid", () => ({ id: null }))],
+    ])("keeps it, and the ids beside it: %s", async (_what, text, expected) => {
+      const { types, rows } = await stored("numbered.geojson", text);
+      expect(rows.map((row) => Object.fromEntries(Object.entries(row).map(([name, value]) => [name, typeof value === "number" ? String(value) : value])))).toEqual(expected);
+      expect(types).toMatchObject({ day: "DATE" });
+    });
+    it("keeps it where it holds dates", async () => {
+      for (const write of [all, lines]) expect((await stored("numbered.geojson", write(given([{ ogc_fid: day[0] }, { ogc_fid: day[1] }])))).rows).toEqual([0, 1].map((i) => ({ fid: String(i), ogc_fid: day[i], geom: `POINT (${i} 2)` })));
+    });
+    it("keeps it in the JSON of ArcGIS, in a system of its own", async () => {
+      const [x, y, lon, lat] = GRIDS[25832][0];
+      const { rows } = await stored("numbered.json", JSON.stringify({ geometryType: "esriGeometryPoint", fields: [{ name: "ogc_fid", type: "esriFieldTypeInteger", alias: "ogc_fid" }], features: [{ attributes: { ogc_fid: 7 }, geometry: { x, y, spatialReference: { wkid: 25832 } } }] }));
+      expect(rows).toMatchObject([{ fid: "0", ogc_fid: "7" }]);
+      const [, east, north] = /^POINT \((\S+) (\S+)\)$/.exec(String(rows[0].geom))!;
+      expect([Number(east), Number(north)]).toEqual([expect.closeTo(lon, 7), expect.closeTo(lat, 7)]);
+    });
+  });
+
   it.each([
     ["a name that stands twice", '{"type":"Feature","properties":{"day":"2000-01-01","day":"1969-12-31"},"geometry":null}'],
     ["properties that stand twice", '{"type":"Feature","properties":{"day":"2000-01-01"},"properties":{"day":"1969-12-31"},"geometry":null}'],
@@ -210,7 +240,12 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
     ["plain text", { crs: "Gauß-Krüger" }, '"Gauß-Krüger"'],
     ["a bare number", { crs: 25832 }, '"25832"'],
     ["another number written loosely", { crs: named("EPSG 25832") }, '"EPSG 25832"'],
+    ["a urn of something else", { crs: { type: "OGC", properties: { urn: "urn:ogc:def:datum:EPSG::6326" } } }, '"urn:ogc:def:datum:EPSG::6326"'],
     ["a list", { crs: ["EPSG:25832"] }, '"["EPSG:25832"]"'],
+    ["a kind nobody knows", { crs: { type: "proj4", properties: { proj4: "+proj=utm +zone=32" } } }, '"{"type":"proj4","properties":{"proj4":"+proj=utm +zone=32"}}"'],
+    ["a good name in such a kind", { crs: { type: "office", properties: { name: "EPSG:25832" } } }, '"{"type":"office","properties":{"name":"EPSG:25832"}}"'],
+    ["a good name in no kind", { crs: { properties: { name: "EPSG:25832" } } }, '"{"properties":{"name":"EPSG:25832"}}"'],
+    ["a whole definition", { crs: { type: "GeographicCRS", name: "Köln" } }, '"{"type":"GeographicCRS","name":"Köln"}"'],
   ])("a crs that cannot be read is said to be so: %s", async (_what, more, name) => {
     const why = `its "crs" names a coordinate system Dezfil does not know: ${name}${remedy("crs")}`;
     for (const at of [degrees9, degrees9.map((one) => [...one, 5])]) await expect(imported(points(at, more))).rejects.toMatchObject(refused(why));
@@ -287,6 +322,23 @@ describe("a JSON file in a projection of its own is stored in WGS 84", () => {
   it("a column of systems is a column", async () => {
     const catalogue = JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs: named(`EPSG:${25830 + a}`) }, geometry: { type: "Point", coordinates } })) });
     expect(await imported(catalogue)).toEqual({ at: degrees9, assumed: false });
+  });
+  it("a text may hold what looks like a system, in single quotes too", async () => {
+    const holding = (more: object) => points(degrees9, {}).replaceAll('"properties":{', `"properties":{${JSON.stringify(more).slice(1, -1)},`);
+    const meta = { driver: "GeoJSON", text: "it's {'driver': 'GPKG', 'crs': {'init': 'epsg:25832'}, 'count': 5}", "crs'": { type: "link", href: "notes" }, note: "a \\ b \" 'spatialReference' : {'wkid': 1}" };
+    expect((await imported(holding(meta))).at).toEqual(degrees9);
+    // A long one, over the ends of the pieces a file is read in.
+    expect((await imported(holding({ ...meta, note: `${"x".repeat(262_144 * 2 - 400)}'crs': {'init': 'epsg:25832'}\\` }))).at).toEqual(degrees9);
+  });
+  it("a file with its names in single quotes is looked over with them", async () => {
+    const text = points(degrees9, { crs: { type: "link", properties: { href: "notes" } } });
+    // The reader takes each line for itself where a file has one feature on each.
+    const lines = text.replace(',"features"', `,"note":"\n{'crs':{'type':'link'},'type':'Feature'}\n","features"`).replace('"crs"', "'crs'");
+    for (const odd of [lines, lines.replace("\n{", "\\\n{"), text.replace('"crs"', "'crs'"), text.replace('"type":"FeatureCollection"', `'type':"FeatureCollection"`).replace('"crs"', "'crs'"), `/*"*/${text.replace('"crs"', "'crs'")}`]) await expect(imported(odd), odd.slice(0, 80)).rejects.toMatchObject({ code: "malformed_file" });
+  });
+  it("so is one that holds something else by that name, or a system written out", async () => {
+    const holding = (crs: unknown) => JSON.stringify({ type: "FeatureCollection", features: degrees9.map((coordinates, a) => ({ type: "Feature", properties: { a, crs }, geometry: { type: "Point", coordinates } })) });
+    for (const crs of [{ type: "cash register", number: 5 }, { type: "GeographicCRS", name: "WGS 84", id: { authority: "EPSG", code: 4326 } }]) expect(await imported(holding(crs)), JSON.stringify(crs)).toEqual({ at: degrees9, assumed: false });
   });
   it.each<[string, string]>([["ArcGIS JSON", query(degrees9, {})], ["ArcGIS JSON with an empty number", query(degrees9, { wkid: null })], ["TopoJSON", topology(degrees9)]])("%s that names none is taken for WGS 84, which is told", async (_kind, text) => {
     expect(await imported(text)).toEqual({ at: degrees9, assumed: true });
@@ -432,6 +484,29 @@ describe("a Shapefile", () => {
     ]);
   });
 
+  it("is stored value for value as far as its table and its shapes go, and with nothing in the place of the rest", async () => {
+    const shapes = ["POLYGON Z ((0 0 1, 3 3 2, 3 0 3, 0 0 1))", "POLYGON Z ((0 0 1, 1 1 1, 1 0 1, 0 0 1))"], file = path.join(dir, "Orte.shp"), table = [["Straße", "1", "1.500", "T", "18500101", "19691231"], ["b", "-2", "-0.250", "F", "19691231", "19700101"]];
+    const full = [{ name: "Straße", whole: "1", real: "1.5", yes: "T", day: day[0], last: day[1] }, { name: "b", whole: "-2", real: "-0.25", yes: "F", day: day[1], last: day[2] }], none = { name: null, whole: null, real: null, yes: null, day: null, last: null };
+    for (const [some, rows, given] of [[shapes, table.slice(0, 1), [full[0], none]], [shapes.slice(0, 1), table, full]] as const) {
+      await withConnection((conn) => conn.run(`COPY (SELECT ST_GeomFromText(unnest([${some.map(lit).join(", ")}])) AS geom, 1 AS id) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:4326')`));
+      const made = await stored("values.zip", buildZip([...["shp", "shx", "prj"].map((end) => ({ name: `Orte.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "Orte.dbf", data: dbf([...rows], "last") }]));
+      expect(made.types).toMatchObject({ name: "VARCHAR", whole: "INTEGER", real: "DOUBLE", yes: "VARCHAR", day: "DATE", last: "DATE", geom: "GEOMETRY('EPSG:4326')" });
+      expect(made.rows).toEqual(given.map((row, i) => ({ OGC_FID: String(i), ...row, geom: some[i] ?? null })));
+    }
+  });
+
+  it.each(["ogc_fid", "OGC_FID"])("is stored value for value with a column %s of its own", async (name) => {
+    const file = path.join(dir, "roads.shp"), rows = [["Straße", "70", "", "T", "18500101", "19691231"], ["b", "-2", "", "F", "19691231", ""], ["c", "", "", "T", "", "18991231"]];
+    await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(i, 2) AS geom, 1 AS id FROM range(3) t(i)) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
+    const as = (table: Buffer) => stored("roads.zip", buildZip([...["shp", "shx"].map((end) => ({ name: `roads.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "roads.dbf", data: table }]));
+    const number = dbf(rows, "last");
+    number.write(name, number.indexOf("whole"));
+    expect((await as(number)).rows).toEqual([["Straße", "70", "T", day[0], day[1]], ["b", "-2", "F", day[1], null], ["c", null, "T", null, "1899-12-31"]].map(([a, n, yes, on, last], i) => ({ name: a, [name]: n, real: null, yes, day: on, last, geom: `POINT (${i} 2)` })));
+    const date = await as(dbf(rows, name));
+    expect(date.types).toMatchObject({ [name]: "DATE" });
+    expect(date.rows.map((row) => [row.whole, row[name]])).toEqual([["70", day[1]], ["-2", null], [null, "1899-12-31"]]);
+  });
+
   /** A Shapefile of one point with this table, and what names its encoding. */
   async function pointWith(table: Buffer, cpg: string | null = null): Promise<Buffer> {
     const file = path.join(dir, "days.shp");
@@ -512,6 +587,35 @@ describe("a Shapefile", () => {
     await expect(stored("days.zip", await pointWith(table))).rejects.toMatchObject({ code: "malformed_file", message: "The file could not be read as shapefile: its text is not all in UTF-8, and it names no other encoding" });
   });
 
+  // A column holds 20 bytes, and a column's name 10.
+  it.each([
+    ["two bytes", "\xc3"], ["three bytes, after the first", "\xe2"], ["three bytes, after the second", "\xe2\x82"], ["four bytes, before the last", "\xf0\x9f\x98"],
+  ])("in UTF-8 whose texts end in the middle of a sign keeps every row, and each text up to there: a sign of %s", async (_what, cut) => {
+    const full = `Stra\xc3\x9fe ${"x".repeat(20)}`.slice(0, 20 - cut.length) + cut, kept = `Straße ${"x".repeat(20)}`.slice(0, 19 - cut.length);
+    for (const cpg of [null, "UTF-8", "1252"]) for (const [column, title] of [["Gr\xc3\xb6\xc3\x9fe", "Größe"], [`Gr\xc3\xb6\xc3\x9fenxxx`.slice(0, 10 - cut.length) + cut, "Größenxxx".slice(0, 8 - cut.length)]]) {
+      const { types, rows } = await stored("days.zip", await pointWith(dbf([[full, "1", "1", "T", "18500101", "19691231"]], column, "latin1"), cpg));
+      expect(types).toMatchObject({ [title]: "DATE" });
+      expect(rows).toEqual([{ OGC_FID: "0", name: kept, whole: "1", real: "1.0", yes: "T", day: day[0], [title]: day[1], geom: "POINT (1 2)" }]);
+    }
+  });
+
+  it("in UTF-8 keeps every row of a long table whose texts end in the middle of a sign", async () => {
+    const names = Array.from({ length: 5000 }, (_, i) => i % 3 ? `Stra\xc3\x9fe ${String(i).padStart(11, "0")}${i % 3 === 1 ? "\xc3" : "."}` : "plain"), table = dbf(names.map((name, i) => [name, String(i), "1", "T", "", ""]), "last", "latin1");
+    const file = path.join(dir, "days.shp");
+    await withConnection((conn) => conn.run(`COPY (SELECT ST_Point(i % 180, 2) AS geom, 1 AS id FROM range(5000) t(i)) TO ${lit(file)} (FORMAT GDAL, DRIVER 'ESRI Shapefile')`));
+    const { rows } = await stored("days.zip", buildZip([...["shp", "shx"].map((end) => ({ name: `days.${end}`, data: readFileSync(file.replace(/shp$/, end)) })), { name: "days.dbf", data: table }]));
+    expect(rows.map(({ name, whole }) => [name, whole])).toEqual(names.map((name, i) => [Buffer.from(name.replace(/\xc3$/, ""), "latin1").toString(), String(i)]));
+  });
+
+  it("whose texts end in the middle of a sign is read in UTF-8 only where something says it is that", async () => {
+    const full = `${"x".repeat(19)}\xe9`, one = async (name: string, cpg: string | null) => (await stored("days.zip", await pointWith(dbf([[name, "1", "1", "T", "", ""]], "last", "latin1"), cpg))).rows[0].name;
+    expect(await one(full, null)).toBe(`${"x".repeat(19)}é`);
+    expect(await one(full, "1252")).toBe(`${"x".repeat(19)}é`);
+    expect(await one(full, "UTF-8")).toBe("x".repeat(19));
+    // Its end is not the column's.
+    await expect(one("x\xe9", "UTF-8")).rejects.toThrow("its text is not all in UTF-8, and it names no other encoding");
+  });
+
   it("with a date column that has no name is refused", async () => {
     await expect(stored("days.zip", await pointWith(dbf([["a", "1", "1", "T", "18500101", "19691231"]], "")))).rejects.toThrow(/^The file could not be read as shapefile: its dates cannot be read$/);
   });
@@ -564,6 +668,34 @@ describe("a GeoPackage", () => {
     }
   });
 
+  it("with a layer that names no system keeps it, its places as they stand, and the other layers", async () => {
+    // By its standard, -1 and 0 stand for places on a plane and in degrees in a system nobody has named.
+    const layers = [["known", 4326, false], ["plane", -1, true], ["degrees", 0, true], ["nowhere", 77, true]] as const, file = path.join(dir, "made.gpkg");
+    const made = () => {
+      rmSync(file, { force: true });
+      buildGpkg(file, layers.map(([name]) => ({ name, kind: "points", rows: [[13.405, 52.52, name], [7, 51, "b"]] })));
+      const db = new Database(file);
+      try { for (const [name, id] of layers) for (const table of ["gpkg_contents", "gpkg_geometry_columns"]) db.prepare(`UPDATE ${table} SET srs_id = ? WHERE table_name = ?`).run(id, name); } finally { db.close(); }
+      return readFileSync(file);
+    };
+    remote = made();
+    const { tables } = await importFromUrl(testAccountScope(), "https://fixture.test/made.gpkg");
+    expect(tables.map(({ sourceParams, crsAssumed }) => [sourceParams!.layer, crsAssumed])).toEqual(layers.map(([name, , assumed]) => [name, assumed]));
+    const at = (name: string) => withConnection(async (conn) => (await conn.runAndReadAll(`SELECT typeof(g), ST_X(g), ST_Y(g), name FROM (SELECT ${ident(getTableByName(name)!.geometryColumn!)} AS g, name FROM read_parquet(${lit(path.join(dir, "data", getTableByName(name)!.file))}))`)).getRows());
+    for (const { name, sourceParams } of tables) {
+      const rows = await at(name);
+      expect(rows.map(([, ...values]) => values)).toEqual([[13.405, 52.52, sourceParams!.layer], [7, 51, "b"]]);
+      expect(rows.every(([type]) => isCanonicalEquivalent(String(type)))).toBe(true);
+    }
+    // The system that a person chooses then counts, now and at a refresh.
+    const plane = tables[1].name;
+    await setGeometry(testAccountScope(), plane, geometryRevision(getTableByName(plane)!), { format: "wkb", columns: ["geom"], epsg: 3857 });
+    const turned = await at(plane);
+    expect(turned[0][1]).toBeCloseTo(0.0001204, 7);
+    await refreshTable(testAccountScope(), plane);
+    expect(await at(plane)).toEqual(turned);
+  });
+
   /** Fifty rows, the later ones with the earlier days, and the day once more as text. */
   const indexed = (change: string): Buffer => {
     const file = path.join(dir, "made.gpkg");
@@ -590,6 +722,19 @@ describe("a GeoPackage", () => {
     expect(rows.filter((row) => row.day !== row.written || row.at && row.at !== `${row.written} 10:00:00`)).toEqual([]);
   });
 
+  // The reader's name for a number it makes up itself.
+  const table = (columns: string, as: string) => `CREATE TABLE kept (${columns}); INSERT INTO kept SELECT ${as} FROM harbours; DROP TABLE harbours; ALTER TABLE kept RENAME TO harbours`;
+  it.each([
+    ["a view's row number", view("fid AS OGC_FID, geom, name, written, day")],
+    ["a view's row number, written small and last", view("geom, name, written, day, fid AS ogc_fid")],
+    ["a number in a table without row numbers", table("geom BLOB, name TEXT, written TEXT, day DATE, OGC_FID INTEGER", "geom, name, written, day, fid")],
+    ["a number in a table with names for its rows", table("name TEXT PRIMARY KEY, ogc_fid INTEGER, geom BLOB, written TEXT, day DATE", "name, fid, geom, written, day")],
+  ])("is stored value for value with a column OGC_FID: %s", async (_what, change) => {
+    const { types, rows } = await stored("numbered.gpkg", indexed(change)), name = /ogc_fid/i.exec(change)![0];
+    expect(types).toEqual({ [name]: "BIGINT", name: "VARCHAR", written: "VARCHAR", day: "DATE", geom: "GEOMETRY('EPSG:4326')" });
+    expect(rows).toEqual(Array.from({ length: 50 }, (_, i) => { const day = new Date(Date.UTC(2020, 1, 29 - i)).toISOString().slice(0, 10); return { [name]: String(i + 1), name: `harbour ${i}`, written: day, day, geom: `POINT (${i} 1)` }; }));
+  });
+
   it("has its dates refused where the rows come in another order for them", async () => {
     const file = path.join(dir, "an upload");
     await writeFile(file, indexed(""));
@@ -601,6 +746,47 @@ describe("a GeoPackage", () => {
       await conn.run(`COPY (SELECT * FROM kept ORDER BY here DESC) TO ${lit(dates)} (FORMAT PARQUET)`);
       await expect(wrong()).rejects.toThrow("its dates cannot be read");
     }));
+  });
+});
+
+describe("text that is not UTF-8 is refused, and the column named", () => {
+  /** Text in a file, its bytes each written as the sign of their number. */
+  const collection = (value: string) => Buffer.from(`{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"n":1,"day":"1969-12-31","road":"a"},"geometry":null},{"type":"Feature","properties":{"n":2,"day":"1969-12-31","road":${value}},"geometry":{"type":"Point","coordinates":[1,2]}}]}`, "latin1");
+  const why = (kind: string, row = "", what = "save the file in that encoding") => ({ code: "malformed_file", status: 422, message: `The file could not be read as ${kind}: its column "road" holds text that is not UTF-8${row}: ${what}` });
+  const geopackage = (value: Buffer) => {
+    const file = path.join(dir, "made.gpkg");
+    buildGpkg(file, [{ name: "roads", kind: "points", rows: Array.from({ length: 2000 }, (_, i) => [1, 2, `road ${i}`]) }]);
+    const db = new Database(file);
+    try { db.exec(`ALTER TABLE roads ADD COLUMN road TEXT; ALTER TABLE roads ADD COLUMN day DATE; UPDATE roads SET road = name, day = '1969-12-31'`); db.prepare("UPDATE roads SET road = CAST(? AS TEXT) WHERE fid = 1204").run(value); } finally { db.close(); }
+    return readFileSync(file);
+  };
+  it.each<[string, string, Buffer]>([
+    ["a GeoJSON in Latin-1", "a.geojson", collection('"Stra\xdfe"')],
+    ["one text of a list", "a.geojson", Buffer.from('{"type":"Feature","properties":{"road":["a","Stra\xdfe"]},"geometry":null}', "latin1")],
+    ["an object", "a.geojson", collection('{"a":{"b":"Stra\xdfe"}}')],
+    ["a sign cut in the middle", "a.geojson", collection('"Gr\xc3\xb6\xc3"')],
+    ["a feature on each line", "a.geojson", Buffer.from('{"type":"Feature","properties":{"road":"a"},"geometry":null}\n{"type":"Feature","properties":{"road":"Stra\xdfe"},"geometry":null}', "latin1")],
+    ["TopoJSON", "a.json", Buffer.from('{"type":"Topology","arcs":[],"objects":{"x":{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,2],"properties":{"road":"Stra\xdfe"}}]}}}', "latin1")],
+    ["the JSON of ArcGIS", "a.json", Buffer.from('{"geometryType":"esriGeometryPoint","spatialReference":{"wkid":4326},"fields":[{"name":"road","type":"esriFieldTypeString"}],"features":[{"attributes":{"road":"Stra\xdfe"},"geometry":{"x":1,"y":2}}]}', "latin1")],
+  ])("%s", async (_what, name, content) => {
+    await expect(stored(name, content)).rejects.toMatchObject(why("geojson"));
+    expect(await readdir(path.join(dir, "data", "tables")).catch(() => [])).toEqual([]);
+  });
+  it("a GeoPackage, with the row", async () => {
+    await expect(stored("a.gpkg", geopackage(Buffer.from("Stra\xdfe", "latin1")))).rejects.toMatchObject(why("geopackage", ", in row 1,204", "correct it there"));
+    expect(await readdir(path.join(dir, "data", "tables")).catch(() => [])).toEqual([]);
+  });
+  it("and every sign of UTF-8 is kept", async () => {
+    const odd = "ß€漢😀 \ufffd \u0301 \u200b\u00a0";
+    for (const value of [odd, [odd, ""], { [odd]: [odd] }]) expect((await stored("a.geojson", JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", properties: { road: value }, geometry: null }] }))).rows[0].road).toBe(typeof value === "string" ? odd : Array.isArray(value) ? `[${odd}, '']` : `{ "${odd}": [ "${odd}" ] }`);
+    expect((await stored("a.gpkg", geopackage(Buffer.from(odd)))).rows[1203].road).toBe(odd);
+  });
+  it("and a refresh leaves the dataset as it was", async () => {
+    remote = collection('"Stra\xc3\x9fe"');
+    const [table] = (await importFromUrl(testAccountScope(), "https://fixture.test/roads.geojson")).tables;
+    remote = collection('"Stra\xdfe"');
+    await expect(refreshTable(testAccountScope(), table.name)).rejects.toMatchObject(why("geojson"));
+    expect(getTableByName(table.name)).toEqual(table);
   });
 });
 

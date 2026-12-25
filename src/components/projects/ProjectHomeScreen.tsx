@@ -17,8 +17,9 @@ import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
-import { skippedNotice } from "../skipped-members";
+import { skippedNotice, skipTone } from "../skipped-members";
 import { uploadSettleNotice } from "../upload-settle-notice";
+import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -140,7 +141,9 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   // The share dialog, the owner's: opened from the head's Share action or
   // its members line.
   const [sharing, setSharing] = useState(false);
-  const [exportNote, setExportNote] = useState<string | null>(null);
+  // A plain sentence is said quietly; a settled upload carries its tone,
+  // and a warning or failure takes the failure note.
+  const [exportNote, setExportNote] = useState<string | { text: string; tone: NoticeTone } | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -177,19 +180,19 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
     // The queue reads its options through a ref, so this closure sees
     // the dialog's current state when a batch settles.
     onSettled: (report) => {
-      const { text, clean } = uploadSettleNotice(report);
+      const { text, clean, tone } = uploadSettleNotice(report);
       if (addingData) {
         // A batch that landed whole closes the dialog with its outcome;
         // anything else keeps it open, its notes readable there.
         if (clean) {
           setAddingData(false);
-          setExportNote(text);
+          setExportNote(text === null ? null : { text, tone });
         }
       } else {
         // Closed during the upload: the outcome is said here, the only
         // account of it now, and the settled batch is dropped so the next
         // open starts fresh.
-        setExportNote(text);
+        setExportNote(text === null ? null : { text, tone });
         uploadQueueRef.current?.reset();
       }
     },
@@ -553,10 +556,12 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
           onDismiss={() => setStale(false)}
         />
       )}
-      {exportNote && (
+      {!exportNote ? null : typeof exportNote === "string" || exportNote.tone === "ok" ? (
         <p className={styles.exportNote} role="status">
-          {exportNote}
+          {typeof exportNote === "string" ? exportNote : exportNote.text}
         </p>
+      ) : (
+        <ErrorNote tone={exportNote.tone} message={exportNote.text} onDismiss={() => setExportNote(null)} />
       )}
       {exporting && (
         <ExportProjectDialog
@@ -708,7 +713,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
         onPostgisTableCreated={() => void confirmMembership()}
         onSkipped={(skipped) => {
           if (!ownsAction(renderedAction)) return;
-          if (skipped.length) setExportNote(skippedNotice(skipped));
+          if (skipped.length) setExportNote({ text: skippedNotice(skipped), tone: skipTone(skipped) });
         }}
         uploadQueue={uploadQueue}
       />

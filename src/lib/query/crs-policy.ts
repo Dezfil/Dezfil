@@ -16,7 +16,9 @@ const LONGEST = 100_000;
  * the code. */
 export function crsReferencesFile(text: string, grids = false): boolean {
   if (text.length > LONGEST || text.includes("\0")) return true;
-  if (NAMED.test(text)) return false;
+  // PROJ reads a WKT in round brackets too. A name may have such brackets, but
+  // not behind the name of a part.
+  if (NAMED.test(text)) return NODES.has(/^\s*(\w+)\s*\(/.exec(text)?.[1].toUpperCase() ?? "");
   try {
     if (/^[ \t\r\n]*\{/.test(text)) return !plainJson(JSON.parse(text), grids);
     // Nobody reads on behind the end of a WKT, where some programs set a ";".

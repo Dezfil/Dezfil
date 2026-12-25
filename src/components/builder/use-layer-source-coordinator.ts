@@ -9,7 +9,7 @@ import type { DataTable } from "../api";
 import { readApiError } from "../api";
 import { useTransientNotice, type NoticeTone } from "../use-transient-notice";
 import { failedFilesClause, settleTone } from "../upload-settle-notice";
-import { withSkips, type SkippedMember } from "../skipped-members";
+import { skipTone, underSource, withSkips, type SkippedMember } from "../skipped-members";
 import {
   useUploadQueue,
   type SettleReport,
@@ -76,10 +76,7 @@ export function uploadBatchNotice(
   const text = withSkips(
     bits.join(" · "),
     report.skips.length
-      ? report.skips.map(({ source, layer, reason }) => ({
-          layer: `${source}: ${layer}`,
-          reason,
-        }))
+      ? report.skips.map(underSource)
       : null,
   );
   return { text, tone: settleTone(report) };
@@ -275,7 +272,7 @@ export function useLayerSourceCoordinator({
     show: showImportNotice,
   } = useTransientNotice();
   const importNotice =
-    importText === null ? null : { text: importText, tone: importTone };
+    importText === null ? null : { text: importText, tone: importTone, onDismiss: () => showImportNotice(null) };
   // Skipped container members — composed via withSkips.
   const pendingSkipsRef = useRef<SkippedMember[] | null>(null);
   const setPendingSkips = useCallback((skipped: SkippedMember[]) => {
@@ -415,6 +412,7 @@ export function useLayerSourceCoordinator({
           }),
           skips,
         ),
+        skipTone(skips),
       );
     },
     [
@@ -622,8 +620,7 @@ export function useLayerSourceCoordinator({
           unconfirmed: acc.layerUnconfirmed,
         }),
       );
-      // The builder's notice channel keeps its four seconds, in any tone.
-      if (text !== "") showImportNotice(text, tone, false);
+      if (text !== "") showImportNotice(text, tone);
       const clean =
         report.failed === 0 &&
         report.unconfirmed === 0 &&

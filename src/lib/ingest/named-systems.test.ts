@@ -95,7 +95,7 @@ describe("a file is refused whose coordinate system has a part that is not known
     ["geojson", itself, () => geojson({ type: "OGC", properties: { urn: part } })],
     ["geojson", itself, () => geojson({ TYPE: "ogc", PROPERTIES: { URN: part } })],
     ["geojson", itself, () => geojson({ type: "EPSG", properties: { code: part } })],
-    ["geojson", itself, () => geojson({ type: "office", properties: { name: "EPSG:4326" } })],
+    ["geojson", itself, () => geojson({ type: "office", properties: { name: part } })],
     ["geojson", itself, () => geojson(named("EPSG:4326")).replace('"name":"EPSG:4326"', '"name":"EPSG:4326","name":"EPSG:4326"')],
     ["geojson", itself, () => geojson({ ...named("EPSG:4326"), crs: named("EPSG:4326") })],
     ["parquet", again, () => geoparquet({ ...PROJJSON, office: "harbour" })],

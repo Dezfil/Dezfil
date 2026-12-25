@@ -27,9 +27,9 @@ const spelled = (name: string) => [...name].map((letter) => {
 /** The members that say a file's coordinate system, GeoJSON's and ArcGIS's, in
  * either quotes or ended by a null. */
 const SYSTEM = new RegExp(`(["'])(?:(${spelled("crs")})|${spelled("spatialReference")})(?:(["'])|\\\\u0000|\0)`, "gi");
-/** The kinds of system the reader knows in a GeoJSON, but for a link: two by how
- * they begin, one whole. */
-const KINDS = /^(?:name|epsg|ogc$)/i;
+/** The kinds of system in a GeoJSON that say where it is to be found, by how they
+ * begin. */
+const ELSEWHERE = /^(?:url|link)/i;
 /** Room for the longest of those, and for what a file says of a system. */
 const SYSTEM_NAME = 128, SYSTEM_ROOM = 16 * 1024;
 
@@ -39,33 +39,78 @@ export interface NamedSystems { crs: string[]; spatialReference: string[] }
 export const MANY = 8;
 
 /** A JSON file names its coordinate system itself. One whose system is a link
- * or names a file is refused, and so is one whose system is not clear or of a
- * kind that is not known. The whole file is looked over, piece by piece: a
- * `crs` may stand behind the features, and in any one geometry. Where it
- * stands is not asked. What each of them says comes back, as it is written,
+ * or names a file is refused, and so is one whose system is not clear. The whole
+ * file is looked over, piece by piece: a `crs` may stand behind the features,
+ * and in any one geometry. Where it stands is not asked, and one of a kind the
+ * reader does not know passes: a property may have that name. What each of them says comes back, as it is written,
  * each once and no more than `MANY` and one of a kind. */
 export async function requireNamedSystem(file: string): Promise<NamedSystems> {
-  const operation = currentTrustedOperation(), said = { crs: new Set<string>(), spatialReference: new Set<string>() };
-  let text = "";
   try {
-    for await (const piece of createReadStream(file, { highWaterMark: 256 * 1024, signal: operation?.signal }) as AsyncIterable<Buffer>)
-      text = lookOver(text + piece.toString("latin1"), false, said);
-    lookOver(text, true, said);
+    return await systemsIn(file);
+  } catch (error) {
+    if (!(error instanceof InSingleQuotes)) throw error;
+    return systemsIn(file, await textsInDoubleQuotes(file) ? "a text" : "a name");
+  }
+}
+
+/** A name in single quotes with something behind it: a member's name to the
+ * reader, but part of a text where the file writes its texts as JSON does. */
+class InSingleQuotes extends Error {}
+type Single = "a text" | "a name" | undefined;
+
+/** The file's text, piece by piece, a sign each byte. */
+async function* piecesOf(file: string): AsyncGenerator<string> {
+  const operation = currentTrustedOperation();
+  try {
+    for await (const piece of createReadStream(file, { highWaterMark: 256 * 1024, signal: operation?.signal }) as AsyncIterable<Buffer>) yield piece.toString("latin1");
   } catch (error) {
     operation?.assertCanCommit();
     throw error;
   }
+}
+
+async function systemsIn(file: string, single?: Single): Promise<NamedSystems> {
+  const said = { crs: new Set<string>(), spatialReference: new Set<string>() };
+  let text = "";
+  for await (const piece of piecesOf(file)) text = lookOver(text + piece, false, said, single);
+  lookOver(text, true, said, single);
   return { crs: [...said.crs], spatialReference: [...said.spatialReference] };
+}
+
+/** Whether a file has every text between double quotes, and nothing JSON does
+ * not know where the reader could begin another text: a quote of the other kind,
+ * a comment or a "\\" outside of them, or a line break in one. */
+async function textsInDoubleQuotes(file: string): Promise<boolean> {
+  const outside = /["'/\\]/g, within = /"|\\[ -ÿ]?|[^ -ÿ]/g;
+  let inside = false, rest = "";
+  for await (const piece of piecesOf(file)) {
+    const text = rest + piece;
+    rest = "";
+    for (let at = 0; ;) {
+      const sign = inside ? within : outside;
+      sign.lastIndex = at;
+      const [found] = sign.exec(text) ?? [];
+      if (found === undefined) break;
+      at = sign.lastIndex;
+      if (found === '"') inside = !inside;
+      else if (inside && found === "\\" && at === text.length) rest = found;
+      else if (found.length === 1) return false;
+    }
+  }
+  return !inside;
 }
 
 /** Looks a piece of a file over, and returns the end of it that only the next
  * piece makes clear. */
-function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatialReference: Set<string> }): string {
+function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatialReference: Set<string> }, single: Single): string {
   let seen = 0;
   for (const found of text.matchAll(SYSTEM)) {
     seen = found.index + found[0].length;
     if (!last && text.length - seen < SYSTEM_ROOM) return text.slice(found.index);
+    const quoted = found[1] === "'" || found[3] === "'";
+    if (quoted && single === "a text") continue;
     const system = found[3] ? systemBehind(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2]) : null;
+    if (quoted && single === undefined && system !== "") throw new InSingleQuotes();
     if (system === null) throw notClear("geojson");
     const its = found[2] ? said.crs : said.spatialReference;
     if (system && its.size <= MANY) its.add(system);
@@ -92,7 +137,7 @@ function systemBehind(behind: string, strict: boolean, arcgis: boolean): string 
     if ([...written.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gs)].filter(([, its]) => its).length !== members) return null;
     // Every member that can say a system is looked at, whatever its kind.
     const from = arcgis ? [system] : membersOf(system, "properties"), says = arcgis ? ["wkt", "wkid", "latestwkid"] : ["name", "code", "urn"];
-    if (!arcgis && membersOf(system, "type").some((kind) => kind !== null && !KINDS.test(String(kind)))) return null;
+    if (!arcgis && membersOf(system, "type").some((kind) => ELSEWHERE.test(String(kind)))) return null;
     return from.flatMap((its) => says.flatMap((name) => membersOf(its, name))).some((said) => crsReferencesFile(typeof said === "string" ? said : JSON.stringify(said), true)) ? null : written;
   } catch {
     return null;

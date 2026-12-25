@@ -76,6 +76,7 @@ describe("a file the engine cannot read is refused with what helps a person", ()
       return Buffer.from((await readFile(file)).toString("latin1").replaceAll("25832", "99999").replace('"Cartesian"', '"Cartesiam"'), "latin1");
     }, "geoparquet: its projection is not one Dezfil knows"],
     ["names.geojson", () => JSON.stringify({ type: "Feature", geometry: null, properties: { name: 1, Name: 2 } }), 'geojson: it has the column name "Name" twice, and capital letters make no difference: rename one'],
+    ["numbers.geojson", () => JSON.stringify({ type: "Feature", geometry: null, properties: { ogc_fid: 1, OGC_FID: 2 } }), 'geojson: it has the column name "OGC_FID" twice, and capital letters make no difference: rename one'],
     ["geom.geojson", () => JSON.stringify({ type: "Feature", geometry: null, properties: { geom: 1 } }), 'geojson: it has a column named "geom", a name Dezfil gives to one of its own: rename the column'],
     ["curve.gpkg", () => geopackage((db, curve) => db.prepare("UPDATE roads SET geom = ?").run(curve)), "geopackage: it has a geometry of a kind Dezfil does not read, such as a curve"],
   ])("%s", async (name, content, sentence) => {

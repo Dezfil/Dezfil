@@ -1615,7 +1615,7 @@
     "layer": "digits",
     "id": "src/components/projects/ProjectHome.module.css :: .exportNote",
     "elements": [
-      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <p.exportNote> {exportNote}"
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <p.exportNote> {typeof exportNote === \"string\" ? export"
     ]
   },
   {

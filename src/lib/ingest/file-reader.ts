@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { crsReferencesFile } from "@/lib/query/crs-policy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
-import { NO_DATES, shown, systemName } from "./engine-words";
+import { NO_DATES, notUtf8, shown, systemName } from "./engine-words";
 import { lastOwnValue, MANY, type NamedSystems, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
 import { ingestScratchDir } from "./scratch";
 import { pageOf } from "./shapefile-text";
@@ -45,6 +45,29 @@ async function columnsOf(conn: DuckDBConnection, format: ReaderFormat, from: str
   return columns;
 }
 
+/** The reader puts a number of its own before the columns of each row, and names
+ * it so where the file has none for its rows. */
+const MADE_UP = "OGC_FID", TAKEN = /^Binder Error: table "[^"\n]*" has duplicate column name "OGC_FID"/i;
+
+/** What the reader gives of a file: the relation, its columns, and which of
+ * them is a GeoPackage row's own number, or null where it has none. A file may
+ * have a column by the name of the number that is made up. That number is left
+ * out then, but in a JSON file, where it holds the ids of the features: there it
+ * goes by another name. */
+async function rowsAs(conn: DuckDBConnection, format: ReaderFormat, read: string): Promise<{ from: string; columns: FileColumn[]; number: string | null }> {
+  try {
+    const columns = await columnsOf(conn, format, read);
+    return { from: read, columns, number: format === "geopackage" && columns[0].name !== MADE_UP ? columns[0].name : null };
+  } catch (error) {
+    if (!(error instanceof Error) || !TAKEN.test(error.message)) throw error;
+    const made = ident(randomUUID()), from = `(SELECT * EXCLUDE (${made}) FROM ${read} AS r(${made}))`, columns = await columnsOf(conn, format, from);
+    if (format !== "geojson") return { from, columns, number: null };
+    let id = "fid";
+    while (columns.some(({ name }) => name.toLowerCase() === id)) id += "_";
+    return { from: `(SELECT * FROM ${read} AS r(${id}))`, columns: [{ name: id, type: "BIGINT" }, ...columns], number: null };
+  }
+}
+
 /** The coordinate system in a column's type, GEOMETRY('<crs>'), or null for a
  * bare one. A definition may stand over several lines. */
 export function crsFromType(columnType: string): string | null {
@@ -52,19 +75,41 @@ export function crsFromType(columnType: string): string | null {
   return match ? match[1].replaceAll("''", "'") : null;
 }
 
-/** The file as a relation, its columns, and each system a JSON file names. Of a
- * file with layers, one that `fileLayers` named: the reader ends the process
- * on a layer that is not there. Read it to its end: a LIMIT over a file with
- * dates is refused. */
-export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; named: NamedSystems }> {
+/** The file as a relation, its columns, the one that numbers a GeoPackage's
+ * rows, and each system a JSON file names. Of a file with layers, one that
+ * `fileLayers` named: the reader ends the process on a layer that is not there.
+ * Read it to its end: a LIMIT over a file with dates is refused. */
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; number: string | null; named: NamedSystems }> {
   const named = format === "geojson" ? await requireNamedSystem(file) : { crs: [], spatialReference: [] };
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
-  const columns = await columnsOf(conn, format, read), from = format === "kml" ? read : await datesAsWritten(conn, format, file, layer, read, columns, page?.encoding);
-  if (!page) return { from, columns, named };
+  const { from: rows, columns, number } = await rowsAs(conn, format, read), from = format === "kml" ? rows : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
+  if (format === "geojson" || format === "geopackage") return { ...asKept(from, columns, number), number, named };
+  if (!page) return { from, columns, number, named };
   return {
     from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
-    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), named,
+    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named,
+  };
+}
+
+/** What the reader calls the two systems that a GeoPackage has by its standard
+ * for places on a plane and in degrees whose system nobody has named. */
+const UNNAMED = /^GEOMETRY\('\{"\$schema":"[^"]*","type":"(?:EngineeringCRS","name":"Undefined Cartesian|GeographicCRS","name":"Undefined geographic) SRS"/;
+
+/** The rows as they are kept. A text that is not UTF-8 is refused, which it has
+ * to be in a JSON file and in a GeoPackage: nothing else asks for it, and what
+ * is stored with such a text cannot be opened. A list is one text here. And a
+ * geometry whose system is undefined has none. */
+function asKept(from: string, columns: FileColumn[], number: string | null): { from: string; columns: FileColumn[] } {
+  const row = number === null ? "" : ` || ', in row ' || format('{:,}', ${ident(number)})`;
+  const other = columns.flatMap(({ name, type }) => {
+    const its = ident(name);
+    if (UNNAMED.test(type)) return [`${its}::GEOMETRY AS ${its}`];
+    return /^VARCHAR(?:\[\])*$/.test(type) ? [`CASE WHEN ${its} IS NULL OR TRY(decode(encode(${its}::VARCHAR))) IS NOT NULL THEN ${its} ELSE error(${lit(notUtf8(name))}${row}) END AS ${its}`] : [];
+  });
+  return {
+    from: other.length ? `(SELECT * REPLACE (${other.join(", ")}) FROM ${from})` : from,
+    columns: columns.map(({ name, type }) => ({ name, type: UNNAMED.test(type) ? "GEOMETRY" : type })),
   };
 }
 
@@ -85,13 +130,11 @@ function fromWords({ name, type }: FileColumn): string | null {
  * So these columns are read once more as words, and made into dates here. A
  * word that is no date to the engine stays what the reader makes of it, but
  * in a Shapefile. */
-async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], encoding?: string): Promise<string> {
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], own: string | null, encoding?: string): Promise<string> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
   if (!dated.length) return from;
   const folder = await scratchFor(file), here = randomUUID();
-  // A row's own number, where a file has one. The reader's name for a number
-  // it makes up says that there may be none.
-  const number = format === "geopackage" && columns[0].name !== "OGC_FID" ? ident(columns[0].name) : "0";
+  const number = own === null ? "0" : ident(own);
   const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
   // Every column of a GeoPackage is asked for, as the first reading does it: an
   // index that covers what is asked for gives the rows in an order of its own.
@@ -100,7 +143,8 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
     ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
     : await inWords(conn, format, path.resolve(file), folder, names, encoding);
   try {
-    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words}) TO ${lit(dates)} (FORMAT PARQUET)`);
+    // The reader's number is not asked for, and a date may stand under its name.
+    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words} AS w(${ident(randomUUID())})) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
     // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
@@ -172,7 +216,7 @@ const xml = (text: string) => text.replace(/[^\w./-]/gu, (sign) => `&#${sign.cod
  * have no zone. */
 async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
   for (const kind of DRIVERS.geojson.slice(0, -1)) {
-    try { await columnsOf(conn, "geojson", reading(file, [kind])); return kind; } catch { /* another one */ }
+    try { await rowsAs(conn, "geojson", reading(file, [kind])); return kind; } catch { /* another one */ }
   }
   return DRIVERS.geojson.at(-1)!;
 }
@@ -228,8 +272,9 @@ async function systemOf(conn: DuckDBConnection, file: string, said: string): Pro
   await requireNamedSystem(question);
   const system = crsFromType((await columnsOf(conn, "geojson", reading(question, ["GeoJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type);
   // The reader takes a point with a height for EPSG:4979 where it knows no system.
-  if (system !== "EPSG:4979" || /\b4979\b/.test(said)) return system ?? "";
-  throw unknownSystem("crs", said);
+  if (system && (system !== "EPSG:4979" || /\b4979\b/.test(said))) return system;
+  // One of no kind the reader knows is shown as it is written, whatever its name.
+  throw unknownSystem("crs", said.startsWith("{") && !/"type"\s*:\s*"(?:name|epsg|ogc")/i.test(said) ? JSON.stringify(said) : said);
 }
 
 /** The system of an ArcGIS JSON: the file's own, or else the one its shapes

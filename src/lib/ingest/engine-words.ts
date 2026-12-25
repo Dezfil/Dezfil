@@ -5,6 +5,8 @@ import { RefusedFile } from "./json-system";
 /** What a person is told of a file the geospatial reader does not take. */
 export const UNREADABLE = "the file is not readable as a spatial dataset";
 export const NO_DATES = "its dates cannot be read";
+/** What the engine is given to say of a text in this column. */
+export const notUtf8 = (column: string) => `its column ${shown(column)} holds text that is not UTF-8`;
 
 const KINDS: Record<string, string> = {
   BIGINT: "a whole number", INTEGER: "a whole number", DOUBLE: "a number", BOOLEAN: "true or false",
@@ -54,9 +56,11 @@ export function whyUnreadable(format: TableFormat, error: unknown): string {
   if (error instanceof RefusedFile) return message;
   if (/^Out of Memory Error/.test(message)) return "the server has too little memory for it";
   if (message.includes(NO_DATES)) return NO_DATES;
+  const text = /^Invalid Input Error: (its column "[^\n]{0,61}" holds text that is not UTF-8(?:, in row [\d,]+)?)$/.exec(message);
+  if (text) return `${text[1]}: ${format === "geopackage" ? "correct it there" : "save the file in that encoding"}`;
   const twice = /^Binder Error: table "[^"\n]*" has duplicate column name "([^\n]{1,200})"/.exec(message);
   if (twice) {
-    return /^(?:geom|OGC_FID|fid)$/i.test(twice[1])
+    return /^(?:geom|fid)$/i.test(twice[1])
       ? `it has a column named ${shown(twice[1])}, a name Dezfil gives to one of its own: rename the column`
       : `it has the column name ${shown(twice[1])} twice, and capital letters make no difference: rename one`;
   }
