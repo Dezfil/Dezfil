@@ -63,10 +63,10 @@ On a store with accounts, the owner variables do nothing. An existing account wi
 
 | Action | With external sign-in |
 |---|---|
-| Sign in | The sign-in page shows the message from **Settings** and **Continue to sign in**, with no fields and no lost-password line. |
+| Sign in | The sign-in page shows the message from **Settings** and **Continue to sign in**, with no fields and no lost-password line. Opened as `/sign-in?go=home`, it [goes straight on](../sign-in-service.md#open-an-instance-from-your-service). |
 | Invite by name and email | Creates an invited account with no link or credential. The person signs in at the door using that email, and their row on **Users** says so. |
 | Create the first account, sign in with a password, redeem or issue a sign-in link, change a password | Refused with `403 external_sign_in_only`. Local recovery also refuses before opening the store. |
-| Change your email | Refused with the same code, and **Email** is read-only on **Account**. The door supplies the verified email at arrival. Your name remains editable. |
+| Change your email | Refused with the same code, and **Email** is read-only on **Account**. The door supplies the verified email at arrival. Your name remains editable. The **Account** page links to the front page of the door's host, such as `https://sign-in.example.com/`, where people manage the account they sign in with. The same line reminds them to sign out there too on a shared computer: **Sign out** in Dezfil ends the session in Dezfil. |
 | Use the API or MCP | Uses ordinary API tokens. Tickets never authenticate API or MCP calls. |
 | Reach a limit that a variable sets | The message names no variable and no restart, on the page, in the API and over MCP. It says what the person can do, then that whoever runs this server can change the limit. |
 | Admin configuration read | `GET /api/instance/settings` reports the mode, key count, both generations and `externalSignIn.lastReset`: the last applied reset's `value` and `appliedAt`, or `null`. **Settings** > **System** > **External sign-in** shows the same. The reset variable's current value stays hidden; its deployment row shows only **Set** or **Not set**. |
