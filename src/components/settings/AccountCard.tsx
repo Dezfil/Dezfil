@@ -98,6 +98,6 @@ export function AccountCard({ account, external = false, service = null }: { acc
       {card.saveLine && <SaveLine busy={card.busy} onCancel={() => unit.cancel()} />}
     </form>
     {!external && <PasswordCard />}
-    {service && <Note>Manage the account you sign in with at <a href={service} rel="noreferrer" className={styles.link}>{new URL(service).host}</a>.</Note>}
+    {service && <Note>Manage the account you sign in with at <a href={service} rel="noreferrer" className={styles.link}>{new URL(service).host}</a>. Signing out of Dezfil may leave you signed in there. On a shared computer, sign out there too.</Note>}
   </SettingsCard>;
 }

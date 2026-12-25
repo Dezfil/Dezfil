@@ -52,7 +52,7 @@ it("leads to the sign-in service's own page, and to nothing else of its address"
   await answer(Response.json({ externalSignIn: { enabled: true } }));
   const links = container.querySelectorAll("a");
   expect(links.map(link => [link.getAttribute("href"), link.textContent])).toEqual([["https://sign-in.example.test/", "sign-in.example.test"]]);
-  expect(links[0].parentElement!.textContent).toBe("Manage the account you sign in with at sign-in.example.test.");
+  expect(links[0].parentElement!.textContent).toBe("Manage the account you sign in with at sign-in.example.test. Signing out of Dezfil may leave you signed in there. On a shared computer, sign out there too.");
 });
 
 it("draws the whole card without the line where the service's address cannot be read", async () => {

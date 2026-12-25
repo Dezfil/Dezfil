@@ -15,7 +15,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - With a sign-in service, the **Account** page has a line that leads to the
-  service's own page, where people manage the account they sign in with.
+  service's own page, where people manage the account they sign in with. It says
+  to sign out there too on a shared computer.
 
 ### Added
 
