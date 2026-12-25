@@ -23,6 +23,14 @@ The sign-in service, called the door, authenticates a person and signs a short-l
 
 Configure the instance address and audience on your door, alongside [Dezfil's configuration](configuration/external-sign-in.md). The start redirect supplies only the random start value, not a return address or permissions.
 
+## Open an instance from your service
+
+If your service has a page of its own with a button that opens the instance, send the browser to the instance's `/sign-in?go=home`. The sign-in page then begins the exchange by itself, without a press on **Continue to sign in**. A browser that is signed in already goes into the instance.
+
+`go=home` is a fixed mark. It says nothing about the person, and Dezfil takes nothing else from the address. Any page can link to it, so the start request alone proves nothing: let the exchange go through without a question only where your service itself, in the same browser, has just sent the person there.
+
+Send a person you refuse back to `/sign-in` without the mark, so they meet the page with its button. If the mark comes back within half a minute, the page shows its button too, so nobody is sent round in a circle.
+
 ## Make a signing key
 
 Save this file on the door's host and run it with Node.js 24 or newer:

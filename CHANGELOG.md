@@ -7,6 +7,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A sign-in service can open an instance at `/sign-in?go=home`. The page then
+  goes straight on to the service, without a press on **Continue to sign in**.
+
 ### Added
 
 - A pause of public access, for an instance started from a restored backup.

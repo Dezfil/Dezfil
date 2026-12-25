@@ -1,7 +1,13 @@
 import { EntryScreen } from "@/components/auth/EntryScreen";
+import { StraightIn } from "@/components/auth/StraightIn";
 import { externalSignIn } from "@/lib/auth/external-sign-in/config";
 
 // The mode is the server's, read at start: drawn from the first paint, so no
 // password field shows on an instance that takes none.
 export const dynamic = "force-dynamic";
-export default function Page() { return <EntryScreen mode={externalSignIn().enabled ? "external" : "sign-in"} />; }
+/** With `go=home` in the address, the sign-in service sent the person here to
+ * open the instance: the page goes straight on. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ go?: string | string[] }> }) {
+  if (!externalSignIn().enabled) return <EntryScreen mode="sign-in" />;
+  return (await searchParams).go === "home" ? <StraightIn /> : <EntryScreen mode="external" />;
+}
