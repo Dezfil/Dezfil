@@ -1,16 +1,58 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetSignInMode, outsideSignIn } from "../../../test-support/outside-sign-in";
+import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
+import { createLayer } from "@/lib/layer-service";
+import { createMap } from "@/lib/map-service";
+import { closeMetadataDb } from "@/lib/metadata/db";
+import { readDocumentRevision } from "@/lib/metadata/revisions";
+import { fetchOverpass } from "@/lib/osm/overpass";
 import { trustedMemoryRefusal } from "@/lib/trusted-operation";
 import { renderBytesExceeded } from "@/lib/query/render-budget";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
+import { privateTileAccess } from "@/lib/tiles/access";
+import { ensureTiles, resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
+import { exportGeoJsonSeq } from "@/lib/tiles/export";
+import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 import { executeTool } from "@/lib/tools/execute";
 import { buildTools } from "@/lib/tools/tools";
 import { settingRemedy } from "./remedy";
 
-afterEach(forgetSignInMode);
+// The tiler that never comes to an end. Nothing else here builds tiles.
+vi.mock("@/lib/tiles/tiler", async (actual) => ({
+  ...await actual<typeof import("@/lib/tiles/tiler")>(),
+  tilerVersion: async () => "test",
+  runTiler: async () => ({ ok: false, reason: "timed_out" }),
+}));
+keepRequestsOnThisMachine();
+
+let data: string | undefined;
+/** An empty data folder, gone after the test. */
+function dataFolder(): string {
+  data = mkdtempSync(path.join(process.cwd(), ".tmp-test-"));
+  vi.stubEnv("DEZFIL_DATA_DIR", data);
+  closeMetadataDb();
+  resetQueryInstance();
+  return data;
+}
+afterEach(async () => {
+  if (data) {
+    await tileBuildsSettled();
+    resetTileBuilds();
+    closeMetadataDb();
+    resetQueryInstance();
+    rmSync(data, { recursive: true, force: true });
+    data = undefined;
+  }
+  forgetSignInMode();
+});
+
 it.each([undefined, ""])("offers an admin change with an absent or empty variable (%s)", value => {
   vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", value);
   expect(settingRemedy("queryTimeoutS")).toBe('An admin can change "Query time limit".');
@@ -37,6 +79,49 @@ async function attachmentTooLarge(name: string): Promise<string> {
   return (body as { error: { message: string } }).error.message;
 }
 
+/** An answer of OpenStreetMap's query server over twice the size it was asked for. */
+async function overpassTooLarge(): Promise<string> {
+  dataFolder();
+  const server = createServer((_request, response) => { response.end("x".repeat(50_000)); });
+  await new Promise<void>(resolve => { server.listen(0, "127.0.0.1", resolve); });
+  try {
+    vi.stubEnv("DEZFIL_EGRESS_ALLOWLIST", "127.0.0.1");
+    vi.stubEnv("DEZFIL_OVERPASS_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/interpreter`);
+    vi.stubEnv("DEZFIL_OVERPASS_MAXSIZE_MB", "0.001");
+    const refused = await fetchOverpass("[out:json];way;out;").catch((error: unknown) => error);
+    expect(refused).toMatchObject({ code: "remote_too_large", status: 413 });
+    return (refused as Error).message;
+  } finally { await new Promise(resolve => { server.close(resolve); }); }
+}
+
+/** A layer whose tiles take longer than they may. */
+async function tilingTimedOut(): Promise<string> {
+  const file = path.join(dataFolder(), "stops.csv"), scope = testAccountScope();
+  writeFileSync(file, "name,lon,lat\nzoo,13.33,52.51\n");
+  await ingestFile(scope, file, "stops.csv");
+  const map = createMap(scope, "m"), sql = "SELECT * FROM stops";
+  const layer = await createLayer(scope, map.id, { name: "Stops", sql }, { expectedRevision: readDocumentRevision({ kind: "map", id: map.id })?.editRevision });
+  const access = privateTileAccess(scope, layer.id);
+  const input = { layerId: layer.id, sql, filters: [], geometryColumn: "geometry", columns: ["name"], projection: "" };
+  ensureTiles(access, input);
+  await tileBuildsSettled();
+  const failed = ensureTiles(access, input);
+  expect(failed.state).toBe("failed");
+  return (failed as { error: string }).error;
+}
+
+/** A layer whose features take longer to write out for its tiles than they may. */
+async function tileExportTimedOut(): Promise<string> {
+  dataFolder();
+  ensureTileDirs();
+  vi.stubEnv("DEZFIL_TILE_BUILD_TIMEOUT_S", "0.1");
+  const refused = await exportGeoJsonSeq(testAccountScope(),
+    { sql: "SELECT ST_Point(i % 180, 0) AS geometry FROM range(1000000000) AS t(i)", filters: [], geometryColumn: "geometry", columns: [] },
+    path.join(tileScratchDir(), "slow.geojsonl")).catch((error: unknown) => error);
+  expect(refused).toMatchObject({ code: "tile_build_timeout", status: 408 });
+  return (refused as Error).message;
+}
+
 describe("advice at a limit that only the environment sets", () => {
   const limits: { what: string; message: () => string | Promise<string>; own: string; outside: string }[] = [
     { what: "a query's memory", message: queryOutOfMemory,
@@ -48,6 +133,15 @@ describe("advice at a limit that only the environment sets", () => {
     { what: "a tool's file", message: () => attachmentTooLarge("export_layer_data"),
       own: "Narrow the export (filter the layer), or raise DEZFIL_TOOL_ATTACHMENT_MAX_MB.",
       outside: "Narrow the export (filter the layer), or ask whoever runs this server." },
+    { what: "an answer of OpenStreetMap's query server", message: overpassTooLarge,
+      own: "exceeded the local bound of 0 MB (2× DEZFIL_OVERPASS_MAXSIZE_MB). Narrow the area or the tags and retry.",
+      outside: "exceeded the local bound of 0 MB. Narrow the area or the tags and retry." },
+    { what: "the time a tiler has", message: tilingTimedOut,
+      own: "Tiling exceeded the 600s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
+      outside: "Tiling exceeded the 600s tile-build timeout. Narrow the layer, or ask whoever runs this server." },
+    { what: "the time to write out a layer for its tiles", message: tileExportTimedOut,
+      own: "Exporting the layer's result exceeded the 0s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
+      outside: "Exporting the layer's result exceeded the 0s tile-build timeout. Narrow the layer, or ask whoever runs this server." },
   ];
   it.each(limits)("names the variable to a person who runs the server: $what", async ({ message, own }) => {
     expect((await message()).endsWith(own)).toBe(true);
