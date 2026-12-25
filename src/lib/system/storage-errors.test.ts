@@ -17,6 +17,16 @@ it.each([
   }
 });
 
+it("tells a full disk from a broken one where the store's shared memory file cannot grow", () => {
+  const state = (free: number) => () => ({ full: true, free, total: 1e9, threshold: 0 });
+  const failure = (code: string) => Object.assign(new Error("disk I/O error"), { code });
+  expect(isStorageExhausted(failure("SQLITE_IOERR_SHMSIZE"), state(0))).toBe(true);
+  expect(isStorageExhausted(failure("SQLITE_IOERR_SHMSIZE"), state(1024 * 1024))).toBe(false);
+  expect(isStorageExhausted(failure("SQLITE_IOERR_SHMSIZE"), () => { throw new Error("statfs"); })).toBe(false);
+  // SQLite itself keeps a full disk out of its other write error.
+  expect(isStorageExhausted(failure("SQLITE_IOERR_WRITE"), state(0))).toBe(false);
+});
+
 it.each(["Permission denied", "Operation not permitted", "Read-only file system", "Input/output error"])("maps native %s to internal before format wrappers", reason => {
   const error = new Error(`IO Error: Cannot open file "destination": ${reason}`);
   expect(() => rethrowStorageFailure(error)).toThrow(expect.objectContaining({ code: "internal", status: 500 }));

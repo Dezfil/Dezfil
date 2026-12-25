@@ -7776,6 +7776,14 @@
         ".storage-reserve"
       ]
     },
+    "location:src/lib/system/storage-reserve.ts#startWithReserve.draw:reservePath": {
+      "stores": [
+        "file:storage-reserve"
+      ],
+      "roots": [
+        ".storage-reserve"
+      ]
+    },
     "writer:src/lib/system/storage-reserve.ts#releaseSlice:openSync": {
       "stores": [
         "file:storage-reserve"

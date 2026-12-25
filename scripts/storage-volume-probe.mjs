@@ -5,10 +5,12 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { setTimeout as pause } from 'node:timers/promises';
 import { journeyAccount, provisionJourney } from './journey-auth.mjs';
-import { journeyApi } from './journey-http.mjs';
+import { journeyApi, ownConnection } from './journey-http.mjs';
 import { invite } from './sharing-journey-auth.mjs';
 import { captureBasis } from './revision-fixtures.mjs';
 import { MB, THRESHOLD, RESERVE, boundedVolume, freeBytes, fillVolume, heldUpload, heldSource, until, jsonFile, lines, noSpace, partialFiles } from './storage-volume-support.mjs';
+// Filling the volume holds this process's event loop, on a slow disk for longer than the server keeps an idle connection.
+globalThis.fetch = ownConnection();
 const base = process.argv[2], folder = process.env.DEZFIL_DATA_DIR, control = process.env.DEZFIL_PROOF_CONTROL_DIR;
 const started = Date.now(), report = [], uploads = [];
 let db, source;

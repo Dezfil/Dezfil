@@ -46,6 +46,8 @@ try {
   const output = command(process.execPath, [path.join(root, 'scripts/storage-volume-probe.mjs'), base], { env, cwd: standalone, timeout: 240_000 });
   // The probe runs beside the server, using its dependency tree and the same bounded store.
   result = JSON.parse(output.trim().split('\n').at(-1)); assert.equal(result.label, 'confirmed');
+  const starts = command(process.execPath, [path.join(root, 'scripts/storage-volume-start.mjs'), base], { env, cwd: standalone, timeout: 240_000 });
+  result.starts = JSON.parse(starts.trim().split('\n').at(-1)).report;
 } catch (error) { result = { label: 'failed', message: error.message, output: error.stderr?.toString().trim() }; process.exitCode = 1; }
 finally {
   if (server && server.exitCode === null && server.signalCode === null) {
