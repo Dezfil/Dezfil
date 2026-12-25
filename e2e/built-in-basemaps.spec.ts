@@ -45,7 +45,10 @@ const PLAIN = { light: [233, 236, 239], dark: [11, 14, 20] } as const;
 const stylesAsked = (watch: Watch, host: { origin: string }) =>
   watch.all.filter((url) => url.startsWith(`${host.origin}/`) && /\/styles\/[a-z]+$|\.json$/.test(url) && !url.includes("/sprites/"));
 
-interface Opening { cookie?: string; theme?: "light" | "dark"; at: string }
+interface Opening { cookie?: string; theme?: "light" | "dark"; frame?: { width: number; height: number }; at: string }
+/** A phone, upright and on its side: a published map has a page of its own there. */
+const PHONE = { width: 390, height: 844 };
+const PHONE_ON_ITS_SIDE = { width: 844, height: 390 };
 
 /** Opens a page whose map is on `style`, and waits until it is drawn. */
 async function opens(browser: Browser, instance: BuiltInstance, { at, ...who }: Opening, style: string, ground?: readonly number[]) {
@@ -309,6 +312,19 @@ test("a link published before the host was named follows it, as do its embed and
     expect(watch.outside()).toEqual([]);
     await context.close();
   });
+  await test.step("after: on a phone, upright and on its side, with the reader's own choice", async () => {
+    for (const [frame, shape] of [[PHONE, "foot"], [PHONE_ON_ITS_SIDE, "side"]] as const) {
+      const { context, page, watch } = await opens(browser, after, { at: `/v/${auto}`, frame }, host.style("dark"), BUILT_IN_GROUNDS.dark);
+      await expect(page.locator(`[data-viewer-small="${shape}"]`)).toBeVisible();
+      await credit(page.getByRole("contentinfo"));
+      await page.getByRole("button", { name: "Basemap", exact: true }).click();
+      await page.getByRole("button", { name: "Streets", exact: true }).click();
+      await expect(page.locator(`[data-painted-basemap="${host.style("liberty")}"]`)).toHaveAttribute("data-map-idle", "");
+      expect(stylesAsked(watch, host)).toEqual([host.style("dark"), host.style("liberty")]);
+      expect(watch.outside()).toEqual([]);
+      await context.close();
+    }
+  });
   await test.step("after: the published answers name no other host", async () => {
     for (const token of [dark, auto, satellite]) {
       const answer = await (await fetch(`${after.base}/api/published/${token}`)).text();
@@ -326,8 +342,8 @@ test("with the host refusing connections, or lacking a style, every map draws it
   const seeded = { ...await seedPreviewData(people), map: await seedMap(people, "On Dark", { basemap: "dark" }) };
   const link = await publish(people, seeded.map);
   const plain = async (instance: BuiltInstance, cookie: string, host: { origin: string }, theme: "light" | "dark") => {
-    await test.step("a map on Dark, in the builder and as a link", async () => {
-      for (const opening of [{ cookie, at: `/maps/${seeded.map}` }, { at: `/v/${link}` }]) {
+    await test.step("a map on Dark, in the builder, as a link and on a phone", async () => {
+      for (const opening of [{ cookie, at: `/maps/${seeded.map}` }, { at: `/v/${link}` }, { at: `/v/${link}`, frame: PHONE }]) {
         const { context, watch } = await opensPlain(browser, instance, { ...opening, theme: "dark" });
         expect(stylesAsked(watch, host)).toEqual([`${host.origin}/styles/dark`]);
         expect(watch.outside()).toEqual([]);
@@ -381,7 +397,7 @@ test(`with ${FULLY[0]} in the variable, no map falls back to the default host`, 
   const auto = await seedMap(people, "On Auto", {});
   const link = await publish(people, seeded.map);
   const { cookie } = people.owner;
-  for (const opening of [{ cookie, at: `/maps/${seeded.map}` }, { cookie, at: `/maps/${auto}` }, { cookie: people.viewer.cookie, at: `/maps/${seeded.map}` }, { at: `/v/${link}` }]) {
+  for (const opening of [{ cookie, at: `/maps/${seeded.map}` }, { cookie, at: `/maps/${auto}` }, { cookie: people.viewer.cookie, at: `/maps/${seeded.map}` }, { at: `/v/${link}` }, { at: `/v/${link}`, frame: PHONE }]) {
     const { context, watch } = await opensPlain(browser, first, { ...opening, theme: "dark" });
     expect(watch.outside()).toEqual([]);
     await context.close();

@@ -17,10 +17,10 @@ export interface Watch {
  * leaves the machine: the default host's styles are answered here, each an
  * empty style, and every other outside host is refused. The watch is this
  * context's alone, so one journey may expect the default host and the next
- * may not.
+ * may not. A `frame` smaller than a desktop's gets the page a phone gets.
  */
-export async function watched(browser: Browser, instance: BuiltInstance, options: { cookie?: string; theme?: "light" | "dark" } = {}): Promise<{ context: BrowserContext; page: Page; watch: Watch }> {
-  const context = await browser.newContext({ baseURL: instance.base, storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, extraHTTPHeaders: { origin: instance.base } });
+export async function watched(browser: Browser, instance: BuiltInstance, options: { cookie?: string; theme?: "light" | "dark"; frame?: { width: number; height: number } } = {}): Promise<{ context: BrowserContext; page: Page; watch: Watch }> {
+  const context = await browser.newContext({ baseURL: instance.base, storageState: { cookies: [], origins: [] }, viewport: options.frame ?? { width: 1280, height: 800 }, extraHTTPHeaders: { origin: instance.base } });
   if (options.cookie) {
     const [name, ...value] = options.cookie.split("=");
     await context.addCookies([{ name, value: value.join("="), url: instance.base, httpOnly: true, sameSite: "Lax" }]);

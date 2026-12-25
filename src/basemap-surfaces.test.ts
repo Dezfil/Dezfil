@@ -92,7 +92,7 @@ const SHOWN_IN: Record<string, Record<string, string>> = {
   "src/components/map/MapCanvas.tsx": {
     "src/components/builder/MapPresentation.tsx": "the map a person works on or reads",
     "src/components/builder/export/ExportComposition.tsx": "the picture of a map",
-    "src/components/viewer/PublishedView.tsx": "a published map",
+    "src/components/viewer/PublishedView.tsx": "a published map, on a wide page and on a phone",
   },
   "src/components/builder/MapPresentation.tsx": {
     "src/components/builder/MapBuilder.tsx": "the builder, for an editor",
