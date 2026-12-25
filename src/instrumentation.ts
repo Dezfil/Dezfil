@@ -82,10 +82,10 @@ async function start() {
       recoverInterruptedCascades();
       const { startPictures } = await import("@/lib/pictures/start");
       startPictures();
+      // Behind the start, which waits for none of it.
+      const { prepareCardPictures } = await import("@/lib/templates/catalogue");
+      void prepareCardPictures();
     });
-    // Behind the start, which waits for none of it. Nothing is written.
-    const { prepareCardPictures } = await import("@/lib/templates/catalogue");
-    void prepareCardPictures();
     const { publicAccessPaused } = await import("@/lib/auth/public-pause");
     if (publicAccessPaused()) {
       console.warn("[access] Public access is paused by DEZFIL_PAUSE_PUBLIC_ACCESS. A start without that variable lifts the pause.");
