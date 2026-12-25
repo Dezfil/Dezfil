@@ -97,6 +97,9 @@ The assertions cover:
 Then `storage-volume-start.mjs` starts the application anew on the full volume,
 with a data folder of its own and the next port, while the first server stays up:
 
+- five times over, and nobody signs in, which alone would make room: a published
+  map answers after each start, and no start after the second leaves anything on
+  the volume that the second did not;
 - after an ordinary stop, which leaves the store's log and shared memory behind;
 - with the store closed, so that opening it needs new blocks;
 - with a run and a picture under way, which the start has to settle;
@@ -104,7 +107,8 @@ with a data folder of its own and the next port, while the first server stays up
 - with a reserve used up, where an upload cut off or an engine's spill fills the
   volume: the start clears them away before it opens the store.
 
-Each start has to answer the health check, take a sign-in and delete a dataset. The
+Each start has to answer the health check, and but for the first five take a
+sign-in and delete a dataset. The
 files that changed between the full volume and the health answer are listed, and one
 that `WRITES` does not name fails the proof: a new write belongs inside
 `startWithReserve`, and then on that list. The control is a reserve used up with

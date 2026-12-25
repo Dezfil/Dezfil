@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as pause } from 'node:timers/promises';
 import { journeyAccount, provisionJourney } from './journey-auth.mjs';
 import { journeyApi, ownConnection } from './journey-http.mjs';
+import { captureBasis } from './revision-fixtures.mjs';
 import { MB, RESERVE, boundedVolume, fillVolume, freeBytes, partialFiles, until } from './storage-volume-support.mjs';
 globalThis.fetch = ownConnection();
 const port = Number(new URL(process.argv[2]).port) + 1, base = `http://127.0.0.1:${port}`;
@@ -18,7 +19,7 @@ const Database = createRequire(path.join(process.cwd(), 'package.json'))('better
 /** All that a start writes while it has no work to settle. A start that writes more has to do so where it can draw on
  * the reserve (startWithReserve in src/instrumentation.ts), and is named here. */
 const WRITES = ['.storage-reserve', 'metadata.sqlite-shm', 'metadata.sqlite-wal'];
-const report = []; let server, log = '', hog;
+const report = []; let server, log = '', hog, published;
 function files() {
   const seen = new Map();
   for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
@@ -73,6 +74,24 @@ async function round(name, { prepare = () => {}, held = RESERVE, leftovers, writ
   const gone = await api('DELETE', `/api/tables/${tables.json[0].name}`); assert.ok(gone.status < 300, JSON.stringify(gone));
   await stop(); report.push({ start: name, status: 'confirmed', written, freeAfter: freeBytes(folder), reserveLeft: fs.statSync(reserve).size });
 }
+/** Start after start on one full volume, and nobody signs in, so that nothing but the starts can make room. The first
+ * takes a slice of the reserve. From the second on each finds what the one before it found, so any number comes up. */
+async function again(name, times) {
+  if (hog) fs.rmSync(hog, { force: true });
+  assert.equal((await start()).status, 200, `A start with room: ${log}`); await stop();
+  hog = path.join(folder, '../.storage-start-hog'); fillVolume(path.dirname(hog), path.basename(hog));
+  const left = [];
+  for (let turn = 1; turn <= times; turn++) {
+    const answer = await start(); assert.deepEqual(answer, { status: 200, text: '{"status":"ready"}' }, `Start ${turn}: ${log}`);
+    const map = await fetch(`${base}/api/published/${published}`), said = await map.text();
+    assert.equal(map.status, 200, `The published map after start ${turn}: ${said}`); assert.match(said, /"name":"One"/);
+    await stop();
+    // The shared memory holds who reads the store, and is made anew in the same place.
+    left.push({ free: freeBytes(folder), files: Object.fromEntries([...files()].filter(([file]) => !file.endsWith('-shm'))) });
+    if (turn > 2) assert.deepEqual(left.at(-1), left[1], `Start ${turn} left something behind that start 2 did not`);
+  }
+  report.push({ start: name, status: 'confirmed', times, freeAfter: left.map(({ free }) => free), reserveLeft: left.map(({ files }) => files['.storage-reserve']) });
+}
 try {
   boundedVolume(process.env.DEZFIL_DATA_DIR); fs.mkdirSync(folder);
   assert.equal((await start()).status, 200, log);
@@ -82,10 +101,12 @@ try {
     const form = new FormData(); form.append('file', new Blob([`id,lon,lat\n${i},13.4,52.5\n`]), `start_${i}.csv`);
     good(await api('POST', '/api/tables', { form }));
   }
-  good(await api('POST', '/api/maps', { body: { name: 'One' } }));
+  const map = `/api/maps/${good(await api('POST', '/api/maps', { body: { name: 'One' } })).id}`;
+  published = good(await api('POST', `${map}/publish`, { basis: captureBasis(good(await api('GET', map))) })).token;
   const { run } = good(await api('POST', '/api/operations/run', { body: { operation: 'sql_step', parameters: { sql: 'SELECT 1 AS x', name: 'one' } } }));
   await until(() => api('GET', `/api/operations/runs/${run.id}`), answer => answer.json?.run?.state === 'succeeded', 'The run did not end');
   await stop();
+  await again('start after start, and nobody signs in', 5);
   await round('after a stop', {});
   await round('the store closed', { prepare: closeStore });
   await round('a run and a picture were under way', { prepare: underWay });
