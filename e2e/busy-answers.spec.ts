@@ -43,6 +43,9 @@ async function markDocument(page: Page) {
 }
 const lookAt = (page: Page) => page.evaluate(() => { window.dispatchEvent(new Event("focus")); });
 const isSession = (asked: { path: string }) => asked.path === "/api/auth/session";
+/** How often the page asked. Where a connection is cut, the browser repeats
+ * the request by itself, at once and on every connection it holds. */
+const tries = (asked: { at: number }[]) => asked.filter(({ at }, i) => i === 0 || at - asked[i - 1].at > 300).length;
 
 for (const [what, instead] of [...KINDS, ["a server that is slow to wake", "held"] as [string, Instead]]) {
   test(`a tab left open meets ${what}: it waits and comes back with everything in it`, async ({ page }) => {
@@ -65,9 +68,8 @@ for (const [what, instead] of [...KINDS, ["a server that is slow to wake", "held
     await expect(page.getByRole("link", { name: "Dezfil" })).toBeHidden();
     await page.waitForTimeout(5_000);
     await expect(line).toBeVisible();
-    // Three times in five seconds at the most, each later than the last. A
-    // browser asks twice by itself where the connection is cut.
-    expect(front.seen.slice(from).filter(isSession).length).toBeLessThanOrEqual(instead === "gone" ? 6 : 3);
+    // Three times in five seconds at the most, each later than the last.
+    expect(tries(front.seen.slice(from).filter(isSession))).toBeLessThanOrEqual(3);
 
     front.answer(null);
     await expect(editor).toBeVisible({ timeout: 20_000 });
@@ -89,4 +91,120 @@ test("a tab opened while the session check is refused loads once and waits", asy
   front.answer(null);
   await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible({ timeout: 20_000 });
   expect(loads()).toBe(1);
+});
+
+// ---- saves the page makes by itself
+
+/** Asks the API as the page does. */
+const api = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {
+  const response = await fetch(p!, { method: m!, cache: "no-store", ...(b === null ? {} : { headers: { "content-type": "application/json" }, body: b }) });
+  if (!response.ok) throw new Error(`${m} ${p}: ${response.status} ${await response.text()}`);
+  return await response.json() as unknown;
+}, [method, path, body === undefined ? null : JSON.stringify(body)] as const);
+
+type MapRead = { basemap: string | null; editRevision: string; layers: { style: { opacity: number } }[] };
+const readMap = async (page: Page, map: string) => (await api(page, "GET", `/api/maps/${map}`)) as MapRead;
+const waitingLine = (page: Page) => page.locator('[data-save-status="waiting"]');
+/** An edit of the document itself; the camera and the card's picture are kept beside it. */
+const isEdit = (asked: { method: string; path: string; body: string }) => /^(PATCH|PUT)$/.test(asked.method)
+  && /^\/api\/(maps|layers|recipes)\//.test(asked.path) && !asked.path.endsWith("/thumbnail") && !asked.body.startsWith('{"viewport"');
+const editsSince = (from: number) => front.seen.slice(from).filter(isEdit);
+
+for (const [what, instead] of KINDS) {
+  test(`edits of a map meet ${what}: they stay, say so, and are stored once the server is back`, async ({ page }) => {
+    const { map, layer } = await openMap(page, "Edits");
+    await page.getByRole("button", { name: /^Berths/ }).first().click();
+    const opacity = page.getByRole("slider", { name: "Layer opacity" });
+    await expect(opacity).toHaveValue("1");
+
+    const from = front.seen.length;
+    front.answer((asked) => (/^\/api\/(maps|layers)\//.test(asked.path) ? instead : null));
+    await opacity.fill("0.6"); await opacity.blur();
+    await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+    await page.getByRole("tab", { name: "Basemap" }).click();
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await page.waitForTimeout(4_000);
+
+    // Nothing is taken back, nothing is called a failure, and the server is
+    // left alone: one save at a time, each try later than the last.
+    await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("data-active", "true");
+    await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+    await expect(page.getByText("Saving…", { exact: true })).toBeHidden();
+    await expect(page.locator("[data-map-error]")).toHaveCount(0);
+    expect(editsSince(from).every((asked) => asked.path === `/api/layers/${layer}`)).toBe(true);
+    expect(tries(editsSince(from))).toBeLessThanOrEqual(4);
+
+    front.answer(null);
+    await expect(waitingLine(page)).toHaveText("Saved", { timeout: 30_000 });
+    await expect.poll(async () => { const now = await readMap(page, map); return [now.layers[0].style.opacity, now.basemap]; }).toEqual([0.6, "dark"]);
+    await expect(waitingLine(page)).toHaveText("", { timeout: 10_000 });
+    // Each edit was stored once.
+    expect(editsSince(from).filter((asked) => asked.status === 200)).toHaveLength(2);
+    await page.getByRole("tab", { name: "Layers" }).click();
+    await expect(opacity).toHaveValue("0.6");
+  });
+}
+
+test("a save whose answer is lost is found by a read and not sent twice", async ({ page }) => {
+  const { map } = await openMap(page, "Lost answer");
+  await page.getByRole("tab", { name: "Basemap" }).click();
+  const from = front.seen.length;
+  let lost = false;
+  front.answer((asked) => {
+    if (lost || !isEdit(asked) || !asked.body.includes("basemap")) return null;
+    lost = true;
+    return "lost";
+  });
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect.poll(async () => (await readMap(page, map)).basemap).toBe("dark");
+  await expect(page.getByText("Saving…", { exact: true })).toBeHidden();
+  // The next edit builds on the stored one.
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(async () => (await readMap(page, map)).basemap).toBe("light");
+  await expect(page.locator("[data-map-error]")).toHaveCount(0);
+  // A browser repeats a request by itself where the connection broke under
+  // it; the server refuses that one as stale, and nothing is stored twice.
+  const sent = editsSince(from).map((asked) => [asked.body, asked.status]);
+  expect(sent.filter(([, status]) => status === 200)).toEqual([['{"basemap":"dark"}', 200], ['{"basemap":"light"}', 200]]);
+  expect(sent.length).toBeLessThanOrEqual(3);
+});
+
+test("a save that waited never overwrites what somebody else stored meanwhile", async ({ page }) => {
+  const { map } = await openMap(page, "Meanwhile");
+  await page.getByRole("tab", { name: "Basemap" }).click();
+  front.answer((asked) => (isEdit(asked) && asked.body.includes("basemap") ? BUSY : null));
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+  // Another page of the same map stores a change of its own.
+  await page.evaluate(async (id) => {
+    const { editRevision } = await (await fetch(`/api/maps/${id}`, { cache: "no-store" })).json();
+    const stored = await fetch(`/api/maps/${id}`, { method: "PATCH", headers: { "content-type": "application/json", "X-Edit-Revision": editRevision }, body: JSON.stringify({ name: "Theirs" }) });
+    if (!stored.ok) throw new Error(await stored.text());
+  }, map);
+  front.answer(null);
+  const notice = page.locator("[data-stale-recovery]");
+  await expect(notice).toContainText("This item has changed. Reload it before trying again.", { timeout: 30_000 });
+  await expect(waitingLine(page)).toHaveText("");
+  // The edit is still on the page, and theirs is what is stored.
+  await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("data-active", "true");
+  expect(await readMap(page, map)).toMatchObject({ name: "Theirs", basemap: null });
+});
+
+test("leaving the page asks first while an edit waits, and never once it is stored", async ({ page }) => {
+  await openMap(page, "Leaving");
+  await page.getByRole("tab", { name: "Basemap" }).click();
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => { asked.push(dialog.type()); void dialog.dismiss(); });
+  front.answer((request) => (isEdit(request) ? BUSY : null));
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
+  const url = page.url();
+  await page.getByRole("link", { name: "Dezfil" }).first().click();
+  await expect.poll(() => asked).toEqual(["beforeunload"]);
+  expect(page.url()).toBe(url);
+  front.answer(null);
+  await expect(waitingLine(page)).toHaveText("Saved", { timeout: 30_000 });
+  await page.getByRole("link", { name: "Dezfil" }).first().click();
+  await expect.poll(() => page.url()).not.toBe(url);
+  expect(asked).toHaveLength(1);
 });

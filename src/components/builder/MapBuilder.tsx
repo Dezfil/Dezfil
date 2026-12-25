@@ -1005,7 +1005,7 @@ function BuilderEditor({
             onMapFull={setMapFull}
             draw={draw}
             drawCamera={drawCamera}
-            saving={!mutations.stale && pendingSaves > 0}
+            saving={!mutations.stale && pendingSaves > 0} saves={mutations.sequence.saves}
             notice={importNotice}
           />
         }

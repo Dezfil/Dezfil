@@ -7,6 +7,7 @@ vi.mock("react", () => hookReact);
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useWidgetListActions } from "./use-widget-list-actions";
 import { useBuilderWidgets } from "./use-builder-widgets";
+vi.mock("../server-wait", async original => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
 
 const cleanups: (() => void)[] = [];
 afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAllGlobals(); });
@@ -35,66 +36,68 @@ function setup() {
   return { w, h, accept, shown: () => map };
 }
 
-it.each(["cut", "unavailable", "truncated"] as const)("removes the outage card after a recovery read is %s without losing either accepted note", async failure => {
+it.each(["cut", "unavailable", "truncated"] as const)("keeps a card added during an outage while the read of it is %s, and stores it once", async failure => {
   const c = setup();
   await c.accept("first"); await c.accept("accepted");
   c.h.value.add("outage");
   await c.w.settle();
   c.w.pending("PATCH", "/api/maps/m")[0].cut(); await c.w.settle();
-  const read = c.w.pending("GET", "/api/maps/m")[0];
-  if (failure === "unavailable") read.refuse(503, "unavailable", "Unavailable");
-  else read[failure]();
+  for (let tries = 0; tries < 3; tries++) {
+    const read = c.w.pending("GET", "/api/maps/m")[0];
+    if (failure === "unavailable") read.refuse(503, "unavailable", "Unavailable");
+    else read[failure]();
+    await c.w.settle();
+    // What the server holds is not known: nothing is sent, nothing is dropped.
+    expect(c.w.pending("PATCH", "/api/maps/m")).toHaveLength(0);
+    expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage"]);
+    expect(c.h.value.failures.map).toBeUndefined();
+  }
+  c.w.pending("GET", "/api/maps/m")[0].ok(c.h.value.serverMapRef.current); await c.w.settle();
+  const again = c.w.pending("PATCH", "/api/maps/m")[0];
+  expect(again.body).toEqual({ widgets: [note("first"), note("accepted"), note("outage")] });
+  expect(again.headers.get("X-Edit-Revision")).toBe("accepted");
+  again.ok({ ...c.h.value.serverMapRef.current, ...again.body as object, editRevision: "outage" });
   await c.h.value.sequence.idle();
-  expect(c.h.render().visibleWidgets.filter(widget => widget.note === "outage")).toHaveLength(0);
-  expect(c.h.value.visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted"]);
-  expect(c.h.value.serverMapRef.current?.widgets).toHaveLength(2);
-  expect(c.h.value.sequence.revision).toBe("accepted");
-  expect(c.h.value.failures.map).toContain("map save could not be confirmed");
-  expect(c.w.calls.filter(call => call.method === "PATCH")).toHaveLength(3);
-  // A later confirmed response must not resurrect the discarded card.
-  const rename = c.h.value.patchMap({ name: "Renamed" });
-  await c.w.settle();
-  c.w.pending("PATCH", "/api/maps/m")[0].ok({ ...c.h.value.serverMapRef.current, name: "Renamed", editRevision: "renamed" });
-  await rename;
-  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted"]);
-  expect(c.h.value.failures.map).toBeUndefined();
+  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage"]);
+  expect(c.h.value.serverMapRef.current?.widgets).toHaveLength(3);
+  expect(c.h.value.sequence.revision).toBe("outage");
 });
 
-it("rolls back only the outage gesture while a later widget and name wait in the document sequence", async () => {
+it("keeps a later widget and name waiting behind the one that met the outage", async () => {
   const c = setup();
   await c.accept("first"); await c.accept("accepted");
   c.h.value.add("outage"); await c.w.settle();
   c.h.render().add("queued"); c.h.render();
   const rename = c.h.value.patchMap({ name: "Queued name" });
   c.w.pending("PATCH", "/api/maps/m")[0].cut(); await c.w.settle();
-  c.w.pending("GET", "/api/maps/m")[0].cut(); await c.w.settle();
-  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "queued"]);
+  c.w.pending("GET", "/api/maps/m")[0].ok(c.h.value.serverMapRef.current); await c.w.settle();
+  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage", "queued"]);
   expect(c.shown().name).toBe("Queued name");
-  expect(c.h.value.serverMapRef.current?.widgets).toHaveLength(2);
-  expect(c.h.value.failures.map).toContain("could not be confirmed");
-  const queued = c.w.pending("PATCH", "/api/maps/m")[0];
-  expect(queued.body).toEqual({ widgets: [note("first"), note("accepted"), note("queued")] });
-  expect(queued.headers.get("X-Edit-Revision")).toBe("accepted");
-  queued.ok({ ...c.h.value.serverMapRef.current, ...queued.body as object, editRevision: "queued" });
-  await c.w.settle();
-  const named = c.w.pending("PATCH", "/api/maps/m")[0];
-  expect(named.headers.get("X-Edit-Revision")).toBe("queued");
-  named.ok({ ...c.h.value.serverMapRef.current, name: "Queued name", editRevision: "renamed" });
+  const turns = [["outage", "accepted"], ["queued", "outage"], ["named", "queued"]];
+  for (const [revision, basis] of turns) {
+    const writes = c.w.pending("PATCH", "/api/maps/m");
+    expect(writes).toHaveLength(1);
+    expect(writes[0].headers.get("X-Edit-Revision")).toBe(basis);
+    writes[0].ok({ ...c.h.value.serverMapRef.current, ...writes[0].body as object, editRevision: revision });
+    await c.w.settle();
+  }
   await rename;
-  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "queued"]);
+  expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage", "queued"]);
+  expect(c.shown().name).toBe("Queued name");
 });
 
-it("keeps a stale refused note and subsequent intent visibly unsaved without attempting recovery", async () => {
+it("keeps a stale refused note and subsequent intent visibly unsaved, and sends nothing more", async () => {
   const c = setup();
   await c.accept("first"); await c.accept("accepted");
   c.h.value.add("outage"); await c.w.settle();
   c.h.render().add("queued");
   c.w.pending("PATCH", "/api/maps/m")[0].refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
+  await c.w.settle();
+  c.w.pending("GET", "/api/maps/m")[0].ok({ ...c.h.value.serverMapRef.current, name: "Theirs", editRevision: "foreign" });
   await c.h.value.sequence.idle();
   expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage", "queued"]);
   expect(c.h.value.sequence.stale).toBe(true);
   expect(c.h.value.sequence.revision).toBe("accepted");
   expect(c.h.value.serverMapRef.current?.widgets).toHaveLength(2);
-  expect(c.w.calls.filter(call => call.path === "/api/maps/m" && call.method === "GET")).toHaveLength(0);
   expect(c.w.calls.filter(call => call.method === "PATCH")).toHaveLength(3);
 });

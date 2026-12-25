@@ -144,7 +144,13 @@ it("keeps a take's confirmation exact: a lost answer whose read holds the style 
   await flush(() => card().click());
   await flush(() => w.pending("PATCH", "/api/maps/m")[0].cut());
   await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, customBasemap: { ...COPY, attribution: [{ label: "© Another chart" }] }, editRevision: "theirs" }));
-  // The take stores the copy the builder drew; a read holding another is no confirmation of it.
+  // The take stores the copy the builder drew; a read holding another is no
+  // confirmation of it. The take goes out again as it was, and is refused.
+  const [again] = w.pending("PATCH", "/api/maps/m");
+  expect(again.headers.get("X-Edit-Revision")).toBe("first");
+  await flush(() => again.refuse(409, "stale_revision", "This item has changed. Reload it before trying again."));
+  await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, customBasemap: { ...COPY, attribution: [{ label: "© Another chart" }] }, editRevision: "theirs" }));
+  expect(builder.editor.sequence.stale).toBe(true);
   expect(builder.editor.sequence.revision).toBe("first");
   expect(w.pending("GET", "/api/maps/m/history")).toHaveLength(0);
   expect(credit()).toBe("© Fixture Charts");
@@ -160,17 +166,15 @@ const NIGHT: LibraryStyleOffer = { id: "style-harbour-night", name: "Harbour cha
 it.each([
   ["holding the taken copy", COPY, "taken", "taken"],
   ["holding the taken address and name under the earlier style's credit, which the take never stores", { ...COPY, attribution: EARLIER.attribution }, "theirs", "first"],
-])("draws and confirms a take as the library offers it after another take queued before it failed unlanded: a lost answer's read %s", async (_what, stored, revision, basis) => {
+])("draws and confirms a take as the library offers it after another take queued before it was refused: a lost answer's read %s", async (_what, stored, revision, basis) => {
   const { w, flush, thrown, builder, credit, card } = await mount({ ...initial, customBasemap: EARLIER } as MapWithLayers, [HARBOUR, NIGHT]);
   expect(credit()).toBe("© Earlier Tiles");
-  // Two takes in a row: the first one's answer is lost and the read proves
-  // it never landed.
+  // Two takes in a row, and the first one is refused.
   await flush(() => card(NIGHT.name).click());
   await flush(() => card().click());
   const [night] = w.pending("PATCH", "/api/maps/m");
   expect(night.body).toEqual({ customBasemap: { libraryStyle: NIGHT.id } });
-  await flush(() => night.cut());
-  await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, customBasemap: EARLIER, editRevision: "first" }));
+  await flush(() => night.refuse(400, "invalid_request", GONE));
   expect(builder.editor.sequence.revision).toBe("first");
   // The second take is still drawn as the library offers it, never under
   // the earlier style's credit (soft: the confirmation below is judged either way).

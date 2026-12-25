@@ -10,6 +10,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // the wrong place, so they are not evidence of the relocation.
 import { test, expect, type Page } from "@playwright/test";
 import { routeHouse } from "./support";
+import { failSave } from "./save-faults";
 
 const runId = Date.now().toString(36);
 
@@ -427,7 +428,7 @@ test("the builder: both channels at the chip, live together and on their own lif
     // shares the status's home rather than taking a chip of its own.
     expect.soft(order.chipCount, "there is one chip, not one per channel").toBe(1);
     expect.soft(order.bothInsideTheOneChip, "and both channels are lines inside it").toBe(true);
-    expect.soft(order.kinds, "the saving indication stands first, as it did in the header").toEqual(["saving", "notice"]);
+    expect.soft(order.kinds, "the saving indication stands first, as it did in the header").toEqual(["saving", "waiting", "notice"]);
     expect
       .soft(order.tops[0], "the saving line sits above the notice")
       .toBeLessThan(order.tops[1]);
@@ -635,7 +636,7 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
 
     const cut = `**/api/recipes/${id}/layout`;
     await page.route(cut, (route) =>
-      route.request().method() === "PUT" ? route.abort() : route.continue(),
+      route.request().method() === "PUT" ? failSave(route) : route.continue(),
     );
     await page.getByRole("button", { name: "Arrange by dependency" }).click();
     await expectChipOn(page, "whisper", /Couldn.t save/);
@@ -731,11 +732,11 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
   // page.route call between two clicks costs enough to spend the 1.4 s
   // window the expiry rules live in, which would leave them asserting
   // nothing.
-  let layoutMode: "pass" | "abort" | "hold" = "pass";
+  let layoutMode: "pass" | "fail" | "hold" = "pass";
   let releaseLayout: (() => void) | null = null;
   await page.route(layoutRoute, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
-    if (layoutMode === "abort") return route.abort();
+    if (layoutMode === "fail") return failSave(route);
     if (layoutMode === "hold") await new Promise<void>((r) => (releaseLayout = r));
     return route.continue();
   });
@@ -754,7 +755,7 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     await arrange().click();
     await expectChipOn(page, "whisper", "Saved");
     const armed = Date.now();
-    layoutMode = "abort";
+    layoutMode = "fail";
     await arrange().click();
     await expectChipOn(page, "whisper", /Couldn.t save/);
     layoutMode = "pass";
@@ -890,7 +891,7 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     };
     const field = await selectNode(0);
     await page.route(stepRoute, (route) =>
-      route.request().method() === "PATCH" ? route.abort() : route.continue(),
+      route.request().method() === "PATCH" ? failSave(route) : route.continue(),
     );
     await field.fill(`draft_failure_${runId}`);
     await expectChipOn(page, "whisper", /Couldn.t save/);
@@ -946,10 +947,10 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
   await canvasPaneOf(page).getByRole("button", { name: "Add Centroid" }).click();
   await expectChipOn(page, "whisper", "Saved");
 
-  let cutLayout = false;
+  let failLayout = false;
   await page.route(`**/api/recipes/${id}/layout`, (route) =>
-    route.request().method() === "PUT" && cutLayout
-      ? route.abort()
+    route.request().method() === "PUT" && failLayout
+      ? failSave(route)
       : route.continue(),
   );
   const stack = page.locator("[data-canvas-notice-stack]");
@@ -964,10 +965,10 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
         await page.waitForTimeout(500);
       }
       await page.keyboard.press("Escape");
-      cutLayout = true;
+      failLayout = true;
       await page.getByRole("button", { name: "Arrange by dependency" }).click();
       await expectChipOn(page, "whisper", /Couldn.t save/);
-      cutLayout = false;
+      failLayout = false;
 
       await lockBtn().click();
       await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-locked", "true");

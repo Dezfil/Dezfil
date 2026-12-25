@@ -1,4 +1,5 @@
 import { editHeaders } from "@/lib/edit-basis";
+import { SaveWatch } from "./save-again";
 
 export const STALE_MESSAGE = "This item has changed. Reload it before trying again.";
 /** What a halted editor says once access has ended: reading the item again
@@ -41,6 +42,11 @@ export class DocumentSequence {
   idle = async () => { while (this.tail) await this.tail; };
   private closed = false;
   get disposed() { return this.closed; }
+  private life = new AbortController();
+  /** Ends with the editor. */
+  get ended(): AbortSignal { return this.life.signal; }
+  /** What the saves the editor makes by itself are doing. */
+  readonly saves = new SaveWatch();
   stale = false;
   /** Whether a halt came from access ending rather than a stale revision.
    * Reading the document again in place cannot recover that, so the
@@ -96,7 +102,7 @@ export class DocumentSequence {
     this.tail = tail;
     return settled;
   }
-  dispose() { this.closed = true; }
+  dispose() { this.closed = true; this.life.abort(); }
 }
 
 type RecordValue = Record<string, unknown>;

@@ -216,15 +216,22 @@ it.each([
   ["another name", { customBasemap: { url: URL_PASTED, name: "Someone's harbour", attribution: REVISED } }],
   ["another address", { customBasemap: { url: "https://tiles.example/other/style.json", name: "Harbour lights", attribution: REVISED } }],
   ["another change beside the style", { name: "Renamed", customBasemap: { url: URL_PASTED, name: "Harbour lights", attribution: REVISED } }],
-])("takes no map for a lost save's answer whose read holds %s: the outcome stays unknown", async (_what, read) => {
-  const { w, flush, thrown, button, paste, afterLoss } = await mount();
+])("takes no map for a lost save's answer whose read holds %s: the save goes out again and is refused", async (_what, read) => {
+  const { w, flush, thrown, builder, button, paste, credit } = await mount();
   await paste("Harbour lights", { verdict: "valid", name: "Harbour", layerCount: 3, sourceCount: 1, attribution: CREDIT });
   await flush(() => button("Use this style")!.click());
   await flush(() => w.pending("PATCH", "/api/maps/m")[0].cut());
   await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, ...read, editRevision: "theirs" }));
   expect(w.pending("GET", "/api/maps/m/history")).toHaveLength(0);
-  // Another write's map is never this save's: the next edit meets the server's stale refusal.
-  expect(await afterLoss("theirs")).toEqual({ revision: "first", credit: "© Fixture Tiles", next: "stale_revision" });
+  // Another write's map is never this save's: it meets the server's stale
+  // refusal, and the style stays drawn, unsaved, for copying.
+  const [again] = w.pending("PATCH", "/api/maps/m");
+  expect(again.headers.get(EDIT_REVISION_HEADER)).toBe("first");
+  await flush(() => again.refuse(409, "stale_revision", STALE_MESSAGE));
+  await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, ...read, editRevision: "theirs" }));
+  expect(builder.editor.sequence.stale).toBe(true);
+  expect(builder.editor.sequence.revision).toBe("first");
+  expect(credit()).toBe("© Fixture Tiles");
   expect(thrown).toEqual([]);
 });
 
@@ -238,9 +245,9 @@ it.each([
   ["holding the pasted style under the name it was sent with", { url: URL_PASTED, name: CHART.name, attribution: CREDIT }, "pasted",
     { revision: "pasted", credit: "© Fixture Tiles", next: "saved" }],
   ["holding it under the earlier style's name, which was never sent", { url: URL_PASTED, name: EARLIER.name, attribution: CREDIT }, "theirs",
-    { revision: "first", credit: "© Fixture Tiles", next: "stale_revision" }],
-])("draws and confirms a pasted style as sent after a take queued before it failed unlanded: a lost answer's read %s", async (_what, stored, revision, outcome) => {
-  const { w, flush, thrown, builder, button, paste, afterLoss } = await mount({ ...initial, customBasemap: EARLIER } as MapWithLayers, [CHART]);
+    null],
+])("draws and confirms a pasted style as sent after a take queued before it was refused: a lost answer's read %s", async (_what, stored, revision, outcome) => {
+  const { w, flush, thrown, builder, button, paste, credit, afterLoss } = await mount({ ...initial, customBasemap: EARLIER } as MapWithLayers, [CHART]);
   // A library take, then, while it is in flight, a style pasted under the
   // taken style's name.
   await flush(() => button(CHART.name)!.click());
@@ -249,11 +256,10 @@ it.each([
   const sent = { url: URL_PASTED, name: CHART.name, attribution: CREDIT };
   expect(builder.map!.customBasemap).toEqual(sent);
 
-  // The take's answer is lost and the read proves it never landed.
+  // The take is refused.
   const [take] = w.pending("PATCH", "/api/maps/m");
   expect(take.body).toEqual({ customBasemap: { libraryStyle: CHART.id } });
-  await flush(() => take.cut());
-  await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, customBasemap: EARLIER, editRevision: "first" }));
+  await flush(() => take.refuse(400, "invalid_request", "This style is no longer offered."));
   expect(builder.editor.sequence.revision).toBe("first");
   // The pasted style is still drawn as it is sent, never over the earlier
   // style's name (soft: the confirmation below is judged either way).
@@ -264,9 +270,15 @@ it.each([
   await flush(() => save.cut());
   await flush(() => w.pending("GET", "/api/maps/m")[0].ok({ ...initial, customBasemap: stored, editRevision: revision }));
   // Only the map the save stores is the save landed.
-  expect(builder.editor.sequence.revision).toBe(outcome.revision);
-  expect(w.pending("GET", "/api/maps/m/history")).toHaveLength(outcome.next === "saved" ? 1 : 0);
-  expect(await afterLoss(revision)).toEqual(outcome);
+  expect(builder.editor.sequence.revision).toBe(outcome ? outcome.revision : "first");
+  expect(w.pending("GET", "/api/maps/m/history")).toHaveLength(outcome ? 1 : 0);
+  if (outcome) expect(await afterLoss(revision)).toEqual(outcome);
+  else {
+    // It goes out again as it was, for the server to refuse as stale.
+    const [again] = w.pending("PATCH", "/api/maps/m");
+    expect([again.headers.get(EDIT_REVISION_HEADER), again.body]).toEqual(["first", save.body]);
+    expect(credit()).toBe("© Fixture Tiles");
+  }
   expect(thrown).toEqual([]);
 });
 

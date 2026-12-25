@@ -27,6 +27,7 @@ import {
   seedCsv,
   trackConsole,
 } from "./support";
+import { failSave } from "./save-faults";
 
 const runId = Date.now().toString(36);
 const tableName = `rec_${runId}`;
@@ -49,18 +50,18 @@ const isMapEdit = (route: Route) =>
   MAP_ROUTE.test(route.request().url()) &&
   !isCameraOnly(route);
 
-/** Arm a one-shot lost-request on the next map-lane edit. */
-async function armLostRequest(page: Page): Promise<() => Promise<void>> {
+/** Arm a one-shot refusal on the next map-lane edit. */
+async function armRefusal(page: Page): Promise<() => Promise<void>> {
   let armed = true;
-  const abort = async (route: Route) => {
+  const refuse = async (route: Route) => {
     if (armed && isMapEdit(route)) {
       armed = false;
-      return route.abort("connectionfailed");
+      return failSave(route);
     }
     return route.continue();
   };
-  await page.route(MAP_ROUTE, abort);
-  return () => page.unroute(MAP_ROUTE, abort);
+  await page.route(MAP_ROUTE, refuse);
+  return () => page.unroute(MAP_ROUTE, refuse);
 }
 
 test("the four map-level controls fail loudly, roll back, and recover", async ({
@@ -70,7 +71,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
   test.setTimeout(300_000);
   const consoleErrors = trackConsole(page);
   await routeHouse(context);
-  const mapBanner = page.getByText(/map save could not be confirmed/i);
+  const mapBanner = page.locator("[data-map-error][data-lane='map']");
 
   let mapId = "";
   let firstLayer = "";
@@ -106,7 +107,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
       return map.layers.map((l) => l.id);
     }, mapId);
 
-  await test.step("layer reorder: lost request → banner, rollback, clean retry lands", async () => {
+  await test.step("layer reorder: refused save → banner, rollback, clean retry lands", async () => {
     const before = await layerOrder();
     // The drag surface: each layer card carries a drag handle.
     const cardOf = (name: string) =>
@@ -139,11 +140,11 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
       await page.mouse.up();
     };
 
-    const disarm = await armLostRequest(page);
+    const disarm = await armRefusal(page);
     // Residue-proof under load: a drag can fail to register while the
     // page is busy (dnd drops a gesture whose items re-render under it),
-    // and the armed abort stays armed until a write goes out, so the
-    // gesture is retried until the banner says the lost request was seen.
+    // and the refusal stays armed until a write goes out, so the
+    // gesture is retried until the banner says the refused save was seen.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await drag();
       const seen = await mapBanner
@@ -195,13 +196,13 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("basemap group toggle: lost request → banner, rollback, clean retry lands", async () => {
+  await test.step("basemap group toggle: refused save → banner, rollback, clean retry lands", async () => {
     await page.getByRole("tab", { name: "Basemap" }).click();
     const labelsRow = page.locator("li", { hasText: "Labels" }).first();
     const eye = labelsRow.locator("button");
     await expect(eye).toHaveAttribute("aria-pressed", "true");
 
-    const disarm = await armLostRequest(page);
+    const disarm = await armRefusal(page);
     await eye.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
@@ -222,7 +223,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await saveSettled(page);
   });
 
-  await test.step("legend corner: lost request → banner, rollback, clean retry lands", async () => {
+  await test.step("legend corner: refused save → banner, rollback, clean retry lands", async () => {
     await page
       .getByRole("tablist", { name: "Builder panels" })
       .getByRole("tab", { name: "Legend" })
@@ -239,7 +240,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     });
     await expect(bottomLeft).toHaveAttribute("aria-checked", "true");
 
-    const disarm = await armLostRequest(page);
+    const disarm = await armRefusal(page);
     await topRight.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
@@ -254,7 +255,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("timeline speed: lost request → banner, rollback, clean retry lands", async () => {
+  await test.step("timeline speed: refused save → banner, rollback, clean retry lands", async () => {
     // Dock the timeline for its own step (a timerange filter plus the
     // map-level timeline trio), then drive its speed control.
     await page.evaluate(
@@ -286,7 +287,7 @@ return fetch(`/api/layers/${id}`, {
     const speed = page.getByRole("button", { name: "Playback speed" });
     await expect(speed).toHaveText("1×");
 
-    const disarm = await armLostRequest(page);
+    const disarm = await armRefusal(page);
     await speed.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
@@ -301,7 +302,7 @@ return fetch(`/api/layers/${id}`, {
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("timeline undock and dock: lost requests → banner, rollback, clean retries land", async () => {
+  await test.step("timeline undock and dock: refused saves → banner, rollback, clean retries land", async () => {
     // The trio's other two controls: the filter row's
     // Playback toggle undocks (timeline: null) and docks the timeline —
     // both map-lane writes, each driven through its own failure. The
@@ -320,9 +321,9 @@ return fetch(`/api/layers/${id}`, {
       .first();
     await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
 
-    // UNDOCK under a lost request: still docked, banner, then a clean
+    // UNDOCK under a refusal: still docked, banner, then a clean
     // undock lands.
-    let disarm = await armLostRequest(page);
+    let disarm = await armRefusal(page);
     await rowToggle.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
@@ -336,9 +337,9 @@ return fetch(`/api/layers/${id}`, {
     await expect(page.getByTestId("timeline")).toBeHidden();
     await expect(mapBanner).toBeHidden();
 
-    // DOCK under a lost request: still hidden, banner, then a clean dock
+    // DOCK under a refusal: still hidden, banner, then a clean dock
     // lands.
-    disarm = await armLostRequest(page);
+    disarm = await armRefusal(page);
     await rowToggle.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
@@ -354,14 +355,14 @@ return fetch(`/api/layers/${id}`, {
   });
 
   await test.step("the console carries only the injected fault's shadows", async () => {
-    // Every transport failure in this suite is one WE injected on the
-    // map lane (route.abort("connectionfailed") on /api/maps/{id});
+    // Every failure in this suite is one WE injected on the map lane (a
+    // 500 on /api/maps/{id});
     // Chromium logs the failed-resource line for that class more than
-    // once per abort, so the shadows are consumed as a class scoped to
+    // once per answer, so the shadows are consumed as a class scoped to
     // exactly the injected code and the injected URL — anything else on
     // the console still fails the suite.
     const injectedShadow = (e: { text: string; url?: string }) =>
-      /net::ERR_CONNECTION_FAILED/i.test(e.text) &&
+      /status of 500/i.test(e.text) &&
       (e.url ?? "").endsWith(`/api/maps/${mapId}`);
     const unexpected = consoleErrors.filter(
       (e) => !injectedShadow(e) && !isAllowedConsoleError(e.text, e.url),
