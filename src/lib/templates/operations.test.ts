@@ -107,6 +107,7 @@ describe("by cookie and by token", () => {
     expect(refreshed.headers.get("cache-control")).toBe("private, no-store");
     const list = await refreshed.json();
     expect(list.templates.map((t: { id: string }) => t.id)).toEqual(["quiet-park", "harbour-stations"]);
+    const cardVersion: number = list.templates[1].version;
     expect(list.catalogue).toMatchObject({ state: "listed", host: catalogue.origin });
     const byToken = await refreshRoute(call("POST", "/api/templates/refresh", memberToken()));
     expect(await byToken.json()).toEqual(list);
@@ -122,7 +123,12 @@ describe("by cookie and by token", () => {
       const picture = await pictureRoute(call("GET", route, memberCookie()), params("harbour-stations"));
       expect(picture.status).toBe(200);
       expect(picture.headers.get("content-type")).toBe("image/png");
-      expect(picture.headers.get("cache-control")).toBe("private, max-age=300");
+      // Kept for good only at an address that names the version the card takes.
+      expect(picture.headers.get("cache-control")).toBe("private, no-cache");
+      const named = async (version: number) => (await pictureRoute(
+        call("GET", `${route}${theme ? "&" : "?"}v=${version}`, memberCookie()), params("harbour-stations"))).headers.get("cache-control");
+      expect(await named(cardVersion)).toBe("private, max-age=31536000, immutable");
+      expect(await named(cardVersion + 1)).toBe("private, no-cache");
       expect(Buffer.from(await picture.arrayBuffer())).toEqual(A1.files.binaries.get(file));
     }
     const shippedPicture = await pictureRoute(call("GET", "/api/templates/quiet-park/picture?theme=dark", adminToken()), params("quiet-park"));
