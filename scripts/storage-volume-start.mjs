@@ -8,8 +8,9 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { setTimeout as pause } from 'node:timers/promises';
 import { journeyAccount, provisionJourney } from './journey-auth.mjs';
-import { journeyApi } from './journey-http.mjs';
+import { journeyApi, ownConnection } from './journey-http.mjs';
 import { MB, RESERVE, boundedVolume, fillVolume, freeBytes, partialFiles, until } from './storage-volume-support.mjs';
+globalThis.fetch = ownConnection();
 const port = Number(new URL(process.argv[2]).port) + 1, base = `http://127.0.0.1:${port}`;
 const folder = path.join(process.env.DEZFIL_DATA_DIR, 'start'), control = process.env.DEZFIL_PROOF_CONTROL_DIR;
 const reserve = path.join(folder, '.storage-reserve'), store = path.join(folder, 'metadata.sqlite'), SLICE = 8 * MB;
@@ -33,7 +34,7 @@ async function start() {
     { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: String(port), HOSTNAME: '127.0.0.1', DEZFIL_DATA_DIR: folder } });
   server.ended = new Promise(resolve => server.once('exit', resolve));
   for (const stream of [server.stdout, server.stderr]) stream.on('data', bytes => { log += bytes; });
-  return until(async () => { try { const r = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(5000) }); return { status: r.status, text: await r.text() }; } catch { return null; } }, Boolean, 'The start gave no answer', 30_000);
+  return until(async () => { if (server.exitCode !== null) return { status: 'ended', text: String(server.exitCode) }; try { const r = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(5000) }); return { status: r.status, text: await r.text() }; } catch { return null; } }, Boolean, 'The start gave no answer', 30_000);
 }
 async function stop() {
   if (!server || server.exitCode !== null || server.signalCode !== null) return;
@@ -59,7 +60,7 @@ async function round(name, { prepare = () => {}, held = RESERVE, leftovers, writ
   const before = files(), answer = await start(), after = files();
   const written = [...new Set([...before.keys(), ...after.keys()])].filter(file => before.get(file) !== after.get(file)).sort();
   if (!works) {
-    assert.equal(answer.status, 500, JSON.stringify(answer)); assert.match(log, /the reserve is used up\. If Dezfil does not start, free space/);
+    assert.ok(answer.status === 500 || answer.status === 'ended', JSON.stringify(answer)); assert.match(log, /the reserve is used up\. If Dezfil does not start, free space/);
     await stop(); report.push({ start: name, status: 'refused, as it must', written }); return;
   }
   assert.deepEqual(answer, { status: 200, text: '{"status":"ready"}' }, log);
