@@ -45,7 +45,7 @@ Only the project's owner shares it.
 2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
 3. Choose **Viewer** or **Editor** and click **Add**.
 
-You should see the person under **People with access**, and a line such as **Added Ana Diaz as Viewer.** at the bottom of the dialog.
+You should see the person under **People with access**, and a line such as **Added Ana Diaz as Viewer.**
 
 The project appears on their **Projects** page, and its card shows your first name and their role. Dezfil sends no notice: tell them yourself.
 
@@ -140,7 +140,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 - `?embed=1` shows the embedded view: the map with zoom, north and, while it is ticked, **Fit to data**, without 3D tilt, the theme switch, the basemap picker or the coordinates.
 - `width="100%"` fills the column. Change `height="480"` to suit your page.
 - A frame narrower than 640 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
-- The embed is the published map: your edits reach it.
+- The embed is the published map: your edits reach it, and **Unpublish** takes it down too.
 
 > [!NOTE]
 > An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. Under **Off**, the panel has no **Embed** button and embeds already on other sites stop showing the map.
