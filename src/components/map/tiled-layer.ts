@@ -8,6 +8,7 @@ import {
   extrusionProps,
   extrusionScale,
 } from "@/lib/style/deck-style";
+import { MAP_MAX_LATITUDE, MAP_MIN_LATITUDE } from "@/lib/map-runtime-limits";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
@@ -23,6 +24,14 @@ import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
 export const LOADERS_GL_MVT_VERSION = "4.5.4";
 export const MVT_WORKER_URL =
   `/workers/loaders.gl-mvt-worker-${LOADERS_GL_MVT_VERSION}.js`;
+
+/**
+ * The ground a tiled layer covers: the whole map. A canvas lower than 512
+ * pixels takes the map under zoom 0, where no archive has tiles. Told its
+ * ground, the tile layer draws the archive's lowest tiles there, smaller;
+ * without it, it draws nothing at all.
+ */
+const WHOLE_MAP = [-180, MAP_MIN_LATITUDE, 180, MAP_MAX_LATITUDE];
 
 export interface TiledLayerDefinition {
   id: string;
@@ -73,6 +82,7 @@ export function createTiledLayer(
     data: tiles.url,
     minZoom: tiles.minZoom,
     maxZoom: tiles.maxZoom,
+    extent: WHOLE_MAP,
     onViewportLoad: tiles.onDrawn,
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.

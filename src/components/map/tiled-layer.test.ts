@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MVTLayer } from "@deck.gl/geo-layers";
+import { WebMercatorViewport } from "@deck.gl/core";
+import { _Tileset2D as Tileset2D, MVTLayer } from "@deck.gl/geo-layers";
 import { describe, expect, it } from "vitest";
 
 import { defaultStyle } from "@/lib/style/defaults";
@@ -246,6 +247,58 @@ describe("createTiledLayer", () => {
         { interactive: true, markScale: 1, labelTone: "light" },
       ),
     ).toThrow("requires a tile URL");
+  });
+});
+
+/**
+ * A low canvas takes the map under zoom 0, down to -2: a phone on its side
+ * with the whole world on it, an embed under 512 pixels high. Archives begin
+ * at zoom 0, and a tile layer shows nothing under its lowest zoom unless it
+ * is told the ground it covers. Both rules are the installed library's own
+ * and are asked here: which tiles it chooses, and whether it hands on what
+ * they drew.
+ */
+describe("tiles under the archive's lowest zoom", () => {
+  type Asked = { width?: number; height?: number; zoom: number; longitude?: number; latitude?: number; repeat?: boolean };
+  const view = ({ width = 844, height = 390, zoom, longitude = 0, latitude = 0, repeat = true }: Asked) =>
+    new WebMercatorViewport({ width, height, longitude, latitude, zoom, repeat });
+  const layerFrom = (minZoom: number) => createTiledLayer(
+    { id: "quakes", style: defaultStyle("POINT"), tiles: { url: "/api/tiles/quakes/{z}/{x}/{y}", minZoom, maxZoom: 14 } },
+    { interactive: true, markScale: 1, labelTone: "light" },
+  ) as MVTLayer;
+  /** The tiles the layer's own tileset chooses for a view. */
+  const chosen = (viewport: WebMercatorViewport, minZoom = 0) => {
+    const { props } = layerFrom(minZoom);
+    const tileset = new Tileset2D({ getTileData: () => null, extent: props.extent, minZoom: props.minZoom, maxZoom: props.maxZoom });
+    return tileset.getTileIndices({ viewport, minZoom, maxZoom: 14, zRange: null }).map(({ x, y, z }) => `${z + 0}/${x}/${y}`).sort();
+  };
+  /** What the layer hands on to be drawn, its one tile loaded and drawn. */
+  const handedOn = (viewport: WebMercatorViewport, minZoom = 0) => {
+    const layer = layerFrom(minZoom);
+    const drawn = [{ props: { highlightedObjectIndex: -1, highlightColor: undefined } }];
+    const tile = { isLoaded: true, content: [{}], layers: drawn };
+    Object.assign(layer, { context: { viewport }, state: { data: layer.props.data, tileset: { tiles: [tile] } } });
+    return { given: [layer.renderLayers()].flat(2), drawn };
+  };
+
+  it.each([-0.02, -0.39, -0.5, -0.72, -1.3, -2])("chooses the world's one tile and draws it at %d", (zoom) => {
+    expect(chosen(view({ zoom }))).toEqual(["0/0/0"]);
+    const { given, drawn } = handedOn(view({ zoom }));
+    expect(given).toEqual(drawn);
+  });
+
+  it("chooses the lowest tiles there are where an archive begins later", () => {
+    expect(chosen(view({ zoom: -0.39 }), 1)).toEqual(["1/0/0", "1/0/1", "1/1/0", "1/1/1"]);
+    expect(handedOn(view({ zoom: 0.3 }), 1).given).toHaveLength(1);
+  });
+
+  it("chooses as before from the lowest zoom up, the poles and the seam of the world with it", () => {
+    const { width, height } = { width: 1280, height: 800 };
+    for (const at of [{ zoom: 1.35 }, { zoom: 2, latitude: 80 }, { zoom: 3, latitude: -80 }, { zoom: 4.6, longitude: 179.9, latitude: 40 }, { zoom: 9, longitude: 13.4, latitude: 52.5 }]) {
+      const viewport = view({ width, height, ...at });
+      const plain = new Tileset2D({ getTileData: () => null, minZoom: 0, maxZoom: 14 }).getTileIndices({ viewport, minZoom: 0, maxZoom: 14, zRange: null });
+      expect(chosen(viewport), JSON.stringify(at)).toEqual(plain.map(({ x, y, z }) => `${z}/${x}/${y}`).sort());
+    }
   });
 });
 
