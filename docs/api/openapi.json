@@ -47405,7 +47405,7 @@
     "/api/maps/{id}/widget-values": {
       "post": {
         "summary": "Read the map's widget values",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written. With `timeline`, the widgets of the layer that carries the map's docked timeline count under that window instead of the stored one.",
         "tags": [
           "Maps"
         ],
@@ -47453,6 +47453,33 @@
                   },
                   "draft": {
                     "$ref": "#/components/schemas/MapWidget"
+                  },
+                  "timeline": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The reader's window on the map's docked timeline, in place of the stored one. The layer and the field are the docked ones, never stated here; on a map without a timeline it does nothing. Omitted or null, the stored window counts.",
+                    "properties": {
+                      "min": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+                      },
+                      "max": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
                   }
                 }
               },
@@ -55538,7 +55565,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The tile.",
+            "description": "The tile. Private, no-cache with an entity tag that names the archive's build: a browser may keep it and asks again on every use, after the same access check. Refusals, and a tile of an archive no finished build names, are private, no-store.",
             "content": {
               "application/vnd.mapbox-vector-tile": {
                 "schema": {
@@ -55549,7 +55576,10 @@
             }
           },
           "204": {
-            "description": "No tile at these coordinates."
+            "description": "No tile at these coordinates. Kept as a tile is."
+          },
+          "304": {
+            "description": "The archive is unchanged for this reader: its entity tag matches If-None-Match."
           },
           "401": {
             "description": "Error with a machine-readable code and human message.",
@@ -55681,10 +55711,13 @@
         ],
         "responses": {
           "200": {
-            "description": "The tile."
+            "description": "The tile. Private, no-cache with an entity tag that names the archive's build: a browser may keep it and asks again on every use, after the same access check. Refusals, and a tile of an archive no finished build names, are private, no-store."
           },
           "204": {
-            "description": "No tile at these coordinates."
+            "description": "No tile at these coordinates. Kept as a tile is."
+          },
+          "304": {
+            "description": "The archive is unchanged for this reader: its entity tag matches If-None-Match."
           },
           "401": {
             "description": "Error with a machine-readable code and human message.",

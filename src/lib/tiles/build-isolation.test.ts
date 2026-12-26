@@ -79,7 +79,7 @@ describe("a lower-reach caller's failed build", () => {
     expect(getTileRecord(layer.id)).toEqual(record);
     expect(await readFile(tileArchivePath(layer.id))).toEqual(bytes);
     expect(ensureTiles(ada, request())).toMatchObject({ state: "ready", featureCount: 3 });
-    expect(await readPrivateTile(scopes.ada, layer.id, 0, 0, 0)).not.toBeNull();
+    expect((await readPrivateTile(scopes.ada, layer.id, 0, 0, 0)).bytes).not.toBeNull();
     // Bob's failure is recorded against his attempt and sticks for him.
     expect(ensureTiles(bob, request()).state).toBe("failed");
     await tileBuildsSettled();

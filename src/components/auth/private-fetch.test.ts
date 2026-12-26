@@ -17,6 +17,21 @@ it("binds same-origin requests to the document account and preserves explicit ca
   await fetch("https://basemap.test/tile", { credentials: "omit" });
   expect(transport.mock.calls[1]).toEqual(["https://basemap.test/tile", { credentials: "omit" }]);
 });
+it("asks the server again for a layer's answers the browser may keep, and lets it keep no other", async () => {
+  const transport = vi.fn<typeof fetch>(async () => Response.json({}));
+  const fetch = privateFetch("alice", origin, transport, new AbortController().signal, vi.fn());
+  const mode = async (input: string | Request, init?: RequestInit) => { await fetch(input, init); return transport.mock.calls.at(-1)![1]!.cache; };
+  for (const path of ["/api/layers/one/render", "/api/layers/one/tiles/3/4/5?v=17"]) {
+    // Never "default" or "force-cache": those could show a copy without asking.
+    expect(await mode(path), path).toBe("no-cache");
+    expect(await mode(new Request(origin + path)), path).toBe("no-cache");
+    expect(await mode(path, { method: "POST", body: "{}" }), path).toBe("no-store");
+    expect(await mode(new Request(origin + path, { method: "POST", body: "{}" })), path).toBe("no-store");
+    expect(await mode(path, { cache: "force-cache" }), path).toBe("no-cache");
+  }
+  for (const path of ["/api/layers/one", "/api/layers/one/fields", "/api/layers/one/render/more", "/api/maps/one", "/api/maps/one/widget-values",
+    "/api/tables", "/api/auth/session", "/api/published/one/tiles/two/3/4/5"]) expect(await mode(path), path).toBe("no-store");
+});
 it.each([204, 205, 304])("discards a transport body for null-body status %s without losing the account fence", async status => {
   const lifetime = new AbortController();
   const response = new Response(null, { status, statusText: "No body", headers: { "x-sentinel": "retained" } });

@@ -51,9 +51,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `basemaps[].url` of the configuration, and `basemapUrl`,
   `basemapForTheme.light` and `basemapForTheme.dark` of a published map, are
   then `null`. With the variable unset, no answer changes.
+- A map with a large layer opens faster the second time: your browser keeps the
+  layer's drawing and its tiles and asks the server on every use whether they
+  still hold. A layer that changed is loaded anew, and one you can no longer
+  reach is refused. The copy stays on the device after you sign out, until the
+  browser lets it go.
 
 ### Fixed
 
+- On a map shared with you as a viewer, and on a template's page, the widget
+  cards count the part of the time that you leave the timeline at, as on a
+  published map. They stayed at the time its author had chosen. Choosing a
+  category there no longer puts the points back to that time either. In the API,
+  `POST /api/maps/{id}/widget-values`, the tool `read_widget_values`, takes the
+  window as an optional `timeline`.
+- The arrow keys bring an end of the map's timeline back to the end of the time.
+  As many presses back as forth stopped up to two seconds short of it, so the
+  map and its cards left out the last rows.
 - The browser tab of a published map and its embed says the map's name, such as
   **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
   link. It said only **Dezfil**.

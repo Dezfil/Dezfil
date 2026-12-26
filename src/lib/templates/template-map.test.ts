@@ -297,6 +297,19 @@ describe("the map's reader roads", () => {
     expect(Object.keys(featuresOf(render.body)[0].properties)).toEqual(["name", "riders", "opened"]);
   });
 
+  it("count a template's cards under the window its reader leaves the timeline at, by route and by tool", async () => {
+    await installFixture(D1, path.join(dataDir(), "templates", "docked-stations", "1"), { kind: "catalogue", origin: "https://catalogue.example" });
+    const id = "template.docked-stations.1.map", route = `/api/maps/${id}/widget-values`;
+    const stations = (body: unknown) => (body as { layers: { count: number }[] }).layers[0].count;
+    // Stored open from 2021 on, which leaves two of the six stations.
+    expect(stations((await call("POST", route, byCookie(), {})).body)).toBe(2);
+    const timeline = { min: null, max: null };
+    const whole = await call("POST", route, byCookie(), { timeline });
+    expect(stations(whole.body)).toBe(6);
+    const byTool = await executeTool(tool("read_widget_values"), { id, timeline }, ORIGIN, dispatch(memberToken));
+    expect(byTool).toMatchObject({ status: 200, body: whole.body });
+  });
+
   it("answer a layer over the byte limit with its refusal and the copy's remedy, never with tiles", async () => {
     process.env.DEZFIL_RENDER_CAP_BYTES = "256";
     try {
