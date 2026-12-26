@@ -2,6 +2,7 @@
 import { useEditorRequest } from "../../document-editor-context";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isUntitled } from "@/lib/map-name";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { useTheme } from "@/components/theme";
 import { PauseSentence, usePublishedPause } from "@/components/published-pause";
@@ -9,6 +10,7 @@ import { useInstanceRule, useRuleRefusal } from "@/components/use-instance-rules
 import { PAUSE_LEAD } from "@/lib/publish/published-pause";
 import { readApiError } from "../../api";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
+import { MapNameField } from "@/components/MapNameField";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { Checkbox, Textarea } from "@/components/ui/Field";
@@ -556,6 +558,9 @@ export function PublishPopover({
 }) {
   const request = useEditorRequest();
   const [busy, setBusy] = useState(false);
+  // A map nobody has named asks for its name here, with the present one to
+  // type over. An emptied field keeps it.
+  const [name, setName] = useState(map.name);
   const [copied, flagCopied] = useTransientFlag();
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "embed">("main");
@@ -604,7 +609,21 @@ export function PublishPopover({
   const publish = async () => {
     setBusy(true);
     setError(null);
+    let changed = false;
     try {
+      const chosen = name.trim();
+      if (isUntitled(map.name) && chosen && chosen !== map.name) {
+        const renamed = await request(`/api/maps/${map.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: chosen }),
+        });
+        if (!renamed.ok) {
+          setError(await readApiError(renamed));
+          return;
+        }
+        changed = true;
+      }
       // The publication captures the mode being composed in.
       const response = await request(`/api/maps/${map.id}/publish`, {
         method: "POST",
@@ -615,12 +634,13 @@ export function PublishPopover({
         setError(await readApiError(response));
         return;
       }
+      changed = true;
       const state = (await response.json()) as PublishState;
       const link = `${window.location.origin}/v/${state.token}`;
       if (await copyText(link)) flagCopied();
-      onChange();
     } finally {
       setBusy(false);
+      if (changed) onChange();
     }
   };
 
@@ -742,6 +762,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {errorNote}
+            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={busy} onChange={setName} onEnter={() => void publish()} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"

@@ -86,7 +86,7 @@ export async function buildInlineText(
 ): Promise<{ json: Buffer<ArrayBuffer>; count: number } | null> {
   const names = rows.properties;
   if (names.includes(ANCHOR) || new Set(names).size !== names.length) return null;
-  const { types, head } = await renderedRows(conn, rows);
+  const { types, head, place } = await renderedRows(conn, rows);
   const values = names.map((_, i) => valueText(quoteIdent(renderColumn(i + 1)), types[i]));
   if (values.some((value) => value === null)) return null;
 
@@ -99,13 +99,13 @@ export async function buildInlineText(
   const properties = names.flatMap((name, i) => [literal(`${i ? "," : ""}${JSON.stringify(name)}:`), values[i]!.text]);
   const plain = values.flatMap((value) => value!.plain ?? []);
   const query = `${head}
-    SELECT plain, strlen(text) AS bytes, text FROM (
+    SELECT plain, strlen(text) AS bytes, text${place ? `, ${place}` : ""} FROM (
       SELECT CASE WHEN ${shape} IS NULL THEN ${at.plain}
           WHEN ${plainPoint(anchor)} AND NOT regexp_matches(${shape}, ${RESPELLED}) THEN ${label.plain} ELSE false END
           ${plain.map((test) => `AND ${test}`).join(" ")} AS plain,
         concat('{"type":"Feature","geometry":',
           CASE WHEN ${shape} IS NULL THEN concat('{"type":"Point","coordinates":', ${at.text}, '}') ELSE ${shape} END,
-          ',"properties":{', ${[...properties, `CASE WHEN ${shape} IS NULL THEN '' ELSE concat(${literal(`${names.length ? "," : ""}${JSON.stringify(ANCHOR)}:`)}, ${label.text}) END`].join(", ")}, '}}') AS text
+          ',"properties":{', ${[...properties, `CASE WHEN ${shape} IS NULL THEN '' ELSE concat(${literal(`${names.length ? "," : ""}${JSON.stringify(ANCHOR)}:`)}, ${label.text}) END`].join(", ")}, '}}') AS text${place ? `, ${place}` : ""}
       FROM (SELECT *,
           CASE WHEN ${plainPoint(g)} THEN NULL ELSE coalesce(regexp_replace(CAST(ST_AsGeoJSON(${g}) AS VARCHAR), '\\.0([,\\]])', '\\1', 'g'), '') END AS ${shape},
           CASE WHEN ST_GeometryType(${g}) = 'POINT' THEN NULL ELSE ST_PointOnSurface(${g}) END AS ${anchor}
@@ -115,6 +115,7 @@ export async function buildInlineText(
   const envelope = jsonBytes(compose([], 0));
   budget.take(envelope);
   const features: string[] = [];
+  let read = 0;
   try {
     const result = await conn.stream(query);
     while (true) {
@@ -123,10 +124,12 @@ export async function buildInlineText(
       if (interrupted()) throw new EvaluationCancelled();
       if (!chunk || chunk.rowCount === 0) break;
       const [same, bytes, text] = Array.from({ length: 3 }, (_, i) => chunk.getColumnVector(i));
+      const places = place ? chunk.getColumnVector(3) : null;
       for (let r = 0; r < chunk.rowCount; r++) {
         if (same.getItem(r) !== true) { conn.interrupt(); return null; }
-        budget.take(Number(bytes.getItem(r)) + (features.length ? 1 : 0));
-        features.push(text.getItem(r) as string);
+        budget.take(Number(bytes.getItem(r)) + (read ? 1 : 0));
+        features[places ? Number(places.getItem(r)) - 1 : read] = text.getItem(r) as string;
+        read += 1;
       }
     }
   } catch (error) { conn.interrupt(); throw error; }

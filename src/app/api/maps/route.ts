@@ -1,3 +1,4 @@
+import { UNTITLED_MAP } from "@/lib/map-name";
 import { largeJsonValue } from "@/lib/api/json-body";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const scope = requireRequestScope(request);
-    let name = "Untitled map";
+    let name = UNTITLED_MAP;
     let projectId: string | null = null;
     try {
       const body = (await largeJsonValue(request)) as {

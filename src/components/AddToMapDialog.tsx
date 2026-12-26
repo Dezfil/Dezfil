@@ -3,6 +3,7 @@
 import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { UNTITLED_MAP } from "@/lib/map-name";
 import type { MapOverview } from "./api";
 import { formatRelativeTime, readApiError } from "./api";
 import { Button } from "./ui/Button";
@@ -134,7 +135,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
           const created = await fetch("/api/maps", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ name: "Untitled map" }),
+            body: JSON.stringify({ name: UNTITLED_MAP }),
           });
           if (!created.ok) throw new Error(await readApiError(created));
           const map = await created.json() as { id: string; editRevision: string };

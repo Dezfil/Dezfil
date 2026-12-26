@@ -1,0 +1,24 @@
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.name label {
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.name small {
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* In the builder on a phone: a finger high, in letters that the browser does
+   not zoom in on. */
+:global(body[data-builder-phone]) .name input {
+  height: 44px;
+  font-size: var(--text-touch-field);
+}

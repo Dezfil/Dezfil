@@ -16,7 +16,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and **Tools** come up in the same card, and **Publish**, **Undo** and
   **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
   and export need a wider window. Before, there was no map to see on a phone.
-
 - While published maps are paused with `DEZFIL_PAUSE_PUBLIC_ACCESS`, the app says
   so: **Published maps are paused** in the top bar opens the reason, and a
   published map reads **Paused** on **Home**, on **Maps** and in the builder,
@@ -24,6 +23,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Published**. `DEZFIL_PAUSE_NOTE`, `DEZFIL_PAUSE_LINK` and
   `DEZFIL_PAUSE_LINK_TEXT` set the sentence and the link that admins read, and
   `GET /api/config` carries both as `publishedPause`.
+
+### Changed
+
+- Publishing a map that is still called **Untitled map** asks for its name, with
+  the present one filled in: in the builder's **Publish** panel and on **Maps**.
+  Readers see the name on the map and in their browser's tab. Keep it, and the
+  map is published as before.
+
+### Fixed
+
+- A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
+  too: the last row lies on top. Its points came in shuffled blocks there, so
+  small ones could hide under large ones.
 
 ## [0.6.0]
 

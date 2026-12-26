@@ -1,3 +1,4 @@
+import { UNTITLED_MAP } from "@/lib/map-name";
 import { withStorageRecovery } from "@/lib/system/storage-reserve";
 import { pictureListing, type PictureListing } from "@/lib/pictures/listing";
 import { notifyPicture } from "@/lib/pictures/hooks";
@@ -165,7 +166,7 @@ export function createMap(scope: AccountScope, name: string, projectId: string |
   const now = new Date().toISOString();
   const map: MapRecord = {
     id: randomUUID(),
-    name: name.trim() || "Untitled map",
+    name: name.trim() || UNTITLED_MAP,
     viewport: startingView(defaults),
     basemap: defaults["newMap.basemap"],
     customBasemap: null,

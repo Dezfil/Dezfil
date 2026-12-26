@@ -16,7 +16,9 @@ import {
   IconPublish,
   IconSearch,
 } from "./gallery-icons";
+import { UNTITLED_MAP, isUntitled } from "@/lib/map-name";
 import { CardDelete } from "./CardDelete";
+import { PublishNameQuestion } from "./PublishNameQuestion";
 import { LayerCount, LayerDots } from "./LayerCount";
 import { MapStrip } from "./MapStrip";
 import { PictureCredit } from "./PictureCredit";
@@ -151,6 +153,8 @@ export function MapsScreen({
   const limit = useLimitMark("maps", world ? `${world.all.length} ${actionError}` : null);
   const [creating, setCreating] = useState(false);
   const paused = usePublishedPause() !== null;
+  // The unnamed draft whose name is asked for before it is published.
+  const [naming, setNaming] = useState<MapOverview | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const { view, sort, settled, setView, setSort } = useViewPrefs<MapsSort>(
@@ -186,7 +190,7 @@ export function MapsScreen({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          name: "Untitled map",
+          name: UNTITLED_MAP,
           // The provisional default: a named scope files at birth;
           // All and Not-in-a-project keep today's unfiled creation.
           ...(scope.kind === "project" ? { projectId: scope.id } : {}),
@@ -225,14 +229,26 @@ export function MapsScreen({
   }, [mutate]);
 
   const publishMap = useCallback(
-    async (item: MapOverview) => {
+    async (item: MapOverview, name = item.name) => {
     const { id } = item;
     setBusyId(id);
     try {
+      let basis: Pick<MapOverview, "editRevision"> = item;
+      if (name !== item.name) {
+        const renamed = await fetch(`/api/maps/${id}`, {
+          method: "PATCH",
+          headers: editHeaders(item, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ name }),
+        });
+        if (!renamed.ok) throw new Error(await readApiError(renamed));
+        const { editRevision } = basis = (await renamed.json()) as { editRevision: string };
+        const rename = (m: MapOverview) => m.id === id ? { ...m, name, editRevision } : m;
+        mutate((w) => ({ ...w, all: w.all.map(rename), scoped: w.scoped.map(rename) }));
+      }
       // The publication captures the current workspace mode.
       const response = await fetch(`/api/maps/${id}/publish`, {
         method: "POST",
-        headers: editHeaders(item, { "Content-Type": "application/json" }),
+        headers: editHeaders(basis, { "Content-Type": "application/json" }),
         body: JSON.stringify({ theme }),
       });
       if (!response.ok) throw new Error(await readApiError(response));
@@ -373,7 +389,8 @@ export function MapsScreen({
           disabled={busyId === m.id || publishRefusal !== null}
           onClick={(e) => {
             e.stopPropagation();
-            void publishMap(m);
+            if (isUntitled(m.name)) setNaming(m);
+            else void publishMap(m);
           }}
         >
           <IconPublish />
@@ -704,6 +721,16 @@ export function MapsScreen({
       )}
       {shown && settled && <PictureRendererNotice shown={rendererNotice} />}
 
+      {naming && (
+        <PublishNameQuestion
+          name={naming.name}
+          onClose={() => setNaming(null)}
+          onPublish={(name) => {
+            setNaming(null);
+            void publishMap(naming, name);
+          }}
+        />
+      )}
       {filing && (
         <AddToProjectDialog
           subject={{

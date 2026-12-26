@@ -94,17 +94,33 @@ export function layerFeature(rows: InlineRows): FeatureBuilder<InlineFeature> {
   };
 }
 
+/** Whether the rows come in an order their SQL asked for: an ORDER BY of a
+ * query, which a window's own, a string or a comment is not. SQL the engine
+ * parses but cannot write out as a tree is taken at its words. */
+async function ordered(conn: DuckDBConnection, from: string): Promise<boolean> {
+  if (!/\border\s+(?:by|\/\*|--)/i.test(from)) return false;
+  const reader = await conn.runAndReadAll(`SELECT starts_with(tree, '{"error":true') OR contains(tree, '"ORDER_MODIFIER"') AS ordered
+    FROM (SELECT CAST(json_serialize_sql(?::VARCHAR) AS VARCHAR) AS tree)`, [`SELECT * FROM ${from}`]);
+  return reader.getRowObjects()[0].ordered === true;
+}
+
 /** An answer's rows as a statement, the types of its property columns, and
  * the head of a query that reads them. Positional names keep generated
  * columns apart from any the layer's SQL returns, and the rows are evaluated
- * once, however often a projection reads them. */
-export async function renderedRows(conn: DuckDBConnection, rows: InlineRows): Promise<{ types: DuckDBType[]; head: string }> {
-  const source = `SELECT ${rows.geometry}${rows.properties.map(name => `, ${quoteIdent(name)}`).join("")}
+ * once, however often a projection reads them.
+ *
+ * The engine reads them on several threads and hands them on as each is done.
+ * `place` is the expression of a row's position, from one, where the SQL
+ * asked for an order: whoever reads the rows puts each at its place. Rows
+ * nobody ordered have none and pay for none. */
+export async function renderedRows(conn: DuckDBConnection, rows: InlineRows): Promise<{ types: DuckDBType[]; head: string; place: string | null }> {
+  const place = await ordered(conn, rows.from) ? "__dezfil_render_place" : null;
+  const source = `SELECT ${rows.geometry}${rows.properties.map(name => `, ${quoteIdent(name)}`).join("")}${place ? ", row_number() OVER ()" : ""}
     FROM ${rows.from} WHERE ${rows.geometry} IS NOT NULL`;
   const prepared = await conn.prepare(source);
   try {
-    return { types: rows.properties.map((_, i) => prepared.columnType(i + 1)), head:
-      `WITH __dezfil_render_rows(${Array.from({ length: 1 + rows.properties.length }, (_, i) => quoteIdent(renderColumn(i))).join(", ")}) AS MATERIALIZED (${source})` };
+    return { types: rows.properties.map((_, i) => prepared.columnType(i + 1)), place, head:
+      `WITH __dezfil_render_rows(${Array.from({ length: 1 + rows.properties.length }, (_, i) => quoteIdent(renderColumn(i))).join(", ")}${place ? `, ${place}` : ""}) AS MATERIALIZED (${source})` };
   } finally { prepared.destroySync(); }
 }
 
@@ -125,7 +141,7 @@ async function readInlineFeatures<F>(
   feature: FeatureBuilder<F>,
   take: number,
 ): Promise<{ features: F[]; more: boolean }> {
-  const { types, head } = await renderedRows(conn, rows);
+  const { types, head, place } = await renderedRows(conn, rows);
   const values = types.map((type, i) => renderValueProjection(quoteIdent(renderColumn(i + 1)), type));
   const g = quoteIdent(renderColumn(0));
   const anchored = rows.anchors !== false
@@ -138,13 +154,14 @@ async function readInlineFeatures<F>(
       ${geojsonProjection(`CASE WHEN regexp_matches(__dezfil_render_text, ${RESPELLED}) THEN __dezfil_render_text END`)},
       ${point("__dezfil_render_anchor")} AS __dezfil_render_anchor_point,
       ${geojsonProjection(`CASE WHEN ${plainPoint("__dezfil_render_anchor")} THEN NULL ELSE ST_AsGeoJSON(__dezfil_render_anchor) END`)}
-      ${values.map(v => `, ${v.sql}`).join("")}
+      ${values.map(v => `, ${v.sql}`).join("")}${place ? `, ${place}` : ""}
     FROM (SELECT *,
         ${g} AS __dezfil_render_shape,
         CASE WHEN ${plainPoint(g)} THEN NULL ELSE regexp_replace(CAST(ST_AsGeoJSON(${g}) AS VARCHAR), '\\.0([,\\]])', '\\1', 'g') END AS __dezfil_render_text,
         ${anchored} AS __dezfil_render_anchor
-      FROM __dezfil_render_rows)`;
+      FROM __dezfil_render_rows${place && Number.isFinite(take) ? ` WHERE ${place} <= ${take + 1}` : ""})`;
   const features: F[] = [];
+  let more = false, read = 0;
   try {
     const result = await conn.stream(query);
     while (true) {
@@ -154,19 +171,24 @@ async function readInlineFeatures<F>(
       if (!chunk || chunk.rowCount === 0) break;
       const [points, plain, respelled, anchorPoints, anchors] = Array.from({ length: 5 }, (_, i) => chunk.getColumnVector(i));
       for (let r = 0; r < chunk.rowCount; r++) {
-        if (features.length === take) return { features, more: true };
-        const index = features.length;
-        budget.take(index ? 1 : 0);
-        features.push(feature({
+        const index = place ? Number(chunk.getColumnVector(values.length + 5).getItem(r)) - 1 : read;
+        if (index >= take) {
+          more = true;
+          // In no order, the rows so far are as good as any.
+          if (!place) return { features, more };
+          continue;
+        }
+        budget.take(read++ ? 1 : 0);
+        features[index] = feature({
           index,
           budget,
           geometry: () => readGeometry(points, plain, respelled, r, budget),
           anchor: () => (readGeometry(anchorPoints, null, anchors, r, UNCOUNTED) as { coordinates: unknown } | null)?.coordinates,
           value: (c) => decodeRenderValue(chunk.getColumnVector(c + 5), r, values[c], budget),
-        }));
+        });
       }
     }
-    return { features, more: false };
+    return { features, more };
   } catch (error) { conn.interrupt(); throw error; }
 }
 

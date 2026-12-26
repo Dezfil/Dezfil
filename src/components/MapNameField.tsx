@@ -1,0 +1,26 @@
+"use client";
+
+import { useId } from "react";
+import { TextInput } from "./ui/Field";
+import styles from "./MapNameField.module.css";
+
+/** Asks for the name of a map that is about to be published without one:
+ * the present name filled in, to type over or to keep. */
+export function MapNameField({ value, disabled, onChange, onEnter }: {
+  value: string;
+  disabled: boolean;
+  onChange: (name: string) => void;
+  onEnter: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.name}>
+      <label htmlFor={id}>Name</label>
+      <TextInput id={id} value={value} disabled={disabled} aria-describedby={`${id}-why`}
+        onFocus={event => event.currentTarget.select()}
+        onChange={event => onChange(event.target.value)}
+        onKeyDown={event => { if (event.key === "Enter") onEnter(); }} />
+      <small id={`${id}-why`}>Readers see it on the map and in their browser&apos;s tab.</small>
+    </div>
+  );
+}

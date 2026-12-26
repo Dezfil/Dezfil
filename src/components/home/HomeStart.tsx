@@ -1,5 +1,6 @@
 "use client";
 
+import { UNTITLED_MAP } from "@/lib/map-name";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ export function HomeStart({
       const response = await fetch("/api/maps", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: "Untitled map" }),
+        body: JSON.stringify({ name: UNTITLED_MAP }),
       });
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
