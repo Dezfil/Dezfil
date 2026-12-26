@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
+  too: the last row lies on top. Its points came in shuffled blocks there, so
+  small ones could hide under large ones.
+
 ## [0.6.0]
 
 ### Added
