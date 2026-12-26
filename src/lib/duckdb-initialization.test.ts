@@ -267,4 +267,13 @@ describe("partial hardened setup", () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(instances[0].close).not.toHaveBeenCalled();
   });
+
+  it("tells every server bundle which extensions it loaded, not only the one that started it", async () => {
+    expect(await request("hardened")).toEqual([{ answer: 42 }]);
+    expect(engine.h3Available()).toBe(true);
+    vi.resetModules();
+    const other = await import("./duckdb"), { testAccountScope } = await import("./test-support/accounts");
+    expect(await other.h3Ready(testAccountScope())).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });

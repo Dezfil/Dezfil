@@ -3452,11 +3452,6 @@
         "memory:src/lib/duckdb.ts#connectionGenerations"
       ]
     },
-    "memory:src/lib/duckdb.ts#h3Loaded": {
-      "stores": [
-        "memory:engine-extensions"
-      ]
-    },
     "memory:src/lib/duckdb.ts#queryEngine.extensions": {
       "stores": [
         "memory:engine-extensions"

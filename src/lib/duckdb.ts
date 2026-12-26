@@ -165,38 +165,36 @@ async function loadSpatial(conn: DuckDBConnection, install = true): Promise<void
  * instance still comes up and only hex-bin layers fail, with a layer-scoped
  * error (plan: degrade, don't break).
  */
-let h3Loaded = false;
-
 async function loadH3(conn: DuckDBConnection, install = true): Promise<boolean> {
   try {
     await conn.run("LOAD h3");
-    h3Loaded = true;
+    return true;
   } catch {
     // A start that installs nothing leaves hexagons off until the next.
-    if (!install) return h3Loaded = false;
+    if (!install) return false;
     try {
       const repository = testExtensionRepository();
       await conn.run(`INSTALL h3 FROM ${repository ? `'${repository.replace(/'/g, "''")}'` : "community"}`);
       await conn.run("LOAD h3");
-      h3Loaded = true;
+      return true;
     } catch {
-      h3Loaded = false;
+      return false;
     }
   }
-  return h3Loaded;
 }
 
-/** Whether hexagonal binning is available on the query instance. */
+/** Whether hexagonal binning is available on the query instance: what the
+ * engine in place loaded, whichever server bundle started it. */
 export function h3Available(): boolean {
-  return h3Loaded;
+  return queryEngineExtensions()?.includes("h3") ?? false;
 }
 
 /**
  * The same answer, but only once there is an instance to have answered it.
  *
- * `h3Available` reads a flag the hardened instance sets **while it loads its
- * extensions**, so on a cold process it says "absent" for a start-up reason
- * rather than a capability one. Admission asks this instead: a verb that needs
+ * `h3Available` reads what the hardened instance **loaded as it started**, so
+ * on a cold process it says "absent" for a start-up reason rather than a
+ * capability one. Admission asks this instead: a verb that needs
  * H3 must refuse because the extension could not load, never because it asked
  * first.
  *
@@ -210,8 +208,7 @@ export function h3Available(): boolean {
  */
 export async function h3Ready(scope: DatasetScope): Promise<boolean> {
   const { boundedEvaluation } = await import("@/lib/query/bounded");
-  await boundedEvaluation(async () => undefined, { scope });
-  return h3Loaded;
+  return boundedEvaluation(async () => h3Available(), { scope, again: true });
 }
 
 /**

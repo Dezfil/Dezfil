@@ -84,9 +84,9 @@ function boundedInteger(
 /**
  * The two verbs that call H3 refuse where it never loaded.
  *
- * **The check has to wait for the instance.** Availability is answered by a
- * flag the hardened instance sets while it loads its extensions, so asking
- * before that instance exists answers "absent" for a start-up reason rather
+ * **The check has to wait for the instance.** Availability is answered by what
+ * the hardened instance loaded as it started, so asking before that instance
+ * exists answers "absent" for a start-up reason rather
  * than a capability one — and would refuse a perfectly good run on a cold
  * process. Clustering does not come through here at all: it calls no H3
  * function, and posture is that an absent optional extension degrades the
