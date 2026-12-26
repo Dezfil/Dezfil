@@ -4182,6 +4182,16 @@
         "memory:src/lib/query/staging.ts#stages"
       ]
     },
+    "memory:src/lib/query/statement-places.ts#createStatementPlaces.held": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/query/statement-places.ts#createStatementPlaces.waiting": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
     "memory:src/lib/query/views.ts#mounted": {
       "stores": [
         "memory:src/lib/query/views.ts#mounted"

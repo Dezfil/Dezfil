@@ -19,6 +19,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
+- A few queries that do not stop at their time limit no longer hold up
+  everything else. Pages, sign-in, uploads and the health check go on beside
+  them, and so do other queries. When such queries leave no room for another
+  one, the health check says that the query engine is not answering.
 
 ## [0.6.0]
 
