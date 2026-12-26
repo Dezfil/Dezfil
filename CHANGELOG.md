@@ -31,6 +31,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The last rows of the side menu were cut off on a window lower than about 600
   pixels, and with **Icons only** an administrator's **Sign out** below about
   640. The rows now close up, and on a very low window the menu scrolls.
+- A world map in a low frame, as on a phone held sideways or in a low embed,
+  left out every layer that is too big to be sent whole. Such a layer is drawn
+  there now, on published maps, in embeds and in the builder.
 
 ## [0.6.0]
 
