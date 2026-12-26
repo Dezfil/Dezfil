@@ -419,7 +419,7 @@ test("the published stack is one cluster the author gates", async ({
         mask: [
           reader.locator('[class*="stageStack"]'),
           reader.locator('[class*="corner"]'),
-          reader.locator('[class*="BasemapCredit-module"]'),
+          reader.getByRole("contentinfo"),
           reader.locator('[class*="offline"]'),
         ],
       });
@@ -500,8 +500,9 @@ test("the published stack is one cluster the author gates", async ({
 
     // The picker opens upward from its trigger, so it stays on screen
     // rather than running off the bottom of a short viewport.
-    await reader.getByRole("button", { name: "Basemap" }).click();
-    const panel = reader.locator('[class*="BasemapPicker-module"][class*="panel"]');
+    const trigger = reader.getByRole("button", { name: "Basemap" });
+    await trigger.click();
+    const panel = reader.locator(`[id="${await trigger.getAttribute("aria-controls")}"]`);
     const panelBox = await panel.boundingBox();
     if (!panelBox) throw new Error("no picker panel");
     expect(panelBox.y).toBeGreaterThanOrEqual(0);
