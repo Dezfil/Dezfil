@@ -27,6 +27,7 @@ import { RefusedFile } from "./json-system";
 import { asOneList, whereBroken } from "./json-texts";
 import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
+import { unseenIn } from "./left-out";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
 import type { GeometryStorage } from "@/lib/geometry/state";
@@ -65,6 +66,9 @@ export interface ArtifactMeta extends GeometryStorage {
   crsAssumed: boolean;
   /** The CSV road's suspect-header verdict; false elsewhere. */
   headerSuspect: boolean;
+  /** What the file held and the dataset lacks, or does not show on a map, in
+   * words for a person. */
+  missing?: string[];
 }
 
 /**
@@ -134,7 +138,7 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,
       );
-      if (plan.turned !== undefined) await requireTurned(conn, artifact, plan.turned);
+      for (const turned of plan.turned ?? []) await requireTurned(conn, artifact, turned);
     } catch (error) {
       // A saved choice that no longer fits the file says so itself.
       if (replay && error instanceof ApiError) throw error;
@@ -144,10 +148,12 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
     }
 
     const measured = await measureArtifact(conn, artifact, geometryColumn);
+    const unseen = measured.geometryColumn === null ? null : await unseenIn(conn, artifact, measured.geometryColumn, plan.unnamed || plan.crsAssumed);
     return {
       ...measured,
-      crsAssumed: plan.crsAssumed && measured.geometryColumn !== null,
+      crsAssumed: measured.geometryColumn !== null && (plan.crsAssumed || !!unseen?.misplaced),
       headerSuspect: plan.headerSuspect,
+      missing: [...plan.missing ?? [], ...unseen?.missing ?? []],
       ...(plan.geometryCandidates ? {
         geometryRecord: plan.geometryRecord ?? null,
         geometryCandidates: plan.geometryCandidates,
@@ -258,19 +264,25 @@ export function requireLinkImportRule(scope: AccountScope, provenance: IngestPro
   if (provenance?.source === "url") requireRule(scope.accountId, "imports.links", db);
 }
 
+/** `importFile`, for a caller that asks for the table alone. */
+export async function ingestFile(...args: Parameters<typeof importFile>): Promise<DataTable> {
+  return (await importFile(...args)).table;
+}
+
 /**
- * Turn a source file into a GeoParquet artifact plus a registry entry.
- * The whole ingest is atomic from the outside: any failure removes the
- * artifact and registers nothing (spec: no partial table is ever created).
+ * Turn a source file into a GeoParquet artifact plus a registry entry, and
+ * say what the table lacks of the file. The whole ingest is atomic from the
+ * outside: any failure removes the artifact and registers nothing (spec: no
+ * partial table is ever created).
  */
-export async function ingestFile(
+export async function importFile(
   scope: AccountScope,
   sourcePath: string,
   originalFilename: string,
   provenance: IngestProvenance = { source: "upload", sourceParams: null },
   requestedName?: string,
   signal?: AbortSignal,
-): Promise<DataTable> {
+): Promise<{ table: DataTable; missing: string[] }> {
   return withTrustedMutation({ kind: "import", name: "File import", signal }, async operation => {
     const deletionWork = admitAccountWork([requireAccountScope(scope)]);
     // The account's work is released after the operation's removals, an
@@ -319,7 +331,7 @@ export async function ingestFile(
         return table;
       })();
       operation.markCommitted();
-      return registered;
+      return { table: registered, missing: meta.missing ?? [] };
     } catch (error) {
       operation.refuseIfFinal(error);
       await removeAccountFile(artifact, { force: true });

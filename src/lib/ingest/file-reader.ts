@@ -227,20 +227,27 @@ const NONE = new Set(["", "0", "false", "none", "null", "undefined", "unknown"])
 const WGS84 = new Set(["epsg:4326", "epsg::4326", "epsg4326", "epsg 4326", "4326", "epsg.io/4326", "esri:4326", "crs84", "ogc:crs84", "ogc:1.3:crs84", "urn:ogc:def:crs:epsg::4326", "urn:ogc:def:crs:ogc:1.3:crs84", "urn:ogc:def:crs:ogc:1.3:crs:84",
   "wgs84", "wgs 84", "wgs-84", "wgs_84", "wgs1984", "wgs 1984", "wgs-1984", "wgs_1984", "gcs_wgs_84", "gcs_wgs_1984", "world geodetic system 1984"]);
 const nameIn = (names: ReadonlySet<string>, said: string) => names.has(systemName(said).trim().toLowerCase());
+export const namesNoSystem = (said: string) => nameIn(NONE, said);
+export const namesWgs84 = (said: string) => nameIn(WGS84, said);
 
 /** The coordinate system of a JSON file's shapes, as the engine names it, or
- * empty where the file names none. The reader is `told` of it by a GeoJSON
- * whose own `crs` it can read, and by an ArcGIS JSON with an EPSG number. Of a
- * `crs` it cannot read it says nothing, and takes the file for WGS 84. */
-export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: NamedSystems, columns: FileColumn[]): Promise<string> {
-  const said = await ownSystem(file, "crs"), own = said === null || nameIn(NONE, said) ? null : said;
+ * empty where the file names none and its format does not say what is meant
+ * then. A GeoJSON that is not `named` means WGS 84. The reader is `told` of it
+ * by a GeoJSON whose own `crs` it can read, and by an ArcGIS JSON with an EPSG
+ * number. Of a `crs` it cannot read it says nothing, and takes the file for
+ * WGS 84. */
+export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: NamedSystems, columns: FileColumn[]): Promise<{ crs: string; named: boolean }> {
+  const said = await ownSystem(file, "crs"), own = said === null || namesNoSystem(said) ? null : said;
   // Asking for the kind opens the file once more.
   const arcgis = own === null && (told === null || named.spatialReference.length > 0) && await kindOf(conn, file) === "ESRIJSON";
-  if (arcgis) return arcgisSystem(conn, file, told, named.spatialReference);
+  if (arcgis) {
+    const crs = await arcgisSystem(conn, file, told, named.spatialReference);
+    return { crs, named: crs !== "" };
+  }
   const system = own !== null ? await systemOf(conn, file, own) : told ?? "";
   // A column by that name holds what it likes.
-  if (columns.some(({ name }) => /^crs$/i.test(name))) return system;
-  return onlySystem("crs", system, named.crs, async (one) => nameIn(NONE, one) ? null : one === own ? system : systemOf(conn, file, one));
+  if (!columns.some(({ name }) => /^crs$/i.test(name))) await onlySystem("crs", system, named.crs, async (one) => namesNoSystem(one) ? null : one === own ? system : systemOf(conn, file, one));
+  return { crs: system, named: own !== null };
 }
 
 /** What a member of a file's root object says, also far behind its features. */
@@ -264,7 +271,7 @@ const unknownSystem = (member: string, said: string) => new RefusedFile(`its "${
 
 /** What the reader makes of a `crs`, asked with a file of its own. */
 async function systemOf(conn: DuckDBConnection, file: string, said: string): Promise<string> {
-  if (nameIn(WGS84, said)) return "EPSG:4326";
+  if (namesWgs84(said)) return "EPSG:4326";
   const question = path.join(await scratchFor(file), "system.geojson");
   await writeFile(question, `{"type":"FeatureCollection","crs":${said.startsWith('"') ? `{"type":"name","properties":{"name":${said}}}` : said},"features":[{"type":"Feature","properties":{"a":1},"geometry":{"type":"Point","coordinates":[0,0,0]}}]}`, "latin1");
   // The reader takes no plain text for a system, so the look over the file has

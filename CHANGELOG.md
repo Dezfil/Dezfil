@@ -7,6 +7,25 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- The notice after an import says what the dataset lacks of its file: rows
+  without a geometry, empty shapes, shapes outside the world, and a shift grid
+  that was not applied. The import's answer carries it as `skipped`, now for
+  GeoParquet, GeoJSON and CSV too, where there is something to say.
+
+### Fixed
+
+- A Parquet file whose geometry column names its coordinate system by
+  `srid:` or `projjson:`, as the Parquet format has it, or by an ArcGIS code was
+  taken for WGS 84 and drawn in the wrong place without a word. It lies in its
+  place now, and a system that Dezfil does not know refuses the file. Every
+  geometry column of the file is turned to WGS 84, not the first alone.
+- A GeoJSON or GeoParquet file without a coordinate system whose numbers are
+  not longitude and latitude left an empty map. Its dataset reads
+  **WGS84 assumed** now, where you choose the projection. A GeoParquet file that
+  says its system is unknown reads the same.
+
 ## [0.8.0]
 
 ### Changed

@@ -4,6 +4,7 @@ import { GRIDS } from "@/lib/query/crs-grids.mjs";
 import { planCsvSource } from "./csv-source";
 import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
 import { RefusedFile, requireNamedSystems } from "./json-system";
+import { parquetSystem, type ColumnSystem } from "./parquet-system";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -12,9 +13,13 @@ export interface SourcePlan {
   select: string;
   /** The geometry column, where the plan knows it already. */
   geometryColumn?: string | null;
-  /** The geometry column and its system, where the plan turns it to WGS 84. */
-  turned?: { geometry: string; crs: string };
+  /** The geometry columns that the plan turns to WGS 84, each with its system. */
+  turned?: { geometry: string; crs: string }[];
   crsAssumed: boolean;
+  /** The file names no coordinate system, and its format means WGS 84 then. */
+  unnamed?: boolean;
+  /** What the dataset will lack of the file, in words for a person. */
+  missing?: string[];
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
   headerSuspect: boolean;
@@ -49,13 +54,21 @@ function isWgs84(crs: string): boolean {
  * another system. */
 export function inWgs84(from: string, geometry: string, crs: string | null): string {
   if (!isTurned(crs)) return `SELECT * FROM ${from}`;
-  return `SELECT * EXCLUDE (${ident(geometry)}), ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)} FROM ${from}`;
+  return `SELECT * EXCLUDE (${ident(geometry)}), ${turning(geometry, crs)} FROM ${from}`;
 }
+const turning = (geometry: string, crs: string) => `ST_Transform(${ident(geometry)}, ${lit(crs)}, 'EPSG:4326', always_xy := true) AS ${ident(geometry)}`;
 
 /** The grid that a system cannot do without, by its proper name. One that it
  * can do without has an "@" before it. */
 function gridOf(crs: string): string | null {
   return [...crs.matchAll(/"value":\s*"([\w.+@,-]+)"/g)].flatMap(([, names]) => names.split(",")).find((name) => GRIDS.has(name)) ?? null;
+}
+
+/** What a file is told that is turned without a grid its system asks for where
+ * there is one. */
+export function withoutShift(crs: string | null): string[] {
+  const grid = [...(crs ?? "").matchAll(/@([\w.+-]+)/g)].map(([, name]) => name).find((name) => GRIDS.has(name));
+  return grid === undefined ? [] : [`its coordinate system names the shift grid "${grid}", which Dezfil does not have: places can be some 150 m off`];
 }
 
 /** Refuses a file with a geometry that could not be turned to WGS 84: a place
@@ -98,14 +111,17 @@ export async function planSource(
       ).map((c) => ({ name: c.column_name, type: c.column_type }));
       requireNamedSystems("geoparquet", columns);
 
-      const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
-      if (geom) {
-        // No crs field means WGS84: GeoParquet defines it as CRS84.
-        const crs = crsFromType(geom.type);
+      const systems: (ColumnSystem & { geometry: string })[] = [];
+      for (const column of columns) if (column.type.startsWith("GEOMETRY")) systems.push({ geometry: column.name, ...await parquetSystem(conn, sourcePath, column) });
+      if (systems.length) {
+        const [{ geometry, crs, named }] = systems, turned = systems.filter((one): one is typeof one & { crs: string } => isTurned(one.crs));
         return {
-          select: inWgs84(from, geom.name, crs),
-          turned: isTurned(crs) ? { geometry: geom.name, crs } : undefined,
-          crsAssumed: false,
+          // Several keep their places: the first one is the one on the map.
+          select: systems.length === 1 ? inWgs84(from, geometry, crs) : `SELECT *${turned.length ? ` REPLACE (${turned.map((one) => turning(one.geometry, one.crs)).join(", ")})` : ""} FROM ${from}`,
+          turned,
+          missing: withoutShift(crs),
+          crsAssumed: named === null,
+          unnamed: named === false,
           headerSuspect: false,
         };
       }
@@ -141,12 +157,14 @@ export async function planSource(
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       // A GeoJSON is in WGS84 by its specification, declared and not assumed,
       // and an older one may name another system, as an ArcGIS JSON does.
-      const crs = geom ? await jsonSystem(conn, sourcePath, crsFromType(geom.type), named, columns) : null;
+      const system = geom ? await jsonSystem(conn, sourcePath, crsFromType(geom.type), named, columns) : null, crs = system?.crs ?? null;
       return {
         select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
         geometryColumn: geom?.name ?? null,
-        turned: isTurned(crs) ? { geometry: geom!.name, crs } : undefined,
+        turned: isTurned(crs) ? [{ geometry: geom!.name, crs }] : undefined,
+        missing: withoutShift(crs),
         crsAssumed: crs === "",
+        unnamed: system?.named === false,
         headerSuspect: false,
       };
     }

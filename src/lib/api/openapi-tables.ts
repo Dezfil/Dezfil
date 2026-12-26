@@ -551,14 +551,16 @@ export const TABLE_SCHEMAS = {
   ImportResult: {
     description:
       "An import answer. Single-table formats answer with the " +
-      "created table alone. Container formats (Shapefile zip, " +
+      "created table, and with `skipped` where it lacks something of " +
+      "the file. Container formats (Shapefile zip, " +
       "GeoPackage, KML/KMZ) can hold several layers: the answer is " +
       "then the first created table plus `tables` — every table the " +
       "import created, one per spatial layer — and `skipped`, the " +
       "members that did not become tables and why. An entry of " +
       "`skipped` with `imported: true` was not left out: its table was " +
-      "made, and the reason says what is missing in it, such as " +
-      "attributes for some of its shapes.",
+      "made, and the reason says what is missing in it or does not " +
+      "show on a map: rows without a geometry, shapes that lie " +
+      "outside the world, attributes for some of its shapes.",
     allOf: [
       { $ref: "#/components/schemas/Table" },
       {

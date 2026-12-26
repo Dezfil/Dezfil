@@ -25,7 +25,7 @@ import {
 import { deriveTableName } from "./naming";
 import {
   detectFormat,
-  ingestFile,
+  importFile,
   lit,
   measureArtifact,
   requireLinkImportRule,
@@ -34,8 +34,9 @@ import {
 import { extractArchive } from "./container";
 import { unreadable, UNREADABLE } from "./engine-words";
 import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
-import { inWgs84, isTurned, requireTurned } from "./file-source";
+import { inWgs84, isTurned, requireTurned, withoutShift } from "./file-source";
 import { ingestScratchDir } from "./scratch";
+import { unseenIn } from "./left-out";
 import { fillUp } from "./shapefile-rows";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
@@ -70,6 +71,9 @@ export interface SkippedLayer {
   imported?: true;
 }
 
+/** What a table that was made lacks, as one entry, or none. */
+const lacking = (layer: string, missing: string[]): SkippedLayer[] => missing.length ? [{ layer, reason: missing.join("; "), imported: true }] : [];
+
 /** What an import created — one table for the single-file formats, one
  * per spatial layer for the container formats. */
 export interface IngestResult {
@@ -81,6 +85,8 @@ export interface IngestResult {
  * passed to the reader is null for single-layer datasets (.shp). */
 export interface SpatialLayer extends CountedLayer {
   spatial: boolean;
+  /** Rows without a shape that another entry tells of. */
+  unshaped?: number;
 }
 
 export interface PreparedSource {
@@ -89,6 +95,8 @@ export interface PreparedSource {
   scratchDir: string | null;
   /** The files in it that end before the others do. */
   short?: SkippedLayer[];
+  /** By dataset, the rows that such an end left without a shape. */
+  unshaped?: Map<string, number>;
 }
 
 /** A file's name in the archive it came in. */
@@ -125,7 +133,7 @@ export async function prepareSource(
           `the zip contains no shapefile (.shp)${files.length ? `, ${files.length} other member(s)` : ""}`,
         );
       }
-      const datasets = shp.map((f) => path.join(scratchDir, f)), short: SkippedLayer[] = [];
+      const datasets = shp.map((f) => path.join(scratchDir, f)), short: SkippedLayer[] = [], unshaped = new Map<string, number>();
       // All of them together may grow by as much as an archive may unpack to.
       let room = budget.uploadMaxBytes;
       for (const dataset of datasets) {
@@ -133,8 +141,9 @@ export async function prepareSource(
         if (!found) continue;
         room -= found.grown;
         short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason, imported: true });
+        unshaped.set(dataset, found.unshaped);
       }
-      return { datasets, scratchDir, short };
+      return { datasets, scratchDir, short, unshaped };
     }
 
     // .kmz: by convention the document is doc.kml at the root; failing that, the first .kml member.
@@ -234,7 +243,7 @@ export async function enumerateLayers(
       datasetPath,
       datasetName,
     )) {
-      if (layer.spatial) spatial.push(layer);
+      if (layer.spatial) spatial.push({ ...layer, unshaped: prepared.unshaped?.get(datasetPath) });
       else
         skipped.push({
           layer: layer.name,
@@ -275,13 +284,14 @@ export async function buildLayerArtifact(
     }
   }
   let crsAssumed = false;
-  let geometryColumn: string | null = null;
+  let geometryColumn: string | null = null, lost: string[] = [];
   try {
     const { from, columns, number } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
     const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
     geometryColumn = geom?.name ?? null;
 
     const crs = geom ? crsFromType(geom.type) : null;
+    lost = withoutShift(crs);
     // The file declared no CRS: assumed WGS84, honestly flagged.
     crsAssumed = !!geom && crs === null;
     const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
@@ -297,9 +307,12 @@ export async function buildLayerArtifact(
   try {
     await requireWhole(`read_parquet(${lit(artifact)})`);
     const measured = await measureArtifact(conn, artifact, geometryColumn);
+    const { missing, misplaced } = measured.geometryColumn === null ? { missing: [], misplaced: false }
+      : await unseenIn(conn, artifact, measured.geometryColumn, crsAssumed || format === "kml", layer.unshaped);
     return {
       ...measured,
-      crsAssumed: crsAssumed && measured.geometryColumn !== null,
+      crsAssumed: measured.geometryColumn !== null && (crsAssumed || misplaced),
+      missing: [...lost, ...missing],
     };
   } catch (error) {
     // A failure after COPY leaves a written artifact the caller has not
@@ -415,7 +428,7 @@ export async function ingestSpatialFile(
           return out;
         })();
         operation.markCommitted();
-        return { tables, skipped };
+        return { tables, skipped: [...skipped, ...built.flatMap(({ layer, meta }) => lacking(layer.name, meta.missing ?? []))] };
       } catch (error) {
         operation.refuseIfFinal(error);
         // No partial state, extended to groups: every artifact this import
@@ -460,14 +473,14 @@ export async function ingestSource(
         budget,
       );
     }
-    const table = await ingestFile(
+    const { table, missing } = await importFile(
       scope,
       sourcePath,
       originalFilename,
       provenance,
       requestedName,
     );
-    return { tables: [table], skipped: [] };
+    return { tables: [table], skipped: lacking(table.name, missing) };
   });
 }
 
@@ -495,16 +508,16 @@ export async function ingestUpload(
 }
 
 /**
- * The wire shape of an import answer: the single-table formats keep their
- * documented single-object contract; container formats carry the same
- * object for the first table plus the full enumeration — every table
- * created, every member skipped and why.
+ * The wire shape of an import answer: the single-table formats answer with
+ * the table, and with `skipped` where it lacks something of the file; container
+ * formats carry the same object for the first table plus the full
+ * enumeration — every table created, every member skipped and why.
  */
 export function toIngestResponse(
   result: IngestResult,
-): DataTable | (DataTable & { tables: DataTable[]; skipped: SkippedLayer[] }) {
+): DataTable | (DataTable & { tables?: DataTable[]; skipped: SkippedLayer[] }) {
   const first = result.tables[0];
-  if (!isGdalFormat(first.format)) return first;
+  if (!isGdalFormat(first.format)) return result.skipped.length ? { ...first, skipped: result.skipped } : first;
   return { ...first, tables: result.tables, skipped: result.skipped };
 }
 

@@ -5,6 +5,8 @@ import { isCanonicalEquivalent } from "@/lib/crs";
 import { suspectCsvHeader } from "@/lib/ingest/csv-geometry";
 import { crsFromType, fileRelation, jsonSystem } from "@/lib/ingest/file-reader";
 import { requireNamedSystems } from "@/lib/ingest/json-system";
+import { noneOnEarth } from "@/lib/ingest/left-out";
+import { parquetSystem } from "@/lib/ingest/parquet-system";
 import { ident, lit } from "@/lib/ingest/sql";
 import { buildGeometryArtifact } from "./build";
 import { geometryColumns } from "./read";
@@ -17,7 +19,7 @@ function conflictingSource(message: string): never {
 }
 /** Re-read original values before any ordinary converter consumes/reprojects
  * them. The current output is never a refresh input. */
-export async function replayGeometryRelation(conn: DuckDBConnection, from: string, artifact: string, replay: GeometryReplay, systemOf = async ({ type }: { type: string }) => crsFromType(type)) {
+export async function replayGeometryRelation(conn: DuckDBConnection, from: string, artifact: string, replay: GeometryReplay, systemOf = async ({ type }: { name: string; type: string }) => crsFromType(type)) {
   const { table, state } = replay;
   const choice = parseGeometryChoice(state.replayChoice ?? state.choice);
   let relation = from;
@@ -48,11 +50,16 @@ export async function replayGeometryRelation(conn: DuckDBConnection, from: strin
   return built;
 }
 export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
+  // A file that names no system means WGS 84 by its format, unless its numbers
+  // are none of longitude and latitude: the first import took it so too.
+  const declared = async (from: string, column: string, { crs, named }: { crs: string | null; named: boolean | null }) =>
+    named !== false || crs === "" ? crs : await noneOnEarth(conn, from, column) ? null : "EPSG:4326";
   if (format === "geojson") {
     const { from, columns, named } = await fileRelation(conn, format, sourcePath);
-    return replayGeometryRelation(conn, from, artifact, replay, ({ type }) => jsonSystem(conn, sourcePath, crsFromType(type), named, columns));
+    return replayGeometryRelation(conn, from, artifact, replay, async ({ name, type }) => declared(from, name, await jsonSystem(conn, sourcePath, crsFromType(type), named, columns)));
   }
   const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : `read_parquet(${lit(sourcePath)})`;
-  if (format === "geoparquet") requireNamedSystems(format, await geometryColumns(conn, from));
-  return replayGeometryRelation(conn, from, artifact, replay);
+  if (format !== "geoparquet") return replayGeometryRelation(conn, from, artifact, replay);
+  requireNamedSystems(format, await geometryColumns(conn, from));
+  return replayGeometryRelation(conn, from, artifact, replay, async (column) => column.type.startsWith("GEOMETRY") ? declared(from, column.name, await parquetSystem(conn, sourcePath, column)) : null);
 }
