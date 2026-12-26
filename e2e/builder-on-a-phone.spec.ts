@@ -56,6 +56,7 @@ async function partsOf(page: Page): Promise<Part[]> {
   };
   await add("over the map", "[data-builder-top] > *");
   await add("button", "[data-builder-buttons] button");
+  await add("time strip", "[data-testid=timeline]");
   await add("credit", "[data-map-credit]");
   await add("card", "[data-builder-pane]");
   return parts;
@@ -65,15 +66,19 @@ for (const frame of [UPRIGHT, SMALL, SIDE]) {
   test(`at ${frame.width} × ${frame.height} the map has the screen, and nothing over it covers another part`, async ({ browser, baseURL }) => {
     const page = await builder(browser, baseURL!, frame, maps.full.mapId);
     const errors = trackConsole(page);
-    const canvas = (await page.locator(".maplibregl-canvas").boundingBox())!;
-    expect([canvas.x, canvas.y, canvas.width, canvas.height]).toEqual([0, 0, frame.width, frame.height]);
+    // The page comes in with a movement of its own: measured once it stands.
+    await expect.poll(async () => {
+      const { x, y, width, height } = (await page.locator(".maplibregl-canvas").boundingBox())!;
+      return [x, y, width, height];
+    }).toEqual([0, 0, frame.width, frame.height]);
     await expect(page.getByRole("link", { name: "Back to Maps" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Boreholes along the lower river" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Published" })).toBeVisible();
     // The app's own header and side menu are not there.
     await expect(page.getByRole("link", { name: "Dezfil" })).toBeHidden();
+    await expect(page.getByTestId("timeline")).toBeVisible();
     const parts = await partsOf(page);
-    expect(parts.length).toBeGreaterThan(12);
+    expect(parts.length).toBeGreaterThan(13);
     expect.soft(covering(parts)).toEqual([]);
     expect.soft(offScreen(parts, frame)).toEqual([]);
     const small = parts.filter((p) => p.group === "button" && Math.min(p.right - p.left, p.bottom - p.top) < 44);
@@ -110,6 +115,9 @@ test("a layer is hidden and styled from the card, with a finger's sizes", async 
     expect([box.width >= 40, box.height >= 44], name).toEqual([true, true]);
   }
   await expect(page.getByRole("button", { name: /^Reorder / })).toBeHidden();
+  // Nothing to undo yet: the button is whole all the same, over whatever map.
+  await expect(page.getByRole("button", { name: /^Undo/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Undo/ })).toHaveCSS("opacity", "1");
   const hidden = layerSaveArrived(page);
   await page.getByRole("button", { name: "Hide layer" }).tap();
   await hidden;

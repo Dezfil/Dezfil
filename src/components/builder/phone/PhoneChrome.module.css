@@ -24,9 +24,14 @@
   right: 12px;
 }
 
-/* On its side the card stands at the right, and the parts end beside it. */
+/* On its side the card stands at the right, and the parts end beside it. The
+   buttons stand two by two there: four in a column reach the time strip. */
 :global(body[data-builder-phone="side"]) :is(.top, .right) {
   right: 360px;
+}
+
+:global(body[data-builder-phone="side"]) .right {
+  --stage-rows: 2;
 }
 
 .back,

@@ -77,8 +77,11 @@
   grid-template-rows: repeat(var(--stage-rows), 44px);
 }
 
+/* Undo and Redo with nothing to do: the button stays whole, since a faded one
+   cannot be told from the map under it. */
 :global([data-builder-phone]) .stageBtn:disabled {
   color: var(--fg-faint);
+  opacity: 1;
 }
 
 :global(:is([data-viewer-small], [data-builder-phone])) .stageBtn {
