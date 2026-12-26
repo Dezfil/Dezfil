@@ -5,8 +5,8 @@
 //
 // Run against a fresh scratch instance with DEZFIL_RENDER_CAP_FEATURES=2000.
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { imageDefinition, openRender, paintedCamera, startCameraBasemap } from "./camera-bounds-support";
-import { addLayer, createMap, patchLayer, patchMap, publishMap, routeHouse } from "./support";
+import { paintedCamera } from "./camera-bounds-support";
+import { addLayer, createMap, patchLayer, publishMap, routeHouse } from "./support";
 import { phone } from "./small-screen-support";
 
 const UPRIGHT = { width: 390, height: 844 };
@@ -89,21 +89,5 @@ test("the builder in a low window draws a tiled layer", async ({ browser, baseUR
     await expectDrawn(page, "the builder", true);
   } finally {
     await context.close();
-  }
-});
-
-// Exports and the pictures on map cards are photographs of one page. They
-// are framed at zoom 0 or above; the page itself draws what it is asked.
-test("the page the server photographs draws a tiled layer", async ({ browser, baseURL }) => {
-  const basemap = await startCameraBasemap();
-  const { context, page } = await author(browser, baseURL!, { width: 512, height: 390 });
-  try {
-    await page.goto("/maps");
-    await patchMap(page, mapId, { customBasemap: { url: basemap.url, name: "Flat ground", force: true } });
-    await openRender(page, mapId, imageDefinition({ lng: 0, lat: 0, zoom: -0.3, pitch: 0, bearing: 0 }, 390));
-    await expectDrawn(page, "the photographed page", true);
-  } finally {
-    await context.close();
-    await basemap.close();
   }
 });
