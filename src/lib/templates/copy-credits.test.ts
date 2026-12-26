@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { dispatchAssistantTestRoute } from "@/lib/assistant/testing/route-dispatch";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import { pictureBasemaps } from "@/lib/basemap-offer";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { lookDefinition } from "@/lib/export/map-look";
@@ -20,6 +20,7 @@ import { recordedEvidence } from "@/lib/thumbnail-evidence";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
 import { FIXTURE_CREDIT_NOTE, buildTemplate, writeShippedFolder, type BuiltTemplate } from "../../../test-support/templates/builder";
 import * as shippedIndex from "./shipped-index";
+import { BASEMAPS, UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 
 /**
  * The credit a copy carries, on the server's surfaces: the note widget is
@@ -163,6 +164,17 @@ describe("the copied pictures' basemap credit", () => {
         const { entry, line } = await listed(mapId, theme);
         expect(entry).toMatchObject({ hasThumbnail: true, thumbnailBasemap: drawnOn("light") });
         expect(line, theme).toEqual([OMT, OSM]);
+      }
+    },
+  );
+
+  it.each([["the operator's own host", "https://maps.example"], ["a host the server cannot use", UNUSABLE_BUILT_IN_HOSTS[0][1]]])(
+    "records where the template's makers drew them, not %s for the built-in styles", async (_, host) => {
+      vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
+      const mapId = await copiedMap();
+      for (const theme of ["light", "dark"] as const) {
+        expect((await recorded(mapId))[theme]).toMatchObject({ url: BASEMAPS.find((b) => b.key === theme)!.url, attribution: BUILT_IN_ATTRIBUTION });
+        expect((await listed(mapId, theme)).line, theme).toEqual([OMT, OSM]);
       }
     },
   );

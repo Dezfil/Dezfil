@@ -1,3 +1,4 @@
+import { timelineWindow } from "./openapi-timeline-window";
 import { STORAGE_STATE_SCHEMA } from "./openapi-storage";
 import { APP_VERSION } from "./version";
 import { EXTERNAL_SIGN_IN_PATHS, EXTERNAL_SIGN_IN_SCHEMAS } from "./openapi-external-sign-in";
@@ -791,28 +792,7 @@ export function buildOpenApiDocument() {
                     selections: {
                       $ref: "#/components/schemas/WidgetSelections",
                     },
-                    timeline: {
-                      type: ["object", "null"],
-                      description:
-                        "The reader's window on the map's docked timeline, " +
-                        "in place of the stored one. The layer and the field " +
-                        "are the docked ones, never stated here; on a map " +
-                        "without a published timeline it does nothing. " +
-                        "Omitted or null, the stored window counts.",
-                      properties: {
-                        min: {
-                          type: ["string", "null"],
-                          description:
-                            "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end.",
-                        },
-                        max: {
-                          type: ["string", "null"],
-                          description:
-                            "ISO-8601 time, no earlier than `min`; null is an open end.",
-                        },
-                      },
-                      required: ["min", "max"],
-                    },
+                    timeline: timelineWindow("a map without a published timeline"),
                   },
                 },
               },
@@ -998,8 +978,11 @@ export function buildOpenApiDocument() {
             storage: STORAGE_STATE_SCHEMA,
             instanceLimits: INSTANCE_LIMITS_SCHEMA,
             basemapUrl: {
-              type: "string",
-              description: "The deployment default style (override or dark).",
+              type: ["string", "null"],
+              description:
+                "The deployment default style (override or dark). Null " +
+                "while it is the built-in dark style and that has no " +
+                "address (see `basemaps`).",
             },
             basemapOverrideUrl: {
               type: ["string", "null"],
@@ -1018,7 +1001,14 @@ export function buildOpenApiDocument() {
                     enum: ["dark", "light", "streets", "satellite"],
                   },
                   label: { type: "string" },
-                  url: { type: "string" },
+                  url: {
+                    type: ["string", "null"],
+                    description:
+                      "The style's address. Null for a built-in style " +
+                      "while DEZFIL_BUILT_IN_BASEMAPS_URL holds a value the " +
+                      "server cannot use: a map on it draws its data on a " +
+                      "plain background, and no other address stands in.",
+                  },
                   kind: {
                     type: "string",
                     enum: ["vector", "imagery"],
@@ -2773,10 +2763,13 @@ export function buildOpenApiDocument() {
                 "and the next load starts from it again.",
             },
             basemapUrl: {
-              type: "string",
+              type: ["string", "null"],
               description:
                 "Resolved basemap style URL for the authored theme — the " +
-                "published page's first render uses exactly this.",
+                "published page's first render uses exactly this. Null for " +
+                "a built-in style that has no address on this instance " +
+                "(DEZFIL_BUILT_IN_BASEMAPS_URL holds a value the server " +
+                "cannot use): draw the data on a plain background.",
             },
             basemapForTheme: {
               type: ["object", "null"],
@@ -2790,7 +2783,9 @@ export function buildOpenApiDocument() {
                 "the published viewer the Dark and Light styles are " +
                 "excepted, and the reader's theme control moves them " +
                 "as a pair — they are the two modes. Streets and Satellite " +
-                "stay fixed there too.",
+                "stay fixed there too. Where the built-in styles have no " +
+                "address on this instance it stays a pair, and `light` and " +
+                "`dark` are both null.",
             },
             basemapKey: {
               type: ["string", "null"],

@@ -69,7 +69,7 @@ export interface ExportStage {
   /** The builder's active theme — captured into the definition. */
   appearance: Appearance;
   layers: RenderedLayer[];
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapLayers: BasemapLayers | null;
   basemapKind: BasemapKind;
   /** The tone of the builder's basemap, which the labels follow. */

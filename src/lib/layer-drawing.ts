@@ -89,6 +89,6 @@ export function layerDrawing(scope: AccountScope, layer: Layer): LayerDrawing | 
 }
 
 /** Whether a request's If-None-Match names this tag. */
-export function holdsDrawing(request: Request, drawing: LayerDrawing): boolean {
+export function holdsDrawing(request: Request, drawing: Pick<LayerDrawing, "tag">): boolean {
   return !!request.headers.get("if-none-match")?.split(",").some((named) => named.trim().replace(/^W\//, "") === drawing.tag);
 }

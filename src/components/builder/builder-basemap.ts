@@ -18,7 +18,7 @@ export function builderBasemap(
   map: MapWithLayers,
   deployment: {
     theme: Theme;
-    basemapUrl: string;
+    basemapUrl: string | null;
     basemapOverrideUrl: string | null;
     basemapOverrideAttribution: AttributionLine[];
     basemaps: BasemapStyle[];

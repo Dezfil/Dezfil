@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as metadata from "@/lib/metadata/db";
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { writeStoredSettings } from "@/lib/settings/store";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, SATELLITE_STYLE_URL } from "./basemap";
+import { BUILT_IN_ATTRIBUTION, BUILT_IN_STYLES, SATELLITE_STYLE_URL } from "./basemap";
 import {
   autoBasemapUrlForTheme,
   basemapChoices,
@@ -11,15 +11,19 @@ import {
   basemapOverrideAttribution,
   basemapOverrideUrl,
   basemapUrl,
+  builtInBasemapUrl,
   drawingBasemaps,
   offeredBasemaps,
   offeredSwitches,
   pictureBasemaps,
+  previewBasemaps,
+  readerBasemapChoices,
   resolveBasemapAttribution,
   resolveBasemapKind,
   resolveBasemapUrl,
 } from "./basemap-offer";
 import { satelliteBasemap, satelliteStyleDocument } from "./basemap-satellite";
+import { BASEMAPS, UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 
 /**
  * Which basemaps the instance draws and which it offers, read on the server
@@ -34,7 +38,7 @@ const keys = (list: { key: string }[]) => list.map((b) => b.key);
 let db: Database;
 
 beforeEach(() => {
-  for (const name of ["DEZFIL_BASEMAP_URL", "DEZFIL_BASEMAP_ATTRIBUTION", "DEZFIL_SATELLITE_URL", "DEZFIL_SATELLITE_ATTRIBUTION"]) {
+  for (const name of ["DEZFIL_BUILT_IN_BASEMAPS_URL", "DEZFIL_BASEMAP_URL", "DEZFIL_BASEMAP_ATTRIBUTION", "DEZFIL_SATELLITE_URL", "DEZFIL_SATELLITE_ATTRIBUTION"]) {
     vi.stubEnv(name, undefined);
   }
   vi.stubEnv("DEZFIL_SECRET_KEY", "5e".repeat(32));
@@ -75,6 +79,77 @@ describe("basemap resolution", () => {
     expect(basemapFollowsTheme(null)).toBe(false);
     expect(autoBasemapUrlForTheme("light")).toBe("https://tiles.internal/style.json");
     expect(autoBasemapUrlForTheme("dark")).toBe("https://tiles.internal/style.json");
+  });
+});
+
+/**
+ * The built-in styles come from one place, and everything the server says of
+ * them follows it: the lists, the deployment default, a map's own choice and
+ * the pair Auto moves between.
+ */
+describe("the built-in styles on a host of the operator's own", () => {
+  const OWN = "https://maps.example/basemaps";
+  const everything = () => JSON.stringify([drawingBasemaps(), offeredBasemaps(), basemapChoices(), readerBasemapChoices("tok"), pictureBasemaps(), basemapUrl(),
+    ...([null, "dark", "light", "streets", "satellite"] as const).map((key) => resolveBasemapUrl(key)), autoBasemapUrlForTheme("light"), autoBasemapUrlForTheme("dark")]);
+
+  it("are drawn from it everywhere, hidden ones and the deployment default included", () => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", `${OWN}/`);
+    writeStoredSettings({ "basemaps.dark": false }, db);
+    const at = [["dark", `${OWN}/styles/dark`], ["light", `${OWN}/styles/positron`], ["streets", `${OWN}/styles/liberty`]];
+    expect(drawingBasemaps().map((b) => [b.key, b.url])).toEqual(at);
+    expect(offeredBasemaps().map((b) => [b.key, b.url])).toEqual(at.slice(1));
+    expect(readerBasemapChoices("tok").map((b) => [b.key, b.url])).toEqual(at);
+    // Their names, kind and credit are the same wherever they come from.
+    expect(drawingBasemaps()).toEqual(BUILT_IN_STYLES.map((style, i) => ({ ...style, url: at[i][1] })));
+    // Satellite is not set up: a map on it draws the default, Dark.
+    for (const key of [null, "dark", "satellite"] as const) expect(resolveBasemapUrl(key)).toBe(`${OWN}/styles/dark`);
+    expect([basemapUrl(), autoBasemapUrlForTheme("light"), autoBasemapUrlForTheme("dark")]).toEqual([`${OWN}/styles/dark`, `${OWN}/styles/positron`, `${OWN}/styles/dark`]);
+    expect(pictureBasemaps()).toMatchObject({ defaultUrl: `${OWN}/styles/dark`, overrideUrl: null });
+    expect(everything()).not.toContain("openfreemap");
+  });
+
+  it("leaves the deployment's own style the default where one is set", () => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", OWN);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", "https://tiles.internal/style.json");
+    for (const url of [basemapUrl(), resolveBasemapUrl(null), autoBasemapUrlForTheme("light")]) expect(url).toBe("https://tiles.internal/style.json");
+    expect(resolveBasemapUrl("dark")).toBe(`${OWN}/styles/dark`);
+  });
+
+  it.each(UNUSABLE_BUILT_IN_HOSTS)("have no address at all for %s: they keep their place, name and credit, and nothing stands in", (_, value) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", value);
+    expect(drawingBasemaps()).toEqual(BUILT_IN_STYLES.map((style) => ({ ...style, url: null })));
+    expect(keys(offeredBasemaps())).toEqual(["dark", "light", "streets"]);
+    expect([basemapUrl(), builtInBasemapUrl("streets"), autoBasemapUrlForTheme("light"), autoBasemapUrlForTheme("dark")]).toEqual([null, null, null, null]);
+    expect(basemapFollowsTheme(null)).toBe(true);
+    expect(everything()).not.toMatch(/openfreemap|seeded/i);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", "https://tiles.internal/style.json");
+    // A map's own choice never slides to the deployment's style; Auto and
+    // the default are that style, as ever.
+    for (const key of ["dark", "light", "streets"] as const) expect(resolveBasemapUrl(key), key).toBeNull();
+    for (const key of [null, "satellite"] as const) expect(resolveBasemapUrl(key), String(key)).toBe("https://tiles.internal/style.json");
+  });
+});
+
+/** What a preview map draws on: a preview has no basemap to follow. */
+describe("the style a preview map draws on", () => {
+  const OWN_HOST = "https://maps.example", OWN_STYLE = "https://tiles.internal/style.json";
+  const HOST_PAIR = { light: `${OWN_HOST}/styles/positron`, dark: `${OWN_HOST}/styles/dark` };
+  it.each([
+    ["neither is set: the default host's pair", undefined, undefined, { light: BASEMAPS[1].url, dark: BASEMAPS[0].url }],
+    ["the deployment's own style is set: that, in both themes", undefined, OWN_STYLE, { light: OWN_STYLE, dark: OWN_STYLE }],
+    ["a host is named: that host's pair", OWN_HOST, undefined, HOST_PAIR],
+    ["both are set: the host's pair", OWN_HOST, OWN_STYLE, HOST_PAIR],
+    ["the host is unusable: nothing", UNUSABLE_BUILT_IN_HOSTS[0][1], undefined, { light: null, dark: null }],
+    ["the host is unusable and an own style is set: that style", UNUSABLE_BUILT_IN_HOSTS[0][1], OWN_STYLE, { light: OWN_STYLE, dark: OWN_STYLE }],
+  ])("while %s", (_, host, style, pair) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", style);
+    expect(previewBasemaps()).toEqual(pair);
+  });
+
+  it("ignores what an admin offers: hiding a style hides it from the pickers alone", () => {
+    writeStoredSettings({ "basemaps.dark": false, "basemaps.light": false }, db);
+    expect(previewBasemaps()).toEqual({ light: BASEMAPS[1].url, dark: BASEMAPS[0].url });
   });
 });
 

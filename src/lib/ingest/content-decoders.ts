@@ -13,12 +13,19 @@ export function declarationSql(format: GeometryFormat, column: string): string {
   return `CASE WHEN (TRY_CAST('0x' || (${word(3)}) AS UBIGINT) & 536870912) != 0 THEN TRY_CAST('0x' || (${word(11)}) AS BIGINT) END`;
 }
 
+/** The collections a shape can hold inside one another. */
+const NESTED = 15;
+/** Where a GeoJSON text holds a collection one deeper than that. */
+const TOO_DEEP = `$${".geometries[*]".repeat(NESTED + 1)}`;
+
 export function decoderSql(format: GeometryFormat, columns: string[]): string {
   const col = ident(columns[0]);
   const text = `CAST(${col} AS VARCHAR)`;
   switch (format) {
     case "wkt": return `TRY(ST_GeomFromText(${text}))`;
-    case "geojson": return `TRY(ST_GeomFromGeoJSON(${text}))`;
+    // The reader follows collections as deep as the text goes, so the depth is
+    // asked first; a text nested deeper than a shape can be is unreadable.
+    case "geojson": return `TRY(CASE WHEN len(json_extract(${text}, '${TOO_DEEP}')) = 0 THEN ST_GeomFromGeoJSON(${text}) END)`;
     case "wkb": {
       // Empty binary input can invalidate the engine, even inside TRY.
       const binary = `from_hex(nullif(trim(${text}), ''))`;

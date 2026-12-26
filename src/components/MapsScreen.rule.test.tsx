@@ -5,6 +5,7 @@ import type { MapOverview } from "./api";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import { MapsScreen } from "./MapsScreen";
 import { SignedIn } from "./sharing/signed-in";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The Maps list's Publish quick action under who may publish. While the
@@ -77,7 +78,7 @@ async function settle() {
   for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
 }
 async function open() {
-  await act(async () => root.render(<SignedIn account={bo}><MapsScreen /></SignedIn>));
+  await act(async () => root.render(<SignedIn account={bo}><MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
   await settle();
 }
 const publishButton = () => container.querySelector('button[aria-label="Publish Berth occupancy"]');

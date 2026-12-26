@@ -3,12 +3,15 @@
 // is refused and fails the run, naming its address. A scene that shows a map
 // is the one exception: it may reach the built-in basemap, so its pictures
 // show the map a reader sees, with its true credit. The built-in basemap is
-// the styles the app lists (src/lib/basemap.ts) and every host those styles
+// the styles the app ships with, at the default host the run's instance draws
+// them from (src/lib/basemap-default-host.ts), and every host those styles
 // name for their tiles, glyphs and sprites. Every other host fails the run in
 // a map scene too, and the basemap's own hosts fail it in a scene that shows
 // no map. A basemap request that fails or answers with an error fails the
 // run as well, so a picture never shows a map whose basemap did not load.
-import { BASEMAPS } from "../src/lib/basemap.ts";
+import { DEFAULT_BUILT_IN_ADDRESSES } from "../src/lib/basemap-default-host.ts";
+
+const BUILT_IN_ADDRESSES = Object.values(DEFAULT_BUILT_IN_ADDRESSES);
 
 /**
  * The hosts the built-in styles name for their content: the vector tiles
@@ -22,7 +25,7 @@ export const BASEMAP_CONTENT_ORIGINS = ["https://tiles.openfreemap.org"];
 
 /** Every origin a map scene may reach: the built-in styles' own and the
  * hosts they name. */
-export const BASEMAP_ORIGINS = [...new Set([...BASEMAPS.map((style) => new URL(style.url).origin), ...BASEMAP_CONTENT_ORIGINS])];
+export const BASEMAP_ORIGINS = [...new Set([...BUILT_IN_ADDRESSES.map((address) => new URL(address).origin), ...BASEMAP_CONTENT_ORIGINS])];
 
 const originOf = (url) => {
   try {
@@ -58,7 +61,7 @@ export function mayRequest(url, { origin, map = false }) {
  * basemap's change, not the app's.
  */
 export function basemapSource(url) {
-  if (BASEMAPS.some((style) => style.url === url)) return url;
+  if (BUILT_IN_ADDRESSES.includes(url)) return url;
   const tiles = /^(https:\/\/[^/]+\/.+\/)\d+\/\d+\/\d+(?:@2x)?\.\w+$/.exec(url);
   return tiles ? tiles[1] : null;
 }

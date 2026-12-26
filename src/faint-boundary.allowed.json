@@ -20,7 +20,7 @@
     "id": "src/app/(workspace)/layout.module.css :: .railLink",
     "kind": "non-text",
     "elements": [
-      "src/components/NavLinks.tsx :: RailDocsLink <a.railLink>",
+      "src/components/NavLinks.tsx :: RailOutLink <a.railLink>",
       "src/components/NavLinks.tsx :: RailLink <Link.railLink>",
       "src/components/UserBadge.tsx :: UserBadge <Link.railLink>"
     ]

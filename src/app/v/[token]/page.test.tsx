@@ -42,6 +42,22 @@ describe("where a published map opens", () => {
   });
 });
 
+describe("the way to whoever runs the instance", () => {
+  const led = async (token: string, embed?: string) =>
+    ((await PublishedPage(at(token, embed))) as ReactElement<{ children: ReactElement<{ operatorPage: string | null }> }>).props.children.props.operatorPage;
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it.each([undefined, "1"])("goes with every published map while the instance names a page (embed: %s)", async (embed) => {
+    const { token } = publish("Harbour");
+    vi.stubEnv("DEZFIL_OPERATOR_URL", undefined);
+    expect(await led(token, embed)).toBeNull();
+    vi.stubEnv("DEZFIL_OPERATOR_URL", "https://maps.example/imprint");
+    expect(await led(token, embed)).toBe("https://maps.example/imprint");
+    vi.stubEnv("DEZFIL_OPERATOR_URL", "http://maps.example/imprint");
+    expect(await led(token, embed)).toBeNull();
+  });
+});
+
 describe("the browser tab of a published link", () => {
   const facts = (token: string, embed?: string) => page.generateMetadata(at(token, embed));
 

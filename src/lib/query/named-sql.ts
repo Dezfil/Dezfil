@@ -89,25 +89,29 @@ async function refuseUnbound(conn: DuckDBConnection, plan: MountPlan | undefined
   }
   const view = plan.plain.get(classified.name);
   if (view === null) throw unbound(plan, parts);
-  if (view !== undefined || plan.callerIsHome) return;
+  if (view !== undefined || (plan.callerIsHome && !plan.namespace.shared)) return;
   if (!await bindsAsRelation(conn, parts)) throw unbound(plan, parts);
 }
 
 /** A publication whose owner holds datasets its map does not name reads
  * nothing of the catalogue: what the link could discover is not what the
- * owner's space holds, and it never discloses the rest. */
-function catalogueWithheld(): ApiError {
-  return new ApiError("catalogue_not_published", ERROR_CATALOGUE.catalogue_not_published, 400);
+ * owner's space holds, and it never discloses the rest. A step of a workflow
+ * in a project reads nothing of it either: its result goes to everyone
+ * there, and a listing holds the names of whoever runs it. */
+function catalogueWithheld(plan: MountPlan): ApiError {
+  return plan.withheld === "workflow"
+    ? new ApiError("sql_rejected", "A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.", 400)
+    : new ApiError("catalogue_not_published", ERROR_CATALOGUE.catalogue_not_published, 400);
 }
 
-/** Refuse, on a withholding publication's mount, a table reference that
- * reads one of the engine's own relations rather than a mounted dataset. */
+/** Refuse, on a withholding mount, a table reference that reads one of the
+ * engine's own relations rather than a mounted dataset. */
 async function refuseWithheldRelation(conn: DuckDBConnection, plan: MountPlan | undefined, parts: readonly string[]): Promise<void> {
   if (!plan?.withheld) return;
   const classified = classifyReference(parts);
-  if (classified.form === "engine") throw catalogueWithheld();
+  if (classified.form === "engine") throw catalogueWithheld(plan);
   if (classified.form !== "plain" || plan.plain.has(classified.name)) return;
-  if (await bindsAsRelation(conn, parts)) throw catalogueWithheld();
+  if (await bindsAsRelation(conn, parts)) throw catalogueWithheld(plan);
 }
 
 /** How many relations of one FROM clause go by each name (lower-cased): an
@@ -235,11 +239,14 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
     }
     // A listing of relations reads the catalogue: SHOW TABLES and its kin
     // carry no query of their own.
-    if (value.type === "SHOW_REF" && !record(value.query)) noteCatalogue(conn);
+    if (value.type === "SHOW_REF" && !record(value.query)) {
+      if (plan?.withheld === "workflow") throw catalogueWithheld(plan);
+      noteCatalogue(conn);
+    }
     if (value.type === "TABLE_FUNCTION" && record(value.function)) {
       const fn = value.function, kind = String(fn.function_name).toLowerCase();
       if (CATALOGUE_READERS.has(kind)) noteCatalogue(conn);
-      if (plan?.withheld && CATALOGUE_READERS.has(kind)) throw catalogueWithheld();
+      if (plan?.withheld && CATALOGUE_READERS.has(kind)) throw catalogueWithheld(plan);
       if ((NAMED_TABLE_FUNCTIONS.has(kind) || kind === "query") && Array.isArray(fn.children) && fn.children.length) {
         const resolved = await argument(conn, fn.children[0]);
         if (kind === "query" && typeof resolved === "string") {

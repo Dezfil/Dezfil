@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * An empty project's Add data, closed as the Data page closes it: the
@@ -98,7 +99,7 @@ async function settle() {
 }
 async function open() {
   await act(async () => root.render(
-    <SignedIn account={{ name: "Ada Lovelace", sqlName: "ada" }}><ProjectHomeScreen id="p1" files /></SignedIn>,
+    <SignedIn account={{ name: "Ada Lovelace", sqlName: "ada" }}><ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="p1" files /></SignedIn>,
   ));
   await settle();
 }

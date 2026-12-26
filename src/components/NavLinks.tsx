@@ -110,6 +110,18 @@ const DOCS = {
   icon: <path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2ZM12 6.5v13" />,
 };
 
+/* The operator's own pages, where the instance names them: its help, and the
+   front page of the sign-in service, where people manage the account they sign
+   in with. Both leave the app as Docs does. */
+const HELP = {
+  label: "Help",
+  icon: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.1-2.5 3.6M12 17h.01" /></>,
+};
+const MANAGE_ACCOUNT = {
+  label: "Manage account",
+  icon: <><circle cx="10" cy="8" r="3.6" /><path d="M3 20.2c.8-3.6 3.6-5.7 7-5.7 1.3 0 2.5.3 3.6.9M16 20.5l4.5-4.5M17 16h3.5v3.5" /></>,
+};
+
 const USERS = {
   href: "/users",
   label: "Users",
@@ -182,15 +194,29 @@ export function RailSettingsLink() {
   return <RailLink link={SETTINGS_IN_RAIL} pathname={pathname} />;
 }
 
-/** The documentation site, beside Settings: a plain anchor out of the app,
- * opened in a new tab. */
-export function RailDocsLink() {
+/** A rail entry that leaves the app: a plain anchor, opened in a new tab. */
+function RailOutLink({ href, label, icon, operator }: { href: string; label: string; icon: ReactNode; operator?: boolean }) {
   const mode = useRailItemMode();
   return (
-    <a href={DOCS.href} target="_blank" rel="noreferrer" className={styles.railLink} {...railHint(mode, DOCS.label)}>
-      <RailRow icon={DOCS.icon} label={DOCS.label} external />
+    <a href={href} target="_blank" rel="noreferrer" className={styles.railLink} data-operator={operator || undefined} {...railHint(mode, label)}>
+      <RailRow icon={icon} label={label} external />
     </a>
   );
+}
+
+/** The documentation site, beside Settings. */
+export function RailDocsLink() {
+  return <RailOutLink {...DOCS} />;
+}
+
+/** The operator's help, after the product's own documentation. */
+export function RailHelpLink({ href }: { href: string }) {
+  return <RailOutLink {...HELP} href={href} operator />;
+}
+
+/** The way back to the sign-in service, above the person's own row. */
+export function RailManageAccountLink({ href }: { href: string }) {
+  return <RailOutLink {...MANAGE_ACCOUNT} href={href} operator />;
 }
 
 /* A section with no rail entry: the API reference, reached from the MCP

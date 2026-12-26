@@ -21,8 +21,8 @@ Out of the box, Dezfil reaches four outside services, each only when a feature n
 
 | Destination | Reached when | What it receives | To turn it off or point it elsewhere |
 |---|---|---|---|
-| Basemap tiles at `tiles.openfreemap.org`, from browsers | A browser draws a map on a built-in style: in the builder, on a published map or an embed, in a preview map | Requests for the style and what it names (tiles, fonts, icons) for the area in view, from the visitor's IP address | `DEZFIL_BASEMAP_URL`, and hide the built-in styles: see [Keep requests on your own network](#keep-requests-on-your-own-network) |
-| The same tile host, from the server | The server draws a map's card picture, on its own after the map changes; an image export through the API; a picture for the assistant's map check | The same requests, for the map's area, from your server | Follows the map's basemap |
+| Basemap tiles at `tiles.openfreemap.org`, from browsers | A browser draws a map on a built-in style: in the builder, on a published map or an embed, in a preview map | Requests for the style and what it names (tiles, fonts, icons) for the area in view, from the visitor's IP address | `DEZFIL_BUILT_IN_BASEMAPS_URL`, at a map host of your own: see [Keep requests on your own network](#keep-requests-on-your-own-network) |
+| The same tile host, from the server | The server draws a map's card picture, on its own after the map changes; an image export through the API; a picture for the assistant's map check | The same requests, for the map's area, from your server | The same variable: the server draws the built-in styles from the same host |
 | The template catalogue: the release files of `github.com/Dezfil/templates`, and the hosts GitHub redirects them to | Someone opens **Home** or **Templates**, at most once in ten minutes, or thirty seconds after a failed read; someone opens or copies a template that is not downloaded yet | Requests for the catalogue's index, its pictures and a template's archive, with no credential | Turn off **Catalogue** on the **Templates** card, or point **Catalogue address** there or `DEZFIL_TEMPLATES_CATALOGUE` at a mirror, as a firewall that lists hosts needs: see [step 3](#3-turn-off-the-template-catalogue) |
 | OpenStreetMap's public Overpass server, `overpass-api.de` | Someone previews or imports from **OpenStreetMap** in **Add data**, or refreshes a dataset imported from it | The Overpass query: the area and the tags chosen, or the person's own query | `DEZFIL_OVERPASS_URL`, or **Address** on the **OpenStreetMap** card |
 | Overture Maps' public bucket on Amazon S3, `overturemaps-us-west-2`: the listing at `overturemaps-us-west-2.s3.us-west-2.amazonaws.com`, the files on Amazon S3's hosts | Someone opens **Overture Maps** in **Add data**, which lists the releases (a listing that worked is kept six hours), imports from it, or refreshes a dataset imported from it | A listing of the releases, then reads of the chosen release's files | No setting: see [What has no off switch](#what-has-no-off-switch) |
@@ -120,6 +120,28 @@ For a database on the Docker host, use the host's address on Docker's network, w
 
 ### 1. Point the server at your own services
 
+Your map host serves the three built-in styles and everything they name:
+
+| Under your host's address | What it is |
+|---|---|
+| `styles/dark`, `styles/positron`, `styles/liberty` | The MapLibre styles **Dark**, **Light** and **Streets** are drawn from |
+| The tiles, fonts and icons those styles name | Named at your host too, or browsers leave your network for them |
+| The `attribution` of the tile description | The OpenMapTiles and OpenStreetMap credit, which their terms ask for. Preview maps show it as your host gives it. |
+
+Your host answers with `Access-Control-Allow-Origin: *`, because maps are drawn on another address. For an instance served over `https` it must be `https` too, or browsers refuse it without a message.
+
+The server must reach it before you set the variable: at the next start it draws its map pictures again from there. Ask from inside the container:
+
+```sh title="Terminal"
+docker exec dezfil node -e 'fetch(process.argv[1]).then((answer) => console.log(answer.status))' <YOUR_MAP_HOST>/styles/dark
+```
+
+```text title="Output"
+200
+```
+
+For a certificate from a private authority, first [make the container trust it](#trust-a-private-certificate-authority). Then set the variables:
+
 ::::tabs
 
 :::tab[Docker]
@@ -129,10 +151,9 @@ Use your image and variables in the command, as [Set a variable](configuration.m
 ```sh title="Terminal"
 docker rm -f dezfil
 docker run -d --name dezfil -p 127.0.0.1:3000:3000 -v dezfil-data:/data \
-  -e DEZFIL_BASEMAP_URL=<YOUR_STYLE_URL> \
-  -e DEZFIL_BASEMAP_ATTRIBUTION="<YOUR_CREDIT>" \
+  -e DEZFIL_BUILT_IN_BASEMAPS_URL=<YOUR_MAP_HOST> \
   -e DEZFIL_OVERPASS_URL=<YOUR_OVERPASS_URL> \
-  -e DEZFIL_EGRESS_ALLOWLIST=<YOUR_TILE_HOST>,<YOUR_OVERPASS_HOST> \
+  -e DEZFIL_EGRESS_ALLOWLIST=<YOUR_MAP_HOSTNAME>,<YOUR_OVERPASS_HOSTNAME> \
   ghcr.io/dezfil/dezfil
 ```
 
@@ -146,35 +167,44 @@ Add the variables to the service in your `compose.yaml`, then run `docker compos
 services:
   dezfil:
     environment:
-      DEZFIL_BASEMAP_URL: "<YOUR_STYLE_URL>"
-      DEZFIL_BASEMAP_ATTRIBUTION: "<YOUR_CREDIT>"
+      DEZFIL_BUILT_IN_BASEMAPS_URL: "<YOUR_MAP_HOST>"
       DEZFIL_OVERPASS_URL: "<YOUR_OVERPASS_URL>"
-      DEZFIL_EGRESS_ALLOWLIST: "<YOUR_TILE_HOST>,<YOUR_OVERPASS_HOST>"
+      DEZFIL_EGRESS_ALLOWLIST: "<YOUR_MAP_HOSTNAME>,<YOUR_OVERPASS_HOSTNAME>"
 ```
 
 :::
 
 ::::
 
-- `DEZFIL_BASEMAP_URL` is a MapLibre style address. Maps on **Auto**, the default for new maps, draw on it in both themes. Browsers load it directly, so it must be reachable from them.
-- `DEZFIL_BASEMAP_ATTRIBUTION` is the credit line those maps show. Unset, they show none.
-- `DEZFIL_OVERPASS_URL` sends **OpenStreetMap** imports to your Overpass server.
-- `DEZFIL_EGRESS_ALLOWLIST` is needed only for hosts on a private network. It is one list: add these hosts to any you listed under [Private addresses](#private-addresses). The server draws map pictures through the same check, so list every host your style names: the style's own, and those of its tiles, fonts and icons.
+| Variable | What it does |
+|---|---|
+| `DEZFIL_BUILT_IN_BASEMAPS_URL` | Your map host's address, such as `https://maps.example.org`, with the path the styles lie under if there is one. Browsers load it directly, so it must be reachable from them. Every map on a built-in style follows it, links you published before included. |
+| `DEZFIL_OVERPASS_URL` | Sends **OpenStreetMap** imports to your Overpass server. |
+| `DEZFIL_EGRESS_ALLOWLIST` | Needed only for hosts on a private network. It is one list: add these hosts to any you listed under [Private addresses](#private-addresses). The server draws map pictures through the same check, so list every host your styles name. |
+| `DEZFIL_BASEMAP_URL`, with its credit in `DEZFIL_BASEMAP_ATTRIBUTION` | Draws **Auto** on one style of your own in both themes instead. Without the credit, those maps show none. **Dark**, **Light** and **Streets** keep to the map host. |
 
-You should see, in **Settings** > **System** > **Server settings**, the **Basemap address** and **Overpass endpoint** rows with your hosts and the **Source** **Environment**.
+You should see, in **Settings** > **System** > **Server settings**, the **Built-in basemaps host** and **Overpass endpoint** rows with your hosts and the **Source** **Environment**.
 
-### 2. Hide the built-in basemaps
+Preview maps draw on your host's Dark or Light, by the person's theme. Without a map host they draw on the style `DEZFIL_BASEMAP_URL` names, if you set it:
+
+| Preview map | Where |
+|---|---|
+| A dataset's | On its page, also while someone chooses its geometry |
+| An SQL result's, and a table's you pick | In the SQL workspace |
+| A workflow result's | On the workflow's **Map** tab |
+| The area picker of **OpenStreetMap** and of **Overture Maps** | In **Add data** and in **Add layer** |
+
+### 2. Choose which basemaps people may pick
+
+This is a choice about what people may pick. With a map host of your own, you do not need it to keep requests on your network.
 
 1. Open **Settings** > **Libraries**.
-2. On the **Basemaps** card, turn off **Offered** for **Dark**, **Light** and **Streets**. You should see **Saved** beside each switch.
+2. On the **Basemaps** card, turn off **Offered** for a style people should not pick. You should see **Saved** beside its switch.
 3. Turn off **Style addresses on single maps**, so nobody puts a map on a style the library does not offer. You should see **Saved** beside it.
 
-Hidden styles leave every basemap picker, a published page's included. A map already on one keeps drawing it until its editor picks another basemap.
+Hidden styles leave every basemap picker, a published page's included. A map already on one keeps drawing it, from the same host, until its editor picks another basemap.
 
-To offer more than your own default, add styles with **Add a style** on the same card. A style's address is public to anyone who sees a map drawn on it.
-
-> [!NOTE]
-> Preview maps always draw on the built-in Dark or Light style: on a dataset's page, under SQL and workflow results, and in the area pickers of **Add data** and **Add layer**. Where the tile host cannot be reached, they draw your data on a plain background.
+To offer more, add styles with **Add a style** on the same card. A style's address is public to anyone who sees a map drawn on it.
 
 ### 3. Turn off the template catalogue
 
@@ -196,9 +226,49 @@ Members keep the connections they already have, and datasets imported from links
 
 ### What has no off switch
 
-**A person's own AI key** needs no setup of yours. It goes only to the provider's public host, past any gateway named by `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL`, which apply to the instance key alone. To stop it, block both hosts.
+Everyone keeps these, and **Who may import from links** covers none of them. To stop one, block its hosts in your firewall:
 
-**OpenStreetMap** and **Overture Maps** stay in **Add data** for everyone. OpenStreetMap reaches the public Overpass server unless you point it at your own, and Overture Maps reads the public bucket. **Who may import from links** does not cover either.
+| What | Where it goes |
+|---|---|
+| A person's own AI key, which needs no setup of yours | Only to the provider's public host, past any gateway named by `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL`, which apply to the instance key alone |
+| **OpenStreetMap** in **Add data** | To the public Overpass server, unless you point it at your own |
+| **Overture Maps** in **Add data** | To the public bucket |
+
+### What still leaves
+
+`DEZFIL_BUILT_IN_BASEMAPS_URL` moves the three built-in styles and nothing else:
+
+| What | Where it goes |
+|---|---|
+| A style an admin added to the library, on every map that uses it | The style's own address |
+| A style somebody put on a single map | The style's own address |
+| A published map whose owner chose such a style | The same address, from every reader's browser |
+| Everything else in the tables above: the template catalogue, imports, connections, the services you set up, the assistant | As its row says |
+
+List the styles from elsewhere that your library and your maps hold:
+
+```sh title="Terminal"
+docker exec -i dezfil node - <<'EOF'
+const db = require("better-sqlite3")("/data/metadata.sqlite", { readonly: true });
+const styles = db.prepare(`
+  SELECT 'library' AS place, name, url FROM basemap_styles
+  UNION ALL
+  SELECT 'map', name, json_extract(custom_basemap, '$.url') FROM maps WHERE custom_basemap IS NOT NULL
+`).all();
+for (const { place, name, url } of styles) console.log(`${place}: ${name}: ${url}`);
+EOF
+```
+
+```text title="Output"
+library: Night streets: https://tiles.example.org/night/style.json
+map: Harbour survey: https://tiles.example.org/night/style.json
+```
+
+Remove a library style on **Settings** > **Libraries**. A map that already uses it keeps it until its editor picks another basemap.
+
+### Check where the basemaps come from
+
+Open a published map with the browser's network view open, and pick each basemap with the map's **Basemap** button. You should see every request for a style, a tile, a font or an icon go to your map host.
 
 ## Trust a private certificate authority
 
@@ -289,7 +359,13 @@ An image export through the API or the assistant answers with this one. List eac
 
 ### Maps show your data on a plain background
 
-The browser cannot reach the basemap's tile host. Your data still draws. On a closed network, set `DEZFIL_BASEMAP_URL` to a style the browsers can reach, and move maps on **Dark**, **Light** or **Streets** to **Auto**, which draws it.
+The browser cannot load the basemap's style. Your data still draws.
+
+| What you find | What to do |
+|---|---|
+| No map host of your own is set, on a closed network | Set `DEZFIL_BUILT_IN_BASEMAPS_URL` to one the browsers can reach, as [step 1](#1-point-the-server-at-your-own-services) shows. Or set `DEZFIL_BASEMAP_URL` to a style they can reach, and move maps on **Dark**, **Light** or **Streets** to **Auto**, which draws it. |
+| **Built-in basemaps host** in **Server settings** reads **Not usable, so the built-in basemaps are not drawn** | The value is no `http` or `https` address, or holds a query, a fragment, a user name or a password. Dezfil asks no other host in its place: correct it and restart. |
+| Your map host is set | Open `<YOUR_MAP_HOST>/styles/dark` in the browser that shows the map. It should show the style's JSON. |
 
 ### The Templates page lists no templates from the catalogue
 

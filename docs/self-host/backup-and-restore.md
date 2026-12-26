@@ -70,7 +70,9 @@ To see the sizes before you copy, sign in as an admin and open **Settings** > **
 | `assistant-models.json` | Your model catalogue file, if you added one | **Other** |
 | `tmp/`, `exports/` | Work in progress, removed at the next start | **Leftover files** |
 
-Other folders hold Dezfil's own records, such as who owns each file. Publishing a map writes no files of its own. Copy the whole folder every time, as the command does.
+Other folders hold Dezfil's own records, such as who owns each file. Publishing a map writes no files. Copy the whole folder every time.
+
+What someone deletes leaves these files within a minute. Earlier backups keep it.
 
 The `.storage-reserve` file holds no account data. Keep it with the whole-folder backup. After a restore, Dezfil refills missing reserve space when the volume has room above the [storage threshold](../api/limits.md#storage-space).
 

@@ -5,6 +5,7 @@ import type { MapOverview } from "./api";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import { MapsScreen } from "./MapsScreen";
 import { SignedIn } from "./sharing/signed-in";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The Maps page asks its own listing again, for its scope, while a card it
@@ -69,7 +70,7 @@ afterEach(() => {
 const pass = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
 async function open(maps: MapOverview[]) {
   lists.world = { projects: [{ id: "p1", name: "Harbour", owner: bo, role: "owner" }], all: maps, scoped: maps };
-  await act(async () => root.render(<SignedIn account={bo}><MapsScreen /></SignedIn>));
+  await act(async () => root.render(<SignedIn account={bo}><MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
   await pass(0);
 }
 const pictureOf = (name: string) =>

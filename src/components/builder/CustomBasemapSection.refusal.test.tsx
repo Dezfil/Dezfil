@@ -6,6 +6,7 @@ import type { CustomBasemap, MapWithLayers } from "@/lib/metadata/maps";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { BasemapTab } from "./BasemapTab";
 import { CustomBasemapSection } from "./CustomBasemapSection";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * While the instance takes no style address its library does not offer, the
@@ -80,7 +81,7 @@ describe("the Basemap tab", () => {
   const map = { basemap: null, customBasemap: null, basemapLayers: null } as unknown as MapWithLayers;
   async function tab(config: Record<string, unknown> | null) {
     vi.stubGlobal("fetch", vi.fn(async () => (config ? Response.json(config) : new Response(null, { status: 500 }))));
-    await act(async () => root.render(<BasemapTab map={map} loadedGroups={null} overridden={false} patchMap={vi.fn(async () => true)}
+    await act(async () => root.render(<BasemapTab basemaps={BASEMAPS} map={map} loadedGroups={null} overridden={false} patchMap={vi.fn(async () => true)}
       statusPillVisible={false} onToggleStatusPill={() => {}} />));
   }
 

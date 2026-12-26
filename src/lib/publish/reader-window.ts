@@ -7,23 +7,30 @@ import { NULL_TIME_MS, timeToMs } from "@/lib/time";
 import { isAggregated, isTimeBound, type LayerFilter } from "@/lib/viz";
 
 /**
- * A reader's own window on a published timeline. The request carries its two
- * ends and nothing else: the layer and the field are the publication's, so a
- * window can never become a way to ask about a column the page does not show.
+ * A reader's own window on a map's docked timeline, on its published page and
+ * for whoever opens the map signed in. The request carries its two ends and
+ * nothing else: the layer and the field are the map's, so a window can never
+ * become a way to ask about a column the page does not show.
  */
 
 type TimeFilter = Extract<LayerFilter, { kind: "timerange" }>;
 export type ReaderWindow = Pick<TimeFilter, "min" | "max">;
 
-/** The layer and the stored window a map's timeline moves on its published
- * page, or null where the page has none: no dock, a layer that is gone,
- * hidden or drawn as cells, or a window taken off since docking. */
-export function dockedWindow(timeline: MapTimeline | null, layers: Layer[]): { layer: Layer; filter: TimeFilter } | null {
+/** The layer and the stored window a map's timeline moves, or null where there
+ * is none: no dock, a layer that is gone or drawn as cells, or a window taken
+ * off since docking. */
+function movableWindow(timeline: MapTimeline | null, layers: Layer[]): { layer: Layer; filter: TimeFilter } | null {
   const layer = timeline && layers.find((l) => l.id === timeline.layerId);
-  // A hidden layer's timeline would scrub data no reader can see.
-  if (!layer || !layer.visible || isAggregated(layer.viz)) return null;
+  if (!layer || isAggregated(layer.viz)) return null;
   const filter = layer.filters.find((f): f is TimeFilter => f.kind === "timerange" && f.field === timeline.field);
   return filter ? { layer, filter } : null;
+}
+
+/** The same on the map's published page, where a hidden layer has none: its
+ * timeline would scrub data no reader can see. */
+export function dockedWindow(timeline: MapTimeline | null, layers: Layer[]): ReturnType<typeof movableWindow> {
+  const docked = movableWindow(timeline, layers);
+  return docked?.layer.visible ? docked : null;
 }
 
 /** A bound as an instant; null for one that names no moment there is, such as
@@ -53,6 +60,14 @@ export function readerWindow(value: unknown): ReaderWindow | null {
   return { min: min as string | null, max: max as string | null };
 }
 
+/** A map as its signed-in reader opens it: the strip stands over a hidden
+ * layer too, whose cards are counted there. */
+export function underSignedInWindow(
+  scope: DatasetScope, map: { timeline: MapTimeline | null; layers: Layer[] }, window: ReaderWindow | null, signal?: AbortSignal,
+): Promise<Layer[]> {
+  return underReaderWindow(scope, map.timeline, map.layers, window, signal, movableWindow);
+}
+
 /**
  * The layers with the reader's window in the place of the one the author
  * stored. Like a hidden widget's selection, a window on a page without a
@@ -65,8 +80,9 @@ export async function underReaderWindow(
   layers: Layer[],
   window: ReaderWindow | null,
   signal?: AbortSignal,
+  docks: typeof dockedWindow = dockedWindow,
 ): Promise<Layer[]> {
-  const docked = window && dockedWindow(timeline, layers);
+  const docked = window && docks(timeline, layers);
   if (!docked) return layers;
   const { layer, filter } = docked;
   try {

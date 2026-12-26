@@ -63,11 +63,13 @@ const NO_LEGEND_LIVE: Record<string, LegendLiveText> = {};
 
 /** One map's widget data endpoints in the workspace: the batched values
  * (carrying an unsaved widget draft for server-side computation when
- * there is one) and the settle re-render under selections. Both are
- * reads, and nothing tracks them as saves. */
+ * there is one, and the window a reader moved the timeline to) and the
+ * settle re-render under selections. Both are reads, and nothing tracks
+ * them as saves. */
 export function mapWidgetEndpoints(
   mapId: string,
   draft: MapWidget | null,
+  timeline?: { min: string | null; max: string | null },
 ): DashboardEndpoints {
   return {
     values: async (
@@ -80,6 +82,7 @@ export function mapWidgetEndpoints(
           body: JSON.stringify({
             selections,
             ...(draft ? { draft } : null),
+            timeline,
           }),
         });
         if (!r.ok) return { ok: false, error: await readApiFailure(r) };
@@ -116,6 +119,9 @@ export interface MapPresentationInput {
   mapRef: RefObject<MapWithLayers | null>;
   /** The widget values and settle endpoints. */
   endpoints: DashboardEndpoints;
+  /** What the values answer to besides the map as stored: the window a
+   * reader left the timeline at. A new one reads them again. */
+  valuesUnder?: string;
   /** The canvas's camera handle. The host owns it, because its own
    * controls (an export's current view, a tilt slider) read it too. */
   cameraRef: RefObject<CameraHandle | null>;
@@ -154,6 +160,7 @@ export function useMapPresentation({
   rendersRef,
   mapRef,
   endpoints,
+  valuesUnder = "",
   cameraRef,
   setFitBounds,
   fail,
@@ -334,7 +341,7 @@ export function useMapPresentation({
     widgets: widenDashboard ? resolvableWidgets : visibleWidgets,
     layers: dashboardLayers,
     endpoints,
-    revision: layersRevision,
+    revision: `${layersRevision} ${valuesUnder}`,
   });
   // Stored live filters and widget selections share the fixed GPU slots.
   const canvasDims = useMemo(() => {

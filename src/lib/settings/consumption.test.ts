@@ -7,7 +7,7 @@ describe("settings consumption inventory", () => {
   it("covers every deployment definition in both directions using actual reads", () => {
     const inventory = consumptionInventory(SETTING_CATALOGUE, sources());
     expect(consumptionProblems(SETTING_CATALOGUE, sources())).toEqual([]);
-    expect(inventory).toHaveLength(83); // Deployment settings and the two platform facts.
+    expect(inventory).toHaveLength(86); // Deployment settings and the two platform facts.
     expect(inventory.filter(row => row.consumers.some(c => c.kind === "resolver"))).toHaveLength(54);
     // Each service address is read through its resolver, in its service's
     // own module alone, never from the environment directly, and so is the
@@ -71,11 +71,16 @@ describe("settings consumption inventory", () => {
       "Unknown resolved key: missingKey", "Unresolved environment read: src/lib/new-consumer.ts:1",
     ]);
   });
+  // The catalogue takes the built-in basemaps' default host from the module
+  // that holds it, which imports nothing and holds data alone.
   it("keeps catalogue and resolver imports inside the settings data boundary", () => {
+    const outside = "../basemap-default-host";
+    expect(readFileSync("src/lib/basemap-default-host.ts", "utf8")).not.toMatch(/^\s*import\b|\bfrom\s+["']|\bimport\s*\(/m);
     const boundary = ["catalogue", "numeric", "instance-defaults", "instance-security", "types", "validation", "resolver", "state"];
     for (const name of boundary) {
       const source = readFileSync(`src/lib/settings/${name}.ts`, "utf8");
       for (const match of source.matchAll(/(?:from\s+|import\s*\()["']([^"']+)/g)) {
+        if (name === "catalogue" && match[1] === outside) continue;
         expect(boundary.map(module => `./${module}`), name).toContain(match[1]);
       }
     }

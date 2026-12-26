@@ -48,6 +48,9 @@ export interface Namespace {
   /** The workflow's declared outputs: a lower-cased name and the dataset
    * this reader binds for it, or null while it is unavailable. */
   outputs: ReadonlyMap<string, string | null>;
+  /** Someone else's workflow: `datasets` are those the caller and the
+   * workflow's owner both reach. */
+  shared?: boolean;
 }
 
 /** The registry's own record of a reachable dataset, without its owner. */
@@ -103,6 +106,14 @@ export function resolveParameter(namespace: Namespace, value: string): { parts: 
  * dataset exists or whose it is. */
 export function unavailableDataset(written: string): ApiError {
   return new DatasetUnavailable(written);
+}
+
+/** The refusal for a dataset the caller reaches and the owner of the
+ * workflow that would name it does not. It says that the dataset exists, so
+ * it answers the caller alone: a run's record, which the workflow's other
+ * readers see, holds the refusal above. */
+export function unsharedDataset(written: string): ApiError {
+  return new ApiError("sql_error", `The workflow's owner cannot read the dataset "${written}". Add it to the workflow's project first.`, 400);
 }
 
 export interface ResolvedRead {

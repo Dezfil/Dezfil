@@ -10,6 +10,7 @@ import type { PersonLabel } from "../sharing/people";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import type { WorkflowListing } from "../workflow-model";
 import { HomeScreen } from "./HomeScreen";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Home's screen over fake reads answering through fetch, as the signed-in
@@ -222,7 +223,7 @@ async function settle() {
   for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
 async function open(person: PersonLabel | null = ADA) {
-  await act(async () => root.render(<SignedIn account={person}><HomeScreen /></SignedIn>));
+  await act(async () => root.render(<SignedIn account={person}><HomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
   await settle();
 }
 const welcome = () => container.querySelectorAll("h1").map((h) => h.textContent);
@@ -1546,7 +1547,7 @@ describe("Home while a map it shows waits for its picture", () => {
 
   it("asks the maps listing every five seconds until none waits, and Continue shows the new picture with no reload", async () => {
     answers.maps = [waiting(map("m1", { changed: at(5) })), map("m2", { changed: at(4) })];
-    await act(async () => root.render(<SignedIn account={ADA}><HomeScreen /></SignedIn>));
+    await act(async () => root.render(<SignedIn account={ADA}><HomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
     for (let i = 0; i < 6; i += 1) await pass(0);
     expect(calls("/api/maps")).toHaveLength(1);
     expect(leadPlace().querySelector("img")).toBeNull();
@@ -1566,7 +1567,7 @@ describe("Home while a map it shows waits for its picture", () => {
       ...Array.from({ length: 10 }, (_, i) => map(`m${i}`, { changed: at(20 - i) })),
       waiting(map("old", { changed: at(1) })),
     ];
-    await act(async () => root.render(<SignedIn account={ADA}><HomeScreen /></SignedIn>));
+    await act(async () => root.render(<SignedIn account={ADA}><HomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
     for (let i = 0; i < 6; i += 1) await pass(0);
     expect(container.querySelector("[data-home]")!.textContent).toContain("Map m1");
     expect(container.querySelector("[data-home]")!.textContent).not.toContain("Map old");

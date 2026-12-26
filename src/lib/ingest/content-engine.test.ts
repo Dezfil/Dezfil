@@ -56,3 +56,17 @@ it("deterministic unavailable H3 stays an unvalidated weak hint on the real read
     });
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+it("engine: a GeoJSON text is read as deep as a shape can be, and one nested deeper is unreadable", async () => {
+  const collections = (depth: number, beside = "") =>
+    `${`{"type":"GeometryCollection","geometries":[${beside}`.repeat(depth)}{"type":"Point","coordinates":[1,2]}${"]}".repeat(depth)}`;
+  const point = '{"type":"Point","coordinates":[3,4]},';
+  await withConnection(async conn => {
+    const rows = [["flat", '{"type":"Point","coordinates":[1,2]}'], ["one", collections(1)], ["wide", `{"type":"GeometryCollection","geometries":[${point.repeat(40).slice(0, -1)}]}`],
+      ["fifteen", collections(15, point)], ["sixteen", collections(16)], ["later in the list", collections(16, point)], ["forty", collections(40)], ["none", null]];
+    const read = (await conn.runAndReadAll(`SELECT what, ${decoderSql("geojson", ["value"])} IS NOT NULL AS read
+      FROM (VALUES ${rows.map(([what, text]) => `('${what}', ${text === null ? "NULL" : `'${text}'`})`).join(", ")}) t(what, "value")`)).getRowObjects();
+    expect(Object.fromEntries(read.map(row => [row.what, row.read]))).toEqual({ flat: true, one: true, wide: true, fifteen: true,
+      sixteen: false, "later in the list": false, forty: false, none: false });
+  });
+});

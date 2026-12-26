@@ -62,6 +62,7 @@ export function openRecoveryStore(directory, deadline = performance.now() + RECO
     probe.close();
     db = new Database(file, { fileMustExist: true, timeout: recoveryWaitRemaining(deadline) });
     db.pragma("foreign_keys = ON");
+    db.pragma("secure_delete = ON");
     db.transaction(() => validateRecoveryStore(db))();
     db.pragma(`busy_timeout = ${recoveryWaitRemaining(deadline)}`);
     return db;

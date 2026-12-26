@@ -68,7 +68,7 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
 }
 
 export interface CompositionMapInputs {
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapLayers: BasemapLayers | null;
   basemapKind: BasemapKind;
   /** The style is the map's custom URL — its dead-style

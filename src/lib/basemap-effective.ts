@@ -14,8 +14,8 @@
  */
 
 import {
-  BASEMAPS,
   BUILT_IN_ATTRIBUTION,
+  BUILT_IN_STYLES,
   type AttributionLine,
   type BasemapStyle,
   type BasemapKey,
@@ -24,7 +24,9 @@ import {
 import type { CustomBasemap } from "./metadata/maps";
 
 export interface EffectiveBasemap {
-  url: string;
+  /** Null for a built-in style that has no address on this instance: the
+   * map draws its data on the plain background. */
+  url: string | null;
   kind: BasemapKind;
   attribution: AttributionLine[];
   /** True when the custom style decided the answer. */
@@ -85,7 +87,7 @@ export function labelBasemapTone(args: {
   if (key !== null && args.basemaps && !args.basemaps.some((b) => b.key === key)) {
     // The deployment default is the first built-in style unless the
     // deployment sets its own.
-    return args.overridden ? theme : labelBasemapTone({ key: BASEMAPS[0].key, custom: false, theme });
+    return args.overridden ? theme : labelBasemapTone({ key: BUILT_IN_STYLES[0].key, custom: false, theme });
   }
   if (key === "satellite") return "dark";
   return basemapTone({ key, custom: false, theme });
@@ -133,18 +135,22 @@ export function effectiveBasemap(args: {
   theme: "light" | "dark";
   /** Deployment override (DEZFIL_BASEMAP_URL), server-injected. */
   overrideUrl: string | null;
-  /** The deployment default, server-injected — the last resort. */
-  defaultUrl: string;
-  /** The styles this instance offers. Defaults to the built-in three;
-   * hosts that know whether imagery is configured pass their own list,
-   * server-injected, so a satellite map resolves to its style. */
-  basemaps?: BasemapStyle[];
+  /** The deployment default, server-injected — the last resort. Null while
+   * it is a built-in style that has no address. */
+  defaultUrl: string | null;
+  /** The styles this instance draws, server-injected: only the server knows
+   * where the built-in ones are loaded from and whether imagery is
+   * configured. */
+  basemaps: BasemapStyle[];
   /** The credit for a deployment override, server-injected. Absent, an
    * override claims nothing rather than crediting the built-in provider. */
   overrideAttribution?: AttributionLine[];
 }): EffectiveBasemap {
-  const { key, custom, theme, overrideUrl, defaultUrl } = args;
-  const basemaps = args.basemaps ?? BASEMAPS;
+  const { key, custom, theme, overrideUrl, defaultUrl, basemaps } = args;
+  // A style of the list with no address stays the answer: the default is
+  // for a key the instance does not draw, and taking it here would move a
+  // map to the deployment's own style.
+  const listed = (style: BasemapStyle | undefined) => (style ? style.url : defaultUrl);
   const labelTone = labelBasemapTone({ key, custom: custom !== null, theme, basemaps, overridden: overrideUrl !== null });
   if (custom) {
     return {
@@ -159,7 +165,7 @@ export function effectiveBasemap(args: {
   if (key) {
     const chosen = basemaps.find((b) => b.key === key);
     return {
-      url: chosen?.url ?? defaultUrl,
+      url: listed(chosen),
       kind: chosen?.kind ?? "vector",
       attribution: chosen?.attribution ?? defaultCredit(overrideUrl, args.overrideAttribution),
       custom: false,
@@ -168,9 +174,7 @@ export function effectiveBasemap(args: {
     };
   }
   return {
-    url:
-      overrideUrl ??
-      (basemaps.find((b) => b.key === theme)?.url ?? defaultUrl),
+    url: overrideUrl ?? listed(basemaps.find((b) => b.key === theme)),
     kind: "vector",
     attribution: defaultCredit(overrideUrl, args.overrideAttribution),
     custom: false,

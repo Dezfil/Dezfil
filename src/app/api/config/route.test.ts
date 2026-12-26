@@ -12,6 +12,7 @@ import { buildTools } from "@/lib/tools/tools";
 import { executeTool } from "@/lib/tools/execute";
 import { mcpResult } from "@/lib/mcp/result";
 import { PATCH as changeInstanceSettings } from "@/app/api/instance/settings/route";
+import { UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 import { GET } from "./route";
 
 /**
@@ -245,5 +246,48 @@ describe("the runtime storage read", () => {
     expect(await validate(body.storage)).toBeUndefined();
     const state = body.storage as Record<string, unknown>;
     for (const invalid of [{}, { ...state, threshold: 1 }, { ...state, full: "yes" }, { ...state, path: "/private" }]) expect(await validate(invalid)).toBeDefined();
+  });
+});
+
+/**
+ * What a client is told to load the built-in styles from, read as an agent
+ * reads it: by the generated tool, each answer held to its description.
+ */
+describe("the built-in styles' addresses in the configuration", () => {
+  const read = async () => {
+    const tool = buildTools().find((entry) => entry.name === "get_config")!;
+    const result = await executeTool(tool, {}, origin,
+      (async (input: RequestInfo | URL, init?: RequestInit) => dispatchAssistantTestRoute(new Request(String(input), init))) as typeof fetch,
+      { authorization: `Bearer ${memberToken()}` });
+    expect(result).toMatchObject({ ok: true, status: 200 });
+    const described = fromJsonSchema(tool.outputSchema as Parameters<typeof fromJsonSchema>[0]);
+    expect((await described["~standard"].validate(mcpResult(tool, result, null).structuredContent)).issues).toBeUndefined();
+    return result.body as { basemapUrl: string | null; basemapOverrideUrl: string | null; basemaps: { key: string; label: string; url: string | null }[] };
+  };
+  const urls = (config: { basemaps: { url: string | null }[] }) => config.basemaps.map(({ url }) => url);
+  beforeEach(() => { vi.stubEnv("DEZFIL_BASEMAP_URL", undefined); vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", undefined); });
+
+  it("are the default host's while the operator names none", async () => {
+    const config = await read();
+    expect(urls(config)).toEqual(["https://tiles.openfreemap.org/styles/dark", "https://tiles.openfreemap.org/styles/positron", "https://tiles.openfreemap.org/styles/liberty"]);
+    expect(config.basemapUrl).toBe("https://tiles.openfreemap.org/styles/dark");
+  });
+
+  it("are the operator's own where one is named, and the default host is nowhere in the answer", async () => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "https://maps.example/basemaps");
+    const config = await read();
+    expect(urls(config)).toEqual(["dark", "positron", "liberty"].map((style) => `https://maps.example/basemaps/styles/${style}`));
+    expect(config.basemapUrl).toBe("https://maps.example/basemaps/styles/dark");
+    expect(JSON.stringify(config)).not.toContain("openfreemap");
+  });
+
+  it.each(UNUSABLE_BUILT_IN_HOSTS)("are null for %s, each style still listed by its name, the default host and the value nowhere", async (_, value) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", value);
+    const config = await read();
+    expect(config.basemaps.map(({ key, label, url }) => [key, label, url])).toEqual([["dark", "Dark", null], ["light", "Light", null], ["streets", "Streets", null]]);
+    expect(config.basemapUrl).toBeNull();
+    expect(JSON.stringify(config)).not.toMatch(/openfreemap|seeded/i);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", "https://tiles.internal/style.json");
+    expect(await read()).toMatchObject({ basemapUrl: "https://tiles.internal/style.json", basemapOverrideUrl: "https://tiles.internal/style.json" });
   });
 });

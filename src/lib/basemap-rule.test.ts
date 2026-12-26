@@ -10,9 +10,9 @@ import { PendingActionStore } from "@/lib/assistant/pending";
 import { stubProvider } from "@/lib/assistant/providers/stub";
 import { builderContext } from "@/components/builder/assistant/builder-context";
 import { PATCH as changeInstanceSettings } from "@/app/api/instance/settings/route";
-import { BASEMAPS } from "./basemap";
 import { createMap, duplicateMap, updateMap } from "./map-service";
 import { undoChange } from "./map-history";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A basemap an admin hid is refused when it would newly be put on a map, by

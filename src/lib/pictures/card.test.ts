@@ -59,6 +59,10 @@ describe("completePicture", () => {
     expect(() => completePicture(result(change), "map", ["layer"], "ground")).toThrow();
   });
 
+  it("rejects a render asked for with no style, which painted none either", () => {
+    expect(() => completePicture(result({ paintedStyle: null, requestedStyle: null }), "map", ["layer"], null)).toThrow("The picture render was incomplete.");
+  });
+
   it("rejects an abandoned request and an absent or malformed declaration", () => {
     for (const candidate of [{ ...result(), abandoned: ["tiles.test"] }, { ...result(), consumed: undefined }, { ...result(), consumed: "{" }]) {
       expect(() => completePicture(candidate, "map", ["layer"], "ground")).toThrow();

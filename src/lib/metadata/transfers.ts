@@ -31,6 +31,13 @@ export interface TransferResult {
   owner: PersonLabel;
 }
 
+/** `admitted` checks again, inside the transfer's transaction, what was
+ * admitted of the content at `expectedRevision` before it. */
+export interface TransferOptions {
+  expectedRevision?: unknown;
+  admitted?: () => void;
+}
+
 /** What the request names as the new owner: a SQL name. */
 function recipientName(to: unknown): string {
   if (typeof to !== "string" || to.trim() === "") {
@@ -68,7 +75,7 @@ const FILED = {
 
 /** Hand a map or workflow to another active person who already reaches it
  * through its project: that project's owner or one of its people. */
-function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string, to: unknown, db: Database, expectedRevision: unknown): TransferResult {
+function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string, to: unknown, db: Database, { expectedRevision, admitted }: TransferOptions): TransferResult {
   const name = recipientName(to);
   const { table, noun } = FILED[kind];
   return db.transaction(() => {
@@ -83,6 +90,7 @@ function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string
       .get({ name, owner: resource.ownerId, project: resource.projectId }) as { id: string } | undefined;
     if (!recipient) throw new ApiError("invalid_request", `Transfer a ${noun} only to another active person who already reaches it.`, 400);
     requireDocumentRevision(scope, { kind, id, action: "transfer", expectedRevision }, db);
+    admitted?.();
     throughTransferGate({ kind, id: resource.parentId, from: resource.ownerId, to: recipient.id }, db, () => {
       db.prepare(`UPDATE ${table} SET owner_id = ? WHERE id = ?`).run(recipient.id, resource.parentId);
     });
@@ -93,13 +101,13 @@ function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string
   }).immediate();
 }
 
-export function transferMap(scope: AccountScope, id: string, to: unknown, db: Database = metadataDb(), options: { expectedRevision?: unknown } = {}): TransferResult {
-  const transferred = transferFiled("map", scope, id, to, db, options.expectedRevision);
+export function transferMap(scope: AccountScope, id: string, to: unknown, db: Database = metadataDb(), options: TransferOptions = {}): TransferResult {
+  const transferred = transferFiled("map", scope, id, to, db, options);
   db.prepare("UPDATE map_pictures SET work_key = NULL, work_owner = NULL, work_expires_at = NULL, work_inputs = NULL WHERE map_id = ?").run(id);
   notifyPicture(id, { force: true });
   return transferred;
 }
 
-export function transferWorkflow(scope: AccountScope, id: string, to: unknown, db: Database = metadataDb(), options: { expectedRevision?: unknown } = {}): TransferResult {
-  return transferFiled("workflow", scope, id, to, db, options.expectedRevision);
+export function transferWorkflow(scope: AccountScope, id: string, to: unknown, db: Database = metadataDb(), options: TransferOptions = {}): TransferResult {
+  return transferFiled("workflow", scope, id, to, db, options);
 }

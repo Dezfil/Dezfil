@@ -5,6 +5,7 @@ import path from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { dataDir } from "@/lib/config";
 import { catalogGenerationOf } from "@/lib/duckdb";
+import { recipeStanding } from "@/lib/metadata/owned-recipes";
 import type { DataTable } from "@/lib/metadata/tables";
 import { artifactRelations, invalidateArtifactRelations } from "./catalog-state";
 import { artifactRelation, type ArtifactRelation } from "./artifact-relation";
@@ -65,7 +66,8 @@ export async function registerTableViews(
   const owners = plan.namespace.datasets.map(dataset => dataset.ownerId);
   if (admission) admission.bind(owners);
   else if (owners.some(owner => !accountMaterialAvailable(owner))) throw resourceAbsent();
-  if (publication) plan.withheld = publication.withheld;
+  if (publication?.withheld) plan.withheld = "publication";
+  else if (context.workflow && recipeStanding(context.workflow)?.projectId) plan.withheld = "workflow";
   const relations = artifactRelations(catalogGenerationOf(conn));
   const previous = mounted.get(conn) ?? new Set<string>();
   mounted.set(conn, previous);

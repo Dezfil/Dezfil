@@ -47,10 +47,11 @@ const BY_AREA = {
   "external-sign-in": ["externalSignInKeys", "externalSignInAudience", "externalSignInUrl", "externalSignInOwnerId", "externalSignInOwnerEmail", "externalSignInOwnerName", "externalSignInGenerationFloor", "externalSignInGenerationReset"],
   assistant: ["anthropicApiKey", "openaiApiKey", "aiProvider", "aiModel", "aiModelsAnthropic", "aiModelsOpenai", "assistantOffer",
     "assistantAutoCheck", "assistantStepBudget", "assistantLookTimeoutS", "assistantLookRetention", "assistantLookRetentionMb"],
+  general: ["operatorUrl", "helpUrl"],
   proxies: ["trustedProxies", "sessionCookie"],
   storage: ["dataDir", "secretKey", "tippecanoe", "chromiumPath"],
   rules: ["pausePublicAccess"],
-  libraries: ["basemapUrl", "basemapAttribution", "satelliteUrl", "satelliteAttribution"],
+  libraries: ["builtInBasemapsUrl", "basemapUrl", "basemapAttribution", "satelliteUrl", "satelliteAttribution"],
   services: [
     "geocoderUrl", "geocodePaceMs", "geocodeRequestTimeoutS", "geocodeMatchCacheHours", "geocodeNoMatchCacheHours", "geocodeCacheMb",
     "isochroneUrl", "isochronePaceMs", "isochroneRequestTimeoutS", "isochroneCacheHours", "isochroneCacheMb",
@@ -61,15 +62,16 @@ const BY_AREA = {
 
 /** Where an area's table does not follow the catalogue's order, the order
  * Settings draws it in: Libraries' basemap switches, then the satellite
- * imagery, then the deployment's own basemap; Data & services' cards, each
- * service's settings together, then the templates and the private network.
- * The Limits table follows the Limits tab. A setting not listed comes after,
- * in the catalogue's order: the rules an admin sets, then the one variable
- * beside them. */
+ * imagery, then the built-in styles' host and the deployment's own basemap;
+ * Data & services' cards, each service's settings together, then the
+ * templates and the private network. The Limits table follows the Limits
+ * tab. A setting not listed comes after, in the catalogue's order: what an
+ * admin sets on General and among the rules, then the variables beside them. */
 const ORDER = {
+  general: [],
   rules: [],
   libraries: ["basemaps.dark", "basemaps.light", "basemaps.streets", "basemaps.satellite", "basemaps.singleMapStyles",
-    "satelliteUrl", "satelliteAttribution", "basemapUrl", "basemapAttribution"],
+    "satelliteUrl", "satelliteAttribution", "builtInBasemapsUrl", "basemapUrl", "basemapAttribution"],
   services: [
     "geocoderUrl", "geocodePaceMs", "geocodeRequestTimeoutS", "geocodeMatchCacheHours", "geocodeNoMatchCacheHours", "geocodeCacheMb",
     "isochroneUrl", "isochronePaceMs", "isochroneRequestTimeoutS", "isochroneCacheHours", "isochroneCacheMb",
@@ -108,6 +110,8 @@ const VARIABLE_VALUES = {
   externalSignInGenerationFloor: "A non-negative safe whole number",
   externalSignInGenerationReset: "A non-negative safe whole number, including `0`; empty means no reset. Choose a value never used on this instance",
   pausePublicAccess: "`0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them",
+  operatorUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
+  helpUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
   assistantAutoCheck: "`0`, `false` or `off` turns it off; any other value turns it on",
   dataDir: "A folder path",
   secretKey: "64 hex characters (32 bytes)",
@@ -116,6 +120,7 @@ const VARIABLE_VALUES = {
   egressAllowlist: "Host names, IP addresses or CIDR networks, separated by commas",
   objectStoreCredentials: "`1`, `true` or `yes` turns it on; any other value leaves it off",
   tippecanoe: "A program name, looked up on `PATH`, or a path to the program",
+  builtInBasemapsUrl: "An `http` or `https` address, with or without a path, and with no query, fragment, user name or password",
   basemapUrl: "A MapLibre style address",
   basemapAttribution: "Text",
   anthropicApiKey: "An Anthropic API key",

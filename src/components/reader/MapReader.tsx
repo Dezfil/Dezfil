@@ -25,6 +25,7 @@ import { fetchLayerRender, renderBounds, type LayerRenderData } from "../builder
 import { useStageEdges } from "../builder/use-stage-edge";
 import { mapWidgetEndpoints, useMapPresentation } from "../builder/use-map-presentation";
 import { useTimeline } from "../builder/use-timeline";
+import { useReaderWindow } from "./use-reader-window";
 import type { PersonLabel } from "../sharing/people";
 import styles from "./MapReader.module.css";
 
@@ -70,7 +71,7 @@ export async function loadReader(
 }
 
 interface BasemapProps {
-  basemapUrl: string;
+  basemapUrl: string | null;
   basemapOverrideUrl: string | null;
   basemapOverrideAttribution: AttributionLine[];
   basemaps: BasemapStyle[];
@@ -124,14 +125,14 @@ export function MapReader({ mapId, ...basemap }: BasemapProps & { mapId: string 
   );
 }
 
-/** Writes the reader never makes: the timeline's settle, speed and dock
- * stay where the author left them. */
+/** Writes the reader never makes: the timeline's window, speed and dock
+ * stay stored as the author left them. */
 const keepStored = async () => false;
 const keepLayer = async () => null;
 
 export function ReaderStage({
   mapId,
-  map,
+  map: stored,
   projectId,
   renders: loaded,
   basemapUrl,
@@ -152,7 +153,14 @@ export function ReaderStage({
   const { theme } = useTheme();
   const [renders, setRenders] = useState(loaded);
   const rendersRef = useRef(loaded);
+  // The map under the window the reader leaves its timeline at: the canvas,
+  // the strip and a fit take the window from its layer, as in the builder,
+  // where the map is saved with it.
+  const { map, asked, leaveAt } = useReaderWindow(stored);
   const mapRef = useRef<MapWithLayers | null>(map);
+  useEffect(() => {
+    mapRef.current = map;
+  }, [map]);
   const cameraRef = useRef<CameraHandle | null>(null);
   // The first view is the saved one, or framed to the data while the map
   // has none of its own, as the builder's first load (map-opening.tsx).
@@ -164,13 +172,14 @@ export function ReaderStage({
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fail = useCallback((_lane: "fit", message: string) => setFitFailure(message), []);
   const clearFailure = useCallback(() => setFitFailure(null), []);
-  const endpoints = useMemo(() => mapWidgetEndpoints(mapId, null), [mapId]);
+  const endpoints = useMemo(() => mapWidgetEndpoints(mapId, null, asked), [mapId, asked]);
   const stage = useMapPresentation({
     map,
     renders,
     rendersRef,
     mapRef,
     endpoints,
+    valuesUnder: asked && `${asked.min} ${asked.max}`,
     cameraRef,
     setFitBounds,
     fail,
@@ -208,7 +217,7 @@ export function ReaderStage({
     preview: stage.live.preview,
   });
   const bar = timeline.bar
-    ? { ...timeline.bar, onSettle: () => true, onSpeed: undefined, onClose: undefined }
+    ? { ...timeline.bar, onSettle: leaveAt(timeline.bar.extent), onSpeed: undefined, onClose: undefined }
     : null;
 
   // No inspector: the stage starts where the builder's inspector would.

@@ -88,7 +88,7 @@ A number Dezfil cannot use still locks the row, and the default applies. The row
 
 The [door generation reset](configuration/external-sign-in.md#recover-from-a-leaked-door-key) instead refuses startup for a malformed value, in either sign-in mode.
 
-Some settings live in one place only. What new maps start with and who may publish are in Settings alone. The data folder, the encryption key, the assistant's key and the pause of public access are variables alone.
+Some settings live in one place only. What new maps start with and who may publish are in Settings alone. The data folder, the encryption key, the assistant's key, the pause of public access and the links to your own pages are variables alone.
 
 > [!NOTE]
 > Remove a variable to return to its default. Set but empty, `DEZFIL_DATA_DIR`, `DEZFIL_TIPPECANOE`, `DEZFIL_CHROMIUM_PATH` and `DEZFIL_AI_MODEL` are used as they are, `DEZFIL_AI_PROVIDER` turns the assistant off and `DEZFIL_SESSION_COOKIE` keeps Dezfil from starting.
@@ -112,7 +112,7 @@ Every setting has one row, in the table of its area. A row gives the variable an
 | Table | What it covers | Where to change it |
 |---|---|---|
 | [External sign-in](configuration/external-sign-in.md) | The trusted sign-in service, public keys, audience, first owner, generation floor and one-time reset that ends every session and token | A variable |
-| [General](configuration/general.md) | The instance's name, the sign-in message, the lost-password contact and the landing page | **General** |
+| [General](configuration/general.md) | The instance's name, the sign-in message, the lost-password contact, the landing page and the links to your own pages | **General**, or a variable |
 | [Instance defaults](configuration/defaults.md) | What new maps, layers, workflow canvases, SQL consoles and image exports start with | **Maps**, **Workflows & SQL**, **Publishing** |
 | [Basemaps and imagery](configuration/libraries.md) | The basemaps on offer, satellite imagery and the deployment's own basemap | **Libraries**, or a variable |
 | [Data and services](configuration/services.md) | The address finder, travel time, OpenStreetMap, S3 storage, the template catalogue and hosts on your own network | **Data & services**, or a variable |

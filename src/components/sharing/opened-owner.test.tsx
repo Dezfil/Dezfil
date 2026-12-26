@@ -3,12 +3,12 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
-import { BASEMAPS } from "@/lib/basemap";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "./signed-in";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { CrumbName } from "../WorkflowScreen";
 import { HeaderChrome } from "../builder/BuilderChrome";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * An opened item names its owner when it is not the signed-in person's: the

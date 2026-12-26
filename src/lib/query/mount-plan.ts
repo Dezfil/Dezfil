@@ -44,9 +44,11 @@ export interface MountPlan {
   qualified: Map<string, QualifiedBinding>;
   /** The relation each synthetic binding reads, filled at registration. */
   synthetic: Map<string, string>;
-  /** A publication's mount, when its owner's reach holds datasets the map
-   * does not name: the catalogue it could discover is not the one it had. */
-  withheld?: boolean;
+  /** The catalogue is not read on this mount: a publication's, when its
+   * owner's reach holds datasets the map does not name, so what it could
+   * discover is not what it had; or that of a workflow in a project, whose
+   * results everyone there reads. */
+  withheld?: "publication" | "workflow";
   /** Set on a plan for reading what statements name, never for running
    * them: see analysisPlan. */
   analysis?: true;

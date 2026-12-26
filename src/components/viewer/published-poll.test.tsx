@@ -1,13 +1,14 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import type { LayerRenderData } from "@/lib/layer-render";
 import { defaultStyle } from "@/lib/style/defaults";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire, type WireCall } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The published reader while tiles prepare: it reads the view again every
