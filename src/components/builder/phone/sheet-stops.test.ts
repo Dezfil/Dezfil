@@ -45,7 +45,7 @@ describe("the card", () => {
 
   it("leaves the map beside it on a phone on its side, open or shut", () => {
     const stops = sheetStops("side", 390);
-    expect(sheetInsets("side", stops, 0)).toEqual({ top: 60, left: 0, right: 348, bottom: 0 });
+    expect(sheetInsets("side", stops, 0)).toEqual({ top: 60, left: 0, right: 348, bottom: 16 });
     expect(sheetInsets("side", stops, 1)).toEqual(sheetInsets("side", stops, 0));
   });
 });
