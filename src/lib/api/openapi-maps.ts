@@ -1,3 +1,4 @@
+import { timelineWindow } from "./openapi-timeline-window";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { FILING_DESTINATION } from "./openapi-project-access";
@@ -257,7 +258,10 @@ export const MAP_RESOURCE_PATHS = {
         "body carries the selections. An optional draft widget" +
         " previews an unsaved editor state: validated like a " +
         "stored widget, it replaces its stored self by id (or joins as " +
-        "a new card) for this computation only — nothing is written.",
+        "a new card) for this computation only — nothing is written. " +
+        "With `timeline`, the widgets of the layer that carries the " +
+        "map's docked timeline count under that window instead of the " +
+        "stored one.",
       tag: "Maps",
       tool: "read_widget_values", mcp: LOCAL_READ,
       display: {"verb": "Read the widget values of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -277,6 +281,7 @@ export const MAP_RESOURCE_PATHS = {
                 draft: {
                   $ref: "#/components/schemas/MapWidget",
                 },
+                timeline: timelineWindow("a map without a timeline"),
               },
             },
             example: {

@@ -103,6 +103,61 @@ function transfer(target: MapRecord, from: string, to: string) {
   })();
 }
 
+/** The tile as the member's browser asks for it, holding what `tag` names. */
+async function askTile(account: string, tag?: string, spot = ["0", "0", "0"]) {
+  const [z, x, y] = spot;
+  const request = testAccountRequest(new Request(`http://instance.test/api/layers/${layer.id}/tiles/${z}/${x}/${y}?v=1`,
+    { headers: tag ? { "if-none-match": tag } : {} }), undefined, account);
+  const response = await (await route.tile()).GET(request, { params: Promise.resolve({ id: layer.id, z, x, y }) });
+  return { status: response.status, tag: response.headers.get("etag"), keeping: response.headers.get("cache-control"),
+    bytes: (await response.arrayBuffer()).byteLength };
+}
+
+describe("a tile a browser keeps", () => {
+  it("is kept by the reader's browser alone and asked for again, unchanged without its bytes", async () => {
+    await warm();
+    const first = await askTile("bob");
+    expect(first).toMatchObject({ status: 200, keeping: "private, no-cache", tag: expect.stringMatching(/^"[^"]+"$/) });
+    expect(first.bytes).toBeGreaterThan(0);
+    expect(await askTile("bob", first.tag!)).toEqual({ status: 304, tag: first.tag, keeping: "private, no-cache", bytes: 0 });
+    expect(await askTile("bob", `W/"another", ${first.tag}`)).toMatchObject({ status: 304 });
+    expect(await askTile("bob", '"another"')).toEqual(first);
+    // An empty spot is kept as one.
+    expect(await askTile("bob", undefined, ["5", "31", "31"])).toEqual({ status: 204, tag: first.tag, keeping: "private, no-cache", bytes: 0 });
+  });
+
+  it("is refused to a reader who lost its data, whatever their browser holds, and the refusal is not kept", async () => {
+    await warm();
+    const { tag } = await askTile("bob");
+    unfileDataset("P", tables.roads.id);
+    expect(await askTile("bob", tag!)).toMatchObject({ status: 404, tag: null, keeping: "private, no-store" });
+    expect(await askTile("ada", tag!)).toMatchObject({ status: 304 });
+    expect(await askTile("zed", tag!)).toMatchObject({ status: 404, keeping: "private, no-store" });
+  });
+
+  it("is sent anew once its layer drew something else, and refused once the layer is gone", async () => {
+    await warm();
+    const old = await askTile("ada");
+    await updateLayer(scopes.ada, layer.id, { sql: "SELECT * FROM roads WHERE lon > 2" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    await warm();
+    const next = await askTile("ada", old.tag!);
+    expect(next.status).toBe(200);
+    expect(next.tag).not.toBe(old.tag);
+    const { removeLayer } = await import("@/lib/layer-removal");
+    await removeLayer(scopes.ada, layer.id, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    expect(await askTile("ada", next.tag!)).toMatchObject({ status: 404, tag: null, keeping: "private, no-store" });
+  });
+
+  it("goes out without a tag, and is not kept, while no finished build names its archive", async () => {
+    await warm();
+    // An archive from before archives recorded what they drew, its record building again.
+    const { removeTileEvidence } = await import("@/lib/tiles/evidence");
+    removeTileEvidence(layer.id);
+    metadataDb().prepare("UPDATE layer_tiles SET state = 'building' WHERE layer_id = ?").run(layer.id);
+    expect(await askTile("ada")).toMatchObject({ status: 200, tag: null, keeping: "private, no-store" });
+  });
+});
+
 describe("retained artifacts are served by what they drew", () => {
   it("serves the owner's archive and image to a member, and withdrawal refuses the member while the owner keeps them", async () => {
     await warm();

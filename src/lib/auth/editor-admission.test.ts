@@ -13,7 +13,7 @@ import { createLayer, updateLayer } from "@/lib/layer-service";
 import { undoChange } from "@/lib/map-history";
 import { laneSettled, resetLane } from "@/lib/operations/lane";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
-import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
+import { fileDataset, shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { MapRecord } from "@/lib/metadata/maps";
 import type { AccountScope } from "./scope";
@@ -155,6 +155,30 @@ describe("a layer saved by someone other than the map's owner", () => {
   });
 });
 
+describe("a dataset's name computed in SQL saved by someone other than the owner", () => {
+  const MOVING = /computes a dataset's name from something that changes/;
+  const clock = "query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'ada.roads' ELSE 'ada.roads' END)";
+
+  it("is admitted when it comes out the same every time, and refused when it may not, with nothing written", async () => {
+    const save = (account: string, sql: string) => addLayer(account, sql, readEditRevision({ kind: "map", id: map.id })!.editRevision!);
+    expect((await save("bob", "SELECT * FROM query_table('ada.' || lower('ROADS'))")).status).toBe(201);
+    const before = snapshot();
+    for (const sql of [`SELECT * FROM ${clock}`, "SELECT * FROM query('SELECT * FROM ada.' || CASE WHEN random() < 2 THEN 'roads' ELSE 'roads' END)"]) {
+      const answer = await save("bob", sql);
+      expect(answer).toMatchObject({ status: 400, body: { error: { code: "sql_rejected", message: expect.stringMatching(MOVING) as string } } });
+    }
+    expect(snapshot()).toEqual(before);
+    expect((await save("ada", `SELECT * FROM ${clock}`)).status).toBe(201);
+  });
+
+  it("is held to the same in a workflow's step", async () => {
+    const save = (account: string) => call(account, route.steps, `/api/recipes/${recipeId}/steps`, { id: recipeId }, "POST",
+      { operation: "sql_step", parameters: { sql: `SELECT * FROM ${clock}`, name: `by_${account}` } }, readEditRevision({ kind: "workflow", id: recipeId })?.editRevision);
+    expect(await save("bob")).toMatchObject({ status: 400, body: { error: { code: "sql_rejected", message: expect.stringMatching(MOVING) as string } } });
+    expect((await save("ada")).status).toBe(201);
+  });
+});
+
 describe("undo and redo by someone other than the map's owner", () => {
   it("refuses a replay that would restore SQL the editor cannot evaluate, whole, with nothing restored", async () => {
     const layer = await createLayer(scopes.ada, map.id, { name: "Hidden", sql: "SELECT * FROM secret" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
@@ -203,6 +227,18 @@ describe("a workflow step saved by someone other than the workflow's owner", () 
   it("admits what the editor reaches, and the workflow's declared outputs before they exist", async () => {
     expect((await addStepAs("bob", "sql_step", { sql: "SELECT * FROM roads", name: "copy" })).status).toBe(201);
     expect((await addStepAs("bob", "sql_step", { sql: "SELECT * FROM staged JOIN bob.stations USING (lon)", name: "joined" })).status).toBe(201);
+  });
+
+  it("asks for a dataset of the editor's own to be in the project, where the workflow's owner reads it too", async () => {
+    const before = snapshot();
+    for (const [operation, parameters] of [["sql_step", { sql: "SELECT * FROM bob.roads", name: "mine" }],
+      ["buffer", { input: "bob.roads", distance: 10, unit: "m", name: "mine" }]] as const) {
+      expect(await addStepAs("bob", operation, parameters)).toEqual({ status: 400, body: { error: { code: "sql_error",
+        message: 'The workflow\'s owner cannot read the dataset "bob.roads". Add it to the workflow\'s project first.' } } });
+    }
+    expect(snapshot()).toEqual(before);
+    fileDataset("P", tables["bob.roads"].id);
+    expect((await addStepAs("bob", "sql_step", { sql: "SELECT * FROM bob.roads", name: "mine" })).status).toBe(201);
   });
 
   it("refuses an edit of a step the same way, whether it would land or wait as a proposal", async () => {

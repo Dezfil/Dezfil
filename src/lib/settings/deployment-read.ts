@@ -7,6 +7,7 @@ import { assistantAvailability, allowedModels, DEFAULT_MODELS } from "@/lib/assi
 import { readModelCatalogue } from "@/lib/assistant/model-catalogue";
 import { defaultOfferMode } from "@/lib/assistant/offer";
 import { discloseAddress, isWebAddress, refusesUserInformation, variableMayNameFolder } from "./disclosure";
+import { linkAddress } from "@/lib/operator-links";
 import { settingEnvironment } from "./resolver";
 import type { SettingDefinition } from "./types";
 
@@ -44,7 +45,10 @@ export function readDeploymentSetting(definition: SettingDefinition) {
   else if (definition.key === "assistantAutoCheck") value = !locked || !offWord(raw!);
   else if (definition.key === "pausePublicAccess") value = locked && !offWord(raw!);
   else if (definition.key === "objectStoreCredentials") value = ["1", "true", "yes"].includes(raw?.toLowerCase() ?? "");
-  else if (definition.key === "assistantOffer") {
+  else if (definition.key === "operatorUrl" || definition.key === "helpUrl") {
+    value = linkAddress(raw);
+    invalidOverride = locked && value === null;
+  } else if (definition.key === "assistantOffer") {
     value = defaultOfferMode();
     invalidOverride = locked && raw !== "full" && raw !== "subset";
   } else if (definition.key === "aiProvider" || definition.key === "aiModel") {

@@ -465,6 +465,10 @@
       "action": "retain",
       "rule": "Keep the metadata connection open through shared-store compaction; row erasure and live byte checks cover its store."
     },
+    "memory:src/lib/metadata/forget-deleted.ts#emptied": {
+      "action": "retain",
+      "rule": "Keep the count of writes the metadata store's log was last emptied at, held against the open connection. It holds two numbers and no account identity or content."
+    },
     "memory:src/lib/metadata/revisions.ts#recordings": {
       "action": "erase",
       "rule": "Settle covered-write transactions and remove target recording holders; preserve unrelated active transactions.",
@@ -3811,6 +3815,11 @@
     "memory:src/lib/mcp/call.ts#validators": {
       "stores": [
         "memory:tool-schema-cache"
+      ]
+    },
+    "memory:src/lib/metadata/forget-deleted.ts#emptied": {
+      "stores": [
+        "memory:src/lib/metadata/forget-deleted.ts#emptied"
       ]
     },
     "memory:src/lib/metadata/revisions.ts#recordings": {

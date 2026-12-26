@@ -3,6 +3,7 @@ import { requirePasswordSignIn } from "./external-sign-in/refusal";
 import { pictureRequestScope, PICTURE_WORK_HEADER } from "@/lib/pictures/credential";
 import { apiMethodResponse } from "./api-methods";
 import { isAnonymousAsset } from "./public-assets";
+import { keptLayerAnswer } from "./kept-answers";
 import { NextResponse } from "next/server";
 import { setupComplete } from "@/lib/metadata/accounts";
 import { AuthError } from "./errors";
@@ -24,14 +25,15 @@ import { assertRequestOrigin, authFailure, privateResponse, requestAuth, request
  *    What the map shows of its data then lies in the browser's own store on
  *    the reader's device, as its picture does, and stays there past signing
  *    out until the browser lets it go;
+ *  - a tile of a layer too large for that, under its archive's tag;
  *  - what a template shows, which is published open data and never changes
- *    under its version: its picture and its tiles.
+ *    under its version: its picture.
  * The route sets its own caching; its refusals stay unkept. Every other
  * signed-in answer is never kept. */
 function revalidatedRead(pathname: string, method: string): boolean {
-  return (method === "GET" || method === "HEAD") &&
+  return keptLayerAnswer(pathname, method) || ((method === "GET" || method === "HEAD") &&
     (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname) ||
-      /^\/api\/templates\/[^/]+\/picture$/.test(pathname) || /^\/api\/layers\/(?:[^/]+\/render|template\.[^/]+\/tiles\/[^/]+\/[^/]+\/[^/]+)$/.test(pathname));
+      /^\/api\/templates\/[^/]+\/picture$/.test(pathname)));
 }
 
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */

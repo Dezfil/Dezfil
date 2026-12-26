@@ -8,6 +8,7 @@ import {
   timeGranularity,
   type TimeWindowMs,
 } from "@/lib/time";
+import { narrowest, nudged, slid } from "./timeline-window";
 import styles from "./TimelineBar.module.css";
 
 /**
@@ -209,16 +210,14 @@ export function TimelineBar({
     const width = trackRef.current?.clientWidth;
     if (!d || !width) return;
     const dv = ((e.clientX - d.startX) / width) * span;
-    const minW = span / 200;
+    const minW = narrowest(extent);
     const [alo, ahi] = d.at;
     if (d.mode === "lo") {
       apply([Math.min(clamp(alo + dv), ahi - minW), ahi]);
     } else if (d.mode === "hi") {
       apply([alo, Math.max(clamp(ahi + dv), alo + minW)]);
     } else {
-      const w = ahi - alo;
-      const lo = Math.min(Math.max(alo + dv, lo0), hi0 - w);
-      apply([lo, lo + w]);
+      apply(slid(d.at, dv, extent));
     }
   };
 
@@ -235,11 +234,7 @@ export function TimelineBar({
       e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
-    const step = (dir * span) / 100;
-    const [lo, hi] = winRef.current;
-    const minW = span / 200;
-    if (edge === "lo") apply([Math.min(clamp(lo + step), hi - minW), hi]);
-    else apply([lo, Math.max(clamp(hi + step), lo + minW)]);
+    apply(nudged(winRef.current, edge, dir, extent));
     queueKeySettle();
   };
 

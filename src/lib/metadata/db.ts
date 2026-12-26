@@ -3,6 +3,7 @@ import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { dataDir } from "@/lib/config";
 import { enableWal } from "./busy";
+import { overwriteDeleted } from "./forget-deleted";
 import { MIGRATIONS } from "./migrations";
 import { allocateSqlNames, type SqlNameIdentity } from "./sql-names";
 import { IDENTITIES_MIGRATION, rebuildIdentities } from "./migrations-identities";
@@ -33,11 +34,17 @@ export function metadataDb(): Database.Database {
   return store.instance;
 }
 
+/** The store while it is open, for work that must not open it. */
+export function openedMetadataDb(): Database.Database | null {
+  return store.instance?.open ? store.instance : null;
+}
+
 /** Open (and migrate) a metadata database at an explicit path — used by tests. */
 export function open(file: string): Database.Database {
   const db = new Database(file);
   try {
     enableWal(db);
+    overwriteDeleted(db);
     db.pragma("foreign_keys = ON");
     migrate(db);
     observeSettingsStore(db);

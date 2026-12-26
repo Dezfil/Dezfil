@@ -106,3 +106,35 @@ describe("a transferred map's publication", () => {
     expect(await getPublishedView(token, Date.now() + 1)).toBeNull();
   }, 60_000);
 });
+
+describe("a published map that changes hands", () => {
+  const ed = () => getAccount("ed")!.sqlName;
+  const owner = () => (metadataDb().prepare("SELECT owner_id AS owner FROM maps WHERE id = ?").get(mapId) as { owner: string }).owner;
+  const revision = () => readEditRevision({ kind: "map", id: mapId })!.editRevision;
+  const drawing = (sql: string) => { metadataDb().prepare("UPDATE layers SET sql = ? WHERE map_id = ? AND name = 'Parks'").run(sql, mapId); resetPublishCache(); };
+
+  it("goes over with layers its owner can read, or once it is unpublished", async () => {
+    drawing(`SELECT * FROM ${ed()}.parks`);
+    expect(await call("ada", "transfer", "POST", { to: ed() }, revision())).toEqual({ status: 400, body: { error: { code: "sql_error",
+      message: `The layer "Parks" keeps this published map from changing hands. The dataset "${ed()}.parks" is not available to you. Change or remove the layer, or unpublish the map first.` } } });
+    expect(owner()).toBe("ada");
+    expect(layerOf(await getPublishedView(token, Date.now()), "Parks").ok).toBe(false);
+
+    expect((await call("ada", "publish", "DELETE", undefined, revision())).status).toBeLessThan(300);
+    expect((await call("ada", "transfer", "POST", { to: ed() }, revision())).status).toBe(200);
+    expect(owner()).toBe("ed");
+  });
+
+  it("goes over with a dataset the new owner shares with the old one", async () => {
+    shareProject("ed", "Q", [["ada", "viewer"]], [tables["ed.parks"].id]);
+    drawing(`SELECT * FROM ${ed()}.parks`);
+    expect((await call("ada", "transfer", "POST", { to: ed() }, revision())).status).toBe(200);
+    expect(sentinels(layerOf(await getPublishedView(token, Date.now()), "Parks"))).toEqual(["ed parks"]);
+  });
+
+  it("asks for a computed name to be written out", async () => {
+    drawing("SELECT * FROM query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'roads' ELSE 'roads' END)");
+    expect(await call("ada", "transfer", "POST", { to: ed() }, revision())).toMatchObject({ status: 400, body: { error: { code: "sql_rejected" } } });
+    expect(owner()).toBe("ada");
+  });
+});

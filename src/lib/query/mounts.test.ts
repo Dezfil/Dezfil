@@ -6,7 +6,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { connectQueryInstance, resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
+import { fileDataset, shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import { createMap } from "@/lib/map-service";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import type { AccountScope } from "@/lib/auth/scope";
@@ -84,7 +84,9 @@ describe("the evaluation context's mounts", () => {
     metadataDb().prepare("UPDATE recipes SET project_id = 'P' WHERE id = ?").run(recipe.id);
     const step = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads", name: "roads" } });
     addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads", name: "parks" } });
-    // Bob ran the first step: its output, for Bob, is his own `roads`.
+    // Bob ran the first step: its output, for Bob, is his own `roads`, filed
+    // in the project as a run files it.
+    fileDataset("P", tables["bob.roads"].id);
     metadataDb().prepare(`INSERT INTO step_runner_outputs (step_id, runner_id, output_table_id, output_table_name, succeeded_at)
       VALUES (?, 'bob', ?, 'roads', ?)`).run(step.id, tables["bob.roads"].id, new Date().toISOString());
 
@@ -104,7 +106,7 @@ describe("the evaluation context's mounts", () => {
     // Ada running her own workflow: her `roads` is not her output (no run of
     // hers recorded), so the plain name is reserved and nothing falls back.
     const adaRun = await boundedEvaluation(async (conn) => ({ views: await sentinels(conn), plan: mountPlanOf(conn)! }), { scope: workflowEvaluation(scopes.ada, recipe.id) });
-    expect(adaRun.views).toEqual({});
+    expect(adaRun.views).toEqual({ "bob.roads": "bob roads" });
     expect(adaRun.plan.plain.get("roads")).toBeNull();
     expect(adaRun.plan.qualified.get("ada.roads")).toMatchObject({ synthetic: { id: tables["ada.roads"].id } });
     expect(adaRun.plan.qualified.get("ada.parks")).toMatchObject({ synthetic: { id: tables["ada.parks"].id } });

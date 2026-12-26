@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/errors";
 import { setMember, requireCascadeMember } from "@/lib/metadata/owned-cascades";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { isPermitted } from "@/lib/auth/reach";
+import { requireWorkflowInputs } from "@/lib/query/namespace";
 import { replaceEdges } from "@/lib/metadata/lineage";
 import {
   getStep as getStepRow,
@@ -169,6 +170,10 @@ export function stepAuthorizer(
     ) {
       return false;
     }
+
+    // Joining the workflow's record, the output is read by everyone in its
+    // project, so its inputs are still ones the workflow may read there now.
+    if (mayRecord) requireWorkflowInputs(scope, current.recipeId, inputs, db);
 
     // The job's own success commits here too, so a published output and a
     // succeeded run can never disagree.

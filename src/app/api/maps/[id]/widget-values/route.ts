@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireMap } from "@/lib/map-service";
 import { privateWidgetValues } from "@/lib/private-widget-service";
+import { readerWindow } from "@/lib/publish/reader-window";
 import {
   isValidSelections,
   isValidWidgets,
@@ -16,7 +17,8 @@ type Params = { params: Promise<{ id: string }> };
  * Batched widget values for a map: every visible widget computed server-side
  * over its layer's effective query, under an optional ephemeral selection
  * set. A read — selections are request data, never persisted, and each
- * selection's field resolves from the stored widget, never the request. An
+ * selection's field resolves from the stored widget, never the request. So
+ * does the layer and field of the reader's window on the map's timeline. An
  * optional draft widget previews the builder's open editor: validated like a
  * stored widget, computed alongside them, never written.
  */
@@ -41,6 +43,7 @@ export async function POST(request: Request, { params }: Params) {
         400,
       );
     }
+    const window = readerWindow(body.timeline);
     requireMap(scope, id);
     let draft: MapWidget | undefined;
     if (body.draft !== undefined && body.draft !== null) {
@@ -62,6 +65,7 @@ export async function POST(request: Request, { params }: Params) {
         selections,
         draft,
         request.signal,
+        window,
       ),
     );
   } catch (error) {

@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.6.0]
+
 ### Added
 
 - The built-in basemaps can come from a map host of your own. Set
@@ -16,9 +18,27 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   draws. An address Dezfil cannot use sends no request to the default host:
   maps then draw their data on a plain background, and **Server settings** says
   so. The page on what leaves the instance shows how to set it up.
+- A published map and its embed can lead to whoever runs the server. With
+  `DEZFIL_OPERATOR_URL` set to a page of theirs, **Contact and privacy** stands
+  after **made with Dezfil** in the lower right corner, on a phone too: the
+  place for an imprint, a privacy notice and a way to report a map.
+- `DEZFIL_HELP_URL` puts the operator's own **Help** below **Docs** in the side
+  menu. With a sign-in service, the side menu also has **Manage account**, the
+  way back to the service's own page. Neither is there while nothing names it.
 
 ### Changed
 
+- A step of someone else's workflow reads the datasets that you and the
+  workflow's owner both reach. To use a dataset of your own there, add it to
+  the workflow's project first. The same goes for a copy you make of it.
+- A step of a workflow in a project names the datasets it reads: `SHOW TABLES`
+  and the other listings of datasets are for the **SQL** page, and for a
+  workflow in no project.
+- A published map or a workflow is transferred once everything in it reads
+  what its present owner reaches. The refusal names the layer or the step.
+- In someone else's map or workflow, a query writes a dataset's name out, or
+  computes it from something that does not change. One that follows the time or
+  a random number is refused when you save it.
 - A published map and its embed open at the view you left the map at in the
   builder: the same middle, zoom, turn and tilt. Before, they showed that view
   for a moment and then moved to frame all the data. A phone shows the area
@@ -33,9 +53,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `basemaps[].url` of the configuration, and `basemapUrl`,
   `basemapForTheme.light` and `basemapForTheme.dark` of a published map, are
   then `null`. With the variable unset, no answer changes.
+- A map with a large layer opens faster the second time: your browser keeps the
+  layer's drawing and its tiles and asks the server on every use whether they
+  still hold. A layer that changed is loaded anew, and one you can no longer
+  reach is refused. The copy stays on the device after you sign out, until the
+  browser lets it go.
 
 ### Fixed
 
+- On a map shared with you as a viewer, and on a template's page, the widget
+  cards count the part of the time that you leave the timeline at, as on a
+  published map. They stayed at the time its author had chosen. Choosing a
+  category there no longer puts the points back to that time either. In the API,
+  `POST /api/maps/{id}/widget-values`, the tool `read_widget_values`, takes the
+  window as an optional `timeline`.
+- The arrow keys bring an end of the map's timeline back to the end of the time.
+  As many presses back as forth stopped up to two seconds short of it, so the
+  map and its cards left out the last rows.
 - The browser tab of a published map and its embed says the map's name, such as
   **Forty years of earthquakes · Dezfil**, and so does the preview of a shared
   link. It said only **Dezfil**.
@@ -48,6 +82,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of a failure. The dialog also closes by itself there once every file is in.
 - An area can be drawn in **OpenStreetMap** and **Overture Maps**, under **Add
   data** and **Add layer**, while the basemap's host cannot be reached.
+- What you delete, such as a map, a project or a workflow, is overwritten in the
+  metadata database and gone from the log file beside it within a minute, so a
+  backup made after that no longer holds it. SQLite had only marked the place as
+  free. The first start on a database from an earlier version also removes what
+  was deleted before. It needs free disk space of twice the size of
+  `metadata.sqlite`, and is tried again at the next start if there is none.
 - **Fit to data** on a published map follows the timeline the page shows, and
   only that one: a window sent for a map whose page has no timeline does
   nothing. `POST /api/published/{token}/extent/{layerId}` takes the window in
@@ -58,6 +98,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of drawing the layer stay in the builder.
 - The **Publish** panel says when readers receive rows that a number or time
   filter hides on the map, and how to keep them back.
+- A GeoJSON value in a column of a CSV file is read as deep as a shape can hold
+  collections inside one another, fifteen. One nested deeper counts among the
+  values that are not readable, and the rest of the file is imported.
 
 ## [0.5.0]
 
@@ -708,7 +751,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0

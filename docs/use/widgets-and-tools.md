@@ -79,7 +79,7 @@ A published map shows its widgets, and readers filter with them as you do in the
 
 Each reader's selections are their own and are never saved. While a widget holds one, its ⋮ menu offers the reader **Clear selection**.
 
-On a map with a timeline, a reader can choose a part of the time. The widgets that read the timeline's layer then count that part, as soon as the timeline stands still.
+On a map with a timeline, a reader can choose a part of the time. The widgets that read the timeline's layer then count that part, as soon as the timeline stands still. The same goes for a map shared with you as a viewer, and for a template's map.
 
 On a phone, one card holds the timeline, the legend and the widgets. It stands at the foot of the screen, or at the right when the phone is on its side. Readers pull its handle up, or tap it, to see more of it. The map opens on the area that your view covers on a wide screen.
 

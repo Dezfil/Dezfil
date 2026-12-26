@@ -14,7 +14,7 @@ import { laneSettled, resetLane } from "@/lib/operations/lane";
 import { executeQuery } from "@/lib/query/execute";
 import { contextOf, workflowEvaluation } from "@/lib/query/context";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
-import { shareProject } from "@/lib/test-support/sharing";
+import { fileDataset, shareProject } from "@/lib/test-support/sharing";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { AccountScope } from "./scope";
 
@@ -143,6 +143,7 @@ describe("a node moved between workflows", () => {
   });
 
   it("carries a named input and an edit's parameters the same way", async () => {
+    fileDataset("P", tables["bob.roads"].id);
     const added = await addTo("bob", ids.W3, { operation: "buffer", parameters: { input: "roads", distance: 10, name: "buffered" },
       writtenIn: { kind: "console" } });
     expect(added.status).toBe(201);
