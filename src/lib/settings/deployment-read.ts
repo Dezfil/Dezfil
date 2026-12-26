@@ -45,7 +45,7 @@ export function readDeploymentSetting(definition: SettingDefinition) {
   else if (definition.key === "assistantAutoCheck") value = !locked || !offWord(raw!);
   else if (definition.key === "pausePublicAccess") value = locked && !offWord(raw!);
   else if (definition.key === "objectStoreCredentials") value = ["1", "true", "yes"].includes(raw?.toLowerCase() ?? "");
-  else if (definition.key === "operatorUrl" || definition.key === "helpUrl") {
+  else if (["operatorUrl", "helpUrl", "pauseLink"].includes(definition.key)) {
     value = linkAddress(raw);
     invalidOverride = locked && value === null;
   } else if (definition.key === "assistantOffer") {

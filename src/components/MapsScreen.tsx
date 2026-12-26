@@ -35,6 +35,8 @@ import { useScopeWorld } from "./scope/use-scope-world";
 import { AsyncState } from "./ui/AsyncState";
 import { ErrorNote } from "./ui/ErrorNote";
 import { CheckIcon, PlusIcon } from "./ui/icons";
+import { PublishChip } from "./PublishChip";
+import { usePublishedPause } from "./published-pause";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
@@ -67,15 +69,6 @@ async function fetchMaps(scope?: string): Promise<MapOverview[]> {
   }
   if (!response.ok) throw new Error(await readApiError(response));
   return (await response.json()) as MapOverview[];
-}
-
-function StateChip({ live }: { live: boolean }) {
-  return (
-    <span className={gallery.chip} data-live={live || undefined}>
-      <i />
-      {live ? "Published" : "Draft"}
-    </span>
-  );
 }
 
 /** The passive project fact on a map's or workflow's card: the folder glyph
@@ -157,6 +150,7 @@ export function MapsScreen({
   const [actionError, setActionError] = useState<string | null>(null);
   const limit = useLimitMark("maps", world ? `${world.all.length} ${actionError}` : null);
   const [creating, setCreating] = useState(false);
+  const paused = usePublishedPause() !== null;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const { view, sort, settled, setView, setSort } = useViewPrefs<MapsSort>(
@@ -496,14 +490,8 @@ export function MapsScreen({
             data-on={filter === "published" || undefined}
             onClick={() => setFilter("published")}
           >
-            {maps ? (
-              <>
-                Published
-                <span className={gallery.chipCount}> · {counts.published}</span>
-              </>
-            ) : (
-              "Published"
-            )}
+            {paused ? "Paused" : "Published"}
+            {maps && <span className={gallery.chipCount}> · {counts.published}</span>}
           </button>
           <button
             className={gallery.filterChip}
@@ -610,7 +598,7 @@ export function MapsScreen({
                     </span>
                   </div>
                   <div className={gallery.cardChipsLine}>
-                    <StateChip live={m.published} />
+                    <PublishChip published={m.published} />
                     <LayerCount count={m.layerCount} colors={m.layerColors} />
                     <ProjectTag
                       projectId={m.projectId}
@@ -660,7 +648,7 @@ export function MapsScreen({
                   layer{m.layerCount === 1 ? "" : "s"}
                 </span>
                 <span className={gallery.colState}>
-                  <StateChip live={m.published} />
+                  <PublishChip published={m.published} />
                 </span>
                 <span className={`${gallery.colWhen} ${gallery.num}`}>
                   <LastChanged value={m} />

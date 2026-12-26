@@ -13,7 +13,7 @@ checked: none
 order: 5
 ---
 
-An admin sets these on the **Security**, **Publishing** and **Data & services** tabs of **Settings**, and a change applies at once. The rules have no variables of their own, save **Pause public access**, which a variable alone sets when the server starts. The token lifetime takes a separate bound from **Limits**.
+An admin sets these on the **Security**, **Publishing** and **Data & services** tabs of **Settings**, and a change applies at once. The rules have no variables of their own, save the four of the pause, which variables alone set when the server starts. The token lifetime takes a separate bound from **Limits**.
 
 <!-- settings-rules:start -->
 
@@ -32,6 +32,9 @@ An admin sets these on the **Security**, **Publishing** and **Data & services** 
 | **Who may add database connections** |  | `connections.create` | `everyone` | `everyone` or `admins` | Whether every account or only admins may add a database connection. Connections made earlier keep working. | In Settings, live |
 | **Who may import from links** |  | `imports.links` | `everyone` | `everyone` or `admins` | Whether every account or only admins may import from web addresses and cloud storage. Link datasets keep refreshing. | In Settings, live |
 | **Pause public access** | `DEZFIL_PAUSE_PUBLIC_ACCESS` |  | off | `0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them | Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on. | By variable, after a restart |
+| **Note during a pause** | `DEZFIL_PAUSE_NOTE` |  | unset, a built-in sentence | Text | The sentence an admin reads on every page while published maps are paused. | By variable, after a restart |
+| **Link during a pause** | `DEZFIL_PAUSE_LINK` |  | unset, the steps in these docs | An `https` address, or `http` on `localhost`, without a user name or password; any other value leaves the built-in link | The page that sentence leads an admin to, such as where the pause is lifted. | By variable, after a restart |
+| **Words of that link** | `DEZFIL_PAUSE_LINK_TEXT` |  | unset, How to lift the pause | Text | What the link beside the sentence says. | By variable, after a restart |
 
 <!-- settings-rules:end -->
 
@@ -47,7 +50,9 @@ Start Dezfil with `DEZFIL_PAUSE_PUBLIC_ACCESS=1` to close what people reach with
 | A published map's link or embed, live or not | A page that says **Map unavailable**, with status 503 |
 | The calls under `/api/published/` | `503 public_access_paused`, with or without a credential |
 | The sign-in pages, sign-in links and `GET /api/health` | The same as without a pause |
-| Everything behind a sign-in | The same as without a pause. Publishing and unpublishing are kept, and readers see the result once the pause is lifted |
+| Everything behind a sign-in | The same as without a pause, with the maps marked **Paused** and the reason in the top bar. Publishing and unpublishing are kept, and readers see the result once the pause is lifted |
+
+Admins read a sentence and a link to these steps under that mark. `DEZFIL_PAUSE_NOTE`, `DEZFIL_PAUSE_LINK` and `DEZFIL_PAUSE_LINK_TEXT` put your own in their place, such as your status page. Everyone else reads that whoever runs the server lifts the pause.
 
 To check that the pause is on, ask the server's health:
 

@@ -1880,6 +1880,10 @@ select.kit-field-field {
   background: var(--health-ok);
 }
 
+.kit-status-dot[data-held]::before {
+  background: var(--warn);
+}
+
 @layer kit {
   .kit-status-dotText {
     white-space: nowrap;

@@ -12,7 +12,10 @@ import styles from "./layout.module.css";
 import { requirePageScope } from "@/lib/auth/scope-page";
 import { PrivateWorkspace } from "@/components/auth/PrivateWorkspace";
 import { SignedIn } from "@/components/sharing/signed-in";
-import { accountLabels } from "@/lib/metadata/accounts";
+import { accountLabels, getAccount } from "@/lib/metadata/accounts";
+import { pauseNotice } from "@/lib/auth/pause-notice";
+import { PublishedPauseProvider } from "@/components/published-pause";
+import { PauseMark } from "@/components/shell/PauseMark";
 import { PreviewBasemapProvider } from "@/components/map/preview-basemap";
 import { previewBasemaps } from "@/lib/basemap-offer";
 import { workspaceLinks } from "@/lib/operator-links";
@@ -42,6 +45,7 @@ export default async function WorkspaceLayout({
     <DezfilDocument look={pageLook(scope.accountId)}>
     <PrivateWorkspace key={scope.accountId} accountId={scope.accountId}>
     <SignedIn account={signedIn}>
+    <PublishedPauseProvider initial={pauseNotice(getAccount(scope.accountId)?.isAdmin === true)}>
     <ThemeProvider>
       <ShellTitle />
       <header className={styles.topbar}>
@@ -54,6 +58,7 @@ export default async function WorkspaceLayout({
         </HeadCard>
         <span id="header-actions-start" className={styles.slot} />
         <span id="header-attribution-slot" className={styles.slot} />
+        <PauseMark />
         <div className={styles.actions}>
           <span id="header-actions-left" className={styles.slot} />
           <ThemeToggle />
@@ -71,6 +76,7 @@ export default async function WorkspaceLayout({
       <HintLayer />
       <PanelLens />
     </ThemeProvider>
+    </PublishedPauseProvider>
     </SignedIn>
     </PrivateWorkspace>
     </DezfilDocument>

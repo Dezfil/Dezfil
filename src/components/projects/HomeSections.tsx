@@ -17,6 +17,7 @@ import { ownedByOther, type PersonLabel } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { datasetPageHref } from "../dataset-doors";
 import { lastRunCell, otherMembershipNames } from "./home-model";
+import { PublishChip } from "../PublishChip";
 import { CardFrame, CardLink, MapCard, PublishedLink, WorkflowCard } from "./ItemCards";
 import { PictureCredit } from "../PictureCredit";
 import { readPictureListing } from "../picture-poll";
@@ -210,13 +211,7 @@ export function HomeSections({
                       {m.layerCount} layer{m.layerCount === 1 ? "" : "s"}
                     </span>
                     <span className={gallery.colState}>
-                      <span
-                        className={gallery.chip}
-                        data-live={m.published ? true : undefined}
-                      >
-                        <i />
-                        {m.published ? "Published" : "Draft"}
-                      </span>
+                      <PublishChip published={m.published} />
                     </span>
                     <span className={gallery.colWhen}>
                       <LastChanged value={m} />

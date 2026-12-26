@@ -4,7 +4,9 @@ import { useEditorRequest } from "../../document-editor-context";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { useTheme } from "@/components/theme";
-import { useInstanceRule, usePublicAccessPaused, useRuleRefusal } from "@/components/use-instance-rules";
+import { PauseSentence, usePublishedPause } from "@/components/published-pause";
+import { useInstanceRule, useRuleRefusal } from "@/components/use-instance-rules";
+import { PAUSE_LEAD } from "@/lib/publish/published-pause";
 import { readApiError } from "../../api";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
 import { Button } from "@/components/ui/Button";
@@ -525,18 +527,8 @@ function EmbedView({
 
 /** The audience is a statement, not a control: there is one
  * answer until auth exists, and a picker would promise access rules the
- * product does not have. While public access is paused a published map has
- * no audience, and its place says so of every published map: a project
- * member reads it too, who is shown no link. */
-function Audience({ tense, paused = false }: { tense: "present" | "future"; paused?: boolean }) {
-  if (paused) {
-    return (
-      <p className={`${styles.audience} ${styles.paused}`}>
-        <PauseIcon />
-        <span>Published maps on this server are paused. Their links open once the pause is lifted.</span>
-      </p>
-    );
-  }
+ * product does not have. */
+function Audience({ tense }: { tense: "present" | "future" }) {
   return (
     <p className={styles.audience}>
       <GlobeIcon />
@@ -582,7 +574,7 @@ export function PublishPopover({
   // embed to offer, and under Listed sites the view says only they show it.
   const embedding = useInstanceRule("publishing.embedding");
   const embedOffered = embedding !== "off";
-  const paused = usePublicAccessPaused();
+  const pause = usePublishedPause();
 
   // Unpublishing while the embed view is up: there is nothing left to
   // frame, so the view falls back (render-phase adjust, guarded).
@@ -655,17 +647,17 @@ export function PublishPopover({
           <div className={styles.head}>
             {errorNote}
             <div className={styles.top}>
-              <span className={styles.live}>
-                <span className={styles.liveDot} aria-hidden />
-                Published
+              <span className={styles.live} data-paused={pause ? true : undefined}>
+                {pause ? <PauseIcon /> : <span className={styles.liveDot} aria-hidden />}
+                {pause ? "Paused" : "Published"}
                 {map.publishedAt && (
                   <span className={styles.ago}>
                     {" "}
-                    · {timeSince(map.publishedAt)}
+                    · {pause && "published "}{timeSince(map.publishedAt)}
                   </span>
                 )}
               </span>
-              {url && (
+              {url && !pause && (
                 <a
                   className={styles.openLink}
                   href={url}
@@ -676,14 +668,14 @@ export function PublishPopover({
                 </a>
               )}
             </div>
-            <div className={styles.hero}>
+            <div className={styles.hero} data-paused={pause ? true : undefined}>
               {url && (
                 <>
                   <div className={styles.url} data-publish-url={url}>
                     {url.replace(/^https?:\/\//, "")}
                   </div>
                   <Button
-                    variant="primary"
+                    variant={pause ? "secondary" : "primary"}
                     className={styles.copyBtn}
                     onClick={() => void copy()}
                   >
@@ -692,8 +684,14 @@ export function PublishPopover({
                   </Button>
                 </>
               )}
-              <Audience tense="present" paused={paused} />
+              {pause ? (
+                <p className={styles.audience}>
+                  <PauseIcon />
+                  Nobody can open {url ? "this" : "its"} link for now
+                </p>
+              ) : <Audience tense="present" />}
             </div>
+            {pause && <p className={styles.why}><PauseSentence pause={pause} /></p>}
           </div>
           <div className={styles.scroll} data-publish-scroll>
             {refusal && <p className={styles.refusal}>{refusal}</p>}
@@ -756,7 +754,9 @@ export function PublishPopover({
                 {copied ? "Link copied" : "Publish map"}
               </Button>
               {refusal && <p className={styles.refusal}>{refusal}</p>}
-              <Audience tense="future" />
+              {pause
+                ? <p className={styles.refusal}>{PAUSE_LEAD} Its link opens once the pause is lifted.</p>
+                : <Audience tense="future" />}
             </div>
           </div>
           <div className={styles.scroll} data-publish-scroll>

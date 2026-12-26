@@ -6,6 +6,8 @@ import {
   popoverTriggerProps,
   usePopoverDismiss,
 } from "@/components/ui/Popover";
+import { PauseIcon } from "@/components/ui/icons";
+import { usePublishedPause } from "../../published-pause";
 import { PublishPopover } from "./PublishPopover";
 import styles from "./PublishControl.module.css";
 
@@ -20,7 +22,8 @@ export function panelMaxHeight(panelTop: number, windowHeight: number): number {
 
 /**
  * The header's publish surface: the toolbar trigger and the popover it
- * owns, extracted from the header chrome. Dismissal is the kit's
+ * owns, extracted from the header chrome. While published maps are paused
+ * the trigger of a published one says so. Dismissal is the kit's
  * popover contract: an outside pointer or Escape closes, the trigger is
  * excluded so its own click does not close and reopen, and Escape hands
  * focus back to it. While the panel's Unpublish question is up, the panel
@@ -36,6 +39,7 @@ export function PublishControl({
   onChange: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const paused = usePublishedPause() !== null && map.published;
   // The panel's Unpublish question is up: dismissal waits for it.
   const [held, setHeld] = useState(false);
   const [maxHeight, setMaxHeight] = useState<number | null>(null);
@@ -73,10 +77,11 @@ export function PublishControl({
         ref={triggerRef}
         className={styles.trigger}
         data-published={map.published}
+        data-paused={paused || undefined}
         onClick={() => setOpen((o) => !o)}
         {...popoverTriggerProps("publish-popover", open)}
       >
-        {map.published ? "Published" : "Publish"}
+        {paused ? <><PauseIcon />Paused</> : map.published ? "Published" : "Publish"}
       </button>
       {open && (
         <div

@@ -11,6 +11,7 @@ import { SharedHistoryControls } from "./SharedHistoryControls";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
 import { PreviewIcon } from "../ui/icons";
+import { usePublishedPause } from "../published-pause";
 import { AssistantDoor, type AssistantDoorProps } from "./assistant/AssistantDoor";
 import { PublishControl } from "./publish/PublishControl";
 import type { LayerRenderData } from "@/lib/layer-service";
@@ -108,7 +109,9 @@ export function HeaderChrome({
     document.querySelector<HTMLElement>("[data-builder-pane]"),
   );
 
-  const viewUrl = map.publishToken ? `/v/${map.publishToken}` : null;
+  // While published maps are paused the page behind the link opens for nobody.
+  const paused = usePublishedPause() !== null;
+  const viewUrl = map.publishToken && !paused ? `/v/${map.publishToken}` : null;
 
   if (!mounted) return null;
   const stale = editor?.sequence.stale || editor?.sequence.pending;

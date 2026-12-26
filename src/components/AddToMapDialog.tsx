@@ -13,6 +13,7 @@ import { StatusDot, StatusLine } from "./ui/Status";
 import { MapStrip } from "./MapStrip";
 import { readPictureListing } from "./picture-poll";
 import { PicturePoll } from "./PicturePoll";
+import { usePublishedPause } from "./published-pause";
 import gallery from "./gallery.module.css";
 import styles from "./AddToMapDialog.module.css";
 import { serverUnreachable } from "./failure-copy";
@@ -79,6 +80,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
   } | null>(null);
   const [attempt, setAttempt] = useState(1);
   const [busy, setBusy] = useState(false);
+  const paused = usePublishedPause() !== null;
   // The usual editable name field — the parent keys the dialog by
   // subject, so the default binds once per open.
   const [layerName, setLayerName] = useState(subject?.name ?? "");
@@ -260,8 +262,8 @@ export function AddToMapDialog({ subject, onClose }: Props) {
                 </small>
                 <StatusDot
                   className={styles.stateDot}
-                  state={m.published ? "Published" : "Draft"}
-                  tone={m.published ? "live" : "quiet"}
+                  state={!m.published ? "Draft" : paused ? "Paused" : "Published"}
+                  tone={!m.published ? "quiet" : paused ? "held" : "live"}
                 />
               </span>
             </button>

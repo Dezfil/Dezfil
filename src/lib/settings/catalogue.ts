@@ -134,6 +134,13 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   // had open.
   deployment("pausePublicAccess", "DEZFIL_PAUSE_PUBLIC_ACCESS", "boolean", "Pause public access",
     "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.", false, "off"),
+  // What admins read while the pause lasts, beside the words that never change.
+  deployment("pauseNote", "DEZFIL_PAUSE_NOTE", "text", "Note during a pause",
+    "The sentence an admin reads on every page while published maps are paused.", null, "unset, a built-in sentence"),
+  deployment("pauseLink", "DEZFIL_PAUSE_LINK", "text", "Link during a pause",
+    "The page that sentence leads an admin to, such as where the pause is lifted.", null, "unset, the steps in these docs"),
+  deployment("pauseLinkText", "DEZFIL_PAUSE_LINK_TEXT", "text", "Words of that link",
+    "What the link beside the sentence says.", null, "unset, How to lift the pause"),
   deployment("operatorUrl", "DEZFIL_OPERATOR_URL", "text", "Operator's page",
     "The page that says who runs this instance: its imprint, its privacy notice and how to report a map. Every published map and embed links to it.", null, "unset"),
   deployment("helpUrl", "DEZFIL_HELP_URL", "text", "Help page",

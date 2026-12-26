@@ -120,7 +120,7 @@ What readers see instead of the map:
 | When | Readers see |
 |---|---|
 | The map is unpublished | **Map not found** |
-| A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted |
+| A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
 
 On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy share link** copies a published map's link.
 

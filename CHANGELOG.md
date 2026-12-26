@@ -17,6 +17,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
   and export need a wider window. Before, there was no map to see on a phone.
 
+- While published maps are paused with `DEZFIL_PAUSE_PUBLIC_ACCESS`, the app says
+  so: **Published maps are paused** in the top bar opens the reason, and a
+  published map reads **Paused** on **Home**, on **Maps** and in the builder,
+  where its panel says that nobody can open the link for now. Before, they read
+  **Published**. `DEZFIL_PAUSE_NOTE`, `DEZFIL_PAUSE_LINK` and
+  `DEZFIL_PAUSE_LINK_TEXT` set the sentence and the link that admins read, and
+  `GET /api/config` carries both as `publishedPause`.
+
 ## [0.6.0]
 
 ### Added

@@ -34,6 +34,24 @@
     inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/* Published while nobody can open its link: the same card in the amber of a
+   held state, with two bars before the word. */
+.trigger[data-paused] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--warn);
+  box-shadow:
+    var(--surface-glass-chrome-shadow),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.trigger[data-paused] svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3.2;
+}
+
 .wrap {
   position: relative;
 }
