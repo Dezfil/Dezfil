@@ -67,6 +67,17 @@ describe("an engine in a process of its own", () => {
     expect(Math.max(...sizes)).toBeLessThan(90);
   });
 
+  it("reads each kind of value rightly from the middle of a chunk", async () => {
+    const sql = `SELECT i, repeat('z', 9000 + i % 50) AS heavy, CASE WHEN i % 7 = 0 THEN NULL ELSE i % 2 = 0 END AS flag, (i * 1.25)::DECIMAL(12, 2) AS money, CASE WHEN i % 5 = 0 THEN NULL ELSE (i * 10)::HUGEINT END AS huge,
+      CASE WHEN i % 11 = 0 THEN NULL ELSE 'v' || repeat('w', i % 17) END AS word, CASE WHEN i % 3 = 0 THEN NULL WHEN i % 4 = 0 THEN [] ELSE [i, NULL, i + 1] END AS list, [['a' || i], [], NULL] AS lists,
+      array_value(i, NULL, i + 2) AS array, {'a': i, 'b': CASE WHEN i % 2 = 0 THEN 'b' || i END, 'c': [i]} AS struct, MAP {'k' || i: i} AS map, CASE WHEN i % 2 = 0 THEN union_value(n := i) ELSE i::VARCHAR::UNION(n BIGINT, s VARCHAR) END AS either,
+      (CASE i % 3 WHEN 0 THEN 'x' WHEN 1 THEN 'y' END)::ENUM('x', 'y') AS choice, TIMESTAMP '2026-01-01' + to_minutes(i) AS at, ST_Point(i, 1) AS place, {'n': [i]}::VARIANT AS any FROM range(5000) r(i)`;
+    const result = await there.stream(sql), sizes: number[] = [];
+    for (let chunk = await result.fetchChunk(); chunk?.rowCount; chunk = await result.fetchChunk()) sizes.push(chunk.rowCount);
+    expect(sizes.length).toBeGreaterThan(5);
+    expect((await read(there, sql)).rows).toEqual((await read(here, sql)).rows);
+  });
+
   it("keeps a value over every ceiling in the engine, and still says how large it is", async () => {
     const result = await there.stream(`SELECT {'bytes': length(t), 'text': t} AS cell, range(6000000) AS list FROM (SELECT repeat('z', ${LARGEST + 1}) AS t)`);
     const chunk = (await result.fetchChunk())!, cell = chunk.getColumnVector(0) as DuckDBStructVector;
