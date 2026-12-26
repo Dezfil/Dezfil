@@ -47,7 +47,11 @@ export class SentText extends duckdb.DuckDBVector<duckdb.DuckDBValue> {
     const bytes = this.getItemBytes(index);
     if (bytes === null) return null;
     switch (this.kind.typeId) {
-      case T.VARCHAR: return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8");
+      case T.VARCHAR: {
+        const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8");
+        // The library's own reading leaves out a byte order mark.
+        return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+      }
       case T.BIT: return new duckdb.DuckDBBitValue(Buffer.from(bytes));
       case T.BIGNUM: return bignum(bytes);
       case T.GEOMETRY: return new duckdb.DuckDBGeometryValue(Buffer.from(bytes));

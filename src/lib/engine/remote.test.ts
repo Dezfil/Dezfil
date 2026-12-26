@@ -24,6 +24,7 @@ const read = async (conn: DuckDBConnection, sql: string) => {
 const ANSWERS: [string, string][] = [
   ["every type the engine can show", "SELECT * FROM test_all_types()"],
   ["text by length, with NULLs", "SELECT CASE WHEN i % 7 = 0 THEN NULL ELSE repeat('ä', i % 30) END AS t, encode(repeat('x', i % 15)) AS b FROM range(5000) r(i)"],
+  ["text that begins with a byte order mark", "SELECT chr(65279) || 'name' AS t"],
   ["the same name twice", "SELECT 1 AS a, 2 AS a, 'x' AS a"],
   ["lists of lists", "SELECT CASE WHEN i % 5 = 0 THEN NULL ELSE [[i, NULL], [], [i + 1]] END AS l, [repeat('y', i % 20)] AS t FROM range(5000) r(i)"],
   ["structs in lists in structs", "SELECT {'a': [{'b': i, 'c': 'v' || i}], 'd': NULL::INTEGER} AS s FROM range(3000) r(i)"],
