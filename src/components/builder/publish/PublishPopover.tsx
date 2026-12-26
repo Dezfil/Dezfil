@@ -19,6 +19,7 @@ import {
   PauseIcon,
 } from "@/components/ui/icons";
 import { timeSince } from "./elapsed";
+import { sendsFilteredRows } from "./filtered-rows";
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import styles from "./PublishPopover.module.css";
 
@@ -230,6 +231,7 @@ function SharedFields({
   mapId,
   revision,
   heading,
+  filteredRows,
   locked,
   onLayerChange,
 }: {
@@ -240,6 +242,8 @@ function SharedFields({
   revision: string;
   /** "Shared fields" once published; the future tense before. */
   heading: string;
+  /** Readers receive rows that a filter on the map hides. */
+  filteredRows: boolean;
   /** Held by the instance's rule on who may publish: shown, not changed. */
   locked: boolean;
   onLayerChange: () => void;
@@ -408,6 +412,12 @@ function SharedFields({
           <span className={styles.fieldsCount}>{summarize(shown)}</span>
         )}
       </button>
+      {filteredRows && (
+        <p className={styles.readerNote}>
+          Rows hidden by a number or time filter are still sent to readers. To
+          keep them back, leave them out in the layer&apos;s query.
+        </p>
+      )}
       {open &&
         (shown === null ? (
           <AsyncState state={state} onRetry={retry}>
@@ -691,6 +701,7 @@ export function PublishPopover({
               mapId={map.id}
               revision={revision}
               heading="Shared fields"
+              filteredRows={sendsFilteredRows(map)}
               locked={!!refusal}
               onLayerChange={onChange}
             />
@@ -756,6 +767,7 @@ export function PublishPopover({
               mapId={map.id}
               revision={revision}
               heading="Fields this will share"
+              filteredRows={sendsFilteredRows(map)}
               locked={false}
               onLayerChange={onChange}
             />
