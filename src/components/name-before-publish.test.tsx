@@ -1,0 +1,158 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
+import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { MapOverview } from "./api";
+import { PublishPopover } from "./builder/publish/PublishPopover";
+import { MapsScreen } from "./MapsScreen";
+import { SignedIn } from "./sharing/signed-in";
+import { installDomHost, type HostElement } from "./testing/dom-host";
+
+/**
+ * A map nobody has named is asked for its name where it is published: in the
+ * builder's panel and on the Maps page. The present name is filled in and may
+ * be kept, and a map with a name of its own is published as before. The
+ * server is a fake that keeps what it is sent.
+ */
+const lists = vi.hoisted(() => ({ world: null as unknown }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
+vi.mock("./use-view-prefs", async (original) => ({
+  ...(await original<typeof import("./use-view-prefs")>()),
+  useViewPrefs: () => ({ view: "grid", sort: "edited", settled: true, setView: vi.fn(), setSort: vi.fn() }),
+}));
+vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
+vi.mock("./scope/use-scope-world", () => ({
+  useScopeWorld: () => ({ state: { status: "ready", value: lists.world }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+}));
+
+const bo = { name: "Bo Lindqvist", sqlName: "bo" };
+const draft = (name: string) => ({
+  id: "m", name, viewport: { lng: 0, lat: 0, zoom: 2 }, basemap: null, customBasemap: null, basemapLayers: null, layers: [],
+  note: null, legendCorner: null, legendOrder: null, timeline: null, widgets: [], widgetsPublished: false, publishToken: null, publishedAt: null,
+  published: false, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-02T00:00:00Z", editRevision: "r1",
+  projectId: null, owner: bo, home: bo.sqlName, layerCount: 1, layerColors: [],
+}) as unknown as MapOverview & MapWithLayers;
+
+let refusesName: boolean;
+let writes: { method: string; url: string; body: unknown; basis: string | null }[];
+let changed: ReturnType<typeof vi.fn<() => void>>;
+let host: ReturnType<typeof installDomHost>;
+let root: ReturnType<typeof createRoot>;
+let container: HostElement;
+
+beforeEach(() => {
+  refusesName = false; writes = []; changed = vi.fn();
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+    const url = String(input), method = init?.method ?? "GET";
+    if (method !== "GET") writes.push({ method, url, body: JSON.parse(String(init!.body)), basis: new Headers(init!.headers).get("X-Edit-Revision") });
+    if (url === "/api/account") return Response.json({ account: { id: "a1", isAdmin: false } });
+    if (url === "/api/maps/m/published-fields") return Response.json({ layers: [] });
+    if (method === "PATCH") {
+      return refusesName ? Response.json({ error: { code: "invalid_request", message: "The name is too long." } }, { status: 400 })
+        : Response.json({ id: "m", editRevision: "r2" });
+    }
+    if (url === "/api/maps/m/publish") return Response.json({ token: "t", publishedAt: "2026-10-08T00:00:00Z", editRevision: "r3" });
+    return Response.json({}, { status: 404 });
+  }));
+  host = installDomHost();
+  Object.assign(host.window, { location: { origin: "https://maps.example.test" } });
+  container = host.document.createElement("div");
+  host.document.body.appendChild(container);
+  root = createRoot(container as unknown as Element);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.uninstall();
+  vi.unstubAllGlobals();
+});
+
+const settle = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); }); };
+const field = () => host.document.querySelector('[aria-describedby]');
+const props = (element: HostElement) =>
+  (element as unknown as Record<string, Record<string, (event: unknown) => void>>)[Object.keys(element).find(name => name.startsWith("__reactProps$"))!];
+const type = (value: string) => act(async () => props(field()!).onChange({ target: { value } }));
+const press = async (button: HostElement | null | undefined) => { await act(async () => button!.click()); await settle(); };
+const named = (text: string) => host.document.querySelectorAll("button").find(button => button.textContent === text);
+const RENAMED = { method: "PATCH", url: "/api/maps/m", body: { name: "Berths" } };
+const PUBLISHED = { method: "POST", url: "/api/maps/m/publish", body: { theme: "light" } };
+
+describe("in the builder's panel", () => {
+  const open = async (name: string) => {
+    await act(async () => root.render(<PublishPopover map={draft(name)} onChange={changed} />));
+    await settle();
+  };
+
+  it("names the map first, then publishes it, on the button and on Enter", async () => {
+    for (const go of [() => press(named("Publish map")), async () => { await act(async () => props(field()!).onKeyDown({ key: "Enter" })); await settle(); }]) {
+      writes = []; changed.mockClear();
+      await open("Untitled map");
+      expect((field() as unknown as { value: string }).value).toBe("Untitled map");
+      await type("  Berths ");
+      await go();
+      expect(writes).toMatchObject([RENAMED, PUBLISHED]);
+      expect(changed).toHaveBeenCalledOnce();
+      act(() => root.render(null));
+    }
+  });
+
+  it("publishes under the present name when it is kept or the field is emptied", async () => {
+    await open("Untitled map");
+    await type("  ");
+    await press(named("Publish map"));
+    expect(writes).toMatchObject([PUBLISHED]);
+  });
+
+  it("publishes nothing under a name the server refuses, and says why", async () => {
+    refusesName = true;
+    await open("Untitled map");
+    await type("Berths");
+    await press(named("Publish map"));
+    expect(writes).toMatchObject([RENAMED]);
+    expect(container.textContent).toContain("The name is too long.");
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of a map that has a name", async () => {
+    await open("Berth occupancy");
+    expect(field()).toBeNull();
+    await press(named("Publish map"));
+    expect(writes).toMatchObject([PUBLISHED]);
+  });
+});
+
+describe("on the Maps page", () => {
+  const open = async (name: string) => {
+    lists.world = { projects: [], all: [], scoped: [draft(name)] };
+    await act(async () => root.render(<SignedIn account={bo}><MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} /></SignedIn>));
+    await settle();
+    await press(container.querySelector(`button[aria-label="Publish ${name}"]`));
+  };
+  const question = () => host.document.querySelector('[role="dialog"]');
+
+  it("asks before it publishes an unnamed map, and publishes it on the revision its name made", async () => {
+    await open("Untitled map");
+    expect(question()?.textContent).toContain("Publish Untitled map?");
+    expect(writes).toEqual([]);
+    await type("Berths");
+    await press(named("Publish map"));
+    expect(question()).toBeNull();
+    expect(writes).toEqual([{ ...RENAMED, basis: "r1" }, { ...PUBLISHED, basis: "r2" }]);
+  });
+
+  it("sends nothing on Cancel, and keeps the present name when it is left as it is", async () => {
+    await open("Untitled map");
+    await press(named("Cancel"));
+    expect([question(), writes]).toEqual([null, []]);
+    await press(container.querySelector('button[aria-label="Publish Untitled map"]'));
+    await press(named("Publish map"));
+    expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
+  });
+
+  it("publishes a named map at once", async () => {
+    await open("Berth occupancy");
+    expect(question()).toBeNull();
+    expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
+  });
+});
