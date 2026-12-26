@@ -42,6 +42,13 @@ export class RenderBudget implements ByteBudget {
     }
   }
 
+  /** What a reader under this budget says of a failure: a value that stayed
+   * in the engine for its size is over this limit, whatever it is called
+   * elsewhere. */
+  refusal(error: unknown): unknown {
+    return error instanceof ApiError && error.code === "query_result_too_large" ? renderBytesExceeded(this.limit) : error;
+  }
+
   /** The bytes admitted so far. */
   get spent(): number {
     return this.used;

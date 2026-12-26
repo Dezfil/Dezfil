@@ -3,7 +3,8 @@ import { decodeVariant } from "./budget-variant";
 import { decodeGeoJSON, geojsonProjection } from "./budget-geojson";
 import { DuckDBListVector, DuckDBStructVector, JsonDuckDBValueConverter, type DuckDBConnection, type DuckDBVector } from "@duckdb/node-api";
 import { budgetProjection, quoteIdent, type Projection } from "./budget-projection";
-import { CellBudget, jsonBytes, type ResultBudget } from "./result-budget";
+import { CELL_BYTES, CellBudget, jsonBytes, RESULT_BYTES, rowWeight, type ResultBudget } from "./result-budget";
+import { streamWithin } from "@/lib/engine/remote";
 import { setOwn } from "./set-own";
 
 function decode(vector: DuckDBVector, index: number, projection: Projection, budget: CellBudget): unknown {
@@ -71,7 +72,7 @@ export async function readBudgetedRows(conn: DuckDBConnection, sql: string, budg
   const query = `WITH __dezfil_budget_values AS ${geometryJSON || shape?.geometryJSONColumns.size ? "" : "NOT "}MATERIALIZED (${sql}) SELECT ${projections.map((p, i) => `${p.sql} AS ${quoteIdent(names[i])}`).join(", ")} FROM __dezfil_budget_values`;
   const rows: Record<string, unknown>[] = [];
   try {
-    const result = await conn.stream(query);
+    const result = await streamWithin(conn, query, { row: rowWeight(RESULT_BYTES), text: names.map((name) => geometryColumns.has(name) ? RESULT_BYTES : CELL_BYTES) });
     const keys = result.deduplicatedColumnNames();
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();

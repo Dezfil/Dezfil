@@ -17,6 +17,8 @@ export interface SentColumn {
   /** Text: where each value ends in `bytes`. */
   ends?: Uint32Array;
   bytes?: Uint8Array;
+  /** Text: one byte per value, 1 where it was too long to be sent. */
+  over?: Uint8Array | null;
   children?: SentColumn[];
   /** The values stayed in the engine: they are over every ceiling. */
   withheld?: true;
@@ -40,6 +42,7 @@ export class SentText extends duckdb.DuckDBVector<duckdb.DuckDBValue> {
     if (this.sent.withheld) throw new QueryResultTooLarge();
     const at = this.from + index;
     if (this.sent.valid !== null && !this.sent.valid[at]) return null;
+    if (this.sent.over?.[at]) throw new QueryResultTooLarge();
     const { ends, bytes } = this.sent as Required<SentColumn>;
     return bytes.subarray(at ? ends[at - 1] : 0, ends[at]);
   }

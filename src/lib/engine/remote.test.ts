@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DuckDBInstance, DuckDBListVector, DuckDBStructVector, type DuckDBConnection } from "@duckdb/node-api";
-import { EngineEnded, engineEnvironment, RemoteInstance, type RemoteConnection } from "./remote";
+import { EngineEnded, engineEnvironment, RemoteInstance, streamWithin, type RemoteConnection } from "./remote";
+import { bytesSent as sent } from "@/lib/test-support/engine-answers";
 
 const LARGEST = 40 * 1024 * 1024;
 let remote: RemoteInstance, there: RemoteConnection, here: DuckDBConnection;
@@ -85,6 +86,24 @@ describe("an engine in a process of its own", () => {
     expect(Number(cell.entryVectorAt(0).getItem(0))).toBe(LARGEST + 1);
     expect(() => cell.entryVectorAt(1).getItem(0)).toThrow(expect.objectContaining({ code: "query_result_too_large" }));
     expect(() => (chunk.getColumnVector(1) as DuckDBListVector).getEntryLength(0)).toThrow(expect.objectContaining({ code: "query_result_too_large" }));
+  });
+
+  it("keeps a text over its reader's ceiling in the engine, and sends what stands beside it", async () => {
+    const ask = vi.spyOn(remote, "ask");
+    const sql = "SELECT 'short' AS a, repeat('z', 12000000) AS b, ['one', repeat('y', 12000000)] AS c, repeat('x', 12000000) AS d";
+    const chunk = (await (await streamWithin(there, sql, { row: 100_000_000, text: [1_000, 1_000, 1_000, 20_000_000] })).fetchChunk())!;
+    const tooLarge = expect.objectContaining({ code: "query_result_too_large" });
+    expect(chunk.getColumnVector(0).getItem(0)).toBe("short");
+    expect(() => chunk.getColumnVector(1).getItem(0)).toThrow(tooLarge);
+    const list = chunk.getColumnVector(2) as DuckDBListVector;
+    expect(list.childVector.getItem(0)).toBe("one");
+    expect(() => list.childVector.getItem(1)).toThrow(tooLarge);
+    expect((chunk.getColumnVector(3).getItem(0) as string).length).toBe(12_000_000);
+    expect(sent(await Promise.all(ask.mock.results.map((one) => one.value)))).toBeLessThan(12_001_000);
+    ask.mockRestore();
+    // The same row under a lighter ceiling for the whole of it.
+    const light = (await (await streamWithin(there, sql, { row: 1_000_000, text: 20_000_000 })).fetchChunk())!;
+    expect(() => light.getColumnVector(3).getItem(0)).toThrow(tooLarge);
   });
 
   it("an interrupt stops the statement, and the connection answers again", async () => {

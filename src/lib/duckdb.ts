@@ -3,7 +3,7 @@ import { currentTrustedOperation, isTrustedOperationRefusal } from "./trusted-op
 import { runTrustedConnection, trustedEngineError } from "./trusted-connection";
 import { registerQueryStore } from "./query/retained";
 import { placeStatements, STATEMENTS_AT_ONCE } from "./query/statement-places";
-import { RESULT_BYTES } from "./query/result-budget";
+import { rowWeight } from "./query/result-budget";
 import { isEngineEnded, RemoteInstance, type RemoteConnection } from "./engine/remote";
 import type { DatasetScope } from "@/lib/query/access";
 import {
@@ -273,9 +273,8 @@ async function createHardenedInstance(install: boolean, loaded: (extension: Engi
   }, {
     // Beside the statements, a start and a new connection need one each.
     threads: STATEMENTS_AT_ONCE + 2,
-    // No reader admits a row past the larger of the two answer ceilings, and
-    // coordinates take at most four times the room their text does.
-    largestRow: Math.max(RESULT_BYTES, limits.renderCapBytes) * 4,
+    // No reader admits a row past the larger of the two answer ceilings.
+    largestRow: rowWeight(limits.renderCapBytes),
   });
   try {
     const conn = await instance.connect();

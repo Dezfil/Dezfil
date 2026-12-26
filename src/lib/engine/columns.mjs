@@ -83,9 +83,10 @@ export function weigh(vector, type, from, count) {
   return count * each * Items.BYTES_PER_ELEMENT;
 }
 
-/** The rows from `from` on. `withhold` leaves out what has no fixed width:
- * the lengths that go beside such a value still tell how large it is. */
-export function takeColumn(vector, type, from, count, withhold = false) {
+/** The rows from `from` on. `withhold` leaves out what has no fixed width,
+ * and a text longer than `longest` stays behind alone: the lengths that go
+ * beside such a value still tell how large it is. */
+export function takeColumn(vector, type, from, count, withhold = false, longest = Infinity) {
   const layout = laidOut(type), end = from + count, bits = validityOf(vector, end);
   let valid = null;
   for (let row = from; bits && row < end; row++) if (!isValid(bits, row)) { (valid ??= new Uint8Array(count).fill(1))[row - from] = 0; }
@@ -93,17 +94,21 @@ export function takeColumn(vector, type, from, count, withhold = false) {
     if (withhold) return { count, valid, withheld: true };
     const raw = ddb.vector_get_data(vector, end * 16), view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const ends = new Uint32Array(count);
-    let total = 0;
-    for (let i = 0; i < count; i++) ends[i] = total += !valid || valid[i] ? view.getUint32((from + i) * 16, true) : 0;
+    let total = 0, over = null;
+    for (let i = 0; i < count; i++) {
+      const length = !valid || valid[i] ? view.getUint32((from + i) * 16, true) : 0;
+      if (length > longest) (over ??= new Uint8Array(count))[i] = 1;
+      ends[i] = total += length > longest ? 0 : length;
+    }
     const bytes = new Uint8Array(total);
     for (let i = 0, at = 0; i < count; at = ends[i++]) {
       const length = ends[i] - at, row = (from + i) * 16;
       // Up to twelve bytes stand in the row itself; more stand behind a pointer.
       if (length) bytes.set(length <= 12 ? raw.subarray(row + 4, row + 4 + length) : ddb.get_data_from_pointer(raw.buffer, raw.byteOffset + row + 8, length), at);
     }
-    return { count, valid, ends, bytes };
+    return { count, valid, ends, bytes, over };
   }
-  if (layout.typeId === T.STRUCT) return { count, valid, children: layout.entryTypes.map((entry, i) => takeColumn(ddb.struct_vector_get_child(vector, i), entry, from, count, withhold)) };
+  if (layout.typeId === T.STRUCT) return { count, valid, children: layout.entryTypes.map((entry, i) => takeColumn(ddb.struct_vector_get_child(vector, i), entry, from, count, withhold, longest)) };
   if (layout.typeId === T.LIST) {
     if (withhold) return { count, valid, withheld: true };
     const { entries, low, high } = childRange(vector, from, count), items = new BigUint64Array(count * 2);
@@ -111,10 +116,10 @@ export function takeColumn(vector, type, from, count, withhold = false) {
       const length = !valid || valid[i] ? entries[(from + i) * 2 + 1] : 0n;
       if (length) { items[i * 2] = entries[(from + i) * 2] - BigInt(low); items[i * 2 + 1] = length; }
     }
-    return { count, valid, items, children: [takeColumn(ddb.list_vector_get_child(vector), layout.valueType, low, high - low)] };
+    return { count, valid, items, children: [takeColumn(ddb.list_vector_get_child(vector), layout.valueType, low, high - low, false, longest)] };
   }
   if (layout.typeId === T.ARRAY) return withhold ? { count, valid, withheld: true }
-    : { count, valid, children: [takeColumn(ddb.array_vector_get_child(vector), layout.valueType, from * layout.length, count * layout.length)] };
+    : { count, valid, children: [takeColumn(ddb.array_vector_get_child(vector), layout.valueType, from * layout.length, count * layout.length, false, longest)] };
   const [Items, each] = fixed(layout), raw = ddb.vector_get_data(vector, end * each * Items.BYTES_PER_ELEMENT);
   return { count, valid, items: new Items(raw.buffer, raw.byteOffset + from * each * Items.BYTES_PER_ELEMENT, count * each) };
 }

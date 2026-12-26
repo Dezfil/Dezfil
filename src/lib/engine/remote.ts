@@ -41,9 +41,22 @@ export const engineEnvironment = (threads: number, from: NodeJS.ProcessEnv = pro
 export interface EngineOptions {
   /** Engine calls that can run at once. */
   threads: number;
-  /** A row heavier than this keeps its values in the engine. */
+  /** A row heavier than this keeps its values in the engine, where whoever
+   * asks names no ceiling of its own. */
   largestRow: number;
 }
+/** The most a statement's reader takes. What is over it stays in the engine:
+ * the lengths beside it still tell how large it is, and reading it refuses. */
+export interface Ceilings {
+  /** The weight of one row, in bytes. */
+  row: number;
+  /** The length of one text, in bytes: in every column, or in each. */
+  text: number | readonly number[];
+}
+/** `stream` for a reader with ceilings. An engine in this process has nothing
+ * to send, and pays them no heed. */
+export const streamWithin = (conn: DuckDBConnection, sql: string, ceilings: Ceilings): Promise<DuckDBResult> =>
+  (conn.stream as RemoteConnection["stream"]).call(conn, sql, undefined, undefined, ceilings);
 
 export class RemoteInstance {
   private readonly waiting = new Map<number, { conn?: number; resolve(value: never): void; reject(error: Error): void }>();
@@ -161,15 +174,15 @@ export class RemoteConnection extends DuckDBConnection {
     Object.defineProperty(this, "connection", { get() { throw new Error("The engine's process does not offer this."); } });
   }
   private get asked() { return { conn: this.id }; }
-  private async query(name: "run" | "stream", sql: string, values: unknown, types: unknown): Promise<RemoteResult> {
+  private async query(name: "run" | "stream", sql: string, values: unknown, types: unknown, ceilings?: Ceilings): Promise<RemoteResult> {
     if (types) throw new Error("The engine's process does not take the types of values.");
-    return new RemoteResult(this.instance, this.id, await this.instance.ask(name, { ...this.asked, sql, values }));
+    return new RemoteResult(this.instance, this.id, await this.instance.ask(name, { ...this.asked, sql, values, ceilings }));
   }
   override async run(...[sql, values, types]: Parameters<DuckDBConnection["run"]>): Promise<DuckDBMaterializedResult> {
     return await this.query("run", sql, values, types) as unknown as DuckDBMaterializedResult;
   }
-  override async stream(...[sql, values, types]: Parameters<DuckDBConnection["stream"]>): Promise<DuckDBResult> {
-    return this.query("stream", sql, values, types);
+  override async stream(...[sql, values, types, ceilings]: [...Parameters<DuckDBConnection["stream"]>, ceilings?: Ceilings]): Promise<DuckDBResult> {
+    return this.query("stream", sql, values, types, ceilings);
   }
   override async prepare(sql: string): ReturnType<DuckDBConnection["prepare"]> {
     const columns = await this.instance.ask<{ name: string; type: Json }[]>("prepare", { ...this.asked, sql });

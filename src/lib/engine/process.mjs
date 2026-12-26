@@ -33,7 +33,8 @@ async function rows(held) {
   const weight = (count) => vectors.reduce((sum, vector, i) => sum + weigh(vector, held.types[i], held.from, count), 0);
   let count = held.count - held.from, bytes = weight(count);
   while (count > 1 && bytes > SLICE_BYTES) { count = Math.ceil(count / 2); bytes = weight(count); }
-  const columns = vectors.map((vector, i) => takeColumn(vector, held.types[i], held.from, count, bytes > largestRow));
+  const { row = largestRow, text = Infinity } = held.ceilings ?? {};
+  const columns = vectors.map((vector, i) => takeColumn(vector, held.types[i], held.from, count, bytes > row, typeof text === "number" ? text : text[i]));
   held.from += count;
   const taken = held.chunk;
   if (held.from >= held.count) held.chunk = null;
@@ -58,9 +59,9 @@ const requests = {
     if (id) results.set(id, held);
     return { ...describe(result), id, chunks };
   },
-  async stream({ conn, sql, values }) {
+  async stream({ conn, sql, values, ceilings }) {
     const result = await connections.get(conn).stream(sql, values), id = ++last;
-    results.set(id, { result, types: result.columnTypes(), conn });
+    results.set(id, { result, types: result.columnTypes(), conn, ceilings });
     return { ...describe(result), id, chunks: [] };
   },
   async fetch({ result }) {
