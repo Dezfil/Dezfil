@@ -4,7 +4,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
+import type { DuckDBConnection } from "@duckdb/node-api";
 import { resetQueryInstance } from "@/lib/duckdb";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { createMap } from "@/lib/map-service";
 import { fileMap } from "@/lib/metadata/projects";
@@ -14,6 +16,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import { singleUserPublication } from "@/lib/test-support/single-user-publication";
 import { publishedMessage, ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { publicationNamespacePendingForTests } from "@/lib/query/publication-namespace";
 import { resolvePublication } from "./publication-scope";
 import { getPublishedView, publishMap, resetPublishCache } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
@@ -128,6 +131,27 @@ describe("a publication on a shared store", () => {
     const view = await getPublishedView(token, Date.now());
     expect(layerOf(view, "Roads").geojson!.features.map((f) => f.properties.sentinel)).toEqual(["ada roads"]);
     expect(layerOf(view, "Stations").geojson!.features.map((f) => f.properties.sentinel)).toEqual(["bob stations"]);
+  });
+
+  it.each([
+    ["the engine ended", (conn: RemoteConnection) => { process.kill(conn.instance.pid!, "SIGKILL"); }],
+    ["the first visitor left", (_: RemoteConnection, left: AbortController) => { left.abort(); }],
+  ])("mounts them all for the next visitor when %s while the SQL was read", async (_, stop) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const publication = resolvePublication(token)!.scope, left = new AbortController();
+    const mounted = async (conn: DuckDBConnection) => (await conn.runAndReadAll("SELECT view_name FROM duckdb_views() WHERE NOT internal ORDER BY view_name")).getRows().flat();
+    const run = RemoteConnection.prototype.run;
+    const reading = vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: RemoteConnection, ...args) {
+      if (reading.mock.calls.length === 1) stop(this, left);
+      if (left.signal.aborted) throw new Error("INTERRUPT Error: Interrupted!");
+      return run.apply(this, args);
+    });
+    await expect(boundedEvaluation(mounted, { scope: publication, signal: left.signal })).rejects.toThrow();
+    // What was begun for the first settles before the next asks.
+    await vi.waitFor(() => expect(publicationNamespacePendingForTests()).toBe(0));
+    reading.mockRestore();
+    expect(await boundedEvaluation(mounted, { scope: publication })).toEqual(["bob.stations", "roads"]);
+    vi.restoreAllMocks();
   });
 
   it("fails by name, never drawing another dataset, once the owner can no longer reach one", async () => {
