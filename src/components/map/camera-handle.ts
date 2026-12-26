@@ -30,8 +30,9 @@ export interface CameraHandle {
    * time the next frame is composed. */
   setZoom: (zoom: number) => void;
   /** Stand at an exact camera at once, in the size the page has now: a page
-   * that opens there is never painted anywhere else first. */
-  showView: (view: CameraViewport) => void;
+   * that opens there is never painted anywhere else first. With `over`,
+   * it stands there in the part of the page those edges leave open. */
+  showView: (view: CameraViewport, over?: FitPadding) => void;
   /** Ease bearing and pitch back to a flat, north-up view. */
   resetNorth: () => void;
   /** Ease the camera to a tilt; reduced motion jumps, and
@@ -106,9 +107,11 @@ export function cameraHandle(
     setZoom: (zoom: number) => {
       instance.jumpTo({ zoom });
     },
-    showView: ({ lng, lat, ...rest }: CameraViewport) => {
+    showView: ({ lng, lat, ...rest }: CameraViewport, over?: FitPadding) => {
       // A turned page asks before the map has read its new size.
       instance.resize();
+      // First, since how far a camera may go is asked of the padding it has.
+      if (over) instance.setPadding(over);
       instance.jumpTo({ center: [lng, lat], ...rest });
     },
     resetNorth: () => {

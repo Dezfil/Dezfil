@@ -417,3 +417,39 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* On a phone a handle is a finger high, with a larger knob, and the buttons
+   and rows follow. The knob's travel is inset by its own width, as above. */
+:global(body[data-builder-phone]) .track {
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) :is(.trackBase, .trackFill) {
+  top: 21px;
+}
+
+:global(body[data-builder-phone]) .thumb::-webkit-slider-thumb {
+  width: 22px;
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .thumb::-moz-range-thumb {
+  width: 22px;
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .knob {
+  top: 11px;
+  left: calc(var(--p) * (100% - 22px));
+  width: 22px;
+  height: 22px;
+}
+
+:global(body[data-builder-phone]) .remove {
+  width: 40px;
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) :is(.playback, .bound, .valuesSearch, .toolBtn, .valueRow, .add, .search, .option) {
+  min-height: 40px;
+}

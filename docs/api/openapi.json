@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Dezfil API",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
   },
   "tags": [
@@ -9937,6 +9937,69 @@
                           "invalidOverride": false,
                           "storedValue": null
                         },
+                        "pauseNote": {
+                          "key": "pauseNote",
+                          "environment": "DEZFIL_PAUSE_NOTE",
+                          "kind": "text",
+                          "label": "Note during a pause",
+                          "purpose": "The sentence an admin reads on every page while published maps are paused.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, a built-in sentence",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "pauseLink": {
+                          "key": "pauseLink",
+                          "environment": "DEZFIL_PAUSE_LINK",
+                          "kind": "text",
+                          "label": "Link during a pause",
+                          "purpose": "The page that sentence leads an admin to, such as where the pause is lifted.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, the steps in these docs",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "pauseLinkText": {
+                          "key": "pauseLinkText",
+                          "environment": "DEZFIL_PAUSE_LINK_TEXT",
+                          "kind": "text",
+                          "label": "Words of that link",
+                          "purpose": "What the link to your own page says; the built-in link keeps its own words.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, How to lift the pause",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "operatorUrl": {
                           "key": "operatorUrl",
                           "environment": "DEZFIL_OPERATOR_URL",
@@ -10165,7 +10228,7 @@
                         "isochroneOrigins": 13
                       },
                       "maxImageDimension": 4096,
-                      "version": "0.6.0",
+                      "version": "0.7.0",
                       "startedAt": "2026-10-20T09:00:00.000Z",
                       "warnings": [],
                       "parts": {
@@ -13357,6 +13420,69 @@
                           "invalidOverride": false,
                           "storedValue": null
                         },
+                        "pauseNote": {
+                          "key": "pauseNote",
+                          "environment": "DEZFIL_PAUSE_NOTE",
+                          "kind": "text",
+                          "label": "Note during a pause",
+                          "purpose": "The sentence an admin reads on every page while published maps are paused.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, a built-in sentence",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "pauseLink": {
+                          "key": "pauseLink",
+                          "environment": "DEZFIL_PAUSE_LINK",
+                          "kind": "text",
+                          "label": "Link during a pause",
+                          "purpose": "The page that sentence leads an admin to, such as where the pause is lifted.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, the steps in these docs",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "pauseLinkText": {
+                          "key": "pauseLinkText",
+                          "environment": "DEZFIL_PAUSE_LINK_TEXT",
+                          "kind": "text",
+                          "label": "Words of that link",
+                          "purpose": "What the link to your own page says; the built-in link keeps its own words.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset, How to lift the pause",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "operatorUrl": {
                           "key": "operatorUrl",
                           "environment": "DEZFIL_OPERATOR_URL",
@@ -13585,7 +13711,7 @@
                         "isochroneOrigins": 13
                       },
                       "maxImageDimension": 4096,
-                      "version": "0.6.0",
+                      "version": "0.7.0",
                       "startedAt": "2026-10-20T09:00:00.000Z",
                       "warnings": [],
                       "parts": {
@@ -19693,6 +19819,7 @@
                         "catalogue": true
                       },
                       "publicAccessPaused": false,
+                      "publishedPause": null,
                       "rules": {
                         "tokens.create": "everyone",
                         "tokens.expiry": "never",
@@ -22108,7 +22235,7 @@
                       "openapi": "3.1.0",
                       "info": {
                         "title": "Dezfil API",
-                        "version": "0.6.0"
+                        "version": "0.7.0"
                       },
                       "paths": {
                         "/api/query": {
@@ -57350,7 +57477,7 @@
         },
         "x-confirmation": {
           "target": "Publish {target}?",
-          "consequence": "Anyone with the link can view its published data.",
+          "consequence": "Anyone with the link can view its published data, unless published maps are paused.",
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
@@ -80258,6 +80385,330 @@
                 ],
                 "additionalProperties": false
               },
+              "pauseNote": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "pauseNote"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_PAUSE_NOTE"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Note during a pause"
+                  },
+                  "purpose": {
+                    "const": "The sentence an admin reads on every page while published maps are paused."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset, a built-in sentence"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
+              "pauseLink": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "pauseLink"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_PAUSE_LINK"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Link during a pause"
+                  },
+                  "purpose": {
+                    "const": "The page that sentence leads an admin to, such as where the pause is lifted."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset, the steps in these docs"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
+              "pauseLinkText": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "pauseLinkText"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_PAUSE_LINK_TEXT"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Words of that link"
+                  },
+                  "purpose": {
+                    "const": "What the link to your own page says; the built-in link keeps its own words."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset, How to lift the pause"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
               "operatorUrl": {
                 "type": "object",
                 "properties": {
@@ -81568,6 +82019,9 @@
               "connections.create",
               "imports.links",
               "pausePublicAccess",
+              "pauseNote",
+              "pauseLink",
+              "pauseLinkText",
               "operatorUrl",
               "helpUrl",
               "basemaps.dark",
@@ -84220,6 +84674,7 @@
                   "request_timeout",
                   "upload_stalled",
                   "render_bytes_exceeded",
+                  "query_engine_ended",
                   "query_memory_exceeded",
                   "query_result_too_large",
                   "tile_build_timeout",
@@ -85378,6 +85833,43 @@
           "publicAccessPaused": {
             "type": "boolean",
             "description": "Whether public access is paused (DEZFIL_PAUSE_PUBLIC_ACCESS). While true, every published address answers public_access_paused, whoever asks; publishing and unpublishing still work and show once the pause is lifted."
+          },
+          "publishedPause": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "sentence",
+              "link"
+            ],
+            "description": "What the app tells this account while public access is paused, null while it is open: a sentence, and the page an admin is sent to (DEZFIL_PAUSE_NOTE, DEZFIL_PAUSE_LINK and DEZFIL_PAUSE_LINK_TEXT).",
+            "properties": {
+              "sentence": {
+                "type": "string"
+              },
+              "link": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "href"
+                ],
+                "description": "Null for an account that is no admin.",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "href": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           },
           "rules": {
             "type": "object",
@@ -93016,6 +93508,7 @@
               "request_timeout",
               "upload_stalled",
               "render_bytes_exceeded",
+              "query_engine_ended",
               "query_memory_exceeded",
               "query_result_too_large",
               "tile_build_timeout",
@@ -93196,6 +93689,7 @@
     "request_timeout": "The request body was not received within 300 s.",
     "upload_stalled": "The upload sent no body bytes for 60 seconds. Retry the upload.",
     "render_bytes_exceeded": "The features to draw exceed the configured byte limit.",
+    "query_engine_ended": "The query engine stopped while it ran this query. It starts again by itself. If this query stops it once more, change the query.",
     "query_memory_exceeded": "The query exceeded the configured engine memory budget for user SQL.",
     "query_result_too_large": "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
     "tile_build_timeout": "A tile-build stage exceeded the configured tile-build timeout.",

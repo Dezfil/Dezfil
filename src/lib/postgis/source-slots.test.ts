@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { statementWorkers } from "@/lib/query/statement-places";
 import { createSourceSlots, sourceCallLimit, workerPoolSize } from "./source-slots";
 
 describe("the worker pool size, read as the runtime reads UV_THREADPOOL_SIZE", () => {
@@ -11,10 +10,10 @@ describe("the worker pool size, read as the runtime reads UV_THREADPOOL_SIZE", (
   });
 });
 
-it("lets source calls take three quarters of the pool, or of what queries leave from eight workers up, and leaves a worker free", () => {
+it("lets source calls take three quarters of the pool, or of half of it from eight workers up, and leaves workers free", () => {
   expect([1, 2, 3, 4, 5, 8, 16, 1024].map(size => sourceCallLimit(size))).toEqual([1, 1, 2, 3, 3, 3, 6, 384]);
   for (let size = 2; size <= 1024; size++) expect(sourceCallLimit(size)).toBeLessThan(size);
-  for (let size = 8; size <= 1024; size++) expect(sourceCallLimit(size) + statementWorkers(size)).toBeLessThan(size);
+  for (let size = 8; size <= 1024; size++) expect(sourceCallLimit(size)).toBeLessThan(size / 2);
 });
 
 it("hands out at most its limit, in the order asked, and passes a released slot on", async () => {

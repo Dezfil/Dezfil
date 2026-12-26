@@ -25,3 +25,6 @@ export const MCP_GUIDE_URL = docsPageUrl("api/mcp");
 /** The steps back in for an admin locked out of a password instance, the
  * sign-in page's link for installs its one command does not cover. */
 export const ADMIN_RECOVERY_URL = `${docsPageUrl("self-host/users")}#recover-the-admin-account`;
+
+/** How a pause of the published maps ends on a server of one's own. */
+export const PAUSE_STEPS_URL = `${docsPageUrl("self-host/backup-and-restore")}#4-check-the-published-maps-then-lift-the-pause`;

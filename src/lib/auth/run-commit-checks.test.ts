@@ -2,6 +2,7 @@ import { readDocumentRevision as readEditRevision } from "@/lib/metadata/revisio
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
@@ -85,9 +86,9 @@ function armHold() {
   let release!: () => void;
   const reachedPromise = new Promise<void>((resolve) => { reached = resolve; });
   const released = new Promise<void>((resolve) => { release = resolve; });
-  const run = DuckDBConnection.prototype.run;
+  const run = RemoteConnection.prototype.run;
   let used = false;
-  vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
+  vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
     const match = !used && sql.startsWith("COPY (") && sql.includes("held_marker");
     if (match) used = true;
     const result = await run.call(this, sql, ...args);

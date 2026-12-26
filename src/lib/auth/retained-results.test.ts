@@ -1,5 +1,6 @@
 import { readFilingRevisions } from "@/lib/test-support/edit-basis";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { readHold } from "@/lib/test-support/read-hold";
 import { exportQueryResult } from "@/lib/export/layer-export";
 import { renderMapImage, renderQueueState } from "@/lib/export/render-image";
@@ -107,9 +108,9 @@ it("refuses an assistant reservation without an authenticated service scope", ()
 });
 
 it("discards query export files when the initiating account becomes inactive during execution", async () => {
-  const scope = testAccountScope(undefined, "alice"), run = DuckDBConnection.prototype.run;
+  const scope = testAccountScope(undefined, "alice"), run = RemoteConnection.prototype.run;
   let copied = false;
-  vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function(this: DuckDBConnection, sql, ...args) {
+  vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function(this: DuckDBConnection, sql, ...args) {
     const result = await run.call(this, sql, ...args);
     if (sql.startsWith("COPY ")) { copied = true; metadataDb().prepare("UPDATE accounts SET status = 'deactivated' WHERE id = 'alice'").run(); }
     return result;

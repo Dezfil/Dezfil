@@ -117,10 +117,12 @@ A standalone you start by hand needs what the [Dockerfile](../../Dockerfile)'s l
 ```sh title="Terminal"
 cp -R public templates .next/standalone/
 cp -R .next/static .next/standalone/.next/
-mkdir -p .next/standalone/scripts .next/standalone/src/lib/auth .next/standalone/src/lib/assistant
+mkdir -p .next/standalone/scripts .next/standalone/src/lib/{auth,assistant,engine,query}
 cp scripts/ingress-preload.mjs scripts/preload-options.mjs .next/standalone/scripts/
 cp src/lib/auth/ingress.mjs src/lib/auth/reception.mjs .next/standalone/src/lib/auth/
 cp src/lib/assistant/model-catalogue.json .next/standalone/src/lib/assistant/
+cp src/lib/engine/*.mjs .next/standalone/src/lib/engine/
+cp src/lib/query/crs-*.mjs .next/standalone/src/lib/query/
 cp -R node_modules/@duckdb node_modules/better-sqlite3 .next/standalone/node_modules/
 ```
 
@@ -469,8 +471,9 @@ The runtime or the image sets these. They are not settings, and `npm run lint:re
 | `NEXT_RUNTIME` | supplied by the framework | Which runtime a module is executing in. |
 | `PATH` | the system | The program search path. A tile builder or an image renderer whose setting names a program rather than a path is looked up there. |
 | `DUCKDB_EXTENSION_DIR` | image sets `/app/duckdb-extensions` | The baked engine extension bundle. In the image, overriding it defeats the offline guarantee; in a checkout, Troubleshooting sets it. |
+| `HTTP_PROXY` | the system | The proxy, as host and port, through which the engine that runs queries downloads an extension that is not installed. A user name and a password in it are left out: the engine does not support a proxy that asks for them. |
 | `NEXT_TELEMETRY_DISABLED` | image sets `1` | Turns off the framework's own telemetry during build and at runtime. |
-| `UV_THREADPOOL_SIZE` | image sets `16`; the runtime starts 4 when it is not set before start | The runtime's worker pool, shared by engine calls, file system work and password hashing. Queries run four at once at most, and may hold half of a pool of eight or more, or all but one of a smaller one: a query that does not stop at its time limit holds its worker until it ends. PostGIS source calls may hold three quarters of the rest, or of the whole pool when it is smaller than eight. Raising it raises both shares. |
+| `UV_THREADPOOL_SIZE` | image sets `16`; the runtime starts 4 when it is not set before start | The server's worker pool, shared by imports, PostGIS source calls, file system work and password hashing. PostGIS source calls may hold three quarters of it, or three eighths of a pool of eight or more. Raising it raises that share. Queries hold none of it: their engine has a process and a pool of its own, and runs four statements at once. |
 | `TZ`, `CI` | environment | Excluded by name from the configuration check; the code does not read them as settings. |
 
 ## Troubleshooting

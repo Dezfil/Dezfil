@@ -246,7 +246,7 @@ Run it with `node too-large.mjs`.
 :::
 ::::
 
-The two byte limits are fixed, with no setting. They hold four reads: the SQL console, dataset inspection, geometry-choice preview and the PostGIS five-row preview.
+The two byte limits are fixed, with no setting. They hold four reads:
 
 | Read | HTTP | MCP tool | Rows it shows |
 |---|---|---|---|
@@ -267,7 +267,7 @@ A tool run can then report a failure even though the dataset has already been wr
 
 A filter's distinct values, a categorical classification, category widgets and value search hold each text value to 2 MiB too. The first two answer the same 422, a category widget shows the code as its own error, and value search names the layer under `refusedLayers` and leaves its rows out.
 
-**Query time limit** must stay below **Time limit per tool run**.
+**Query time limit** must stay below **Time limit per tool run**. A query run again because another ended the engine may take three times that limit.
 
 ## Uploads and imports
 

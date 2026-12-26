@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
-import { DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
+import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection, RemoteInstance } from "@/lib/engine/remote";
 import { connectQueryInstance, queryEngineStanding, resetQueryInstance } from "@/lib/duckdb";
 import { GET } from "./route";
 
@@ -37,10 +38,10 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-const create = DuckDBInstance.create.bind(DuckDBInstance);
+const create = RemoteInstance.create.bind(RemoteInstance);
 /** Engine starts, failing while `failing.now` holds, counted. */
 function starts(failing: { now: boolean }) {
-  return vi.spyOn(DuckDBInstance, "create").mockImplementation(async (...args: Parameters<typeof create>) => {
+  return vi.spyOn(RemoteInstance, "create").mockImplementation(async (...args: Parameters<typeof create>) => {
     if (failing.now) throw new Error('IO Error: Extension "/opt/dezfil/spatial.duckdb_extension" not found');
     return create(...args);
   });
@@ -97,7 +98,7 @@ describe("readiness and the query engine", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const failing = { now: true };
     const slow = Promise.withResolvers<void>();
-    const started = vi.spyOn(DuckDBInstance, "create").mockImplementation(async (...args: Parameters<typeof create>) => {
+    const started = vi.spyOn(RemoteInstance, "create").mockImplementation(async (...args: Parameters<typeof create>) => {
       if (failing.now) throw new Error('IO Error: Extension "/opt/dezfil/spatial.duckdb_extension" not found');
       await slow.promise;
       return create(...args);
@@ -130,9 +131,9 @@ describe("readiness and the query engine", () => {
     // waits behind other work; the start's own setup connection does not.
     const queued = Promise.withResolvers<void>();
     onTestFinished(() => queued.resolve());
-    const connect = DuckDBInstance.prototype.connect;
+    const connect = RemoteInstance.prototype.connect;
     let hold = true;
-    vi.spyOn(DuckDBInstance.prototype, "connect").mockImplementation(function (this: DuckDBInstance) {
+    vi.spyOn(RemoteInstance.prototype, "connect").mockImplementation(function (this: RemoteInstance) {
       if (hold && queryEngineStanding() === "running") {
         hold = false;
         return queued.promise.then(() => connect.call(this));
@@ -160,7 +161,7 @@ describe("readiness and the query engine", () => {
       if (sql === "SELECT 1") return Promise.reject(new Error("IO Error: /opt/dezfil/tables is gone"));
       return run.call(this, sql, ...rest);
     });
-    const disconnect = vi.spyOn(DuckDBConnection.prototype, "disconnectSync");
+    const disconnect = vi.spyOn(RemoteConnection.prototype, "disconnectSync");
     expectUnready(await readiness());
     expect(disconnect).toHaveBeenCalled();
   });
@@ -174,8 +175,8 @@ describe("readiness and the query engine", () => {
       if (sql === "SELECT 1") return answered.promise.then(() => run.call(this, sql, ...rest));
       return run.call(this, sql, ...rest);
     });
-    const interrupt = vi.spyOn(DuckDBConnection.prototype, "interrupt");
-    const disconnect = vi.spyOn(DuckDBConnection.prototype, "disconnectSync");
+    const interrupt = vi.spyOn(RemoteConnection.prototype, "interrupt");
+    const disconnect = vi.spyOn(RemoteConnection.prototype, "disconnectSync");
     const begun = performance.now();
     expect(await readiness()).toEqual({ status: 200, body: { status: "ready" } });
     expect(performance.now() - begun).toBeLessThan(4_000);

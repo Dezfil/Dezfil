@@ -1,6 +1,7 @@
 import { registerQueryStore, queryRetentionGeneration } from "@/lib/query/retained";
 import type { Database } from "better-sqlite3";
 import type { DuckDBConnection } from "@duckdb/node-api";
+import type { RemoteConnection } from "@/lib/engine/remote";
 import { metadataDb } from "@/lib/metadata/db";
 import { resolveSql, type Namespace } from "./bindings";
 import { mountPlanOf, planMounts, setMountPlan } from "./mount-plan";
@@ -61,10 +62,11 @@ export function rememberedPublication(mapId: string, full: Namespace, db: Databa
 /**
  * Resolve the restriction on an evaluation's own connection, before anything
  * is mounted on it. A layer whose SQL cannot be read names nothing here; its
- * own evaluation fails as it would anyway.
+ * own evaluation fails as it would anyway. `stopped` says the evaluation is
+ * over, whatever a layer's reading then answers.
  */
 async function resolvePublicationWork(conn: DuckDBConnection, mapId: string, full: Namespace,
-  db: Database = metadataDb()): Promise<PublicationReach> {
+  db: Database = metadataDb(), stopped?: () => boolean): Promise<PublicationReach> {
   const generation = queryRetentionGeneration();
   const layers = layerSql(mapId, db);
   const key = keyOf(mapId, full, layers);
@@ -76,18 +78,22 @@ async function resolvePublicationWork(conn: DuckDBConnection, mapId: string, ful
   const previous = mountPlanOf(conn);
   setMountPlan(conn, planMounts(full, "resource", false));
   const ids = new Set<string>();
+  const over = () => stopped?.() || !!(conn as Partial<RemoteConnection>).fault;
   try {
     for (const { sql } of layers) {
       try {
         for (const dataset of (await resolveSql(conn, sql, full)).datasets) ids.add(dataset.id);
-      } catch {
-        // Read as nothing: the layer's own evaluation reports why.
+      } catch (error) {
+        // Read as nothing: the layer's own evaluation reports why. Not when
+        // this evaluation was stopped or lost its engine: what the layer
+        // names is then not known, and nothing is remembered of it.
+        if (over()) throw error;
       }
     }
   } finally {
     if (previous) setMountPlan(conn, previous);
   }
-  if (generation === queryRetentionGeneration()) remembered.set(key, ids);
+  if (generation === queryRetentionGeneration() && !over()) remembered.set(key, ids);
   if (remembered.size > MEMORY) remembered.delete(remembered.keys().next().value!);
   return restricted(full, ids);
 }

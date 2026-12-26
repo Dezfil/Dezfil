@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
@@ -71,9 +72,9 @@ const bytesOf = (answer: LayerRenderData) => Buffer.byteLength(JSON.stringify(an
 /** Counts the inline answer reads (the streamed row reads a layer answer
  * is built from) each call starts. */
 function inlineReads() {
-  const stream = DuckDBConnection.prototype.stream;
+  const stream = RemoteConnection.prototype.stream;
   let reads = 0;
-  vi.spyOn(DuckDBConnection.prototype, "stream").mockImplementation(function (this: DuckDBConnection, sql: string, ...rest: unknown[]) {
+  vi.spyOn(RemoteConnection.prototype, "stream").mockImplementation(function (this: DuckDBConnection, sql: string, ...rest: unknown[]) {
     if (sql.includes("__dezfil_render_rows")) reads++;
     return (stream as (...args: unknown[]) => ReturnType<typeof stream>).call(this, sql, ...rest);
   });

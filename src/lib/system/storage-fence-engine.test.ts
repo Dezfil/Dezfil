@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { exportQueryResult } from "@/lib/export/layer-export";
 import { closeMetadataDb } from "@/lib/metadata/db";
@@ -27,8 +28,8 @@ afterEach(async () => {
 /** The real engine's COPY, seen entering and ending at the native call. */
 function watchCopies(): { ended: Promise<string> }[] {
   const copies: { ended: Promise<string> }[] = [];
-  const original = DuckDBConnection.prototype.run;
-  vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(function (this: DuckDBConnection, ...args: Parameters<DuckDBConnection["run"]>) {
+  const original = RemoteConnection.prototype.run;
+  vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(function (this: DuckDBConnection, ...args: Parameters<DuckDBConnection["run"]>) {
     const running = original.apply(this, args);
     if (/^\s*COPY\b/.test(args[0])) copies.push({ ended: running.then(() => "returned", (error: Error) => error.message) });
     return running;
@@ -58,7 +59,7 @@ it("the storage fence interrupts a COPY executing in the real engine and settles
 
 it("negative control: with the interruption disabled the same COPY keeps running and the fence reports it overdue", async () => {
   const copies = watchCopies();
-  const interrupt = vi.spyOn(DuckDBConnection.prototype, "interrupt").mockImplementation(() => {});
+  const interrupt = vi.spyOn(RemoteConnection.prototype, "interrupt").mockImplementation(() => {});
   const { answer } = await executingCopy(copies);
   const fence = await fenceStorageWriters(1_500);
   try {

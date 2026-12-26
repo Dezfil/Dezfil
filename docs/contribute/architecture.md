@@ -44,6 +44,8 @@ Dezfil is one Node.js server in one container. It keeps everything it stores in 
 
 Both DuckDB instances run in memory, and the metadata store is a SQLite file. What must outlive a restart is a file in the data folder, so there is no database server to run.
 
+The trusted instance runs in the server's process. The hardened one runs in a process that the server starts with the first query, so a query that ends its engine leaves pages, sign-in and imports alone. The next query starts a new engine. A query that does not stop at its time limit is ended the same way.
+
 The data folder is `DEZFIL_DATA_DIR`, with its default in [Storage and programs](../self-host/configuration/storage.md). [Back up and restore](../self-host/backup-and-restore.md#what-the-backup-holds) lists what it holds.
 
 ## The parts in the source
@@ -58,7 +60,7 @@ The data folder is `DEZFIL_DATA_DIR`, with its default in [Storage and programs]
 | Metadata store | `src/lib/metadata/` | Accounts, maps, layers, projects, workflows and settings in `metadata.sqlite`, with the migrations that build it |
 | Profile pictures | `src/lib/profile-pictures/` | Turns a person's upload into the server's own WebP in `profile-pictures/`, one per account, and serves it |
 | Trusted DuckDB | `src/lib/duckdb.ts`, `src/lib/trusted-*.ts`, `src/lib/ingest/` | Reads imported files and writes each dataset as one GeoParquet file in `tables/` |
-| Hardened DuckDB | `src/lib/duckdb.ts`, `src/lib/query/` | Runs user SQL and every layer's query, fenced to `tables/` and the tile scratch folder |
+| Hardened DuckDB | `src/lib/duckdb.ts`, `src/lib/engine/`, `src/lib/query/` | Runs user SQL and every layer's query in a process of its own, fenced to `tables/` and the tile scratch folder |
 | Tile builder | `src/lib/tiles/` | Builds a PMTiles archive with tippecanoe for a large point layer, and serves its tiles from the archive |
 | Picture renderer | `src/lib/export/`, `src/lib/pictures/`, `src/app/render/` | Headless Chromium opens the app's own render page and takes a screenshot, for image exports and the pictures on map cards |
 | MCP endpoint | `src/app/api/mcp/`, `src/lib/mcp/`, `src/lib/tools/` | The documented operations as MCP tools. Each tool call is an HTTP request to the API. |
@@ -80,6 +82,7 @@ The [Dockerfile](../../Dockerfile) builds the image in stages on `node:24-slim`.
 | The picture library `sharp`, the binary and libvips of the image's own architecture under `@img`, and `detect-libc` and `semver`, which it requires | `/app/node_modules/` | Profile pictures: read, cropped and written as WebP. It loads on first use, so without it only pictures are refused |
 | `public/`, the model catalogue and the shipped templates | At their paths in the source | Read at run time where the source keeps them |
 | `LICENSE` and `NOTICE` | `/app` | The licences of the code and the components the image carries |
+| The program of the hardened engine's process, with the modules it imports | `/app/src/lib/engine/`, `/app/src/lib/query/` | The server starts it with the first query |
 | The ingress preload and the account recovery script, with the modules they import | `/app/scripts/`, `/app/src/lib/auth/` | The preload starts before the server; an operator runs the recovery script |
 | `reset-password`, a two-line shell wrapper the Dockerfile writes | `/usr/local/bin/reset-password` | Runs the account recovery script, the command the sign-in page shows a locked-out admin |
 
@@ -90,7 +93,7 @@ The image runs as the unprivileged `node` user, listens on port 3000 and keeps i
 1. The builder asks for each layer's data with `GET /api/layers/<id>/render`, in `src/components/builder/render-data.ts`.
 2. The route, `src/app/api/layers/[id]/render/route.ts`, checks that the caller can reach the layer and passes the request's abort signal on.
 3. `src/lib/layer-render.ts` builds the effective query with `src/lib/query/compile.ts`: the layer's SQL, refined by its filters, then aggregated by its visualization.
-4. `src/lib/query/bounded.ts` runs it on the hardened instance within a time budget. It stops the engine when the budget runs out or the caller leaves.
+4. `src/lib/query/bounded.ts` runs it on the hardened instance within a time budget. It stops the query when the budget runs out or the caller leaves.
 5. The answer carries GeoJSON for deck.gl. A point layer over the [render limits](../api/limits.md) answers with tiles instead, which `src/lib/tiles/build.ts` builds in the background.
 
 The SQL workspace takes the same road through `POST /api/query`, and a published map through `GET /api/published/<token>`. The browser reaches the engine only through the API.

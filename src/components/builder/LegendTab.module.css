@@ -272,3 +272,25 @@
 .attrInput:disabled {
   opacity: 0.55;
 }
+
+/* On a phone: fields a finger high, and no grip, as in the layers. */
+:global(body[data-builder-phone]) .grip {
+  display: none;
+}
+
+:global(body[data-builder-phone]) .editor {
+  padding-left: 0;
+}
+
+:global(body[data-builder-phone]) :is(.titleInput, .entryInput, .attrInput, .orderReset) {
+  min-height: 40px;
+}
+
+:global(body[data-builder-phone]) .reset {
+  min-height: 44px;
+}
+
+:global(body[data-builder-phone]) .attrHide {
+  width: 40px;
+  height: 40px;
+}

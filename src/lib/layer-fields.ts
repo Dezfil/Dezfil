@@ -132,7 +132,7 @@ async function describeBase(
         .filter((c) => c.type.startsWith("GEOMETRY"))
         .map((c) => c.name),
     };
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }
 
 /** Distinct values shown when seeding a value-set filter. */
@@ -260,7 +260,7 @@ export async function layerFieldStats(
         inspection.geometryColumn,
       )}) AS q`;
       return numericFieldStats(conn, sub, field);
-    }, { signal, scope });
+    }, { signal, scope, again: true });
   }
   const fields = await baseFields(scope, layer, signal);
   const target = fields.find((f) => f.name === field);
@@ -326,5 +326,5 @@ export async function layerFieldStats(
       values: rows.slice(0, MAX_STAT_VALUES).map((r) => cappedValue(r, "v")),
       truncated: rows.length > MAX_STAT_VALUES,
     };
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

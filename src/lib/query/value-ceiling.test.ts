@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DuckDBVarCharVector } from "@duckdb/node-api";
+import { SentText } from "@/lib/engine/read-columns";
 import { setupGeometryTest, cleanupGeometryTest, stored } from "@/lib/test-support/geometry";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { createMap } from "@/lib/map-service";
@@ -33,13 +33,15 @@ const UNREAD = 65_536;
 /** The longest text the engine handed JavaScript while `run` ran. */
 async function longestText(run: () => Promise<unknown>): Promise<number> {
   let longest = 0;
-  const item = DuckDBVarCharVector.prototype.getItem;
-  vi.spyOn(DuckDBVarCharVector.prototype, "getItem").mockImplementation(function (this: DuckDBVarCharVector, index: number) {
+  const item = SentText.prototype.getItem;
+  vi.spyOn(SentText.prototype, "getItem").mockImplementation(function (this: SentText, index: number) {
     const text = item.call(this, index);
-    if (text !== null) longest = Math.max(longest, Buffer.byteLength(text));
+    if (typeof text === "string") longest = Math.max(longest, Buffer.byteLength(text));
     return text;
   });
   try { await run(); } catch { /* the outcome is asserted separately */ } finally { vi.restoreAllMocks(); }
+  // Every read here meets at least a short label.
+  expect(longest).toBeGreaterThan(0);
   return longest;
 }
 

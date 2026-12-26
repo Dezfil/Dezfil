@@ -655,3 +655,87 @@
     transform: none;
   }
 }
+
+/* ---- the builder on a phone ---- */
+
+/* The map takes the screen, and the panel is a card over it
+   (phone/PhoneSheet.module.css). The page's mark says so, never its width.
+   On a phone that lies on its side the card stands at the right, and what
+   floats over the map keeps to the part beside it. */
+:global(body[data-builder-phone]) .mapLayer {
+  clip-path: none;
+}
+
+:global(body[data-builder-phone]) .canvasCol {
+  inset: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:global(body[data-builder-phone="side"]) .canvasCol {
+  right: 348px;
+}
+
+/* What stands at the map's foot rides on the card, up to its middle stop: at
+   the highest the card covers it, as it covers the map. */
+:global(body[data-builder-phone]) .canvas {
+  --foot-clear: calc(var(--builder-clear) + 42px);
+}
+
+:global(body[data-builder-phone]) .canvasCol[data-docked] .canvas {
+  --foot-clear: calc(var(--builder-clear) + 160px);
+}
+
+:global(body[data-builder-phone]) .stageAnchor {
+  --stage-rows: 5;
+  top: 68px;
+  left: 12px;
+}
+
+@media (max-height: 699px) {
+  :global(body[data-builder-phone]) .stageAnchor {
+    --stage-rows: 3;
+  }
+}
+
+/* Between the two columns of buttons. */
+:global(body[data-builder-phone]) .statusCorner {
+  top: 68px;
+  left: 68px;
+  right: 68px;
+}
+
+@media (max-height: 699px) {
+  :global(body[data-builder-phone]) .statusCorner {
+    left: 118px;
+  }
+}
+
+:global(body[data-builder-phone="side"]) .statusCorner {
+  right: 118px;
+}
+
+:global(body[data-builder-phone]) .previewBadge {
+  top: 74px;
+}
+
+:global(body[data-builder-phone]) .mapCredit {
+  right: 8px;
+  bottom: calc(var(--builder-clear) + 14px);
+  max-width: calc(100% - 16px);
+}
+
+/* The time strip has its place over the card's lowest stop. From the middle
+   on the map keeps that room for itself. */
+:global(body[data-builder-phone]) .timelineDock {
+  max-width: calc(100% - 24px);
+  bottom: calc(var(--builder-clear) + 40px);
+}
+
+:global(body[data-builder-phone="foot"]:not([data-builder-sheet="0"])) .timelineDock {
+  visibility: hidden;
+}
+
+:global(body[data-builder-sheet-pulled]) :is(.mapCredit, .timelineDock) {
+  transition: none;
+}

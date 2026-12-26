@@ -38,6 +38,6 @@ export function workspaceLinks(): WorkspaceLinks {
 
 /** The variables set to an address no link may carry, for the start's log. */
 export function unusableLinks(): string[] {
-  const named: [string, string | undefined][] = [["DEZFIL_OPERATOR_URL", process.env.DEZFIL_OPERATOR_URL], ["DEZFIL_HELP_URL", process.env.DEZFIL_HELP_URL]];
+  const named: [string, string | undefined][] = [["DEZFIL_OPERATOR_URL", process.env.DEZFIL_OPERATOR_URL], ["DEZFIL_HELP_URL", process.env.DEZFIL_HELP_URL], ["DEZFIL_PAUSE_LINK", process.env.DEZFIL_PAUSE_LINK]];
   return named.filter(([, raw]) => raw && !linkAddress(raw)).map(([name]) => name);
 }

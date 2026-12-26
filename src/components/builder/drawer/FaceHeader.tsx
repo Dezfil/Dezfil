@@ -31,6 +31,7 @@ export type FaceMark = { symbol: string; group: string };
 export function FaceHeader({
   title,
   mark,
+  emblem,
   onBack,
   onDismiss,
   dismissLabel = "Close the drawer",
@@ -41,6 +42,9 @@ export function FaceHeader({
   title: string;
   /** Present where the face names a tool: its glyph precedes the name. */
   mark?: FaceMark;
+  /** The drawing of the button that brings this pane up, before its name in
+   * a phone's card, where that button stands far from it. */
+  emblem?: React.ReactNode;
   /** Present where the face has the tools list to return to. */
   onBack?: () => void;
   onDismiss: () => void;
@@ -58,8 +62,9 @@ export function FaceHeader({
    * before it (item 6: the assistant pane's clear control). */
   actions?: React.ReactNode;
 }) {
+  const drawing = emblem && <span className={styles.emblem} aria-hidden="true">{emblem}</span>;
   return (
-    <div className={segments ? `${styles.head} ${styles.path}` : styles.head}>
+    <div className={segments ? `${styles.head} ${styles.path}` : styles.head} data-face-head>
       {onBack && (
         <button
           type="button"
@@ -71,9 +76,10 @@ export function FaceHeader({
           Tools
         </button>
       )}
-      {!segments && <h3 className={styles.title}>{title}</h3>}
+      {!segments && <h3 className={styles.title}>{drawing}{title}</h3>}
       {segments && (
       <h3 className={styles.current}>
+        {drawing}
         {mark && (
           <span
             className={styles.mark}

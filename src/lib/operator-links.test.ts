@@ -45,12 +45,12 @@ describe("the operator's links", () => {
   });
 
   it("are told by name at the start when no link may carry them, and never by value", () => {
-    vi.stubEnv("DEZFIL_OPERATOR_URL", "http://example.org/imprint"); vi.stubEnv("DEZFIL_HELP_URL", "https://example.org/help");
+    vi.stubEnv("DEZFIL_OPERATOR_URL", "http://example.org/imprint"); vi.stubEnv("DEZFIL_HELP_URL", "https://example.org/help"); vi.stubEnv("DEZFIL_PAUSE_LINK", "status.example.org");
     expect(operatorPage()).toBeNull();
-    expect(unusableLinks()).toEqual(["DEZFIL_OPERATOR_URL"]);
+    expect(unusableLinks()).toEqual(["DEZFIL_OPERATOR_URL", "DEZFIL_PAUSE_LINK"]);
   });
 
-  it.each(["operatorUrl", "helpUrl"])("are reported to an admin as they are used: %s", (key) => {
+  it.each(["operatorUrl", "helpUrl", "pauseLink"])("are reported to an admin as they are used: %s", (key) => {
     const definition = settingDefinition(key), name = definition.environment!;
     const read = (raw: string | undefined) => { vi.stubEnv(name, raw); return readDeploymentSetting(definition); };
     expect(read(undefined)).toMatchObject({ value: null, source: "default", locked: false, invalidOverride: false });

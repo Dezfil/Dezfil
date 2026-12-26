@@ -6,6 +6,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { connectQueryInstance, resetQueryInstance, engineStateForTests, connectionStampForTests, withConnection } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { RemoteInstance } from "@/lib/engine/remote";
 import { catalogRelationsForTests, artifactRelations } from "./catalog-state";
 import { catalogGenerationOf } from "@/lib/duckdb";
 import { registerTableViews, mountedViewsForTests } from "./views";
@@ -88,7 +89,8 @@ it("drains a trusted inspection connection through its actual final statement", 
 
 it("drains both native instance creations before clearing their late catalogs", async () => {
   const hold = Promise.withResolvers<void>(), create = DuckDBInstance.create.bind(DuckDBInstance);
-  const instances: DuckDBInstance[] = [];
+  const createOwn = RemoteInstance.create.bind(RemoteInstance), instances: (DuckDBInstance | RemoteInstance)[] = [];
+  const own = vi.spyOn(RemoteInstance, "create").mockImplementation(async (...args) => { await hold.promise; const instance = await createOwn(...args); instances.push(instance); return instance; });
   const spy = vi.spyOn(DuckDBInstance, "create").mockImplementation(async (...args) => { await hold.promise; const instance = await create(...args); instances.push(instance); return instance; });
   const hardened = connectQueryInstance().then(c => c.disconnectSync());
   const trusted = withConnection(async c => { await c.run("SELECT 1"); });
@@ -102,7 +104,8 @@ it("drains both native instance creations before clearing their late catalogs", 
       let done = false; const erased = eraseAccountQueryState("target", metadataDb()).then(() => { done = true; });
       await new Promise(r => setImmediate(r)); expect(done).toBe(false); hold.resolve(); await Promise.all([hardened, trusted]); await erased;
       expect(engineStateForTests()).toEqual({ trusted: false, hardened: false, creating: 0, leases: 0, instances: 0 });
+      expect(instances).toHaveLength(2);
       for (const instance of instances) await expect(async () => instance.connect()).rejects.toThrow();
     });
-  } finally { hold.resolve(); await Promise.allSettled([hardened, trusted]); spy.mockRestore(); }
+  } finally { hold.resolve(); await Promise.allSettled([hardened, trusted]); spy.mockRestore(); own.mockRestore(); }
 });

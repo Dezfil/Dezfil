@@ -138,5 +138,5 @@ export async function sliderPreviewData(
       }
       throw error;
     }
-  }, { scope, signal });
+  }, { scope, signal, again: true });
 }

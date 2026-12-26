@@ -58,7 +58,7 @@ export async function registerTableViews(
     if (abandoned?.()) return;
   }
   // A publication mounts only the datasets its map's SQL names.
-  const publication = isPublicationScope(context.authority) ? await publicationNamespace(conn, context.authority) : null;
+  const publication = isPublicationScope(context.authority) ? await publicationNamespace(conn, context.authority, abandoned) : null;
   if (publication && abandoned?.()) return;
   const plan = planMounts(publication?.namespace ?? namespaceFor(scope), context.purpose, caller === context.home);
   // Resolution can await compilation. Admit discovered owners before any

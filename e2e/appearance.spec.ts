@@ -379,7 +379,7 @@ test.describe("the person's look", () => {
           await expect(page.getByRole("link", { name: "Open Export flow", exact: true })).toBeVisible();
           await settled();
         };
-        const inspector = page.locator('[class*="MapBuilder-module"][class*="__rail"]').filter({ has: page.getByRole("tablist", { name: "Builder panels" }) });
+        const inspector = page.locator("[data-builder-pane]");
         const head = page.locator('header [class*="headCard"]');
         const stage = page.locator('[class*="canvasCol"]').first();
         const stack = page.locator('[class*="stageStack"]').first();

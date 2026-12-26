@@ -221,3 +221,8 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+/* On a phone. */
+:global(body[data-builder-phone]) .glyphBtn {
+  height: 40px;
+}

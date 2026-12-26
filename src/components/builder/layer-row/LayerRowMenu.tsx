@@ -12,6 +12,7 @@ import {
 } from "../../ui/icons";
 import { IconDownload } from "../../gallery-icons";
 import { LAYER_EXPORT_FORMATS } from "../export/formats";
+import { useBuilderPhone } from "../phone/builder-phone";
 import type { LayerDataDownloadPort } from "../use-layer-data-downloads";
 import styles from "../LayerList.module.css";
 
@@ -65,6 +66,7 @@ function Body({
   // there, Export data here, the same fold both times.
   const [exportsOpen, setExportsOpen] = useState(false);
   const bodyRef = useRef<HTMLSpanElement>(null);
+  const phone = useBuilderPhone() !== null;
 
   // Swapping the body unmounts the item that was focused, and `keepOpen`
   // deliberately skips the close that would otherwise hand focus back to
@@ -103,14 +105,16 @@ function Body({
       </span>
     );
   }
+  // The source editor and the export want a wider window than a phone's; the
+  // end of the list of layers says so.
   return (
     <span ref={bodyRef} role="none" className={styles.menuBody}>
-      <MenuItem onSelect={onEditSource}>
+      {!phone && <MenuItem onSelect={onEditSource}>
         <Mark>
           <CodeIcon />
         </Mark>
         <span className={styles.menuLabel}>Edit source</span>
-      </MenuItem>
+      </MenuItem>}
       <MenuItem onSelect={onRename}>
         <Mark>
           <PencilIcon />
@@ -125,7 +129,7 @@ function Body({
       </MenuItem>
       {/* A group, not loose rows — the kit's menus expect items, groups or
           separators, and the door and its formats are one thing. */}
-      <div role="group" aria-label="Export this layer's data">
+      {!phone && <div role="group" aria-label="Export this layer's data">
         <MenuItem
           keepOpen
           expanded={exportsOpen}
@@ -158,7 +162,7 @@ function Body({
             ))}
           </div>
         )}
-      </div>
+      </div>}
       <MenuItem danger keepOpen onSelect={() => setConfirm("delete")}>
         <Mark>
           <TrashIcon />

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { Layer } from "@/lib/metadata/maps";
+import { ToolsIcon } from "../../ui/operation-icons";
 import { FaceBody, FaceHeader, type FaceMark } from "./FaceHeader";
 import { OperationPicker } from "./OperationPicker";
 import { ParameterForm, type AuthoredStep } from "./ParameterForm";
@@ -197,7 +198,7 @@ export function DrawerContents({
 
   return (
     <>
-      <FaceHeader title="Tools" onDismiss={() => onDone?.()} />
+      <FaceHeader title="Tools" emblem={<ToolsIcon />} onDismiss={() => onDone?.()} />
       <FaceBody>
         <OperationPicker
         operations={operations}

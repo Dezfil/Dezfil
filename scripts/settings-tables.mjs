@@ -50,7 +50,7 @@ const BY_AREA = {
   general: ["operatorUrl", "helpUrl"],
   proxies: ["trustedProxies", "sessionCookie"],
   storage: ["dataDir", "secretKey", "tippecanoe", "chromiumPath"],
-  rules: ["pausePublicAccess"],
+  rules: ["pausePublicAccess", "pauseNote", "pauseLink", "pauseLinkText"],
   libraries: ["builtInBasemapsUrl", "basemapUrl", "basemapAttribution", "satelliteUrl", "satelliteAttribution"],
   services: [
     "geocoderUrl", "geocodePaceMs", "geocodeRequestTimeoutS", "geocodeMatchCacheHours", "geocodeNoMatchCacheHours", "geocodeCacheMb",
@@ -110,6 +110,9 @@ const VARIABLE_VALUES = {
   externalSignInGenerationFloor: "A non-negative safe whole number",
   externalSignInGenerationReset: "A non-negative safe whole number, including `0`; empty means no reset. Choose a value never used on this instance",
   pausePublicAccess: "`0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them",
+  pauseNote: "Text",
+  pauseLink: "An `https` address, or `http` on `localhost`, without a user name or password; any other value leaves the built-in link",
+  pauseLinkText: "Text",
   operatorUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
   helpUrl: "An `https` address, or `http` on `localhost`, without a user name or password; any other value shows no link",
   assistantAutoCheck: "`0`, `false` or `off` turns it off; any other value turns it on",

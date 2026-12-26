@@ -575,6 +575,21 @@
   background: var(--health-ok);
 }
 
+/* Published while nobody can open its link: the amber of a held state, with
+   two bars where the dot stands. */
+.chip[data-paused] {
+  background: var(--warn-dim);
+  border-color: color-mix(in srgb, var(--warn) 25%, transparent);
+  color: var(--warn);
+}
+
+.chip[data-paused] svg {
+  width: 9px;
+  height: 9px;
+  margin: 0 -1px;
+  stroke-width: 3.4;
+}
+
 /* The Data table's Project cell: the same passive fact in
    column form. */
 .projCell {

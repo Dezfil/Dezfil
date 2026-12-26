@@ -64,21 +64,34 @@
   transition: transform 0.12s linear;
 }
 
-/* On a small published page each button is a finger wide, and the column
-   breaks into as many as the height over the card asks for. */
+/* On a small published page and in the builder on a phone each button is a
+   finger wide, and the column breaks into as many as the height over the card
+   asks for: the builder says how many rows where it places the column. */
 :global([data-viewer-small]) .stageStack {
   grid-auto-flow: column;
   grid-template-rows: repeat(var(--viewer-button-rows), 44px);
 }
 
-:global([data-viewer-small]) .stageBtn {
+:global([data-builder-phone]) .stageStack {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--stage-rows), 44px);
+}
+
+/* Undo and Redo with nothing to do: the button stays whole, since a faded one
+   cannot be told from the map under it. */
+:global([data-builder-phone]) .stageBtn:disabled {
+  color: var(--fg-faint);
+  opacity: 1;
+}
+
+:global(:is([data-viewer-small], [data-builder-phone])) .stageBtn {
   width: 44px;
   height: 44px;
 }
 
 /* A finger leaves its hover behind on the button it tapped. */
 @media (hover: none) {
-  :global([data-viewer-small]) .stageBtn:hover:not([data-active]) {
+  :global(:is([data-viewer-small], [data-builder-phone])) .stageBtn:hover:not([data-active]) {
     color: var(--fg-muted);
     transform: none;
   }

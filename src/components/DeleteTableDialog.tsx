@@ -5,7 +5,7 @@ import type { TableReader, TableReaders } from "@/lib/table-readers";
 import { formatCount, readApiError } from "./api";
 import { serverUnreachable } from "./failure-copy";
 import { IconMap, IconWorkflow } from "./gallery-icons";
-import gallery from "./gallery.module.css";
+import { PublishedChip } from "./PublishChip";
 import home from "./projects/ProjectHome.module.css";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
@@ -136,10 +136,7 @@ function Readers({ readers, unlisted }: { readers: TableReader[]; unlisted: numb
                 </span>
               </span>
               {reader.kind === "layer" && reader.map.published && (
-                <span className={gallery.chip} data-live>
-                  <i />
-                  Published
-                </span>
+                <PublishedChip />
               )}
             </li>
           ))}

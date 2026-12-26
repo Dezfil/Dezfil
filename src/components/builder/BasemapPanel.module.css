@@ -136,3 +136,13 @@
   font-size: var(--text-meta);
   color: var(--fg-muted);
 }
+
+/* On a phone the eye of a group is a finger wide. */
+:global(body[data-builder-phone]) .groupRow {
+  padding: 0 2px;
+}
+
+:global(body[data-builder-phone]) .groupEye {
+  width: 44px;
+  height: 44px;
+}

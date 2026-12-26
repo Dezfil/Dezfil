@@ -86,7 +86,7 @@ export async function columnsOf(scope: DatasetScope, table: DataTable): Promise<
         column_type: string;
       }[]
     ).map((c) => ({ name: String(c.column_name), type: String(c.column_type) }));
-  }, { scope });
+  }, { scope, again: true });
 }
 
 /**
@@ -140,7 +140,7 @@ export async function extentOf(scope: DatasetScope, table: DataTable, verb: stri
              WHERE ${geom} IS NOT NULL)`,
     ));
     return reader.getRowObjects()[0] as Record<string, unknown> | undefined;
-  }, { scope });
+  }, { scope, again: true });
   const raw = [
     bounds?.min_lon,
     bounds?.min_lat,

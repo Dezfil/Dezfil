@@ -7,6 +7,8 @@ import { formatRelativeTime } from "../api";
 import { IconOpen, MapPlaceholder } from "../gallery-icons";
 import { LayerCount } from "../LayerCount";
 import { MapStrip } from "../MapStrip";
+import { PublishChip } from "../PublishChip";
+import { usePublishedPause } from "../published-pause";
 import { nodeWord, sourceWord, type WorkflowListing } from "../workflow-model";
 import { WorkflowStatusChip } from "../WorkflowStatusChip";
 import { WorkflowThumb } from "../WorkflowThumb";
@@ -95,13 +97,7 @@ export function MapCard({
             </span>
           </div>
           <div className={gallery.cardChips}>
-            <span
-              className={gallery.chip}
-              data-live={m.published ? true : undefined}
-            >
-              <i />
-              {m.published ? "Published" : "Draft"}
-            </span>
+            <PublishChip published={m.published} />
             <LayerCount count={m.layerCount} colors={m.layerColors} />
           </div>
         </div>
@@ -116,7 +112,10 @@ export function MapCard({
   );
 }
 
+/** The way to a map's published page: none while the pages are paused, since
+ * its owner would read "Map unavailable" there too. */
 export function PublishedLink({ map: m }: { map: MapOverview }) {
+  if (usePublishedPause()) return null;
   return (
     <a
       className={styles.pubAct}

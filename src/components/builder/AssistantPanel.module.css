@@ -879,3 +879,12 @@
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
 }
+
+/* On a phone the composer's and a question's buttons are a finger high. */
+:global(body[data-builder-phone]) :is(.send, .stop, .approve, .deny, .insert) {
+  min-height: 40px;
+}
+
+:global(body[data-builder-phone]) .line {
+  min-height: 36px;
+}

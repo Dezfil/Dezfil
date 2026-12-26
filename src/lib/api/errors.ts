@@ -74,6 +74,7 @@ export type ErrorCode =
   | "upload_stalled"
   | "render_bytes_exceeded"
   | "query_memory_exceeded"
+  | "query_engine_ended"
   | "query_result_too_large"
   | "tile_build_timeout"
   | "render_cap_exceeded"

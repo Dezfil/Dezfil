@@ -157,3 +157,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* On a phone a tool is a finger high. */
+:global(body[data-builder-phone]) .row {
+  min-height: 48px;
+}
+
+:global(body[data-builder-phone]) :is(.search, .cancel) {
+  height: 40px;
+}

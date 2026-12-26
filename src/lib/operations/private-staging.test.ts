@@ -170,11 +170,11 @@ it("releases the staging lease when an evaluation is cancelled after mounting", 
 });
 it("keeps an abandoned mounting pass's file until the connection drains", async () => {
   const { boundedEvaluation, EvaluationCancelled } = await import("@/lib/query/bounded");
-  const { DuckDBConnection } = await import("@duckdb/node-api");
+  const { RemoteConnection } = await import("@/lib/engine/remote");
   const prepared = await prepare("geocode_addresses"), caller = new AbortController();
   const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
-  const original = DuckDBConnection.prototype.run;
-  const spy = vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function (this: InstanceType<typeof DuckDBConnection>, ...args) {
+  const original = RemoteConnection.prototype.run;
+  const spy = vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: InstanceType<typeof RemoteConnection>, ...args) {
     if (String(args[0]).startsWith("CREATE TEMP VIEW") && String(args[0]).includes(prepared.inputs![0].name)) {
       entered.resolve(); await release.promise;
     }

@@ -62,6 +62,14 @@
   box-shadow: var(--surface-glass-chrome-shadow);
 }
 
+/* In a narrow header the note of a map's last edit makes room for the mark of
+   a pause beside it: together neither keeps its words. */
+@media (max-width: 760px) {
+  .slot[id="header-attribution-slot"]:has(+ button) {
+    display: none;
+  }
+}
+
 .brand {
   flex: 0 0 auto;
   font-family: var(--font-display);
@@ -472,4 +480,10 @@
 .topbar,
 .rail {
   user-select: none;
+}
+
+/* The map builder on a phone has the whole screen: the way back to Maps and
+   the map's name stand over the map in the bar's place. */
+:global(body[data-builder-phone]) :is(.topbar, .rail) {
+  display: none;
 }

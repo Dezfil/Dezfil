@@ -3,7 +3,7 @@
  * few with room in their names, and the older height grids of North America
  * that its WKT reader names. PROJ looks such a name up in folders of its own and
  * in the one the server runs in. */
-export const GRIDS: ReadonlySet<string> = new Set(`
+export const GRIDS = new Set(`
   100800401.gsb 35160622_47161840_E50_F00.gsb 35160622_47161840_E50_F89.gsb 35160622_47161840_F89_F00.gsb 35160622_47161840_R40_E50.gsb 35160622_47161840_R40_F00.gsb
   35160622_47161840_R40_F89.gsb A66_National_13_09_01.gsb AB_CSRS.DAC ABCSRSV4.GSB ABCSRSV7.GSB AGQG_20191107.gsb AGQG_20201120.gsb alaska alaska.las alaska.los alhpgn.gsb
   alhpgn.las alhpgn.los ARAMCO_AAA-KSAGRF_6.tac arcgp-2006-sk.bin arhpgn.gsb arhpgn.las arhpgn.los at_2019_m.asc at_2019_z.asc at_2019m.asc at_2019z.asc at_bev_AT_GIS_GRID.tif
@@ -118,7 +118,7 @@ export const GRIDS: ReadonlySet<string> = new Set(`
 /** The systems in the same database that measure from the middle of the earth
  * or of another body, along three straight axes or by an angle there: all that
  * are no geographic ones, of every authority, each by its code. */
-export const GEOCENTRIC: ReadonlySet<string> = new Set(`
+export const GEOCENTRIC = new Set(`
   EPSG:3822 EPSG:3887 EPSG:4000 EPSG:4039 EPSG:4073 EPSG:4079 EPSG:4328 EPSG:4330 EPSG:4331 EPSG:4332 EPSG:4333 EPSG:4334 EPSG:4335 EPSG:4336 EPSG:4337 EPSG:4338
   EPSG:4340 EPSG:4342 EPSG:4344 EPSG:4346 EPSG:4348 EPSG:4350 EPSG:4352 EPSG:4354 EPSG:4356 EPSG:4358 EPSG:4360 EPSG:4362 EPSG:4364 EPSG:4366 EPSG:4368 EPSG:4370
   EPSG:4372 EPSG:4374 EPSG:4376 EPSG:4378 EPSG:4380 EPSG:4382 EPSG:4384 EPSG:4385 EPSG:4387 EPSG:4389 EPSG:4465 EPSG:4468 EPSG:4473 EPSG:4479 EPSG:4481 EPSG:4556

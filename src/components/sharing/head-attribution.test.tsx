@@ -32,7 +32,7 @@ it.each(["builder", "canvas", "reader"].flatMap(surface => ["ada", "bo"].map(sql
   const props = { name: "Harbour", owner: { name: "Owner", sqlName: "owner" }, facts, onRename() {}, readOnly: true };
   const map = { id: "m", ...props, ...facts, layers: [], publishToken: null };
   await act(async () => root.render(<SignedIn account={{ name: sqlName, sqlName }}>{surface === "builder"
-    ? <HeaderChrome map={map as never} projectId="p" history={{ canUndo: false, canRedo: false }} onUndo={() => {}} onRedo={() => {}} onRename={() => {}} assistant={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
+    ? <HeaderChrome map={map as never} projectId="p" history={{ canUndo: false, canRedo: false }} onUndo={() => {}} onRedo={() => {}} onRename={() => {}} assistant={{} as never} tools={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
     : surface === "canvas" ? createPortal(<CrumbName {...props} />, host.document.getElementById("header-crumb-slot") as unknown as Element) : <PlainCrumbTail {...props} />}</SignedIn>));
   const fact = host.document.querySelector("[data-last-changed]");
   expect(fact?.closest('[id="header-crumb-slot"]')).toBeNull();

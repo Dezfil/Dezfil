@@ -62,3 +62,9 @@
 .hint {
   position: relative;
 }
+
+/* On a phone a section's row is a finger high without standing any higher. */
+:global(body[data-builder-phone]) .sectionHead {
+  min-height: 44px;
+  margin-block: -12px;
+}

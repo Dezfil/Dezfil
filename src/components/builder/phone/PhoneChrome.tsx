@@ -1,0 +1,77 @@
+"use client";
+
+import Link from "next/link";
+import type { MapWithLayers } from "@/lib/metadata/maps";
+import { StageButton } from "../../map/StageStack";
+import stack from "../../map/StageStack.module.css";
+import { BackIcon, RedoIcon, SparkleIcon, UndoIcon } from "../../ui/icons";
+import { ToolsIcon } from "../../ui/operation-icons";
+import type { AssistantDoorProps } from "../assistant/AssistantDoor";
+import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
+import { PublishControl } from "../publish/PublishControl";
+import { historyControl, type SharedHistory } from "../shared-history";
+import styles from "./PhoneChrome.module.css";
+
+/**
+ * What stands over the map on a phone in place of the header: one row with
+ * the way back to Maps, the map's name and Publish, and at the right the two
+ * helpers over Undo and Redo. The name can be read here, not changed.
+ */
+export function PhoneChrome({
+  map,
+  history,
+  stale,
+  onUndo,
+  onRedo,
+  assistant,
+  tools,
+  onPublishChange,
+}: {
+  map: MapWithLayers;
+  history: SharedHistory;
+  stale: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  assistant: AssistantDoorProps;
+  tools: ToolsDoorState;
+  onPublishChange: () => void;
+}) {
+  const door = toolsDoor(tools);
+  const { open, triggerRef, triggerProps, onToggle } = assistant;
+  return (
+    <>
+      <div className={styles.top} data-builder-top>
+        <Link className={styles.back} href="/maps" aria-label="Back to Maps">
+          <BackIcon />
+        </Link>
+        <h1 className={styles.title} title={map.name}>
+          <span>{map.name}</span>
+        </h1>
+        <PublishControl map={map} onChange={onPublishChange} />
+      </div>
+      <div className={styles.right} data-builder-buttons="right">
+        <div className={stack.stageStack}>
+          <StageButton
+            ref={triggerRef}
+            action={open ? "Close assistant" : "Open assistant"}
+            icon={<SparkleIcon />}
+            data-assistant-door
+            data-active={open || undefined}
+            {...triggerProps}
+            onClick={onToggle}
+          />
+          <StageButton
+            action="Tools"
+            icon={<ToolsIcon />}
+            data-tools-control
+            data-active={door.shown || undefined}
+            aria-pressed={door.shown}
+            onClick={door.press}
+          />
+          <StageButton {...historyControl(history, "undo", map, stale)} icon={<UndoIcon />} onClick={onUndo} />
+          <StageButton {...historyControl(history, "redo", map, stale)} icon={<RedoIcon />} onClick={onRedo} />
+        </div>
+      </div>
+    </>
+  );
+}

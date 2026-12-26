@@ -125,5 +125,5 @@ export async function layerExtent(
     const box = raw.map(Number) as ExtentBox;
     if (!box.every((n) => Number.isFinite(n))) return { kind: "empty" };
     return { kind: "extent", box };
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

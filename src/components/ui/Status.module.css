@@ -58,6 +58,10 @@
   background: var(--health-ok);
 }
 
+.dot[data-held]::before {
+  background: var(--warn);
+}
+
 @layer kit {
   .dotText {
     white-space: nowrap;

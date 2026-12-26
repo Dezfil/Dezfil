@@ -4,7 +4,8 @@ import { decodeGeoJSON, geojsonProjection } from "./budget-geojson";
 import { quoteIdent } from "./budget-projection";
 import { RenderBudget } from "./render-budget";
 import { decodeRenderValue, renderValueProjection } from "./render-values";
-import { jsonBytes, type ByteBudget } from "./result-budget";
+import { jsonBytes, rowWeight, type ByteBudget } from "./result-budget";
+import { streamWithin } from "@/lib/engine/remote";
 import { setOwn } from "./set-own";
 
 /** One feature as a layer answer carries it. */
@@ -163,7 +164,7 @@ async function readInlineFeatures<F>(
   const features: F[] = [];
   let more = false, read = 0;
   try {
-    const result = await conn.stream(query);
+    const result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();
       const chunk = await result.fetchChunk();
@@ -189,7 +190,7 @@ async function readInlineFeatures<F>(
       }
     }
     return { features, more };
-  } catch (error) { conn.interrupt(); throw error; }
+  } catch (error) { conn.interrupt(); throw budget.refusal(error); }
 }
 
 /** A GeoJSON text whose numbers the parser may spell differently: an

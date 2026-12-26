@@ -106,3 +106,8 @@
     background: HighlightText;
   }
 }
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .row {
+  min-height: 44px;
+}

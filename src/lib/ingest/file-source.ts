@@ -1,6 +1,6 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
-import { GRIDS } from "@/lib/query/crs-grids";
+import { GRIDS } from "@/lib/query/crs-grids.mjs";
 import { planCsvSource } from "./csv-source";
 import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
 import { RefusedFile, requireNamedSystems } from "./json-system";

@@ -7,6 +7,7 @@ import { GET } from "@/app/api/published/[token]/route";
 import type { AccountScope } from "@/lib/auth/scope";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { resetQueryInstance } from "@/lib/duckdb";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { ingestFile } from "@/lib/ingest/ingest";
 import * as layers from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
@@ -84,12 +85,13 @@ async function held(link = token): Promise<string> {
   expect(await open(whole.tag, link)).toMatchObject({ status: 304, tag: whole.tag, caching: "private, no-cache", text: "" });
   return whole.tag!;
 }
-/** Every statement the engine is given from here on. */
+/** Every statement the engine is given from here on, in whichever process. */
 function statements(): string[] {
   const given: string[] = [];
-  for (const method of ["run", "stream", "runAndReadAll", "extractStatements"] as const) {
-    const original = DuckDBConnection.prototype[method] as (...args: unknown[]) => unknown;
-    vi.spyOn(DuckDBConnection.prototype, method).mockImplementation(function (this: DuckDBConnection, ...args: unknown[]) {
+  for (const [of, method] of [[DuckDBConnection.prototype, "run"], [RemoteConnection.prototype, "run"], [DuckDBConnection.prototype, "stream"], [RemoteConnection.prototype, "stream"],
+    [RemoteConnection.prototype, "prepare"], [DuckDBConnection.prototype, "runAndReadAll"], [DuckDBConnection.prototype, "extractStatements"]] as const) {
+    const original = of[method as "run"] as (...args: unknown[]) => unknown;
+    vi.spyOn(of, method as "run").mockImplementation(function (this: DuckDBConnection, ...args: unknown[]) {
       given.push(String(args[0]));
       return original.apply(this, args) as never;
     });
@@ -211,9 +213,9 @@ describe("a link's answer is that link's alone", () => {
   it("taken back while the names are resolved, it confirms nothing", async () => {
     const tag = await held();
     resetPublishCache();
-    const extract = DuckDBConnection.prototype.run;
+    const extract = RemoteConnection.prototype.run;
     let taken = false;
-    vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, ...args) {
+    vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: RemoteConnection, ...args) {
       if (!taken) { taken = true; unpublishMap(ada, map.id, revision()); }
       return extract.apply(this, args);
     });
@@ -290,8 +292,8 @@ describe("what goes out without a tag, never kept", () => {
 
   it("a map whose data changed under its drawing", async () => {
     await held();
-    const file = path.join(directory, tables.roads.file), stream = DuckDBConnection.prototype.stream;
-    const spy = vi.spyOn(DuckDBConnection.prototype, "stream").mockImplementationOnce(async function (this: DuckDBConnection, ...args) {
+    const file = path.join(directory, tables.roads.file), stream = RemoteConnection.prototype.stream;
+    const spy = vi.spyOn(RemoteConnection.prototype, "stream").mockImplementationOnce(async function (this: RemoteConnection, ...args) {
       utimesSync(file, 5, 5);
       return stream.apply(this, args);
     });

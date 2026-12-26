@@ -140,7 +140,7 @@ export async function readMapDependencies(
     let ids: string[];
     try {
       ids = boundIdentities(namespace, await boundedEvaluation(async (conn) =>
-        queryInputsStrict(conn, layer.sql, () => null), { scope: evaluation },
+        queryInputsStrict(conn, layer.sql, () => null), { scope: evaluation, again: true },
       ));
     } catch (cause) {
       throw new ApiError(

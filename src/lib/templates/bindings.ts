@@ -85,7 +85,7 @@ async function plainReferencesOnly(
   signal?: AbortSignal,
 ): Promise<void> {
   const problem = await underRoad(where, () =>
-    boundedEvaluation((conn) => plainReferenceProblem(conn, sql, members, where), { scope: evaluation, signal }));
+    boundedEvaluation((conn) => plainReferenceProblem(conn, sql, members, where), { scope: evaluation, signal, again: true }));
   if (problem) refuse("template_invalid", problem);
 }
 

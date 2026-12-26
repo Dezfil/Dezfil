@@ -581,7 +581,7 @@ export const MAP_PUBLISH_PATHS = {
       tool: "publish_map", mcp: LOCAL_REPLACE,
       display: {"verb": "Published the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
       effects: writes(resource("publications", "id")),
-      confirmation: {"target": "Publish {target}?", "consequence": "Anyone with the link can view its published data.", "subject": {"path": "/api/maps/{id}", "argument": "id", "name": "name"}},
+      confirmation: {"target": "Publish {target}?", "consequence": "Anyone with the link can view its published data, unless published maps are paused.", "subject": {"path": "/api/maps/{id}", "argument": "id", "name": "name"}},
       confirm: true,
       parameters: [pathParam("id", "Map id."), editRevisionParam],
       requestBody: {

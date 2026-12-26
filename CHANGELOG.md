@@ -7,6 +7,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.7.0]
+
+### Added
+
+- The map builder on a phone, and in any window narrower than 760 pixels. The
+  map has the whole screen, and the four tabs stand on one card over it: tap a
+  tab, or pull the card's handle, to hide a layer, change its style, the
+  basemap, a widget or the legend while the map stays in view. The assistant
+  and **Tools** come up in the same card, and **Publish**, **Undo** and
+  **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
+  and export need a wider window, and so does the view the map opens at: moving
+  the map on a phone does not change it. A low window on a computer that is 760
+  pixels wide or more keeps the panel beside the map. Before, there was no map
+  to see on a phone.
+- While published maps are paused with `DEZFIL_PAUSE_PUBLIC_ACCESS`, the app says
+  so: **Published maps are paused** in the top bar opens the reason, and a
+  published map reads **Paused** on **Home**, on **Maps** and in the builder,
+  where its panel says that nobody can open the link for now. Before, they read
+  **Published**. `DEZFIL_PAUSE_NOTE`, `DEZFIL_PAUSE_LINK` and
+  `DEZFIL_PAUSE_LINK_TEXT` set the sentence and the link that admins read, and
+  `GET /api/config` carries both as `publishedPause`.
+
 ### Changed
 
 - Publishing a map that is still called **Untitled map** asks for its name, with
@@ -20,16 +42,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   whose content, style or data changed is loaded anew, and one that is no longer
   published is refused. A map with a query that reads the clock or draws random
   rows is loaded whole every time, as before.
+- The engine that runs queries has a process of its own. When a query ends the
+  engine, pages, sign-in, imports and the health check go on, that query
+  answers with a plain sentence (`query_engine_ended`), and the next one starts
+  the engine again. Queries that ran beside it are asked again by themselves.
+  There is nothing to set up: it is still one container and one command. From
+  the first query on, the engine takes about 65 MB of memory of its own.
 
 ### Fixed
 
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
-- A few queries that do not stop at their time limit no longer hold up
-  everything else. Pages, sign-in, uploads and the health check go on beside
-  them, and so do other queries. When such queries leave no room for another
-  one, the health check says that the query engine is not answering.
+- A query that does not stop at its time limit is ended two seconds later,
+  together with the engine. Until then it holds one of the four places in which
+  queries run, and pages, sign-in and imports go on.
 - A map that was never given a view, as one made through the API or by the
   assistant, opens on its data every time. For people it is shared with, it
   could stay on the whole world, above all when it was not the first map opened
@@ -38,6 +65,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The last rows of the side menu were cut off on a window lower than about 600
   pixels, and with **Icons only** an administrator's **Sign out** below about
   640. The rows now close up, and on a very low window the menu scrolls.
+- A world map in a low frame, as on a phone held sideways or in a low embed,
+  left out every layer that is too big to be sent whole. Such a layer is drawn
+  there now, on published maps, in embeds and in the builder.
+- When you send the assistant a message with **Enter**, the keyboard's focus goes
+  to **Stop**. It was lost, and the next **Tab** began at the top of the page.
 
 ## [0.6.0]
 
@@ -783,7 +815,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
