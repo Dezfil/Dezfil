@@ -2,8 +2,9 @@ import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { GRIDS } from "@/lib/query/crs-grids.mjs";
 import { planCsvSource } from "./csv-source";
-import { crsFromType, fileRelation, jsonSystem } from "./file-reader";
+import { crsFromType, fileRelation, jsonSystem, ownMember } from "./file-reader";
 import { RefusedFile, requireNamedSystems } from "./json-system";
+import { lackingOfParquet } from "./left-out";
 import { parquetSystem, type ColumnSystem } from "./parquet-system";
 import { ident, lit } from "./sql";
 
@@ -20,6 +21,8 @@ export interface SourcePlan {
   unnamed?: boolean;
   /** What the dataset will lack of the file, in words for a person. */
   missing?: string[];
+  /** The file is a TopoJSON, of which the reader takes a part. */
+  topology?: boolean;
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
   headerSuspect: boolean;
@@ -149,11 +152,12 @@ export async function planSource(
       return {
         select: `SELECT * FROM ${from}`,
         crsAssumed: false,
+        missing: await lackingOfParquet(conn, sourcePath),
         headerSuspect: false,
       };
     }
     case "geojson": {
-      const { from, columns, named } = await fileRelation(conn, "geojson", sourcePath);
+      const { from, columns, named, missing } = await fileRelation(conn, "geojson", sourcePath);
       const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
       // A GeoJSON is in WGS84 by its specification, declared and not assumed,
       // and an older one may name another system, as an ArcGIS JSON does.
@@ -162,9 +166,10 @@ export async function planSource(
         select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
         geometryColumn: geom?.name ?? null,
         turned: isTurned(crs) ? [{ geometry: geom!.name, crs }] : undefined,
-        missing: withoutShift(crs),
+        missing: [...withoutShift(crs), ...missing],
         crsAssumed: crs === "",
         unnamed: system?.named === false,
+        topology: await ownMember(sourcePath, "type") === '"Topology"',
         headerSuspect: false,
       };
     }

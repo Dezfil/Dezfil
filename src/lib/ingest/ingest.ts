@@ -27,7 +27,7 @@ import { RefusedFile } from "./json-system";
 import { asOneList, whereBroken } from "./json-texts";
 import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
-import { unseenIn } from "./left-out";
+import { lackingOfTopology, unseenIn } from "./left-out";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
 import type { GeometryStorage } from "@/lib/geometry/state";
@@ -69,6 +69,8 @@ export interface ArtifactMeta extends GeometryStorage {
   /** What the file held and the dataset lacks, or does not show on a map, in
    * words for a person. */
   missing?: string[];
+  /** Parts of the file that are in no dataset, each with the reason. */
+  skipped?: { layer: string; reason: string }[];
 }
 
 /**
@@ -148,12 +150,14 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
     }
 
     const measured = await measureArtifact(conn, artifact, geometryColumn);
-    const unseen = measured.geometryColumn === null ? null : await unseenIn(conn, artifact, measured.geometryColumn, plan.unnamed || plan.crsAssumed);
+    const topology = plan.topology ? await lackingOfTopology(conn, sourcePath, measured.rowCount) : null;
+    const unseen = measured.geometryColumn === null ? null : await unseenIn(conn, artifact, measured.geometryColumn, plan.unnamed || plan.crsAssumed, 0, topology?.heights ? ": Dezfil reads a TopoJSON's positions without heights only" : "");
     return {
       ...measured,
       crsAssumed: measured.geometryColumn !== null && (plan.crsAssumed || !!unseen?.misplaced),
       headerSuspect: plan.headerSuspect,
-      missing: [...plan.missing ?? [], ...unseen?.missing ?? []],
+      missing: [...plan.missing ?? [], ...topology?.missing ?? [], ...unseen?.missing ?? []],
+      skipped: topology?.skipped ?? [],
       ...(plan.geometryCandidates ? {
         geometryRecord: plan.geometryRecord ?? null,
         geometryCandidates: plan.geometryCandidates,
@@ -282,7 +286,7 @@ export async function importFile(
   provenance: IngestProvenance = { source: "upload", sourceParams: null },
   requestedName?: string,
   signal?: AbortSignal,
-): Promise<{ table: DataTable; missing: string[] }> {
+): Promise<{ table: DataTable } & Pick<ArtifactMeta, "missing" | "skipped">> {
   return withTrustedMutation({ kind: "import", name: "File import", signal }, async operation => {
     const deletionWork = admitAccountWork([requireAccountScope(scope)]);
     // The account's work is released after the operation's removals, an
@@ -331,7 +335,7 @@ export async function importFile(
         return table;
       })();
       operation.markCommitted();
-      return { table: registered, missing: meta.missing ?? [] };
+      return { table: registered, missing: meta.missing, skipped: meta.skipped };
     } catch (error) {
       operation.refuseIfFinal(error);
       await removeAccountFile(artifact, { force: true });

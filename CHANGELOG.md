@@ -10,9 +10,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - The notice after an import says what the dataset lacks of its file: rows
-  without a geometry, empty shapes, shapes outside the world, and a shift grid
-  that was not applied. The import's answer carries it as `skipped`, now for
-  GeoParquet, GeoJSON and CSV too, where there is something to say.
+  without a geometry, empty shapes, shapes outside the world, dates that cannot
+  be read, and a shift grid that was not applied. It names the objects of a
+  TopoJSON behind the first, which are not imported, and counts a KML's
+  placemarks without a shape and says that its ExtendedData is not read. The
+  import's answer carries all of it as `skipped`, now for GeoParquet, GeoJSON
+  and CSV too, where there is something to say.
 
 ### Fixed
 

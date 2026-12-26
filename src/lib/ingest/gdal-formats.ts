@@ -36,7 +36,8 @@ import { unreadable, UNREADABLE } from "./engine-words";
 import { crsFromType, fileLayers, fileRelation, prepareKml } from "./file-reader";
 import { inWgs84, isTurned, requireTurned, withoutShift } from "./file-source";
 import { ingestScratchDir } from "./scratch";
-import { unseenIn } from "./left-out";
+import type { KmlCount } from "./kml-count";
+import { lackingOfKml, unseenIn } from "./left-out";
 import { fillUp } from "./shapefile-rows";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
@@ -72,7 +73,7 @@ export interface SkippedLayer {
 }
 
 /** What a table that was made lacks, as one entry, or none. */
-const lacking = (layer: string, missing: string[]): SkippedLayer[] => missing.length ? [{ layer, reason: missing.join("; "), imported: true }] : [];
+const lacking = (layer: string, missing: string[] = []): SkippedLayer[] => missing.length ? [{ layer, reason: missing.join("; "), imported: true }] : [];
 
 /** What an import created — one table for the single-file formats, one
  * per spatial layer for the container formats. */
@@ -97,6 +98,8 @@ export interface PreparedSource {
   short?: SkippedLayer[];
   /** By dataset, the rows that such an end left without a shape. */
   unshaped?: Map<string, number>;
+  /** What a KML says it holds. */
+  kml?: KmlCount;
 }
 
 /** A file's name in the archive it came in. */
@@ -120,8 +123,7 @@ export async function prepareSource(
   try {
     const document = path.join(scratchDir, `${randomUUID()}.kml`);
     if (format === "kml" && path.extname(filename).toLowerCase() === ".kml") {
-      await prepareKml(sourcePath, document);
-      return { datasets: [document], scratchDir };
+      return { datasets: [document], scratchDir, kml: await prepareKml(sourcePath, document) };
     }
     const { files } = await extractArchive(sourcePath, scratchDir, filename, budget.uploadMaxBytes);
 
@@ -153,8 +155,7 @@ export async function prepareSource(
     if (!kml) {
       throw malformed("kml", "the .kmz contains no KML document");
     }
-    await prepareKml(path.join(scratchDir, kml), document);
-    return { datasets: [document], scratchDir };
+    return { datasets: [document], scratchDir, kml: await prepareKml(path.join(scratchDir, kml), document) };
   } catch (error) {
     // A refusal before the source is handed over cleans its own scratch.
     await removeAccountFile(scratchDir, { recursive: true, force: true });
@@ -286,12 +287,12 @@ export async function buildLayerArtifact(
   let crsAssumed = false;
   let geometryColumn: string | null = null, lost: string[] = [];
   try {
-    const { from, columns, number } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
+    const { from, columns, number, missing } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
     const geom = columns.find((c) => c.type.startsWith("GEOMETRY"));
     geometryColumn = geom?.name ?? null;
 
     const crs = geom ? crsFromType(geom.type) : null;
-    lost = withoutShift(crs);
+    lost = [...withoutShift(crs), ...missing];
     // The file declared no CRS: assumed WGS84, honestly flagged.
     crsAssumed = !!geom && crs === null;
     const select = geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`;
@@ -428,7 +429,8 @@ export async function ingestSpatialFile(
           return out;
         })();
         operation.markCommitted();
-        return { tables, skipped: [...skipped, ...built.flatMap(({ layer, meta }) => lacking(layer.name, meta.missing ?? []))] };
+        const ofKml = prepared.kml ? lackingOfKml(prepared.kml, built.reduce((rows, { meta }) => rows + meta.rowCount, 0)) : [];
+        return { tables, skipped: [...skipped, ...built.flatMap(({ layer, meta }) => lacking(layer.name, meta.missing)), ...lacking(path.parse(originalFilename).name, ofKml)] };
       } catch (error) {
         operation.refuseIfFinal(error);
         // No partial state, extended to groups: every artifact this import
@@ -473,14 +475,14 @@ export async function ingestSource(
         budget,
       );
     }
-    const { table, missing } = await importFile(
+    const { table, missing, skipped = [] } = await importFile(
       scope,
       sourcePath,
       originalFilename,
       provenance,
       requestedName,
     );
-    return { tables: [table], skipped: lacking(table.name, missing) };
+    return { tables: [table], skipped: [...skipped, ...lacking(table.name, missing)] };
   });
 }
 

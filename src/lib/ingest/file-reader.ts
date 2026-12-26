@@ -9,6 +9,7 @@ import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
 import { NO_DATES, notUtf8, shown, systemName } from "./engine-words";
 import { lastOwnValue, MANY, type NamedSystems, notClear, ownMembers, ownValue, RefusedFile, requireNamedSystem, requireNamedSystems } from "./json-system";
+import { kmlCounter, type KmlCount } from "./kml-count";
 import { ingestScratchDir } from "./scratch";
 import { pageOf } from "./shapefile-text";
 import { ident, lit } from "./sql";
@@ -76,19 +77,21 @@ export function crsFromType(columnType: string): string | null {
 }
 
 /** The file as a relation, its columns, the one that numbers a GeoPackage's
- * rows, and each system a JSON file names. Of a file with layers, one that
+ * rows, each system a JSON file names, and what the relation lacks, in words
+ * for a person. Of a file with layers, one that
  * `fileLayers` named: the reader ends the process on a layer that is not there.
  * Read it to its end: a LIMIT over a file with dates is refused. */
-export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; number: string | null; named: NamedSystems }> {
+export async function fileRelation(conn: DuckDBConnection, format: ReaderFormat, file: string, layer: string | null = null): Promise<{ from: string; columns: FileColumn[]; number: string | null; named: NamedSystems; missing: string[] }> {
   const named = format === "geojson" ? await requireNamedSystem(file) : { crs: [], spatialReference: [] };
   const page = format === "shapefile" ? await pageOf(file) : null;
   const read = reading(file, DRIVERS[format], ...(layer === null ? [] : [`layer := ${lit(layer)}`]), ...(page ? [`open_options := [${lit(`ENCODING=${page.encoding}`)}]`] : []));
-  const { from: rows, columns, number } = await rowsAs(conn, format, read), from = format === "kml" ? rows : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
-  if (format === "geojson" || format === "geopackage") return { ...asKept(from, columns, number), number, named };
-  if (!page) return { from, columns, number, named };
+  const { from: rows, columns, number } = await rowsAs(conn, format, read);
+  const { from, missing } = format === "kml" ? { from: rows, missing: [] } : await datesAsWritten(conn, format, file, layer, rows, columns, number, page?.encoding);
+  if (format === "geojson" || format === "geopackage") return { ...asKept(from, columns, number), number, named, missing };
+  if (!page) return { from, columns, number, named, missing };
   return {
     from: `(SELECT ${columns.map(({ name, type }) => `${type === "VARCHAR" ? page.column(name) : ident(name)} AS ${ident(page.sign(name))}`).join(", ")} FROM ${from})`,
-    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named,
+    columns: columns.map(({ name, type }) => ({ name: page.sign(name), type })), number, named, missing,
   };
 }
 
@@ -129,22 +132,25 @@ function fromWords({ name, type }: FileColumn): string | null {
  * that stood with it, and 1 January 1970 for a date a Shapefile leaves blank.
  * So these columns are read once more as words, and made into dates here. A
  * word that is no date to the engine stays what the reader makes of it, but
- * in a Shapefile. */
-async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], own: string | null, encoding?: string): Promise<string> {
+ * in a Shapefile, and is counted: one of nothing but noughts is a blank. */
+async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: string, layer: string | null, from: string, columns: FileColumn[], own: string | null, encoding?: string): Promise<{ from: string; missing: string[] }> {
   const dated = columns.flatMap((column) => { const value = fromWords(column); return value ? [{ name: column.name, value }] : []; });
-  if (!dated.length) return from;
+  if (!dated.length) return { from, missing: [] };
   const folder = await scratchFor(file), here = randomUUID();
   const number = own === null ? "0" : ident(own);
   const dates = path.join(folder, "dates.parquet"), names = dated.map(({ name }) => name);
   // Every column of a GeoPackage is asked for, as the first reading does it: an
   // index that covers what is asked for gives the rows in an order of its own.
   // The number goes as text: the reader cuts one that is wider than the first.
+  // So does what a date's cell holds: the reader has none for a word that is no
+  // date at all, and it could not be counted.
+  const held = names.map((name, i) => format === "geopackage" ? `${here} ${i}` : name);
   const words = format === "geopackage"
-    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, * FROM ${ident(layer!)}`)}</SrcSQL>${asWords(names)}<Field name="${here}" type="Integer64"/>`)
+    ? await described(folder, path.resolve(file), `<SrcSQL>${xml(`SELECT CAST(${number} AS TEXT) AS ${ident(here)}, *, ${names.map((name, i) => `CAST(${ident(name)} AS TEXT) AS ${ident(held[i])}`).join(", ")} FROM ${ident(layer!)}`)}</SrcSQL>${asWords([...names, ...held])}<Field name="${here}" type="Integer64"/>`)
     : await inWords(conn, format, path.resolve(file), folder, names, encoding);
   try {
     // The reader's number is not asked for, and a date may stand under its name.
-    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}`).join(", ")} FROM ${words} AS w(${ident(randomUUID())})) TO ${lit(dates)} (FORMAT PARQUET)`);
+    await conn.run(`COPY (SELECT ${format === "geopackage" ? ident(here) : "0"} AS here, ${dated.map(({ value }, i) => `${value} AS d${i}, ${value} IS NULL AND regexp_matches(${ident(held[i])}, '[1-9A-Za-z]') AS n${i}`).join(", ")} FROM ${words} AS w(${ident(randomUUID())})) TO ${lit(dates)} (FORMAT PARQUET)`);
   } catch (error) {
     // A column without a name cannot be asked for.
     throw error instanceof Error && error.message.startsWith("Binder Error") ? new Error(NO_DATES) : error;
@@ -153,7 +159,11 @@ async function datesAsWritten(conn: DuckDBConnection, format: Dated, file: strin
   // end. This holds that they gave the same number of rows, and the same row
   // where it has a number.
   const exact = dated.map(({ name }, i) => `CASE WHEN r.${ident(here)} = d.here THEN ${format === "shapefile" ? `d.d${i}` : `coalesce(d.d${i}, r.${ident(name)})`} ELSE error(${lit(NO_DATES)}) END AS ${ident(name)}`);
-  return `(SELECT r.* EXCLUDE (${ident(here)}) REPLACE (${exact.join(", ")}) FROM (SELECT *, ${number} AS ${ident(here)} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`;
+  const [none] = (await conn.runAndReadAll(`SELECT ${dated.map((_, i) => `count(*) FILTER (WHERE n${i})`).join(", ")} FROM read_parquet(${lit(dates)})`)).getRows();
+  return {
+    from: `(SELECT r.* EXCLUDE (${ident(here)}) REPLACE (${exact.join(", ")}) FROM (SELECT *, ${number} AS ${ident(here)} FROM ${from}) r POSITIONAL JOIN read_parquet(${lit(dates)}) d)`,
+    missing: dated.flatMap(({ name }, i) => Number(none[i]) ? [`${Number(none[i]).toLocaleString("en-US")} of the dates in ${shown(name)} cannot be read, ${format === "shapefile" ? "and came as none" : "and may be wrong or missing"}`] : []),
+  };
 }
 
 /** The named columns of a described file, as words, and no geometry. */
@@ -237,7 +247,7 @@ export const namesWgs84 = (said: string) => nameIn(WGS84, said);
  * number. Of a `crs` it cannot read it says nothing, and takes the file for
  * WGS 84. */
 export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: NamedSystems, columns: FileColumn[]): Promise<{ crs: string; named: boolean }> {
-  const said = await ownSystem(file, "crs"), own = said === null || namesNoSystem(said) ? null : said;
+  const said = await ownMember(file, "crs"), own = said === null || namesNoSystem(said) ? null : said;
   // Asking for the kind opens the file once more.
   const arcgis = own === null && (told === null || named.spatialReference.length > 0) && await kindOf(conn, file) === "ESRIJSON";
   if (arcgis) {
@@ -251,7 +261,7 @@ export async function jsonSystem(conn: DuckDBConnection, file: string, told: str
 }
 
 /** What a member of a file's root object says, also far behind its features. */
-async function ownSystem(file: string, name: string): Promise<string | null> {
+export async function ownMember(file: string, name: string): Promise<string | null> {
   return ownValue(await headOf(file, 1_000_000), name) ?? lastOwnValue(await tailOf(file, 1_000_000), name);
 }
 
@@ -292,7 +302,7 @@ async function arcgisSystem(conn: DuckDBConnection, file: string, told: string |
     await writeFile(question, `{"displayFieldName":"","geometryType":"esriGeometryPoint","spatialReference":${said},"fields":[{"name":"a","type":"esriFieldTypeInteger"}],"features":[{"attributes":{"a":1},"geometry":{"x":0,"y":0}}]}`, "latin1");
     return crsFromType((await columnsOf(conn, "geojson", reading(question, ["ESRIJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type) ?? await arcgisNumber(conn, said);
   };
-  let own = await ownSystem(file, "spatialReference"), system = told ?? await arcgisNumber(conn, own);
+  let own = await ownMember(file, "spatialReference"), system = told ?? await arcgisNumber(conn, own);
   for (const said of named.slice(0, MANY)) if (system === null) [own, system] = [said, await systemIn(said)];
   // ArcGIS has a number of its own for a system, and names EPSG's beside it or not.
   const numbers = numbersIn(referenceOf(own));
@@ -375,10 +385,12 @@ async function copyBehind(start: string, file: string, from: number, copy: strin
 /** A KML's text may hold anything before its root and after it, so its kind
  * cannot be told from its first bytes. This copy leaves the reader no other
  * kind to take it for, and the KML reader then holds the whole text to its
- * own rules. The XML declaration, which must come first, stays first. */
-export async function prepareKml(file: string, copy: string): Promise<void> {
-  const declaration = XML_DECLARATION.exec(await headOf(file, 1024))![0];
-  await copyBehind(declaration + KML_START, file, declaration.length, copy);
+ * own rules. The XML declaration, which must come first, stays first. What the
+ * file holds is counted on the way. */
+export async function prepareKml(file: string, copy: string): Promise<KmlCount> {
+  const declaration = XML_DECLARATION.exec(await headOf(file, 1024))![0], { see, found } = kmlCounter();
+  await copyBehind(declaration + KML_START, file, declaration.length, copy, see);
+  return found();
 }
 
 /** What stands before the members of a JSON's root object. */
