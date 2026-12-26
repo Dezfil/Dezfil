@@ -19,6 +19,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
+- With the side menu set to **Icons only**, **Sign out** was cut off on a low
+  window. The rows now close up, and on a very low window the menu scrolls.
 
 ## [0.6.0]
 
