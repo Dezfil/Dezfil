@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import styles from "./Tabs.module.css";
 
 export type TabSpec<T extends string> = {
@@ -102,7 +102,9 @@ export function Tabs<T extends string>({
 
 /** The panel a tab controls. Rendered only when its tab is selected — the
  * surfaces here all mount one panel at a time — and always labelled by its
- * tab, so the relationship is real rather than visual. */
+ * tab, so the relationship is real rather than visual. A panel that scrolls
+ * holds one tab after another in the same element, which keeps its place: so
+ * a tab that was not open before starts at its top. */
 export function TabPanel({
   group,
   value,
@@ -114,8 +116,13 @@ export function TabPanel({
   className?: string;
   children: ReactNode;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+  }, [value]);
   return (
     <div
+      ref={panel}
       role="tabpanel"
       id={panelId(group, value)}
       aria-labelledby={tabId(group, value)}

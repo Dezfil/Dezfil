@@ -18,6 +18,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   error could stand in place of the reason. A script that reads `error.code`
   goes on as it is; one that reads the status 408 needs the new one.
 
+### Fixed
+
+- A tab of the map builder opens at its top. It opened where the last one was
+  scrolled to, so **Basemap** could open near its end. The same holds for the
+  **Tools** and **Sources** tabs of a workflow.
+
 ## [0.7.0]
 
 ### Added

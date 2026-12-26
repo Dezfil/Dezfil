@@ -127,6 +127,37 @@ test("a tab brings the card up under the map, and the open tab puts it away", as
   await expect.poll(() => heightOf(page)).toBe(69);
 });
 
+for (const [where, viewport, extra] of [["on a phone", UPRIGHT, {}], ["in a wide window", { width: 1280, height: 420 }, DESK]] as const) {
+  test(`${where} a tab opens at its top, and the same one keeps its place`, async ({ browser, baseURL }) => {
+    const page = await builder(browser, baseURL!, viewport, maps.full.mapId, extra);
+    const panel = page.getByRole("tabpanel");
+    const show = async (name: string) => {
+      await tab(page, name).click();
+      await expect(panel).toHaveAccessibleName(name);
+      if (viewport === UPRIGHT) await expect.poll(() => heightOf(page)).toBe(388);
+    };
+    const place = () => panel.evaluate((el) => el.scrollTop);
+    const scrollTo = async (top: number) => {
+      await panel.evaluate((el, y) => el.scrollTo(0, y), top);
+      expect(await place()).toBe(top);
+    };
+    // Both are longer than the panel, so either could stand anywhere.
+    await show("Layers");
+    await page.locator(`[data-layer-select="${maps.full.layerId}"]`).click();
+    await expect(panel.getByRole("slider").first()).toBeVisible();
+    await scrollTo(60);
+    await show("Basemap");
+    expect(await place()).toBe(0);
+    await scrollTo(90);
+    if (viewport === UPRIGHT) {
+      await tab(page, "Basemap").click();
+      await expect.poll(() => heightOf(page)).toBe(69);
+    }
+    await show("Basemap");
+    expect(await place()).toBe(90);
+  });
+}
+
 test("a layer is hidden and styled from the card, with a finger's sizes", async ({ browser, baseURL }) => {
   const page = await builder(browser, baseURL!, UPRIGHT, maps.legend.mapId);
   await tab(page, "Layers").tap();
