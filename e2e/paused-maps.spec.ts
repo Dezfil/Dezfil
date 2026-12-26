@@ -23,9 +23,10 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL!).origin } });
   const page = await context.newPage();
   await page.goto("/maps");
+  await createMap(page, DRAFT);
+  // The newest is the one that Home shows with its state.
   mapId = await createMap(page, PUBLISHED);
   token = await publishMap(page, mapId);
-  await createMap(page, DRAFT);
   await context.close();
 });
 
@@ -34,7 +35,7 @@ test.afterEach(async () => {
 });
 
 const mark = (page: Page) => page.getByRole("button", { name: "Published maps are paused", exact: true });
-const card = (page: Page, name: string) => page.locator("a").filter({ hasText: name }).first();
+const card = (page: Page, name: string) => page.locator("article").filter({ hasText: name });
 
 for (const frame of FRAMES) {
   const phone = frame.width < 600;
@@ -49,8 +50,8 @@ for (const frame of FRAMES) {
       await page.goto(path);
       await expect(mark(page), path).toBeVisible();
       await expect(card(page, PUBLISHED), path).toContainText("Paused");
-      await expect(card(page, DRAFT), path).not.toContainText("Paused");
-      await expect(page.locator(`a[href^="/v/"]`), `${path}: no way to a closed page`).toHaveCount(0);
+      if (path === "/maps") await expect(card(page, DRAFT)).toContainText("Draft");
+      await expect(page.locator('a[href^="/v/"]'), `${path}: no way to a closed page`).toHaveCount(0);
 
       // The mark and every other button of the header stand apart, on the screen.
       const boxes = await page.locator("header button:visible, header a:visible").evaluateAll((found) => found.map((el) => {
@@ -95,7 +96,7 @@ for (const frame of FRAMES) {
     await trigger.click();
     const panel = page.locator("#publish-popover");
     await expect(panel).toContainText("Visitors see “Map unavailable” until");
-    await expect(panel.locator(`a[href^="/v/"]`)).toHaveCount(0);
+    await expect(panel.locator('a[href^="/v/"]')).toHaveCount(0);
     const box = (await panel.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(frame.width);

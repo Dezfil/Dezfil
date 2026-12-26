@@ -65,8 +65,11 @@ for (const frame of [UPRIGHT, SMALL, SIDE]) {
   test(`at ${frame.width} × ${frame.height} the map has the screen, and nothing over it covers another part`, async ({ browser, baseURL }) => {
     const page = await builder(browser, baseURL!, frame, maps.full.mapId);
     const errors = trackConsole(page);
-    const canvas = (await page.locator(".maplibregl-canvas").boundingBox())!;
-    expect([canvas.x, canvas.y, canvas.width, canvas.height]).toEqual([0, 0, frame.width, frame.height]);
+    // The page comes in with a movement of its own: measured once it stands.
+    await expect.poll(async () => {
+      const { x, y, width, height } = (await page.locator(".maplibregl-canvas").boundingBox())!;
+      return [x, y, width, height];
+    }).toEqual([0, 0, frame.width, frame.height]);
     await expect(page.getByRole("link", { name: "Back to Maps" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Boreholes along the lower river" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Published" })).toBeVisible();
