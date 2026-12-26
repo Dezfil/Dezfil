@@ -129,4 +129,15 @@ describe("who may publish, in the publish popover", () => {
       expect(button("Reset to automatic")!.disabled).toBe(false);
     });
   }
+
+  it("says that readers receive the rows a filter hides, before and after publishing", async () => {
+    const said = "Rows hidden by a number or time filter are still sent to readers.";
+    const layer = { id: "l1", name: "Stations", visible: true, viz: { type: "points" }, filters: [{ field: "riders", kind: "range", min: 10, max: null }] };
+    for (const published of [false, true]) {
+      await open(published);
+      expect(container.textContent).not.toContain(said);
+      await act(async () => root.render(<PublishPopover map={{ ...map(published), layers: [layer] } as unknown as MapWithLayers} onChange={() => {}} />));
+      expect(container.textContent).toContain(said);
+    }
+  });
 });

@@ -100,18 +100,18 @@ You should see **Published**, the link, **Copy link** and **Open**. **Preview** 
 
 Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 
-By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its hover and click pop-ups show. **Reset to automatic** restores the default. On a published map, **Fields this will share** reads **Shared fields**.
+By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its pop-ups show. **Reset to automatic** restores the default. Once published, the row reads **Shared fields**.
 
 A layer drawn as cells, such as hex bins, shares only the cells' computed values.
 
+Rows that a number or time filter hides still reach readers. To keep them back, leave them out in the layer's query.
+
 ![The publish panel of a published map, under its link: the Shared fields row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
-To change what readers can do, click **Published** at the top right:
+To change what readers can do, click **Published** at the top right. The link stays:
 
 - **Opens in**: **Light** or **Dark**. A map opens in the mode you published it in, and follows when you switch the app's theme in its builder.
 - **Readers can**: untick **3D tilt**, **Fit to data**, **Light / dark**, **Basemap picker** or **Cursor coordinates**. All are on at first, and **Zoom** and **North** always stay.
-
-These changes keep the link and reach readers on their next load.
 
 To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, opening in your current mode, with every control on.
 
@@ -143,7 +143,7 @@ On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy sha
 - Your edits reach the embed, and **Unpublish** takes it down too.
 
 > [!NOTE]
-> An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. Under **Off**, the panel has no **Embed** button and embeds already on other sites stop showing the map.
+> An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. **Off** hides **Embed** and stops the embeds already on other sites.
 
 ## Export an image
 

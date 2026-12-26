@@ -28,6 +28,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   data** is said under the button, as it is on the other pages: that its dataset
   is ready, or why it could not be imported. Nothing was said before, not even
   of a failure. The dialog also closes by itself there once every file is in.
+- **Fit to data** on a published map follows the timeline the page shows, and
+  only that one: a window sent for a map whose page has no timeline does
+  nothing. `POST /api/published/{token}/extent/{layerId}` takes the window in
+  the form the widget values take it, times without a zone, and answers a layer
+  that fails with the documented sentence for its code.
+- A published heatmap or cluster layer is sent with the paint it draws with:
+  one color and its opacity. Colors by category and labels set for another way
+  of drawing the layer stay in the builder.
+- The **Publish** panel says when readers receive rows that a number or time
+  filter hides on the map, and how to keep them back.
 
 ## [0.5.0]
 
