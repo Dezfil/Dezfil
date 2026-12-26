@@ -7,6 +7,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Publishing a map that is still called **Untitled map** asks for its name, with
+  the present one filled in: in the builder's **Publish** panel and on **Maps**.
+  Readers see the name on the map and in their browser's tab. Keep it, and the
+  map is published as before.
+
 ### Fixed
 
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps

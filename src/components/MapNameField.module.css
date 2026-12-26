@@ -1,0 +1,17 @@
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.name label {
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.name small {
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
