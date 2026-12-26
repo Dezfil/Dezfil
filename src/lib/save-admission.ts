@@ -178,13 +178,13 @@ async function heldBack(what: string, remedy: string, admit: () => Promise<Saved
 export async function requireCopyable(scope: AccountScope, recipeId: string, steps: readonly { operation: string; parameters: Record<string, unknown> }[]): Promise<void> {
   if (savesAsOwner(scope, "workflow", recipeId)) return;
   const evaluation = workflowEvaluation(scope, recipeId), namespace = namespaceFor(evaluation);
-  const require = (parts: readonly string[], written: string) => {
+  const refuseAlone = (parts: readonly string[], written: string) => {
     if (resolveReference(namespace, parts).status === "unbound" && reachedAlone(evaluation, namespace, parts)) throw unsharedDataset(written);
   };
   for (const step of steps) {
     for (const input of findOperation(step.operation).inputs) {
       const value = step.parameters[input.name];
-      if (typeof value === "string" && value !== "") require(qualifiedNameParts(value) ?? [value], value);
+      if (typeof value === "string" && value !== "") refuseAlone(qualifiedNameParts(value) ?? [value], value);
     }
     const { sql } = step.parameters;
     if (typeof sql !== "string" || sql.trim() === "") continue;
@@ -195,7 +195,7 @@ export async function requireCopyable(scope: AccountScope, recipeId: string, ste
         return [];
       }
     }, { scope: evaluation });
-    for (const read of reads) require(read.reference.parts, read.written);
+    for (const read of reads) refuseAlone(read.reference.parts, read.written);
   }
 }
 
