@@ -10,7 +10,7 @@ import { generalRow, INSTANCE_CARD, SIGN_IN_CARD, type GeneralRow } from "./gene
 import type { InstanceRead } from "./instance-read";
 import { addressWords, cardSetUp, catalogueSwitchWords, dataRowWords, dataTabCards, isTemplatesCard, TEMPLATES_CARD } from "./data-table";
 import {
-  BASEMAPS_CARD, BUILT_IN_META, builtInMeta, builtInRows, hostOf, libraryStyleRowId, offeredWords, SATELLITE_ADDRESS_ROW, SATELLITE_CARD,
+  BASEMAPS_CARD, builtInMeta, builtInRows, hostOf, libraryStyleRowId, offeredWords, SATELLITE_ADDRESS_ROW, SATELLITE_CARD,
   SATELLITE_CREDIT_ROW, satelliteAddressWords, SINGLE_MAP_ROW, switchOn,
 } from "./libraries-table";
 import { capacityText, countedText, limitChoiceWords, LIMITS_CARDS, withShownUnit } from "./limits-table";
@@ -172,7 +172,7 @@ function librariesCards(read: InstanceRead, palettes: readonly CustomPalette[] |
   return [
     { ...BASEMAPS_CARD, rows: [
       ...builtInRows(settings).map(row => ({ id: row.id, label: row.label, keys: row.keys,
-        value: offeredWords(builtInMeta(row, settings) || BUILT_IN_META, switchOn(settings, row.setting)) })),
+        value: offeredWords(builtInMeta(row, settings), switchOn(settings, row.setting)) })),
       ...(read.basemapStyles ?? []).map(style => ({ id: libraryStyleRowId(style.id), label: style.name, keys: "basemap style added library",
         value: offeredWords(hostOf(style.url), style.offered) })),
       { id: SINGLE_MAP_ROW.id, label: SINGLE_MAP_ROW.label, keys: SINGLE_MAP_ROW.keys,

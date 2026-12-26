@@ -23,7 +23,7 @@ export const DEFAULTS = {
   sessionCookie: { rule: "listening-port" },
   objectStoreCredentials: false, s3Endpoint: { rule: "aws-bucket-endpoint" },
   overpassUrl: "https://overpass-api.de/api/interpreter", overtureS3Endpoint: null,
-  tippecanoe: "tippecanoe", basemapUrl: { rule: "built-in-basemap-for-theme" },
+  tippecanoe: "tippecanoe", builtInBasemapsUrl: "https://tiles.openfreemap.org", basemapUrl: { rule: "built-in-basemap-for-theme" },
   basemapAttribution: null, satelliteUrl: null, satelliteAttribution: null,
   geocoderUrl: null, isochroneUrl: null, templatesCatalogueUrl: "https://github.com/Dezfil/templates/releases/latest/download/index.json",
   anthropicApiKey: null, openaiApiKey: null,

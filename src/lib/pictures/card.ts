@@ -53,7 +53,10 @@ export function pictureRequest(): PictureRenderRequest {
   return { frame: { padding: { ...PICTURE_SHAPE.padding } }, sizes, quality: PICTURE_QUALITY };
 }
 
-function requireComplete(result: RenderImageResult, mapId: string, layerIds: readonly string[], style: string): void {
+function requireComplete(result: RenderImageResult, mapId: string, layerIds: readonly string[], style: string | null): void {
+  // With no style asked for, the page paints none either, and two times
+  // nothing would read as the style asked for having been painted.
+  if (style === null) throw new PictureRenderError("failed");
   let declaration;
   try { declaration = JSON.parse(result.consumed ?? "null"); } catch { throw new PictureRenderError("failed"); }
   if (!declaration || !Array.isArray(declaration.unsupported)) throw new PictureRenderError("failed");
@@ -63,10 +66,10 @@ function requireComplete(result: RenderImageResult, mapId: string, layerIds: rea
       declaration.paintedStyle !== style || declaration.requestedStyle !== style || layers.length !== layerIds.length || layerIds.some(id => !layers.includes(id))) throw new PictureRenderError("failed");
 }
 
-/** An appearance's render, accepted only when complete and of the asked
- * sizes: the master at the shape's frame and scale, every kept size in its
- * format at its pixels, and the default PNG. */
-export function completePicture(result: RenderImageResult, mapId: string, layerIds: readonly string[], style: string): PictureImages {
+/** An appearance's render, accepted only when complete, drawn on the style
+ * asked for and of the asked sizes: the master at the shape's frame and
+ * scale, every kept size in its format at its pixels, and the default PNG. */
+export function completePicture(result: RenderImageResult, mapId: string, layerIds: readonly string[], style: string | null): PictureImages {
   requireComplete(result, mapId, layerIds, style);
   const { frame, scale } = PICTURE_SHAPE;
   let master;

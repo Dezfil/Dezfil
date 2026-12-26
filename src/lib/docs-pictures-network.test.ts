@@ -13,9 +13,9 @@ import { MAP_MARKS } from "../../scripts/docs-pictures-capture.mjs";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: as above.
 import { SCENES } from "../../scripts/docs-pictures-scenes.mjs";
-import { BASEMAPS } from "@/lib/basemap";
 import { PAINTED_BASEMAP_KEY } from "@/components/map/capture";
 import { MAP_IDLE_KEY } from "@/components/map/idle-stamp";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 const origin = "http://127.0.0.1:3411";
 const asks = (url: string, map: boolean) => mayRequest(url, { origin, map }) as boolean;

@@ -116,11 +116,11 @@ export function MapsScreen({
   rendererNotice,
 }: {
   /** The instance's basemaps, which the line under the pictures credits. */
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
   /** Whether the reader is an administrator told the pictures have no
    * renderer, as the page was served. */
   rendererNotice?: boolean;
-} = {}) {
+}) {
   const router = useRouter();
   const { theme } = useTheme();
   // Someone else's map is marked with its owner and keeps only what reads

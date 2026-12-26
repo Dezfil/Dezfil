@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { BASEMAPS } from "@/lib/basemap";
 import type { Corner } from "@/lib/corners";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { InstanceDefaults } from "@/lib/settings/defaults";
@@ -14,6 +13,7 @@ import { builderBasemap } from "./builder-basemap";
 import { MapPresentation } from "./MapPresentation";
 import type { LayerRenderData } from "./render-data";
 import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A map storing no legend corner keeps each surface's own fallback whatever

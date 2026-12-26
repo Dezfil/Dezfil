@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import type { AttributionLine } from "@/lib/basemap";
 import {
-  BUILT_IN_PICTURE_BASEMAPS,
   picturesCredit,
   type PictureBasemaps,
   type PicturedMap,
@@ -25,13 +24,13 @@ import styles from "./PictureCredit.module.css";
  */
 export function PictureCredit({
   maps,
-  basemaps = BUILT_IN_PICTURE_BASEMAPS,
+  basemaps,
   placement,
 }: {
   /** The maps whose pictures the page shows. */
   maps: readonly (PicturedMap & PictureCard)[];
   /** The instance's basemaps, as the page was handed them. */
-  basemaps?: PictureBasemaps;
+  basemaps: PictureBasemaps;
   placement: "page" | "foot";
 }) {
   const { theme } = useTheme();

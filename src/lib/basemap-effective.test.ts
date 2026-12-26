@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { drawnLabelTone, effectiveBasemap, imageryMissing, labelBasemapTone } from "./basemap-effective";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, type BasemapKey } from "./basemap";
+import { BUILT_IN_ATTRIBUTION, type BasemapKey } from "./basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 const custom = {
   url: "https://styles.example/dark.json",
@@ -13,6 +14,7 @@ const base = {
   theme: "dark" as const,
   overrideUrl: null,
   defaultUrl: BASEMAPS[0].url,
+  basemaps: BASEMAPS,
 };
 
 describe("effective basemap", () => {
@@ -113,6 +115,27 @@ describe("effective basemap", () => {
         expect(effectiveBasemap({ ...base, basemaps, theme, key }).url).toBe(url(key));
       }
     }
+  });
+
+  it("a built-in style with no address stays the answer: no address, its own kind and credit, and never the deployment's own style", () => {
+    const basemaps = BASEMAPS.map((b) => ({ ...b, url: null }));
+    const own = "https://pin.test/s.json";
+    for (const overrideUrl of [null, own]) {
+      for (const theme of ["light", "dark"] as const) {
+        for (const key of ["dark", "light", "streets"] as const) {
+          expect(effectiveBasemap({ ...base, basemaps, overrideUrl, defaultUrl: overrideUrl, theme, key }), `${key} ${overrideUrl}`)
+            .toMatchObject({ url: null, kind: "vector", attribution: BUILT_IN_ATTRIBUTION, followsTheme: false });
+        }
+      }
+    }
+    // Auto and the deployment default have none either, unless the
+    // deployment's own style is set, which both then draw.
+    for (const key of [null, "satellite"] as const) {
+      expect(effectiveBasemap({ ...base, basemaps, defaultUrl: null, key }).url).toBeNull();
+      expect(effectiveBasemap({ ...base, basemaps, overrideUrl: own, defaultUrl: own, key }).url).toBe(own);
+    }
+    expect(effectiveBasemap({ ...base, basemaps, defaultUrl: null, key: null }).followsTheme).toBe(true);
+    expect(effectiveBasemap({ ...base, basemaps, defaultUrl: null, key: "dark", custom }).url).toBe(custom.url);
   });
 
   it("clearing custom reveals the key's own resolution again", () => {

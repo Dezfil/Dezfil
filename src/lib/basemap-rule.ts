@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { metadataDb } from "@/lib/metadata/db";
 import type { HistoryStep } from "@/lib/metadata/history";
 import type { CustomBasemap, MapRecord } from "@/lib/metadata/maps";
-import { BASEMAPS, OFFERED_SETTING, SINGLE_MAP_STYLES_OFF, SINGLE_MAP_STYLES_SETTING, type BasemapKey } from "./basemap";
+import { BUILT_IN_STYLES, OFFERED_SETTING, SINGLE_MAP_STYLES_OFF, SINGLE_MAP_STYLES_SETTING, type BasemapKey } from "./basemap";
 import { libraryStyle, offeredLibraryStyles } from "./basemap-library";
 import { offeredSwitches, singleMapStylesAllowed } from "./basemap-offer";
 
@@ -41,7 +41,7 @@ export function requireOfferedLibraryStyle(id: string, db: Database = metadataDb
 
 /** The refusal for a hidden style: coded, naming the switch that hides it. */
 export function basemapNotOffered(key: BasemapKey): ApiError {
-  const label = BASEMAPS.find((b) => b.key === key)?.label ?? "Satellite";
+  const label = BUILT_IN_STYLES.find((b) => b.key === key)?.label ?? "Satellite";
   return new ApiError("basemap_not_offered",
     `${label} is not offered on this instance, so no map can be put on it now. ` +
     "A map already on it keeps it; an admin can offer it again.", 403, { setting: OFFERED_SETTING[key] });

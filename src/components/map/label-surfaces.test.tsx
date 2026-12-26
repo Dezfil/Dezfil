@@ -2,7 +2,7 @@ import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { defaultStyle } from "@/lib/style/defaults";
@@ -17,6 +17,7 @@ import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "../viewer/PublishedView";
 import type { CameraHandle } from "./camera-handle";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Every surface that draws a map hands the canvas its labels: their face,

@@ -29,8 +29,9 @@ import { testAccountRequest, testAccountScope } from "@/lib/test-support/account
 import { callAs, tokenFor } from "@/lib/test-support/rule-roads";
 import { builderBasemap } from "@/components/builder/builder-basemap";
 import { imageryMissing } from "./basemap-effective";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, SATELLITE_STYLE_URL, type AttributionLine, type BasemapStyle } from "./basemap";
+import { BUILT_IN_ATTRIBUTION, SATELLITE_STYLE_URL, type AttributionLine, type BasemapStyle } from "./basemap";
 import { createMap, readMap, updateMap } from "./map-service";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The satellite imagery as an admin sets it up, as the instance's key

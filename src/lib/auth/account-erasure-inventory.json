@@ -3433,17 +3433,12 @@
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/basemap.ts#BASEMAPS": {
+    "memory:src/lib/basemap-default-host.ts#DEFAULT_BUILT_IN_ADDRESSES": {
       "stores": [
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/picture-credit.ts#BUILT_IN_PICTURE_BASEMAPS": {
-      "stores": [
-        "memory:immutable-configuration"
-      ]
-    },
-    "memory:src/lib/picture-credit.ts#BUILT_IN_URLS": {
+    "memory:src/lib/basemap.ts#BUILT_IN_STYLES": {
       "stores": [
         "memory:immutable-configuration"
       ]
