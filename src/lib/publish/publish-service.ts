@@ -31,7 +31,6 @@ import {
 import type { LayerStyle } from "@/lib/style/style";
 import { fallbackLabelTone, withLabelFallbacks } from "@/lib/style/label-recipe";
 import {
-  effectiveStyle,
   isOdViz,
   type LayerViz,
   type LegendAttrs,
@@ -41,6 +40,7 @@ import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
 import { resolvePublishedView } from "./publication-resolution";
 import { dockedWindow } from "./reader-window";
+import { publishedStyle } from "./published-style";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
 export { getPublicationState, publishMap, unpublishMap, assertNotUsingPublishTokenAsAuth,
   type PublishState, type PublicationState, type PublishSettings } from "./publication-state";
@@ -200,7 +200,7 @@ async function assemblePublishedView(
         return {
           id: l.id,
           name: l.name,
-          style: effectiveStyle(withLabelFallbacks(l.style, labelTone), l.viz),
+          style: publishedStyle(withLabelFallbacks(l.style, labelTone), l.viz),
           visible: l.visible,
           tooltip: shipped(l.tooltip),
           popup: shipped(l.popup),
