@@ -1,0 +1,113 @@
+/* The header's glass button with its words in the main ink: only the two
+   bars are amber. It gives up characters before the actions move. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 13px;
+  border-radius: var(--radius-control);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+  transition: transform var(--dur-micro);
+}
+
+/* The map builder brings this attribute with it, from the first paint on. */
+:global(body:has([data-publish-says-pause])) .mark {
+  display: none;
+}
+
+.mark:hover {
+  transform: translateY(-1px);
+}
+
+.mark:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.mark span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mark svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.mark svg:first-child {
+  stroke-width: 3.2;
+  color: var(--warn);
+}
+
+.mark svg:last-child {
+  color: var(--fg-muted);
+}
+
+.short,
+.shortest {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
+@media (max-width: 380px) {
+  .short {
+    display: none;
+  }
+
+  .shortest {
+    display: inline;
+  }
+}
+
+/* Beside a map that is only viewed the header holds the map's whole path,
+   which gives up its characters first. A phone has room for the bars alone. */
+:global(body[data-map-reader]) .mark {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  :global(body[data-map-reader]) .mark span {
+    display: none;
+  }
+}
+
+.note {
+  position: fixed;
+  z-index: 40;
+  width: min(320px, calc(100vw - 28px));
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-menu-fill);
+  backdrop-filter: var(--surface-menu-blur);
+  border: var(--surface-menu-edge);
+  box-shadow: var(--surface-menu-shadow);
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* The way on stands under the sentence. */
+.note > a {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+}

@@ -73,3 +73,19 @@
   border: 1.5px solid var(--accent);
   box-shadow: var(--surface-inner-card-shadow);
 }
+
+/* In the map builder on a phone: a finger's height and a larger knob. */
+:global(body[data-builder-phone]) .slider {
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+}
+
+:global(body[data-builder-phone]) .slider::-moz-range-thumb {
+  width: 19px;
+  height: 19px;
+}

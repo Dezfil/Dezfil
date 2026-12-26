@@ -19,6 +19,8 @@ interface Room {
   bottom: number;
   /** The map's buttons, at the left. */
   buttons: { right: number; bottom: number };
+  /** The builder's own buttons, at the right. */
+  far?: { left: number; bottom: number };
 }
 
 /** Where a pop-up of this size stands for a point: its middle, whether it is
@@ -38,34 +40,52 @@ export function popupPlace(
   const up = below ? Math.max(0, under - Math.max(highest, room.bottom - AIR - size.height)) : 0;
   const head = below ? under - up : over;
   const left = head < room.buttons.bottom ? room.buttons.right : room.left;
+  const right = room.far && head < room.far.bottom ? room.far.left : room.right;
   // Its beginning and its close come before its place over the point, and the
   // close, at the right, before the beginning.
-  return { x: Math.min(room.right - EDGE - half, Math.max(left + EDGE + half, point.x)), below, up };
+  return { x: Math.min(right - EDGE - half, Math.max(left + EDGE + half, point.x)), below, up };
 }
 
 /** The widest a pop-up may be and still stand beside the buttons. */
-export const popupWidth = (room: Room): number => Math.max(LEAST_WIDTH, room.right - room.buttons.right - 2 * EDGE);
+export const popupWidth = (room: Room): number => Math.max(LEAST_WIDTH, (room.far?.left ?? room.right) - room.buttons.right - 2 * EDGE);
+
+/** The parts that lie over the map on a small published page, and in the
+ * builder on a phone. */
+const SMALL_PAGES = [
+  { page: "[data-viewer-small]", name: "header", buttons: "[data-viewer-controls]", side: "[data-viewer-card][data-side]", foot: null, far: null },
+  {
+    page: "[data-builder-phone]",
+    name: "[data-builder-top]",
+    buttons: '[data-builder-buttons="left"]',
+    side: "[data-builder-pane][data-side]",
+    foot: "[data-builder-pane]:not([data-side])",
+    far: '[data-builder-buttons="right"]',
+  },
+] as const;
 
 /**
- * Keeps a pop-up inside a small published page, whose edges are never far
- * from a point: with half of it off the screen its close would be gone too,
- * and the map's buttons lie over whatever is under them. On every other
- * surface it stays centred over its point.
+ * Keeps a pop-up inside a small page, whose edges are never far from a point:
+ * with half of it off the screen its close would be gone too, and the map's
+ * buttons lie over whatever is under them. On every other surface it stays
+ * centred over its point.
  */
 export function usePopupInFrame(ref: RefObject<HTMLElement | null>, point: { x: number; y: number } | null): void {
   useLayoutEffect(() => {
     const popup = ref.current;
-    const page = popup?.closest("[data-viewer-small]");
+    const parts = popup && SMALL_PAGES.find(({ page }) => popup.closest(page));
+    const page = parts && popup.closest(parts.page);
     if (!popup || !page || !point) return;
     const frame = page.getBoundingClientRect();
-    const box = (selector: string) => page.querySelector(selector)?.getBoundingClientRect();
-    const buttons = box("[data-viewer-controls]");
+    const box = (selector: string | null) => (selector ? page.querySelector(selector)?.getBoundingClientRect() : undefined);
+    const buttons = box(parts.buttons);
+    const far = box(parts.far);
     const room: Room = {
       left: 0,
-      right: (box("[data-viewer-card][data-side]")?.left ?? frame.right) - frame.left,
-      top: (box("header")?.bottom ?? frame.top) - frame.top,
-      bottom: frame.height,
+      right: (box(parts.side)?.left ?? frame.right) - frame.left,
+      top: (box(parts.name)?.bottom ?? frame.top) - frame.top,
+      bottom: (box(parts.foot)?.top ?? frame.bottom) - frame.top,
       buttons: { right: (buttons?.right ?? frame.left) - frame.left, bottom: (buttons?.bottom ?? frame.top) - frame.top },
+      far: far && { left: far.left - frame.left, bottom: far.bottom - frame.top },
     };
     popup.style.maxWidth = `min(300px, ${popupWidth(room)}px)`;
     const { x, below, up } = popupPlace(point, { width: popup.offsetWidth, height: popup.offsetHeight }, room);

@@ -13,6 +13,7 @@ import type { NoticeTone } from "../use-transient-notice";
 import { CompressIcon, ExpandIcon, FitIcon, PencilIcon } from "../ui/icons";
 import type { SaveWatch } from "../save-again";
 import { useSaveLine } from "../use-save-line";
+import { useBuilderPhone } from "./phone/builder-phone";
 import {
   SAVE_STATUS_EXIT_MS,
   SaveStatusChip,
@@ -73,6 +74,7 @@ export function BuilderStageControls({
   // An edit that waits for the server has its own line in place of
   // "Saving…".
   const { waiting, line } = useSaveLine(saves);
+  const phone = useBuilderPhone() !== null;
   const saving = writing && !waiting;
   // The exit the header span had for free, because it kept its literal
   // mounted: the line is marked off the moment the counter settles, and
@@ -96,14 +98,14 @@ export function BuilderStageControls({
           between the dev server and a production build. A wrapper makes
           the placement order-independent; e2e/stage-anchor.spec.ts holds
           it. */}
-      <div className={styles.stageAnchor}>
+      <div className={styles.stageAnchor} data-builder-buttons="left">
         <StageStack cameraRef={cameraRef} bearing={bearing} pitch={pitch}>
           <StageButton
             action="Fit to data"
             icon={<FitIcon />}
             onClick={onFitAll}
           />
-          <StageButton
+          {!phone && <StageButton
             className={styles.fullscreenBtn}
             action={mapFull ? "Exit fullscreen map" : "Fullscreen map"}
             icon={
@@ -114,21 +116,22 @@ export function BuilderStageControls({
             }
             aria-pressed={mapFull}
             onClick={() => onMapFull((f) => !f)}
-          />
+          />}
           {/* Draw: last in the stack, builder only — toggling opens the
             dock and starts a session. It waits for the map's camera: the
             stage shows before the canvas has loaded, and the overlay
             places every shape through the camera, so a shape drawn
             without one was dropped unsaved and unannounced. An open
-            session can always be finished. */}
-          <StageButton
+            session can always be finished. A phone's builder has the whole
+            screen and no drawing, so it has neither button. */}
+          {(!phone || draw.mode.open) && <StageButton
             action={draw.mode.open ? "Finish drawing" : "Draw"}
             icon={<PencilIcon />}
             aria-pressed={draw.mode.open}
             data-active={draw.mode.open || undefined}
             disabled={!draw.mode.open && drawCamera === null}
             onClick={() => (draw.mode.open ? closeDraw() : openDraw())}
-          />
+          />}
         </StageStack>
       </div>
       {/* The stage's top-left overlay corner: ONE chip, and in it a line

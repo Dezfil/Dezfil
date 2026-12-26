@@ -442,6 +442,15 @@
   },
   {
     "layer": "ink",
+    "id": "src/components/map/StageStack.module.css :: :global([data-builder-phone]) .stageBtn:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
+      "src/components/workflow-canvas/CanvasStage.tsx :: CanvasStage <StageButton.hint.iconBtn.lockBtn.stageBtn>"
+    ]
+  },
+  {
+    "layer": "ink",
     "id": "src/components/map/search-marker.module.css :: .close",
     "kind": "non-text",
     "elements": [],

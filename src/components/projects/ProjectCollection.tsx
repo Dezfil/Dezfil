@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { formatRelativeTime } from "../api";
+import { PublishedChip } from "../PublishChip";
 import { IconData, IconMap, IconWorkflow } from "../gallery-icons";
 import { ProjectPicture } from "./ProjectPicture";
 import {
@@ -26,16 +27,6 @@ const count = (n: number, word: string) =>
 
 const partialTitle = (p: ProjectOverview) =>
   p.sizeComplete ? undefined : "Partial: a member dataset's size is unknown";
-
-function PublishedChip({ n }: { n: number }) {
-  if (n === 0) return null;
-  return (
-    <span className={gallery.chip} data-live>
-      <i />
-      {n} published
-    </span>
-  );
-}
 
 /** The counts line: a kind only when the project has one, the size
  * only with a dataset; a project with nothing says so. */
@@ -182,7 +173,7 @@ export function ProjectCard({
           )}
           {(p.publishedMapCount > 0 || mark) && (
             <div className={gallery.cardChips}>
-              <PublishedChip n={p.publishedMapCount} />
+              {p.publishedMapCount > 0 && <PublishedChip live={`${p.publishedMapCount} published`} paused={`${p.publishedMapCount} paused`} />}
               {mark}
             </div>
           )}
@@ -238,7 +229,7 @@ export function ProjectRow({
           <ContentsCell project={p} workflowCount={workflowCount} />
         </span>
         <span className={styles.colPub}>
-          <PublishedChip n={p.publishedMapCount} />
+          {p.publishedMapCount > 0 && <PublishedChip live={`${p.publishedMapCount} published`} paused={`${p.publishedMapCount} paused`} />}
           {mark}
         </span>
         <span

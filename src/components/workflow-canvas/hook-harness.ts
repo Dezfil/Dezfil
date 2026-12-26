@@ -47,6 +47,8 @@ export const hookReact = {
     const { h, s } = seat();
     if (!same(s.deps, deps)) { s.deps = deps; h.effects.push(() => { s.cleanup?.(); s.cleanup = effect(); }); }
   },
+  /** Run with the effects, in the order they were asked for: nothing is painted here. */
+  useLayoutEffect(effect: () => void | (() => void), deps?: unknown[]) { hookReact.useEffect(effect, deps); },
   /** The scheduler renders no provider, so a context reads its default. */
   createContext<T>(defaultValue: T) { return { defaultValue, Provider: () => null }; },
   useContext<T>(context: { defaultValue: T }) { return context.defaultValue; },

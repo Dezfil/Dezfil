@@ -11,10 +11,14 @@ import { SharedHistoryControls } from "./SharedHistoryControls";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
 import { PreviewIcon } from "../ui/icons";
+import { usePublishedPause } from "../published-pause";
 import { AssistantDoor, type AssistantDoorProps } from "./assistant/AssistantDoor";
 import { PublishControl } from "./publish/PublishControl";
 import type { LayerRenderData } from "@/lib/layer-service";
 import { ExportControl } from "./export/ExportControl";
+import type { ToolsDoorState } from "./drawer/ToolsControl";
+import { useBuilderPhone } from "./phone/builder-phone";
+import { PhoneChrome } from "./phone/PhoneChrome";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 import { HeadAttribution } from "../sharing/HeadAttribution";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
@@ -46,6 +50,7 @@ export function HeaderChrome({
   onRedo,
   onRename,
   assistant,
+  tools,
   onPublishChange,
   onExportImage,
   imageExportAvailable,
@@ -62,6 +67,9 @@ export function HeaderChrome({
   /** The assistant's door: rendered here, in the ordered
    * action group, at the position Fit to data vacated. */
   assistant: AssistantDoorProps;
+  /** The Tools door's own facts, for a phone, where it stands beside the
+   * assistant's over the map. In the header the drawer mounts it. */
+  tools: ToolsDoorState;
   onPublishChange: () => void;
   /** Opens the export image card through its independent framing guard. */
   onExportImage?: () => boolean;
@@ -74,6 +82,7 @@ export function HeaderChrome({
   layerDataDownloads: LayerDataDownloadPort;
 }) {
   const editor = useContext(DocumentEditorContext);
+  const phone = useBuilderPhone();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(map.name);
   // Escape abandons a rename in progress; the blur that follows must not
@@ -100,9 +109,15 @@ export function HeaderChrome({
     document.querySelector<HTMLElement>("[data-builder-pane]"),
   );
 
-  const viewUrl = map.publishToken ? `/v/${map.publishToken}` : null;
+  // While published maps are paused the page behind the link opens for nobody.
+  const paused = usePublishedPause() !== null;
+  const viewUrl = map.publishToken && !paused ? `/v/${map.publishToken}` : null;
 
   if (!mounted) return null;
+  const stale = editor?.sequence.stale || editor?.sequence.pending;
+  if (phone !== null) {
+    return <PhoneChrome map={map} history={history} stale={!!stale} onUndo={onUndo} onRedo={onRedo} assistant={assistant} tools={tools} onPublishChange={onPublishChange} />;
+  }
   // The shell header owns the slot DOM; it exists once the layout mounted.
   const crumbSlot = document.getElementById("header-crumb-slot");
   const leftSlot = document.getElementById("header-actions-left");
@@ -158,7 +173,7 @@ export function HeaderChrome({
 
   const leftActions = (
     <>
-      <SharedHistoryControls history={history} map={map} stale={editor?.sequence.stale || editor?.sequence.pending} onUndo={onUndo} onRedo={onRedo} />
+      <SharedHistoryControls history={history} map={map} stale={stale} onUndo={onUndo} onRedo={onRedo} />
       <AssistantDoor {...assistant} className={styles.chromeBtn} />
       {viewUrl && (
         <a

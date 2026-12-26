@@ -117,19 +117,47 @@
   flex-shrink: 0;
 }
 
-/* The paused sentence runs to two lines: its icon stays with the first. */
-.paused {
-  align-items: flex-start;
-}
-
-.paused svg {
-  margin-top: 2px;
-}
-
 .hero > * + .audience {
   margin-top: 11px;
   padding-top: 11px;
   border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* While published maps are paused nothing here is kelp: the link can be
+   handed on for later, and opens for nobody now. */
+.live[data-paused] {
+  color: var(--warn);
+}
+
+.live[data-paused] svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3.2;
+}
+
+.hero[data-paused] {
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+
+.hero[data-paused] .url {
+  color: var(--fg-muted);
+}
+
+.hero[data-paused] > * + .audience {
+  border-top-color: var(--border);
+}
+
+.hero[data-paused] .audience svg {
+  color: var(--warn);
+  opacity: 1;
+}
+
+.why {
+  padding: 2px 1px 0;
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--fg-muted);
 }
 
 /* ---- not yet published ---- */

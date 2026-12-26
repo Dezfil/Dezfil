@@ -1,0 +1,21 @@
+/* The link beside the pause's sentence, inside a line of quiet text. */
+.wayOut {
+  font-weight: 600;
+  color: var(--accent-bright);
+  white-space: nowrap;
+}
+
+.wayOut:hover {
+  color: var(--accent);
+}
+
+:global(:root[data-theme="dark"]) .wayOut {
+  color: var(--accent);
+}
+
+.wayOut svg {
+  width: 11px;
+  height: 11px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}

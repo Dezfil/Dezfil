@@ -196,7 +196,7 @@ For door generation resets, follow [the restore guidance](configuration/external
 
 ### 4. Check the published maps, then lift the pause
 
-1. Ask each person to sign in, open **Maps** and unpublish what should stay offline. An admin sees only their own maps there.
+1. Ask each person to sign in, open **Maps**, choose **Paused** and unpublish what should stay offline. An admin sees only their own maps there.
 2. Replace the container as in step 3, without the variable. A plain restart keeps the pause.
 3. Check the health: it prints `{"status":"ready"}`, and each link opens at its old address.
 

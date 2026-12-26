@@ -771,7 +771,7 @@ test.describe("the status region", () => {
     await expect(composer(page)).toBeEnabled();
     expect(await stream(page)).toMatch(sequence([
       "Working on your message.",
-      /Confirmation required\. Publish [^?]+\? Anyone with the link can view its published data\./,
+      /Confirmation required\. Publish [^?]+\? Anyone with the link can view its published data, unless published maps are paused\./,
       /Publish [^:]+: not done\. You stopped the request, so this was not done\./,
       "Request stopped.",
     ]));

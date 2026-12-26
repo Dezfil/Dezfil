@@ -1111,6 +1111,26 @@ export function buildOpenApiDocument() {
                 "public_access_paused, whoever asks; publishing and " +
                 "unpublishing still work and show once the pause is lifted.",
             },
+            publishedPause: {
+              type: ["object", "null"],
+              additionalProperties: false,
+              required: ["sentence", "link"],
+              description:
+                "What the app tells this account while public access is " +
+                "paused, null while it is open: a sentence, and the page an " +
+                "admin is sent to (DEZFIL_PAUSE_NOTE, DEZFIL_PAUSE_LINK and " +
+                "DEZFIL_PAUSE_LINK_TEXT).",
+              properties: {
+                sentence: { type: "string" },
+                link: {
+                  type: ["object", "null"],
+                  additionalProperties: false,
+                  required: ["label", "href"],
+                  description: "Null for an account that is no admin.",
+                  properties: { label: { type: "string" }, href: { type: "string" } },
+                },
+              },
+            },
             rules: instanceRulesSchema(RULE_KEYS),
             externalSignIn: { type: "object", additionalProperties: false, required: ["enabled"], properties: { enabled: { type: "boolean" } } },
             passwordMin: {

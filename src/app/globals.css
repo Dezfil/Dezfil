@@ -142,6 +142,9 @@
   --text-body: 13px;
   --text-label: 12px;
   --text-meta: 11px;
+  /* Outside the ramp: what a person types into on a phone. The phone's
+     browser zooms the page in on a field with smaller letters. */
+  --text-touch-field: 16px;
 
   /* Control tiers — chrome (--control) and compact; every interactive
      target offers at least --hit-area of hit surface */

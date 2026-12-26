@@ -48,3 +48,36 @@
   visibility: hidden;
   pointer-events: none;
 }
+
+/* On a phone the helper comes up in the builder's one card: it stands under
+   the card's handle, on the card's own surface, and rises with it. The
+   Assistant pane composes this rule, so both do. */
+:global(body[data-builder-phone]) .drawer {
+  top: auto;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: auto;
+  height: calc(var(--builder-sheet) - 24px);
+  z-index: 10;
+  padding-top: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition: height var(--dur-panel) var(--ease-panel);
+}
+
+:global(body[data-builder-phone="side"]) .drawer {
+  left: auto;
+  width: 340px;
+}
+
+:global(body[data-builder-sheet-pulled]) .drawer {
+  transition: none;
+}
+
+/* A phone's browser zooms in on a typed field with smaller letters. */
+:global(body[data-builder-phone]) .drawer :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  font-size: var(--text-touch-field);
+}

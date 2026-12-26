@@ -4,9 +4,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
-  type TouchEvent as ReactTouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -14,8 +12,6 @@ import {
   DragOverlay,
   KeyboardSensor,
   MeasuringStrategy,
-  MouseSensor,
-  TouchSensor,
   closestCenter,
   rectIntersection,
   useSensor,
@@ -37,6 +33,7 @@ import {
   reorderAnnouncements,
   type ReorderHandle,
 } from "../reorder-a11y";
+import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
 import styles from "./SortableCards.module.css";
 
 /**
@@ -48,34 +45,6 @@ import styles from "./SortableCards.module.css";
  * opacity — a timer-cleared state here once left cards dimmed forever
  * when the clearing render was lost (round-1 field fix).
  */
-
-/** Interactive internals opt out of being grab surfaces. */
-function dragAllowed(target: EventTarget | null): boolean {
-  return !(
-    target instanceof Element &&
-    target.closest("input, textarea, select, [data-no-dnd]")
-  );
-}
-
-class CardMouseSensor extends MouseSensor {
-  static activators = [
-    {
-      eventName: "onMouseDown" as const,
-      handler: ({ nativeEvent }: ReactMouseEvent) =>
-        nativeEvent.button === 0 && dragAllowed(nativeEvent.target),
-    },
-  ];
-}
-
-class CardTouchSensor extends TouchSensor {
-  static activators = [
-    {
-      eventName: "onTouchStart" as const,
-      handler: ({ nativeEvent }: ReactTouchEvent) =>
-        dragAllowed(nativeEvent.target),
-    },
-  ];
-}
 
 /** Commit the previewed slot while the card still overlaps the list; a
  *  release fully outside it cancels. */

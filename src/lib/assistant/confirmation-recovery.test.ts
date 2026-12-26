@@ -98,7 +98,7 @@ for (const approved of [true, false]) it(`recovery ${approved ? "approval" : "de
   const first = await seedMap("Duplicate name"); const other = await seedMap("Duplicate name");
   const { id, provider } = await start([reply(tool("publish_map", { id: first })), reply()], { context: { page: "builder", mapId: first, selectedLayerId: null } });
   const parked = await open(id);
-  expect(parked.confirmation).toEqual({ target: `Publish Duplicate name (${first})?`, consequence: "Anyone with the link can view its published data." });
+  expect(parked.confirmation).toEqual({ target: `Publish Duplicate name (${first})?`, consequence: "Anyone with the link can view its published data, unless published maps are paused." });
   expect(parked.args).toEqual({ id: first });
   const { response } = await resolve(id, approved, { context: { page: "builder", mapId: other, selectedLayerId: null } });
   await response.text(); // Simulated lost approval response, recovered by GET.

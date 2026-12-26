@@ -174,7 +174,7 @@ test("assistant confirmation: prompt, approve, exactly-once execution", async ({
       exact: true,
     });
     await expect(prompt).toBeVisible({ timeout: 120_000 });
-    await expect(prompt).toContainText("Anyone with the link can view its published data.");
+    await expect(prompt).toContainText("Anyone with the link can view its published data, unless published maps are paused.");
   });
 
   await test.step("Confirm executes the parked action exactly once", async () => {

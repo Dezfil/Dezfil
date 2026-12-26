@@ -14,6 +14,7 @@ import { limits } from "@/lib/limits";
 import { geocoderConfigured } from "@/lib/search/provider";
 import { instanceDefaults, reportedDefaults } from "@/lib/settings/defaults";
 import { authFailure, privateResponse, requireRequestAuth } from "@/lib/auth/http";
+import { pauseNotice } from "@/lib/auth/pause-notice";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { securitySettings } from "@/lib/auth/security-settings";
 import { catalogueInUse } from "@/lib/templates/catalogue-address";
@@ -24,7 +25,7 @@ import { catalogueInUse } from "@/lib/templates/catalogue-address";
  * the shortest password). */
 export async function GET(request: Request) {
   try {
-    requireRequestAuth(request);
+    const { account } = requireRequestAuth(request);
     const security = securitySettings();
     return privateResponse(NextResponse.json({
       storage: roundedStorageState(),
@@ -49,6 +50,8 @@ export async function GET(request: Request) {
       templates: { catalogue: catalogueInUse() },
       // While true, published maps answer nobody, whatever their state.
       publicAccessPaused: publicAccessPaused(),
+      // What this account reads about it on every page, null while they are open.
+      publishedPause: pauseNotice(account.isAdmin),
       // The rules every account follows, keyed and valued as the change operation takes them.
       rules: security.rules,
       passwordMin: security.passwordMin,

@@ -93,3 +93,8 @@
   height: 13px;
   flex: none;
 }
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .btn[data-size] {
+  height: 40px;
+}

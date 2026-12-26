@@ -584,3 +584,9 @@
 :global([data-viewer-small]) .hint {
   border-radius: var(--radius-box);
 }
+
+/* In the builder on a phone they keep inside the part of the map that the
+   card leaves open. */
+:global([data-builder-phone]) .settleStatus {
+  max-width: calc(100% - 24px);
+}

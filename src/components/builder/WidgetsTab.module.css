@@ -285,3 +285,35 @@
   font-size: 12.5px;
   padding: 6px 0 10px;
 }
+
+/* On a phone: a row, its buttons and its fields at a finger's size, and no
+   grip, as in the layers. */
+:global(body[data-builder-phone]) .rowHead {
+  min-height: 56px;
+}
+
+:global(body[data-builder-phone]) .grip {
+  display: none;
+}
+
+:global(body[data-builder-phone]) .rowBtn {
+  width: 40px;
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .add {
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .typeTile {
+  min-height: 56px;
+}
+
+:global(body[data-builder-phone]) .field :is(select, input),
+:global(body[data-builder-phone]) .formActions button {
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) .toggleRow {
+  min-height: 44px;
+}

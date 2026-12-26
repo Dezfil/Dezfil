@@ -21,3 +21,8 @@
 .back svg {
   transform: rotate(90deg);
 }
+
+/* On a phone nothing stands at the left of it. */
+:global(body[data-builder-phone]) .fatal {
+  padding: 24px 16px;
+}

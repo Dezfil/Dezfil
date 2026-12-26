@@ -17,7 +17,12 @@ export async function readBuilderRecovery(mapId: string): Promise<BuilderSeed> {
 export function withBuilderRecovery<P extends object>(Editor: ComponentType<P & BuilderRecoveryProps>) {
   return function BuilderRecovery(props: P) {
     const [recovery, setRecovery] = useState<{ seed: BuilderSeed; version: number } | null>(null);
-    return <Editor {...props} key={recovery?.version ?? 0} recoverySeed={recovery?.seed}
-      onRecovered={seed => setRecovery(current => ({ seed, version: (current?.version ?? 0) + 1 }))} />;
+    return <>
+      {/* While published maps are paused the builder's Publish button says so:
+          the header's own mark stands back from the first paint on. */}
+      <span hidden data-publish-says-pause />
+      <Editor {...props} key={recovery?.version ?? 0} recoverySeed={recovery?.seed}
+        onRecovered={seed => setRecovery(current => ({ seed, version: (current?.version ?? 0) + 1 }))} />
+    </>;
   };
 }

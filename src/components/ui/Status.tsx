@@ -51,13 +51,14 @@ export function StatusDot({
   className,
 }: {
   state: string;
-  tone?: "live" | "quiet";
+  tone?: "live" | "held" | "quiet";
   className?: string;
 }) {
   return (
     <span
       className={className ? `${styles.dot} ${className}` : styles.dot}
       data-live={tone === "live" || undefined}
+      data-held={tone === "held" || undefined}
     >
       <span className={styles.dotText}>{state}</span>
     </span>

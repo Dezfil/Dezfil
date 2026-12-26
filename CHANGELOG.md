@@ -7,6 +7,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- The map builder on a phone, and in any window narrower than 760 pixels. The
+  map has the whole screen, and the four tabs stand on one card over it: tap a
+  tab, or pull the card's handle, to hide a layer, change its style, the
+  basemap, a widget or the legend while the map stays in view. The assistant
+  and **Tools** come up in the same card, and **Publish**, **Undo** and
+  **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
+  and export need a wider window, and so does the view the map opens at: moving
+  the map on a phone does not change it. A low window on a computer that is 760
+  pixels wide or more keeps the panel beside the map. Before, there was no map
+  to see on a phone.
+- While published maps are paused with `DEZFIL_PAUSE_PUBLIC_ACCESS`, the app says
+  so: **Published maps are paused** in the top bar opens the reason, and a
+  published map reads **Paused** on **Home**, on **Maps** and in the builder,
+  where its panel says that nobody can open the link for now. Before, they read
+  **Published**. `DEZFIL_PAUSE_NOTE`, `DEZFIL_PAUSE_LINK` and
+  `DEZFIL_PAUSE_LINK_TEXT` set the sentence and the link that admins read, and
+  `GET /api/config` carries both as `publishedPause`.
+
 ### Changed
 
 - Publishing a map that is still called **Untitled map** asks for its name, with

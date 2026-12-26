@@ -6,9 +6,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
-  type TouchEvent as ReactTouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -16,8 +14,6 @@ import {
   DragOverlay,
   KeyboardSensor,
   MeasuringStrategy,
-  MouseSensor,
-  TouchSensor,
   closestCenter,
   rectIntersection,
   useSensor,
@@ -39,8 +35,10 @@ import {
   reorderAnnouncements,
   type ReorderHandle,
 } from "../reorder-a11y";
+import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
 import { UnsavedLayer } from "./UnsavedFields";
 import type { Layer } from "@/lib/metadata/maps";
+import { useBuilderPhone } from "./phone/builder-phone";
 import { layerSwatch } from "@/lib/layer-summary";
 import { isAggregated } from "@/lib/viz";
 import { ExceptionStrip } from "./ExceptionStrip";
@@ -105,34 +103,6 @@ function Spine({
       ))}
     </span>
   );
-}
-
-/** The whole card is a grab surface, except controls and the style panel. */
-function dragAllowed(target: EventTarget | null): boolean {
-  return !(
-    target instanceof Element &&
-    target.closest("input, textarea, select, [data-no-dnd]")
-  );
-}
-
-class CardMouseSensor extends MouseSensor {
-  static activators = [
-    {
-      eventName: "onMouseDown" as const,
-      handler: ({ nativeEvent }: ReactMouseEvent) =>
-        nativeEvent.button === 0 && dragAllowed(nativeEvent.target),
-    },
-  ];
-}
-
-class CardTouchSensor extends TouchSensor {
-  static activators = [
-    {
-      eventName: "onTouchStart" as const,
-      handler: ({ nativeEvent }: ReactTouchEvent) =>
-        dragAllowed(nativeEvent.target),
-    },
-  ];
 }
 
 /** Commit the previewed slot while the card still overlaps the list; a
@@ -285,6 +255,7 @@ export function LayerList({
 }: Props) {
   // The armed Select mode, for the cards' pick affordance.
   const pick = usePickMode();
+  const phone = useBuilderPhone() !== null;
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   // Confirm-before-acting (nothing happens silently) moved into the row's
@@ -322,8 +293,9 @@ export function LayerList({
   if (layers.length === 0) {
     return (
       <p className={styles.empty}>
-        No layers yet. Add one with the Add layer card, or promote a SQL
-        result from the workspace.
+        {phone
+          ? "No layers yet."
+          : "No layers yet. Add one with the Add layer card, or promote a SQL result from the workspace."}
       </p>
     );
   }

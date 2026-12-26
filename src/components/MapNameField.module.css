@@ -15,3 +15,10 @@
   line-height: 1.5;
   color: var(--fg-muted);
 }
+
+/* In the builder on a phone: a finger high, in letters that the browser does
+   not zoom in on. */
+:global(body[data-builder-phone]) .name input {
+  height: 44px;
+  font-size: var(--text-touch-field);
+}

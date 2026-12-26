@@ -87,6 +87,15 @@ describe("the runtime read's pause of public access", () => {
     vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", raw);
     for (const kind of ["cookie", "token"] as const) expect((await read(kind)).publicAccessPaused).toBe(paused);
   });
+
+  it("carries what an admin and a member read about it, and nothing while they are open", async () => {
+    const link = async (email: "admin" | "member") => (await (await GET(request(email, "/api/config"))).json()).publishedPause;
+    expect([await link("admin"), await link("member")]).toEqual([null, null]);
+    vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", "1");
+    vi.stubEnv("DEZFIL_PAUSE_NOTE", "Checking after a move.");
+    expect(await link("admin")).toMatchObject({ sentence: "Checking after a move.", link: { label: "How to lift the pause" } });
+    expect((await link("member")).link).toBeNull();
+  });
 });
 
 describe("the runtime read's defaults", () => {

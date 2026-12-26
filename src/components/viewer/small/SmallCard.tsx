@@ -3,21 +3,15 @@
 import {
   useId,
   useLayoutEffect,
-  useRef,
   useState,
   type FocusEvent,
-  type KeyboardEvent,
-  type PointerEvent,
   type ReactNode,
   type Ref,
   type RefObject,
 } from "react";
-import { afterTap, landing, pullSpeed } from "./card-stops";
 import { pageOf } from "./page-of";
+import { useCardPull } from "./use-card-pull";
 import styles from "./SmallLayout.module.css";
-
-/** A press that moved less than this is a tap. */
-const TAP = 5;
 
 /**
  * The card of a small page: a handle, the time strip, and the list that
@@ -83,48 +77,15 @@ export function SmallCard({
     stand(stops[next]);
   };
 
-  const pull = useRef<{ y: number; height: number; moved: boolean; track: { y: number; t: number }[] } | null>(null);
-  const pulled = useRef(false);
-
-  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (!e.isPrimary || e.button !== 0 || !ref.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pulled.current = false;
-    pull.current = {
-      y: e.clientY,
-      height: ref.current.getBoundingClientRect().height,
-      moved: false,
-      track: [{ y: e.clientY, t: e.timeStamp }],
-    };
-  };
-  const heightAt = (y: number) => Math.max(stops[0], Math.min(stops[last], pull.current!.height + pull.current!.y - y));
-  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const p = pull.current;
-    if (!p || !e.isPrimary) return;
-    p.track.push({ y: e.clientY, t: e.timeStamp });
-    if (!p.moved && Math.abs(e.clientY - p.y) < TAP) return;
-    p.moved = true;
-    pulled.current = true;
-    pageOf(ref.current)?.setAttribute("data-card-pulled", "");
-    stand(heightAt(e.clientY));
-  };
-  const letGo = (e: PointerEvent<HTMLButtonElement>) => {
-    const p = pull.current;
-    if (!p || !e.isPrimary) return;
-    pageOf(ref.current)?.removeAttribute("data-card-pulled");
-    if (p.moved) {
-      const speed = e.type === "pointerup" ? pullSpeed(p.track, e.timeStamp) : 0;
-      const end = e.type === "pointerup" ? e.clientY : p.track[p.track.length - 1].y;
-      go(landing(stops, heightAt(end), speed));
-    }
-    pull.current = null;
-  };
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-    e.preventDefault();
-    go(at + (e.key === "ArrowUp" ? 1 : -1));
-  };
+  const pull = useCardPull({
+    card: ref,
+    stops,
+    at,
+    first,
+    go,
+    stand,
+    onPulled: (pulled) => pageOf(ref.current)?.toggleAttribute("data-card-pulled", pulled),
+  });
 
   // Tab reaches what the lowest stop hides: the card comes up to show it.
   const onListFocus = (e: FocusEvent) => {
@@ -150,16 +111,7 @@ export function SmallCard({
           aria-label={atTop ? "Show less" : "Show more"}
           aria-expanded={atTop || at > first}
           aria-controls={list ? listId : undefined}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={letGo}
-          onPointerCancel={letGo}
-          onKeyDown={onKeyDown}
-          onClick={(e) => {
-            // The click a pull ends with is not a tap; a key's click has no press.
-            if (pulled.current && e.detail > 0) return;
-            go(afterTap(at, stops.length, first));
-          }}
+          {...pull}
         />
       )}
       {strip && (

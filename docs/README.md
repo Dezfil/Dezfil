@@ -45,6 +45,12 @@ Do things in the app: data, maps, SQL, workflows and sharing.
   - read when: you want to add a dataset or a SQL query to a map as a layer, or hide, reorder, rename, copy or delete one; you want to change how a layer looks: its colors, size, labels, or a type such as a heatmap or hex bins; you want another basemap, or a map style of your own; you want to move the legend or change its text; you want to draw points, lines or areas on a map
   - audience: user
 
+- [Build on a phone](use/on-a-phone.md)
+  - path: `docs/use/on-a-phone.md`
+  - summary: Look at a map in the builder on a phone, and change its layers, styles, basemap, widgets and legend from the card over it.
+  - read when: you want to look at a map in the builder, or change it, on a phone; you look for a button of the builder in a narrow window
+  - audience: user
+
 - [Widgets and tools](use/widgets-and-tools.md)
   - path: `docs/use/widgets-and-tools.md`
   - summary: Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new dataset and layer from it.

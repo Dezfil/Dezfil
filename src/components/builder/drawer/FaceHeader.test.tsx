@@ -73,3 +73,14 @@ describe("the tool's glyph before its name", () => {
     expect(html).not.toContain("data-face-glyph");
   });
 });
+
+describe("the drawing of the button that brings a pane up", () => {
+  it.each([true, false])("stands before the pane's name and is no part of it (segments %s)", (segments) => {
+    const html = renderToStaticMarkup(
+      <FaceHeader title="Assistant" emblem={<svg data-drawing />} onDismiss={() => {}} segments={segments} />,
+    );
+    const heading = html.slice(html.indexOf("<h3"), html.indexOf("</h3>"));
+    expect(heading).toMatch(/<span[^>]*aria-hidden="true"[^>]*><svg data-drawing/);
+    expect(heading.indexOf("data-drawing")).toBeLessThan(heading.indexOf("Assistant"));
+  });
+});

@@ -391,3 +391,41 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 }
+
+/* On a phone: a row and its three actions at a finger's size, and no grip,
+   because the list scrolls under the same finger. */
+:global(body[data-builder-phone]) .head {
+  min-height: 56px;
+  padding: 6px 6px 6px 9px;
+}
+
+:global(body[data-builder-phone]) .grip {
+  display: none;
+}
+
+:global(body[data-builder-phone]) .label {
+  align-self: stretch;
+  justify-content: center;
+}
+
+:global(body[data-builder-phone]) .actions {
+  gap: 0;
+}
+
+:global(body[data-builder-phone]) :is(.iconBtn, .eye) {
+  width: 40px;
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) :is(.iconBtn, .eye) svg {
+  width: 16px;
+  height: 16px;
+}
+
+:global(body[data-builder-phone]) .menu button {
+  min-height: 44px;
+}
+
+:global(body[data-builder-phone]) .renameInput {
+  height: 40px;
+}

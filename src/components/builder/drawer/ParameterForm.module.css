@@ -504,3 +504,16 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* On a phone each field and button is a finger high. */
+:global(body[data-builder-phone]) :is(.text, .search, .number, .addRow, .dropRow, .modeBtn, .change) {
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) :is(.tableRow, .checkbox, .run) {
+  min-height: 44px;
+}
+
+:global(body[data-builder-phone]) .slider {
+  height: 44px;
+}

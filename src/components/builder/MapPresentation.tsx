@@ -24,6 +24,8 @@ import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { BuilderLegendCorners } from "./BuilderLegendCorners";
 import { CornerDrag } from "./CornerDrag";
+import { coversTimeline, stageCovers } from "./phone/sheet-stops";
+import { openingView, type PhoneSheet } from "./phone/use-phone-sheet";
 import { StatusBar } from "./StatusBar";
 import type { MapPresentationState } from "./use-map-presentation";
 import styles from "./MapBuilder.module.css";
@@ -34,6 +36,9 @@ const MapCanvas = dynamic(
 );
 
 type CanvasProps = ComponentProps<typeof MapCanvasComponent>;
+
+/** Fit's margin on a phone, where its own would take a third of the width. */
+const PHONE_FIT_MARGIN = 24;
 
 /** The author's legend: dragged between corners, its text opening the
  * Legend tab, its labels edited in place. Absent, the legend only reads. */
@@ -96,6 +101,7 @@ export function MapPresentation({
   legend,
   widgetActions,
   canvas,
+  phone = null,
 }: {
   stage: MapPresentationState;
   map: MapWithLayers;
@@ -119,6 +125,9 @@ export function MapPresentation({
   legend?: LegendEditing;
   widgetActions?: WidgetCardActions;
   canvas?: CanvasAuthoring;
+  /** The builder's card on a phone: the map has the whole screen under it,
+   * and what a wide window keeps in the map's corners is in the card. */
+  phone?: PhoneSheet | null;
 }) {
   // The measured elements' setters, taken out once: they are handed to
   // `ref`, and a ref read off the state object would make the whole
@@ -146,7 +155,7 @@ export function MapPresentation({
           basemapKind={basemap.kind}
           layers={stage.stagedLayers}
           onFeaturePick={canvas?.onFeaturePick}
-          initialViewport={map.viewport}
+          initialViewport={openingView(map.viewport, phone)}
           onViewportChange={canvas?.onViewportChange}
           fitBounds={fitBounds}
           flyTo={stage.flyTo}
@@ -161,7 +170,7 @@ export function MapPresentation({
           liveFilters={stage.canvasDims}
           onLiveRangeSetter={stage.live.onLiveRangeSetter}
           onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
-          timelineOpen={timeline !== null}
+          timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
           onZoomHandle={(handle) => {
             stage.onCameraHandle(handle);
             canvas?.onCameraHandle?.(handle);
@@ -172,22 +181,14 @@ export function MapPresentation({
           // the basemap's tone, the theme's where its tone is not known.
           labels={{ face: "inter", tone: basemap.labelTone, theme }}
           onLabelTone={canvas?.onLabelTone}
-          padding={{
-            top: 62,
-            // Both edges read from the properties that define them, never
-            // repeated here: a thirteenth copy of the number is how the
-            // camera ends up framing a layout that no longer exists. They
-            // arrive as one commit.
-            right: stageEdges.right,
-            bottom: 14,
-            left: stageEdges.left,
-          }}
+          fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
+          padding={stageCovers(phone, stageEdges)}
         />
       </div>
 
       <div
         className={styles.canvasCol}
-        data-cards={stage.railVisible || undefined}
+        data-cards={(stage.railVisible && !phone) || undefined}
         data-docked={timeline !== null || undefined}
         style={stage.dockStart === null ? undefined : ({ "--foot-start": `${stage.dockStart}px` } as CSSProperties)}
       >
@@ -203,7 +204,7 @@ export function MapPresentation({
               <TimelineBar {...timeline} />
             </div>
           )}
-          <BuilderLegendCorners
+          {!phone && <BuilderLegendCorners
             legendCorner={stage.legendCorner}
             legendDocked={stage.legendDocked}
             legendLayers={stage.legendLayers}
@@ -218,11 +219,11 @@ export function MapPresentation({
             creditLift={stage.creditLift}
             statusPillHidden={stage.statusPillHidden}
             lead={lead}
-          />
+          />}
           {/* The widget rail: the dashboard column on the stage's right
               edge. Cards drag to reorder; each carries a ⋮ menu; a
               right-corner legend docks in and drags back out. */}
-          {stage.railVisible && (
+          {stage.railVisible && !phone && (
             <WidgetRail
               widgets={stage.visibleWidgets}
               widgetsOnlyRef={setWidgetStackEl}
@@ -264,7 +265,7 @@ export function MapPresentation({
               )}
             </WidgetRail>
           )}
-          {stage.dash.hint && <div className={widgetStyles.hint}>{stage.dash.hint}</div>}
+          {stage.dash.hint && !phone && <div className={widgetStyles.hint}>{stage.dash.hint}</div>}
           <SettleStatus
             states={stage.dash.settleStates}
             layerNames={Object.fromEntries(
@@ -281,13 +282,13 @@ export function MapPresentation({
             className={styles.mapCredit}
             ref={setCreditEl}
             data-map-credit
-            data-lift={stage.creditLift ? "" : undefined}
+            data-lift={stage.creditLift && !phone ? "" : undefined}
           >
             <BasemapCredit lines={basemap.attribution} />
           </div>
         </div>
         {/* Status pill: floats bottom-center inside the map card. */}
-        {!stage.statusPillHidden && (
+        {!stage.statusPillHidden && !phone && (
           <StatusBar
             channel={stage.statusChannel}
             records={stage.widgetRecords}

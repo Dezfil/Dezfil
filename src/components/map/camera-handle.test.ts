@@ -75,4 +75,17 @@ describe("the imperative camera handle", () => {
     cameraHandle(map, () => ({})).showView({ lng: 7, lat: 46, zoom: 8.5, pitch: 30, bearing: -20 });
     expect(asked).toEqual(["resize", JSON.stringify({ center: [7, 46], zoom: 8.5, pitch: 30, bearing: -20 })]);
   });
+
+  it("stands there in the part of the page that is open, where it is told what covers the rest", () => {
+    const asked: unknown[] = [];
+    const map = {
+      ...mapStub({ lng: 0, lat: 0, zoom: 4, pitch: 0, bearing: 0 }),
+      resize: () => { asked.push("resize"); },
+      setPadding: (padding: unknown) => { asked.push(padding); },
+      jumpTo: (to: unknown) => { asked.push(to); },
+    } as unknown as maplibregl.Map;
+    const covered = { top: 62, right: 16, bottom: 14, left: 372 };
+    cameraHandle(map, () => ({})).showView({ lng: 7, lat: 46, zoom: 8.5, pitch: 0, bearing: 0 }, covered);
+    expect(asked).toEqual(["resize", covered, { center: [7, 46], zoom: 8.5, pitch: 0, bearing: 0 }]);
+  });
 });
