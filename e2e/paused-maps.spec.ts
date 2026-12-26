@@ -121,6 +121,11 @@ test("whoever only views a map, and has no Publish button, reads it from the mar
       await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
       await expect(page.getByRole("button", { name: "Paused", exact: true })).toHaveCount(0);
       await expect(mark(page)).toBeVisible();
+      // Whole, whatever the map's path beside it gives up.
+      const cut = await mark(page).locator("span:visible").evaluateAll((words) => words.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+      expect(cut).toEqual([]);
+      const box = (await mark(page).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(frame.width);
     }
     // Theirs to view, not to lift: the plain sentence, and no way to the steps.
     await mark(page).click();

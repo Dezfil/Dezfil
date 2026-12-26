@@ -77,6 +77,18 @@
   }
 }
 
+/* Beside a map that is only viewed the header holds the map's whole path,
+   which gives up its characters first. A phone has room for the bars alone. */
+:global(body[data-map-reader]) .mark {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  :global(body[data-map-reader]) .mark span {
+    display: none;
+  }
+}
+
 .note {
   position: fixed;
   z-index: 40;
