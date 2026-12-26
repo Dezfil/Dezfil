@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
@@ -53,7 +54,7 @@ async function open(props: { operatorPage?: string | null; embedded?: boolean },
   const root = createRoot(page as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const flush = (work: () => void) => act(async () => { work(); await w.settle(); });
-  await flush(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} {...props} />));
+  await flush(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} {...props} />));
   await flush(() => w.pending("GET", "/api/published/tok")[0].ok(VIEW));
   const [credit] = host.document.querySelectorAll("footer");
   return { small: host.document.querySelectorAll("[data-viewer-small]").length > 0, credit, links: credit.querySelectorAll("a") };

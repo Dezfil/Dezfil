@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS } from "@/lib/basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { defaultStyle } from "@/lib/style/defaults";
 import { OPEN_END_MS } from "@/lib/time";
