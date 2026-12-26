@@ -112,6 +112,40 @@ describe("the Side menu pick in the stylesheets", () => {
     expect(bare).toEqual([]);
   });
 
+  it("keeps every row inside the rail on a window 600 pixels high, and scrolls on a lower one", () => {
+    const layout = scopedRules(readFileSync(LAYOUT, "utf8"));
+    const globals = read("src/app/globals.css").find(rule => rule.selector === ":root")!.body;
+    const gutter = px(declaration(globals, "--gutter")), control = px(declaration(globals, "--control"));
+    const at = (selector: string, within: string | null = null) => {
+      const found = layout.find(rule => rule.selector === selector && rule.within === within);
+      expect(found, `${selector} ${within ?? ""}`).toBeDefined();
+      return found!.body;
+    };
+    const rail = at(".rail"), row = at(".railLink"), ICONS = ':global(:root[data-look-rail="icons"])';
+    // A row gives way down to its least height, never less.
+    expect(declaration(row, "height")).toBe("var(--control)");
+    expect(declaration(row, "flex")).toMatch(/^0 1 /);
+    const least = px(declaration(row, "min-height"));
+    expect(least).toBeGreaterThanOrEqual(24);
+    expect(least).toBeLessThan(control);
+    // Icons only is the tallest: Sign out stands in a row of its own.
+    const signOut = px(declaration(at(".accountRow .accountOut"), "height"));
+    const between = px(declaration(at(`${ICONS} .accountRow`), "gap"));
+    const top = px(declaration(rail, "top"));
+    /** The rail's inside at its shortest: the rows, the account's two, and a gap between any two children (the spacer is one). */
+    const shortest = (rows: number, gap: number, padding: number, account: number) =>
+      rows * least + account + between + signOut + (rows + 1) * gap + 2 * padding;
+    // Eight sections, then Users, Docs and Settings for an administrator.
+    const room = 600 - top - gutter;
+    expect(shortest(11, px(declaration(rail, "gap")), px(declaration(rail, "padding")?.split(" ")[0]), control)).toBeLessThanOrEqual(room);
+    // And the operator's two, whose rows have closed up at this height.
+    const SHORT = "@media (max-height: 736px)", closed = at(".rail:has([data-operator])", SHORT);
+    expect(shortest(13, px(declaration(closed, "gap")), px(declaration(closed, "padding-block")),
+      px(declaration(at(".rail:has([data-operator]) .railLink", SHORT), "height")))).toBeLessThanOrEqual(room);
+    // Below that the rail scrolls up and down; its labels are still cut at its edge while it opens.
+    expect(declaration(rail, "overflow")).toBe("hidden auto");
+  });
+
   it("expands the rail on keyboard focus only under Opens on hover", () => {
     const layout = scopedRules(readFileSync(LAYOUT, "utf8"));
     const FOCUS = ".rail:has(:focus-visible)", REDUCED = "@media (prefers-reduced-motion: reduce)";

@@ -32,8 +32,9 @@ const CEILINGS = {
   // its three label attachments are one, and that one has left for
   // label-marks with the labels' paint, as the labels' tone and faces have
   // for use-label-look. The card picture's snapshot handle is gone with the
-  // builder's capture.
-  "src/components/map/MapCanvas.tsx": 1187,
+  // builder's capture, and the view padding's glide has joined the other
+  // camera requests in use-camera-requests.
+  "src/components/map/MapCanvas.tsx": 1161,
   // Layer service. Extractions so far: layer geometry inspection, the
   // deletion cascade, field/schema/statistics queries, creation, access, rendering and slider previews,
   // and the write admission.
