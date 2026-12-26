@@ -13,16 +13,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the present one filled in: in the builder's **Publish** panel and on **Maps**.
   Readers see the name on the map and in their browser's tab. Keep it, and the
   map is published as before.
+- The engine that runs queries has a process of its own. When a query ends the
+  engine, pages, sign-in, imports and the health check go on, that query
+  answers with a plain sentence (`query_engine_ended`), and the next one starts
+  the engine again. Queries that ran beside it are asked again by themselves.
+  There is nothing to set up: it is still one container and one command. The
+  engine takes about 100 MB of memory of its own.
 
 ### Fixed
 
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
-- A few queries that do not stop at their time limit no longer hold up
-  everything else. Pages, sign-in, uploads and the health check go on beside
-  them, and so do other queries. When such queries leave no room for another
-  one, the health check says that the query engine is not answering.
+- A query that does not stop at its time limit is ended two seconds later,
+  together with the engine, and holds up nothing else.
 
 ## [0.6.0]
 

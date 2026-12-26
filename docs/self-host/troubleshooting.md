@@ -100,7 +100,7 @@ Dezfil cannot write to its data folder, or it runs without its own start command
 {"status":"unready","reason":"The query engine that runs SQL is not answering."}
 ```
 
-The log line after `[health] query engine unavailable:` gives the cause. Each health check starts an engine that failed to start again, at most every 30 seconds. Queries that do not stop at their time limit hold the engine until they end: restart the container.
+The log line after `[health] query engine unavailable:` gives the cause. Each health check starts an engine that failed to start again, at most every 30 seconds. A `[query engine]` line says that a query ended the engine; the next query starts it.
 
 **Test** on the **Query engine** row names a missing spatial extension. For another error, keep the log line for a bug report.
 
