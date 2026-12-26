@@ -161,8 +161,8 @@ Install, secure, configure and back up your own instance.
 
 - [General](self-host/configuration/general.md)
   - path: `docs/self-host/configuration/general.md`
-  - summary: Name the instance, write the sign-in page's message and lost-password contact, and choose where people land after they sign in.
-  - read when: you want to give the instance a name or a sign-in message; you want to tell people whom to ask when they lose their password; you want people to land on another page after they sign in
+  - summary: Name the instance, write the sign-in page's message, choose where people land after they sign in, and link to your own imprint, privacy and help pages.
+  - read when: you want to give the instance a name or a sign-in message; you want to tell people whom to ask when they lose their password; you want people to land on another page after they sign in; you want published maps to link to your imprint, your privacy notice and a way to report a map; you want the side menu to link to your own help
   - audience: operator, agent
 
 - [Instance defaults](self-host/configuration/defaults.md)

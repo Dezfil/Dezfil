@@ -309,6 +309,20 @@
   font-weight: 550;
 }
 
+/* An instance whose operator names a help page or a sign-in service has up to
+   two rows more. On a short window the rows close up, so that the account and
+   Sign out stay inside the rail. */
+@media (max-height: 736px) {
+  .rail:has([data-operator]) {
+    gap: 2px;
+    padding-block: 6px;
+  }
+
+  .rail:has([data-operator]) .railLink {
+    height: 34px;
+  }
+}
+
 /* The avatar: the circle of the person's face, their initials while they
    have no picture. */
 .avatar {

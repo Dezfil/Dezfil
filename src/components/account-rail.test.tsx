@@ -83,6 +83,28 @@ describe("the account rail", () => {
       expect(html).toContain('aria-label="Sign out"');
     }
   });
+  it("offers the operator's help after Docs and the sign-in service above the person's row, each only where it is named", () => {
+    const help = "https://maps.example/help", service = "https://door.example/";
+    const hrefs = (links?: { help: string | null; service: string | null }) =>
+      [...renderToStaticMarkup(<AccountRailView account={account} links={links} />).matchAll(/href="([^"]*)"/g)].map(match => match[1]);
+    const plain = hrefs();
+    expect(hrefs({ help: null, service: null })).toEqual(plain);
+    const [users, docs, settings, person] = plain;
+    expect(plain).toHaveLength(4);
+    expect(hrefs({ help, service: null })).toEqual([users, docs, help, settings, person]);
+    expect(hrefs({ help: null, service })).toEqual([users, docs, settings, service, person]);
+    expect(hrefs({ help, service })).toEqual([users, docs, help, settings, service, person]);
+  });
+  it("offers both to a member too, in a tab of their own that tells the page nothing of where it was opened", () => {
+    const html = renderToStaticMarkup(<AccountRailView account={{ ...account, isAdmin: false }}
+      links={{ help: "https://maps.example/help", service: "https://door.example/" }} />);
+    const rows = [...html.matchAll(/<a ([^>]*data-operator[^>]*)>(.*?)<\/a>/g)];
+    expect(rows.map(([, , inner]) => inner.replace(/<[^>]*>/g, "").trim())).toEqual(["Help", "Manage account"]);
+    for (const [, attrs] of rows) {
+      expect(attrs).toContain('target="_blank"');
+      expect(attrs).toContain('rel="noreferrer"');
+    }
+  });
   it("ends the session before a full navigation discards account state", async () => {
     const replace = vi.fn(), request = vi.fn(async () => Response.json({ signedOut: true }));
     vi.stubGlobal("fetch", request); vi.stubGlobal("window", { location: { replace, origin: "http://instance.test" }, dispatchEvent: vi.fn() });

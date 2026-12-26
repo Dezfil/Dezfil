@@ -93,5 +93,9 @@ async function start() {
     if (publicAccessPaused()) {
       console.warn("[access] Public access is paused by DEZFIL_PAUSE_PUBLIC_ACCESS. A start without that variable lifts the pause.");
     }
+    const { unusableLinks } = await import("@/lib/operator-links");
+    for (const name of unusableLinks()) {
+      console.warn(`[links] ${name} is not an https address without a user name or password, so no link to it is shown.`);
+    }
   }
 }

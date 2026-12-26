@@ -105,6 +105,7 @@ export function PublishedView({
   basemaps,
   embedded = false,
   framed: opensFramed = false,
+  operatorPage = null,
 }: {
   token: string;
   basemapUrl: string | null;
@@ -120,6 +121,9 @@ export function PublishedView({
    * served, by the builder's own rule (map-opening.ts): only a map with no
    * view of its own does, every other opens at its author's view. */
   framed?: boolean;
+  /** The page of whoever runs this instance, linked beside the credit;
+   * null where the instance names none. */
+  operatorPage?: string | null;
 }) {
   const [status, setStatus] = useState<Status>("loading");
   const [view, setView] = useState<ViewData | null>(null);
@@ -707,6 +711,11 @@ export function PublishedView({
             field keeps the historical lines. */}
         <BasemapCredit lines={effAttribution} />
         <span className={styles.made}>made with Dezfil</span>
+        {operatorPage && (
+          <a href={operatorPage} target="_blank" rel="noreferrer" className={styles.operator}>
+            Contact and privacy
+          </a>
+        )}
       </footer>
     ),
   };

@@ -16,6 +16,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   draws. An address Dezfil cannot use sends no request to the default host:
   maps then draw their data on a plain background, and **Server settings** says
   so. The page on what leaves the instance shows how to set it up.
+- A published map and its embed can lead to whoever runs the server. With
+  `DEZFIL_OPERATOR_URL` set to a page of theirs, **Contact and privacy** stands
+  after **made with Dezfil** in the lower right corner, on a phone too: the
+  place for an imprint, a privacy notice and a way to report a map.
+- `DEZFIL_HELP_URL` puts the operator's own **Help** below **Docs** in the side
+  menu. With a sign-in service, the side menu also has **Manage account**, the
+  way back to the service's own page. Neither is there while nothing names it.
 
 ### Changed
 

@@ -211,6 +211,32 @@
   letter-spacing: 0.04em;
 }
 
+/* The way to whoever runs the instance: as quiet as the credit it follows. */
+.operator {
+  position: relative;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.operator:hover {
+  text-decoration: underline;
+}
+
+/* On a small page the strip takes a second line where one is not enough, and
+   the link reaches a finger's height without looking any taller. */
+:global([data-viewer-small]) .attribution:has(.operator) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+  border-radius: var(--radius-control);
+}
+
+:global([data-viewer-small]) .operator::after {
+  content: "";
+  position: absolute;
+  inset: -15px -2px;
+}
+
 .splash {
   position: fixed;
   inset: 0;

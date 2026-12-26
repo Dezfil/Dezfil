@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
 vi.mock("next/navigation", () => ({ usePathname: () => "/maps" }));
 import { RailModeContext, railModeOf, type RailMode } from "./rail-mode";
-import { NavLinks, RailDocsLink, RailSettingsLink, RailUsersLink } from "./NavLinks";
+import { NavLinks, RailDocsLink, RailHelpLink, RailManageAccountLink, RailSettingsLink, RailUsersLink } from "./NavLinks";
 import { UserBadge } from "./UserBadge";
 
 /**
@@ -14,7 +14,7 @@ import { UserBadge } from "./UserBadge";
  * (open) or one rest away (hover), and no item carries a hint.
  */
 const account = { id: "one", name: "Frida Merian", email: "frida@example.test", isAdmin: true } as Account;
-const LABELS = ["Home", "Projects", "Maps", "Workflows", "Data", "Connections", "SQL", "Templates", "Users", "Docs", "Settings"];
+const LABELS = ["Home", "Projects", "Maps", "Workflows", "Data", "Connections", "SQL", "Templates", "Users", "Docs", "Help", "Settings", "Manage account"];
 
 function railItems(mode: RailMode): string {
   return renderToStaticMarkup(
@@ -22,7 +22,9 @@ function railItems(mode: RailMode): string {
       <NavLinks />
       <RailUsersLink />
       <RailDocsLink />
+      <RailHelpLink href="https://maps.example/help" />
       <RailSettingsLink />
+      <RailManageAccountLink href="https://door.example/" />
       <UserBadge account={account} />
     </RailModeContext.Provider>,
   );
