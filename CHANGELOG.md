@@ -59,6 +59,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of a failure. The dialog also closes by itself there once every file is in.
 - An area can be drawn in **OpenStreetMap** and **Overture Maps**, under **Add
   data** and **Add layer**, while the basemap's host cannot be reached.
+- What you delete, such as a map, a project or a workflow, is overwritten in the
+  metadata database and gone from the log file beside it within a minute, so a
+  backup made after that no longer holds it. SQLite had only marked the place as
+  free. The first start on a database from an earlier version also removes what
+  was deleted before. It needs free disk space of twice the size of
+  `metadata.sqlite`, and is tried again at the next start if there is none.
 - **Fit to data** on a published map follows the timeline the page shows, and
   only that one: a window sent for a map whose page has no timeline does
   nothing. `POST /api/published/{token}/extent/{layerId}` takes the window in

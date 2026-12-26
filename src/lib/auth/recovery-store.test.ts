@@ -33,6 +33,8 @@ it("pins compatibility to the shipped schema and opens without changing journal 
   try {
     expect(recovery.pragma("busy_timeout", { simple: true })).toBeGreaterThan(0);
     expect(recovery.pragma("busy_timeout", { simple: true })).toBeLessThanOrEqual(5000);
+    // What the command deletes is overwritten in the file, as the app does it.
+    expect(recovery.pragma("secure_delete", { simple: true })).toBe(1);
     expect(selectRecoveryAdmin(recovery)).toEqual({ id: "ada", email: "ada@example.test" });
     expect(snapshot()).toEqual(before);
   } finally { recovery.close(); }
