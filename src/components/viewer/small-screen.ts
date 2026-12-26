@@ -23,10 +23,12 @@ const SIDE_MIN_WIDTH = 480;
 export function smallShape(
   { width, height }: { width: number | undefined; height: number | undefined },
   narrow = NARROW,
+  /** Whether a frame that is low, and not narrow, counts as small. */
+  lowCounts = true,
 ): SmallShape | null {
   if (!width || !height) return null;
   const low = height < LOW && width < LOW_BUT_WIDE;
-  if (!low && width >= narrow) return null;
+  if (width >= narrow && !(low && lowCounts)) return null;
   return low && width > height && width >= SIDE_MIN_WIDTH ? "side" : "foot";
 }
 

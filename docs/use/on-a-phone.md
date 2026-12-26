@@ -12,7 +12,7 @@ order: 3
 
 - **You need:** a map you can edit.
 
-On a phone, and in any window narrower than 760 pixels, the map has the whole screen. The builder's four tabs stand on one card at its foot, or at its right when the phone is on its side.
+On a phone, upright or on its side, and in any window narrower than 760 pixels, the map has the whole screen. The builder's four tabs stand on one card at its foot, or at its right when the phone is on its side. A wider window on a computer keeps the panel beside the map, however low it is.
 
 ## Change the map
 
@@ -32,9 +32,9 @@ Pull the card by its handle to see more of the panel or more of the map. A tap o
 
 ## What needs a wider window
 
-Adding a layer, editing its SQL, changing the order of the layers, drawing, search, export and renaming the map.
+Adding a layer, editing its SQL, changing the order of layers, widgets and legend entries, drawing, search, export and renaming the map.
 
-So does the view that the map opens at. Moving the map on a phone changes nothing for others: set that view in a wider window.
+So does the view that the map opens at. Moving the map on a phone changes nothing for others: set that view in a wider window. When a narrow window gets wide, the map goes back to that view.
 
 ## Next steps
 

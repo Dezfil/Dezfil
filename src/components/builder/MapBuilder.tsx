@@ -191,7 +191,7 @@ function BuilderEditor({
   // On a phone the map has the screen and the panel is a card over it.
   const sheet = usePhoneSheet({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
-    troubled: mutations.stale || Object.values(failures).some(Boolean),
+    trouble: [mutations.stale && "stale", ...Object.values(failures)].filter(Boolean).join("\n"),
   });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);

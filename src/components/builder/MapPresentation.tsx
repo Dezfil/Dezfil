@@ -24,6 +24,7 @@ import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { BuilderLegendCorners } from "./BuilderLegendCorners";
 import { CornerDrag } from "./CornerDrag";
+import { coversTimeline, stageCovers } from "./phone/sheet-stops";
 import { openingView, type PhoneSheet } from "./phone/use-phone-sheet";
 import { StatusBar } from "./StatusBar";
 import type { MapPresentationState } from "./use-map-presentation";
@@ -169,8 +170,7 @@ export function MapPresentation({
           liveFilters={stage.canvasDims}
           onLiveRangeSetter={stage.live.onLiveRangeSetter}
           onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
-          // The phone's card covers the timeline from its middle stop on.
-          timelineOpen={timeline !== null && !(phone && phone.at > 0)}
+          timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
           onZoomHandle={(handle) => {
             stage.onCameraHandle(handle);
             canvas?.onCameraHandle?.(handle);
@@ -182,16 +182,7 @@ export function MapPresentation({
           labels={{ face: "inter", tone: basemap.labelTone, theme }}
           onLabelTone={canvas?.onLabelTone}
           fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
-          padding={phone ? phone.covered : {
-            top: 62,
-            // Both edges read from the properties that define them, never
-            // repeated here: a thirteenth copy of the number is how the
-            // camera ends up framing a layout that no longer exists. They
-            // arrive as one commit.
-            right: stageEdges.right,
-            bottom: 14,
-            left: stageEdges.left,
-          }}
+          padding={stageCovers(phone, stageEdges)}
         />
       </div>
 

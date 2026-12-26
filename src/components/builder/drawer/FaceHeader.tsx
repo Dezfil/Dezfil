@@ -64,7 +64,7 @@ export function FaceHeader({
 }) {
   const drawing = emblem && <span className={styles.emblem} aria-hidden="true">{emblem}</span>;
   return (
-    <div className={segments ? `${styles.head} ${styles.path}` : styles.head}>
+    <div className={segments ? `${styles.head} ${styles.path}` : styles.head} data-face-head>
       {onBack && (
         <button
           type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { FitPadding } from "@/lib/fit-camera";
 import type { Viewport } from "@/lib/metadata/maps";
 import { useBuilderPhone, usePageSide, type BuilderPhoneShape } from "./builder-phone";
@@ -26,6 +26,9 @@ export interface PhoneSheet {
 /** The page carries the card's height: the credit, the time strip and the
  * helpers that come up in the card stand by it. */
 const stand = (height: number) => document.body.style.setProperty("--builder-sheet", `${height}px`);
+/** What the lowest stop hides: the panel, and of a helper all but its header. */
+const hiddenLow = (el: Element) =>
+  !!el.closest('[role="tabpanel"], [data-recipe-drawer], [data-assistant-pane]') && !el.closest("[data-face-head]");
 const onPulled = (pulled: boolean) => void document.body.toggleAttribute("data-builder-sheet-pulled", pulled);
 
 /**
@@ -34,7 +37,7 @@ const onPulled = (pulled: boolean) => void document.body.toggleAttribute("data-b
  * wide enough for both. It marks the page, and every part of the builder
  * takes its phone's form from that mark, never from a screen's width.
  */
-export function usePhoneSheet(now: { helper: boolean; troubled: boolean }): PhoneSheet | null {
+export function usePhoneSheet(now: { helper: boolean; trouble: string }): PhoneSheet | null {
   const shape = useBuilderPhone();
   const width = usePageSide("width");
   const height = usePageSide("height");
@@ -68,6 +71,17 @@ export function usePhoneSheet(now: { helper: boolean; troubled: boolean }): Phon
     // A pull that ends where it began changes no state, and must still land.
     stand(stops[next]);
   }, [stops]);
+
+  // The keyboard goes on into what the lowest stop hides: the card comes up
+  // to show it.
+  useEffect(() => {
+    if (shape === null || at > 0) return;
+    const onFocus = ({ target }: FocusEvent) => {
+      if (target instanceof Element && target.matches(":focus-visible") && hiddenLow(target)) go(1);
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [shape, at, go]);
 
   return useMemo(
     () =>

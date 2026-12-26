@@ -15,7 +15,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   basemap, a widget or the legend while the map stays in view. The assistant
   and **Tools** come up in the same card, and **Publish**, **Undo** and
   **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
-  and export need a wider window. Before, there was no map to see on a phone.
+  and export need a wider window, and so does the view the map opens at: moving
+  the map on a phone does not change it. A low window on a computer that is 760
+  pixels wide or more keeps the panel beside the map. Before, there was no map
+  to see on a phone.
 
 ### Changed
 
