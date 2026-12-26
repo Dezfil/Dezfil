@@ -9,7 +9,7 @@ import { rateLimitEntryCount, resetRateLimits, rateLimit, tileMaxPerWindow } fro
 import { requireIngress } from "@/lib/auth/ingress.mjs";
 
 const resolution = vi.hoisted(() => vi.fn());
-vi.mock("./publish-service", () => ({ getPublishedView: async (token: string) => { resolution(token); return token === "valid" ? {} : null; } }));
+vi.mock("./publish-service", () => ({ getPublishedAnswer: async (token: string) => { resolution(token); return token === "valid" ? { view: {}, tag: null } : null; } }));
 vi.mock("./publication-scope", () => ({ resolvePublication: (token: string) => { resolution(token); return null; } }));
 vi.mock("@/lib/tiles/published", () => ({ currentPublishedTile: (token: string) => { resolution(token); return null; } }));
 const lanes = [

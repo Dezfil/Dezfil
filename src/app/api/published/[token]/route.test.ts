@@ -17,7 +17,7 @@ vi.mock("@/lib/publish/publish-service", async (importOriginal) => {
     await importOriginal<typeof import("@/lib/publish/publish-service")>();
   return {
     ...actual,
-    getPublishedView: () =>
+    getPublishedAnswer: () =>
       Promise.reject(
         new Error(
           "IO Error: could not read '/Users/op/dezfil/data/tables/t.parquet'",

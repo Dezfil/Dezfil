@@ -92,14 +92,14 @@ function context() {
 }
 
 describe("published tile route", () => {
-  it("marks the published JSON response private and non-storable", async () => {
+  it("marks the published JSON response private and asked for again on every use", async () => {
     process.env.DEZFIL_RENDER_CAP_FEATURES = "10";
     const response = await getPublishedViewRoute(
       socketRequest(new Request(`http://localhost/api/published/${token}`)),
       { params: Promise.resolve({ token }) },
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
   });
 
   it("revalidates a current artifact only after authorization", async () => {

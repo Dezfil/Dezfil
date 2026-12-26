@@ -8,6 +8,7 @@ import type { PrivateMapContext } from "@/lib/field-dependencies";
 import { privateContextOf } from "@/lib/layer-render-fields";
 import { limits } from "@/lib/limits";
 import type { Layer } from "@/lib/metadata/maps";
+import type { Namespace } from "@/lib/query/bindings";
 import { contextOf, layerEvaluation } from "@/lib/query/context";
 import { namespaceFor } from "@/lib/query/namespace";
 
@@ -61,31 +62,43 @@ function artifactStamp(file: string): readonly number[] | null {
   return found ? [found.size, found.mtimeMs] : null;
 }
 
+/** The entity tag of an answer drawn from these inputs, by this build and in
+ * this time zone, within the limits a layer is drawn in. */
+export function drawingTag(inputs: readonly unknown[]): string {
+  const all = [
+    drawnBy ??= imageIdentity() ?? randomUUID(),
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [limits.renderCapFeatures, limits.renderCapBytes],
+    ...inputs,
+  ];
+  return `"${createHash("sha256").update(JSON.stringify(all)).digest("base64url")}"`;
+}
+
+/** The names an evaluation may bind as inputs of its answer: whose each is,
+ * and the data that stands behind it now. Null when one of their owners is
+ * going, whose data the evaluation is about to refuse. A template's artifacts
+ * are named by their content, and may be brought in only as the drawing
+ * starts, so those have no size and time to name. */
+export function namedInputs({ home, datasets, outputs }: Namespace, byContent = false): unknown[] | null {
+  if ([...new Set(datasets.map((dataset) => dataset.ownerId))].some((owner) => !accountMaterialAvailable(owner))) return null;
+  return [
+    home,
+    datasets.map(({ id, name, ownerId, ownerSqlName, file, geometryColumn }) =>
+      [id, name, ownerId, ownerSqlName, file, geometryColumn, byContent ? null : artifactStamp(file)]),
+    [...outputs],
+  ];
+}
+
 /** The layer's drawing for this reader now, or null when it goes out without
  * a tag: a map picture's own read must be drawn, since the picture records
  * what it drew, and an evaluation about to be refused must be refused. */
 export function layerDrawing(scope: AccountScope, layer: Layer): LayerDrawing | null {
   if (scope.workKey) return null;
   const evaluation = layerEvaluation(scope, layer);
-  const { home, datasets, outputs } = namespaceFor(evaluation);
-  if ([...new Set(datasets.map((dataset) => dataset.ownerId))].some((owner) => !accountMaterialAvailable(owner))) return null;
-  // A template's artifacts are named by their content, and may be brought in
-  // only as the drawing starts.
-  const byContent = contextOf(evaluation).template !== undefined;
+  const names = namedInputs(namespaceFor(evaluation), contextOf(evaluation).template !== undefined);
+  if (!names) return null;
   const context = privateContextOf(layer.mapId);
-  const inputs = [
-    drawnBy ??= imageIdentity() ?? randomUUID(),
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    scope.accountId,
-    layer,
-    context,
-    [limits.renderCapFeatures, limits.renderCapBytes],
-    home,
-    datasets.map(({ id, name, ownerId, ownerSqlName, file, geometryColumn }) =>
-      [id, name, ownerId, ownerSqlName, file, geometryColumn, byContent ? null : artifactStamp(file)]),
-    [...outputs],
-  ];
-  return { tag: `"${createHash("sha256").update(JSON.stringify(inputs)).digest("base64url")}"`, context };
+  return { tag: drawingTag([scope.accountId, layer, context, ...names]), context };
 }
 
 /** Whether a request's If-None-Match names this tag. */

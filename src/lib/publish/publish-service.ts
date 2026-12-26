@@ -1,15 +1,14 @@
 import type { PublicationScope } from "./publication-scope";
 import { publishedTileAccess } from "@/lib/tiles/access";
 import { publishedMessage } from "@/lib/api/error-catalogue";
-import {
-  normalizeViewerControls,
-  type CustomBasemap,
-  type Layer,
-  type MapRecord,
-  type MapNote,
-  type PublishedTheme,
-  type ViewerControls,
-  type Viewport,
+import type {
+  CustomBasemap,
+  Layer,
+  MapRecord,
+  MapNote,
+  PublishedTheme,
+  ViewerControls,
+  Viewport,
 } from "@/lib/metadata/maps";
 import type { BasemapLayers } from "@/lib/basemap-layers";
 import type { Corner } from "@/lib/corners";
@@ -19,15 +18,7 @@ import {
   layerFieldStats,
   type LayerRenderData,
 } from "@/lib/layer-service";
-import { readerStyleUrl, type BasemapKey, type BasemapKind, type AttributionLine } from "@/lib/basemap";
-import {
-  autoBasemapUrlForTheme,
-  basemapFollowsTheme,
-  basemapOverrideUrl,
-  resolveBasemapUrl,
-  resolveBasemapKind,
-  resolveBasemapAttribution,
-} from "@/lib/basemap-offer";
+import type { BasemapKey, BasemapKind, AttributionLine } from "@/lib/basemap";
 import type { LayerStyle } from "@/lib/style/style";
 import { fallbackLabelTone, withLabelFallbacks } from "@/lib/style/label-recipe";
 import {
@@ -38,7 +29,9 @@ import {
 import { liveFilters, liveDim, type LiveDim } from "@/lib/live-filters";
 import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
-import { resolvePublishedView } from "./publication-resolution";
+import { settledSql } from "@/lib/query/settled-sql";
+import { publishedFrame } from "./published-frame";
+import { resolvePublishedAnswer, type PublishedAnswer } from "./publication-resolution";
 import { dockedWindow } from "./reader-window";
 import { publishedStyle } from "./published-style";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
@@ -137,9 +130,15 @@ export interface PublishedView {
 }
 
 /** Resolve the current token and assemble only a stable published snapshot. */
-export function getPublishedView(token: string, now: number, signal?: AbortSignal): Promise<PublishedView | null> {
-  return resolvePublishedView(token, now, ({ map, layers, publishedTheme, viewerControls, scope }) =>
-    assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, signal));
+export async function getPublishedView(token: string, now: number, signal?: AbortSignal): Promise<PublishedView | null> {
+  return (await getPublishedAnswer(token, now, () => false, signal))?.view ?? null;
+}
+
+/** The same with the tag it may be kept under, and without the view for a
+ * reader who already holds it. */
+export function getPublishedAnswer(token: string, now: number, holds: (tag: string) => boolean, signal?: AbortSignal): Promise<PublishedAnswer | null> {
+  return resolvePublishedAnswer(token, now, ({ map, layers, publishedTheme, viewerControls, scope }, settled) =>
+    assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, settled, signal), holds, signal);
 }
 
 async function assemblePublishedView(
@@ -149,6 +148,7 @@ async function assemblePublishedView(
   publishedTheme: PublishedTheme | null,
   viewerControls: ViewerControls | null,
   token: string,
+  settled: () => void,
   signal?: AbortSignal,
 ): Promise<PublishedView> {
   // Published renders carry the effective published field set, not the
@@ -161,6 +161,7 @@ async function assemblePublishedView(
   // Every label carries the fallbacks of the basemap the map has saved,
   // as every other answer does; the page paints by the basemap it draws.
   const labelTone = fallbackLabelTone(map);
+  const steady = new Set<string>();
   // A hidden layer contributes no feature data to the published payload:
   // the viewer offers readers no way to see it, so its rows have no
   // reader. Widgets bound to it still ship and compute — hide the
@@ -170,10 +171,17 @@ async function assemblePublishedView(
       .filter((l) => l.visible)
       .map(async (l): Promise<PublishedLayer> => {
         const render = publishedRender(
-          await renderLayer(scope, l, signal, { published, tileAccess: publishedTileAccess(token, l.id) }),
+          await renderLayer(scope, l, signal, {
+            published,
+            tileAccess: publishedTileAccess(token, l.id),
+            drawn: async (conn) => { if (await settledSql(conn, l.sql)) steady.add(l.id); },
+          }),
           token,
           l.id,
         );
+        // An evaluation can still be refused once its answer is complete, and
+        // tiles being prepared are there the next time.
+        if (!render.ok || render.tiles?.state === "building") steady.delete(l.id);
         // The render says whether it shipped without the live filters (it
         // may have fallen back to SQL); when it did, the viewer gets their
         // settled ranges to enforce.
@@ -217,63 +225,12 @@ async function assemblePublishedView(
       }),
   );
 
-  // The authored default: earlier publications read dark. A
-  // theme-following Auto basemap resolves by that default for the first
-  // render and ships both outcomes for the reader toggle; explicit choices
-  // and overridden Auto stay fixed. Kind and attribution need no per-theme
-  // variants — Auto only moves between the bundled OpenFreeMap vector
-  // styles, which share both.
-  const theme = publishedTheme ?? "dark";
-  // A custom style wins outright and is fixed in both themes; absent one,
-  // every existing key/Auto rule stands unchanged. Its credit is the
-  // snapshot captured at save time — the only truthful line when the
-  // style itself cannot be read later — never the OpenFreeMap fallback.
-  // Kind reads as vector so the group toggles stay live for whatever
-  // groups the loaded style actually yields.
-  const custom = map.customBasemap;
-  const followsTheme = !custom && basemapFollowsTheme(map.basemap);
-  return {
-    name: map.name,
-    viewport: map.viewport,
-    theme,
-    // The reader is not signed in: a style the instance serves itself
-    // (Satellite) is named at this publication's own address.
-    basemapUrl: custom
-      ? custom.url
-      : followsTheme
-        ? autoBasemapUrlForTheme(theme)
-        : readerStyleUrl(resolveBasemapUrl(map.basemap), token),
-    basemapForTheme: followsTheme
-      ? {
-          light: autoBasemapUrlForTheme("light"),
-          dark: autoBasemapUrlForTheme("dark"),
-        }
-      : null,
-    basemapKey: map.basemap,
-    customBasemap: custom,
-    basemapPinned: basemapOverrideUrl() !== null,
-    basemapKind: custom ? "vector" : resolveBasemapKind(map.basemap),
-    basemapAttribution: custom
-      ? custom.attribution
-      : resolveBasemapAttribution(map.basemap),
-    basemapLayers: map.basemapLayers,
-    note: map.note,
-    legendCorner: map.legendCorner,
-    legendOrder: map.legendOrder,
-    timeline: await publishedTimeline(scope, map.timeline, layers, signal),
-    layers: rendered,
-    // A widget whose layer drifted away degrades to absence, never an
-    // error — the published page must keep rendering (the rule). Notes
-    // carry no layer and always ship when visible.
-    widgets: map.widgetsPublished
-      ? map.widgets.filter(
-          (w) =>
-            w.visible &&
-            (w.layerId === null || layers.some((l) => l.id === w.layerId)),
-        )
-      : [],
-    viewerControls: normalizeViewerControls(viewerControls),
-  };
+  const timeline = await publishedTimeline(scope, map.timeline, layers, signal);
+  // Every layer is drawn, by a query that answers the same while its data is
+  // the same. A timeline that should be there and is not may have failed.
+  if (steady.size === rendered.length && (timeline !== null || dockedWindow(map.timeline, layers) === null)) settled();
+  const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
+  return { ...frame, timeline, layers: rendered, widgets, viewerControls: controls };
 }
 
 /**

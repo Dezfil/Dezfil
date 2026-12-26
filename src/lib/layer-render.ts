@@ -112,9 +112,10 @@ export interface RenderLayerOpts {
   /** The limits to draw within, given rather than this instance's: a
    * template's admission holds every instance to the defaults. */
   limits?: RenderLimits;
-  /** Asked on the evaluation's own connection once an inline answer is
-   * complete, for what only that connection can tell of it. */
-  drawnInline?: (conn: DuckDBConnection) => Promise<void>;
+  /** Asked on the evaluation's own connection once the layer is drawn, for
+   * what only that connection can tell of it: an inline answer is complete,
+   * a tiled one has its archive or waits for it. */
+  drawn?: (conn: DuckDBConnection, mode: "inline" | "tiled") => Promise<void>;
   /** Takes a complete inline answer as the JSON it goes out as, where the
    * engine can write it, which costs a third of building it here. The answer
    * returned then says what it is and holds no features. */
@@ -262,8 +263,8 @@ export async function layerAnswer(
     const tileable = layer.viz.type === "points" && !template;
     // Simple features over a limit switch to tiles — live filtering rides
     // the tiles. `overBytes` names the byte limit when the count fits.
-    const tiles = (overBytes?: number) =>
-      tiledRender(
+    const tiles = async (overBytes?: number) => {
+      const answer = await tiledRender(
         layer,
         filters,
         rawGeomCol,
@@ -278,6 +279,9 @@ export async function layerAnswer(
           ...(overBytes === undefined ? null : { overBytes }),
         },
       );
+      if (answer.ok) await opts.drawn?.(conn, "tiled");
+      return answer;
+    };
     // A layer whose undelegated result cannot ship falls back to every
     // filter in SQL: correct results, settled on release, just not live.
     const applyEveryFilter = async () => {
@@ -349,7 +353,7 @@ export async function layerAnswer(
     };
     const drawn = await inline();
     if (drawn) {
-      await opts.drawnInline?.(conn);
+      await opts.drawn?.(conn, "inline");
       return drawn;
     }
     // Over the byte limit with the count within its cap, a layer takes
@@ -359,7 +363,7 @@ export async function layerAnswer(
       await applyEveryFilter();
       const settled = await inline();
       if (settled) {
-        await opts.drawnInline?.(conn);
+        await opts.drawn?.(conn, "inline");
         return settled;
       }
     }

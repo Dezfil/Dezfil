@@ -6,6 +6,7 @@ import { publicationRevision } from "@/lib/query/namespace";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import { collectInputs, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
+import { publicationNamesResolved, publicationTag, resolvePublicationNames } from "./publication-tag";
 import type { PublishedView } from "./publish-service";
 
 type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
@@ -16,12 +17,22 @@ type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
 // evidence of what its assembly drew: every evaluation that ran for it.
 interface CacheEntry {
   view: PublishedView;
+  /** The tag the view goes out under; null where it may not be kept. */
+  tag: string | null;
   mapId: string;
   revision: string;
   expiresAt: number;
   inputs: ArtifactInputs;
 }
 const cache = new Map<string, CacheEntry>();
+
+/** Assembles a snapshot's view, and says so when it would come out the same
+ * for as long as its inputs stay the same. */
+type Assemble = (snapshot: PublicationSnapshot, settled: () => void) => Promise<PublishedView>;
+
+/** What a reader is answered: the view, or null for one who holds it, and the
+ * tag it may be kept under. */
+export interface PublishedAnswer { view: PublishedView | null; tag: string | null }
 
 export function invalidatePublishedToken(token: string): void {
   cache.delete(token);
@@ -44,16 +55,28 @@ function revisionOf(snapshot: PublicationSnapshot): string {
   return JSON.stringify([snapshot.revision, publicationRevision(snapshot.scope)]);
 }
 
+/** A publication's tag as it stands. An answer whose tag cannot be made goes
+ * out without one, and says itself what is wrong. */
+function tagOf(snapshot: PublicationSnapshot): string | null {
+  try { return publicationTag(snapshot); } catch { return null; }
+}
+
 /**
  * Assemble the read-only view for a published token, or null if the token
  * does not resolve. Read-only by construction: this reads map/layer state and
  * renders; it never mutates. Served within the freshness bound from cache.
+ *
+ * A reader who holds the view as it would be assembled now is told so, and
+ * nothing is assembled. The link is resolved for that as for any read.
  */
-async function resolvePublishedViewWork(
+async function resolvePublishedAnswerWork(
   token: string,
   now: number,
-  assemble: (snapshot: PublicationSnapshot) => Promise<PublishedView>,
-): Promise<PublishedView | null> {
+  assemble: Assemble,
+  holds: (tag: string) => boolean = () => false,
+  signal?: AbortSignal,
+): Promise<PublishedAnswer | null> {
+  const answer = (view: PublishedView, tag: string | null): PublishedAnswer => ({ view: tag && holds(tag) ? null : view, tag });
   const generation = queryRetentionGeneration();
   let snapshot = resolvePublication(token);
   if (!snapshot) {
@@ -70,49 +93,62 @@ async function resolvePublishedViewWork(
     now < cached.expiresAt &&
     servableToPublication(snapshot.scope, cached.inputs)
   ) {
-    return cached.view;
+    return answer(cached.view, cached.tag);
   }
 
   // Assembly performs asynchronous queries. If durable state changes across
   // one pass, discard the mixed result and assemble again from the new
   // snapshot. Revocation returns null and can never repopulate the cache.
   while (true) {
-    const { map } = snapshot;
-    const revision = revisionOf(snapshot);
+    if (!publicationNamesResolved(snapshot.scope)) {
+      // Without them the answer goes out as it is, only without a tag.
+      await resolvePublicationNames(snapshot.scope, signal).catch(() => {});
+      snapshot = resolvePublication(token);
+      if (!snapshot) break;
+    }
     const assembling: PublicationSnapshot = snapshot;
-    const { value: view, inputs } = await collectInputs(() => assemble(assembling));
+    const revision = revisionOf(assembling);
+    const tag = tagOf(assembling);
+    if (tag !== null && holds(tag)) return { view: null, tag };
+    let settled = false;
+    const { value: view, inputs } = await collectInputs(() => assemble(assembling, () => { settled = true; }));
     // This assembly was admitted before acceptance. Its read finishes once,
     // but cannot repopulate a retained view after the owner became unavailable.
-    if (!accountMaterialAvailable(assembling.scope.ownerId)) return view;
+    if (!accountMaterialAvailable(assembling.scope.ownerId)) return { view, tag: null };
     const current = resolvePublication(token);
-    if (!current) {
-      invalidatePublishedToken(token);
-      return null;
-    }
-    if (current.map.id !== map.id || revisionOf(current) !== revision) {
+    if (!current) break;
+    if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) {
       snapshot = current;
       continue;
     }
+    // Data can change under an assembly without the map's state moving.
+    const kept = settled && tag !== null && tagOf(current) === tag ? tag : null;
     if (generation === queryRetentionGeneration()) cache.set(token, {
       view,
-      mapId: map.id,
+      tag: kept,
+      mapId: assembling.map.id,
       revision,
       expiresAt: now + limits.publishFreshnessS * 1000,
       inputs,
     });
-    return view;
+    return answer(view, kept);
   }
+  invalidatePublishedToken(token);
+  return null;
 }
 
 const pending = new Set<Promise<unknown>>();
 function track<T>(promise: Promise<T>): Promise<T> {
   pending.add(promise); void promise.then(() => pending.delete(promise), () => pending.delete(promise)); return promise;
 }
-export function resolvePublishedView(...args: Parameters<typeof resolvePublishedViewWork>): ReturnType<typeof resolvePublishedViewWork> {
+export function resolvePublishedAnswer(...args: Parameters<typeof resolvePublishedAnswerWork>): ReturnType<typeof resolvePublishedAnswerWork> {
   const snapshot = resolvePublication(args[0]);
   if (!snapshot) return Promise.resolve(null);
   const admission = admitAccountWork([snapshot.scope.ownerId]);
-  return track(resolvePublishedViewWork(...args).finally(() => admission.release()));
+  return track(resolvePublishedAnswerWork(...args).finally(() => admission.release()));
+}
+export async function resolvePublishedView(token: string, now: number, assemble: Assemble): Promise<PublishedView | null> {
+  return (await resolvePublishedAnswer(token, now, assemble))?.view ?? null;
 }
 registerQueryStore({ drain: async () => { await Promise.allSettled([...pending]); }, busy: () => pending.size > 0, clear: () => cache.clear() });
 export function publicationViewsForTests(): string[] { return [...cache.keys()]; }

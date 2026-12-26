@@ -117,10 +117,10 @@ async function record(mapId: string) {
 async function publishedAfresh(token: string) {
   resolution.resetPublishCache();
   expect(resolution.publicationViewsForTests()).toEqual([]);
-  const resolve = resolution.resolvePublishedView;
+  const resolve = resolution.resolvePublishedAnswer;
   let assemblies = 0;
-  const watched = vi.spyOn(resolution, "resolvePublishedView").mockImplementation((asked, now, assemble) =>
-    resolve(asked, now, snapshot => { assemblies += 1; return assemble(snapshot); }));
+  const watched = vi.spyOn(resolution, "resolvePublishedAnswer").mockImplementation((asked, now, assemble, ...reader) =>
+    resolve(asked, now, (snapshot, settled) => { assemblies += 1; return assemble(snapshot, settled); }, ...reader));
   try {
     const view = await json(await readPublishedRoute(socketRequest(new Request(`${origin}/api/published/${token}`)),
       { params: Promise.resolve({ token }) }), 200);

@@ -4223,22 +4223,7 @@
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/layer-drawing.ts#layerDrawing": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
-    "memory:src/lib/layer-drawing.ts#layerDrawing.context": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
-    "memory:src/lib/layer-drawing.ts#layerDrawing.inputs": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
-    "memory:src/lib/layer-drawing.ts#layerDrawing.{ home, datasets, outputs }": {
+    "memory:src/lib/layer-drawing.ts#drawingTag.all": {
       "stores": [
         "memory:request-closures"
       ]
