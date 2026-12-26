@@ -28,10 +28,14 @@ interface SentResult { names: string[]; types: Json[]; returnType: number; state
 interface Answer { id: number; value?: unknown; error?: string }
 
 /** What the engine's process gets of the environment: where it finds its
- * files and its way out to the extension repository. None of the keys. */
-const ENVIRONMENT = /^(?:PATH|HOME|USERPROFILE|SYSTEMROOT|TZ|LANG|LC_\w+|TMPDIR|TMP|TEMP|(?:HTTPS?|NO|ALL)_PROXY|SSL_CERT_(?:FILE|DIR)|CURL_CA_BUNDLE|LD_LIBRARY_PATH|DYLD_\w+|GDAL_HTTPS?_PROXY|OGR_GPKG_STREAM_BASE_IMPL)$/i;
+ * files. None of the keys. */
+const ENVIRONMENT = /^(?:PATH|HOME|USERPROFILE|SYSTEMROOT|TZ|LANG|LC_\w+|TMPDIR|TMP|TEMP|SSL_CERT_(?:FILE|DIR)|CURL_CA_BUNDLE|LD_LIBRARY_PATH|DYLD_\w+|GDAL_HTTPS?_PROXY|OGR_GPKG_STREAM_BASE_IMPL)$/i;
+/** The one proxy the engine asks for, to reach the extension repository. It
+ * takes a host and a port there and no password, so none goes along. */
+const proxy = (address: string) => address.replace(/^([a-z][a-z0-9+.-]*:\/\/)?.*@/i, "$1");
 export const engineEnvironment = (threads: number, from: NodeJS.ProcessEnv = process.env) => ({
-  ...Object.fromEntries(Object.entries(from).filter(([name]) => ENVIRONMENT.test(name))), UV_THREADPOOL_SIZE: String(threads),
+  ...Object.fromEntries(Object.entries(from).filter(([name]) => ENVIRONMENT.test(name))),
+  ...(from.HTTP_PROXY ? { HTTP_PROXY: proxy(from.HTTP_PROXY) } : {}), UV_THREADPOOL_SIZE: String(threads),
 } as unknown as NodeJS.ProcessEnv);
 
 export interface EngineOptions {

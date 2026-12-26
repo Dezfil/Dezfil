@@ -95,9 +95,19 @@ describe("an engine in a process of its own", () => {
   });
 
   it("gets none of the server's keys, options or preloads", () => {
-    const server = { PATH: "/bin", HOME: "/home/node", TZ: "UTC", HTTPS_PROXY: "http://proxy", DUCKDB_EXTENSION_DIR: "/x", NODE_OPTIONS: "--import=x",
+    const server = { PATH: "/bin", HOME: "/home/node", TZ: "UTC", DUCKDB_EXTENSION_DIR: "/x", NODE_OPTIONS: "--import=x",
       DEZFIL_DATA_DIR: "/data", DEZFIL_SECRET_KEY: "k", ANTHROPIC_API_KEY: "k", OPENAI_API_KEY: "k", AWS_SECRET_ACCESS_KEY: "k", PGPASSWORD: "k" } as unknown as NodeJS.ProcessEnv;
-    expect(engineEnvironment(6, server)).toEqual({ PATH: "/bin", HOME: "/home/node", TZ: "UTC", HTTPS_PROXY: "http://proxy", UV_THREADPOOL_SIZE: "6" });
+    expect(engineEnvironment(6, server)).toEqual({ PATH: "/bin", HOME: "/home/node", TZ: "UTC", UV_THREADPOOL_SIZE: "6" });
+  });
+
+  it.each([
+    ["http://proxy.example:3128", "http://proxy.example:3128"],
+    ["proxy.example:3128", "proxy.example:3128"],
+    ["http://someone:p%40ss@word@proxy.example:3128", "http://proxy.example:3128"],
+    ["someone:secret@proxy.example:3128", "proxy.example:3128"],
+  ])("gets the one proxy it reads, and no password with it: %s", (address, sent) => {
+    const server = { HTTP_PROXY: address, HTTPS_PROXY: "http://a:b@other", ALL_PROXY: "http://a:b@other", NO_PROXY: "x" } as unknown as NodeJS.ProcessEnv;
+    expect(engineEnvironment(6, server)).toEqual({ HTTP_PROXY: sent, UV_THREADPOOL_SIZE: "6" });
   });
 
   it("a killed process ends what it was asked, and says so to whoever asks next", async () => {

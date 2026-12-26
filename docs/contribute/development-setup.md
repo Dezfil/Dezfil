@@ -471,6 +471,7 @@ The runtime or the image sets these. They are not settings, and `npm run lint:re
 | `NEXT_RUNTIME` | supplied by the framework | Which runtime a module is executing in. |
 | `PATH` | the system | The program search path. A tile builder or an image renderer whose setting names a program rather than a path is looked up there. |
 | `DUCKDB_EXTENSION_DIR` | image sets `/app/duckdb-extensions` | The baked engine extension bundle. In the image, overriding it defeats the offline guarantee; in a checkout, Troubleshooting sets it. |
+| `HTTP_PROXY` | the system | The proxy, as host and port, through which the engine that runs queries downloads an extension that is not installed. A user name and a password in it are left out: the engine does not support a proxy that asks for them. |
 | `NEXT_TELEMETRY_DISABLED` | image sets `1` | Turns off the framework's own telemetry during build and at runtime. |
 | `UV_THREADPOOL_SIZE` | image sets `16`; the runtime starts 4 when it is not set before start | The server's worker pool, shared by imports, PostGIS source calls, file system work and password hashing. PostGIS source calls may hold three quarters of it, or three eighths of a pool of eight or more. Raising it raises that share. Queries hold none of it: their engine has a process and a pool of its own, and runs four statements at once. |
 | `TZ`, `CI` | environment | Excluded by name from the configuration check; the code does not read them as settings. |
