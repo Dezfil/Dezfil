@@ -86,3 +86,11 @@
   line-height: 1.5;
   color: var(--fg-muted);
 }
+
+/* The way on stands under the sentence. */
+.note > a {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+}
