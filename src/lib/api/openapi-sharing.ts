@@ -186,7 +186,9 @@ const TRANSFER_PATHS = {
       summary: "Transfer a map to someone who reaches it",
       description: filedTransfer("map", "it keeps its layers, history, card images and its publication, " +
         "which becomes the new owner's and renders with the new owner's reach: a dataset the new owner cannot " +
-        "reach fails on the link rather than drawing anything else"),
+        "reach fails on the link rather than drawing anything else") +
+        " While it is published, every layer must read what the current owner reaches: one that does not is " +
+        "refused, naming the layer.",
       tag: "Maps",
       tool: "transfer_map", mcp: TRANSFER,
       relevance: [],
@@ -205,7 +207,8 @@ const TRANSFER_PATHS = {
     post: op(workflowAccess({
       summary: "Transfer a workflow to someone who reaches it",
       description: filedTransfer("workflow", "it keeps its steps, layout and run history, while every run's " +
-        "outputs stay with the person who ran it"),
+        "outputs stay with the person who ran it") +
+        " Every step must read what the current owner reaches: one that does not is refused, naming the step.",
       tag: "Recipes",
       tool: "transfer_workflow", mcp: TRANSFER,
       relevance: [],

@@ -1,14 +1,15 @@
 import type { Database } from "better-sqlite3";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { datasetReachOf, reachableDatasetIds } from "@/lib/auth/reach";
-import { requireAccountScope } from "@/lib/auth/scope";
+import { datasetReachOf, mayFileInto, reachableDatasetIds } from "@/lib/auth/reach";
+import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { deriveTableName } from "@/lib/ingest/naming";
 import { metadataDb } from "@/lib/metadata/db";
 import { accountSqlNames } from "@/lib/metadata/accounts";
+import { recipeStanding } from "@/lib/metadata/owned-recipes";
 import { isPublicationScope, requirePublicationScope, type PublicationScope } from "@/lib/publish/publication-scope";
 import type { DatasetScope } from "./access";
-import { ownerlessDatasets, reachableDatasets, type Namespace, type ReachableDataset } from "./bindings";
-import { contextOf, type TemplateHome, type TemplateMount } from "./context";
+import { ownerlessDatasets, reachableDatasets, unavailableDataset, type Namespace, type ReachableDataset } from "./bindings";
+import { contextOf, workflowEvaluation, type TemplateHome, type TemplateMount } from "./context";
 import { mountPlanOf } from "./mount-plan";
 import { publicationKey, rememberedPublication, resolvePublication, type PublicationReach } from "./publication-namespace";
 
@@ -104,6 +105,21 @@ function templateNamespace(home: TemplateHome): Namespace {
   };
 }
 
+/**
+ * What someone else's workflow reads of its caller's reach: the datasets its
+ * owner reaches too. A run's result is filed in the workflow's project and
+ * its record is read by everyone there, so a step reads nothing for the
+ * person who runs it that the workflow's owner could not show there
+ * themselves. Where the project takes no filing, the caller's results stay
+ * their own, and a later step still reads them.
+ */
+function readTogether(caller: AccountScope, datasets: ReachableDataset[], outputs: ReadonlyMap<string, string | null>,
+  workflow: { ownerId: string; projectId: string | null }, db: Database): ReachableDataset[] {
+  const owners = datasetReachOf(workflow.ownerId, db);
+  const kept = workflow.projectId && !mayFileInto(caller, workflow.projectId, db) ? new Set(outputs.values()) : new Set();
+  return datasets.filter((dataset) => owners.has(dataset.id) || kept.has(dataset.id));
+}
+
 /** The home and the authority's whole reach, before a publication's
  * restriction. */
 function unrestrictedNamespace(scope: DatasetScope, db: Database): Namespace {
@@ -116,19 +132,37 @@ function unrestrictedNamespace(scope: DatasetScope, db: Database): Namespace {
     else requireAccountScope(authority, db);
     return templateNamespace(context.template);
   }
-  let datasets, runner: string | null;
+  let datasets, runner: string | null, outputs: Map<string, string | null>, shared = false;
   if (isPublicationScope(authority)) {
     runner = requirePublicationScope(authority, db);
+    outputs = context.workflow ? declaredOutputs(context.workflow, runner, db) : new Map();
     datasets = runner === null ? ownerlessDatasets(db) : reachableDatasets(datasetReachOf(runner, db), db);
   } else {
     runner = requireAccountScope(authority, db);
+    outputs = context.workflow ? declaredOutputs(context.workflow, runner, db) : new Map();
     datasets = reachableDatasets(reachableDatasetIds(authority, db), db);
+    const workflow = context.workflow ? recipeStanding(context.workflow, db) : null;
+    if (workflow && workflow.ownerId !== runner) {
+      shared = true;
+      datasets = readTogether(authority, datasets, outputs, workflow, db);
+    }
   }
-  const outputs = context.workflow ? declaredOutputs(context.workflow, runner, db) : new Map<string, string | null>();
-  return { home: { id: context.home, sqlName: sqlNameOf(context.home, db) }, datasets, outputs };
+  return { home: { id: context.home, sqlName: sqlNameOf(context.home, db) }, datasets, outputs, ...(shared ? { shared } : {}) };
 }
 
 /** The namespace an evaluation's connection mounted, else the scope's own. */
 export function bindingNamespace(conn: DuckDBConnection, scope: DatasetScope): Namespace {
   return mountPlanOf(conn)?.namespace ?? namespaceFor(scope);
+}
+
+/** Refuse a run's inputs that its workflow no longer reads for this runner,
+ * though the runner still reaches them. One deleted since is no one's to
+ * read any more, and keeps the rule its commit has. */
+export function requireWorkflowInputs(scope: AccountScope, recipeId: string,
+  inputs: readonly { id: string; name: string; written?: string }[], db: Database = metadataDb()): void {
+  const namespace = namespaceFor(workflowEvaluation(scope, recipeId, db), db);
+  if (!namespace.shared) return;
+  const read = new Set(namespace.datasets.map((dataset) => dataset.id)), reach = reachableDatasetIds(scope, db);
+  const lost = inputs.find((input) => reach.has(input.id) && !read.has(input.id));
+  if (lost) throw unavailableDataset(lost.written ?? lost.name);
 }

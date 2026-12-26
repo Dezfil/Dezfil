@@ -165,7 +165,9 @@ export const RECIPE_PATHS = {
         "read of an original output redirected to the copy's, in named " +
         "inputs and in SQL table references alike, with literals and " +
         "comments untouched. The original and its datasets are unchanged. " +
-        "Refused (409) if the recipe changes while the copy is prepared, " +
+        "Refused (400) if a step of someone else's workflow reads a dataset " +
+        "the caller reaches and that workflow's owner does not, " +
+        "(409) if the recipe changes while the copy is prepared, " +
         "and (422) if a step's SQL cannot be rewritten to read the copy's " +
         "outputs.",
       tag: "Recipes",

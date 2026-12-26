@@ -43,7 +43,8 @@ function calledFunctions(tree: unknown): Set<string> | null {
   return settled(tree) ? names : null;
 }
 
-async function settledText(conn: DuckDBConnection, sql: string, depth: number): Promise<boolean> {
+/** The same question of a text alone, without what an evaluation of it read. */
+export async function settledText(conn: DuckDBConnection, sql: string, depth = 0): Promise<boolean> {
   const tree = await parseSql(conn, sql);
   if (tree.error !== false || depth > DEPTH) return false;
   const called = calledFunctions(tree);
