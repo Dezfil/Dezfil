@@ -16,6 +16,7 @@ import { existsSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { limits } from "@/lib/limits";
+import { partInEnding } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
 import type { LayerFilter } from "@/lib/viz";
 import {
@@ -155,10 +156,18 @@ const pending = pendingHost[pendingKey] ??= new Map<string, { access: TileAccess
 /** The last failure of each reach's attempt: its query and why. It sticks
  * for that query, for that reach alone, until the data under it changes,
  * the layer goes, or the process restarts. Storage failures last only until
- * capacity returns, so the next render can recover without editing SQL. */
+ * capacity returns, so the next render can recover without editing SQL. An
+ * engine that ended is the build's failure where its export was alone at
+ * work. Where it was one of several it is so for a minute, so that a layer
+ * that does end the engine is not built at every look; where it had no call
+ * under way, not at all. */
 const failuresKey = Symbol.for("dezfil.tile-failures");
-const failuresHost = globalThis as typeof globalThis & { [failuresKey]?: Map<string, { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted" }> };
-const failures = failuresHost[failuresKey] ??= new Map<string, { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted" }>();
+interface BuildFailure { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted"; until?: number }
+const failuresHost = globalThis as typeof globalThis & { [failuresKey]?: Map<string, BuildFailure> };
+const failures = failuresHost[failuresKey] ??= new Map<string, BuildFailure>();
+/** How long a build is held to a failure it may not have caused: the engine
+ * ended while its export and other queries were at work in it. */
+const DOUBTED_FAILURE_MS = 60_000;
 /** Deletion advances the generation, fencing every older attempt. */
 const generationsKey = Symbol.for("dezfil.tile-generations");
 const generationsHost = globalThis as typeof globalThis & { [generationsKey]?: Map<string, number> };
@@ -289,12 +298,13 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
     // The failure is this attempt's alone: it never replaces the layer's
     // record, which still names whatever archive others are served.
     if (attemptCanCommit(attempt)) {
-      const failure = isStorageExhausted(error) ? storageExhausted() : error;
-      failures.set(attempt.key, {
+      const failure = isStorageExhausted(error) ? storageExhausted() : error, part = partInEnding(error);
+      if (part !== "beside") failures.set(attempt.key, {
         fingerprint,
         generation: attempt.generation,
         error: failure instanceof Error ? failure.message : "The build failed.",
         ...(isStorageExhausted(failure) ? { errorCode: "storage_exhausted" as const } : {}),
+        ...(part === "among" ? { until: Date.now() + DOUBTED_FAILURE_MS } : {}),
       });
       try {
         const record = getTileRecord(input.layerId);
@@ -421,7 +431,7 @@ export function ensureTiles(access: TileAccess, input: TileBuildInput): TileStat
 
   const failure = failures.get(key);
   if (failure && failure.fingerprint === fingerprint && failure.generation === generation(input.layerId)) {
-    if (!failure.errorCode || readStorageState().full) return { state: "failed", error: failure.error, ...(failure.errorCode ? { errorCode: failure.errorCode } : {}) };
+    if (failure.until === undefined ? !failure.errorCode || readStorageState().full : Date.now() < failure.until) return { state: "failed", error: failure.error, ...(failure.errorCode ? { errorCode: failure.errorCode } : {}) };
     failures.delete(key);
   }
 

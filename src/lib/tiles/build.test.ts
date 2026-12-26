@@ -11,6 +11,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName, updateTableData } from "@/lib/metadata/tables";
 import { getTileRecord, upsertTileRecord } from "@/lib/metadata/tiles";
 import { resetQueryInstance } from "@/lib/duckdb";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { invalidateTilesForTable } from "@/lib/ingest/refresh";
 import { createMap, removeMap, undoChange } from "@/lib/map-service";
@@ -443,6 +444,49 @@ describe("tile builds", () => {
     const attempts = (await readFile(gate.log, "utf8")).trim().split("\n");
     expect(attempts).toHaveLength(2);
     expect(new Set(attempts).size).toBe(2);
+  });
+});
+
+describe("an engine that ends during a build's export", () => {
+  const ENDED = { state: "failed", error: expect.stringMatching(/^The query engine stopped/) };
+  /** One build whose engine ends as its export begins, with these at work. */
+  const build = async (...others: number[]) => {
+    const run = RemoteConnection.prototype.run;
+    const copy = vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(function (this: RemoteConnection, ...args) {
+      if (!String(args[0]).startsWith("COPY")) return run.apply(this, args);
+      copy.mockRestore();
+      const { instance, id } = this as unknown as { id: number; instance: { finish(reason: string, at: ReadonlySet<number>): void } };
+      instance.finish("SIGKILL", new Set([...others, ...(others.includes(-1) ? [] : [id])]));
+      return run.apply(this, args);
+    });
+    const access = privateTileAccess(testAccountScope(), layerId);
+    expect(ensureTiles(access, input()).state).toBe("building");
+    await tileBuildsSettled();
+    return () => ensureTiles(access, input());
+  };
+  beforeEach(async () => { vi.spyOn(console, "error").mockImplementation(() => {}); await (await gatedTiler()).release(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+  const inAMinute = () => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+
+  it("is the build's failure where the export was alone at work", async () => {
+    const look = await build();
+    expect(look()).toMatchObject(ENDED);
+    inAMinute();
+    expect(look()).toMatchObject(ENDED);
+  });
+  it("is no failure of a build that was only beside it", async () => {
+    const look = await build(-1);
+    expect(look()).toEqual({ state: "building" });
+    await tileBuildsSettled();
+    expect(look().state).toBe("ready");
+  });
+  it("is its failure for a minute where it was one of several", async () => {
+    const look = await build(-2);
+    expect(look()).toMatchObject(ENDED);
+    inAMinute();
+    expect(look()).toEqual({ state: "building" });
+    await tileBuildsSettled();
+    expect(look().state).toBe("ready");
   });
 });
 
