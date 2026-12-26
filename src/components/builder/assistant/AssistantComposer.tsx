@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Textarea } from "../../ui/Field";
 import { StopIcon } from "../../ui/icons";
 import { composerWorking, showsStop, type TurnPhase } from "./turn-phase";
-import { focusLanding, focusPlace, type FocusPlace } from "./composer-focus";
+import { focusLanding, focusLost, focusPlace, type FocusPlace } from "./composer-focus";
 import { ASSISTANT_INPUT } from "./clear-control";
 import styles from "../AssistantPanel.module.css";
 
@@ -58,9 +58,7 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
     const before = previous.current;
     previous.current = phase;
     if (before === phase) return;
-    const active = document.activeElement;
-    const dropped = active === null || active === document.body;
-    if (!dropped) return;
+    if (!focusLost(document.activeElement, document.body)) return;
     const landing = focusLanding(before, phase, focused.current);
     if (landing === "slot") slotRef.current?.focus();
     else if (landing === "input") inputRef.current?.focus();

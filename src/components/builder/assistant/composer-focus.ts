@@ -28,6 +28,13 @@ export function focusPlace(target: Element | null, isInput: boolean, isSlot: boo
   return "elsewhere";
 }
 
+/** Whether the person's focus is on nothing they can use: the page's body, or
+ * the control under it that was just disabled. A browser may name that one
+ * until it next draws, and lets go of it only then. */
+export function focusLost(active: Element | null, body: Element): boolean {
+  return active === null || active === body || active.matches(":disabled");
+}
+
 const working = (phase: TurnPhase) => phase === "executing" || phase === "parked";
 
 export function focusLanding(before: TurnPhase, phase: TurnPhase, focused: FocusPlace): FocusLanding {

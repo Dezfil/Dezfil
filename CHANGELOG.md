@@ -68,6 +68,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A world map in a low frame, as on a phone held sideways or in a low embed,
   left out every layer that is too big to be sent whole. Such a layer is drawn
   there now, on published maps, in embeds and in the builder.
+- When you send the assistant a message with **Enter**, the keyboard's focus goes
+  to **Stop**. It was lost, and the next **Tab** began at the top of the page.
 
 ## [0.6.0]
 

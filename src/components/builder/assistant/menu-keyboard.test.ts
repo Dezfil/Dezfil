@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { menuKey, type MenuState } from "./model-menu-keys";
-import { focusLanding, focusPlace, type FocusPlace } from "./composer-focus";
+import { focusLanding, focusLost, focusPlace, type FocusPlace } from "./composer-focus";
 
 /**
  * The picker's keyboard and the hand-off a control disabled under the
@@ -98,5 +98,20 @@ describe("where focus lands when a control is disabled under it", () => {
     expect(focusPlace(el(["[data-assistant-pane]"]), true, false)).toBe("input");
     expect(focusPlace(el(["[data-assistant-pane]"]), false, true)).toBe("slot");
     expect(focusPlace(null, false, false)).toBe("elsewhere");
+  });
+});
+
+describe("whether the focus is lost", () => {
+  const element = (disabled: boolean) => ({ matches: (selector: string) => selector === ":disabled" && disabled }) as unknown as Element;
+  const body = element(false);
+
+  it("is on nothing, on the page's body, and on a control just disabled under it", () => {
+    expect(focusLost(null, body)).toBe(true);
+    expect(focusLost(body, body)).toBe(true);
+    expect(focusLost(element(true), body)).toBe(true);
+  });
+
+  it("is not where the person can still use what they are on", () => {
+    expect(focusLost(element(false), body)).toBe(false);
   });
 });
