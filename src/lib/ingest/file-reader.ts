@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, open, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import { crsReferencesFile } from "@/lib/query/crs-policy";
+import { crsReferencesFile } from "@/lib/query/crs-policy.mjs";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { fileAccountId, registerAccountFile, removeAccountFile } from "./file-ownership";
 import { NO_DATES, notUtf8, shown, systemName } from "./engine-words";

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { crsReferencesFile } from "./crs-policy";
+import { crsReferencesFile } from "./crs-policy.mjs";
 
 // Definitions as other programs write them, shortened where a part comes again.
 const bessel = 'SPHEROID["Bessel 1841",6377397.155,299.1528128,AUTHORITY["EPSG","7004"]]';

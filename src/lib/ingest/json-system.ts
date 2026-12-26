@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { crsReferencesFile, typeReferencesFile } from "@/lib/query/crs-policy";
+import { crsReferencesFile, typeReferencesFile } from "@/lib/query/crs-policy.mjs";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 
 /** A file refused by the app itself, in words for its owner. */
