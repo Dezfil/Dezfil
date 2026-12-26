@@ -115,9 +115,9 @@ test("a layer is hidden and styled from the card, with a finger's sizes", async 
     expect([box.width >= 40, box.height >= 44], name).toEqual([true, true]);
   }
   await expect(page.getByRole("button", { name: /^Reorder / })).toBeHidden();
-  // Nothing to undo yet: the button is whole all the same, over whatever map.
-  await expect(page.getByRole("button", { name: /^Undo/ })).toBeDisabled();
-  await expect(page.getByRole("button", { name: /^Undo/ })).toHaveCSS("opacity", "1");
+  // Nothing to redo yet: the button is whole all the same, over whatever map.
+  await expect(page.getByRole("button", { name: /^Redo/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Redo/ })).toHaveCSS("opacity", "1");
   const hidden = layerSaveArrived(page);
   await page.getByRole("button", { name: "Hide layer" }).tap();
   await hidden;
