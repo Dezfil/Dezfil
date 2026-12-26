@@ -141,8 +141,12 @@ export function boundedEvaluation<T>(
 
 /** How an evaluation's engine ended under it. */
 class EngineEndedUnder extends ApiError {
-  constructor(readonly fault: NonNullable<RemoteConnection["fault"]>) { super("query_engine_ended", ERROR_CATALOGUE.query_engine_ended, 500); }
+  /** `early`: before it gave this evaluation a connection. */
+  constructor(readonly fault: NonNullable<RemoteConnection["fault"]>, readonly early = false) { super("query_engine_ended", ERROR_CATALOGUE.query_engine_ended, 500); }
 }
+/** The part a failed evaluation had in its engine's ending, or null where the
+ * failure is another. */
+export const partInEnding = (error: unknown) => error instanceof EngineEndedUnder ? error.fault : null;
 
 /** The end of the line of those that are run again one after another: one line
  * for the one engine, whichever server bundle asks. */
@@ -151,14 +155,14 @@ const lineHost = process as typeof process & { [lineKey]?: Promise<unknown> };
 
 /** Those that may have ended the engine are run again one at a time, so that
  * the one that did meets none of the others a second time. Nobody waits for
- * its turn longer than for an answer, or after its caller has left. */
-async function inTurn<T>(work: () => Promise<T>, options: EvaluationOptions, ended: EngineEndedUnder): Promise<T> {
+ * its turn past `until`, or after its caller has left. */
+async function inTurn<T>(work: () => Promise<T>, options: EvaluationOptions, ended: EngineEndedUnder, until: number): Promise<T> {
   const before = lineHost[lineKey] ?? Promise.resolve(), mine = Promise.withResolvers<void>();
   lineHost[lineKey] = before.then(() => mine.promise);
   let timer: ReturnType<typeof setTimeout> | undefined, leave: (() => void) | undefined;
   try {
     await Promise.race([before, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(ended), options.budgetMs ?? limits.queryTimeoutMs);
+      timer = setTimeout(() => reject(ended), Math.max(until - performance.now(), 0));
       leave = () => reject(new EvaluationCancelled());
       options.signal?.addEventListener("abort", leave, { once: true });
       if (options.signal?.aborted) leave();
@@ -171,18 +175,32 @@ async function inTurn<T>(work: () => Promise<T>, options: EvaluationOptions, end
 }
 
 /** An evaluation that lost its engine through no fault it is known to have
- * had is run once more. One that was alone at it, or meets a second ending,
- * says so. */
+ * had is run again. One that had no call under way cannot be the cause, and
+ * is run again as often as that happens to it, but once where the engine did
+ * not even give it a connection: that one may never start. One that may be
+ * the cause is run again once, in its turn. One that was alone at it, or may be the cause
+ * a second time, says so. No run begins later than two of its time limits
+ * after the first, so an answer takes three at most. */
 async function runAgainAfterAnother<T>(
   fn: (conn: DuckDBConnection, bounds: EvaluationBounds) => Promise<T>,
   options: EvaluationOptions,
 ): Promise<T> {
-  try { return await runBoundedEvaluation(fn, options); }
-  catch (error) {
-    if (!(error instanceof EngineEndedUnder) || !options.again || error.fault === "alone") throw error;
-    if (error.fault === "beside") return runBoundedEvaluation(fn, options);
-    return inTurn(() => runBoundedEvaluation(fn, options), options, error);
-  }
+  const until = performance.now() + 2 * (options.budgetMs ?? limits.queryTimeoutMs);
+  let suspect = false, early = false;
+  const run = async (): Promise<T> => {
+    for (;;) {
+      try { return await runBoundedEvaluation(fn, options); }
+      catch (error) {
+        if (!(error instanceof EngineEndedUnder) || !options.again || error.fault === "alone" || performance.now() >= until) throw error;
+        if (error.early ? early : error.fault === "among" && suspect) throw error;
+        early ||= error.early;
+        if (error.fault === "beside") continue;
+        suspect = true;
+        return inTurn(run, options, error, until);
+      }
+    }
+  };
+  return run();
 }
 
 async function runBoundedEvaluation<T>(
@@ -231,16 +249,21 @@ async function runBoundedEvaluation<T>(
     if (parent) await drained;
     // An engine that ended between its start and this connection, or as it
     // was asked for one: this evaluation had no statement in it.
-    throw isEngineEnded(error) ? new EngineEndedUnder("beside") : error;
+    throw isEngineEnded(error) ? new EngineEndedUnder("beside", true) : error;
   });
 
   // A statement that has run through the whole grace has not looked at the
   // interrupt. One that only began late in it gets the grace as well.
-  const overdue = setTimeout(() => {
-    if ((statementPlaces().running(conn) ?? 0) >= STOP_GRACE_MS) conn.endEngine("a statement did not stop at its time limit");
-    else overdue.refresh();
-  }, Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
-  overdue.unref();
+  let overdue: ReturnType<typeof setTimeout>;
+  const judge = (after: number) => {
+    overdue = setTimeout(() => {
+      const ran = statementPlaces().running(conn) ?? 0;
+      if (ran >= STOP_GRACE_MS) conn.endEngine("a statement did not stop at its time limit");
+      else judge(STOP_GRACE_MS - ran);
+    }, after);
+    overdue.unref();
+  };
+  judge(Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
   const release = () => {
     clearTimeout(overdue);
     conn.disconnectSync();

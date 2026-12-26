@@ -431,6 +431,9 @@ export async function withSideConnection<T>(fn: (conn: DuckDBConnection) => Prom
   } finally { release(); }
 }
 
+/** Beyond a query's time limit, before an engine that says nothing is ended. */
+const SILENCE_GRACE_MS = 2_000;
+
 /**
  * Hand out a hardened-instance connection whose lifecycle the caller owns.
  * Product code reaches this through the bounded-evaluation boundary
@@ -448,10 +451,15 @@ export async function connectQueryInstance({ install = true }: { install?: boole
   const generation = nativeState.queryGeneration;
   engine.users += 1;
   const leave = () => { engine.users -= 1; endUnused(engine); release(); };
+  let silent: ReturnType<typeof setTimeout> | undefined;
   try {
-    const conn = await (await engine.attempt).connect();
+    const instance = await engine.attempt;
+    // A connection waits for no statement. An engine that gives none in the
+    // time a whole query has answers nobody any more.
+    silent = setTimeout(() => instance.end("it did not answer"), limits.queryTimeoutMs + SILENCE_GRACE_MS); silent.unref();
+    const conn = await instance.connect();
     connectionGenerations.set(conn, generation); placeStatements(conn); observeDisconnect(conn, leave); return conn;
-  } catch (error) { leave(); throw error; }
+  } catch (error) { leave(); throw error; } finally { clearTimeout(silent); }
 }
 
 export function engineStateForTests() { return { trusted: nativeState.trusted !== null, hardened: nativeState.query !== null, creating: nativeCreating.size, leases: leases.size, instances: [...nativeInstances].filter(ref => ref.deref()).length + (queryEngineExtensions() ? 1 : 0) }; }

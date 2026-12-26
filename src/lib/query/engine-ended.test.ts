@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { connectQueryInstance, queryEngineStanding, resetQueryInstance } from "@/lib/duckdb";
-import { EngineEnded, RemoteInstance, type RemoteConnection } from "@/lib/engine/remote";
+import { EngineEnded, RemoteConnection, RemoteInstance } from "@/lib/engine/remote";
+import { ingestFile } from "@/lib/ingest/ingest";
 import { queryEngineAnswers } from "@/lib/system/engine-readiness";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { boundedEvaluation, EvaluationCancelled, type EvaluationOptions } from "./bounded";
@@ -33,6 +34,8 @@ const evaluate = <T>(work: Work<T>, options: Partial<EvaluationOptions> = {}) =>
 const rowsOf = (sql: string): Work<unknown[]> => async (conn) => (await conn.runAndReadAll(sql)).getRows();
 const ask = (sql: string) => evaluate(rowsOf(sql));
 const signal = (conn: DuckDBConnection, name: "SIGKILL" | "SIGSTOP") => process.kill((conn as RemoteConnection).instance.pid!, name);
+/** The engine in place. */
+const inPlace = async () => { const conn = await connectQueryInstance(); conn.disconnectSync(); return conn.instance; };
 /** Resolves once this many statements are under way in the engine. */
 const underWay = (count: number) => vi.waitFor(() => expect(statementPlaces().state().running).toBe(count));
 /** A statement during which its engine is killed. */
@@ -117,13 +120,49 @@ describe("a statement that does not stop at its limit", () => {
   });
 
   it("is ended when it hangs before the work begins, while the datasets are mounted", async () => {
+    const file = path.join(dir, "points.csv");
+    await writeFile(file, "name,lon,lat\nzoo,13.3,52.5\n");
+    await ingestFile(testAccountScope(), file, "points.csv");
+    const run = RemoteConnection.prototype.run;
+    const first = vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(function (this: RemoteConnection, ...args) {
+      first.mockRestore();
+      signal(this, "SIGSTOP");
+      return run.apply(this, args);
+    });
+    const work = vi.fn(rowsOf("SELECT 1"));
+    await expect(evaluate(work, { budgetMs: 1_000 })).rejects.toMatchObject({ code: "query_timeout" });
+    expect(work).not.toHaveBeenCalled();
+    const begun = performance.now();
+    expect(await evaluate(rowsOf("SELECT 4"), { again: true })).toEqual([[4]]);
+    expect(performance.now() - begun).toBeLessThan(4_000);
+  });
+
+  it("gets the grace, and not its whole limit again, when it begins after the limit", async () => {
+    let began = 0;
+    const late: Work<unknown[]> = async (conn) => {
+      await conn.run(SLOW).catch(() => {});
+      // The interrupt goes on being asked for, and nothing hears it.
+      signal(conn, "SIGSTOP"); began = performance.now();
+      return rowsOf("SELECT 1")(conn);
+    };
+    const engine = await inPlace();
+    const asked = evaluate(late, { budgetMs: 6_000 });
+    void asked.catch(() => {});
+    await engine.whenEnded;
+    expect(performance.now() - began).toBeLessThan(4_500);
+    await expect(asked).rejects.toMatchObject({ code: "query_timeout" });
+  }, 20_000);
+
+  it("an engine that gives no connection in a query's time is ended, and whoever asked is answered by the next", async () => {
+    vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "1");
     const conn = await connectQueryInstance(), engine = conn.instance;
     signal(conn, "SIGSTOP");
-    await expect(evaluate(rowsOf("SELECT 1"), { budgetMs: 1_000 })).rejects.toMatchObject({ code: "query_timeout" });
-    conn.disconnectSync();
-    // No statement of its own was under way, so the limit alone ends nothing.
+    // No call of its own was under way, so its limit alone ends nothing.
+    await expect(evaluate(rowsOf("SELECT 1"))).rejects.toMatchObject({ code: "query_timeout" });
     expect(engine.ended).toBeNull();
-    engine.end("the test is over");
+    expect(await evaluate(rowsOf("SELECT 7"), { budgetMs: 20_000, again: true })).toEqual([[7]]);
+    expect((await engine.whenEnded).reason).toBe("it did not answer");
+    conn.disconnectSync();
   });
 
   it("answers a query beside it once more", async () => {
@@ -188,6 +227,33 @@ describe("those that may have ended an engine", () => {
     const [one, two] = await both(work(rowsOf(SLOW)), work(killing));
     expect(await Promise.all([one, two])).toEqual([[["again"]], [["again"]]]);
     expect(most).toBe(1);
+  });
+
+  it("cost the one beside them nothing when one of them ends the next engine as well", async () => {
+    // Four at work, one of which ends the engine twice; a fifth waits for a
+    // place both times it is asked, so it is never the cause.
+    const guilty = vi.fn<Work<unknown[]>>(async (conn) => {
+      const asked = conn.runAndReadAll(SLOW), first = guilty.mock.calls.length === 1;
+      void vi.waitFor(() => expect(statementPlaces().state()).toEqual(first ? { running: 4, waiting: 1 } : { running: 2, waiting: 0 })).then(() => signal(conn, "SIGKILL"));
+      return (await asked).getRows();
+    });
+    const slow = vi.fn<Work<unknown[]>>(async (conn) => { if (slow.mock.calls.length <= 3) await conn.run(SLOW); return rowsOf("SELECT 'right'")(conn); });
+    const suspects = Array.from({ length: 3 }, () => evaluate(slow, { again: true }));
+    await underWay(3);
+    const at = evaluate(guilty, { again: true }); void at.catch(() => {});
+    await underWay(4);
+    const waits = vi.fn<Work<unknown[]>>(async (conn) => {
+      const answer = rowsOf("SELECT 'waited'")(conn);
+      // Under way beside the second run of the one at fault.
+      if (waits.mock.calls.length === 2) { await answer; await conn.run(SLOW); }
+      return answer;
+    });
+    const beside = evaluate(waits, { again: true });
+    await expect(at).rejects.toMatchObject(ENDED);
+    expect(await beside).toEqual([["waited"]]);
+    expect(waits).toHaveBeenCalledTimes(3);
+    expect(guilty).toHaveBeenCalledTimes(2);
+    expect(await Promise.all(suspects)).toEqual([[["right"]], [["right"]], [["right"]]]);
   });
 
   it("do not wait for their turn without end", async () => {
