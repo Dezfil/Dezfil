@@ -75,6 +75,12 @@ export async function publicationNamespace(conn: DuckDBConnection, scope: Public
   return resolvePublication(conn, scope.mapId, unrestrictedNamespace(scope, db), db);
 }
 
+/** The same without an evaluation: what the last one resolved, while the
+ * map's SQL and its owner's reach are what they were then, else null. */
+export function resolvedPublicationNamespace(scope: PublicationScope, db: Database = metadataDb()): Namespace | null {
+  return rememberedPublication(scope.mapId, unrestrictedNamespace(scope, db), db)?.namespace ?? null;
+}
+
 /** What a publication's mounts are resolved from (its map's layers' SQL and
  * its owner's reach in the map's home): when this moves, so may the
  * identities the link evaluates, and nothing assembled before may serve. */

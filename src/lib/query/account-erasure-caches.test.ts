@@ -44,7 +44,7 @@ it("purges populated publication, inspection and input-collection stores, includ
   const conns = await Promise.all(scopes.map(() => connectQueryInstance()));
   for (let i = 0; i < 2; i++) await resolvePublication(conns[i], maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id)));
   // Distinct keys force actual held resolution instead of a remembered hit.
-  for (const map of maps) metadataDb().prepare("UPDATE layers SET sql = sql || ' ' WHERE map_id = ?").run(map.id);
+  const another = (i: number) => ({ ...namespaceFor(mapEvaluation(scopes[i], maps[i].id)), home: { id: scopes[i].accountId, sqlName: "another_home" } });
   const rememberedBefore = publicationNamespacesForTests(), viewsBefore = [0, 1].map(i => publicationViewForTests(`token-${i}`));
   const { default: sharp } = await import("sharp"), png = (shade: number) => sharp({ create: { width: 8, height: 8, channels: 3, background: { r: shade, g: 0, b: 0 } } }).png().toBuffer();
   const pictures = await Promise.all([10, 20, 30, 40].map(png)), named = (picture: Buffer) => createHash("sha256").update(picture).digest("base64url");
@@ -54,7 +54,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     const original = conns[i].extractStatements.bind(conns[i]);
     vi.spyOn(conns[i], "extractStatements").mockImplementation(async (...args) => { gates[i].resolve(); await hold.promise; return original(...args); });
   }
-  const namespaces = conns.map((c, i) => resolvePublication(c, maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id))));
+  const namespaces = conns.map((c, i) => resolvePublication(c, maps[i].id, another(i)));
   await Promise.all(gates.map(g => g.promise));
   const views = scopes.map((_, i) => resolvePublishedView(`token-${i}`, Number.MAX_SAFE_INTEGER, async () => { await hold.promise; return { name: `late-${i}` } as unknown as PublishedView; }));
   const inspect = inspectionCache<string>();
