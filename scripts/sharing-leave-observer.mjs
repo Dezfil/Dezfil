@@ -1,42 +1,37 @@
 // Test-only preload for a scratch standalone. Pause after the real engine has
 // read a marked statement, before the application can return or commit it.
-import { createRequire } from 'node:module';
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-const runtimeRequire = createRequire(path.join(process.cwd(), 'server.js'));
-const { DuckDBConnection } = runtimeRequire('@duckdb/node-api');
+import { observeEngine } from './engine-observer.mjs';
 if (!process.env.DEZFIL_DATA_DIR) throw new Error('The Leave observer needs a scratch DEZFIL_DATA_DIR.');
 const directory = path.join(process.env.DEZFIL_DATA_DIR, '.leave-probe');
 await mkdir(directory, { recursive: true });
-const seen = new Set();
-for (const method of ['run', 'runAndReadAll', 'stream']) {
-  const original = DuckDBConnection.prototype[method];
-  DuckDBConnection.prototype[method] = async function (sql, ...args) {
+const seen = new Set(), streams = new Map();
+async function hold(tag, method) {
+  await writeFile(path.join(directory, `${tag}.ready`), JSON.stringify({ method, executions: 1, pid: process.pid }));
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try { await access(path.join(directory, `${tag}.release`)); break; } catch { /* The client has not released it yet. */ }
+    // The server goes on without a release: the client's own wait then fails.
+    if (Date.now() >= deadline) { console.error('Leave probe hold was not released.'); break; }
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+export const stop = observeEngine({
+  asked({ name, sql, result }) {
+    // A streamed result is read once its first rows are there.
+    if (name === 'fetch') {
+      const tag = streams.get(result);
+      return tag && (async answer => { if (answer?.value?.count && streams.delete(result)) await hold(tag, 'stream'); });
+    }
     const tag = typeof sql === 'string' && sql.match(/leaveprobe_(read|output)_[0-9a-f]{12}/)?.[0];
     const eligible = tag && !seen.has(tag) && (tag.includes('_output_')
-      ? method === 'run' && /^COPY \(/.test(sql)
-      : (method === 'runAndReadAll' && /^SELECT \*/.test(sql)) || (method === 'stream' && /^WITH __dezfil_budget_values/.test(sql)));
-    if (!eligible) return original.call(this, sql, ...args);
+      ? name === 'run' && /^COPY \(/.test(sql)
+      : (name === 'run' && /^SELECT \*/.test(sql)) || (name === 'stream' && /^WITH __dezfil_budget_values/.test(sql)));
+    if (!eligible) return;
     seen.add(tag);
-    const value = await original.call(this, sql, ...args);
-    const hold = async () => {
-      await writeFile(path.join(directory, `${tag}.ready`), JSON.stringify({ method, executions: 1, pid: process.pid }));
-      const deadline = Date.now() + 30_000;
-      for (;;) {
-        try { await access(path.join(directory, `${tag}.release`)); break; } catch { /* The client has not released it yet. */ }
-        if (Date.now() >= deadline) throw new Error('Leave probe hold was not released.');
-        await new Promise(resolve => setTimeout(resolve, 10));
-      }
+    return async answer => {
+      if (name === 'stream') { if (answer?.value?.id) streams.set(answer.value.id, tag); } else if (answer && !answer.error) await hold(tag, name);
     };
-    if (method === 'stream') {
-      const fetchChunk = value.fetchChunk.bind(value);
-      let held = false;
-      value.fetchChunk = async () => {
-        const chunk = await fetchChunk();
-        if (!held && chunk?.rowCount) { held = true; await hold(); }
-        return chunk;
-      };
-    } else await hold();
-    return value;
-  };
-}
+  },
+});
