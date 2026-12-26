@@ -8454,8 +8454,31 @@
                 "description": "Widget selections, keyed by widget id — the same shape the widget-values lane accepts."
               },
               "timeline": {
-                "type": "object",
-                "description": "The reader's timeline window: `min` and `max` time values, either nullable for an open end. The field is the map's docked one, never stated here."
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The reader's window on the map's docked timeline, in place of the stored one. The field is the docked one, never stated here; on a map without a published timeline it does nothing. Omitted or null, the stored window counts.",
+                "properties": {
+                  "min": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+                  },
+                  "max": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
               },
               "token": {},
               "layerId": {}
@@ -8480,8 +8503,31 @@
             "description": "Widget selections, keyed by widget id — the same shape the widget-values lane accepts."
           },
           "timeline": {
-            "type": "object",
-            "description": "The reader's timeline window: `min` and `max` time values, either nullable for an open end. The field is the map's docked one, never stated here."
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The reader's window on the map's docked timeline, in place of the stored one. The field is the docked one, never stated here; on a map without a published timeline it does nothing. Omitted or null, the stored window counts.",
+            "properties": {
+              "min": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+              },
+              "max": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ]
           }
         },
         "required": [

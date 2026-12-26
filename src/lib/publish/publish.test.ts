@@ -381,6 +381,23 @@ describe("published-field projection", () => {
     expect(view?.layers[0].tooltip).toEqual([]);
   });
 
+  it.each([
+    { type: "heatmap", radiusPx: 30, intensity: 1, weight: null },
+    { type: "cluster", radiusPx: 64, color: "fixed", showCounts: true },
+  ] as const)("a $type layer's style names no column the view leaves out", async (viz) => {
+    const { map, layer } = await wideMap();
+    const color = { r: 200, g: 20, b: 20, a: 1 };
+    await updateLayer(testAccountScope(), layer.id, {
+      style: { ...layer.style, fill: { type: "categorical", attribute: "secret", palette: "p", map: [{ value: "s1", color }], other: color } },
+      viz, tooltip: ["name"], popup: [], publishedFields: ["name"],
+    }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const { token } = publishMap(testAccountScope(), map.id, {}, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const sent = (await getPublishedView(token, Date.now()))!.layers[0];
+    expect(sent.render.publishedFields).toEqual(["name"]);
+    expect(sent.style.fill).toEqual({ type: "constant", color });
+    expect(JSON.stringify(sent)).not.toMatch(/secret|s1/);
+  });
+
   it("the settle lane projects for its reader audience only", async () => {
     const { layer } = await wideMap();
     const clustered = await updateLayer(testAccountScope(), layer.id, {
