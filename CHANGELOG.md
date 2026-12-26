@@ -7,12 +7,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.8.0]
+
 ### Changed
 
-- Work that runs past its time limit answers with status 422 instead of 408, and
-  with the same codes as before: `query_timeout`, `operation_timeout`,
-  `render_timeout`, `data_processing_timeout`, `upload_stalled` and
-  `request_timeout`. A browser takes a 408 to mean that its request never
+- Compatibility: work that runs past its time limit answers with status 422
+  instead of 408, and with the same codes as before: `query_timeout`,
+  `operation_timeout`, `render_timeout`, `data_processing_timeout`,
+  `upload_stalled` and `request_timeout`. A browser takes a 408 to mean that its request never
   arrived, and sends it again by itself. So a query that was stopped at its limit
   ran twice or more before the **SQL** page said why, and in Firefox a network
   error could stand in place of the reason. A script that reads `error.code`
@@ -834,7 +836,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Dezfil/Dezfil/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
