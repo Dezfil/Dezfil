@@ -19,6 +19,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
+- A map that was never given a view, as one made through the API or by the
+  assistant, opens on its data every time. For people it is shared with, it
+  could stay on the whole world, above all when it was not the first map opened
+  in that tab. In the builder, **Fit to data** also reaches the data when
+  **Tools** or the assistant opens or closes meanwhile.
 - With the side menu set to **Icons only**, **Sign out** was cut off on a low
   window. The rows now close up, and on a very low window the menu scrolls.
 

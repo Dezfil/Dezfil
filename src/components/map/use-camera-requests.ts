@@ -15,6 +15,13 @@ import { FIT_MAX_ZOOM, FIT_PADDING, paddingAround, type FitPadding } from "@/lib
  * its parts over the map says what they cover, and a fit keeps clear of it.
  * The view padding sits here too: it is the third thing that moves the
  * camera on a host's word.
+ *
+ * MapLibre carries out one move at a time, and any other ends it where it
+ * is. A padding that changes while a fit or a flight is on its way (a map
+ * that opens before the page has read its panels' edges, a drawer that
+ * closes as a layer lands) must not end it: the padding is taken at once
+ * and the same request made again. A move that has ended, and one that a
+ * hand on the map ended, is never made again.
  */
 
 export interface FlyRequest {
@@ -38,17 +45,43 @@ export function useCameraRequests({
   covered: RefObject<FitPadding | null> | undefined;
   padding: FitPadding | undefined;
 }): void {
+  // The request on its way, and how to make it again.
+  const underWay = useRef<{ again: () => void } | null>(null);
+  const carryOut = (map: maplibregl.Map, move: (mark: { request: object }) => void) => {
+    const request = { again: () => carryOut(map, move) };
+    // The events of a move carry what was handed over with it, whether it
+    // ran to its end or was ended. The move this one replaces ends first.
+    const ended = (event: object) => {
+      if (!("request" in event) || event.request !== request) return;
+      map.off("moveend", ended);
+      if (underWay.current === request) underWay.current = null;
+    };
+    underWay.current = request;
+    map.on("moveend", ended);
+    move({ request });
+    // A fit with no room to go to starts no move, and so ends none.
+    if (!map.isMoving()) ended({ request });
+  };
+
   // Follow the visible window: the dock claiming or ceding the bottom
   // strip glides the view to keep the centered content centered — a pure
   // pan, no canvas resize. Deliberately NOT keyed to fullscreen: entering
   // fullscreen must not move a single map pixel.
   const paddingKey = padding ? JSON.stringify(padding) : null;
+  const wanted = useRef<FitPadding | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !paddingKey) return;
     const next = JSON.parse(paddingKey) as FitPadding;
+    wanted.current = next;
     if (samePadding(map.getPadding(), next)) return;
-    map.easeTo({ padding: next, duration: 300 });
+    const request = underWay.current;
+    if (!request) {
+      map.easeTo({ padding: next, duration: 300 });
+      return;
+    }
+    takePadding(map, next);
+    request.again();
     // The ref is a stable holder, not a reactive input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paddingKey]);
@@ -61,22 +94,26 @@ export function useCameraRequests({
   // keeps clear of it — otherwise the data's southern edge (and the
   // playback action) hides behind it.
   useEffect(() => {
-    if (fitBounds && mapRef.current) {
-      const over = covered?.current;
-      // A turned page asks before the map has read its new size.
-      if (over) mapRef.current.resize();
-      mapRef.current.fitBounds(fitBounds, {
-        padding: over
-          ? paddingAround(over, sizeOf(mapRef.current))
-          : timelineOpenRef.current
-          ? { top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 150 }
-          : FIT_PADDING,
-        maxZoom: FIT_MAX_ZOOM,
-        // Fit frames the data without flattening the camera: maplibre
-        // resets bearing and pitch to 0 unless told otherwise.
-        duration: 900,
-        bearing: mapRef.current.getBearing(),
-        pitch: mapRef.current.getPitch(),
+    const map = mapRef.current;
+    if (fitBounds && map) {
+      settlePadding(map, wanted.current);
+      carryOut(map, (mark) => {
+        const over = covered?.current;
+        // A turned page asks before the map has read its new size.
+        if (over) map.resize();
+        map.fitBounds(fitBounds, {
+          padding: over
+            ? paddingAround(over, sizeOf(map))
+            : timelineOpenRef.current
+            ? { top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 150 }
+            : FIT_PADDING,
+          maxZoom: FIT_MAX_ZOOM,
+          // Fit frames the data without flattening the camera: maplibre
+          // resets bearing and pitch to 0 unless told otherwise.
+          duration: 900,
+          bearing: map.getBearing(),
+          pitch: map.getPitch(),
+        }, mark);
       });
     }
     // The refs are stable holders, not reactive inputs.
@@ -84,17 +121,34 @@ export function useCameraRequests({
   }, [fitBounds]);
 
   useEffect(() => {
-    if (flyTo && mapRef.current) {
-      mapRef.current.flyTo({
-        center: [flyTo.lng, flyTo.lat],
-        zoom: flyTo.zoom,
-        duration: 900,
-        bearing: mapRef.current.getBearing(),
-        pitch: mapRef.current.getPitch(),
+    const map = mapRef.current;
+    if (flyTo && map) {
+      settlePadding(map, wanted.current);
+      carryOut(map, (mark) => {
+        map.flyTo({
+          center: [flyTo.lng, flyTo.lat],
+          zoom: flyTo.zoom,
+          duration: 900,
+          bearing: map.getBearing(),
+          pitch: map.getPitch(),
+        }, mark);
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyTo]);
+}
+
+/** Takes a padding at once and leaves the picture where it is: the ground
+ * under the new open part's middle becomes the center. Ends any move. */
+function takePadding(map: maplibregl.Map, next: FitPadding): void {
+  const { width, height } = sizeOf(map);
+  const middle: [number, number] = [(next.left + width - next.right) / 2, (next.top + height - next.bottom) / 2];
+  map.jumpTo({ center: map.unproject(middle), padding: next });
+}
+
+/** A request would end a glide half way and keep the padding it had got to. */
+function settlePadding(map: maplibregl.Map, wanted: FitPadding | null): void {
+  if (wanted && !samePadding(map.getPadding(), wanted)) takePadding(map, wanted);
 }
 
 function samePadding(now: maplibregl.PaddingOptions, next: FitPadding): boolean {

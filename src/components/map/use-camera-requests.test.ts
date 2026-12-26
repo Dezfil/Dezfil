@@ -21,6 +21,7 @@ function canvas() {
   const map = {
     getBearing: () => 12, getPitch: () => 30,
     getContainer: () => ({ clientWidth: 390, clientHeight: 844 }),
+    on: vi.fn(), off: vi.fn(), isMoving: () => true,
     resize: vi.fn(() => { order.push("resize"); }),
     fitBounds: vi.fn<(bounds: Bounds, options: { padding: unknown }) => void>(() => { order.push("fit"); }),
   };
