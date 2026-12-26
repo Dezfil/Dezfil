@@ -3,6 +3,7 @@ import { currentTrustedOperation, isTrustedOperationRefusal } from "./trusted-op
 import { runTrustedConnection, trustedEngineError } from "./trusted-connection";
 import { registerQueryStore } from "./query/retained";
 import { registerCrsValidator } from "./query/projection-policy";
+import { placeStatements } from "./query/statement-places";
 import type { DatasetScope } from "@/lib/query/access";
 import {
   DuckDBInstance,
@@ -410,7 +411,7 @@ export async function connectQueryInstance({ install = true }: { install?: boole
   const release = holdConnection(), generation = queryCatalogGeneration;
   try {
     const instance = await getQueryInstance(install), conn = await instance.connect();
-    connectionGenerations.set(conn, generation); observeDisconnect(conn, release); return conn;
+    connectionGenerations.set(conn, generation); placeStatements(conn); observeDisconnect(conn, release); return conn;
   } catch (error) { release(); throw error; }
 }
 
