@@ -13,6 +13,8 @@ import { FIT_MAX_ZOOM, FIT_PADDING, paddingAround, type FitPadding } from "@/lib
  * builder-only addition: a new `flyTo` object flies to a point at its
  * requested zoom — a search result's close-zoom landing. A page that lays
  * its parts over the map says what they cover, and a fit keeps clear of it.
+ * The view padding sits here too: it is the third thing that moves the
+ * camera on a host's word.
  */
 
 export interface FlyRequest {
@@ -27,13 +29,30 @@ export function useCameraRequests({
   flyTo,
   timelineOpen,
   covered,
+  padding,
 }: {
   mapRef: RefObject<maplibregl.Map | null>;
   fitBounds: Bounds | null | undefined;
   flyTo: FlyRequest | null | undefined;
   timelineOpen: boolean;
   covered: RefObject<FitPadding | null> | undefined;
+  padding: FitPadding | undefined;
 }): void {
+  // Follow the visible window: the dock claiming or ceding the bottom
+  // strip glides the view to keep the centered content centered — a pure
+  // pan, no canvas resize. Deliberately NOT keyed to fullscreen: entering
+  // fullscreen must not move a single map pixel.
+  const paddingKey = padding ? JSON.stringify(padding) : null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !paddingKey) return;
+    const next = JSON.parse(paddingKey) as FitPadding;
+    if (samePadding(map.getPadding(), next)) return;
+    map.easeTo({ padding: next, duration: 300 });
+    // The ref is a stable holder, not a reactive input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paddingKey]);
+
   const timelineOpenRef = useRef(timelineOpen);
   useEffect(() => {
     timelineOpenRef.current = timelineOpen;
@@ -76,6 +95,10 @@ export function useCameraRequests({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyTo]);
+}
+
+function samePadding(now: maplibregl.PaddingOptions, next: FitPadding): boolean {
+  return now.top === next.top && now.right === next.right && now.bottom === next.bottom && now.left === next.left;
 }
 
 function sizeOf(map: maplibregl.Map): { width: number; height: number } {

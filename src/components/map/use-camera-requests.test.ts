@@ -27,7 +27,7 @@ function canvas() {
   const covered: { current: FitPadding | null } = { current: null };
   function Canvas({ fitBounds, timelineOpen, page }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean }) {
     const mapRef = useRef(map as never);
-    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined });
+    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, padding: undefined });
     return null;
   }
   const at = host.document.createElement("div");
