@@ -27,7 +27,7 @@ import type { AccountScope } from "./scope";
  *
  * Pat owns projects P and Q. Ada, an editor of both, owns workflow W filed in
  * P, reading her `roads` filed in P, and workflow V filed in Q, reading Bob's
- * own unfiled `mine` by its qualified name. Bob is an editor of P and Q.
+ * own `mine`, filed in Q, by its qualified name. Bob is an editor of P and Q.
  *
  * At each output's commit the runner's permission and reach to its inputs
  * are asked again. A runner who lost the right to run the workflow still
@@ -61,7 +61,7 @@ beforeEach(async () => {
     if (name === "roads") roads = id; else mine = id;
   }
   shareProject("pat", "P", [["ada", "editor"], ["bob", "editor"]], [roads]);
-  shareProject("pat", "Q", [["ada", "editor"], ["bob", "editor"]]);
+  shareProject("pat", "Q", [["ada", "editor"], ["bob", "editor"]], [mine]);
   shareProject("pat", "R", [["ada", "editor"], ["bob", "editor"]]);
   W = createRecipe(scopes.ada, "Survey").id;
   fileRecipe(W, "P");
@@ -220,6 +220,13 @@ describe("an input withdrawn before the output commits", () => {
     expect(owned("bob", "staged")).toBeUndefined();
     expect(runnerOutput(S, "bob")).toBeNull();
     expect(read(run.id).outcome).toBe("failed");
+  }, 60_000);
+
+  it("refuses the output when the runner takes an input of their own out of the project", async () => {
+    const run = await heldRun(() => startSingleRun(scopes.bob, V, VS, { expectedRevision: readEditRevision({ kind: "workflow", id: V })?.editRevision }), () => { unfileDataset("Q", mine); });
+    expect(getJob(member(readCascade(scopes.ada, run.id), VS).jobId!)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "bob.mine" is not available to you.' });
+    expect(owned("bob", "copied")).toBeUndefined();
+    expect(runnerOutput(VS, "bob")).toBeNull();
   }, 60_000);
 
   it("refuses a standalone run's output the same way", async () => {

@@ -6,7 +6,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { shareProject } from "@/lib/test-support/sharing";
+import { fileDataset, shareProject } from "@/lib/test-support/sharing";
 import { createMap } from "@/lib/map-service";
 import { createLayer, renderLayer, baseFields, layerFieldStats } from "@/lib/layer-service";
 import { layerExtent } from "@/lib/extent-service";
@@ -177,6 +177,7 @@ describe("catalogue discovery under reach", () => {
     // shadowed roads is reachable by its qualified name, and listed nowhere.
     const recipe = createRecipe(scopes.ada, "Survey");
     const step = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads", name: "roads" } });
+    fileDataset("P", tables["bob.roads"].id);
     metadataDb().prepare(`INSERT INTO step_runner_outputs (step_id, runner_id, output_table_id, output_table_name, succeeded_at)
       VALUES (?, 'bob', ?, 'roads', ?)`).run(step.id, tables["bob.roads"].id, new Date().toISOString());
     const run = workflowEvaluation(scopes.bob, recipe.id);
