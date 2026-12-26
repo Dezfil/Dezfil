@@ -61404,7 +61404,7 @@
     "/api/published/{token}": {
       "get": {
         "summary": "Read a published view",
-        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The read-only view for a token: map, viewport, styled layers, and render data. The only data path a published page uses. Token ownership is checked before reuse and after assembly; responses are private and not stored so revocation cannot be bypassed by a browser or intermediary cache. Feature properties carry exactly each layer's effective published field set — the derived projection (style, label, tooltip/pop-up, live-filter, timeline and published-widget fields) or the author's explicit list plus the fields the map needs to render; hidden layers contribute no feature data.",
+        "description": "While public access is paused, answers 503 public_access_paused to every caller and for every token, issued or not, before any credential, budget or lookup. Verified ingress source is charged before token resolution, including unknown tokens. The five view operations, the satellite style among them, share one source budget across tokens (default 60 per ten seconds); tiles, the satellite tiles among them, have a separate budget (default 600). Missing or forged provenance answers 503 ingress_unavailable. The combined state holds at most 10,000 entries, expired on traffic then evicted least recently used; eviction grants a fresh window. Untrusted proxies share their socket budget. Every address of one IPv6 /64 is charged to one budget; an IPv4 source is charged alone, whether mapped, reaching the instance through the NAT64 prefix 64:ff9b::/96, or neither. The token evaluates the map's SQL in its SQL home with the map owner's current reach, independently of visitor credentials, including while the owner is deactivated, restricted to the datasets the map's own layers name: nothing else of the owner's space is mounted for the link. A layer or widget that reads the instance's catalogue fails with catalogue_not_published while the owner holds datasets the map does not name, and one naming a dataset the owner can no longer reach fails with sql_error. Before first-account setup, a legacy token has only its pending-adoption publication scope; setup retires that scope atomically. Revocation is checked after asynchronous work before returning results. The projection never exposes account identity, private SQL, dataset paths or connection credentials. The read-only view for a token: map, viewport, styled layers, and render data. The only data path a published page uses. Token ownership is checked before reuse and after assembly; responses are private, and a kept one is asked for again on every use, so revocation cannot be bypassed by a browser or intermediary cache. Feature properties carry exactly each layer's effective published field set — the derived projection (style, label, tooltip/pop-up, live-filter, timeline and published-widget fields) or the author's explicit list plus the fields the map needs to render; hidden layers contribute no feature data.",
         "tags": [
           "Publish"
         ],
@@ -61438,7 +61438,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Success.",
+            "description": "Success. Private, no-cache with an entity tag of everything the view was made from: the link, the map and its layers, the data they draw and this instance's limits and basemaps. An If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is drawn. Refusals are private, no-store, and so is a view that may come out otherwise by itself: a query that reads the clock or draws random rows, a layer that failed or whose tiles are being prepared.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61446,6 +61446,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The published view is unchanged: its entity tag matches If-None-Match."
           },
           "405": {
             "description": "method_not_allowed: the method is unsupported for this path.",
@@ -61523,7 +61526,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Success."
+            "description": "Success. Private, no-cache with an entity tag of everything the view was made from: the link, the map and its layers, the data they draw and this instance's limits and basemaps. An If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is drawn. Refusals are private, no-store, and so is a view that may come out otherwise by itself: a query that reads the clock or draws random rows, a layer that failed or whose tiles are being prepared."
+          },
+          "304": {
+            "description": "The published view is unchanged: its entity tag matches If-None-Match."
           },
           "405": {
             "description": "Unsupported method. HEAD has no response body.",

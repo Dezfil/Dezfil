@@ -13,6 +13,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the present one filled in: in the builder's **Publish** panel and on **Maps**.
   Readers see the name on the map and in their browser's tab. Keep it, and the
   map is published as before.
+- A published map that you open again or reload is there much sooner while
+  nothing in it has changed: a map of tens of thousands of points then sends a
+  few hundred bytes where it sent megabytes each time. The reader's browser
+  keeps the map and asks the server on every use whether it still holds. A map
+  whose content, style or data changed is loaded anew, and one that is no longer
+  published is refused. A map with a query that reads the clock or draws random
+  rows is loaded whole every time, as before.
 
 ### Fixed
 

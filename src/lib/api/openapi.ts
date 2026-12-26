@@ -675,8 +675,9 @@ export function buildOpenApiDocument() {
             "The read-only view for a token: map, viewport, styled layers, and " +
             "render data. The only data path a published page uses. Token " +
             "ownership is checked before reuse and after assembly; responses " +
-            "are private and not stored so revocation cannot be bypassed by " +
-            "a browser or intermediary cache. Feature properties carry " +
+            "are private, and a kept one is asked for again on every use, so " +
+            "revocation cannot be bypassed by a browser or intermediary " +
+            "cache. Feature properties carry " +
             "exactly each layer's effective published field set " +
             "— the derived projection (style, label, tooltip/pop-up, " +
             "live-filter, timeline and published-widget fields) or the " +
@@ -690,7 +691,15 @@ export function buildOpenApiDocument() {
           parameters: [
             pathParam("token", `Publish token (${TOKEN_LENGTH} characters).`),
           ],
-          responses: { "200": jsonOk("#/components/schemas/PublishedView") },
+          responses: {
+            "200": jsonOk("#/components/schemas/PublishedView",
+              "Success. Private, no-cache with an entity tag of everything the view was made from: the link, the map and its layers, " +
+              "the data they draw and this instance's limits and basemaps. An If-None-Match that names the current tag is answered 304, " +
+              "after the same checks of the link and before anything is drawn. Refusals are private, no-store, and so is a view that may " +
+              "come out otherwise by itself: a query that reads the clock or draws random rows, a layer that failed or whose tiles are " +
+              "being prepared."),
+            "304": { description: "The published view is unchanged: its entity tag matches If-None-Match." },
+          },
         })),
       },
       "/api/published/{token}/extent/{layerId}": {
