@@ -522,24 +522,36 @@ test.describe("the person's look", () => {
           await expectRailWidth(COLLAPSED);
           await leaveFocus();
         });
-
-        await test.step("Icons only on a low window: every item stands in the rail at 560, and a wheel brings the last ones at 400", async () => {
-          await page.setViewportSize({ width: 1440, height: 560 });
-          await openList();
-          const signOut = rail(page).getByRole("button", { name: "Sign out" });
-          const inRail = async () => {
-            const [item, box] = [(await signOut.boundingBox())!, (await rail(page).boundingBox())!];
-            return item.y >= box.y && item.y + item.height <= box.y + box.height;
-          };
-          expect(await inRail(), "Sign out at 560").toBe(true);
-          await page.setViewportSize({ width: 1440, height: 400 });
-          expect(await inRail(), "Sign out at 400, before the wheel").toBe(false);
-          await rail(page).hover();
-          await page.mouse.wheel(0, 1000);
-          await expect.poll(inRail, { message: "Sign out at 400, after the wheel" }).toBe(true);
-          await signOut.click({ trial: true });
-        });
         expectQuiet(errors);
+      } finally {
+        await closeAll(people);
+      }
+    });
+
+    test("keeps every item in reach on a low window under Icons only: all of them at 560, the last ones by the wheel at 400", async ({ browser, request, baseURL }) => {
+      const people: Person[] = [];
+      try {
+        const person = await invitePerson(browser, request, baseURL!, "Low", runTag());
+        people.push(person);
+        await setLook(person.api, { rail: "icons" });
+        const page = await person.context.newPage();
+        await routeHouse(person.context);
+        await page.setViewportSize({ width: 1440, height: 560 });
+        await page.goto("/maps");
+        const signOut = rail(page).getByRole("button", { name: "Sign out" });
+        await expect(rail(page).getByRole("link", { name: `${person.name}, account` })).toBeVisible();
+        const inRail = async () => {
+          const [item, box] = [(await signOut.boundingBox())!, (await rail(page).boundingBox())!];
+          return item.y >= box.y && item.y + item.height <= box.y + box.height;
+        };
+        await expect.poll(inRail, { message: "Sign out stands in the rail at 560" }).toBe(true);
+        await page.setViewportSize({ width: 1440, height: 400 });
+        await expect.poll(inRail, { message: "a window of 400 is too low for it" }).toBe(false);
+        await rail(page).hover();
+        await page.mouse.wheel(0, 1000);
+        await expect.poll(inRail, { message: "the wheel brings it" }).toBe(true);
+        await signOut.click();
+        await expect(page).toHaveURL(/\/sign-in/);
       } finally {
         await closeAll(people);
       }

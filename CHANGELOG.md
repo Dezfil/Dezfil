@@ -28,8 +28,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   could stay on the whole world, above all when it was not the first map opened
   in that tab. In the builder, **Fit to data** also reaches the data when
   **Tools** or the assistant opens or closes meanwhile.
-- With the side menu set to **Icons only**, **Sign out** was cut off on a low
-  window. The rows now close up, and on a very low window the menu scrolls.
+- The last rows of the side menu were cut off on a window lower than about 600
+  pixels, and with **Icons only** an administrator's **Sign out** below about
+  640. The rows now close up, and on a very low window the menu scrolls.
 
 ## [0.6.0]
 
