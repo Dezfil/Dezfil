@@ -9984,7 +9984,7 @@
                           "environment": "DEZFIL_PAUSE_LINK_TEXT",
                           "kind": "text",
                           "label": "Words of that link",
-                          "purpose": "What the link beside the sentence says.",
+                          "purpose": "What the link to your own page says; the built-in link keeps its own words.",
                           "defaultValue": null,
                           "documentedDefault": "unset, How to lift the pause",
                           "scope": "instance",
@@ -13467,7 +13467,7 @@
                           "environment": "DEZFIL_PAUSE_LINK_TEXT",
                           "kind": "text",
                           "label": "Words of that link",
-                          "purpose": "What the link beside the sentence says.",
+                          "purpose": "What the link to your own page says; the built-in link keeps its own words.",
                           "defaultValue": null,
                           "documentedDefault": "unset, How to lift the pause",
                           "scope": "instance",
@@ -57477,7 +57477,7 @@
         },
         "x-confirmation": {
           "target": "Publish {target}?",
-          "consequence": "Anyone with the link can view its published data.",
+          "consequence": "Anyone with the link can view its published data, unless published maps are paused.",
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
@@ -80611,7 +80611,7 @@
                     "const": "Words of that link"
                   },
                   "purpose": {
-                    "const": "What the link beside the sentence says."
+                    "const": "What the link to your own page says; the built-in link keeps its own words."
                   },
                   "defaultValue": {
                     "const": null

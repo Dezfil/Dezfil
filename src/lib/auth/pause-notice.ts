@@ -15,8 +15,10 @@ const words = (raw: string | undefined) => raw?.trim().replace(/\s+/g, " ") || n
 export function pauseNotice(isAdmin: boolean): PublishedPause | null {
   if (!publicAccessPaused()) return null;
   if (!isAdmin) return { sentence: MEMBER_SENTENCE, link: null };
+  const own = linkAddress(process.env.DEZFIL_PAUSE_LINK);
   return {
     sentence: words(process.env.DEZFIL_PAUSE_NOTE) ?? ADMIN_SENTENCE,
-    link: { label: words(process.env.DEZFIL_PAUSE_LINK_TEXT) ?? LINK_TEXT, href: linkAddress(process.env.DEZFIL_PAUSE_LINK) ?? PAUSE_STEPS_URL },
+    // The operator's words name the operator's page, never the built-in one.
+    link: own ? { label: words(process.env.DEZFIL_PAUSE_LINK_TEXT) ?? LINK_TEXT, href: own } : { label: LINK_TEXT, href: PAUSE_STEPS_URL },
   };
 }

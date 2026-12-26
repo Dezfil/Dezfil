@@ -34,7 +34,7 @@ An admin sets these on the **Security**, **Publishing** and **Data & services** 
 | **Pause public access** | `DEZFIL_PAUSE_PUBLIC_ACCESS` |  | off | `0`, `false` or `off` leaves public access open, in any letter case; any other value pauses it, `no` among them | Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on. | By variable, after a restart |
 | **Note during a pause** | `DEZFIL_PAUSE_NOTE` |  | unset, a built-in sentence | Text | The sentence an admin reads on every page while published maps are paused. | By variable, after a restart |
 | **Link during a pause** | `DEZFIL_PAUSE_LINK` |  | unset, the steps in these docs | An `https` address, or `http` on `localhost`, without a user name or password; any other value leaves the built-in link | The page that sentence leads an admin to, such as where the pause is lifted. | By variable, after a restart |
-| **Words of that link** | `DEZFIL_PAUSE_LINK_TEXT` |  | unset, How to lift the pause | Text | What the link beside the sentence says. | By variable, after a restart |
+| **Words of that link** | `DEZFIL_PAUSE_LINK_TEXT` |  | unset, How to lift the pause | Text | What the link to your own page says; the built-in link keeps its own words. | By variable, after a restart |
 
 <!-- settings-rules:end -->
 

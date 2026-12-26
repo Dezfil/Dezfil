@@ -473,11 +473,13 @@ function useTransientFlag(): [boolean, () => void] {
 function EmbedView({
   url,
   mapName,
+  paused,
   listed,
   onBack,
 }: {
   url: string;
   mapName: string;
+  paused: boolean;
   /** Embedding is limited to the sites an admin listed. */
   listed: boolean;
   onBack: () => void;
@@ -500,7 +502,7 @@ function EmbedView({
       </button>
       <h2 className={styles.embedTitle}>Embed this map</h2>
       <p className={styles.embedText}>
-        Paste this into any page. The map stays live at this link.
+        Paste this into any page. {paused ? "The map shows there once the pause is lifted." : "The map stays live at this link."}
       </p>
       {listed && (
         <p className={styles.embedText}>Only the sites an admin has listed show it.</p>
@@ -650,7 +652,7 @@ export function PublishPopover({
   };
 
   if (map.publishToken && view === "embed" && url && embedOffered) {
-    return <EmbedView url={url} mapName={map.name} listed={embedding === "listed"} onBack={() => setView("main")} />;
+    return <EmbedView url={url} mapName={map.name} paused={pause !== null} listed={embedding === "listed"} onBack={() => setView("main")} />;
   }
 
   const errorNote = error && (

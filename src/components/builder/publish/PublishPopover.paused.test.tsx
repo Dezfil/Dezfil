@@ -86,6 +86,18 @@ describe("a published map in the builder while published maps are paused", () =>
     expect(container.querySelectorAll("button").map(b => b.textContent)).toContain("Unpublish");
   });
 
+  it("promises no live map with the embed code either", async () => {
+    const shown: (string | null)[] = [];
+    for (const pause of [null, NOTICE]) {
+      await open(pause);
+      await act(async () => { container.querySelectorAll("button").find(b => b.textContent === "Embed")!.click(); });
+      shown.push(container.querySelector("p")!.textContent.trim());
+      await act(async () => root.unmount());
+      root = createRoot(container as unknown as Element);
+    }
+    expect(shown).toEqual(["Paste this into any page. The map stays live at this link.", "Paste this into any page. The map shows there once the pause is lifted."]);
+  });
+
   it("says so to a project member, who is shown neither the link nor a way to the pause", async () => {
     expect(await open({ sentence: "Until it is lifted.", link: null }, true, false)).toBe("Paused");
     expect(text()).toContain("Nobody can open its link for nowUntil it is lifted.");

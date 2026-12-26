@@ -41,6 +41,7 @@ describe("the notice of a pause", () => {
   it.each(["", " ", "/account", "status.example.test", "javascript:alert(1)", "data:text/html,x", "https://ada:secret@status.example.test/", "http://status.example.test/"])(
     "keeps the built-in link where the variable names no page to send a browser to: %j", link => {
       vi.stubEnv("DEZFIL_PAUSE_LINK", link);
-      expect(pauseNotice(true)!.link!.href).toBe(PAUSE_STEPS_URL);
+      vi.stubEnv("DEZFIL_PAUSE_LINK_TEXT", "The status page");
+      expect(pauseNotice(true)!.link).toEqual({ label: "How to lift the pause", href: PAUSE_STEPS_URL });
     });
 });

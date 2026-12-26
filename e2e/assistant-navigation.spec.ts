@@ -132,7 +132,7 @@ test("11c, 9d.iv, 11g: a confirmation created on the builder keeps its words on 
   const words = `Publish nav ${runId} (${mapId})?`;
   const confirm = () => pane(page).getByRole("group", { name: words, exact: true });
   await expect(confirm()).toBeVisible();
-  await expect(confirm().getByText("Anyone with the link can view its published data.", { exact: true })).toBeVisible();
+  await expect(confirm().getByText("Anyone with the link can view its published data, unless published maps are paused.", { exact: true })).toBeVisible();
   const open = await api(page, "GET", "/api/assistant/pending") as { pending: { id: string; runId: string; args: { id?: string } }[] };
   const ours = open.pending.find((p) => p.args.id === mapId);
   expect(ours).toBeTruthy();
