@@ -45,7 +45,7 @@ export function sheetInsets(shape: BuilderPhoneShape, stops: readonly number[], 
     top: TOP_ROW,
     left: 0,
     right: shape === "side" ? SIDE_WIDTH + SHEET_MARGIN : 0,
-    bottom: shape === "side" ? 0 : sheetClear(shape, stops, at) + AIR,
+    bottom: sheetClear(shape, stops, at) + AIR,
   };
 }
 
