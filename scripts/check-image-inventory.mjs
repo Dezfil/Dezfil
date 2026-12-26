@@ -44,6 +44,14 @@ export function ingressPresence(lines) {
   const present = new Set(lines.map(line => line.trim()));
   return INGRESS_REPO_PATHS.filter(file => !present.has(`f /app/${file}`)).map(file => `MISSING: /app/${file}`);
 }
+/** What the process of the engine for people's queries runs. */
+export const ENGINE_REPO_PATHS = [
+  "src/lib/engine/process.mjs", "src/lib/engine/columns.mjs", "src/lib/query/crs-validator.mjs", "src/lib/query/crs-policy.mjs", "src/lib/query/crs-grids.mjs",
+];
+export function enginePresence(lines) {
+  const present = new Set(lines.map(line => line.trim()));
+  return ENGINE_REPO_PATHS.filter(file => !present.has(`f /app/${file}`)).map(file => `MISSING: /app/${file}`);
+}
 export const RECOVERY_REPO_PATHS = [
   "scripts/admin-recover.mjs", "src/lib/auth/link-issuance.mjs", "src/lib/auth/recovery-store.mjs", "src/lib/auth/recovery.mjs",
 ];
@@ -360,7 +368,7 @@ if (isMain) {
   const arch = args[0] === "--listing"
     ? (args.includes("--arch") ? args[args.indexOf("--arch") + 1] : "x64")
     : imageArchitecture(execFileSync("docker", ["image", "inspect", "--format", "{{.Architecture}}", args[0] ?? "dezfil:ci"], { encoding: "utf8" }).trim());
-  const violations = [...judge(listing, trackedManifest()), ...cataloguePresence(listing), ...ingressPresence(listing), ...recoveryPresence(listing), ...templatesPresence(listing), ...picturePresence(listing, arch), ...sqlitePresence(listing, arch), ...licencePresence(listing)];
+  const violations = [...judge(listing, trackedManifest()), ...cataloguePresence(listing), ...ingressPresence(listing), ...enginePresence(listing), ...recoveryPresence(listing), ...templatesPresence(listing), ...picturePresence(listing, arch), ...sqlitePresence(listing, arch), ...licencePresence(listing)];
   // Positive presence proofs: the browser and trust store required by image
   // export, plus the application-owned parser worker required by
   // every tiled map host. An allowlist only says a path MAY ship;

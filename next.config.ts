@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
   // 404 status: with several root layouts there is no top-level one to hold
   // the framework's not-found page otherwise.
   experimental: { proxyClientMaxBodySize: 17 * 1024 * 1024, globalNotFound: true },
-  outputFileTracingIncludes: { "/*": ["./src/lib/assistant/model-catalogue.json"] },
+  outputFileTracingIncludes: {
+    // The second and third lines are what the engine for people's queries
+    // runs, in a process of its own that no import leads to.
+    "/*": ["./src/lib/assistant/model-catalogue.json",
+      "./src/lib/engine/process.mjs", "./src/lib/engine/columns.mjs",
+      "./src/lib/query/crs-validator.mjs", "./src/lib/query/crs-policy.mjs", "./src/lib/query/crs-grids.mjs"],
+  },
   // The container omits test fixtures; npm run typecheck checks the full tree.
   typescript: { tsconfigPath: "tsconfig.build.json" },
   // Native modules must stay external to the server bundle.

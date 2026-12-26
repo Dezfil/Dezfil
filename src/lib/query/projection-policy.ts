@@ -1,39 +1,16 @@
-import { DuckDBScalarFunction, VARCHAR, type DuckDBConnection } from "@duckdb/node-api";
+import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
-import { crsReferencesFile, typeReferencesFile } from "./crs-policy";
+import { crsReferencesFile } from "./crs-policy.mjs";
+import { CHECKED_CRS as FUNCTION, CHECKED_TRANSFORM as TYPED, REJECTED as MARKER } from "./crs-validator.mjs";
 import { isSqlNode, parseSql, selectNode, type SqlNode } from "./sql-tree";
 
 export const PROJECTION_REJECTION = "File-referencing or unclear coordinate definitions are not accepted. Use a CRS identifier or an inline definition without files.";
-const MARKER = "__dezfil_projection_file_rejected__";
-/** The check of a definition, and the one that looks at a geometry's type too.
- * A column that nobody named is named by the statement that is run. So a call
- * that is checked by its definitions alone keeps to the first one. */
-const FUNCTION = "__dezfil_checked_crs", TYPED = "__dezfil_checked_transform";
 /** The most text that the arguments given twice may come to, nested ones
  * included, which double with each step. */
 const ROOM = 4 * 1024 * 1024;
 export function projectionRejection(error: unknown): ApiError | null {
   return error instanceof Error && error.message.includes(MARKER)
     ? new ApiError("sql_rejected", PROJECTION_REJECTION, 400) : null;
-}
-
-/** Install once on the hardened instance before lockdown. These pure identity
- * functions validate the exact value handed to the native projection parser,
- * and beside it the type of the geometry that brings its own system along.
- * They have no filesystem access and grant no exemption to the SQL guard. */
-export function registerCrsValidator(conn: DuckDBConnection): void {
-  for (const name of [FUNCTION, TYPED]) conn.registerScalarFunction(DuckDBScalarFunction.create({
-    name, parameterTypes: name === TYPED ? [VARCHAR, VARCHAR] : [VARCHAR], returnType: VARCHAR,
-    mainFunction(info, input, output) {
-      const values = input.getColumnVector(0), types = name === TYPED ? input.getColumnVector(1) : null;
-      for (let row = 0; row < input.rowCount; row++) {
-        const value = values.getItem(row);
-        if (typeof value === "string" && crsReferencesFile(value) || types && typeReferencesFile(String(types.getItem(row)))) { info.setError(MARKER); return; }
-        output.setItem(row, value);
-      }
-      output.flush();
-    },
-  }));
 }
 
 /** The text of an argument that is one as it stands. */

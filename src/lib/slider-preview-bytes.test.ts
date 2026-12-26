@@ -3,7 +3,9 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DuckDBConnection, DuckDBVarCharVector, type DuckDBResult } from "@duckdb/node-api";
+import { DuckDBConnection, type DuckDBResult } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
+import { SentText } from "@/lib/engine/read-columns";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
@@ -122,17 +124,17 @@ describe("a slider preview under the byte limit", () => {
 
 function observe() {
   const seen = { rows: 0, longestText: 0 };
-  const stream = DuckDBConnection.prototype.stream;
-  vi.spyOn(DuckDBConnection.prototype, "stream").mockImplementation(async function (this: DuckDBConnection, ...args: Parameters<DuckDBConnection["stream"]>) {
+  const stream = RemoteConnection.prototype.stream;
+  vi.spyOn(RemoteConnection.prototype, "stream").mockImplementation(async function (this: DuckDBConnection, ...args: Parameters<DuckDBConnection["stream"]>) {
     const result: DuckDBResult = await stream.apply(this, args);
     const fetch = result.fetchChunk.bind(result);
     result.fetchChunk = async () => { const chunk = await fetch(); seen.rows += chunk?.rowCount ?? 0; return chunk; };
     return result;
   });
-  const item = DuckDBVarCharVector.prototype.getItem;
-  vi.spyOn(DuckDBVarCharVector.prototype, "getItem").mockImplementation(function (this: DuckDBVarCharVector, index: number) {
+  const item = SentText.prototype.getItem;
+  vi.spyOn(SentText.prototype, "getItem").mockImplementation(function (this: SentText, index: number) {
     const text = item.call(this, index);
-    if (text !== null) seen.longestText = Math.max(seen.longestText, Buffer.byteLength(text));
+    if (typeof text === "string") seen.longestText = Math.max(seen.longestText, Buffer.byteLength(text));
     return text;
   });
   return seen;
@@ -147,6 +149,7 @@ describe("an oversized preview is refused before it is built", () => {
     process.env.DEZFIL_RENDER_CAP_BYTES = String(LIMIT);
     const seen = observe();
     await expect(preview(layer)).rejects.toMatchObject({ code: "render_bytes_exceeded" });
+    expect(seen.rows).toBeGreaterThan(0);
     expect(seen.rows).toBeLessThanOrEqual(2048);
   });
 

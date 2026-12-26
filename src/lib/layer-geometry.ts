@@ -27,11 +27,11 @@ interface GeometryInspection {
  */
 export async function inspectLayerGeometry(
   scope: DatasetScope,
-  sql: string,
+  written: string,
   signal?: AbortSignal,
 ): Promise<GeometryInspection> {
   return boundedEvaluation(async (conn) => {
-    sql = await namedSql(conn, sql);
+    const sql = await namedSql(conn, written);
 
     const sub = `(${wrappable(sql)}) AS q`;
     let columns: { name: string; type: string }[];
@@ -88,5 +88,5 @@ export async function inspectLayerGeometry(
     const geometryType =
       types.length === 0 ? null : supported.length === 1 ? supported[0] : "MIXED";
     return { geometryColumn, geometryType };
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

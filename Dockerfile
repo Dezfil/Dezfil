@@ -47,8 +47,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 FROM node:24-slim AS runner
 WORKDIR /app
-# Sixteen workers instead of the runtime's four: engine calls hold them, and so
-# do files and passwords.
+# Sixteen workers instead of the runtime's four: imports and PostGIS reads hold
+# them, and so do files and passwords.
 ENV NODE_ENV=production \
     UV_THREADPOOL_SIZE=16 \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -87,6 +87,10 @@ COPY --from=build --chown=node:node /app/public ./public
 # The socket provenance preload runs before the unchanged standalone launcher.
 COPY --from=build --chown=node:node /app/scripts/ingress-preload.mjs /app/scripts/preload-options.mjs ./scripts/
 COPY --from=build --chown=node:node /app/src/lib/auth/ingress.mjs /app/src/lib/auth/reception.mjs ./src/lib/auth/
+# The engine for people's queries runs in a process of its own, started
+# without a TypeScript loader.
+COPY --from=build --chown=node:node /app/src/lib/engine/process.mjs /app/src/lib/engine/columns.mjs ./src/lib/engine/
+COPY --from=build --chown=node:node /app/src/lib/query/crs-validator.mjs /app/src/lib/query/crs-policy.mjs /app/src/lib/query/crs-grids.mjs ./src/lib/query/
 # Local recovery runs without the server or a TypeScript loader.
 COPY --from=build --chown=node:node /app/scripts/admin-recover.mjs ./scripts/admin-recover.mjs
 COPY --from=build --chown=node:node /app/src/lib/auth/link-issuance.mjs ./src/lib/auth/link-issuance.mjs

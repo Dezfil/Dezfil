@@ -353,7 +353,7 @@ export async function classifyFill(
       map: values.map((value, i) => ({ value, color: colors[i] })),
       other,
     };
-  }, { scope, signal });
+  }, { scope, signal, again: true });
 }
 
 /**
@@ -403,7 +403,7 @@ export async function computeSizeScale(
       );
     }
     return { attribute, domain: [lo, hi], range };
-  }, { scope, signal });
+  }, { scope, signal, again: true });
 }
 
 type Conn = import("@duckdb/node-api").DuckDBConnection;

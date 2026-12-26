@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { imageIdentity, layerDrawing } from "@/lib/layer-drawing";
@@ -76,7 +77,7 @@ async function held(account = "ada"): Promise<string> {
 describe("an unchanged layer", () => {
   it("is confirmed without an evaluation, however the tag is written", async () => {
     const tag = await held();
-    const stream = vi.spyOn(DuckDBConnection.prototype, "stream"), asked = vi.spyOn(DuckDBConnection.prototype, "runAndReadAll");
+    const stream = vi.spyOn(RemoteConnection.prototype, "stream"), asked = vi.spyOn(DuckDBConnection.prototype, "runAndReadAll");
     for (const written of [tag, `W/${tag}`, `"other", ${tag}`]) expect((await read(written)).status, written).toBe(304);
     expect(stream).not.toHaveBeenCalled(); expect(asked).not.toHaveBeenCalled();
     expect((await read('"other"')).status).toBe(200);
@@ -178,8 +179,8 @@ describe("what goes out without a tag, never kept", () => {
       () => run("UPDATE maps SET timeline = ? WHERE id = ?", JSON.stringify({ layerId: layer.id, field: "at", speed: 1 }), map.id),
       () => run("UPDATE data_tables SET name = 'lanes' WHERE id = ?", tables.parks.id),
     ]) {
-      const stream = DuckDBConnection.prototype.stream;
-      const spy = vi.spyOn(DuckDBConnection.prototype, "stream").mockImplementationOnce(async function (this: DuckDBConnection, ...args) { change(); return stream.apply(this, args); });
+      const stream = RemoteConnection.prototype.stream;
+      const spy = vi.spyOn(RemoteConnection.prototype, "stream").mockImplementationOnce(async function (this: DuckDBConnection, ...args) { change(); return stream.apply(this, args); });
       expect(await read()).toMatchObject({ ...unkept, body: { ok: true } });
       spy.mockRestore();
       await held();

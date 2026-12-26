@@ -6,6 +6,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance, withConnection } from "@/lib/duckdb";
 import { importFromUrl } from "@/lib/ingest/remote";
@@ -111,9 +112,9 @@ function holdAt(point: "copied" | "registered" | "pre-copy", stepId: string) {
     holding.stepId = stepId;
     holding.registered = hold;
   } else {
-    const run = DuckDBConnection.prototype.run;
+    const run = RemoteConnection.prototype.run;
     let used = false;
-    vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
+    vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
       const match = !used && sql.startsWith(`COPY (${SQL})`);
       if (match) used = true;
       if (match && point === "pre-copy") await hold();

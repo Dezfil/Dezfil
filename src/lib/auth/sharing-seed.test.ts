@@ -1,5 +1,4 @@
 import path from "node:path";
-import { DuckDBConnection } from "@duckdb/node-api";
 import { afterEach, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { closeMetadataDb } from "@/lib/metadata/db";
@@ -46,18 +45,15 @@ it("seeds shared edits through reached reads and the real handlers without a lis
   const state = await seedSharing("http://127.0.0.1:3388");
   expect(state.ids.layers).toHaveProperty("editor");
   expect(state.seedRefusals.length).toBeGreaterThan(20);
-  const originalRun = DuckDBConnection.prototype.run;
-  const originalRead = DuckDBConnection.prototype.runAndReadAll;
-  const originalStream = DuckDBConnection.prototype.stream;
+  // It sees an engine that starts after it.
+  const observer = await import("../../../scripts/sharing-leave-observer.mjs");
+  resetQueryInstance();
   try {
-    await import("../../../scripts/sharing-leave-observer.mjs");
     expect(await exerciseProjectDepartures("http://127.0.0.1:3388", state, { holdDirectory: path.join(directory, ".leave-probe") })).toMatchObject({
       session: 4, token: 4, mcp: 4, assistant: 0, frozen: 6, readded: 12,
       held: { sessionPrivateOutput: "confirmed", tokenRefusedOutput: "confirmed" },
     });
   } finally {
-    DuckDBConnection.prototype.run = originalRun;
-    DuckDBConnection.prototype.runAndReadAll = originalRead;
-    DuckDBConnection.prototype.stream = originalStream;
+    observer.stop();
   }
 }, 120_000);

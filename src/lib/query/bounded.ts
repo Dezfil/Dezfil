@@ -13,6 +13,8 @@ import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { registerTableViews } from "./views";
 import { trackInflight } from "./inflight";
 import { statementPlaces } from "./statement-places";
+import { isEngineEnded, type RemoteConnection } from "@/lib/engine/remote";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { pinBindings, type BindingSnapshot } from "./binding-snapshot";
 import { foldEvaluation, openCollections } from "./evaluation-inputs";
 
@@ -35,15 +37,16 @@ export { EvaluationCancelled };
  * abandoned work settles. Engine statements are bounded by interruption,
  * re-fired on an interval so a deadline that lands between two statements
  * still stops the next one. A statement that does not look at the interrupt
- * keeps its evaluation waiting, and gives its place to the next query (see
- * query/statement-places).
+ * is ended with the engine's process, which nothing else lives in; the next
+ * evaluation starts another. An evaluation that was under way in it without
+ * being the cause is run again, once, where its work allows that.
  */
 
 /** How often the interrupt re-fires once a budget is exhausted, so work
  * started just after the deadline cannot slip past a one-shot signal. */
 const REINTERRUPT_MS = 250;
-/** How long an interrupted statement may take to stop before its place goes
- * to the next one. */
+/** How long an interrupted statement may take to stop before the engine's
+ * process is ended with it. */
 const STOP_GRACE_MS = 2_000;
 
 export interface EvaluationOptions {
@@ -58,6 +61,10 @@ export interface EvaluationOptions {
   budgetMs?: number;
   /** Error override to pair with `budgetMs` — the lane's own coded error. */
   timeoutError?: () => ApiError;
+  /** The work only reads, and leaves nothing outside itself that a second
+   * run would meet: it may be run again when another query ended the engine.
+   * Work that writes a file never is. */
+  again?: boolean;
   /** Materialization opts into one catalog snapshot for all its statements. */
   pinBindings?: boolean;
 }
@@ -70,8 +77,8 @@ export interface EvaluationOptions {
  */
 export interface EvaluationBounds {
   /** True once the boundary has interrupted this evaluation — its budget
-   * fired or its caller left. Whatever error surfaced after that is the
-   * boundary's outcome, not the statement's. */
+   * fired or its caller left — or its engine has ended. Whatever error
+   * surfaced after that is the boundary's outcome, not the statement's. */
   interrupted(): boolean;
   /** Present only when this evaluation requested pinned bindings. */
   bindings?: BindingSnapshot;
@@ -98,6 +105,7 @@ export function isBoundedOutcome(error: unknown): boolean {
     error instanceof EvaluationCancelled ||
     (error instanceof ApiError &&
       (error.code === "query_timeout" ||
+        error.code === "query_engine_ended" ||
         error.code === "query_memory_exceeded"))
   );
 }
@@ -128,7 +136,71 @@ export function boundedEvaluation<T>(
 ): Promise<T> {
   // Registered as an in-flight reader: artifact retirement waits for
   // evaluations that may have bound a replaced artifact's path.
-  return trackInflight(inDelegatedDeletionWork(authorityOf(options.scope), () => runBoundedEvaluation(fn, options)));
+  return trackInflight(inDelegatedDeletionWork(authorityOf(options.scope), () => runAgainAfterAnother(fn, options)));
+}
+
+/** How an evaluation's engine ended under it. */
+class EngineEndedUnder extends ApiError {
+  /** `early`: before it gave this evaluation a connection. */
+  constructor(readonly fault: NonNullable<RemoteConnection["fault"]>, readonly early = false) { super("query_engine_ended", ERROR_CATALOGUE.query_engine_ended, 500); }
+}
+/** The part a failed evaluation had in its engine's ending, or null where the
+ * failure is another. */
+export const partInEnding = (error: unknown) => error instanceof EngineEndedUnder ? error.fault : null;
+
+/** The end of the line of those that are run again one after another: one line
+ * for the one engine, whichever server bundle asks. */
+const lineKey = Symbol.for("dezfil.query-again-line");
+const lineHost = process as typeof process & { [lineKey]?: Promise<unknown> };
+
+/** Those that may have ended the engine are run again one at a time, so that
+ * the one that did meets none of the others a second time. Nobody waits for
+ * its turn past `until`, or after its caller has left. */
+async function inTurn<T>(work: () => Promise<T>, options: EvaluationOptions, ended: EngineEndedUnder, until: number): Promise<T> {
+  const before = lineHost[lineKey] ?? Promise.resolve(), mine = Promise.withResolvers<void>();
+  lineHost[lineKey] = before.then(() => mine.promise);
+  let timer: ReturnType<typeof setTimeout> | undefined, leave: (() => void) | undefined;
+  try {
+    await Promise.race([before, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(ended), Math.max(until - performance.now(), 0));
+      leave = () => reject(new EvaluationCancelled());
+      options.signal?.addEventListener("abort", leave, { once: true });
+      if (options.signal?.aborted) leave();
+    })]);
+    return await work();
+  } finally {
+    clearTimeout(timer); mine.resolve();
+    if (leave) options.signal?.removeEventListener("abort", leave);
+  }
+}
+
+/** An evaluation that lost its engine through no fault it is known to have
+ * had is run again. One that had no call under way cannot be the cause, and
+ * is run again as often as that happens to it, but once where the engine did
+ * not even give it a connection: that one may never start. One that may be
+ * the cause is run again once, in its turn. One that was alone at it, or may be the cause
+ * a second time, says so. No run begins later than two of its time limits
+ * after the first, so an answer takes three at most. */
+async function runAgainAfterAnother<T>(
+  fn: (conn: DuckDBConnection, bounds: EvaluationBounds) => Promise<T>,
+  options: EvaluationOptions,
+): Promise<T> {
+  const until = performance.now() + 2 * (options.budgetMs ?? limits.queryTimeoutMs);
+  let suspect = false, early = false;
+  const run = async (): Promise<T> => {
+    for (;;) {
+      try { return await runBoundedEvaluation(fn, options); }
+      catch (error) {
+        if (!(error instanceof EngineEndedUnder) || !options.again || error.fault === "alone" || performance.now() >= until) throw error;
+        if (error.early ? early : error.fault === "among" && suspect) throw error;
+        early ||= error.early;
+        if (error.fault === "beside") continue;
+        suspect = true;
+        return inTurn(run, options, error, until);
+      }
+    }
+  };
+  return run();
 }
 
 async function runBoundedEvaluation<T>(
@@ -159,7 +231,7 @@ async function runBoundedEvaluation<T>(
   const admission = admitEvaluationWork(scope);
   const connecting = connectQueryInstance();
   connecting.catch(() => {});
-  const conn = await new Promise<DuckDBConnection>((resolve, reject) => {
+  const conn = await new Promise<RemoteConnection>((resolve, reject) => {
     const timer = setTimeout(
       () => reject(timeoutError()),
       Math.max(deadline - Date.now(), 1),
@@ -175,15 +247,23 @@ async function runBoundedEvaluation<T>(
     staging.release();
     const drained = connecting.then((late) => late.disconnectSync()).catch(() => {}).finally(() => admission.release());
     if (parent) await drained;
-    throw error;
+    // An engine that ended between its start and this connection, or as it
+    // was asked for one: this evaluation had no statement in it.
+    throw isEngineEnded(error) ? new EngineEndedUnder("beside", true) : error;
   });
 
-  // A statement still running then has not looked at the interrupt.
-  const overdue = setTimeout(() => {
-    statementPlaces().overdue(conn);
-    overdue.refresh();
-  }, Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
-  overdue.unref();
+  // A statement that has run through the whole grace has not looked at the
+  // interrupt. One that only began late in it gets the grace as well.
+  let overdue: ReturnType<typeof setTimeout>;
+  const judge = (after: number) => {
+    overdue = setTimeout(() => {
+      const ran = statementPlaces().running(conn) ?? 0;
+      if (ran >= STOP_GRACE_MS) conn.endEngine("a statement did not stop at its time limit");
+      else judge(STOP_GRACE_MS - ran);
+    }, after);
+    overdue.unref();
+  };
+  judge(Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
   const release = () => {
     clearTimeout(overdue);
     conn.disconnectSync();
@@ -240,7 +320,7 @@ async function runBoundedEvaluation<T>(
         .catch(() => {});
       // Owned preparation keeps its files until this native reader has drained.
       if (parent) await drained;
-      throw error;
+      throw conn.fault && !(error instanceof ApiError) && !(error instanceof EvaluationCancelled) ? new EngineEndedUnder(conn.fault) : error;
     }
 
     // Engine statements: interrupt on the evaluation's own connection.
@@ -265,7 +345,7 @@ async function runBoundedEvaluation<T>(
     if (signal?.aborted && !cancelled) onAbort();
 
     const bounds: EvaluationBounds = {
-      interrupted: () => timedOut || cancelled,
+      interrupted: () => timedOut || cancelled || conn.fault !== null,
       ...(bindings ? { bindings } : {}),
     };
 
@@ -280,12 +360,16 @@ async function runBoundedEvaluation<T>(
       // outlived the budget or its caller does not return as a success.
       if (cancelled) throw new EvaluationCancelled();
       if (timedOut) throw timeoutError();
+      // Work that carries on past a failed statement may have made less of
+      // its answer than it would with an engine.
+      if (conn.fault) throw new EngineEndedUnder(conn.fault);
       return result;
     } catch (error) {
       // Once we interrupted the connection, whatever surfaced is our doing —
       // attribute it to the interruption, never to the user's SQL.
       if (cancelled) throw new EvaluationCancelled();
       if (timedOut) throw timeoutError();
+      if (conn.fault) throw new EngineEndedUnder(conn.fault);
       if (isOutOfMemory(error)) throw memoryError();
       throw normalizeEngineError(error);
     } finally {

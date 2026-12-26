@@ -73,7 +73,7 @@ export async function stepReads(scope: DatasetScope, step: StepDefinition): Prom
     const { tables, external } = await queryInputs(conn, sql, () => null);
     const qualified = [...new Set(external.map((name) => name.toLowerCase()))].sort();
     return [...tables, ...qualified];
-  }, { scope });
+  }, { scope, again: true });
 }
 
 /** Every step's read set, which is what a whole-recipe check or plan needs. */

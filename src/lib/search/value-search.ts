@@ -154,5 +154,5 @@ export async function searchValues(
       }
     }
     return { values: rows, refusedLayers };
-  }, { scope, signal: options.signal });
+  }, { scope, signal: options.signal, again: true });
 }

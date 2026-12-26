@@ -3,7 +3,8 @@ import { EvaluationCancelled } from "@/lib/api/errors";
 import { quoteIdent } from "./budget-projection";
 import { RenderBudget } from "./render-budget";
 import { ANCHOR, plainPoint, renderedRows, RESPELLED, renderColumn, type InlineRows } from "./render-features";
-import { jsonBytes } from "./result-budget";
+import { jsonBytes, rowWeight } from "./result-budget";
+import { streamWithin } from "@/lib/engine/remote";
 
 /**
  * A layer's inline answer as the JSON text it goes out as, written by the
@@ -117,7 +118,7 @@ export async function buildInlineText(
   const features: string[] = [];
   let read = 0;
   try {
-    const result = await conn.stream(query);
+    const result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();
       const chunk = await result.fetchChunk();
@@ -132,7 +133,7 @@ export async function buildInlineText(
         read += 1;
       }
     }
-  } catch (error) { conn.interrupt(); throw error; }
+  } catch (error) { conn.interrupt(); throw budget.refusal(error); }
   const around = JSON.stringify(compose([], features.length));
   budget.take(Buffer.byteLength(around) - envelope);
   const gap = around.indexOf('"features":[]') + '"features":['.length;

@@ -2,7 +2,9 @@ import { geometryOfBytes, countryGeometryRows } from "@/lib/test-support/budget-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
-import { DuckDBConnection, DuckDBDoubleVector, DuckDBResult, DuckDBVarCharVector } from "@duckdb/node-api";
+import { DuckDBDoubleVector, DuckDBResult } from "@duckdb/node-api";
+import { SentText } from "@/lib/engine/read-columns";
+import { RemoteConnection, RemoteResult } from "@/lib/engine/remote";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance, withConnection } from "@/lib/duckdb";
@@ -28,14 +30,14 @@ const refused = async (answer: Promise<unknown>) => expect(await answer.then(() 
 // This observes public client decoding and fetching, never accounting-module totals.
 function observeClient() {
   const decoded: number[] = [];
-  const original = DuckDBVarCharVector.prototype.getItem;
-  vi.spyOn(DuckDBVarCharVector.prototype, "getItem").mockImplementation(function (this: DuckDBVarCharVector, index) {
+  const original = SentText.prototype.getItem;
+  vi.spyOn(SentText.prototype, "getItem").mockImplementation(function (this: SentText, index) {
     const value = original.call(this, index);
-    if (value !== null && value.length >= 100_000) decoded.push(Buffer.byteLength(JSON.stringify(value)));
+    if (typeof value === "string" && value.length >= 100_000) decoded.push(Buffer.byteLength(JSON.stringify(value)));
     return value;
   });
-  const fetches = vi.spyOn(DuckDBResult.prototype, "fetchChunk");
-  const releases = vi.spyOn(DuckDBConnection.prototype, "disconnectSync");
+  const fetches = vi.spyOn(RemoteResult.prototype, "fetchChunk");
+  const releases = vi.spyOn(RemoteConnection.prototype, "disconnectSync");
   return { decoded, fetches, releases };
 }
 
@@ -94,17 +96,18 @@ describe("SQL result byte budget", () => {
     const seen = observeClient();
     const error = await query("SELECT repeat('x', 10000) AS value FROM range(10000)").then(() => null, e => e);
     expect(error).toMatchObject(refusal);
-    // At most two 2048-row data chunks: fetching a third would cross the bound.
+    // Nothing past the two 2048-row data chunks whose rows cross the bound.
     // Ignore the statement analysis and count reads, whose schemas differ.
-    const dataFetches = seen.fetches.mock.contexts.filter(result => (result as DuckDBResult).columnNames().includes("value"));
-    expect(dataFetches).toHaveLength(2);
+    const dataFetches = seen.fetches.mock.results.filter((_, i) => (seen.fetches.mock.contexts[i] as DuckDBResult).columnNames().includes("value"));
+    const rows = (await Promise.all(dataFetches.map(fetched => fetched.value as ReturnType<DuckDBResult["fetchChunk"]>))).reduce((sum, chunk) => sum + (chunk?.rowCount ?? 0), 0);
+    expect(rows).toBeGreaterThan(2048); expect(rows).toBeLessThanOrEqual(4096);
     delete process.env.DEZFIL_PREVIEW_ROWS;
   });
 
   it("cancels at a fetched chunk before decoding and releases the read", async () => {
     await query("SELECT 1");
     const controller = new AbortController();
-    const original = DuckDBResult.prototype.fetchChunk;
+    const original = RemoteResult.prototype.fetchChunk;
     const seen = observeClient();
     seen.fetches.mockImplementation(async function (this: DuckDBResult) {
       const chunk = await original.call(this);

@@ -3,6 +3,10 @@ import { QueryResultTooLarge } from "@/lib/api/errors";
 export const RESULT_BYTES = 33_554_432;
 export const CELL_BYTES = 2_097_152;
 
+/** What one row weighs in the engine at most where its JSON takes this many
+ * bytes: numbers take up to four times the room their text does. */
+export const rowWeight = (bytes: number): number => Math.max(RESULT_BYTES, bytes) * 4;
+
 /** Count JSON without allocating its escaped representation. */
 export function jsonBytes(value: unknown): number {
   if (value === null) return 4;

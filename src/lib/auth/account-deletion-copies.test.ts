@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
@@ -19,8 +20,9 @@ it.each(["dataset", "query"])("refuses a %s copy crossing acceptance and awaits 
   const data = await ingestFile(target, source, "data.csv");
   shareProject("member", "p", [["target", "editor"]], [data.id]);
   const ready = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
-  const original = DuckDBConnection.prototype.run; let used = false;
-  vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function(this: DuckDBConnection, sql, ...args) {
+  // A dataset is copied by the engine in this process, a query by its own.
+  const engine = kind === "dataset" ? DuckDBConnection.prototype : RemoteConnection.prototype, original = engine.run; let used = false;
+  vi.spyOn(engine, "run").mockImplementation(async function(this: DuckDBConnection, sql, ...args) {
     const result = await original.call(this, sql, ...args);
     if (!used && sql.startsWith("COPY (")) { used = true; ready.resolve(); await release.promise; }
     return result;

@@ -96,7 +96,7 @@ export async function readCopySql(scope: DatasetScope, sql: string): Promise<Cop
         return [{ table: plain ? classified.name : reference.parts.at(-1)!.toLowerCase(), plain, alias }];
       });
       return { tables, external, bound, bindings, columns: collected.columnRefs };
-    }, { scope });
+    }, { scope, again: true });
   } catch (error) {
     if (error instanceof ApiError && isBoundedOutcome(error)) throw error;
     return null;

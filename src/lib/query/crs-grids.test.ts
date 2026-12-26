@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { withConnection } from "@/lib/duckdb";
-import { GEOCENTRIC } from "./crs-grids";
+import { GEOCENTRIC } from "./crs-grids.mjs";
 
 it("holds the geocentric systems of the engine's own database, of every authority", async () => {
   const [{ at }] = (await withConnection(async (conn) => conn.runAndReadAll("SELECT install_path AS at FROM duckdb_extensions() WHERE extension_name = 'spatial'"))).getRowObjects();

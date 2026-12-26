@@ -91,7 +91,7 @@ export function installRefusalError(refusal: TemplateRefusal): ApiError {
 /** Resource outcomes keep their identity through template shape checks. */
 export function preserveTemplateResourceRefusal(error: unknown): void {
   const resource = (value: unknown) => value instanceof EvaluationCancelled ||
-    (value instanceof ApiError && ["query_timeout", "query_memory_exceeded", "engine_memory_exceeded", "data_processing_timeout"].includes(value.code));
+    (value instanceof ApiError && ["query_timeout", "query_memory_exceeded", "query_engine_ended", "engine_memory_exceeded", "data_processing_timeout"].includes(value.code));
   const reason = currentTrustedOperation()?.signal.reason;
   if (resource(reason)) throw reason;
   if (resource(error)) throw error;

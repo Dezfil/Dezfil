@@ -8,8 +8,9 @@
  * would wait with them. At most three quarters of the pool (at least one) may
  * therefore be out on PostGIS sources at once; further source calls wait for
  * their turn, inside their operation's lifetime. In a pool of eight or more,
- * half belongs to people's queries (see query/statement-places), and the
- * three quarters are of the other half.
+ * half is kept for imports, files and passwords, and the three quarters are
+ * of the other half. People's queries hold none of these workers: their
+ * engine has a process and a pool of its own.
  */
 
 /** The largest pool the runtime starts, whatever is asked for. */
@@ -33,9 +34,9 @@ export function workerPoolSize(value: string | undefined = process.env.UV_THREAD
 }
 
 /** How many PostGIS source calls may be out at once on a pool of this size:
- * three quarters of it, or of the half that people's queries leave from eight
- * workers up, rounded down, and at least one. From two workers up this leaves
- * at least one free, and from eight up beside every query as well. */
+ * three quarters of it, or of half of it from eight workers up, rounded down,
+ * and at least one. From two workers up this leaves at least one free, and
+ * from eight up more than half. */
 export function sourceCallLimit(poolSize: number = workerPoolSize()): number {
   const left = poolSize >= 8 ? Math.ceil(poolSize / 2) : poolSize;
   return Math.max(1, Math.floor((left * 3) / 4));

@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AUDIENCE, OWNER, PUBLIC_KEY } from '../test-support/door-stand-in.mjs';
+import { ENGINE_REPO_PATHS } from './check-image-inventory.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
@@ -46,7 +47,7 @@ const docker = (...dockerArgs) => execFileSync('docker', dockerArgs, { encoding:
 async function assemble() {
   const from = (...parts) => path.join(root, ...parts), to = (...parts) => path.join(standalone, ...parts);
   for (const name of ['public', 'templates', 'scripts/ingress-preload.mjs', 'scripts/preload-options.mjs', 'src/lib/auth/ingress.mjs', 'src/lib/auth/reception.mjs',
-    'src/lib/assistant/model-catalogue.json', '.next/static', 'node_modules/@duckdb', 'node_modules/better-sqlite3', 'node_modules/sharp', 'node_modules/@img', 'node_modules/detect-libc', 'node_modules/semver']) {
+    'src/lib/assistant/model-catalogue.json', ...ENGINE_REPO_PATHS, '.next/static', 'node_modules/@duckdb', 'node_modules/better-sqlite3', 'node_modules/sharp', 'node_modules/@img', 'node_modules/detect-libc', 'node_modules/semver']) {
     await cp(from(name), to(name), { recursive: true });
   }
 }

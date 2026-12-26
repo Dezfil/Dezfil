@@ -1,4 +1,4 @@
-import { GEOCENTRIC, GRIDS } from "./crs-grids";
+import { GEOCENTRIC, GRIDS } from "./crs-grids.mjs";
 
 /** The longest text that is looked at. A good definition has a few thousand signs. */
 const LONGEST = 100_000;
@@ -14,7 +14,7 @@ const LONGEST = 100_000;
  * its name. That is for files: one made elsewhere may hold a national system
  * with its shift, and nobody can change it, while whoever writes SQL can give
  * the code. */
-export function crsReferencesFile(text: string, grids = false): boolean {
+export function crsReferencesFile(text, grids = false) {
   if (text.length > LONGEST || text.includes("\0")) return true;
   // PROJ reads a WKT in round brackets too. A name may have such brackets, but
   // not behind the name of a part.
@@ -30,7 +30,7 @@ export function crsReferencesFile(text: string, grids = false): boolean {
 
 /** The same for a type, which holds a geometry's system, as in
  * `GEOMETRY('<crs>')`. It came with a file, or could have. */
-export function typeReferencesFile(type: string): boolean {
+export function typeReferencesFile(type) {
   return [...type.matchAll(/GEOMETRY\('([^']*(?:''[^']*)*)'\)/g)].some(([, crs]) => crsReferencesFile(crs.replaceAll("''", "'"), true));
 }
 
@@ -42,7 +42,7 @@ const NAMED = /^(?:[^:=,"“[\]{}]*|(?!\s*[a-z_]+\s*[[(])[^:="“{}]*|\s*[\w.-]+
 /** One grid or several to try in turn, each of which may be missing where an
  * "@" stands before it: PROJ's null grid, which is no file, and those it knows
  * where asked. */
-function plainGrid(named: string, grids: boolean): boolean {
+function plainGrid(named, grids) {
   return named.split(",").every((one) => {
     const name = one.replace(/^@/, "");
     return name === "null" || grids && GRIDS.has(name);
@@ -57,7 +57,7 @@ const PARAMETERS = new Set(`a b R R_A R_V R_a R_g R_h R_lat_a R_lat_g e es f rf 
 /** The writing with a "+" before each parameter. PROJ takes white space for
  * their end, but not beside a "," or a "=". A ";", a "#" and a quoted value
  * have a meaning of their own to it, and none that anybody needs. */
-function plainParameters(text: string, grids: boolean): boolean {
+function plainParameters(text, grids) {
   const parts = text.split(/[\t-\r ]+/).join(" ").trim().replace(/ ?([,=]) ?/g, "$1").split(" ");
   return parts.every((part) => {
     const [, name, value = ""] = /^\+*(\w+)(?:=([^"=;#][^=;#]*))?$/.exec(part) ?? [];
@@ -67,9 +67,9 @@ function plainParameters(text: string, grids: boolean): boolean {
   });
 }
 /** The name of an operation's method. One of PROJ's own carries parameters. */
-const plainMethod = (name: string, grids: boolean) => !/^PROJ[^\w]/i.test(name) || plainParameters(name.replace(/^PROJ /, "proj="), grids);
+const plainMethod = (name, grids) => !/^PROJ[^\w]/i.test(name) || plainParameters(name.replace(/^PROJ /, "proj="), grids);
 /** The name of a geoid model. PROJ's own are files. */
-const plainModel = (name: string, grids: boolean) => !/^PROJ /i.test(name) || plainGrid(name.slice(5), grids);
+const plainModel = (name, grids) => !/^PROJ /i.test(name) || plainGrid(name.slice(5), grids);
 
 /** What PROJ reads as WKT and as nothing else. */
 const WKT = /^[ \t\r\n]*(?:(?:GEOG|GEOC|PROJ|VERT)CS|(?:VERT|COMPD|LOCAL)_CS|(?:GEOD|GEOG|PROJ|VERT|COMPOUND|ENG|BOUND|DERIVEDPROJ)CRS)[\t-\r ]*\[/i;
@@ -81,18 +81,17 @@ const NODES = new Set(`GEOCCS GEOGCS DATUM UNIT SPHEROID AXIS PRIMEM AUTHORITY P
   GEODETICDATUM PROJECTEDCRS PRIMEMERIDIAN GEOGRAPHICCRS TRF VERTICALCRS VERTICALDATUM VRF ENGINEERINGDATUM ENGINEERINGCRS RANGEMEANING AXISMINVALUE AXISMAXVALUE`.split(/\s+/));
 /** How many parts may stand in one another. PROJ takes no more in WKT. */
 const DEPTH = 16;
-interface WktNode { value: string; name: string; children: WktNode[] }
 /** The nodes of a WKT text. PROJ and the geospatial reader each take a text
  * apart in their own way, so only one that both read alike is read here. One
  * with round brackets or round quotes throws, and so does one with an empty
  * part, with a part begun again or with anything between its parts. */
-function nodesOf(text: string): WktNode[] {
+function nodesOf(text) {
   const token = /[\t-\r ]*("(?:[^"]|"")*"|[^"“”[\](),\t-\r ]*)[\t-\r ]*([[\],]|$)/y;
-  const open: WktNode[] = [{ value: "", name: "", children: [] }];
+  const open = [{ value: "", name: "", children: [] }];
   for (let closed = false; ;) {
-    const [, value, sign] = token.exec(text)!, node: WktNode = { value: value.toUpperCase(), name: value.replace(/^"|"$/g, ""), children: [] };
+    const [, value, sign] = token.exec(text), node = { value: value.toUpperCase(), name: value.replace(/^"|"$/g, ""), children: [] };
     if (closed ? value || sign === "[" : !value) throw new Error();
-    if (!closed) open.at(-1)!.children.push(node);
+    if (!closed) open.at(-1).children.push(node);
     closed = sign === "]";
     if (sign === "[") open.push(node);
     if (closed) open.pop();
@@ -106,7 +105,7 @@ const MEANING = new Set(["EXTENSION", "PARAMETERFILE", "PARAMETER", "METHOD", "P
 /** An area of use that lies on the map, from its south and west to its north
  * and east. One over the map's edge begins before the right end and ends behind
  * the left one. */
-const plainArea = (...sides: unknown[]) => [90, 180, 90, 180].every((end, i) => Math.abs(Number(sides[i])) <= end) && Number(sides[1]) !== 180 && Number(sides[3]) !== -180;
+const plainArea = (...sides) => [90, 180, 90, 180].every((end, i) => Math.abs(Number(sides[i])) <= end) && Number(sides[1]) !== 180 && Number(sides[3]) !== -180;
 /** The axes of a system that measures from the middle of the earth. */
 const FROM_THE_MIDDLE = /^(?:Cartesian|spherical)$/i;
 /** The code a system gives itself, its authority with and without a version. A
@@ -115,15 +114,15 @@ const FROM_THE_MIDDLE = /^(?:Cartesian|spherical)$/i;
  * these alike. One of degrees on an ellipsoid with the code of a system from the
  * middle of the earth contradicts itself. */
 const CODE = /^[\t-\r ]*(?:\d{0,9}[\t-\r ]*$|[^\d\s+.])/;
-const plainCode = (authority: unknown, code: unknown, version?: unknown) => (typeof code === "number" ? Number.isInteger(code) && Math.abs(code) < 2 ** 31 : typeof code !== "string" || CODE.test(code))
+const plainCode = (authority, code, version) => (typeof code === "number" ? Number.isInteger(code) && Math.abs(code) < 2 ** 31 : typeof code !== "string" || CODE.test(code))
   && [authority, `${authority}_${version}`].every((name) => !GEOCENTRIC.has(`${name}:${Number(code) || code}`.toUpperCase()));
 /** The code at the end of a name, as in "ETRS89 (EPSG ID 4258)". PROJ takes it
  * for the system's own. */
-function codeIn(name: string): string | undefined {
+function codeIn(name) {
   const text = name.replace(/ \(deprecated\)$/, ""), at = text.indexOf(" (EPSG ID ");
   return at >= 0 && text.endsWith(")") ? text.slice(at + 10, -1) : undefined;
 }
-function plainNode({ value, children }: WktNode, grids: boolean): boolean {
+function plainNode({ value, children }, grids) {
   if (!children.length) return !NODES.has(value);
   const [{ name }, second] = children;
   if (value === "BBOX" && !plainArea(...children.map((child) => child.name))) return false;
@@ -143,17 +142,16 @@ const MEMBERS = new Set(`$schema abbreviation accuracy anchor anchor_epoch area 
   frame_reference_epoch geoid_model geoid_models id ids interpolation_crs inverse_flattening longitude maximum maximum_value members meridian method minimum
   minimum_value name north_latitude parameters prime_meridian radius range_meaning remarks scope semi_major_axis semi_minor_axis source_crs south_latitude start
   steps subtype target_crs temporal_extent time_origin transformation type unit uri usages value version vertical_extent west_longitude`.split(/\s+/));
-interface Code { authority: unknown; code: unknown; version: unknown }
 /** PROJJSON. JSON is decoded before, so escaped keys and values have identical
  * treatment. A parameter with a text for its value names a file. */
-function plainJson(value: unknown, grids: boolean, room = DEPTH): boolean {
+function plainJson(value, grids, room = DEPTH) {
   if (!value || typeof value !== "object") return true;
   if (!room) return false;
   if (Array.isArray(value)) return value.every((child) => plainJson(child, grids, room - 1));
-  const { id, ids, coordinate_system: axes } = value as { id?: Code; ids?: Code[]; coordinate_system?: { subtype?: unknown } };
+  const { id, ids, coordinate_system: axes } = value;
   if (["datum", "datum_ensemble", "base_crs", "coordinate_system"].some((key) => key in value) && !FROM_THE_MIDDLE.test(String(axes?.subtype))
     && ![id ?? [], ids ?? []].flat().every((one) => plainCode(one?.authority, one?.code, one?.version))) return false;
-  const named = (child: unknown, plain: (name: string, grids: boolean) => boolean) => [child].flat().every((one) => plain(String((one as { name?: unknown } | null)?.name), grids));
+  const named = (child, plain) => [child].flat().every((one) => plain(String(one?.name), grids));
   return Object.entries(value).every(([key, child]) => MEMBERS.has(key) && plainJson(child, grids, room - 1)
     && (key !== "bbox" || plainArea(child?.south_latitude, child?.west_longitude, child?.north_latitude, child?.east_longitude))
     && (key !== "parameters" || [child].flat().every((one) => !String(one?.name).includes("=") && (typeof one?.value !== "string" || plainGrid(one.value, grids))))

@@ -40,16 +40,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   whose content, style or data changed is loaded anew, and one that is no longer
   published is refused. A map with a query that reads the clock or draws random
   rows is loaded whole every time, as before.
+- The engine that runs queries has a process of its own. When a query ends the
+  engine, pages, sign-in, imports and the health check go on, that query
+  answers with a plain sentence (`query_engine_ended`), and the next one starts
+  the engine again. Queries that ran beside it are asked again by themselves.
+  There is nothing to set up: it is still one container and one command. From
+  the first query on, the engine takes about 65 MB of memory of its own.
 
 ### Fixed
 
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
-- A few queries that do not stop at their time limit no longer hold up
-  everything else. Pages, sign-in, uploads and the health check go on beside
-  them, and so do other queries. When such queries leave no room for another
-  one, the health check says that the query engine is not answering.
+- A query that does not stop at its time limit is ended two seconds later,
+  together with the engine. Until then it holds one of the four places in which
+  queries run, and pages, sign-in and imports go on.
 - A map that was never given a view, as one made through the API or by the
   assistant, opens on its data every time. For people it is shared with, it
   could stay on the whole world, above all when it was not the first map opened

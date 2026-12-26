@@ -374,5 +374,5 @@ export async function layerAnswer(
         ? templateRenderBytesRefusal(caps.bytes)
         : renderBytesExceeded(caps.bytes).message,
     );
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

@@ -46,13 +46,13 @@ function ident(s: string): string {
 
 export async function executeQuery(
   scope: DatasetScope,
-  sql: string,
+  submittedSql: string,
   options: QueryOptions = {},
 ): Promise<QueryResult> {
-  const submittedSql = sql;
   const encoding: GeometryEncoding = options.geometry ?? "wkt";
   return boundedEvaluation(async (conn, bounds) => {
-    sql = await namedSql(conn, sql);
+    // The statement as named here, never kept: a second run names it afresh.
+    const sql = await namedSql(conn, submittedSql);
 
     const started = Date.now();
     // Wrap as a subquery to count and preview uniformly; a trailing
@@ -122,5 +122,5 @@ export async function executeQuery(
           : null;
       throw sqlError(error, position ? { position } : {});
     }
-  }, { ...options, scope });
+  }, { ...options, scope, again: true });
 }

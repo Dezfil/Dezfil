@@ -71,8 +71,8 @@ export function namespaceFor(scope: DatasetScope, db: Database = metadataDb()): 
 /** A publication's namespace for an evaluation on this connection, its
  * restriction resolved here before anything is mounted. */
 export async function publicationNamespace(conn: DuckDBConnection, scope: PublicationScope,
-  db: Database = metadataDb()): Promise<PublicationReach> {
-  return resolvePublication(conn, scope.mapId, unrestrictedNamespace(scope, db), db);
+  stopped?: () => boolean, db: Database = metadataDb()): Promise<PublicationReach> {
+  return resolvePublication(conn, scope.mapId, unrestrictedNamespace(scope, db), db, stopped);
 }
 
 /** The same without an evaluation: what the last one resolved, while the

@@ -120,5 +120,5 @@ export async function classificationDistribution(
       bins[Number(r.b)] = Number(r.n);
     }
     return { ...base, bins, distribution: "classification", axis, edges, wholeNumbers };
-  }, { signal, scope: layerEvaluation(scope, layer) });
+  }, { signal, scope: layerEvaluation(scope, layer), again: true });
 }

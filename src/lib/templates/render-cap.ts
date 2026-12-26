@@ -86,5 +86,5 @@ export async function drawnFeatures(
     const live = new Set<LayerFilter>(liveFilters(layer.viz, layer.filters, dockedField));
     const first = await count(layer.filters.filter((filter) => !live.has(filter)));
     return first > cap && live.size > 0 ? count(layer.filters) : first;
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

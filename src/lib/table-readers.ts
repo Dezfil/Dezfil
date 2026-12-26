@@ -200,6 +200,7 @@ async function readerIds(
 ): Promise<Set<string>> {
   const outcome: { failed: Candidate["document"] | null } = { failed: null };
   const found = await boundedEvaluation(async (conn) => {
+    outcome.failed = null;
     const ids = new Set<string>();
     // Each query is read as written in its own document, whose names the
     // caller's mounts do not hold: read them under a plan that binds none.
@@ -233,6 +234,7 @@ async function readerIds(
   }, {
     scope,
     signal,
+    again: true,
     budgetMs: READERS_BUDGET_MS,
     timeoutError: () => new ApiError(
       "dependencies_unresolved",

@@ -41,7 +41,7 @@ export function isTrustedOperationRefusal(error: unknown): error is ApiError | E
 
 const LIFETIME_OUTCOMES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
   "query_timeout", "data_processing_timeout", "request_timeout", "upload_stalled", "remote_timeout",
-  "operation_timeout", "render_timeout", "tile_build_timeout", "engine_memory_exceeded", "query_memory_exceeded",
+  "operation_timeout", "render_timeout", "tile_build_timeout", "engine_memory_exceeded", "query_memory_exceeded", "query_engine_ended",
 ]);
 
 /** Outcomes that end the whole operation whatever a wrapper makes of them

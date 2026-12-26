@@ -2,6 +2,7 @@ import { readdirSync, statSync, writeFileSync } from "node:fs";
 import * as fs from "node:fs";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { RemoteInstance } from "@/lib/engine/remote";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/instance/settings/route";
 import { SETTING_CATALOGUE } from "./catalogue";
@@ -101,7 +102,7 @@ it("reads local model additions and key-file presence without key access, writes
     if (String(args[0]).endsWith("secret.key")) throw new Error("Key contents read");
     return Reflect.apply(readFile, fs, args);
   });
-  const engine = vi.spyOn(DuckDBInstance, "create");
+  const engine = vi.spyOn(DuckDBInstance, "create"), queryEngine = vi.spyOn(RemoteInstance, "create");
   const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
   const files = () => readdirSync(fixture.dir, { recursive: true }).map(name => {
     const stat = statSync(path.join(fixture.dir, String(name)));
@@ -133,7 +134,7 @@ it("reads local model additions and key-file presence without key access, writes
   expect(read().settings.secretKey.value).toEqual({ status: "data-directory" });
   expect(JSON.stringify(read())).not.toContain("cd".repeat(32));
   expect(files()).toEqual(present);
-  expect(key).not.toHaveBeenCalled(); expect(engine).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled();
+  expect(key).not.toHaveBeenCalled(); expect(engine).not.toHaveBeenCalled(); expect(queryEngine).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled();
 });
 
 it("reports the package version and a stable process start across reads and route module reloads", async () => {
