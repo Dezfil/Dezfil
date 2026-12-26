@@ -11,7 +11,7 @@ import { test, expect, type BrowserContext, type Locator, type Page } from "@pla
 import { isAllowedConsoleError } from "./console-allowlist";
 import { routeHouse, trackConsole } from "./support";
 import {
-  DATA_BOX, Finger, KINDS, LONG_NAME, covering, offScreen, onScreen, openView, partsOf, phone, pointOf, publishFour, settled,
+  DATA_BOX, Finger, GRADES, KINDS, LONG_NAME, ROWS, answered, covering, dayOf, offScreen, onScreen, openView, partsOf, phone, pointOf, publishFour, settled,
   type Frame, type MapKind, type Part,
 } from "./small-screen-support";
 
@@ -357,12 +357,17 @@ test("two handles that nearly touch are still two to a finger", async ({ browser
     const drag = async (one: Locator, to: number) => {
       const from = await at(one);
       await finger.pull(from, { x: to, y: from.y }, { hold: 60 });
+      // The strip's window changes what the histogram counts, and with it
+      // the range its handles stand in.
+      await answered(page);
     };
     // Close together in the middle: nine pixels, less than a handle's reach.
     const middle = (whole[0].x + whole[1].x) / 2;
     await drag(start, middle);
     await drag(end, middle + 9);
-    await expect.poll(async () => (await at(end)).x - (await at(start)).x).toBeLessThan(12);
+    const apart = async () => (await at(end)).x - (await at(start)).x;
+    await expect.poll(apart).toBeLessThan(12);
+    expect(await apart(), "two handles, not one on the other").toBeGreaterThan(4);
     const was = [await value(start), await value(end)];
     await drag(start, middle - 40);
     await expect.poll(() => value(start), "the start follows").toBeLessThan(was[0]);
@@ -382,6 +387,9 @@ test("a filter made on a card or on the time strip lives through a turn", async 
   await expect(count).toContainText("80");
   await standAt(page, 2);
   const row = page.locator('[data-widget-card="category"] button').first();
+  const words = (await row.textContent())!;
+  const taken = GRADES.find((grade) => words.startsWith(grade));
+  expect(taken, words).toBeDefined();
   await row.tap();
   await expect(count).toContainText("64");
   await expect(row).not.toHaveAttribute("data-active", "");
@@ -391,11 +399,19 @@ test("a filter made on a card or on the time strip lives through a turn", async 
   const window = page.getByTestId("timeline-window");
   const chosen = await window.textContent();
   expect(chosen).not.toMatch(/^Jan 1, 2020/);
+  // The numbers follow the strip: of the rows from its start on, those of
+  // the grades still counted. Every fifth row has the grade taken out.
+  const since = Number(await start.getAttribute("aria-valuenow"));
+  const inWindow = Array.from({ length: ROWS }, (_, i) => i).filter((i) => dayOf(i) >= since);
+  const counted = inWindow.filter((i) => GRADES[i % GRADES.length] !== taken).length;
+  expect(inWindow.length).toBeLessThan(ROWS);
+  const said = `${counted} wells`, before = `filtered from ${inWindow.length}`;
 
   for (const frame of [SIDE, UPRIGHT, { width: 1280, height: 800 }]) {
     await page.setViewportSize(frame);
     await settled(page);
-    await expect(count, `${frame.width} wide`).toContainText("64");
+    await expect(count, `${frame.width} wide`).toContainText(said);
+    await expect(count, `${frame.width} wide`).toContainText(before);
     await expect(row).not.toHaveAttribute("data-active", "");
     await expect(window).toHaveText(chosen!);
   }

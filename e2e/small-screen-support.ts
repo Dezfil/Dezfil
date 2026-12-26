@@ -14,15 +14,19 @@ export const GRADES = ["Orange pekoe", "Pekoe", "Broken", "Fannings", "Dust"];
 export type MapKind = "legend" | "full" | "long" | "bare";
 export const KINDS: MapKind[] = ["legend", "full", "long", "bare"];
 
+/** The rows of the data, and the day of each, in milliseconds. */
+export const ROWS = 80;
+export const dayOf = (row: number): number => Date.UTC(2020, 0, 1 + row * 18);
+
 function csv(): string {
   const rows = ["name,grade,depth,ts,lon,lat"];
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < ROWS; i++) {
     // Two corners first, then a spread between them.
     const u = i === 0 ? 0 : i === 1 ? 1 : (i * 0.618) % 1;
     const v = i === 0 ? 0 : i === 1 ? 1 : (i * 0.381) % 1;
     const lon = DATA_BOX.west + u * (DATA_BOX.east - DATA_BOX.west);
     const lat = DATA_BOX.south + v * (DATA_BOX.north - DATA_BOX.south);
-    const day = new Date(Date.UTC(2020, 0, 1 + i * 18)).toISOString();
+    const day = new Date(dayOf(i)).toISOString();
     rows.push(`Estate ${i},${GRADES[i % 5]},${10 + ((i * 37) % 190)},${day},${lon.toFixed(5)},${lat.toFixed(5)}`);
   }
   return `${rows.join("\n")}\n`;
@@ -165,9 +169,15 @@ export async function openView(page: Page, token: string, query = ""): Promise<P
   await page.goto(`/v/${token}${query}`);
   await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready.then(() => null));
-  const rail = page.locator("[data-widget-rail]");
-  if (await rail.count()) await expect(rail).toHaveAttribute("data-values-state", "current", { timeout: 30_000 });
+  if (await page.locator("[data-widget-rail]").count()) await answered(page);
   return settled(page);
+}
+
+/** The cards' numbers answer the page as it stands. From the moment a filter
+ * or the time strip changes until the server has answered they are the old
+ * ones, and a histogram may get another range with the new ones. */
+export async function answered(page: Page): Promise<void> {
+  await expect(page.locator("[data-widget-rail]")).toHaveAttribute("data-values-state", "current", { timeout: 30_000 });
 }
 
 /** The parts once two readings in a row agree. */
