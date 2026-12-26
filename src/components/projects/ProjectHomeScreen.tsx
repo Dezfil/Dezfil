@@ -1,5 +1,6 @@
 "use client";
 
+import { UNTITLED_MAP } from "@/lib/map-name";
 import { membershipBody } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -341,7 +342,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
       const response = await fetch("/api/maps", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: "Untitled map", projectId: id }),
+        body: JSON.stringify({ name: UNTITLED_MAP, projectId: id }),
       });
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
