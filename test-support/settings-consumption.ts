@@ -14,9 +14,10 @@ type Sources = Record<string, string>;
  * PATH, the system's program search path, read to find a configured
  * program given by name, and UV_THREADPOOL_SIZE, the runtime's own worker
  * pool size, read only to size the share PostGIS source calls may take.
+ * HTTP_PROXY is the system's, handed on to the engine's process.
  * OGR_GPKG_STREAM_BASE_IMPL and the GDAL_ words are for the geospatial reader;
  * the app sets them itself, whatever the environment says. */
-const plumbing = new Set(["NODE_ENV", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "UV_THREADPOOL_SIZE", "OGR_GPKG_STREAM_BASE_IMPL", "GDAL_HTTP_PROXY", "GDAL_HTTPS_PROXY",
+const plumbing = new Set(["NODE_ENV", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "UV_THREADPOOL_SIZE", "HTTP_PROXY", "OGR_GPKG_STREAM_BASE_IMPL", "GDAL_HTTP_PROXY", "GDAL_HTTPS_PROXY",
   // The provider SDKs read these themselves; the code names them only to cancel them on a person's key.
   "ANTHROPIC_CUSTOM_HEADERS", "OPENAI_CUSTOM_HEADERS"]);
 /** The settings readers a consumer imports, by module: the numbers' and
