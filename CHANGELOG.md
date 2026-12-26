@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.6.0]
+
 ### Added
 
 - The built-in basemaps can come from a map host of your own. Set
@@ -749,7 +751,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Dezfil/Dezfil/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Dezfil/Dezfil/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/Dezfil/Dezfil/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Dezfil/Dezfil/compare/v0.1.0...v0.2.0
