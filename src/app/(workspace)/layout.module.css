@@ -173,7 +173,11 @@
   background: var(--surface-glass-chrome-fill);
   backdrop-filter: var(--surface-glass-chrome-blur);
   box-shadow: var(--surface-glass-chrome-shadow);
-  overflow: hidden;
+  /* The labels are cut at the edge while the rail opens. On a window too
+     low for its rows at their least height the rail scrolls, without a
+     bar: one would take a quarter of the icon column. */
+  overflow: hidden auto;
+  scrollbar-width: none;
   /* Expansion: the rail widens as an overlay — it is fixed, so nothing
      reflows. Collapse is immediate. Pointer intent lives in the RailShell
      client component: a dwell over the collapsed rail's hot zone sets
@@ -228,7 +232,10 @@
   display: flex;
   align-items: center;
   height: var(--control);
-  flex: none;
+  /* On a short window the rows give way together, so that the last of them,
+     the account and Sign out, stay inside the rail. */
+  flex: 0 1 auto;
+  min-height: 28px;
   border-radius: var(--radius-control);
   color: var(--fg-faint);
   transition: 0.14s;
