@@ -2,6 +2,7 @@
 
 import type { AssistantContext } from "@/lib/assistant/context";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { SparkleIcon } from "../../ui/icons";
 import { popoverTriggerProps } from "../../ui/Popover";
 import { AssistantPanel } from "../AssistantPanel";
 import { assistantOwnsEscape } from "./escape-owner";
@@ -124,6 +125,7 @@ export function AssistantPane({
     >
       <FaceHeader
         title="Assistant"
+        emblem={<SparkleIcon />}
         onDismiss={onClose}
         dismissLabel="Close assistant"
         drawerDismiss={false}

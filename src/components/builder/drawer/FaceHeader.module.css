@@ -160,7 +160,28 @@
   padding: 12px;
 }
 
+.emblem {
+  display: none;
+}
+
 /* In a phone's card: the helper's own name, and a close a finger wide. */
+:global(body[data-builder-phone]) .emblem {
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+
+/* The other head's row has a gap of its own. */
+:global(body[data-builder-phone]) .current .emblem {
+  margin-right: 2px;
+}
+
+:global(body[data-builder-phone]) .emblem svg {
+  width: 16px;
+  height: 16px;
+}
+
 :global(body[data-builder-phone]) .head {
   height: 45px;
   padding: 0 0 0 16px;
