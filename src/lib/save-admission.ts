@@ -1,10 +1,12 @@
 import type { AccountScope } from "@/lib/auth/scope";
 import { reachableDatasetIds, requireReachable } from "@/lib/auth/reach";
+import { ApiError } from "@/lib/api/errors";
 import { findOperation } from "@/lib/operations/catalog";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { resolveParameter, resolveSql, unavailableDataset, type Resolution } from "@/lib/query/bindings";
 import { mapEvaluation, workflowEvaluation, type EvaluationContext } from "@/lib/query/context";
 import { bindsAsRelation } from "@/lib/query/named-sql";
+import { settledNames } from "@/lib/query/settled-names";
 import { bindingNamespace, namespaceFor } from "@/lib/query/namespace";
 
 /**
@@ -21,7 +23,9 @@ import { bindingNamespace, namespaceFor } from "@/lib/query/namespace";
  * may not exist yet, and the ordering rules decide whether a step may read
  * them. The engine's own relations name no dataset and pass. SQL whose
  * references cannot be read is refused with the reason the engine gives,
- * since nothing could then say what it names.
+ * since nothing could then say what it names; so is SQL that computes a
+ * dataset's name from something that changes, since what it names now says
+ * nothing of later.
  *
  * The owner's own saves are not checked here: they keep their behavior.
  */
@@ -31,6 +35,9 @@ interface Bound { id: string; written: string }
 
 /** What an admission bound, rechecked when the save commits. */
 export interface SavedAdmission { readonly bound: readonly Bound[] }
+
+const MOVING_NAME = "This SQL computes a dataset's name from something that changes, such as the time. " +
+  "In someone else's map or workflow, write the name out.";
 
 const NOTHING: SavedAdmission = Object.freeze({ bound: [] });
 
@@ -63,6 +70,7 @@ export async function admitSavedSql(evaluation: EvaluationContext, sql: string, 
       if (!resolution.external && await bindsAsRelation(conn, read.reference.parts)) continue;
       throw refusalOf(resolution, read.written)!;
     }
+    if (!await settledNames(conn, sql)) throw new ApiError("sql_rejected", MOVING_NAME, 400);
     return { bound };
   }, { scope: evaluation, signal });
 }

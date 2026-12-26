@@ -155,6 +155,30 @@ describe("a layer saved by someone other than the map's owner", () => {
   });
 });
 
+describe("a dataset's name computed in SQL saved by someone other than the owner", () => {
+  const MOVING = /computes a dataset's name from something that changes/;
+  const clock = "query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'ada.roads' ELSE 'ada.roads' END)";
+
+  it("is admitted when it comes out the same every time, and refused when it may not, with nothing written", async () => {
+    const save = (account: string, sql: string) => addLayer(account, sql, readEditRevision({ kind: "map", id: map.id })!.editRevision!);
+    expect((await save("bob", "SELECT * FROM query_table('ada.' || lower('ROADS'))")).status).toBe(201);
+    const before = snapshot();
+    for (const sql of [`SELECT * FROM ${clock}`, "SELECT * FROM query('SELECT * FROM ada.' || CASE WHEN random() < 2 THEN 'roads' ELSE 'roads' END)"]) {
+      const answer = await save("bob", sql);
+      expect(answer).toMatchObject({ status: 400, body: { error: { code: "sql_rejected", message: expect.stringMatching(MOVING) as string } } });
+    }
+    expect(snapshot()).toEqual(before);
+    expect((await save("ada", `SELECT * FROM ${clock}`)).status).toBe(201);
+  });
+
+  it("is held to the same in a workflow's step", async () => {
+    const save = (account: string) => call(account, route.steps, `/api/recipes/${recipeId}/steps`, { id: recipeId }, "POST",
+      { operation: "sql_step", parameters: { sql: `SELECT * FROM ${clock}`, name: `by_${account}` } }, readEditRevision({ kind: "workflow", id: recipeId })?.editRevision);
+    expect(await save("bob")).toMatchObject({ status: 400, body: { error: { code: "sql_rejected", message: expect.stringMatching(MOVING) as string } } });
+    expect((await save("ada")).status).toBe(201);
+  });
+});
+
 describe("undo and redo by someone other than the map's owner", () => {
   it("refuses a replay that would restore SQL the editor cannot evaluate, whole, with nothing restored", async () => {
     const layer = await createLayer(scopes.ada, map.id, { name: "Hidden", sql: "SELECT * FROM secret" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
