@@ -47,7 +47,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 FROM node:24-slim AS runner
 WORKDIR /app
+# Sixteen workers instead of the runtime's four: engine calls hold them, and so
+# do files and passwords.
 ENV NODE_ENV=production \
+    UV_THREADPOOL_SIZE=16 \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
