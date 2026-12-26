@@ -352,7 +352,7 @@
     },
     "memory:src/lib/duckdb.ts#queryInstancePromise": {
       "action": "purge",
-      "rule": "Drain evaluations and leased connections, clear retained mounts, catalog views and instance namespaces before completion.",
+      "rule": "Drain evaluations and leased connections, clear retained mounts, catalog views and instance namespaces, and end the engine's process before completion.",
       "fixture": "memory:src/lib/duckdb.ts#queryInstancePromise"
     },
     "memory:src/lib/export/layer-download-tickets.ts#layerDownloadTickets": {
@@ -3457,29 +3457,99 @@
         "memory:engine-extensions"
       ]
     },
-    "memory:src/lib/duckdb.ts#getQueryInstance.extensions": {
+    "memory:src/lib/duckdb.ts#queryEngine.extensions": {
       "stores": [
         "memory:engine-extensions"
       ]
     },
-    "memory:src/lib/duckdb.ts#startedQueryInstance": {
-      "stores": [
-        "memory:engine-extensions"
-      ]
-    },
-    "memory:src/lib/duckdb.ts#queryStartFailed": {
-      "stores": [
-        "memory:engine-extensions"
-      ]
-    },
-    "memory:src/lib/duckdb.ts#queryCatalogGeneration": {
-      "stores": [
-        "memory:src/lib/duckdb.ts#queryCatalogGeneration"
-      ]
-    },
-    "memory:src/lib/duckdb.ts#queryInstancePromise": {
+    "memory:src/lib/duckdb.ts#queryEngine.engine": {
       "stores": [
         "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/columns.mjs#TEXT": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/columns.mjs#VARIANT": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#connections": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#instance": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#results": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#largestRow": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#last": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#notices": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/process.mjs#requests": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/read-columns.ts#PLAIN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteChunk.read": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteConnection.open": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.last": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.over": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.told": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.waiting": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteResult.types": {
+      "stores": [
+        "memory:request-closures"
       ]
     },
     "memory:src/lib/export/image-definition.ts#EXPORT_IMAGE_DEFINITION_SCHEMA": {
@@ -4092,6 +4162,16 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/query/bounded.ts#inTurn.leave": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/query/bounded.ts#inTurn.timer": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
     "memory:src/lib/query/catalog-state.ts#artifactRelations": {
       "stores": [
         "memory:src/lib/query/catalog-state.ts#artifactRelations"
@@ -4107,27 +4187,27 @@
         "memory:src/lib/query/catalog-state.ts#relations"
       ]
     },
-    "memory:src/lib/query/crs-grids.ts#GEOCENTRIC": {
+    "memory:src/lib/query/crs-grids.mjs#GEOCENTRIC": {
       "stores": [
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/query/crs-grids.ts#GRIDS": {
+    "memory:src/lib/query/crs-grids.mjs#GRIDS": {
       "stores": [
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/query/crs-policy.ts#MEMBERS": {
+    "memory:src/lib/query/crs-policy.mjs#MEMBERS": {
       "stores": [
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/query/crs-policy.ts#NODES": {
+    "memory:src/lib/query/crs-policy.mjs#NODES": {
       "stores": [
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/query/crs-policy.ts#PARAMETERS": {
+    "memory:src/lib/query/crs-policy.mjs#PARAMETERS": {
       "stores": [
         "memory:immutable-configuration"
       ]
@@ -7172,7 +7252,9 @@
     },
     "memory:src/lib/duckdb.ts#nativeState": {
       "stores": [
-        "memory:src/lib/duckdb.ts#instancePromise"
+        "memory:src/lib/duckdb.ts#instancePromise",
+        "memory:src/lib/duckdb.ts#queryInstancePromise",
+        "memory:src/lib/duckdb.ts#queryCatalogGeneration"
       ]
     },
     "memory:src/lib/duckdb.ts#nativeState.creating": {
@@ -7188,11 +7270,6 @@
     "memory:src/lib/duckdb.ts#nativeState.leases": {
       "stores": [
         "memory:src/lib/duckdb.ts#leases"
-      ]
-    },
-    "memory:src/lib/duckdb.ts#loadSpatial.error": {
-      "stores": [
-        "memory:engine-extensions"
       ]
     },
     "writer:src/lib/duckdb.ts#getInstance.attempt:createTrustedInstance": {

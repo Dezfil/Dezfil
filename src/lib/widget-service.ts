@@ -489,5 +489,5 @@ export async function computeWidgetValues(
       }
     }
     return { widgets: values, layers: counts };
-  }, { signal, scope });
+  }, { signal, scope, again: true });
 }

@@ -6,8 +6,9 @@ import { productionSources } from "../../test-support/settings-consumption";
 
 type Engine = typeof import("./duckdb");
 type Lane = "trusted" | "hardened";
+/** An engine in this process, or the one with a process of its own. */
+type Instance = DuckDBInstance | import("./engine/remote").RemoteInstance;
 type SetupSeed = "connect" | "spatial" | "fence" | "lock";
-const realCreate = DuckDBInstance.create.bind(DuckDBInstance);
 const seedError = new Error("injected initialization failure");
 
 function deferred() {
@@ -20,13 +21,13 @@ function observeConnection(conn: DuckDBConnection) {
   return { conn, disconnect: vi.spyOn(conn, "disconnectSync") };
 }
 
-function observeInstance(instance: DuckDBInstance) {
+function observeInstance(instance: Instance) {
   const connections: ReturnType<typeof observeConnection>[] = [];
-  const connect = instance.connect.bind(instance);
+  const connect: () => Promise<DuckDBConnection> = instance.connect.bind(instance);
   return {
     instance,
     close: vi.spyOn(instance, "closeSync"),
-    connect: vi.spyOn(instance, "connect").mockImplementation(async () => {
+    connect: vi.spyOn(instance as DuckDBInstance, "connect").mockImplementation(async () => {
       const conn = await connect();
       connections.push(observeConnection(conn));
       return conn;
@@ -38,9 +39,18 @@ function observeInstance(instance: DuckDBInstance) {
 let engine: Engine;
 let root: string;
 const instances: ReturnType<typeof observeInstance>[] = [];
-let create: MockInstance<typeof DuckDBInstance.create>;
+type Create = (...args: unknown[]) => Promise<Instance>;
+let create: MockInstance<Create>;
+let realCreate: Create;
 
-async function trackedInstance(args: Parameters<typeof DuckDBInstance.create>, seed?: SetupSeed, hold?: {
+/** Watch the starts of this lane's engine. */
+async function watch(lane: Lane) {
+  const from = (lane === "trusted" ? DuckDBInstance : (await import("./engine/remote")).RemoteInstance) as unknown as { create: Create };
+  realCreate = from.create.bind(from);
+  create = vi.spyOn(from, "create").mockImplementation((...args) => trackedInstance(args));
+}
+
+async function trackedInstance(args: unknown[], seed?: SetupSeed, hold?: {
   entered: ReturnType<typeof deferred>;
   release: ReturnType<typeof deferred>;
 }) {
@@ -103,7 +113,6 @@ beforeEach(async () => {
   vi.stubEnv("DEZFIL_DATA_DIR", path.join(root, "data"));
   vi.resetModules();
   engine = await import("./duckdb");
-  create = vi.spyOn(DuckDBInstance, "create").mockImplementation((...args) => trackedInstance(args));
 });
 
 afterEach(async () => {
@@ -121,6 +130,8 @@ afterEach(async () => {
 });
 
 describe.each<Lane>(["trusted", "hardened"])("%s initialization", (lane) => {
+  beforeEach(() => watch(lane));
+
   it("retries a one-shot creation failure on the next request", async () => {
     create.mockRejectedValueOnce(seedError);
     await expect(request(lane)).rejects.toBe(seedError);
@@ -169,10 +180,13 @@ describe.each<Lane>(["trusted", "hardened"])("%s initialization", (lane) => {
 });
 
 describe("partial hardened setup", () => {
+  beforeEach(() => watch("hardened"));
+
   it.each<Lane>(["trusted", "hardened"])("%s: a GeoPackage is read without a second thread, said before the extension loads and whatever the environment says", async (lane) => {
     vi.stubEnv("OGR_GPKG_STREAM_BASE_IMPL", "NO");
-    const said: (string | undefined)[] = [], run = DuckDBConnection.prototype.run;
-    vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(function (this: DuckDBConnection, sql, ...rest) {
+    const from = (lane === "trusted" ? DuckDBConnection : (await import("./engine/remote")).RemoteConnection) as typeof DuckDBConnection;
+    const said: (string | undefined)[] = [], run = from.prototype.run;
+    vi.spyOn(from.prototype, "run").mockImplementation(function (this: DuckDBConnection, sql, ...rest) {
       if (/^(LOAD|INSTALL) spatial$/.test(sql)) said.push(process.env.OGR_GPKG_STREAM_BASE_IMPL);
       return run.call(this, sql, ...rest);
     });

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { RemoteInstance } from "@/lib/engine/remote";
 import { GET as readAssistant } from "@/app/api/assistant/route";
 import { GET as readHealth } from "@/app/api/health/route";
 import { GET as readSettings } from "@/app/api/instance/settings/route";
@@ -81,12 +82,13 @@ function fixture() {
 }
 
 let f: ReturnType<typeof fixture>;
-let engines: ReturnType<typeof vi.spyOn>;
+let engines: ReturnType<typeof vi.spyOn>[];
 beforeEach(() => {
   f = fixture();
   started.programs = []; started.launches = 0;
   // An engine asked for here is counted and never made.
-  engines = vi.spyOn(DuckDBInstance, "create").mockRejectedValue(new Error("No engine is made in this file."));
+  const none = new Error("No engine is made in this file.");
+  engines = [vi.spyOn(DuckDBInstance, "create").mockRejectedValue(none), vi.spyOn(RemoteInstance, "create").mockRejectedValue(none)];
 });
 afterEach(() => f.close());
 
@@ -127,7 +129,7 @@ describe("the parts block of the configuration read", () => {
       metadata_database: { file: "metadata.sqlite" },
     });
     // Nothing was started to answer.
-    expect(engines).not.toHaveBeenCalled();
+    for (const made of engines) expect(made).not.toHaveBeenCalled();
     expect(queryEngineExtensions()).toBeNull();
     expect(started.programs).toEqual([]);
     expect(started.launches).toBe(0);
@@ -141,7 +143,7 @@ describe("the parts block of the configuration read", () => {
     const read = readInstanceSettings(f.context, f.db) as { parts?: PartStates };
     expect(read.parts?.image_renderer.imagesAtOnce).toBe(2);
     expect(read.parts?.metadata_database.file).toBe("metadata.sqlite");
-    expect(engines).not.toHaveBeenCalled();
+    for (const made of engines) expect(made).not.toHaveBeenCalled();
     expect(started.programs).toEqual([]);
   });
 
@@ -176,7 +178,7 @@ describe("the parts block of the configuration read", () => {
     const { queryEngineExtensions: loaded } = await import("@/lib/duckdb");
     vi.mocked(loaded).mockReturnValue(["spatial", "json"]);
     expect((await partsRead()).query_engine).toEqual({ version: expect.stringMatching(/^\d+\.\d+\.\d+$/), started: true, extensions: ["spatial", "json"] });
-    expect(engines).not.toHaveBeenCalled();
+    for (const made of engines) expect(made).not.toHaveBeenCalled();
   });
 });
 

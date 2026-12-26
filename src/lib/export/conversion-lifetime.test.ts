@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { ZipFile } from "yazl";
 import { mkdtemp, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -64,7 +65,7 @@ it("project preparation interrupts an inherited hardened read on departure", asy
   const { createRecipe } = await import("@/lib/metadata/recipes"); const { fileRecipe } = await import("@/lib/metadata/projects");
   const view = await import("@/lib/operations/recipe-view"); const { boundedEvaluation } = await import("@/lib/query/bounded");
   const recipe = createRecipe(testAccountScope(), "Preparation"); fileRecipe(recipe.id, p.id); p.selection.recipes.push(recipe.id);
-  const original = view.readRecipe, interrupt = vi.spyOn(DuckDBConnection.prototype, "interrupt");
+  const original = view.readRecipe, interrupt = vi.spyOn(RemoteConnection.prototype, "interrupt");
   vi.spyOn(view, "readRecipe").mockImplementation(async (...args) => {
     await boundedEvaluation(async () => { remember(); entered.resolve(); await held.promise; }, { scope: testAccountScope() });
     return original(...args);

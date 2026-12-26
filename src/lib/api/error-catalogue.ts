@@ -95,6 +95,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   request_timeout: "The request body was not received within 300 s.",
   upload_stalled: "The upload sent no body bytes for 60 seconds. Retry the upload.",
   render_bytes_exceeded: "The features to draw exceed the configured byte limit.",
+  query_engine_ended: "The query engine stopped while it ran this query. It starts again by itself. If this query stops it once more, change the query.",
   query_memory_exceeded:
     "The query exceeded the configured engine memory budget for user SQL.",
   query_result_too_large:

@@ -185,7 +185,7 @@ async function refuseFlatUniverse(
          HAVING cell IS NOT NULL AND ${aggregate} IS NOT NULL)`,
     ));
     return reader.getRowObjects()[0] as Record<string, unknown> | undefined;
-  }, { scope });
+  }, { scope, again: true });
   const cells = Number(row?.cells ?? 0);
   if (cells === 0) {
     throw new ApiError(

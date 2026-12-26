@@ -2,8 +2,9 @@ import { createTrustedInstance } from "./trusted-storage";
 import { currentTrustedOperation, isTrustedOperationRefusal } from "./trusted-operation";
 import { runTrustedConnection, trustedEngineError } from "./trusted-connection";
 import { registerQueryStore } from "./query/retained";
-import { registerCrsValidator } from "./query/projection-policy";
-import { placeStatements } from "./query/statement-places";
+import { placeStatements, STATEMENTS_AT_ONCE } from "./query/statement-places";
+import { RESULT_BYTES } from "./query/result-budget";
+import { isEngineEnded, RemoteInstance, type RemoteConnection } from "./engine/remote";
 import type { DatasetScope } from "@/lib/query/access";
 import {
   DuckDBInstance,
@@ -17,9 +18,11 @@ import { limits } from "@/lib/limits";
 import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 
 /**
- * Server-side query engine. Two separate in-memory instances share the
- * process: a trusted one for ingest/inspection, and a hardened one for user
- * SQL — filesystem fenced to the artifact directory, extension loading off,
+ * Server-side query engine. Two separate in-memory instances: a trusted one
+ * in this process for ingest/inspection, and a hardened one for user SQL in a
+ * process of its own (see engine/remote), so that a query that ends its
+ * engine, or that has to be ended with it, leaves the server alone. The
+ * hardened one is fenced — filesystem fenced to the artifact directory, extension loading off,
  * configuration locked. Keeping them apart means hardening user queries can
  * never break trusted operations. All durable data lives in GeoParquet
  * artifacts under the data directory, never inside DuckDB itself.
@@ -35,21 +38,40 @@ import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 // spill directory while another bundle was still reading it.
 interface NativeLifetimes {
   trusted: Promise<DuckDBInstance> | null;
+  /** The one hardened engine, whichever server bundle asks. */
+  query: QueryEngine | null;
+  /** Whether its last start failed, with none succeeding since. */
+  queryFailed: boolean;
+  /** Identity of its catalog, higher with each that is discarded. */
+  queryGeneration: number;
   instances: Set<WeakRef<DuckDBInstance>>;
-  creating: Set<Promise<DuckDBInstance>>;
+  creating: Set<Promise<unknown>>;
   leases: Set<ReturnType<typeof Promise.withResolvers<void>>>;
+}
+/** A start of the hardened engine, and what came of it. */
+interface QueryEngine {
+  attempt: Promise<RemoteInstance>;
+  /** Set once it has started, with the extensions it loaded. */
+  started: { instance: RemoteInstance; extensions: readonly EngineExtension[] } | null;
+  /** Connections handed out or on their way. */
+  users: number;
+  /** No longer in place: it ends with its last user. */
+  discarded: boolean;
 }
 const nativeKey = Symbol.for("dezfil.native-engine-lifetimes");
 const nativeHost = process as typeof process & { [nativeKey]?: NativeLifetimes };
-const nativeState = nativeHost[nativeKey] ??= { trusted: null, instances: new Set(), creating: new Set(), leases: new Set() };
-let queryInstancePromise: Promise<DuckDBInstance> | null = null;
+const nativeState = nativeHost[nativeKey] ??= { trusted: null, query: null, queryFailed: false, queryGeneration: 0, instances: new Set(), creating: new Set(), leases: new Set() };
 
 const nativeInstances = nativeState.instances;
 const nativeCreating = nativeState.creating;
 const leases = nativeState.leases;
 function watchInstance(promise: Promise<DuckDBInstance>): Promise<DuckDBInstance> {
+  void watchCreation(promise).then(instance => { nativeInstances.add(new WeakRef(instance)); }, () => {});
+  return promise;
+}
+function watchCreation<T>(promise: Promise<T>): Promise<T> {
   nativeCreating.add(promise);
-  void promise.then(instance => { nativeInstances.add(new WeakRef(instance)); nativeCreating.delete(promise); }, () => nativeCreating.delete(promise));
+  void promise.then(() => nativeCreating.delete(promise), () => nativeCreating.delete(promise));
   return promise;
 }
 function holdConnection(): () => void {
@@ -66,7 +88,8 @@ registerQueryStore({
   clear() {
     for (const ref of nativeInstances) { ref.deref()?.closeSync(); nativeInstances.delete(ref); }
     rmSync(path.join(dataDir(), "engine-spill"), { recursive: true, force: true });
-    nativeState.trusted = null; queryInstancePromise = null; queryStartFailed = false; queryCatalogGeneration++;
+    nativeState.trusted = null;
+    nativeState.query?.started?.instance.closeSync(); resetQueryInstance();
     connectionGenerations = new WeakMap();
   },
 });
@@ -104,6 +127,13 @@ export class SpatialNotInstalled extends Error {
 /** A port of this machine that refuses, as the geospatial reader's proxy. */
 const NOWHERE = "127.0.0.1:1";
 
+/** The words for the geospatial reader, for this process and the one it starts. */
+function sayReaderWords(): void {
+  if (process.env[GEOPACKAGE_ONE_THREAD] !== "YES") process.env[GEOPACKAGE_ONE_THREAD] = "YES";
+  if (process.env.GDAL_HTTP_PROXY !== NOWHERE) process.env.GDAL_HTTP_PROXY = NOWHERE;
+  if (process.env.GDAL_HTTPS_PROXY !== NOWHERE) process.env.GDAL_HTTPS_PROXY = NOWHERE;
+}
+
 /** The one place that loads the extension, for every engine this process
  * starts. The geospatial reader takes some words from the environment, and
  * these are the app's, whatever the environment says. A GeoPackage is read
@@ -112,9 +142,7 @@ const NOWHERE = "127.0.0.1:1";
  * the network. It takes its proxy each time it wants one, so every engine sets
  * it. No one else goes by these names. */
 async function loadSpatial(conn: DuckDBConnection, install = true): Promise<void> {
-  if (process.env[GEOPACKAGE_ONE_THREAD] !== "YES") process.env[GEOPACKAGE_ONE_THREAD] = "YES";
-  if (process.env.GDAL_HTTP_PROXY !== NOWHERE) process.env.GDAL_HTTP_PROXY = NOWHERE;
-  if (process.env.GDAL_HTTPS_PROXY !== NOWHERE) process.env.GDAL_HTTPS_PROXY = NOWHERE;
+  sayReaderWords();
   try {
     await conn.run("LOAD spatial");
   } catch (error) {
@@ -235,12 +263,19 @@ export async function trustedH3Ready(): Promise<boolean> {
  * missing optional one stays off until the next start. `loaded` is told
  * of each extension as it loads.
  */
-async function createHardenedInstance(install: boolean, loaded: (extension: EngineExtension) => void): Promise<DuckDBInstance> {
+async function createHardenedInstance(install: boolean, loaded: (extension: EngineExtension) => void): Promise<RemoteInstance> {
   const repository = testExtensionRepository();
-  const instance = await DuckDBInstance.create(":memory:", {
+  sayReaderWords();
+  const instance = await RemoteInstance.create(":memory:", {
     ...baseConfig(),
     ...(repository ? { custom_extension_repository: repository, autoinstall_extension_repository: repository } : {}),
     ...(install ? {} : { autoinstall_known_extensions: "false" }),
+  }, {
+    // Beside the statements, a start and a new connection need one each.
+    threads: STATEMENTS_AT_ONCE + 2,
+    // No reader admits a row past the larger of the two answer ceilings, and
+    // coordinates take at most four times the room their text does.
+    largestRow: Math.max(RESULT_BYTES, limits.renderCapBytes) * 4,
   });
   try {
     const conn = await instance.connect();
@@ -250,7 +285,7 @@ async function createHardenedInstance(install: boolean, loaded: (extension: Engi
       loaded("spatial");
       if (await loadH3(conn, install)) loaded("h3");
       if (await loadJson(conn, install)) loaded("json");
-      registerCrsValidator(conn);
+      await conn.checkCoordinates();
       // allowed_directories only applies once external access is disabled:
       // together they fence the filesystem to the artifact directory plus the
       // tile scratch directory — the one writable spot, where tile builds
@@ -287,79 +322,84 @@ async function createHardenedInstance(install: boolean, loaded: (extension: Engi
   }
 }
 
-/** What the hardened instance in place loaded as it started, kept with the
- * attempt that started it so a discarded instance's loads are never read. */
-let startedQueryInstance: { attempt: Promise<DuckDBInstance>; extensions: readonly EngineExtension[] } | null = null;
+/** Take the hardened engine out of place, if it still is in it. */
+function discardQueryEngine(engine: QueryEngine): void {
+  if (nativeState.query === engine) { nativeState.query = null; nativeState.queryGeneration += 1; }
+  engine.discarded = true;
+  endUnused(engine);
+}
+/** An engine out of place has no use beyond the connections it still has. */
+function endUnused(engine: QueryEngine): void {
+  if (engine.discarded && engine.users === 0) void engine.attempt.then((instance) => instance.closeSync(), () => {});
+}
 
-/** Whether the last start of the hardened instance failed, with none
- * succeeding since: readiness reads it, and an instance no query has
- * started yet is not a failed one. A start under way does not clear it;
- * only one that succeeds does. */
-let queryStartFailed = false;
-
-/** The hardened instance, started when there is none. An instance already
- * starting is joined whichever start it is; `install` says only how a
- * start made here loads its extensions. A failed start is discarded, so
- * the next caller starts afresh. */
-function getQueryInstance(install = true): Promise<DuckDBInstance> {
-  if (!queryInstancePromise) {
-    const extensions: EngineExtension[] = [];
-    const attempt: Promise<DuckDBInstance> = watchInstance(createHardenedInstance(install, extension => { extensions.push(extension); })).then(
-      (instance) => {
-        if (queryInstancePromise === attempt) { startedQueryInstance = { attempt, extensions }; queryStartFailed = false; }
-        return instance;
-      },
-      (error) => {
-        // A reset may have installed a replacement while this attempt waited.
-        if (queryInstancePromise === attempt) { queryInstancePromise = null; queryStartFailed = true; }
-        throw error;
-      },
-    );
-    queryInstancePromise = attempt;
-  }
-  return queryInstancePromise;
+/** The hardened engine, started when there is none or the last one ended. One
+ * already starting is joined whichever start it is; `install` says only how a
+ * start made here loads its extensions. A failed start is discarded, so the
+ * next caller starts afresh. */
+function queryEngine(install: boolean): QueryEngine {
+  if (nativeState.query?.started?.instance.ended) discardQueryEngine(nativeState.query);
+  if (nativeState.query) return nativeState.query;
+  const extensions: EngineExtension[] = [];
+  const attempt = watchCreation(createHardenedInstance(install, extension => { extensions.push(extension); }));
+  const engine: QueryEngine = { attempt, started: null, users: 0, discarded: false };
+  nativeState.query = engine;
+  attempt.then((instance) => {
+    engine.started = { instance, extensions };
+    if (nativeState.query === engine) nativeState.queryFailed = false;
+    void instance.whenEnded.then((over) => {
+      // Closed on purpose, nobody lost anything. No SQL goes into the log.
+      if (over.reason !== "closed") console.error(`[query engine] its process ended (${over.reason}) with ${over.at.size} connection(s) at work. The next query starts it again.`);
+      discardQueryEngine(engine);
+    });
+  }, (error: unknown) => {
+    // Whoever waited for it is told only that the engine ended.
+    if (isEngineEnded(error) && error.reason !== "closed") console.error(`[query engine] its process ended (${error.reason}) before it was ready. The next query starts it again.`);
+    // A reset may have put a replacement in place while this attempt waited.
+    if (nativeState.query === engine) { nativeState.query = null; nativeState.queryFailed = true; }
+  });
+  return engine;
 }
 
 /** The extensions the hardened instance in place loaded, in load order, or
  * null while there is none (or it is still starting). Starts nothing. */
 export function queryEngineExtensions(): readonly EngineExtension[] | null {
-  return startedQueryInstance !== null && startedQueryInstance.attempt === queryInstancePromise ? startedQueryInstance.extensions : null;
+  const started = nativeState.query?.started;
+  return started && !started.instance.ended ? started.extensions : null;
 }
 
 /** Where the hardened instance stands, starting nothing: running; failed,
  * when its last start failed and none has succeeded since, whether or not
  * another start is under way, whoever began it; starting, for a first
- * start; or none in place (never started, or discarded). */
+ * start; or none in place (never started, discarded, or ended). */
 export function queryEngineStanding(): "none" | "starting" | "running" | "failed" {
-  if (queryInstancePromise && queryEngineExtensions() !== null) return "running";
-  if (queryStartFailed) return "failed";
-  return queryInstancePromise ? "starting" : "none";
+  if (queryEngineExtensions() !== null) return "running";
+  if (nativeState.queryFailed) return "failed";
+  return nativeState.query && !nativeState.query.started ? "starting" : "none";
 }
 
-/** Monotonic identity of the hardened catalog: bumped when the
- * instance is discarded and stamped onto every connection at creation,
- * so work still running for a discarded catalog can be told apart from
- * live work — a late pass must not bless the replacement catalog. */
-let queryCatalogGeneration = 0;
+/** The catalog each connection was created against: work still running for a
+ * discarded catalog can be told apart from live work, and a late pass must
+ * not bless the replacement catalog. */
 let connectionGenerations = new WeakMap<DuckDBConnection, number>();
 
 /** Tests re-point DEZFIL_DATA_DIR; the fence must be rebuilt. */
 export function resetQueryInstance(): void {
-  queryInstancePromise = null;
-  queryStartFailed = false;
-  queryCatalogGeneration += 1;
+  if (nativeState.query) discardQueryEngine(nativeState.query);
+  else nativeState.queryGeneration += 1;
+  nativeState.queryFailed = false;
 }
 
 /** The generation of the catalog this connection was created against.
  * Connections not from connectQueryInstance answer the current one. */
 export function catalogGenerationOf(conn: DuckDBConnection): number {
-  return connectionGenerations.get(conn) ?? queryCatalogGeneration;
+  return connectionGenerations.get(conn) ?? nativeState.queryGeneration;
 }
 
 /** Whether the hardened instance exists yet: dropping a view from a
  * catalog that was never created must not create the instance to do it. */
 export function hasQueryInstance(): boolean {
-  return queryInstancePromise !== null;
+  return nativeState.query !== null;
 }
 
 /**
@@ -404,16 +444,19 @@ export async function withSideConnection<T>(fn: (conn: DuckDBConnection) => Prom
  * engine with `install` false, loading only what is installed. Test
  * harnesses are the only other caller.
  */
-export async function connectQueryInstance({ install = true }: { install?: boolean } = {}): Promise<DuckDBConnection> {
-  // Captured before the awaits: a reset landing mid-acquisition discards
+export async function connectQueryInstance({ install = true }: { install?: boolean } = {}): Promise<RemoteConnection> {
+  const release = holdConnection(), engine = queryEngine(install);
+  // Read before the awaits: a reset landing mid-acquisition discards
   // exactly the catalog this connection will belong to, and the stamp
-  // must say so.
-  const release = holdConnection(), generation = queryCatalogGeneration;
+  // must say so. Until its last user goes, that engine lives on.
+  const generation = nativeState.queryGeneration;
+  engine.users += 1;
+  const leave = () => { engine.users -= 1; endUnused(engine); release(); };
   try {
-    const instance = await getQueryInstance(install), conn = await instance.connect();
-    connectionGenerations.set(conn, generation); placeStatements(conn); observeDisconnect(conn, release); return conn;
-  } catch (error) { release(); throw error; }
+    const conn = await (await engine.attempt).connect();
+    connectionGenerations.set(conn, generation); placeStatements(conn); observeDisconnect(conn, leave); return conn;
+  } catch (error) { leave(); throw error; }
 }
 
-export function engineStateForTests() { return { trusted: nativeState.trusted !== null, hardened: queryInstancePromise !== null, creating: nativeCreating.size, leases: leases.size, instances: [...nativeInstances].filter(ref => ref.deref()).length }; }
+export function engineStateForTests() { return { trusted: nativeState.trusted !== null, hardened: nativeState.query !== null, creating: nativeCreating.size, leases: leases.size, instances: [...nativeInstances].filter(ref => ref.deref()).length + (queryEngineExtensions() ? 1 : 0) }; }
 export function connectionStampForTests(conn: DuckDBConnection): boolean { return connectionGenerations.has(conn); }

@@ -12,11 +12,16 @@ import { readColumn, readType, type SentColumn } from "./read-columns";
 
 /** The engine's process ended while it was asked, or before. */
 export class EngineEnded extends Error {
-  constructor(readonly reason: string) {
+  /** `at` holds the connections that may have ended it: those with a call
+   * under way, or the one it was ended for. */
+  constructor(readonly reason: string, readonly at: ReadonlySet<number> = new Set()) {
     super(`The query engine's process has ended (${reason}).`);
     this.name = "EngineEnded";
   }
 }
+/** Told by its name: the server's bundles share the engine, each with a class
+ * of its own. */
+export const isEngineEnded = (error: unknown): error is EngineEnded => error instanceof Error && error.name === "EngineEnded";
 
 interface SentRows { count: number; bytes: number; columns: SentColumn[] }
 interface SentResult { names: string[]; types: Json[]; returnType: number; statementType: number; id: number; chunks: SentRows[] }
@@ -37,7 +42,7 @@ export interface EngineOptions {
 }
 
 export class RemoteInstance {
-  private readonly waiting = new Map<number, { resolve(value: never): void; reject(error: Error): void }>();
+  private readonly waiting = new Map<number, { conn?: number; resolve(value: never): void; reject(error: Error): void }>();
   private last = 0;
   private over: EngineEnded | null = null;
   private readonly told = Promise.withResolvers<EngineEnded>();
@@ -75,14 +80,15 @@ export class RemoteInstance {
 
   async connect(): Promise<RemoteConnection> { return new RemoteConnection(this, await this.ask<number>("connect")); }
   closeSync(): void { this.end("closed"); }
-  /** End the process now, and with it everything it was asked. */
-  end(reason: string): void { this.finish(reason); this.child.kill("SIGKILL"); }
+  /** End the process now, and with it everything it was asked: for one
+   * connection's sake, where it is named. */
+  end(reason: string, conn?: number): void { this.finish(reason, conn === undefined ? undefined : new Set([conn])); this.child.kill("SIGKILL"); }
 
-  ask<T>(name: string, given: Record<string, unknown> = {}): Promise<T> {
+  ask<T>(name: string, given: Record<string, unknown> & { conn?: number } = {}): Promise<T> {
     if (this.over) return Promise.reject(this.over);
     return new Promise<T>((resolve, reject) => {
       const id = ++this.last;
-      this.waiting.set(id, { resolve, reject });
+      this.waiting.set(id, { conn: given.conn, resolve, reject });
       if (this.waiting.size === 1) { this.child.ref(); this.child.channel?.ref(); }
       this.child.send({ id, name, ...given }, (error) => { if (error) this.finish(error.message); });
     });
@@ -93,10 +99,10 @@ export class RemoteInstance {
 
   /** An engine that nobody waits for does not keep this process alive. */
   private idle(): void { this.child.unref(); this.child.channel?.unref(); }
-  private finish(reason: string): void {
+  private finish(reason: string, at?: ReadonlySet<number>): void {
     if (this.over) return;
-    this.over = new EngineEnded(reason);
     const asked = [...this.waiting.values()];
+    this.over = new EngineEnded(reason, at ?? new Set(asked.flatMap((one) => one.conn ?? [])));
     this.waiting.clear(); this.idle();
     for (const one of asked) one.reject(this.over);
     this.told.resolve(this.over);
@@ -113,9 +119,9 @@ class RemoteChunk extends DuckDBDataChunk {
 }
 
 /** The parts of a result that the library asks the engine for. */
-class RemoteResult extends DuckDBResult {
+export class RemoteResult extends DuckDBResult {
   private readonly types: DuckDBType[];
-  constructor(private readonly instance: RemoteInstance, private readonly sent: SentResult) { super(null as never); this.types = sent.types.map(readType); }
+  constructor(private readonly instance: RemoteInstance, private readonly conn: number, private readonly sent: SentResult) { super(null as never); this.types = sent.types.map(readType); }
   override get returnType() { return this.sent.returnType; }
   override get statementType() { return this.sent.statementType; }
   override get columnCount(): number { return this.types.length; }
@@ -125,7 +131,7 @@ class RemoteResult extends DuckDBResult {
   override columnLogicalType(index: number) { return this.types[index].toLogicalType(); }
   override columnType(index: number): DuckDBType { return this.types[index]; }
   override async fetchChunk(): Promise<DuckDBDataChunk | null> {
-    const rows = this.sent.chunks.shift() ?? (this.sent.id ? await this.instance.ask<SentRows | null>("fetch", { result: this.sent.id }) : null);
+    const rows = this.sent.chunks.shift() ?? (this.sent.id ? await this.instance.ask<SentRows | null>("fetch", { conn: this.conn, result: this.sent.id }) : null);
     if (rows) return new RemoteChunk(rows, this.types);
     this.sent.id = 0;
     return null;
@@ -151,16 +157,29 @@ export class RemoteConnection extends DuckDBConnection {
     Object.defineProperty(this, "connection", { get() { throw new Error("The engine's process does not offer this."); } });
   }
   private get asked() { return { conn: this.id }; }
-  override async run(sql: string, values?: Parameters<DuckDBConnection["run"]>[1]): Promise<DuckDBMaterializedResult> {
-    return new RemoteResult(this.instance, await this.instance.ask("run", { ...this.asked, sql, values })) as unknown as DuckDBMaterializedResult;
+  private async query(name: "run" | "stream", sql: string, values: unknown, types: unknown): Promise<RemoteResult> {
+    if (types) throw new Error("The engine's process does not take the types of values.");
+    return new RemoteResult(this.instance, this.id, await this.instance.ask(name, { ...this.asked, sql, values }));
   }
-  override async stream(sql: string, values?: Parameters<DuckDBConnection["stream"]>[1]): Promise<DuckDBResult> {
-    return new RemoteResult(this.instance, await this.instance.ask("stream", { ...this.asked, sql, values }));
+  override async run(...[sql, values, types]: Parameters<DuckDBConnection["run"]>): Promise<DuckDBMaterializedResult> {
+    return await this.query("run", sql, values, types) as unknown as DuckDBMaterializedResult;
+  }
+  override async stream(...[sql, values, types]: Parameters<DuckDBConnection["stream"]>): Promise<DuckDBResult> {
+    return this.query("stream", sql, values, types);
   }
   override async prepare(sql: string): ReturnType<DuckDBConnection["prepare"]> {
     const columns = await this.instance.ask<{ name: string; type: Json }[]>("prepare", { ...this.asked, sql });
     return new RemotePrepared(columns.map(({ name, type }) => ({ name, type: readType(type) }))) as unknown as Awaited<ReturnType<DuckDBConnection["prepare"]>>;
   }
+  /** The part this connection had in its engine's ending: "alone" when no
+   * other can have ended it, "among" when it is one of several, "beside" when
+   * it is none of them. Null while the engine lives. */
+  get fault(): "alone" | "among" | "beside" | null {
+    const over = this.instance.ended;
+    return over && (!over.at.has(this.id) ? "beside" : over.at.size === 1 ? "alone" : "among");
+  }
+  /** End the engine's process for this connection's sake. */
+  endEngine(reason: string): void { this.instance.end(reason, this.id); }
   /** Install the check of coordinate definitions that lives beside the engine. */
   checkCoordinates(): Promise<void> { return this.instance.ask("checkCoordinates", this.asked); }
   override interrupt(): void { this.instance.tell("interrupt", this.asked); }

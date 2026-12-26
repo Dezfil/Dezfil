@@ -52,7 +52,7 @@ async function strictReads(scope: DatasetScope, step: StepDefinition): Promise<s
   const params = currentDefinition(step);
   const sql = typeof params.sql === "string" ? params.sql : "";
   if (!sql) return [];
-  const inputs = await boundedEvaluation(async (conn) => queryInputsStrict(conn, sql, () => null), { scope });
+  const inputs = await boundedEvaluation(async (conn) => queryInputsStrict(conn, sql, () => null), { scope, again: true });
   return [...inputs.tables.map((name) => [name]), ...(inputs.external ?? []).map((written) => qualifiedNameParts(written) ?? [written])];
 }
 

@@ -51,8 +51,9 @@ it("purges populated publication, inspection and input-collection stores, includ
   for (const picture of pictures.slice(0, 2)) expect(await makeSmallPicture(picture, 720)).not.toBeNull();
   const hold = Promise.withResolvers<void>(), gates = conns.map(() => Promise.withResolvers<void>());
   for (let i = 0; i < 2; i++) {
-    const original = conns[i].extractStatements.bind(conns[i]);
-    vi.spyOn(conns[i], "extractStatements").mockImplementation(async (...args) => { gates[i].resolve(); await hold.promise; return original(...args); });
+    // The reading of a layer's SQL is what is asked with values here.
+    const original = conns[i].run.bind(conns[i]);
+    vi.spyOn(conns[i], "run").mockImplementation(async (...args) => { if (args[1]) { gates[i].resolve(); await hold.promise; } return original(...args); });
   }
   const namespaces = conns.map((c, i) => resolvePublication(c, maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id))));
   await Promise.all(gates.map(g => g.promise));

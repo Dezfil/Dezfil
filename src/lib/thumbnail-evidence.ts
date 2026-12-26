@@ -190,7 +190,7 @@ export async function captureInputs(scope: AccountScope, mapId: string, revision
           if (error instanceof DatasetUnavailable) unattributable = true;
         }
       }
-    }, { scope: mapEvaluation(scope, mapId) }));
+    }, { scope: mapEvaluation(scope, mapId), again: true }));
     if (unattributable || currentMapRevision(mapId) !== revision) return null;
     return inputs;
   } catch {

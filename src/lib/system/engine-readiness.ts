@@ -1,6 +1,5 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { connectQueryInstance, queryEngineStanding } from "@/lib/duckdb";
-import { statementPlaces } from "@/lib/query/statement-places";
 export { ENGINE_UNREADY } from "./readiness-reasons";
 
 /**
@@ -13,11 +12,9 @@ export { ENGINE_UNREADY } from "./readiness-reasons";
  *
  * Only evidence of failure reads as not ready: a start that failed, or a
  * statement that failed. A statement with no answer by the limit reads as
- * busy, not dead: engine work shares the runtime's worker pool, so the
- * probe waits behind long queries, and readiness must not flap under the
- * very load a monitor sheds. Statements that went on past their time limit
- * are no load: once they hold every worker there is for queries, none can be
- * answered, and that reads as not ready without asking the engine. An engine whose last start failed reads as
+ * busy, not dead: a few statements run at once and the others wait, the
+ * probe among them, and readiness must not flap under the very load a
+ * monitor sheds. An engine whose last start failed reads as
  * failed until a start succeeds, whoever began it, so only an engine whose
  * last start succeeded, or a first start, is ever read as busy. Readiness
  * starts a failed engine again itself, at most once per ENGINE_RETRY_MS and
@@ -38,10 +35,6 @@ const retry = { at: Number.NEGATIVE_INFINITY, pending: false };
 /** Whether the engine reads as able to serve. A failure is logged for the
  * administrator, never returned. */
 export async function queryEngineAnswers(): Promise<boolean> {
-  if (statementPlaces().exhausted()) {
-    console.error("[health] query engine unavailable: queries past their time limit have not stopped and hold every worker there is for queries. Restart Dezfil to end them.");
-    return false;
-  }
   const standing = queryEngineStanding();
   if (standing === "none") return true;
   // Where the engine stands decides first: a running engine is asked

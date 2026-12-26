@@ -83,7 +83,7 @@ export function carryBetween<T>(
   const outputs = new Map(stored.outputs);
   for (const name of options.outputs ?? []) if (!outputs.has(name.toLowerCase())) outputs.set(name.toLowerCase(), null);
   const destination: Namespace = { ...stored, outputs };
-  return boundedEvaluation((conn) => carry(conn, bindingNamespace(conn, from), destination), { scope: from, signal: options.signal });
+  return boundedEvaluation((conn) => carry(conn, bindingNamespace(conn, from), destination), { scope: from, signal: options.signal, again: true });
 }
 
 /** SQL written in one context, as it is to be stored in another: the very

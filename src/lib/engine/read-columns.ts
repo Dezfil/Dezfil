@@ -30,7 +30,7 @@ class Validity {
 }
 
 /** Text, bytes and what else the engine keeps behind a pointer. */
-class SentText extends duckdb.DuckDBVector<duckdb.DuckDBValue> {
+export class SentText extends duckdb.DuckDBVector<duckdb.DuckDBValue> {
   constructor(private readonly kind: DuckDBType, private readonly sent: SentColumn, private readonly from = 0, private readonly length = sent.count) { super(); }
   get type(): DuckDBType { return this.kind; }
   get itemCount(): number { return this.length; }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -69,9 +70,10 @@ async function exhausted(work: Promise<unknown>) {
 /** Refuse the destination COPY after creating a real partial file. Every
  * other statement still goes to the native engine. */
 function refuseCopy(reason = "No space left on device") {
-  for (const method of ["run", "runAndReadAll"] as const) {
-    const original = DuckDBConnection.prototype[method];
-    vi.spyOn(DuckDBConnection.prototype, method).mockImplementation(async function(this: DuckDBConnection, ...args: Parameters<typeof original>) {
+  // Both engines: the one in this process and the one for people's queries.
+  for (const [of, method] of [[DuckDBConnection.prototype, "run"], [RemoteConnection.prototype, "run"], [DuckDBConnection.prototype, "runAndReadAll"]] as const) {
+    const original = of[method];
+    vi.spyOn(of, method).mockImplementation(async function(this: DuckDBConnection, ...args: Parameters<typeof original>) {
       const target = /\bCOPY\b[\s\S]*\bTO\s+'([^']+)'/i.exec(args[0]);
       if (target) {
         writeFileSync(target[1], "partial");

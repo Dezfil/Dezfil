@@ -87,7 +87,7 @@ export async function admitSavedSql(evaluation: EvaluationContext, sql: string, 
     }
     if (!await settledNames(conn, sql)) throw new ApiError("sql_rejected", MOVING_NAME, 400);
     return { bound };
-  }, { scope: evaluation, signal });
+  }, { scope: evaluation, signal, again: true });
 }
 
 /** Admit a stored dataset parameter, a plain or qualified dataset name. */
@@ -194,7 +194,7 @@ export async function requireCopyable(scope: AccountScope, recipeId: string, ste
         if (isBoundedOutcome(error)) throw error;
         return [];
       }
-    }, { scope: evaluation });
+    }, { scope: evaluation, again: true });
     for (const read of reads) refuseAlone(read.reference.parts, read.written);
   }
 }

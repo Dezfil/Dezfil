@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { DuckDBConnection } from "@duckdb/node-api";
+import { RemoteConnection } from "@/lib/engine/remote";
 import { afterEach, beforeEach, vi } from "vitest";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
@@ -45,9 +46,9 @@ export function runBasisFixture() {
     const arrived = new Promise<void>(resolve => { reached = resolve; });
     const released = new Promise<void>(resolve => { release = resolve; });
     releasePending = release;
-    const original = DuckDBConnection.prototype.run;
+    const original = RemoteConnection.prototype.run;
     let used = false;
-    vi.spyOn(DuckDBConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
+    vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(async function (this: DuckDBConnection, sql, ...args) {
       const match = !used && sql.startsWith("COPY (") && sql.includes("run_basis_hold");
       if (match) used = true;
       const result = await original.call(this, sql, ...args);

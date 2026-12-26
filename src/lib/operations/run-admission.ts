@@ -97,7 +97,7 @@ export async function admit(
   // checked in any case — so this skips a check that cannot run, not one that
   // matters.
   if (!prepare) {
-    await boundedEvaluation(async (conn) => assertReadOnlySelect(conn, sql), { scope: evaluation });
+    await boundedEvaluation(async (conn) => assertReadOnlySelect(conn, sql), { scope: evaluation, again: true });
   }
 
   // The assumed-CRS observation, said **before the run**: a metric answer over data whose WGS84 was guessed is still

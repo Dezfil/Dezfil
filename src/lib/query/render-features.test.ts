@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
-import { DuckDBResult, DuckDBVarCharVector, type DuckDBConnection } from "@duckdb/node-api";
+import { DuckDBResult, type DuckDBConnection } from "@duckdb/node-api";
+import { SentText } from "@/lib/engine/read-columns";
+import { RemoteResult } from "@/lib/engine/remote";
 import { connectQueryInstance, resetQueryInstance } from "@/lib/duckdb";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { quoteIdent } from "./budget-projection";
@@ -162,7 +164,7 @@ describe("inline answers built under Bytes drawn per layer", () => {
   });
 
   it("refuses an envelope larger than the limit before reading a row", async () => {
-    const fetches = vi.spyOn(DuckDBResult.prototype, "fetchChunk");
+    const fetches = vi.spyOn(RemoteResult.prototype, "fetchChunk");
     const from = `(SELECT ST_Point(0, 0) AS geometry) AS q`;
     await expect(buildInlineAnswer(conn, { from, geometry: quoteIdent("geometry"), properties: [] }, compose, 64))
       .rejects.toMatchObject({ code: "render_bytes_exceeded" });
@@ -187,16 +189,16 @@ interface Observed { refused: boolean; rows: number; longestText: number; conver
 
 async function observe(run: () => Promise<unknown>): Promise<Observed> {
   const seen: Observed = { refused: false, rows: 0, longestText: 0, converted: 0, longestParse: 0, serialized: 0 };
-  const fetch = DuckDBResult.prototype.fetchChunk;
-  vi.spyOn(DuckDBResult.prototype, "fetchChunk").mockImplementation(async function (this: DuckDBResult) {
+  const fetch = RemoteResult.prototype.fetchChunk;
+  vi.spyOn(RemoteResult.prototype, "fetchChunk").mockImplementation(async function (this: DuckDBResult) {
     const chunk = await fetch.call(this);
     seen.rows += chunk?.rowCount ?? 0;
     return chunk;
   });
-  const item = DuckDBVarCharVector.prototype.getItem;
-  vi.spyOn(DuckDBVarCharVector.prototype, "getItem").mockImplementation(function (this: DuckDBVarCharVector, index: number) {
+  const item = SentText.prototype.getItem;
+  vi.spyOn(SentText.prototype, "getItem").mockImplementation(function (this: SentText, index: number) {
     const text = item.call(this, index);
-    if (text !== null) {
+    if (typeof text === "string") {
       seen.longestText = Math.max(seen.longestText, Buffer.byteLength(text));
       seen.converted += Buffer.byteLength(text);
     }
