@@ -1039,6 +1039,11 @@
   },
   {
     "layer": "unread",
+    "id": "src/components/builder/InspectorCard.tsx :: SheetHandle <button.handle> :: spread :: pull",
+    "note": "The pointer and keyboard handlers of a small screen's card, from its pull hook: no class, no style."
+  },
+  {
+    "layer": "unread",
     "id": "src/components/builder/LayerList.tsx :: LayerList <button.grip.hint> :: spread :: handle.attributes",
     "note": "A drag handle's role, tab index and aria attributes, from the drag-and-drop library: no class, no style."
   },
@@ -1046,6 +1051,11 @@
     "layer": "unread",
     "id": "src/components/builder/LegendTab.tsx :: LegendTab <button.grip.hint> :: spread :: handle?.attributes",
     "note": "A drag handle's role, tab index and aria attributes, from the drag-and-drop library: no class, no style."
+  },
+  {
+    "layer": "unread",
+    "id": "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton> :: spread :: triggerProps",
+    "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
   },
   {
     "layer": "unread",
@@ -1081,6 +1091,11 @@
     "layer": "unread",
     "id": "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger} :: spread :: triggerProps",
     "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
+  },
+  {
+    "layer": "unread",
+    "id": "src/components/viewer/small/SmallCard.tsx :: SmallCard <button.handle> :: spread :: pull",
+    "note": "The pointer and keyboard handlers of a small screen's card, from its pull hook: no class, no style."
   },
   {
     "layer": "unread",

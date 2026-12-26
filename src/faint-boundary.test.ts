@@ -86,6 +86,7 @@ const UNREAD = [
   // Attributes handed in as a prop and spread on an element: the look's data attributes, a trigger's aria state, title and hint.
   "src/app/document.tsx :: spread :: look",
   "src/components/builder/assistant/AssistantDoor.tsx :: spread :: triggerProps",
+  "src/components/builder/phone/PhoneChrome.tsx :: spread :: triggerProps",
   "src/components/ui/Menu.tsx :: spread :: triggerProps",
   // A drag handle's role and aria attributes, from the drag-and-drop library.
   "src/components/builder/LayerList.tsx :: spread :: handle.attributes",
@@ -93,6 +94,9 @@ const UNREAD = [
   "src/components/builder/WidgetsTab.tsx :: spread :: handle?.attributes",
   // The note tool's pointer handlers on the canvas pane, from the canvas's notes hook.
   "src/components/workflow-canvas/WorkflowCanvas.tsx :: spread :: notesCtl.pane",
+  // The pointer and keyboard handlers of a small screen's card, from its pull hook.
+  "src/components/builder/InspectorCard.tsx :: spread :: pull",
+  "src/components/viewer/small/SmallCard.tsx :: spread :: pull",
   // A recovery wrapper hands the props it is given on to the editor it wraps.
   "src/components/builder/BuilderRecovery.tsx :: spread :: props",
   "src/components/workflow-canvas/WorkflowRecovery.tsx :: spread :: props",
