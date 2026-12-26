@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { WebMercatorViewport } from "@deck.gl/core";
-import { _Tileset2D as Tileset2D, MVTLayer } from "@deck.gl/geo-layers";
+import { MVTLayer } from "@deck.gl/geo-layers";
 import { describe, expect, it } from "vitest";
 
 import { defaultStyle } from "@/lib/style/defaults";
@@ -269,7 +269,7 @@ describe("tiles under the archive's lowest zoom", () => {
   /** The tiles the layer's own tileset chooses for a view. */
   const chosen = (viewport: WebMercatorViewport, minZoom = 0) => {
     const { props } = layerFrom(minZoom);
-    const tileset = new Tileset2D({ getTileData: () => null, extent: props.extent, minZoom: props.minZoom, maxZoom: props.maxZoom });
+    const tileset = new props.TilesetClass({ getTileData: () => null, extent: props.extent, minZoom: props.minZoom, maxZoom: props.maxZoom });
     return tileset.getTileIndices({ viewport, minZoom, maxZoom: 14, zRange: null }).map(({ x, y, z }) => `${z + 0}/${x}/${y}`).sort();
   };
   /** What the layer hands on to be drawn, its one tile loaded and drawn. */
@@ -296,7 +296,7 @@ describe("tiles under the archive's lowest zoom", () => {
     const { width, height } = { width: 1280, height: 800 };
     for (const at of [{ zoom: 1.35 }, { zoom: 2, latitude: 80 }, { zoom: 3, latitude: -80 }, { zoom: 4.6, longitude: 179.9, latitude: 40 }, { zoom: 9, longitude: 13.4, latitude: 52.5 }]) {
       const viewport = view({ width, height, ...at });
-      const plain = new Tileset2D({ getTileData: () => null, minZoom: 0, maxZoom: 14 }).getTileIndices({ viewport, minZoom: 0, maxZoom: 14, zRange: null });
+      const plain = new (layerFrom(0).props.TilesetClass)({ getTileData: () => null, minZoom: 0, maxZoom: 14 }).getTileIndices({ viewport, minZoom: 0, maxZoom: 14, zRange: null });
       expect(chosen(viewport), JSON.stringify(at)).toEqual(plain.map(({ x, y, z }) => `${z}/${x}/${y}`).sort());
     }
   });
