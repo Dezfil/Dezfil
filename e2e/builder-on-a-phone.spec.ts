@@ -44,6 +44,27 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 const heightOf = async (page: Page) => Math.round((await card(page).boundingBox())!.height);
 const stopOf = (page: Page) => page.locator("body").getAttribute("data-builder-sheet");
 
+/** A computer's window: a mouse, and no finger. */
+const DESK = { isMobile: false, hasTouch: false };
+/** The camera the map was last painted from. */
+const cameraOf = async (page: Page) =>
+  JSON.parse((await page.locator("[data-map-camera]").getAttribute("data-map-camera"))!) as { lng: number; lat: number; zoom: number };
+const viewOf = async (page: Page, mapId: string) =>
+  (await (await page.request.get(`/api/maps/${mapId}`)).json()).viewport as { lng: number; lat: number; zoom: number };
+/** The view a map opens at for everybody, set as a wide window sets it. */
+async function frame(browser: Browser, baseURL: string, mapId: string, viewport: object): Promise<void> {
+  const { context, page } = await phone(browser, baseURL, { width: 1280, height: 800 }, { ...signedIn(baseURL), ...DESK });
+  open.push(context);
+  await page.goto("/maps");
+  expect((await page.request.patch(`/api/maps/${mapId}`, { data: { viewport } })).ok()).toBe(true);
+}
+/** The views this page saves from now on. */
+function viewsSaved(page: Page): string[] {
+  const saved: string[] = [];
+  page.on("request", (r) => { if (r.method() === "PATCH" && r.postData()?.includes("viewport")) saved.push(r.postData()!); });
+  return saved;
+}
+
 /** What stands over the map, each by its own box. */
 async function partsOf(page: Page): Promise<Part[]> {
   const parts: Part[] = [];
@@ -178,14 +199,7 @@ test("Tools and the assistant come up in the card and leave it as it was", async
 });
 
 test("the map opens on the ground its author framed, and looking around does not move that view", async ({ browser, baseURL }) => {
-  const read = async (page: Page) => (await (await page.request.get(`/api/maps/${maps.bare.mapId}`)).json()).viewport as { lng: number; lat: number; zoom: number };
-  const { context, page: desk } = await phone(browser, baseURL!, { width: 1280, height: 800 }, { ...signedIn(baseURL!), isMobile: false, hasTouch: false });
-  open.push(context);
-  const saved = { lng: 80.8, lat: 7.8, zoom: 9, pitch: 0, bearing: 0 };
-  await desk.goto("/maps");
-  const wrote = await desk.request.patch(`/api/maps/${maps.bare.mapId}`, { data: { viewport: saved } });
-  expect(wrote.ok()).toBe(true);
-
+  await frame(browser, baseURL!, maps.bare.mapId, { lng: 80.8, lat: 7.8, zoom: 9, pitch: 0, bearing: 0 });
   const page = await builder(browser, baseURL!, UPRIGHT, maps.bare.mapId);
   const writes: string[] = [];
   page.on("request", (r) => { if (r.method() === "PATCH") writes.push(r.postData() ?? ""); });
@@ -194,7 +208,95 @@ test("the map opens on the ground its author framed, and looking around does not
   await page.getByRole("button", { name: "Zoom in" }).tap();
   await page.waitForTimeout(1500);
   expect(writes).toEqual([]);
-  expect(await read(page)).toMatchObject({ lng: 80.8, lat: 7.8, zoom: 9 });
+  expect(await viewOf(page, maps.bare.mapId)).toMatchObject({ lng: 80.8, lat: 7.8, zoom: 9 });
+});
+
+test("a window that grows wide gets the map's view back, and only what is framed there is saved", async ({ browser, baseURL }) => {
+  const NARROW: Frame = { width: 700, height: 800 };
+  const WIDE: Frame = { width: 1280, height: 800 };
+  await frame(browser, baseURL!, maps.bare.mapId, { lng: 80.8, lat: 7.8, zoom: 9, pitch: 0, bearing: 0 });
+  const page = await builder(browser, baseURL!, NARROW, maps.bare.mapId, DESK);
+  const saved = viewsSaved(page);
+  await expect.poll(async () => (await cameraOf(page)).zoom, "zoomed out for the narrow window").toBeLessThan(8.7);
+  const stands = async (why: string) => {
+    await expect.poll(async () => {
+      const { lng, lat, zoom } = await cameraOf(page);
+      return [lng.toFixed(5), lat.toFixed(5), zoom.toFixed(5)];
+    }, why).toEqual(["80.80000", "7.80000", "9.00000"]);
+    // The panel's edge arrives with a glide, and the canvas with its size.
+    await page.waitForTimeout(1500);
+    expect(saved, why).toEqual([]);
+  };
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 });
+    await page.mouse.move(...to, { steps: 4 });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+  };
+
+  // Opened narrow, and widened as it is.
+  await page.setViewportSize(WIDE);
+  await expect(page.getByRole("button", { name: "Add layer" })).toBeVisible();
+  await stands("opened narrow, then widened");
+  // Looked around while narrow, and widened again.
+  await page.setViewportSize(NARROW);
+  await expect(handle(page)).toBeVisible();
+  await drag([340, 420], [180, 260]);
+  await expect.poll(async () => Math.abs((await cameraOf(page)).lng - 80.8)).toBeGreaterThan(0.01);
+  await page.setViewportSize(WIDE);
+  await stands("moved while narrow, then widened");
+  expect(await viewOf(page, maps.bare.mapId)).toMatchObject({ lng: 80.8, lat: 7.8, zoom: 9 });
+  // Moved in the wide window: that is the map's view now, saved once.
+  await drag([900, 420], [760, 330]);
+  await expect.poll(() => saved.length).toBe(1);
+  await page.waitForTimeout(1000);
+  expect(saved.length).toBe(1);
+  const now = await viewOf(page, maps.bare.mapId);
+  expect(now.lng).toBeGreaterThan(80.81);
+  expect(now.zoom).toBeCloseTo(9, 5);
+});
+
+test("a low window with a mouse in it keeps the panel beside the map", async ({ browser, baseURL }) => {
+  const page = await builder(browser, baseURL!, { width: 956, height: 440 }, maps.legend.mapId, DESK);
+  await expect(page.getByRole("button", { name: "Add layer" })).toBeVisible();
+  expect(await stopOf(page)).toBeNull();
+  await expect(page.getByRole("link", { name: "Dezfil" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draw" })).toBeVisible();
+});
+
+test("a widget's row is not pulled out of its place by the finger that scrolls the list", async ({ browser, baseURL }) => {
+  const page = await builder(browser, baseURL!, UPRIGHT, maps.full.mapId);
+  await tab(page, "Widgets").tap();
+  await expect.poll(() => heightOf(page)).toBe(388);
+  const list = page.locator("[data-widgets-tab] strong");
+  const names = await list.allTextContents();
+  expect(names.length).toBe(4);
+  const writes: string[] = [];
+  page.on("request", (r) => { if (r.method() === "PATCH") writes.push(r.postData() ?? ""); });
+  const from = (await list.nth(1).boundingBox())!;
+  const finger = await Finger.on(page);
+  // Held longer than a drag needs to begin, then pulled over its neighbour.
+  await finger.down(from.x + 10, from.y + 6);
+  await finger.move(from.x + 10, from.y + 7, 400);
+  for (let i = 1; i <= 6; i++) await finger.move(from.x + 10, from.y + 7 - i * 15, 40);
+  await finger.up(300);
+  await page.waitForTimeout(800);
+  expect(await list.allTextContents()).toEqual(names);
+  expect(writes).toEqual([]);
+});
+
+test("the card comes up for a field the keyboard goes to in the tools", async ({ browser, baseURL }) => {
+  const page = await builder(browser, baseURL!, UPRIGHT, maps.legend.mapId);
+  await page.getByRole("button", { name: "Tools", exact: true }).tap();
+  await expect.poll(() => heightOf(page)).toBe(388);
+  for (const height of [770, 69]) {
+    await handle(page).tap();
+    await expect.poll(() => heightOf(page)).toBe(height);
+  }
+  await page.locator("[data-recipe-drawer] input").first().focus();
+  await expect.poll(() => heightOf(page)).toBe(388);
 });
 
 test("a tapped feature's pop-up stays between the buttons, and Publish fits the screen", async ({ browser, baseURL }) => {

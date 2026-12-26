@@ -3,6 +3,8 @@ import type { Viewport } from "@/lib/metadata/maps";
 import { HookHarness, hookReact } from "../workflow-canvas/hook-harness";
 import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 vi.mock("react", () => hookReact);
+import type { CameraHandle } from "../map/camera-handle";
+import type { PhoneSheet } from "./phone/use-phone-sheet";
 import { useBuilderCamera } from "./use-builder-camera";
 
 let w: Wire, h: HookHarness<ReturnType<typeof useBuilderCamera>>;
@@ -43,16 +45,59 @@ it("drops a refused position, and stops with the page", async () => {
   expect(sent()).toEqual([1, 2]);
 });
 
-it("writes nothing on a phone, where the map is looked at and not framed", async () => {
-  const page = { clientWidth: 390, clientHeight: 844 };
+/** The builder in a window that changes: what the canvas reports, and where it is put. */
+function resizable(width: number, height: number) {
+  const page = { clientWidth: width, clientHeight: height };
   vi.stubGlobal("document", { documentElement: page });
   const seen = { current: null as Viewport | null };
-  const phone = new HookHarness(() => useBuilderCamera("m", seen, (work) => work));
-  phone.value(at(1)); await turn(60_000);
+  const put: { view: unknown; covered: unknown }[] = [];
+  const stageEdges = { left: 372, right: 16 };
+  const showView = (view: Viewport, over: unknown) => {
+    put.push({ view, covered: over });
+    // The canvas takes the page's new size, then stands there, and reports both.
+    builder.value(seen.current!);
+    builder.value(view);
+  };
+  const cameraRef = { current: { showView } as unknown as CameraHandle };
+  const builder = new HookHarness(() =>
+    useBuilderCamera("m", seen, (work) => work, { cameraRef, saved: at(0), stageEdges, sheet: page.clientWidth < 760 ? ({} as PhoneSheet) : null }));
+  return {
+    seen, put, builder,
+    move: (view: Viewport) => builder.value(view),
+    /** The page has its new size before React has drawn for it. */
+    resize: (to: number) => { page.clientWidth = to; },
+  };
+}
+
+it("writes nothing on a phone, where the map is looked at and not framed", async () => {
+  const { seen, move, builder } = resizable(390, 844);
+  move(at(1)); await turn(60_000);
   expect(sent()).toEqual([]);
   expect(seen.current?.lng).toBe(1);
-  page.clientWidth = 1280;
-  phone.value(at(2)); await turn();
+  builder.unmount();
+});
+
+it("puts the map's view back when the window grows wide, and writes what is framed there", async () => {
+  const { put, move, resize, builder } = resizable(390, 844);
+  move(at(1));
+  resize(1280);
+  // The canvas reports its new size before and after the page is drawn wide.
+  move(at(1));
+  builder.render();
+  expect(put).toEqual([{ view: { ...at(0), pitch: 0, bearing: 0 }, covered: { top: 62, right: 16, bottom: 14, left: 372 } }]);
+  move(at(1e-12)); move({ ...at(0), zoom: 12 - 1e-9 }); await turn(60_000);
+  expect(sent()).toEqual([]);
+  move(at(2)); await turn();
   expect(sent()).toEqual([2]);
-  phone.unmount();
+  builder.unmount();
+});
+
+it("puts back what was framed on this page last, not what the page began with", async () => {
+  const { put, move, resize, builder } = resizable(1280, 800);
+  move(at(5)); w.pending("PATCH", "/api/maps/m")[0].ok({}); await turn();
+  resize(390); builder.render(); move(at(1));
+  resize(1280); builder.render(); await turn(60_000);
+  expect(put.map(({ view }) => (view as Viewport).lng)).toEqual([5]);
+  expect(sent()).toEqual([5]);
+  builder.unmount();
 });
