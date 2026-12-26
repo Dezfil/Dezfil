@@ -21,9 +21,10 @@ const CEILINGS = {
   // map, legend and widget presentation, the render answers with the
   // tile poll, the timeline dock's render refreshes (now the mutation
   // lane's), and the export card's inputs, now assembled from the
-  // presentation and the effective basemap. The thumbnail capture has since
+  // presentation and the effective basemap; and the panel with its tabs,
+  // which is a card on a phone. The thumbnail capture has since
   // left the builder altogether: card pictures are made on the server.
-  "src/components/builder/MapBuilder.tsx": 1035,
+  "src/components/builder/MapBuilder.tsx": 1034,
   // The map canvas. Extractions so far: capture, the text sublayer, the
   // basemap content-group lifecycle, tiled-layer construction, pointer
   // interaction, camera constraints, the shared paint readout, overlay

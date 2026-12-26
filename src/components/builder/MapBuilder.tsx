@@ -44,7 +44,9 @@ import { useDrawIntegration } from "./draw/use-draw-integration";
 import { usePublishedThemeSync } from "./use-published-theme-sync";
 import { SearchControl } from "./search/SearchControl";
 import { BuilderLoadFailure, BuilderLoading } from "./BuilderFallback";
-import { TabPanel, Tabs } from "../ui/Tabs";
+import { InspectorCard } from "./InspectorCard";
+import { useBuilderPhone } from "./phone/builder-phone";
+import { usePhoneSheet } from "./phone/use-phone-sheet";
 import { useLegendTab } from "./use-legend-tab";
 import { offerLayer } from "./drawer/pick-mode";
 import {
@@ -140,7 +142,8 @@ function BuilderEditor({
   const { stageEdges } = helpers;
   // Wheelhouse stage states. They ride on <body> attributes so the shell
   // header and every fixed card can restyle with the map.
-  const [mapFull, setMapFull] = useState(false);
+  const [askedFull, setMapFull] = useState(false);
+  const mapFull = useBuilderPhone() === null && askedFull;
   const mapLayerRef = useRef<HTMLDivElement | null>(null);
   // Imperative zoom from the stage stack: the builder renders its own +/−
   // buttons instead of the basemap's native control.
@@ -185,6 +188,11 @@ function BuilderEditor({
     track, patchMap, patchLayer, applyHistory,
   } = mutations;
   const persistViewport = useBuilderCamera(mapId, viewportRef, track);
+  // On a phone the map has the screen and the panel is a card over it.
+  const sheet = usePhoneSheet({
+    helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
+    troubled: mutations.stale || Object.values(failures).some(Boolean),
+  });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
 
@@ -287,9 +295,6 @@ function BuilderEditor({
     mapFieldEditedAtRef,
   });
 
-  // Undo/redo is its own serialized lane; its repaint is a render
-  // replacement, so a superseded repaint never lands.
-
   // Direct manipulation: the corner a drag would drop in, and one-shot
   // focus requests from clicking overlay text on the canvas. The note
   // surface retired into note widgets.
@@ -297,7 +302,6 @@ function BuilderEditor({
   const [legendFocus, setLegendFocus] = useState<LegendFocus | null>(null);
   // One-shot request from a rail card's ⋮ to open its editor.
   const [widgetFocus, setWidgetFocus] = useState<WidgetFocus | null>(null);
-
 
   const previewHeatmapViz = useCallback(
     (
@@ -778,13 +782,14 @@ function BuilderEditor({
         onRedo={() => void applyHistory("redo")}
         onRename={(name) => void patchMap({ name })}
         assistant={helpers.door}
+        tools={helpers.tools}
         onPublishChange={reload}
         onExportImage={exportCard.open}
         imageExportAvailable={exportCard.available}
         renders={renders}
         layerDataDownloads={layerDownloads.port}
       />
-      <SearchControl mapId={mapId} map={map} onAction={onSearchAction} />
+      {!sheet && <SearchControl mapId={mapId} map={map} onAction={onSearchAction} />}
 
       <BuilderHelpers
         helpers={helpers}
@@ -796,18 +801,12 @@ function BuilderEditor({
         layerDataDownloads={layerDownloads.port}
       />
 
-      <aside className={styles.rail} data-builder-pane>
-          <Tabs
-            group="builder"
-            label="Builder panels"
-            className={styles.tabs}
-            fill
-            value={tab}
-            onChange={setTab}
-            tabs={RAIL_TABS.map(item => item.value === "legend" ? { ...item, name: "Legend", label: <>Legend<LegendUnsavedDot map={map} live={legendLive} /></> } : item)}
-          />
-
-          <TabPanel group="builder" value={tab} className={styles.railContent}>
+      <InspectorCard
+        tab={tab}
+        onTab={setTab}
+        tabs={RAIL_TABS.map(item => item.value === "legend" ? { ...item, name: "Legend", label: <>Legend<LegendUnsavedDot map={map} live={legendLive} /></> } : item)}
+        sheet={sheet}
+      >
             <BuilderStaleNotice mutations={mutations} onRecovered={onRecovered} />
             <BuilderFailureNotes
               failures={mutations.stale ? {} : failures}
@@ -954,8 +953,7 @@ function BuilderEditor({
                 {...legendTab}
               />
             )}
-          </TabPanel>
-        </aside>
+      </InspectorCard>
 
       {/* The map as a reader would see it, drawn by MapPresentation;
           the author's furniture enters through its slots: the preview
@@ -969,6 +967,7 @@ function BuilderEditor({
         fitBounds={fitBounds}
         timeline={timeline.bar}
         audience="author"
+        phone={sheet}
         windowRef={mapLayerRef}
         overlay={
           querySliderApproximate && (

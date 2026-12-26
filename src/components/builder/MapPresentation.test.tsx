@@ -8,6 +8,7 @@ import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import { builderBasemap } from "./builder-basemap";
 import { MapPresentation, type LegendEditing } from "./MapPresentation";
+import type { PhoneSheet } from "./phone/use-phone-sheet";
 import type { LayerRenderData } from "./render-data";
 import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
 
@@ -74,7 +75,7 @@ const map: MapWithLayers = {
   layers: [layer],
 };
 
-function Stage({ legend }: { legend?: LegendEditing }) {
+function Stage({ legend, phone }: { legend?: LegendEditing; phone?: PhoneSheet }) {
   const renders: Record<string, LayerRenderData> = {};
   const rendersRef = useRef(renders);
   const mapRef = useRef<MapWithLayers | null>(map);
@@ -107,6 +108,7 @@ function Stage({ legend }: { legend?: LegendEditing }) {
       timeline={null}
       audience="reader"
       legend={legend}
+      phone={phone}
     />
   );
 }
@@ -121,6 +123,18 @@ describe("MapPresentation", () => {
     expect(html).toContain("data-map-credit");
     // Nothing to drag: the legend only reads.
     expect(html).not.toContain("data-dragging");
+  });
+
+  it("has the map and its credit alone on a phone, where the panel holds the rest", () => {
+    const stops = [69, 388, 770];
+    const covered = { top: 60, right: 0, bottom: 85, left: 0 };
+    const html = renderToStaticMarkup(
+      <Stage phone={{ shape: "foot", page: { width: 390, height: 844 }, stops, at: 0, helper: false, covered, go: () => {}, stand: () => {}, onPulled: () => {} }} />,
+    );
+    expect(html).toContain("data-map-layer");
+    expect(html).toContain("data-map-credit");
+    expect(html).not.toContain("Harbour depths");
+    expect(html).not.toContain("Tide notes");
   });
 
   it("makes the legend draggable only when the author supplies its editing", () => {

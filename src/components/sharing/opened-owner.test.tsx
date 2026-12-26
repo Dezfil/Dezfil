@@ -86,7 +86,7 @@ describe("the builder's path tail", () => {
     ({ id: "m", name: "Station catchments", publishToken: null, layers: [], owner }) as unknown as MapWithLayers;
   const chrome = (owner: typeof ada) => (
     <HeaderChrome map={map(owner)} projectId="berlin" history={{ canUndo: false, canRedo: false } as never}
-      onUndo={() => {}} onRedo={() => {}} onRename={() => {}} assistant={{} as never} onPublishChange={() => {}}
+      onUndo={() => {}} onRedo={() => {}} onRename={() => {}} assistant={{} as never} tools={{} as never} onPublishChange={() => {}}
       renders={{}} layerDataDownloads={{} as never} />
   );
 

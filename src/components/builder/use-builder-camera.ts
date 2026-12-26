@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { Viewport } from "@/lib/metadata/maps";
+import { builderPhoneNow } from "./phone/builder-phone";
 import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
 
 /** Writes one position: null once the server has answered it, or what the
@@ -42,6 +43,9 @@ export function useBuilderCamera(
   const persistViewport = useCallback(
     (v: Viewport) => {
       viewportRef.current = v;
+      // Where the map stands on a phone is where someone looked, not the
+      // view it opens at for everybody: that is set in a wide window.
+      if (builderPhoneNow() !== null) return;
       if (cameraFlightRef.current) {
         // Coalesce, never queue: only the newest position matters.
         cameraPendingRef.current = v;

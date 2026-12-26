@@ -39,6 +39,8 @@ import { TabPanel, Tabs, type TabSpec } from "../../ui/Tabs";
 import { IconButton } from "../../ui/IconButton";
 import { XIcon } from "../../ui/icons";
 import { datasetGeometryHref } from "../../dataset-doors";
+import { useBuilderPhone } from "../phone/builder-phone";
+import phone from "../phone/PhoneSheet.module.css";
 import styles from "./AddLayerCatalog.module.css";
 
 /** The two ways a file becomes a table. */
@@ -50,8 +52,13 @@ const FILE_TABS: readonly TabSpec<"upload" | "url">[] = [
 export type { CatalogRequest };
 
 /** The Layers-tab entry (cutover): in the old panel's place, it
- * opens the catalog instead of growing a card in the rail. */
+ * opens the catalog instead of growing a card in the rail. The catalog and
+ * its SQL want a wide window, so on a phone one sentence stands here for
+ * everything the phone leaves out. */
 export function AddLayerTrigger({ onOpen }: { onOpen: () => void }) {
+  if (useBuilderPhone() !== null) {
+    return <p className={phone.wider}>Adding a layer, editing its SQL, drawing, search and export need a wider window.</p>;
+  }
   return (
     <button className={styles.trigger} onClick={onOpen}>
       <svg viewBox="0 0 24 24" aria-hidden>

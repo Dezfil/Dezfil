@@ -25,16 +25,16 @@ function canvas() {
     fitBounds: vi.fn<(bounds: Bounds, options: { padding: unknown }) => void>(() => { order.push("fit"); }),
   };
   const covered: { current: FitPadding | null } = { current: null };
-  function Canvas({ fitBounds, timelineOpen, page }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean }) {
+  function Canvas({ fitBounds, timelineOpen, page, fitMargin }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean; fitMargin?: number }) {
     const mapRef = useRef(map as never);
-    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined });
+    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, fitMargin });
     return null;
   }
   const at = host.document.createElement("div");
   host.document.body.appendChild(at);
   const root = createRoot(at as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
-  const render = (props: { fitBounds: Bounds | null; timelineOpen?: boolean; page?: boolean }) =>
+  const render = (props: { fitBounds: Bounds | null; timelineOpen?: boolean; page?: boolean; fitMargin?: number }) =>
     act(() => root.render(createElement(Canvas, { timelineOpen: false, page: false, ...props })));
   const padding = () => map.fitBounds.mock.lastCall?.[1].padding;
   return { map, covered, render, padding, order };
@@ -49,6 +49,14 @@ describe("a fit's margins", () => {
     render({ fitBounds: box(), timelineOpen: true });
     expect(padding()).toEqual({ top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 150 });
     expect(map.resize).not.toHaveBeenCalled();
+  });
+
+  it("are the page's own where the usual ones take too much of the width", () => {
+    const { render, padding } = canvas();
+    render({ fitBounds: box(), fitMargin: 24 });
+    expect(padding()).toBe(24);
+    render({ fitBounds: box(), fitMargin: 24, timelineOpen: true });
+    expect(padding()).toEqual({ top: 24, left: 24, right: 24, bottom: 150 });
   });
 
   it("are what the page covers and a little air, in place of the time strip's", () => {

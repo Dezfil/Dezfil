@@ -286,3 +286,41 @@
   padding: 2px 0;
 }
 
+/* On a phone each control is a finger's size. */
+:global(body[data-builder-phone]) .segment {
+  min-height: 56px;
+}
+
+:global(body[data-builder-phone]) .segments[data-two] .segment {
+  min-height: 40px;
+}
+
+:global(body[data-builder-phone]) :is(.row, .checkRow) {
+  min-height: 44px;
+}
+
+:global(body[data-builder-phone]) .select {
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) .color {
+  width: 44px;
+  height: 32px;
+}
+
+:global(body[data-builder-phone]) .legendRow:has(input) {
+  min-height: 44px;
+}
+
+:global(body[data-builder-phone]) .legendSwatchInput {
+  width: 40px;
+  height: 40px;
+  margin: -13px;
+  padding: 13px;
+}
+
+:global(body[data-builder-phone]) .breakInput {
+  width: 96px;
+  height: 40px;
+  margin-block: 0;
+}

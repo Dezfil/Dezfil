@@ -138,6 +138,7 @@
   --text-body: 13px;
   --text-label: 12px;
   --text-meta: 11px;
+  --text-touch-field: 16px;
   --control-compact: 30px;
   --hit-area: 24px;
   --dur-panel: 0.3s;
@@ -966,6 +967,11 @@ code, .mono { font-family: var(--font-mono); }
   flex: none;
 }
 
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .kit-button-btn[data-size] {
+  height: 40px;
+}
+
 /* --- CornerPicker.module.css (fed verbatim, namespaced) --- */
 /* The corner picker: a 2×2 of
    tiles, each a small map thumbnail carrying its corner pip. Visual
@@ -1372,6 +1378,19 @@ select.kit-field-field {
   width: var(--hit-area);
   height: var(--hit-area);
   transform: translate(-50%, -50%);
+}
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .kit-field-field[data-size] {
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) textarea.kit-field-field {
+  height: auto;
+}
+
+:global(body[data-builder-phone]) .kit-field-check {
+  min-height: 44px;
 }
 
 /* --- HintLayer.module.css (fed verbatim, namespaced) --- */
@@ -1784,6 +1803,22 @@ select.kit-field-field {
   box-shadow: var(--surface-inner-card-shadow);
 }
 
+/* In the map builder on a phone: a finger's height and a larger knob. */
+:global(body[data-builder-phone]) .kit-slider-slider {
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .kit-slider-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+}
+
+:global(body[data-builder-phone]) .kit-slider-slider::-moz-range-thumb {
+  width: 19px;
+  height: 19px;
+}
+
 /* --- Status.module.css (fed verbatim, namespaced) --- */
 /* Progress and status. */
 
@@ -1959,6 +1994,11 @@ select.kit-field-field {
   .kit-switch-switch:checked::before {
     background: HighlightText;
   }
+}
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .kit-switch-row {
+  min-height: 44px;
 }
 
 /* --- Tabs.module.css (fed verbatim, namespaced) --- */

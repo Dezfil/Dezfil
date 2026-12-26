@@ -27,12 +27,15 @@ export function useCameraRequests({
   flyTo,
   timelineOpen,
   covered,
+  fitMargin = FIT_PADDING,
 }: {
   mapRef: RefObject<maplibregl.Map | null>;
   fitBounds: Bounds | null | undefined;
   flyTo: FlyRequest | null | undefined;
   timelineOpen: boolean;
   covered: RefObject<FitPadding | null> | undefined;
+  /** The air a fit leaves around the data at each edge. */
+  fitMargin?: number;
 }): void {
   const timelineOpenRef = useRef(timelineOpen);
   useEffect(() => {
@@ -50,8 +53,8 @@ export function useCameraRequests({
         padding: over
           ? paddingAround(over, sizeOf(mapRef.current))
           : timelineOpenRef.current
-          ? { top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 150 }
-          : FIT_PADDING,
+          ? { top: fitMargin, left: fitMargin, right: fitMargin, bottom: 150 }
+          : fitMargin,
         maxZoom: FIT_MAX_ZOOM,
         // Fit frames the data without flattening the camera: maplibre
         // resets bearing and pitch to 0 unless told otherwise.

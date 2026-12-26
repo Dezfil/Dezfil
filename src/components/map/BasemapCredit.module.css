@@ -21,18 +21,18 @@
   opacity: 0.55;
 }
 
-/* On a small published page the lines wrap, and a link reaches a finger's
+/* On a small page the lines wrap, and a link reaches a finger's
    height without looking any taller. */
-:global([data-viewer-small]) .credit {
+:global(:is([data-viewer-small], [data-builder-phone])) .credit {
   flex-wrap: wrap;
   row-gap: 0;
 }
 
-:global([data-viewer-small]) .credit a {
+:global(:is([data-viewer-small], [data-builder-phone])) .credit a {
   position: relative;
 }
 
-:global([data-viewer-small]) .credit a::after {
+:global(:is([data-viewer-small], [data-builder-phone])) .credit a::after {
   content: "";
   position: absolute;
   inset: -15px -2px;

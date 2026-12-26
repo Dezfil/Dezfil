@@ -97,3 +97,10 @@
   width: 13px;
   height: 13px;
 }
+
+/* On a phone. */
+:global(body[data-builder-phone]) .entry {
+  height: 36px;
+  padding: 0 12px;
+  font-size: var(--text-label);
+}

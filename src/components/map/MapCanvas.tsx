@@ -318,8 +318,9 @@ interface Props {
   /** True while the map-bottom timeline widget is open: fit
    * keeps the frame clear of it. */
   timelineOpen?: boolean;
-  /** What the page's own parts cover at each edge, read as a fit happens. */
-  covered?: RefObject<FitPadding | null>;
+  /** What the page's own parts cover at each edge, read as a fit happens;
+   * and a fit's own margin, where the usual one is too much of the width. */
+  covered?: RefObject<FitPadding | null>; fitMargin?: number;
   /** Persistent view padding: the builder renders the canvas
    * full-viewport behind a clipped card window, so centering, fit, and the
    * stored viewport target the visible window, not the whole canvas.
@@ -372,7 +373,7 @@ export function MapCanvas({
   onLiveRangeSetter,
   onHeatmapPreviewSetter,
   timelineOpen = false,
-  covered,
+  covered, fitMargin,
   onZoomHandle,
   onBearingChange,
   onPitchChange,
@@ -930,7 +931,6 @@ export function MapCanvas({
     instance.easeTo({ padding: next, duration: 300 });
   }, [paddingKey]);
 
-
   // Push layers to the overlay whenever they change; cached heat points
   // for layers that no longer exist go with them.
   useEffect(() => {
@@ -1159,7 +1159,7 @@ export function MapCanvas({
   }, [onHeatmapPreviewSetter, setHeatmapPreview]);
 
   // Camera and marker requests: own modules; fit contract unchanged.
-  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered });
+  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered, fitMargin });
   useSearchMarker(map, searchMarker, onSearchMarkerDismiss);
 
   return (

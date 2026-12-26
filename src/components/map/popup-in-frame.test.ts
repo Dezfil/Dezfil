@@ -29,6 +29,13 @@ describe("a pop-up on a small page", () => {
     expect(popupPlace({ x: 70, y: 100 }, size, phone)).toEqual({ x: 164, below: true, up: 0 });
   });
 
+  it("keeps clear of the builder's own buttons at the right, and only beside them", () => {
+    const builder = { ...phone, far: { left: 334, bottom: 262 } };
+    expect(popupPlace({ x: 380, y: 300 }, size, builder).x).toBe(334 - 8 - 100);
+    expect(popupPlace({ x: 380, y: 262 + 14 + 90 }, size, builder).x).toBe(282);
+    expect(popupWidth(builder)).toBe(262);
+  });
+
   it("is no wider than the room beside the buttons, down to a width one can read", () => {
     expect(popupWidth(phone)).toBe(318);
     expect(popupWidth({ ...phone, right: 284, buttons: { right: 106, bottom: 256 } })).toBe(180);

@@ -1,0 +1,70 @@
+/* The row at the top of the map, and the short column at its right, on a
+   phone. The published map keeps its own row and column at the same insets. */
+.top {
+  position: fixed;
+  z-index: 11;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.right {
+  --stage-rows: 4;
+  position: fixed;
+  z-index: 7;
+  top: 68px;
+  right: 12px;
+}
+
+/* On its side the card stands at the right, and the parts end beside it. */
+:global(body[data-builder-phone="side"]) :is(.top, .right) {
+  right: 360px;
+}
+
+.back,
+.title {
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+}
+
+.back {
+  flex: none;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+}
+
+.back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

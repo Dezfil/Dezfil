@@ -186,3 +186,8 @@
 .level[aria-checked="true"] .label {
   font-weight: 600;
 }
+
+/* On a phone. */
+:global(body[data-builder-phone]) .chip {
+  height: 36px;
+}

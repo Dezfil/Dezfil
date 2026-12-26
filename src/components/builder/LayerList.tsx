@@ -41,6 +41,7 @@ import {
 } from "../reorder-a11y";
 import { UnsavedLayer } from "./UnsavedFields";
 import type { Layer } from "@/lib/metadata/maps";
+import { builderPhoneNow, useBuilderPhone } from "./phone/builder-phone";
 import { layerSwatch } from "@/lib/layer-summary";
 import { isAggregated } from "@/lib/viz";
 import { ExceptionStrip } from "./ExceptionStrip";
@@ -107,9 +108,10 @@ function Spine({
   );
 }
 
-/** The whole card is a grab surface, except controls and the style panel. */
+/** The whole card is a grab surface, except controls and the style panel. On a
+ * phone none of it is: the list scrolls under the same finger. */
 function dragAllowed(target: EventTarget | null): boolean {
-  return !(
+  return builderPhoneNow() === null && !(
     target instanceof Element &&
     target.closest("input, textarea, select, [data-no-dnd]")
   );
@@ -285,6 +287,7 @@ export function LayerList({
 }: Props) {
   // The armed Select mode, for the cards' pick affordance.
   const pick = usePickMode();
+  const phone = useBuilderPhone() !== null;
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   // Confirm-before-acting (nothing happens silently) moved into the row's
@@ -322,8 +325,9 @@ export function LayerList({
   if (layers.length === 0) {
     return (
       <p className={styles.empty}>
-        No layers yet. Add one with the Add layer card, or promote a SQL
-        result from the workspace.
+        {phone
+          ? "No layers yet."
+          : "No layers yet. Add one with the Add layer card, or promote a SQL result from the workspace."}
       </p>
     );
   }

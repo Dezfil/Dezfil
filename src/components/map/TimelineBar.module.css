@@ -151,7 +151,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* In a small published page's card the strip is a part of that card, and its
+/* In a small published page's card the strip is a part of that card; on a
+   phone's builder it is a card of its own, as wide as the map. In both its
    keys and handles are a finger wide. */
 :global([data-viewer-small]) .bar {
   width: auto;
@@ -162,8 +163,12 @@
   box-shadow: none;
 }
 
-:global([data-viewer-small]) .playBtn,
-:global([data-viewer-small]) .speedBtn {
+:global([data-builder-phone]) .bar {
+  width: min(680px, calc(100vw - 24px));
+}
+
+:global(:is([data-viewer-small], [data-builder-phone])) .playBtn,
+:global(:is([data-viewer-small], [data-builder-phone])) .speedBtn {
   flex: none;
   width: 44px;
 }
@@ -172,18 +177,18 @@
    the window, 16 at the most, and outward for the rest. So two handles that
    nearly touch are still two, and a window of any width is slid by its
    middle. The track stands clear of the speed key by the first one's reach. */
-:global([data-viewer-small]) .track {
+:global(:is([data-viewer-small], [data-builder-phone])) .track {
   --inward: clamp(4px, calc(var(--window-share, 1) * 50cqw), 16px);
   margin: 0 6px 0 32px;
   container-type: inline-size;
 }
 
-:global([data-viewer-small]) .handle::after {
+:global(:is([data-viewer-small], [data-builder-phone])) .handle::after {
   content: "";
   position: absolute;
   inset: -2px calc(2px - var(--inward)) -2px calc(var(--inward) - 42px);
 }
 
-:global([data-viewer-small]) .handle ~ .handle::after {
+:global(:is([data-viewer-small], [data-builder-phone])) .handle ~ .handle::after {
   inset: -2px calc(var(--inward) - 42px) -2px calc(2px - var(--inward));
 }

@@ -42,3 +42,17 @@ it("drops a refused position, and stops with the page", async () => {
   h.unmount(); await turn(60_000);
   expect(sent()).toEqual([1, 2]);
 });
+
+it("writes nothing on a phone, where the map is looked at and not framed", async () => {
+  const page = { clientWidth: 390, clientHeight: 844 };
+  vi.stubGlobal("document", { documentElement: page });
+  const seen = { current: null as Viewport | null };
+  const phone = new HookHarness(() => useBuilderCamera("m", seen, (work) => work));
+  phone.value(at(1)); await turn(60_000);
+  expect(sent()).toEqual([]);
+  expect(seen.current?.lng).toBe(1);
+  page.clientWidth = 1280;
+  phone.value(at(2)); await turn();
+  expect(sent()).toEqual([2]);
+  phone.unmount();
+});

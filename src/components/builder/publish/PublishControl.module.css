@@ -70,3 +70,12 @@
     transform: none;
   }
 }
+
+/* On a phone the trigger is a finger high and the panel fits the screen. */
+:global(body[data-builder-phone]) .trigger {
+  height: 44px;
+}
+
+:global(body[data-builder-phone]) .pop {
+  width: min(300px, calc(100vw - 24px));
+}

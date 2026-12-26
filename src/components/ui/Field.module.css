@@ -157,3 +157,16 @@ select.field {
   height: var(--hit-area);
   transform: translate(-50%, -50%);
 }
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .field[data-size] {
+  height: 40px;
+}
+
+:global(body[data-builder-phone]) textarea.field {
+  height: auto;
+}
+
+:global(body[data-builder-phone]) .check {
+  min-height: 44px;
+}
