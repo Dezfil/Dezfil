@@ -17,8 +17,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   engine, pages, sign-in, imports and the health check go on, that query
   answers with a plain sentence (`query_engine_ended`), and the next one starts
   the engine again. Queries that ran beside it are asked again by themselves.
-  There is nothing to set up: it is still one container and one command. The
-  engine takes about 100 MB of memory of its own.
+  There is nothing to set up: it is still one container and one command. From
+  the first query on, the engine takes about 65 MB of memory of its own.
 
 ### Fixed
 
@@ -26,7 +26,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
 - A query that does not stop at its time limit is ended two seconds later,
-  together with the engine, and holds up nothing else.
+  together with the engine. Until then it holds one of the four places in which
+  queries run, and pages, sign-in and imports go on.
 
 ## [0.6.0]
 
