@@ -23,6 +23,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A tab of the map builder opens at its top. It opened where the last one was
   scrolled to, so **Basemap** could open near its end. The same holds for the
   **Tools** and **Sources** tabs of a workflow.
+- On a phone, the button that hides the timeline answers to a finger beside it
+  too: its area is 44 pixels each way, as large as the other buttons'.
 
 ## [0.7.0]
 

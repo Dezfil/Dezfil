@@ -8,7 +8,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { addLayer, createMap, layerSaveArrived, readLayer, trackConsole } from "./support";
-import { Finger, covering, offScreen, phone, pointOf, publishFour, onScreen, type Frame, type MapKind, type Part } from "./small-screen-support";
+import { Finger, covering, offScreen, phone, pointOf, publishFour, onScreen, tooSmall, type Frame, type MapKind, type Part } from "./small-screen-support";
 
 const UPRIGHT: Frame = { width: 390, height: 844 };
 const SMALL: Frame = { width: 360, height: 640 };
@@ -104,6 +104,7 @@ for (const frame of [UPRIGHT, SMALL, SIDE]) {
     expect.soft(offScreen(parts, frame)).toEqual([]);
     const small = parts.filter((p) => p.group === "button" && Math.min(p.right - p.left, p.bottom - p.top) < 44);
     expect(small, "buttons under a finger's size").toEqual([]);
+    expect(await tooSmall(page, "[data-testid=timeline]"), "the time strip under a finger's size").toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(frame.width);
     expect(errors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
   });
