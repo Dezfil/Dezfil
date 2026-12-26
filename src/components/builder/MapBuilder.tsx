@@ -192,7 +192,7 @@ function BuilderEditor({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
     trouble: [mutations.stale && "stale", ...Object.values(failures)].filter(Boolean).join("\n"),
   });
-  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges });
+  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
 

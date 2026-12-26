@@ -3,8 +3,12 @@ import type { Viewport } from "@/lib/metadata/maps";
 import { HookHarness, hookReact } from "../workflow-canvas/hook-harness";
 import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 vi.mock("react", () => hookReact);
+const opening = vi.hoisted(() => ({ framed: false }));
+vi.mock("../map-opening", () => ({ useOpensFramed: () => opening.framed }));
+import type { Bounds } from "@/lib/geo-bounds";
 import type { CameraHandle } from "../map/camera-handle";
 import type { PhoneSheet } from "./phone/use-phone-sheet";
+import type { LayerRenderData } from "./render-data";
 import { useBuilderCamera } from "./use-builder-camera";
 
 let w: Wire, h: HookHarness<ReturnType<typeof useBuilderCamera>>;
@@ -13,7 +17,7 @@ beforeEach(() => {
   w = wire(); vi.stubGlobal("fetch", w.fetch);
   h = new HookHarness(() => useBuilderCamera("m", { current: null }, (work) => work));
 });
-afterEach(() => { h.unmount(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { opening.framed = false; h.unmount(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const at = (lng: number) => ({ lng, lat: 52, zoom: 12 }) as Viewport;
 const sent = () => w.calls.map((call) => (call.body as { viewport: Viewport }).viewport.lng);
 const turn = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
@@ -58,11 +62,14 @@ function resizable(width: number, height: number) {
     builder.value(seen.current!);
     builder.value(view);
   };
-  const cameraRef = { current: { showView } as unknown as CameraHandle };
+  const cameraRef = { current: { showView, currentViewport: () => seen.current } as unknown as CameraHandle };
+  const rendersRef = { current: { a: { ok: true, tiles: { bounds: [1, 2, 3, 4] } } } as unknown as Record<string, LayerRenderData> };
+  const framed: Bounds[] = [];
   const builder = new HookHarness(() =>
-    useBuilderCamera("m", seen, (work) => work, { cameraRef, saved: at(0), stageEdges, sheet: page.clientWidth < 760 ? ({} as PhoneSheet) : null }));
+    useBuilderCamera("m", seen, (work) => work, { cameraRef, saved: at(0), stageEdges, rendersRef,
+      setFitBounds: (bounds) => { framed.push(bounds); }, sheet: page.clientWidth < 760 ? ({} as PhoneSheet) : null }));
   return {
-    seen, put, builder,
+    seen, put, framed, builder,
     move: (view: Viewport) => builder.value(view),
     /** The page has its new size before React has drawn for it. */
     resize: (to: number) => { page.clientWidth = to; },
@@ -99,5 +106,23 @@ it("puts back what was framed on this page last, not what the page began with", 
   resize(1280); builder.render(); await turn(60_000);
   expect(put.map(({ view }) => (view as Viewport).lng)).toEqual([5]);
   expect(sent()).toEqual([5]);
+  builder.unmount();
+});
+
+it("frames the data of a map with no view of its own, as a wide window does when it opens", async () => {
+  opening.framed = true;
+  const { put, framed, move, resize, builder } = resizable(390, 844);
+  move(at(1));
+  resize(1280); builder.render(); await turn();
+  // It stays where it was and goes on from there: the world is not shown again.
+  expect(put.map(({ view }) => (view as Viewport).lng)).toEqual([1]);
+  expect(framed).toEqual([[[1, 2], [3, 4]]]);
+  expect(sent()).toEqual([]);
+  move(at(2)); await turn();
+  expect(sent()).toEqual([2]);
+  // The next time that framing is its view.
+  resize(390); builder.render(); resize(1280); builder.render();
+  expect(put.map(({ view }) => (view as Viewport).lng)).toEqual([1, 2]);
+  expect(framed.length).toBe(1);
   builder.unmount();
 });

@@ -7,7 +7,7 @@
 // Run against a fresh scratch instance.
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { layerSaveArrived, readLayer, trackConsole } from "./support";
+import { addLayer, createMap, layerSaveArrived, readLayer, trackConsole } from "./support";
 import { Finger, covering, offScreen, phone, pointOf, publishFour, onScreen, type Frame, type MapKind, type Part } from "./small-screen-support";
 
 const UPRIGHT: Frame = { width: 390, height: 844 };
@@ -256,6 +256,29 @@ test("a window that grows wide gets the map's view back, and only what is framed
   const now = await viewOf(page, maps.bare.mapId);
   expect(now.lng).toBeGreaterThan(80.81);
   expect(now.zoom).toBeCloseTo(9, 5);
+});
+
+test("a map with no view of its own is framed to its data when a narrow window grows wide", async ({ browser, baseURL }) => {
+  const { context, page: desk } = await phone(browser, baseURL!, { width: 1280, height: 800 }, { ...signedIn(baseURL!), ...DESK });
+  open.push(context);
+  await desk.goto("/maps");
+  // Made through the API and opened by nobody yet: it has the starting view.
+  const mapId = await createMap(desk, "Wells nobody has framed");
+  const { sql } = await readLayer<{ sql: string }>(desk, maps.bare.layerId);
+  await addLayer(desk, mapId, "Wells", sql);
+  const start = await viewOf(desk, mapId);
+
+  const page = await builder(browser, baseURL!, { width: 700, height: 800 }, mapId, DESK);
+  const saved = viewsSaved(page);
+  await expect.poll(async () => (await cameraOf(page)).zoom, "framed in the narrow window").toBeGreaterThan(6);
+  await page.waitForTimeout(1500);
+  expect(saved).toEqual([]);
+  expect(await viewOf(page, mapId)).toEqual(start);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(async () => (await viewOf(page, mapId)).zoom, "framed again, and kept as when it opens wide").toBeGreaterThan(6);
+  const [now, camera] = [await viewOf(page, mapId), await cameraOf(page)];
+  for (const side of ["lng", "lat", "zoom"] as const) expect(now[side], side).toBeCloseTo(camera[side], 5);
+  expect([Math.abs(now.lng - 80.8) < 0.1, Math.abs(now.lat - 7.85) < 0.1]).toEqual([true, true]);
 });
 
 test("a low window with a mouse in it keeps the panel beside the map", async ({ browser, baseURL }) => {

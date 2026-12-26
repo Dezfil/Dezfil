@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { Viewport } from "@/lib/metadata/maps";
+import type { Bounds } from "@/lib/geo-bounds";
 import type { CameraHandle } from "../map/camera-handle";
+import { useOpensFramed } from "../map-opening";
 import { builderPhoneNow } from "./phone/builder-phone";
 import { stageCovers } from "./phone/sheet-stops";
 import type { PhoneSheet } from "./phone/use-phone-sheet";
+import { renderBounds, type LayerRenderData } from "./render-data";
 import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
 
 /** Writes one position: null once the server has answered it, or what the
@@ -30,6 +33,9 @@ export interface CameraStage {
   sheet: PhoneSheet | null;
   /** The stage's two edges in a wide window. */
   stageEdges: { left: number; right: number };
+  /** What the map draws, and how to frame it. */
+  rendersRef: RefObject<Record<string, LayerRenderData>>;
+  setFitBounds: (bounds: Bounds) => void;
 }
 
 export function useBuilderCamera(
@@ -53,7 +59,10 @@ export function useBuilderCamera(
   const closedRef = useRef<AbortController | null>(null);
   // On a phone the map is looked at and not framed: where it stands there is
   // never the view it opens at for everybody. A window that grows wide again
-  // gets that view back, and the first move away from it is written.
+  // gets that view back, and the first move away from it is written. A map
+  // with no view of its own is framed to its data, as it is when it opens in
+  // a wide window.
+  const opensFramed = useOpensFramed();
   const framedRef = useRef<Viewport | null>(null);
   const lookedRef = useRef(false);
   const putBackRef = useRef<Viewport | null>(null);
@@ -68,11 +77,14 @@ export function useBuilderCamera(
     if (!stage) return;
     if (stage.sheet) { lookedRef.current = true; return; }
     if (!lookedRef.current) return;
-    const view = framedRef.current ?? stage.saved;
-    if (view && stage.cameraRef.current) {
-      stage.cameraRef.current.showView({ ...view, pitch: view.pitch ?? 0, bearing: view.bearing ?? 0 }, stageCovers(null, stage.stageEdges));
+    const camera = stage.cameraRef.current;
+    const data = opensFramed && !framedRef.current ? renderBounds(Object.values(stage.rendersRef.current)) : null;
+    const view = framedRef.current ?? (data ? camera?.currentViewport() : stage.saved);
+    if (view && camera) {
+      camera.showView({ ...view, pitch: view.pitch ?? 0, bearing: view.bearing ?? 0 }, stageCovers(null, stage.stageEdges));
       // As the canvas reported it, which is how it will report it again.
       putBackRef.current = viewportRef.current;
+      if (data) stage.setFitBounds([...data]);
     }
     lookedRef.current = false;
   });
