@@ -24,6 +24,9 @@ export const BASEMAP_KEYS = [
 
 export type BasemapKey = (typeof BASEMAP_KEYS)[number];
 
+/** The styles that ship with the app; Satellite is set up, never shipped. */
+export type BuiltInKey = Exclude<BasemapKey, "satellite">;
+
 /** Vector styles carry the OpenMapTiles content groups;
  * imagery is a raster photo — no groups, and its own credit. */
 export type BasemapKind = "vector" | "imagery";
@@ -37,7 +40,11 @@ export interface AttributionLine {
 export interface BasemapStyle {
   key: BasemapKey;
   label: string;
-  url: string;
+  /** Where the style is loaded from. Null for a built-in style while the
+   * operator names a host for them that the server cannot use: the style
+   * keeps its place and its name, and a map on it draws its data on the
+   * plain background. */
+  url: string | null;
   kind: BasemapKind;
   attribution: AttributionLine[];
   /** False where an admin hid the style: it is drawn where a map is on it
@@ -65,29 +72,21 @@ export const BUILT_IN_ATTRIBUTION: AttributionLine[] = [
  * corner, read from the one credit so the two cannot drift apart. */
 export const BUILT_IN_CREDIT_TEXT = BUILT_IN_ATTRIBUTION.map((line) => line.label).join(" · ");
 
-export const BASEMAPS: BasemapStyle[] = [
-  {
-    key: "dark",
-    label: "Dark",
-    url: "https://tiles.openfreemap.org/styles/dark",
-    kind: "vector",
-    attribution: BUILT_IN_ATTRIBUTION,
-  },
-  {
-    key: "light",
-    label: "Light",
-    url: "https://tiles.openfreemap.org/styles/positron",
-    kind: "vector",
-    attribution: BUILT_IN_ATTRIBUTION,
-  },
-  {
-    key: "streets",
-    label: "Streets",
-    url: "https://tiles.openfreemap.org/styles/liberty",
-    kind: "vector",
-    attribution: BUILT_IN_ATTRIBUTION,
-  },
+/** The built-in styles without an address: this module reaches the browser,
+ * and where they are loaded from is the server's to know and to hand down
+ * (`basemap-offer.ts`), so no surface can start on a host of its own. The
+ * first is the deployment default. */
+export const BUILT_IN_STYLES: readonly (Omit<BasemapStyle, "url"> & { key: BuiltInKey })[] = [
+  { key: "dark", label: "Dark", kind: "vector", attribution: BUILT_IN_ATTRIBUTION },
+  { key: "light", label: "Light", kind: "vector", attribution: BUILT_IN_ATTRIBUTION },
+  { key: "streets", label: "Streets", kind: "vector", attribution: BUILT_IN_ATTRIBUTION },
 ];
+
+/** The style a preview map draws on in each theme, null for none. */
+export interface PreviewBasemaps {
+  light: string | null;
+  dark: string | null;
+}
 
 /** The instance setting that offers each style, keyed as the change
  * operation takes it: off, the style is drawn where a map is on it and
@@ -167,13 +166,8 @@ export function publishedSatelliteStyleUrl(token: string): string {
 
 /** A style address as a publication's reader reaches it: the satellite
  * style under the publication's own address, every other unchanged. */
-export function readerStyleUrl(url: string, token: string): string {
+export function readerStyleUrl(url: string | null, token: string): string | null {
   return url === SATELLITE_STYLE_URL ? publishedSatelliteStyleUrl(token) : url;
-}
-
-/** A built-in style's own address. */
-export function builtInBasemapUrl(key: "dark" | "light" | "streets"): string {
-  return BASEMAPS.find((b) => b.key === key)!.url;
 }
 
 /** The styles of a list a person may choose: an entry marked as not

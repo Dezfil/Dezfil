@@ -7,6 +7,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- The built-in basemaps can come from a map host of your own. Set
+  `DEZFIL_BUILT_IN_BASEMAPS_URL` to its address, and **Dark**, **Light** and
+  **Streets** load from there: in the builder, on published maps, links
+  published before included, in preview maps and in the pictures the server
+  draws. An address Dezfil cannot use sends no request to the default host:
+  maps then draw their data on a plain background, and **Server settings** says
+  so. The page on what leaves the instance shows how to set it up.
+
 ### Changed
 
 - A step of someone else's workflow reads the datasets that you and the
@@ -26,6 +36,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   that your view covers on a wide screen, clear of the name and the card.
   **Fit to data** still frames the data. A map nobody has framed, such as one
   made through the API with no view of its own, opens on its data as before.
+- Preview maps, such as a dataset's or a SQL result's, draw on the style
+  `DEZFIL_BASEMAP_URL` names where it is set. They drew on the default host's
+  Dark or Light whatever the setting said.
+- In the API, a built-in style has no address to load while the value of
+  `DEZFIL_BUILT_IN_BASEMAPS_URL` cannot be used. `basemapUrl` and
+  `basemaps[].url` of the configuration, and `basemapUrl`,
+  `basemapForTheme.light` and `basemapForTheme.dark` of a published map, are
+  then `null`. With the variable unset, no answer changes.
 
 ### Fixed
 
@@ -39,6 +57,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   data** is said under the button, as it is on the other pages: that its dataset
   is ready, or why it could not be imported. Nothing was said before, not even
   of a failure. The dialog also closes by itself there once every file is in.
+- An area can be drawn in **OpenStreetMap** and **Overture Maps**, under **Add
+  data** and **Add layer**, while the basemap's host cannot be reached.
 - **Fit to data** on a published map follows the timeline the page shows, and
   only that one: a window sent for a map whose page has no timeline does
   nothing. `POST /api/published/{token}/extent/{layerId}` takes the window in

@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { BASEMAPS } from "@/lib/basemap";
 import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerRenderData } from "../builder/render-data";
 import { MapOpeningProvider } from "../map-opening";
 import { loadReader, ReaderStage } from "./MapReader";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A Viewer's map: the reader presentation inside the workspace shell. The

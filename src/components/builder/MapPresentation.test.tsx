@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { CameraHandle } from "../map/camera-handle";
-import { BASEMAPS } from "@/lib/basemap";
 import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import { builderBasemap } from "./builder-basemap";
 import { MapPresentation, type LegendEditing } from "./MapPresentation";
 import type { LayerRenderData } from "./render-data";
 import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The presentation mounts on what a reader has (the map record, its

@@ -6,6 +6,7 @@ import { MapsScreen } from "./MapsScreen";
 import { WorkflowsScreen } from "./WorkflowsScreen";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
 import { SignedIn } from "./sharing/signed-in";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Someone else's map, workflow or dataset in the lists: a small pill with
@@ -56,7 +57,7 @@ describe.each(["grid", "list"] as const)("the Maps list (%s)", (layout) => {
   const render = () => {
     lists.view = layout;
     lists.world = { projects, all: [], scoped: [map("m-ada", "Station catchments", ada, true), map("m-bo", "Berth occupancy", bo)] };
-    return asBo(<MapsScreen />);
+    return asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
   };
 
   it("marks Ada's map with her initials and her name on hover, and Bo's own with nothing", () => {
@@ -80,7 +81,7 @@ describe.each(["grid", "list"] as const)("the Maps list (%s)", (layout) => {
 
   it("marks nothing while the signed-in person is unknown", () => {
     lists.view = layout;
-    expect(renderToStaticMarkup(<MapsScreen />)).not.toContain("data-owner-pill");
+    expect(renderToStaticMarkup(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />)).not.toContain("data-owner-pill");
   });
 });
 
@@ -91,7 +92,7 @@ describe.each(["grid", "list"] as const)("the Maps list's open door (%s)", (layo
       projects: [{ id: "berlin", name: "Berlin housing study", role, owner: ada }],
       all: [], scoped: [map("m-ada", "Station catchments", ada), map("m-bo", "Berth occupancy", bo)],
     };
-    return asBo(<MapsScreen />);
+    return asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
   };
 
   // The card (a keyboard-reachable link) or the list row (a button) is the
@@ -179,7 +180,7 @@ describe("one's own work still filed in a project one no longer reaches", () => 
   it("says so on the map and workflow cards, never that it is in no project, and keeps its filing door", () => {
     lists.view = "grid";
     lists.world = { projects, all: [], scoped: [{ ...map("m-bo", "Berth occupancy", bo), projectId: "gone" }] };
-    const maps = asBo(<MapsScreen />);
+    const maps = asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     lists.world = { projects, all: [], scoped: [{ ...workflow("w-bo", "Vessel density", bo), projectId: "gone" }] };
     const workflows = asBo(<WorkflowsScreen />);
     for (const [html, name] of [[maps, "Berth occupancy"], [workflows, "Vessel density"]]) {
@@ -194,7 +195,7 @@ describe("a published map someone else owns", () => {
   it("reads as published on its card and in the Published count without its token, and its link stays with the owner's own", () => {
     lists.view = "grid";
     lists.world = { projects, all: [], scoped: [map("m-ada", "Station catchments", ada, true), map("m-bo", "Berth occupancy", bo, true)] };
-    const html = asBo(<MapsScreen />);
+    const html = asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     expect(html.match(/data-live="true"/g)).toHaveLength(2);
     expect(html).not.toContain(">Draft<");
     expect(html).toContain('aria-label="Copy share link for Berth occupancy"');

@@ -309,6 +309,7 @@ These specs need an instance started differently, as each file's header says:
 | `e2e/account-deletion.spec.ts`, `e2e/deleted-attribution.spec.ts` | `--import=./scripts/deletion-proof-preload.mjs`, and `DEZFIL_PROOF_CONTROL_DIR` set to the same fresh absolute folder on both sides |
 | `e2e/card-states.spec.ts`, `e2e/thumbnail-theme.spec.ts`, `e2e/label-ink.spec.ts` | The picture instance with the style fixture preload, as [`src/lib/pictures/pictures.real-render.md`](../../src/lib/pictures/pictures.real-render.md) describes |
 | `e2e/label-faces.spec.ts` | The same, with `DEZFIL_RENDER_CAP_FEATURES=2000` |
+| `e2e/built-in-basemaps.spec.ts` | None: `npm run e2e:basemaps` runs it alone, and it starts a server of the build for each deployment it proves, under the scratch folder `DEZFIL_DATA_DIR` names |
 
 The pixel baselines are cut on macOS on Apple silicon, and most pixel specs skip on other systems.
 

@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { AccountScope } from "@/lib/auth/scope";
 import type { AttributionLine } from "@/lib/basemap";
-import { effectiveBasemap } from "@/lib/basemap-effective";
+import { effectiveBasemap, type EffectiveBasemap } from "@/lib/basemap-effective";
 import { pictureBasemaps } from "@/lib/basemap-offer";
 import { dataDir } from "@/lib/config";
 import { getMap } from "@/lib/metadata/map-queries";
@@ -145,8 +145,10 @@ export async function evidencedImages(mapId: string): Promise<string[]> {
 /** The basemap an image of the map saved now was drawn on: the map's
  * effective basemap at this moment as the builder draws it, in the
  * image's theme (a single image's, the light), with the credit it claims.
- * Null for a map that is gone. */
-export function captureBasemap(mapId: string, theme: "light" | "dark" | null): DrawnBasemap | null {
+ * Its address is null where the built-in styles have none; no picture is
+ * drawn on it then, so none is recorded with it. Null for a map that is
+ * gone. */
+export function captureBasemap(mapId: string, theme: "light" | "dark" | null): Pick<EffectiveBasemap, keyof DrawnBasemap> | null {
   const map = getMap(mapId);
   if (!map) return null;
   const instance = pictureBasemaps();

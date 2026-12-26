@@ -9,6 +9,7 @@ import { BASEMAP_KEYS, OFFERED_SETTING } from "@/lib/basemap";
 import { addLibraryStyle, admitStyleInput } from "@/lib/basemap-library";
 import { readInstanceSettings } from "@/lib/settings/read";
 import { writeStoredSettings } from "@/lib/settings/store";
+import { UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
 import { instanceSettingsFixture } from "../../../test-support/instance-settings";
 import {
@@ -85,6 +86,22 @@ describe("the Libraries table against the read", () => {
     expect(() => admitStyleInput(at(STYLE_LIMITS.name, STYLE_LIMITS.address))).not.toThrow();
     expect(() => admitStyleInput(at(STYLE_LIMITS.name + 1, 30))).toThrow(/name must be 1 to 60 characters/);
     expect(() => admitStyleInput(at(1, STYLE_LIMITS.address + 1))).toThrow(/url must be at most 2,048 characters/);
+  });
+});
+
+describe("where the built-in styles are drawn from, under each one's name", () => {
+  const lines = () => { const { settings } = read(); return builtInRows(settings).map(row => builtInMeta(row, settings)); };
+  it("is OpenFreeMap, or the operator's own host by its name", () => {
+    expect(lines()).toEqual(Array(3).fill("OpenFreeMap · built in"));
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "https://maps.example/basemaps");
+    expect(lines()).toEqual(Array(3).fill("maps.example · built in"));
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "http://10.1.2.3:8080");
+    expect(lines()).toEqual(Array(3).fill("10.1.2.3:8080 · built in"));
+  });
+
+  it.each(UNUSABLE_BUILT_IN_HOSTS)("names no host while the operator's is %s", (_, value) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", value);
+    expect(lines()).toEqual(Array(3).fill("built in"));
   });
 });
 

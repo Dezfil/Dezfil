@@ -153,7 +153,7 @@ export function HomeSections({
   groupOf: (operation: string) => string | null;
   /** The instance's basemaps, which the line for the map pictures
    * credits. */
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
 }) {
   const router = useRouter();
   // Someone else's item in the project is marked with its owner.

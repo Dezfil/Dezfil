@@ -7,6 +7,7 @@ import { SignedIn } from "../sharing/signed-in";
 import type { WorkflowListing } from "../workflow-model";
 import type { CatalogueState } from "./home-read";
 import { EmptyHome } from "./EmptyHome";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The empty project's recent card as Bo reads it at 15:00: Ada's map Survey
@@ -73,7 +74,7 @@ const mount = (catalogue: CatalogueState, over: { busyId?: string | null; instan
   act(async () => {
     root.render(
       <SignedIn account={bo}>
-        <EmptyHome
+        <EmptyHome pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
           projectId="home" projectName="Home" instanceName={over.instanceName === undefined ? "Stadtwerke" : over.instanceName}
           catalogue={catalogue} exclude={none} names={names} groupOf={() => null} busyId={over.busyId ?? null}
           creatingMap={false} {...props}

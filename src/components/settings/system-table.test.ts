@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readInstanceSettings } from "@/lib/settings/read";
 import { writeStoredSettings } from "@/lib/settings/store";
 import { DISCLOSURE_SEEDS, FORBIDDEN_DISCLOSURE, instanceSettingsFixture } from "../../../test-support/instance-settings";
+import { UNUSABLE_BUILT_IN_HOSTS } from "@/lib/test-support/basemaps";
 import { LIMITS_LABELS } from "./limits-table";
 import { providerName, runningFor, serverSettingsRows } from "./system-table";
 
@@ -80,6 +81,20 @@ describe("the Server settings table", () => {
     expect(byVariable(rows, "DEZFIL_OVERTURE_S3_ENDPOINT").value).toEqual({ text: "Set" });
     const shown = JSON.stringify(rows);
     for (const forbidden of FORBIDDEN_DISCLOSURE) expect(shown).not.toContain(forbidden);
+  });
+
+  it("names the default host for the built-in basemaps, or the operator's own, and its source", () => {
+    const row = () => byVariable(serverSettingsRows(read()), "DEZFIL_BUILT_IN_BASEMAPS_URL");
+    expect(row()).toMatchObject({ label: "Built-in basemaps host", value: { text: "https://tiles.openfreemap.org", mono: true }, source: { kind: "default" } });
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "https://maps.example:8443/basemaps");
+    expect(row()).toMatchObject({ value: { text: "https://maps.example:8443", mono: true }, source: { kind: "environment" } });
+  });
+
+  it.each(UNUSABLE_BUILT_IN_HOSTS)("says a built-in basemaps' host that is %s is not usable and what that does, never the default or any part of it", (_, value) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", value);
+    const row = byVariable(serverSettingsRows(read()), "DEZFIL_BUILT_IN_BASEMAPS_URL");
+    expect(row).toMatchObject({ value: { text: "Not usable, so the built-in basemaps are not drawn" }, source: { kind: "environment" } });
+    expect(JSON.stringify(row)).not.toMatch(/openfreemap|seeded|default/i);
   });
 
   it("says when a key or an address is not set, and where the encryption key lives", () => {

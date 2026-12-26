@@ -39,6 +39,7 @@ export const DISCLOSURE_SEEDS = {
   DEZFIL_ISOCHRONE_URL: "https://router.example/seed-routing-path?key=seed-routing-query",
   DEZFIL_SATELLITE_URL: "https://imagery.example/seed-template-path/{z}/{x}/{y}?key=seed-template-query",
   DEZFIL_BASEMAP_URL: "https://maps.example/seed-style-path?key=seed-style-query",
+  DEZFIL_BUILT_IN_BASEMAPS_URL: "https://:seed-basemaps-password@seed-basemaps-host.example",
   DEZFIL_OVERPASS_URL: "https://osm.example/seed-overpass-path?key=seed-overpass-query",
   DEZFIL_S3_ENDPOINT: "https://objects.example/seed-s3-path?key=seed-s3-query",
   DEZFIL_OVERTURE_S3_ENDPOINT: "seed-malformed-address",
@@ -47,5 +48,5 @@ export const DISCLOSURE_SEEDS = {
 export const FORBIDDEN_DISCLOSURE = [
   ...Object.values(DISCLOSURE_SEEDS), "seed-user", "seed-password", "seed-geocoder-path", "seed-geocoder-query",
   "seed-routing-path", "seed-routing-query", "seed-template-path", "seed-template-query", "seed-style-path",
-  "seed-style-query", "seed-overpass-path", "seed-overpass-query", "seed-s3-path", "seed-s3-query", "seed-catalogue-folder",
+  "seed-style-query", "seed-basemaps-password", "seed-basemaps-host", "seed-overpass-path", "seed-overpass-query", "seed-s3-path", "seed-s3-query", "seed-catalogue-folder",
 ];

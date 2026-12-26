@@ -1,7 +1,7 @@
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, SINGLE_MAP_STYLES_OFF, type LibraryStyleOffer } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION, SINGLE_MAP_STYLES_OFF, type LibraryStyleOffer } from "@/lib/basemap";
 import { EDIT_REVISION_HEADER } from "@/lib/edit-basis";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { STALE_MESSAGE } from "../document-sequence";
@@ -14,6 +14,7 @@ import { builderBasemap } from "./builder-basemap";
 import { MapPresentation } from "./MapPresentation";
 import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
 import { useBuilderMutations } from "./use-builder-mutations";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Saving a style address pasted into the Custom door, as the builder does
@@ -92,7 +93,7 @@ async function mount(start: MapWithLayers = initial, offered: LibraryStyleOffer[
       setFitBounds: () => {}, fail: () => {}, clearFailure: () => {} });
     return <>
       <BuilderFailureNotes failures={editor.failures} clearFailure={editor.clearFailure} activeDownloads={[]} downloadFailures={[]} />
-      <BasemapTab map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
+      <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <MapPresentation stage={stage} map={map!} basemap={builderBasemap(map!, DEPLOYMENT)} theme="dark" stageEdges={{ left: 16, right: 16 }}
         fitBounds={null} timeline={null} audience="author" />
     </>;

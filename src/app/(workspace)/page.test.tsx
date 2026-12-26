@@ -27,6 +27,7 @@ import { GET as listRecipes } from "@/app/api/recipes/route";
 import { GET as listTables } from "@/app/api/tables/route";
 import WorkspaceLayout from "./layout";
 import HomePage from "./page";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Home's address: first in the rail, under the header path Dezfil, the
@@ -177,7 +178,7 @@ describe("the Home address", () => {
   it("holds none of the placeholder's words, and the placeholder is gone", () => {
     // The lists are still being read: the page draws its welcome, nothing else yet.
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
-    const html = renderToStaticMarkup(<HomeScreen />);
+    const html = renderToStaticMarkup(<HomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     expect(html).toContain("Welcome");
     for (const word of ["Welcome to Dezfil", "Getting started", "Documentation", "Template maps",
       "Enrich your project with open data", "Start creating workflows", "Learn to build with Dezfil", "coming soon"]) {

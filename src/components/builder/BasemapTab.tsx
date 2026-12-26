@@ -39,7 +39,7 @@ export function BasemapTab({
   loadedGroups: BasemapLayerGroup[] | null;
   overridden: boolean;
   /** The styles this instance offers, server-injected. */
-  basemaps?: BasemapStyle[];
+  basemaps: BasemapStyle[];
   patchMap: (
     request:
       | Record<string, unknown>

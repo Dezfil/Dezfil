@@ -2,8 +2,8 @@ import type { Database } from "better-sqlite3";
 import { metadataDb } from "@/lib/metadata/db";
 import { readStoredSettings } from "@/lib/settings/store";
 import {
-  BASEMAPS,
   BUILT_IN_ATTRIBUTION,
+  BUILT_IN_STYLES,
   OFFERED_SETTING,
   SINGLE_MAP_STYLES_SETTING,
   readerStyleUrl,
@@ -11,8 +11,11 @@ import {
   type BasemapKey,
   type BasemapKind,
   type BasemapStyle,
+  type BuiltInKey,
+  type PreviewBasemaps,
 } from "./basemap";
 import { satelliteBasemap } from "./basemap-satellite";
+import { builtInAddresses, builtInHost } from "./built-in-basemaps";
 import type { PictureBasemaps } from "./picture-credit";
 
 /**
@@ -20,8 +23,9 @@ import type { PictureBasemaps } from "./picture-credit";
  * alone: both read the store and the deployment's configuration.
  *
  * The drawing list is every style a map may be on and still be drawn: the
- * three built in, and Satellite while imagery is set up, readable and free
- * of a user name or password in its template. A map
+ * three built in, at the host the instance draws them from
+ * (`built-in-basemaps.ts`), and Satellite while imagery is set up, readable
+ * and free of a user name or password in its template. A map
  * on a key the list lacks draws the deployment default. The offer is the
  * drawing list less the styles an admin hid: what a person may choose. Only
  * the surfaces where a basemap is chosen take the offer (the builder's
@@ -43,10 +47,17 @@ export function singleMapStylesAllowed(db: Database = metadataDb()): boolean {
   return readStoredSettings(db)[SINGLE_MAP_STYLES_SETTING] !== false;
 }
 
+/** A built-in style's address on the host this instance draws them from, or
+ * null while that host is one the server cannot use. */
+export function builtInBasemapUrl(key: BuiltInKey): string | null {
+  return builtInAddresses(builtInHost())?.[key] ?? null;
+}
+
 /** Every style a map may be on and still be drawn. */
 export function drawingBasemaps(db: Database = metadataDb()): BasemapStyle[] {
+  const builtIn: BasemapStyle[] = BUILT_IN_STYLES.map(({ key, label, ...style }) => ({ key, label, url: builtInBasemapUrl(key), ...style }));
   const satellite = satelliteBasemap(db);
-  return satellite ? [...BASEMAPS, satellite] : BASEMAPS;
+  return satellite ? [...builtIn, satellite] : builtIn;
 }
 
 /** The styles a person may choose: the drawing list less the hidden ones. */
@@ -74,9 +85,10 @@ export function basemapOverrideUrl(): string | null {
   return process.env.DEZFIL_BASEMAP_URL || null;
 }
 
-/** The deployment default: its own style, else the dark style. */
-export function basemapUrl(): string {
-  return basemapOverrideUrl() ?? BASEMAPS[0].url;
+/** The deployment default: its own style, else the dark style, which may
+ * have no address. */
+export function basemapUrl(): string | null {
+  return basemapOverrideUrl() ?? builtInBasemapUrl("dark");
 }
 
 /**
@@ -103,8 +115,9 @@ export function pictureBasemaps(db: Database = metadataDb()): PictureBasemaps {
 }
 
 /** A map's drawn basemap: its explicit choice while the drawing list has
- * it, else the deployment default. */
-export function resolveBasemapUrl(key: BasemapKey | null, db: Database = metadataDb()): string {
+ * it, else the deployment default. A choice with no address stays the
+ * choice: it never becomes the deployment's own style. */
+export function resolveBasemapUrl(key: BasemapKey | null, db: Database = metadataDb()): string | null {
   const chosen = key ? drawingBasemaps(db).find((b) => b.key === key) : undefined;
   return chosen ? chosen.url : basemapUrl();
 }
@@ -117,8 +130,21 @@ export function basemapFollowsTheme(key: BasemapKey | null): boolean {
 
 /** The Auto style for an effective published theme. The deployment's own
  * style still pins Auto in both themes. */
-export function autoBasemapUrlForTheme(theme: "light" | "dark"): string {
-  return basemapOverrideUrl() ?? BASEMAPS.find((b) => b.key === theme)!.url;
+export function autoBasemapUrlForTheme(theme: "light" | "dark"): string | null {
+  return basemapOverrideUrl() ?? builtInBasemapUrl(theme);
+}
+
+/**
+ * What a preview map draws on in each theme, a preview having no basemap of
+ * its own to follow: the built-in Light and Dark on the host the operator
+ * named for them; with none named, or one the server cannot use, the
+ * deployment's own style in both themes where it is set, else the built-in
+ * pair, which has no address in the second case.
+ */
+export function previewBasemaps(): PreviewBasemaps {
+  const own = builtInHost().state === "own";
+  const style = (theme: "light" | "dark") => (own ? builtInBasemapUrl(theme) : autoBasemapUrlForTheme(theme));
+  return { light: style("light"), dark: style("dark") };
 }
 
 /** A map's drawn basemap kind. Null (Auto or the deployment default) is

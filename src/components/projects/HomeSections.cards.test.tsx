@@ -8,6 +8,7 @@ import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host
 import { SignedIn } from "../sharing/signed-in";
 import type { WorkflowListing } from "../workflow-model";
 import { HomeSections, type HomeView } from "./HomeSections";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A project's cards as Bo reads them: his published map Depot, Ada's draft
@@ -63,7 +64,7 @@ afterEach(() => {
 const mount = (view: HomeView) => act(async () => {
   root.render(
     <SignedIn account={bo}>
-      <HomeSections
+      <HomeSections pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
         projectId="p" maps={MAPS} workflows={WORKFLOWS} tables={[roads]} names={new Map()}
         lastRuns={new Map([["w-ada", "unreadable"]])} view={view} groupOf={() => null}
       />

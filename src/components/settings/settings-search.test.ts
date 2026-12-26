@@ -272,6 +272,16 @@ describe("Libraries in the search", () => {
     expect(searchSettings(built, "styles/chart")).toEqual([]);
   });
 
+  it("says of a built-in basemap what its row says: the operator's host by name, and no host while that is not usable", () => {
+    const own = libraries({ builtInBasemapsUrl: { value: { set: true, origin: "https://maps.example" }, source: "environment", locked: true } });
+    expect(hit(own, "dark", "Instance / Libraries · Dark")?.meta).toBe("Basemaps · maps.example · built in · Offered");
+    expect(hit(own, "maps.example", "Instance / System · Built-in basemaps host")?.meta).toBe("Server settings · https://maps.example");
+    const unusable = libraries({ builtInBasemapsUrl: { value: { set: true, unreadable: true }, source: "environment", locked: true, invalidOverride: true } });
+    expect(hit(unusable, "dark", "Instance / Libraries · Dark")?.meta).toBe("Basemaps · built in · Offered");
+    expect(hit(unusable, "built-in basemaps", "Instance / System · Built-in basemaps host")?.meta).toBe("Server settings · Not usable, so the built-in basemaps are not drawn");
+    expect(JSON.stringify(unusable)).not.toMatch(/openfreemap/i);
+  });
+
   it("finds Satellite and the tile address by the scheme and host the read discloses, and the credit by its words", () => {
     const built = libraries({
       satelliteUrl: { value: { set: true, origin: "https://imagery.example" }, source: "stored", storedValue: null },

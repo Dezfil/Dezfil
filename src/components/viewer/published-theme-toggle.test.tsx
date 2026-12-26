@@ -1,11 +1,12 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The published reader's theme control, as a reader presses it: the chrome
@@ -56,24 +57,24 @@ const cleanups: (() => void)[] = [];
 afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAllGlobals(); canvas.basemapUrl = null; canvas.basemapKind = null; });
 
 /** The reader over `view`, the page's drawing list hiding `hidden`. */
-async function open(view: ViewData, hidden: BasemapKey[] = []) {
+async function open(view: ViewData, hidden: BasemapKey[] = [], page = { basemapUrl: url("dark"), basemaps: choices(hidden) }) {
   const host = installDomHost();
   Object.assign(host.window, { setInterval, clearInterval, setTimeout, clearTimeout,
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
   vi.stubGlobal("HTMLElement", HostElement);
   const w = wire(); vi.stubGlobal("fetch", w.fetch);
-  const page = host.document.createElement("div");
-  page.setAttribute("data-published-view", ""); page.setAttribute("data-view-theme", view.theme);
-  host.document.body.appendChild(page);
-  const root = createRoot(page as unknown as Element);
+  const wrapper = host.document.createElement("div");
+  wrapper.setAttribute("data-published-view", ""); wrapper.setAttribute("data-view-theme", view.theme);
+  host.document.body.appendChild(wrapper);
+  const root = createRoot(wrapper as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const flush = (work: () => void) => act(async () => { work(); await w.settle(); });
-  await flush(() => root.render(<PublishedView token="tok" basemapUrl={url("dark")} basemaps={choices(hidden)} />));
+  await flush(() => root.render(<PublishedView token="tok" {...page} />));
   await flush(() => w.pending("GET", "/api/published/tok")[0].ok(view));
   const button = (test: (button: HostElement) => boolean) => host.document.querySelectorAll("button").find(test)!;
   const toggle = () => button(b => /^Switch to (light|dark) theme$/.test(b.getAttribute("aria-label") ?? ""));
   return {
-    theme: () => page.getAttribute("data-view-theme"),
+    theme: () => wrapper.getAttribute("data-view-theme"),
     press: () => flush(() => toggle().click()),
     /** Opens the basemap switcher and picks the card labelled `label`. */
     pick: async (label: string) => {
@@ -184,5 +185,43 @@ describe("the reader's theme control", () => {
     expect([reader.theme(), canvas.basemapUrl]).toEqual(["dark", url("dark")]);
     await reader.press();
     expect([reader.theme(), canvas.basemapUrl]).toEqual(["light", url("light")]);
+  });
+});
+
+/**
+ * On an instance whose host for the built-in styles the server cannot use,
+ * the page is handed those styles with no address. A map on one is drawn on
+ * the plain background, in either theme and whatever card the reader picks:
+ * it never moves to the deployment's own style.
+ */
+describe("a publication on a built-in style with no address", () => {
+  const OWN = "https://tiles.internal/style.json";
+  const page = (own: string | null) => ({ basemapUrl: own, basemaps: choices([]).map((b) => (b.kind === "vector" ? { ...b, url: null } : b)) });
+  const without = (view: ViewData): ViewData => ({ ...view, basemapUrl: null, basemapForTheme: view.basemapForTheme && { light: null, dark: null } });
+
+  it.each([null, OWN])("hands the canvas no address for an explicit style in either theme (the deployment's own style: %s)", async (own) => {
+    const reader = await open({ ...without(viewOn("dark")), basemapPinned: own !== null }, [], page(own));
+    expect(canvas).toMatchObject({ basemapUrl: null, basemapKind: "vector" });
+    await reader.press();
+    expect([reader.theme(), canvas.basemapUrl]).toEqual(["light", null]);
+    await reader.pick("Streets");
+    expect(canvas.basemapUrl).toBeNull();
+  });
+
+  it("hands it none on Auto, whose pair is empty on both sides", async () => {
+    const reader = await open(without(viewOn(null)), [], page(null));
+    expect(canvas.basemapUrl).toBeNull();
+    await reader.press();
+    expect([reader.theme(), canvas.basemapUrl]).toEqual(["light", null]);
+  });
+
+  it("still draws the deployment's own style on Auto, and a map's own style", async () => {
+    const reader = await open({ ...viewOn(null), basemapUrl: OWN, basemapForTheme: null, basemapPinned: true }, [], page(OWN));
+    expect(canvas.basemapUrl).toBe(OWN);
+    await reader.pick("Dark");
+    expect(canvas.basemapUrl).toBeNull();
+    cleanups.splice(0).forEach((cleanup) => cleanup());
+    await open(viewOn("dark", { custom: true }), [], page(null));
+    expect(canvas.basemapUrl).toBe(CUSTOM.url);
   });
 });

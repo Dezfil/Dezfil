@@ -5,6 +5,7 @@ import type { MapOverview, TableListing } from "../api";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "../sharing/signed-in";
 import { EmptyHome } from "./EmptyHome";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The empty project's recent list as Bo reads it. Ada's map sits in Berlin,
@@ -54,7 +55,7 @@ afterEach(() => {
 const mount = () => act(async () => {
   root.render(
     <SignedIn account={bo}>
-      <EmptyHome
+      <EmptyHome pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
         projectId="home" projectName="Home" instanceName={null} catalogue={catalogue} exclude={none} names={names}
         groupOf={() => null} busyId={null} creatingMap={false} onAdd={vi.fn()} onNewMap={vi.fn()}
         onNewWorkflow={vi.fn()} onAddData={vi.fn()} onRetryCatalogue={vi.fn()}

@@ -13,6 +13,8 @@ import { requirePageScope } from "@/lib/auth/scope-page";
 import { PrivateWorkspace } from "@/components/auth/PrivateWorkspace";
 import { SignedIn } from "@/components/sharing/signed-in";
 import { accountLabels } from "@/lib/metadata/accounts";
+import { PreviewBasemapProvider } from "@/components/map/preview-basemap";
+import { previewBasemaps } from "@/lib/basemap-offer";
 import { DOCUMENT_METADATA, DezfilDocument } from "../document";
 import { pageLook } from "./page-look";
 
@@ -62,7 +64,9 @@ export default async function WorkspaceLayout({
         <span className={styles.railSpacer} />
         <AccountRail />
       </RailShell>
-      <main className={styles.main}>{children}</main>
+      <main className={styles.main}>
+        <PreviewBasemapProvider basemaps={previewBasemaps()}>{children}</PreviewBasemapProvider>
+      </main>
       <HintLayer />
       <PanelLens />
     </ThemeProvider>

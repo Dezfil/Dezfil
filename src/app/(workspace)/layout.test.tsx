@@ -18,6 +18,7 @@ import RenderMissingPage from "../render/[id]/[...missing]/page";
 import PublishedRootPage from "../v/page";
 import PublishedMissingPage from "../v/[token]/[...missing]/page";
 import WorkspaceLayout from "./layout";
+import { PreviewBasemapProvider, usePreviewGround } from "@/components/map/preview-basemap";
 import GlobalNotFound from "../global-not-found";
 import WorkspaceNotFound from "./not-found";
 import { pageLook } from "./page-look";
@@ -64,6 +65,40 @@ const damage = (account: string) => db.prepare(
 /** A look kept by an earlier version, written as that version stored it. */
 const kept = (account: string, look: Record<string, string>) => db.prepare(
   "INSERT INTO account_preferences (account_id, view_prefs, updated_at) VALUES (?, ?, 'kept')").run(account, JSON.stringify({ look }));
+
+describe("what the workspace root hands every preview map", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const Preview = () => <output>{String(usePreviewGround().url)}</output>;
+  /** What stands around the page's own content, its previews among it. */
+  const around = (node: ReactNode, page: ReactNode): ReactElement[] => {
+    if (Array.isArray(node)) return node.map((child) => around(child, page)).find((path) => path.length) ?? [];
+    if (!node || typeof node !== "object" || !("props" in node)) return [];
+    const element = node as ReactElement<{ children?: ReactNode }>;
+    if (element === page) return [element];
+    const rest = around(element.props.children, page);
+    return rest.length ? [element, ...rest] : [];
+  };
+  /** The style a preview on a page would stand on in the light theme. */
+  const stood = async () => {
+    const page = <Preview />;
+    const provider = around(await WorkspaceLayout({ children: page }), page).find((element) => element.type === PreviewBasemapProvider)!;
+    return /<output>(.*?)<\/output>/.exec(renderToStaticMarkup(provider))![1];
+  };
+
+  it("is the host the operator names for the built-in styles, else the deployment's own style, and nothing for an unusable host", async () => {
+    vi.stubEnv("DEZFIL_BASEMAP_URL", undefined);
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "https://maps.example");
+    expect(await stood()).toBe("https://maps.example/styles/positron");
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", "ftp://maps.example");
+    expect(await stood()).toBe("null");
+    vi.stubEnv("DEZFIL_BASEMAP_URL", "https://tiles.internal/style.json");
+    expect(await stood()).toBe("https://tiles.internal/style.json");
+  });
+
+  it("reaches no preview outside it, which then stands on the plain background", () => {
+    expect(renderToStaticMarkup(<Preview />)).toBe("<output>null</output>");
+  });
+});
 
 describe("the workspace root", () => {
   it("serves the signed-in account's look on <html>, only the picks that differ from the default", async () => {
