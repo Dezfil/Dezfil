@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
-import { BASEMAPS, BUILT_IN_CREDIT_TEXT, offeredOnly, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
+import { BUILT_IN_CREDIT_TEXT, offeredOnly, type BasemapKey, type BasemapStyle } from "@/lib/basemap";
 import { IMAGERY_MISSING_NOTE, imageryMissing } from "@/lib/basemap-effective";
 import { LayersIcon } from "../ui/icons";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
@@ -25,7 +25,7 @@ export function BasemapPicker({
   active,
   custom = false,
   pinned,
-  basemaps = BASEMAPS,
+  basemaps,
   onPick,
 }: {
   /** The effective choice; null = Auto. */
@@ -39,7 +39,7 @@ export function BasemapPicker({
   /** The styles this instance draws, server-injected, each marked
    * offered or not: only an offered one is a card. Imagery is configured
    * rather than shipped, so it is a card only where it is configured. */
-  basemaps?: BasemapStyle[];
+  basemaps: BasemapStyle[];
   onPick: (key: BasemapKey | null) => void;
 }) {
   const [open, setOpen] = useState(false);

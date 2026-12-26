@@ -7,6 +7,7 @@ import { SignedIn } from "../sharing/signed-in";
 import { browserTitle, pathObjectFor } from "../shell/path-model";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
 import type { HomeWorld, ProjectRecordWire } from "./home-read";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A project's home names the project in the shell's path, and so in the
@@ -75,7 +76,7 @@ async function open(role: "owner" | "editor" | "viewer") {
     updatedAt: "2026-09-02T00:00:00Z", role, owner: ada,
   } satisfies ProjectRecordWire;
   await act(async () => root.render(
-    <SignedIn account={role === "owner" ? ada : bo}><ProjectHomeScreen id="berlin" files={role !== "viewer"} /></SignedIn>,
+    <SignedIn account={role === "owner" ? ada : bo}><ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="berlin" files={role !== "viewer"} /></SignedIn>,
   ));
 }
 

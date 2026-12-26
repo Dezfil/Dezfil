@@ -11,7 +11,7 @@ it("ten saves coalesce behind the quiet period and a late completion cannot sett
   let now = 0, launches = 0;
   const map = "target-in-target";
   let finish!: () => void;
-  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
     run: async state => { launches++; await new Promise<void>(resolve => { finish = resolve; }); settlePicture(map, state.requestedGeneration, { state: "current", publishedGeneration: state.requestedGeneration }, f.db); } });
   for (let i = 0; i < 10; i++) { requestPicture(map, `drawing-${i}`, now, false, f.db); queue.tick(); now += 1000; }
   expect(launches).toBe(0);
@@ -26,7 +26,7 @@ it("persists retry deadlines across queue replacement and waits for building til
   const map = "target-in-target-near";
   let now = 0, builds = true, launches = 0;
   requestPicture(map, "drawing", now, false, f.db);
-  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => builds, capacity: () => 1, run: async () => { launches++; throw new Error("failed"); } });
+  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => builds, held: () => false, capacity: () => 1, run: async () => { launches++; throw new Error("failed"); } });
   let queue = make(); now = 5000; queue.tick(); await queue.drain(); expect(launches).toBe(0);
   builds = false; queue.tick(); await queue.drain(); expect(launches).toBe(1);
   expect(getPictureState(map, f.db)).toMatchObject({ attemptCount: 1, nextAttemptAt: 5000, state: "failed" });
@@ -46,7 +46,7 @@ it("an absent renderer changes waiting rows once and leaves repeated ticks read 
   const map = "target-in-target";
   requestPicture(map, "drawing", 0, false, f.db);
   let launches = 0;
-  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => false, building: () => false, capacity: () => 1, run: async () => { launches++; } });
+  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => false, building: () => false, held: () => false, capacity: () => 1, run: async () => { launches++; } });
   queue.tick();
   const writes = () => (f.db.prepare("SELECT total_changes() AS n").get() as { n: number }).n;
   const before = writes();
@@ -61,7 +61,7 @@ it("unsupported drawings wait for a changed request or explicit refresh, across 
   const map = "target-in-target";
   let now = 5000, launches = 0;
   requestPicture(map, "drawing", 0, false, f.db);
-  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, capacity: () => 1,
+  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
     run: async () => { launches++; throw new PictureRenderError("unsupported"); } });
   let queue = make(); queue.tick(); await queue.drain();
   expect(getPictureState(map, f.db)?.state).toBe("unsupported");
@@ -76,7 +76,7 @@ it("a lane interruption requeues immediately without spending a failed attempt",
   const map = "target-in-target";
   requestPicture(map, "drawing", 0, false, f.db);
   settlePicture(map, 1, { attemptCount: 2 }, f.db);
-  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => true, building: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => true, building: () => false, held: () => false, capacity: () => 1,
     run: async () => { throw new EvaluationCancelled(); } });
   queue.tick(); await queue.drain();
   expect(getPictureState(map, f.db)).toMatchObject({ state: "waiting", attemptCount: 2, nextAttemptAt: 5000 });
@@ -87,7 +87,7 @@ it("storage failures never spend failed attempts or retire the previous picture"
   requestPicture(map, "drawing", 0, false, f.db);
   settlePicture(map, 1, { attemptCount: 2, publishedGeneration: 1 }, f.db);
   let now = 5000, retired = 0;
-  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
     run: async () => { throw Object.assign(new Error("storage is full"), { code: "storage_exhausted" }); },
     failed: () => { retired++; } });
   for (let i = 0; i < 4; i++) { queue.tick(); await queue.drain(); now += 3600000; }

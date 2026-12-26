@@ -7,7 +7,6 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "@/lib/layer-service";
 import type { WidgetValues } from "@/lib/widget-service";
 import {
-  BASEMAPS,
   BASEMAP_FALLBACKS,
   type AttributionLine,
   type BasemapStyle,
@@ -71,16 +70,16 @@ export function RenderExportView({
   defaultBasemapUrl,
   basemapOverrideUrl,
   basemapOverrideAttribution = [],
-  basemaps = BASEMAPS,
+  basemaps,
 }: {
   mapId: string;
   picture?: boolean;
-  defaultBasemapUrl: string;
+  defaultBasemapUrl: string | null;
   basemapOverrideUrl: string | null;
   /** The credit for that override, server-injected. */
   basemapOverrideAttribution?: AttributionLine[];
-  /** The styles this instance offers, server-injected. */
-  basemaps?: BasemapStyle[];
+  /** The styles this instance draws, server-injected. */
+  basemaps: BasemapStyle[];
 }) {
   const paintedStyle = usePaintedStyle();
   // The definition, from the driver's request-scoped initialization.

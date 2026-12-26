@@ -6,6 +6,7 @@ import { installDomHost, type HostElement } from "./testing/dom-host";
 import { SignedIn } from "./sharing/signed-in";
 import { doorTable } from "./dataset-doors";
 import { tableReference, starterSql } from "./sql/sql-draft";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Every door to a dataset addresses it by the name its reader types: one's
@@ -154,7 +155,7 @@ describe.each(["cards", "list"] as const)("the project home's door on Ada's road
   it("opens Ada's page", async () => {
     const { HomeSections } = await import("./projects/HomeSections");
     await mount(
-      <HomeSections projectId="berlin" maps={[]} workflows={[]} tables={BOTH} names={new Map()}
+      <HomeSections pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} projectId="berlin" maps={[]} workflows={[]} tables={BOTH} names={new Map()}
         lastRuns={new Map()} view={view} groupOf={() => null} />,
     );
     await act(async () => adas(view === "cards" ? '[role="link"]' : "button").click());

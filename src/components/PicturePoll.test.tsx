@@ -7,6 +7,7 @@ import { MapStrip } from "./MapStrip";
 import { PictureCredit } from "./PictureCredit";
 import { PicturePoll } from "./PicturePoll";
 import type { PictureCard } from "./picture-poll";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A page's poll for its cards' pictures, on a clock the test drives: no
@@ -55,7 +56,7 @@ async function draw(cards: MapOverview[], read: () => Promise<readonly PictureCa
   await act(async () => root.render(
     <PicturePoll cards={cards} read={read}>
       {cards.map((m) => <span key={m.id} data-card={m.id}><MapStrip map={m} /></span>)}
-      <PictureCredit maps={cards} placement="page" />
+      <PictureCredit basemaps={BUILT_IN_PICTURE_BASEMAPS} maps={cards} placement="page" />
     </PicturePoll>,
   ));
 }

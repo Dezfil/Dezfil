@@ -100,9 +100,9 @@ All five fonts are under the SIL Open Font License 1.1. The instance serves them
 
 ![The lower right corner of a template's map, with the basemap's credit © OpenMapTiles · © OpenStreetMap, each part a link](../images/about/licence-and-credits-map-credit.webp)
 
-The built-in basemaps **Dark**, **Light** and **Streets** come from OpenFreeMap. Their data is © OpenStreetMap contributors under the ODbL, and their styles follow the OpenMapTiles schema, whose terms ask for the © OpenMapTiles credit.
+The built-in basemaps **Dark**, **Light** and **Streets** come from OpenFreeMap, unless the operator points them at a map host of its own with `DEZFIL_BUILT_IN_BASEMAPS_URL`. Their data is © OpenStreetMap contributors under the ODbL, and their styles follow the OpenMapTiles schema, whose terms ask for the © OpenMapTiles credit.
 
-On a map, their credit reads **© OpenMapTiles · © OpenStreetMap**, each part a link. OpenFreeMap's terms make naming OpenFreeMap optional, so the line leaves it out. The **Libraries** tab of **Settings**, which admins see, names it under each built-in style: **OpenFreeMap · built in**.
+On a map, their credit reads **© OpenMapTiles · © OpenStreetMap**, each part a link, whichever host serves them. OpenFreeMap's terms make naming OpenFreeMap optional, so the line leaves it out. The **Libraries** tab of **Settings**, which admins see, names where each built-in style comes from: **OpenFreeMap · built in**, or the operator's own host in OpenFreeMap's place.
 
 The credit follows the basemap a map is on, in these places:
 

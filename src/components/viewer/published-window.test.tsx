@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 import type { LiveDim } from "@/lib/live-filters";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { defaultStyle } from "@/lib/style/defaults";

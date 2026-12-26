@@ -10,6 +10,7 @@ import { MapsScreen } from "./MapsScreen";
 import { ProjectsScreen } from "./ProjectsScreen";
 import { TablesScreen } from "./TablesScreen";
 import { WorkflowsScreen } from "./WorkflowsScreen";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A card's Delete on the four list pages, pressed from the keyboard: the
@@ -110,7 +111,7 @@ const table = (name: string): TableListing =>
 /** What each page lists, and the key the server deletes it by. */
 const pages = {
   Maps: {
-    screen: () => <MapsScreen />,
+    screen: () => <MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />,
     world: () => ({ projects: [], all: [], scoped: [map("m1", "Berth occupancy"), map("m2", "Station catchments")] }),
     path: /^\/api\/maps\/(\w+)$/,
     drop: (w: { all: { id: string }[]; scoped: { id: string }[] }, key: string) => ({ ...w, all: w.all.filter((x) => x.id !== key), scoped: w.scoped.filter((x) => x.id !== key) }),

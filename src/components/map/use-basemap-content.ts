@@ -23,7 +23,7 @@ import { isFallbackStyle } from "./use-basemap-style";
  */
 export function useBasemapContent(
   map: React.RefObject<maplibregl.Map | null>,
-  basemapUrl: string,
+  basemapUrl: string | null,
   basemapLayers: BasemapLayers | null,
   basemapKind: BasemapKind,
   onBasemapGroups?: (groups: BasemapLayerGroup[] | null) => void,

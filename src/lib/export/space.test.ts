@@ -888,7 +888,7 @@ describe("a shot's basemap groups", () => {
 
 describe("the minimum image can carry the longest credit it may have to", () => {
   it("covers the widest built-in attribution at the floor", async () => {
-    const { BASEMAPS } = await import("@/lib/basemap");
+    const { BASEMAPS } = await import("@/lib/test-support/basemaps");
     // Every built-in credit, plus the separator and the quiet mark the
     // composition always draws beside it.
     const longest = Math.max(

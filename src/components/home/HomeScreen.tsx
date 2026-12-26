@@ -39,11 +39,11 @@ export function HomeScreen({
   rendererNotice,
 }: {
   /** The instance's basemaps, which the line at Home's foot credits. */
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
   /** Whether the reader is an administrator told the pictures have no
    * renderer, as the page was served. */
   rendererNotice?: boolean;
-} = {}) {
+}) {
   const router = useRouter();
   const label = useSignedInLabel();
   const instanceName = useInstanceName();

@@ -73,7 +73,7 @@ import { useBasemapContent } from "./use-basemap-content";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { FitPadding } from "@/lib/fit-camera";
 import type { MapStatus } from "@/lib/map-status";
-import { useBasemapStyle } from "./use-basemap-style";
+import { startingStyle, useBasemapStyle } from "./use-basemap-style";
 import { MapPopup, MapTooltip } from "./MapPopup";
 import styles from "./MapCanvas.module.css";
 import { cameraHandle, type CameraHandle } from "./camera-handle";
@@ -253,7 +253,7 @@ export interface Viewport {
 }
 
 interface Props {
-  basemapUrl: string;
+  basemapUrl: string | null;
   /** Hidden basemap content groups; null/absent = all visible. */
   basemapLayers?: BasemapLayers | null;
   /** The active style's kind. Group toggles act on vector
@@ -823,7 +823,7 @@ export function MapCanvas({
       () =>
         new maplibregl.Map({
           container: container.current!,
-          style: basemapUrl,
+          style: startingStyle(basemapUrl, fallbackColor),
           center: [initialViewport.lng, initialViewport.lat],
           zoom: initialViewport.zoom,
           pitch: initialViewport.pitch ?? 0,

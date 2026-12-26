@@ -9,6 +9,7 @@ import { SignedIn } from "./sharing/signed-in";
 import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
 import { limitMark } from "./use-instance-rules";
 import { UsersScreen } from "./users/UsersScreen";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The count mark beside the Maps, Projects and Users headings: "n of m" from
@@ -124,7 +125,7 @@ describe("the heading", () => {
 });
 
 describe.each([
-  ["Maps", "maps", () => <MapsScreen />],
+  ["Maps", "maps", () => <MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />],
   ["Projects", "projects", () => <ProjectsScreen />],
   ["Users", "people", () => <UsersScreen />],
 ] as const)("%s", (name, of, screen) => {
@@ -156,11 +157,11 @@ describe("the mark after a change", () => {
   it("reads the count again when the Maps list changes", async () => {
     limits!.maps = reading(20, 3);
     worlds.maps = { projects: [], all: [{ id: "a" }, { id: "b" }, { id: "c" }], scoped: [] };
-    await draw(<MapsScreen />);
+    await draw(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     expect(mark()).toBe("3 of 20");
     limits!.maps = reading(20, 2);
     worlds.maps = { projects: [], all: [{ id: "a" }, { id: "b" }], scoped: [] };
-    await draw(<MapsScreen />);
+    await draw(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     expect(mark()).toBe("2 of 20");
   });
 
@@ -183,7 +184,7 @@ describe("the mark after a change", () => {
 
   it("reads the count again when New map is refused, keeps the button enabled and shows the sentence", async () => {
     limits!.maps = reading(20, 19);
-    await draw(<MapsScreen />);
+    await draw(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
     expect(mark()).toBe("19 of 20");
     limits!.maps = reading(20, 20);
     const sentence = "This instance holds its limit of 20 maps. Delete one, or raise the limit.";

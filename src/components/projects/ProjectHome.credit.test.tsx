@@ -1,12 +1,13 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, SATELLITE_STYLE_URL } from "@/lib/basemap";
+import { SATELLITE_STYLE_URL } from "@/lib/basemap";
 import type { MapOverview } from "../api";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import type { Catalogue } from "./home-read";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A project's home credits the basemaps its map pictures were drawn on

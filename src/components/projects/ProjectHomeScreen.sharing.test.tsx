@@ -4,6 +4,7 @@ import type { MapOverview } from "../api";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
 import type { HomeWorld, ProjectRecordWire } from "./home-read";
 import { SignedIn } from "../sharing/signed-in";
+import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * A shared project's home, as its people see it: one quiet line under the
@@ -58,7 +59,7 @@ const render = (role: "owner" | "editor" | "viewer", files = role !== "viewer") 
   home.crumb = "";
   return renderToStaticMarkup(
     <SignedIn account={{ name: "Bo Lindqvist", sqlName: "bo" }}>
-      <ProjectHomeScreen id="berlin" files={files} />
+      <ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="berlin" files={files} />
     </SignedIn>,
   );
 };

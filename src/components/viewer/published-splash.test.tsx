@@ -1,11 +1,11 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS } from "@/lib/basemap";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BANDS, MARK_D } from "../logo-mark-geometry";
 import { PublishedView } from "./PublishedView";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The published reader before it has a map: while the view loads, the

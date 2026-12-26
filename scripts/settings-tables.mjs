@@ -50,7 +50,7 @@ const BY_AREA = {
   proxies: ["trustedProxies", "sessionCookie"],
   storage: ["dataDir", "secretKey", "tippecanoe", "chromiumPath"],
   rules: ["pausePublicAccess"],
-  libraries: ["basemapUrl", "basemapAttribution", "satelliteUrl", "satelliteAttribution"],
+  libraries: ["builtInBasemapsUrl", "basemapUrl", "basemapAttribution", "satelliteUrl", "satelliteAttribution"],
   services: [
     "geocoderUrl", "geocodePaceMs", "geocodeRequestTimeoutS", "geocodeMatchCacheHours", "geocodeNoMatchCacheHours", "geocodeCacheMb",
     "isochroneUrl", "isochronePaceMs", "isochroneRequestTimeoutS", "isochroneCacheHours", "isochroneCacheMb",
@@ -61,15 +61,15 @@ const BY_AREA = {
 
 /** Where an area's table does not follow the catalogue's order, the order
  * Settings draws it in: Libraries' basemap switches, then the satellite
- * imagery, then the deployment's own basemap; Data & services' cards, each
- * service's settings together, then the templates and the private network.
- * The Limits table follows the Limits tab. A setting not listed comes after,
- * in the catalogue's order: the rules an admin sets, then the one variable
- * beside them. */
+ * imagery, then the built-in styles' host and the deployment's own basemap;
+ * Data & services' cards, each service's settings together, then the
+ * templates and the private network. The Limits table follows the Limits
+ * tab. A setting not listed comes after, in the catalogue's order: the rules
+ * an admin sets, then the one variable beside them. */
 const ORDER = {
   rules: [],
   libraries: ["basemaps.dark", "basemaps.light", "basemaps.streets", "basemaps.satellite", "basemaps.singleMapStyles",
-    "satelliteUrl", "satelliteAttribution", "basemapUrl", "basemapAttribution"],
+    "satelliteUrl", "satelliteAttribution", "builtInBasemapsUrl", "basemapUrl", "basemapAttribution"],
   services: [
     "geocoderUrl", "geocodePaceMs", "geocodeRequestTimeoutS", "geocodeMatchCacheHours", "geocodeNoMatchCacheHours", "geocodeCacheMb",
     "isochroneUrl", "isochronePaceMs", "isochroneRequestTimeoutS", "isochroneCacheHours", "isochroneCacheMb",
@@ -116,6 +116,7 @@ const VARIABLE_VALUES = {
   egressAllowlist: "Host names, IP addresses or CIDR networks, separated by commas",
   objectStoreCredentials: "`1`, `true` or `yes` turns it on; any other value leaves it off",
   tippecanoe: "A program name, looked up on `PATH`, or a path to the program",
+  builtInBasemapsUrl: "An `http` or `https` address, with or without a path, and with no query, fragment, user name or password",
   basemapUrl: "A MapLibre style address",
   basemapAttribution: "Text",
   anthropicApiKey: "An Anthropic API key",

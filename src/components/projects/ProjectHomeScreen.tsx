@@ -85,7 +85,7 @@ export function ProjectHomeScreen({ id, files, pictureBasemaps, rendererNotice }
   files: boolean;
   /** The instance's basemaps, which the line for the map pictures
    * credits. */
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
   /** Whether the reader is an administrator told the pictures have no
    * renderer, as the page was served. */
   rendererNotice?: boolean;
@@ -100,7 +100,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   id: string;
   home: ReturnType<typeof useProjectHome>;
   files: boolean;
-  pictureBasemaps?: PictureBasemaps;
+  pictureBasemaps: PictureBasemaps;
   rendererNotice?: boolean;
 }) {
   const router = useRouter();

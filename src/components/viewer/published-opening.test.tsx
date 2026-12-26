@@ -1,7 +1,8 @@
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASEMAPS, BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 import { fitCamera, fitView, paddingAround } from "@/lib/fit-camera";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";

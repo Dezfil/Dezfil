@@ -25,7 +25,7 @@ import {
   type LayerViz,
   type OdViz,
 } from "@/lib/viz";
-import { BASEMAPS, type AttributionLine, type BasemapStyle } from "@/lib/basemap";
+import type { AttributionLine, BasemapStyle } from "@/lib/basemap";
 import { builderBasemap } from "./builder-basemap";
 import type { BasemapLayerGroup } from "@/lib/basemap-layers";
 import type { Corner } from "@/lib/corners";
@@ -100,18 +100,18 @@ function BuilderEditor({
   basemapUrl,
   basemapOverrideUrl = null,
   basemapOverrideAttribution = [],
-  basemaps = BASEMAPS,
+  basemaps,
 }: import("./BuilderRecovery").BuilderRecoveryProps & {
   mapId: string;
   /** Layer to open selected — the promotion flows arrive
    * with the landed layer's id via the page's search params. */
   initialLayerId?: string | null;
-  basemapUrl: string;
+  basemapUrl: string | null;
   /** Deployment override (DEZFIL_BASEMAP_URL) — pins Auto in both themes. */
   basemapOverrideUrl?: string | null;
   /** That override's credit, and the styles this instance offers, both server-injected. */
   basemapOverrideAttribution?: AttributionLine[];
-  basemaps?: BasemapStyle[];
+  basemaps: BasemapStyle[];
 }) {
   const { theme } = useTheme();
   const [map, setMap] = useState<MapWithLayers | null>(null);

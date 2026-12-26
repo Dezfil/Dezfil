@@ -16,7 +16,7 @@ import { PAINTED_BASEMAP_KEY } from "./capture";
 export interface PaintedStyleStamp {
   onStyleLoad: (
     event: { style?: unknown },
-    latestRequestedUrl: string,
+    latestRequestedUrl: string | null,
     fallback: boolean,
   ) => void;
 }
@@ -24,7 +24,7 @@ export interface PaintedStyleStamp {
 export function createPaintedStyleStamp(
   instance: { style: unknown },
   host: HTMLElement,
-  initialUrl: string,
+  initialUrl: string | null,
 ): PaintedStyleStamp {
   const initialStyle = instance.style;
   return {
@@ -36,7 +36,8 @@ export function createPaintedStyleStamp(
       const fresh = !event.style;
       const loaded =
         fresh && instance.style === initialStyle ? initialUrl : latestRequestedUrl;
-      host.dataset[PAINTED_BASEMAP_KEY] = loaded;
+      if (loaded === null) delete host.dataset[PAINTED_BASEMAP_KEY];
+      else host.dataset[PAINTED_BASEMAP_KEY] = loaded;
     },
   };
 }

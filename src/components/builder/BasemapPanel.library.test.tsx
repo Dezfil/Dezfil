@@ -6,6 +6,7 @@ import type { CustomBasemap, MapWithLayers } from "@/lib/metadata/maps";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { BasemapPanel } from "./BasemapPanel";
 import { BasemapTab } from "./BasemapTab";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * The builder's picker lists the styles the instance's library offers after
@@ -33,7 +34,7 @@ const card = (label: string) => container.querySelectorAll("button").find(button
 
 async function panel(custom: CustomBasemap | null, onPickLibrary = vi.fn()) {
   await act(async () => root.render(
-    <BasemapPanel active={null} custom={custom} onSaveCustom={async () => true} onRemoveCustom={() => {}} groupsPresent={null}
+    <BasemapPanel basemaps={BASEMAPS} active={null} custom={custom} onSaveCustom={async () => true} onRemoveCustom={() => {}} groupsPresent={null}
       overridden={false} onPick={() => {}} libraryStyles={[HARBOUR, GREY]} onPickLibrary={onPickLibrary} layerToggles={null}
       onToggleGroup={() => {}} statusPillVisible={false} onToggleStatusPill={() => {}} />,
   ));
@@ -74,7 +75,7 @@ describe("the builder's Basemap tab", () => {
   async function tab(answer: () => Promise<Response>) {
     vi.stubGlobal("fetch", vi.fn(answer));
     const patchMap = vi.fn<(request: unknown, opts?: unknown) => Promise<boolean>>(async () => true);
-    await act(async () => root.render(<BasemapTab map={map} loadedGroups={null} overridden={false} patchMap={patchMap}
+    await act(async () => root.render(<BasemapTab basemaps={BASEMAPS} map={map} loadedGroups={null} overridden={false} patchMap={patchMap}
       statusPillVisible={false} onToggleStatusPill={() => {}} />));
     return patchMap;
   }

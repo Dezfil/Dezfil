@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { BasemapCredit } from "./BasemapCredit";
-import { BASEMAPS, basemapCreditIn } from "@/lib/basemap";
+import { basemapCreditIn } from "@/lib/basemap";
 import { basemapOverrideAttribution } from "@/lib/basemap-offer";
+import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /** A credit nobody can follow is not a credit: the required OpenStreetMap
  * line has to reach the copyright page from the rendered footer, and an

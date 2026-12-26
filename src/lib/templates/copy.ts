@@ -7,7 +7,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { admitAccountWork, type AccountWorkLease } from "@/lib/auth/account-deletion-admission";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
-import { BASEMAPS, type BasemapKey } from "@/lib/basemap";
+import { BUILT_IN_STYLES, type BasemapKey } from "@/lib/basemap";
+import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
 import { checkInstanceCreationLimit } from "@/lib/instance-limit-admission";
 import { saveThemedThumbnail } from "@/lib/map-thumbnails";
 import { metadataDb } from "@/lib/metadata/db";
@@ -311,15 +312,16 @@ async function makeCopy(scope: AccountScope, accountId: string, source: CopySour
  * credit of what they were drawn on, not this instance's basemap, whose
  * deployment may set a style of its own. A template names no basemap
  * beyond its map's key: on Auto or a built-in style it was drawn on the
- * built-in style for the picture's theme, with the built-in credit. On
- * Satellite it names no imagery and no credit, so its pictures record none
- * and are credited by the copied map's basemap, as a picture with no
- * record is.
+ * built-in style for the picture's theme, with the built-in credit, and at
+ * the default host, where a template's makers draw, whatever host this
+ * instance draws its own maps from. On Satellite it names no imagery and no
+ * credit, so its pictures record none and are credited by the copied map's
+ * basemap, as a picture with no record is.
  */
 function templatePictureBasemap(key: BasemapKey | null, theme: TemplateTheme): DrawnBasemap | null {
   if (key === "satellite") return null;
-  const style = BASEMAPS.find((b) => b.key === (key ?? theme))!;
-  return { url: style.url, kind: style.kind, custom: false, attribution: style.attribution };
+  const style = BUILT_IN_STYLES.find((b) => b.key === (key ?? theme))!;
+  return { url: DEFAULT_BUILT_IN_ADDRESSES[style.key], kind: style.kind, custom: false, attribution: style.attribution };
 }
 
 /** The card images, after the commit: the template's pictures as the
