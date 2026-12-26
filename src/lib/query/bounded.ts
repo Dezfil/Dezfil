@@ -12,6 +12,7 @@ import { limits } from "@/lib/limits";
 import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { registerTableViews } from "./views";
 import { trackInflight } from "./inflight";
+import { statementPlaces } from "./statement-places";
 import { pinBindings, type BindingSnapshot } from "./binding-snapshot";
 import { foldEvaluation, openCollections } from "./evaluation-inputs";
 
@@ -33,12 +34,17 @@ export { EvaluationCancelled };
  * evaluation re-registers. The connection is released only once the
  * abandoned work settles. Engine statements are bounded by interruption,
  * re-fired on an interval so a deadline that lands between two statements
- * still stops the next one.
+ * still stops the next one. A statement that does not look at the interrupt
+ * keeps its evaluation waiting, and gives its place to the next query (see
+ * query/statement-places).
  */
 
 /** How often the interrupt re-fires once a budget is exhausted, so work
  * started just after the deadline cannot slip past a one-shot signal. */
 const REINTERRUPT_MS = 250;
+/** How long an interrupted statement may take to stop before its place goes
+ * to the next one. */
+const STOP_GRACE_MS = 2_000;
 
 export interface EvaluationOptions {
   /** Authority retained by this evaluation, independent of a visitor. */
@@ -172,6 +178,19 @@ async function runBoundedEvaluation<T>(
     throw error;
   });
 
+  // A statement still running then has not looked at the interrupt.
+  const overdue = setTimeout(() => {
+    statementPlaces().overdue(conn);
+    overdue.refresh();
+  }, Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
+  overdue.unref();
+  const release = () => {
+    clearTimeout(overdue);
+    conn.disconnectSync();
+    staging.release();
+    admission.release();
+  };
+
   let deferDisconnect = false;
   try {
     // Preparation: mount only this scope’s local views, racing the budget
@@ -216,9 +235,7 @@ async function runBoundedEvaluation<T>(
       const drained = registration
         .finally(() => {
           clearInterval(drain);
-          conn.disconnectSync();
-          staging.release();
-          admission.release();
+          release();
         })
         .catch(() => {});
       // Owned preparation keeps its files until this native reader has drained.
@@ -278,6 +295,6 @@ async function runBoundedEvaluation<T>(
       foldEvaluation(collections, conn);
     }
   } finally {
-    if (!deferDisconnect) { conn.disconnectSync(); staging.release(); admission.release(); }
+    if (!deferDisconnect) release();
   }
 }

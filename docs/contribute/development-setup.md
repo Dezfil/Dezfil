@@ -470,7 +470,7 @@ The runtime or the image sets these. They are not settings, and `npm run lint:re
 | `PATH` | the system | The program search path. A tile builder or an image renderer whose setting names a program rather than a path is looked up there. |
 | `DUCKDB_EXTENSION_DIR` | image sets `/app/duckdb-extensions` | The baked engine extension bundle. In the image, overriding it defeats the offline guarantee; in a checkout, Troubleshooting sets it. |
 | `NEXT_TELEMETRY_DISABLED` | image sets `1` | Turns off the framework's own telemetry during build and at runtime. |
-| `UV_THREADPOOL_SIZE` | the runtime, 4 unless set before start | The runtime's worker pool, shared by engine calls, file system work and password hashing. PostGIS source calls may hold at most three quarters of it at once (at least one), so from two workers up, blocked source reads leave a worker for their cancellation and for the rest of the server. Raising it raises that share. |
+| `UV_THREADPOOL_SIZE` | image sets `16`; the runtime starts 4 when it is not set before start | The runtime's worker pool, shared by engine calls, file system work and password hashing. Queries run four at once at most, and may hold half of a pool of eight or more, or all but one of a smaller one: a query that does not stop at its time limit holds its worker until it ends. PostGIS source calls may hold three quarters of the rest, or of the whole pool when it is smaller than eight. Raising it raises both shares. |
 | `TZ`, `CI` | environment | Excluded by name from the configuration check; the code does not read them as settings. |
 
 ## Troubleshooting
