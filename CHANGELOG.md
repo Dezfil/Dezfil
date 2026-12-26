@@ -15,7 +15,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   basemap, a widget or the legend while the map stays in view. The assistant
   and **Tools** come up in the same card, and **Publish**, **Undo** and
   **Redo** are over the map. Adding a layer, editing its SQL, drawing, search
-  and export need a wider window. Before, there was no map to see on a phone.
+  and export need a wider window, and so does the view the map opens at: moving
+  the map on a phone does not change it. A low window on a computer that is 760
+  pixels wide or more keeps the panel beside the map. Before, there was no map
+  to see on a phone.
 - While published maps are paused with `DEZFIL_PAUSE_PUBLIC_ACCESS`, the app says
   so: **Published maps are paused** in the top bar opens the reason, and a
   published map reads **Paused** on **Home**, on **Maps** and in the builder,
@@ -40,6 +43,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   everything else. Pages, sign-in, uploads and the health check go on beside
   them, and so do other queries. When such queries leave no room for another
   one, the health check says that the query engine is not answering.
+- A map that was never given a view, as one made through the API or by the
+  assistant, opens on its data every time. For people it is shared with, it
+  could stay on the whole world, above all when it was not the first map opened
+  in that tab. In the builder, **Fit to data** also reaches the data when
+  **Tools** or the assistant opens or closes meanwhile.
+- The last rows of the side menu were cut off on a window lower than about 600
+  pixels, and with **Icons only** an administrator's **Sign out** below about
+  640. The rows now close up, and on a very low window the menu scrolls.
 
 ## [0.6.0]
 

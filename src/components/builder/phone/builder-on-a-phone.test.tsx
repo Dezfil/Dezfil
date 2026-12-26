@@ -36,9 +36,11 @@ const show = (node: ReactNode) => act(async () => root.render(node));
 const named = (name: string) => page.querySelector(`[aria-label="${name}"]`);
 const press = (el: HostElement | null) => act(async () => el!.click());
 
-function Panel({ helper = false, troubled = false }: { helper?: boolean; troubled?: boolean }) {
+let drawn = 0;
+function Panel({ helper = false, trouble = "" }: { helper?: boolean; trouble?: string }) {
+  drawn++;
   const [tab, setTab] = useState<RailTab>("layers");
-  const sheet = usePhoneSheet({ helper, troubled });
+  const sheet = usePhoneSheet({ helper, trouble });
   return <InspectorCard tabs={RAIL_TABS} tab={tab} onTab={setTab} sheet={sheet}>{`the ${tab}`}</InspectorCard>;
 }
 const resized = (width: number, height: number) => {
@@ -71,7 +73,11 @@ describe("the panel on a phone", () => {
   });
 
   it("comes up when something went wrong, and with a helper", async () => {
-    await show(<Panel troubled />);
+    await show(<Panel trouble="The style was not saved." />);
+    expect(stop()).toBe("1");
+    // Put away, it comes up again for the next one.
+    await press(tab("layers"));
+    await show(<Panel trouble={"The style was not saved.\nThe map was not published."} />);
     expect(stop()).toBe("1");
     await show(<Panel />);
     await press(tab("layers"));
@@ -89,6 +95,23 @@ describe("the panel on a phone", () => {
     expect(named("Show more")).toBeNull();
     expect(host.document.body.getAttribute("data-builder-phone")).toBeNull();
     expect(host.document.body.style["--builder-sheet"]).toBeUndefined();
+    // Nor does it draw again for each step of a wide window's edge.
+    drawn = 0;
+    for (const width of [1281, 1300, 1400]) await resized(width, 800);
+    expect(drawn).toBe(0);
+    await resized(700, 800);
+    expect(drawn).toBeGreaterThan(0);
+  });
+
+  it("stays the panel in a low window with a mouse, and is the card under a finger", async () => {
+    let coarse = false;
+    Object.assign(host.window, { matchMedia: (query: string) => ({ matches: query === "(pointer: coarse)" && coarse }) });
+    await show(<Panel />);
+    await resized(844, 390);
+    expect(host.document.body.getAttribute("data-builder-phone")).toBeNull();
+    coarse = true;
+    await resized(844, 391);
+    expect(host.document.body.getAttribute("data-builder-phone")).toBe("side");
   });
 });
 

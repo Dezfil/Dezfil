@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { builderPhoneShape } from "./builder-phone";
-import { AT_REST, follow, sheetInsets, sheetStops, viewOnPhone } from "./sheet-stops";
+import { AT_REST, coversTimeline, follow, sheetInsets, sheetStops, stageCovers, viewOnPhone } from "./sheet-stops";
 
 /**
  * The builder on a phone in numbers: from which window on it takes the form,
@@ -8,7 +8,7 @@ import { AT_REST, follow, sheetInsets, sheetStops, viewOnPhone } from "./sheet-s
  * view a phone opens the map at.
  */
 
-const at = (width: number, height: number) => builderPhoneShape({ width, height });
+const at = (width: number, height: number, finger = true) => builderPhoneShape({ width, height }, finger);
 
 describe("the builder's window", () => {
   it("is a phone's where the map would be narrower than the panel", () => {
@@ -17,6 +17,13 @@ describe("the builder's window", () => {
 
   it("is a phone's on its side, though it is wider than that", () => {
     expect([at(844, 390), at(956, 440), at(1024, 700)]).toEqual(["side", "side", null]);
+  });
+
+  it("keeps its panel in a low window that a mouse works in", () => {
+    // 1440 by 900 at a browser's zoom of 150 and of 200 per cent.
+    expect([at(956, 440, false), at(844, 390, false), at(760, 320, false)]).toEqual([null, null, null]);
+    // Too narrow for the panel beside the map is too narrow for either.
+    expect([at(720, 380, false), at(390, 844, false)]).toEqual(["side", "foot"]);
   });
 });
 
@@ -43,8 +50,23 @@ describe("the card", () => {
   });
 });
 
+describe("what covers the map", () => {
+  const edges = { left: 372, right: 416 };
+
+  it("is the panel, the helpers and the header in a wide window, and the card on a phone", () => {
+    expect(stageCovers(null, edges)).toEqual({ top: 62, right: 416, bottom: 14, left: 372 });
+    const covered = sheetInsets("foot", sheetStops("foot", 844), 1);
+    expect(stageCovers({ covered }, edges)).toBe(covered);
+  });
+
+  it("leaves the time strip in view beside the card, and under it at its lowest stop", () => {
+    const over = [["foot", 0], ["foot", 1], ["foot", 2], ["side", 0], ["side", 1]] as const;
+    expect(over.map(([shape, stop]) => coversTimeline({ shape, at: stop }))).toEqual([false, true, true, false, false]);
+  });
+});
+
 describe("the card and what comes up in it", () => {
-  const quiet = { helper: false, troubled: false };
+  const quiet = { helper: false, trouble: "" };
 
   it("rises for a helper and goes back to where it was", () => {
     const up = follow(AT_REST, { ...quiet, helper: true });
@@ -60,11 +82,20 @@ describe("the card and what comes up in it", () => {
   });
 
   it("comes up for trouble, which its lowest stop would hide", () => {
-    expect(follow(AT_REST, { ...quiet, troubled: true }).at).toBe(1);
+    expect(follow(AT_REST, { ...quiet, trouble: "The style was not saved." }).at).toBe(1);
     // Under a helper the trouble waits for the helper to go.
     const helper = follow(AT_REST, { ...quiet, helper: true });
-    const both = follow(helper, { helper: true, troubled: true });
-    expect(follow(both, { helper: false, troubled: true }).at).toBe(1);
+    const both = follow(helper, { helper: true, trouble: "The style was not saved." });
+    expect(follow(both, { helper: false, trouble: "The style was not saved." }).at).toBe(1);
+  });
+
+  it("comes up for each new trouble, and stays down when one of them ends", () => {
+    const [first, second] = ["The style was not saved.", "The map was not published."];
+    const down = { ...follow(AT_REST, { ...quiet, trouble: first }), at: 0 };
+    expect(follow(down, { ...quiet, trouble: `${first}\n${second}` }).at).toBe(1);
+    const both = { ...down, trouble: `${first}\n${second}` };
+    expect(follow(both, { ...quiet, trouble: second }).at).toBe(0);
+    expect(follow(both, quiet).at).toBe(0);
   });
 });
 

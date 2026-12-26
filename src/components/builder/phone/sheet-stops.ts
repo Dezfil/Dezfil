@@ -49,6 +49,20 @@ export function sheetInsets(shape: BuilderPhoneShape, stops: readonly number[], 
   };
 }
 
+/** What covers the map at each edge: the card and the row on a phone, and in a
+ * wide window the header, the panel and the helpers beside the map's own. */
+export function stageCovers(sheet: { covered: FitPadding } | null, edges: { left: number; right: number }): FitPadding {
+  // Both edges read from the properties that define them, never repeated
+  // here: a thirteenth copy of the number is how the camera ends up framing a
+  // layout that no longer exists. They arrive as one commit.
+  return sheet?.covered ?? { top: 62, right: edges.right, bottom: 14, left: edges.left };
+}
+
+/** At the foot of the screen the card covers the time strip from its middle
+ * stop on. At the side it stands beside it. */
+export const coversTimeline = (sheet: { shape: BuilderPhoneShape; at: number }): boolean =>
+  sheet.shape === "foot" && sheet.at > 0;
+
 const NOTHING: FitPadding = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** The author's view as a phone opens it: the ground it holds in a wide
@@ -66,23 +80,25 @@ export interface SheetRest {
   before: number;
   /** Tools or the assistant is up in the card. */
   helper: boolean;
-  /** The panel has something to say that went wrong. */
-  troubled: boolean;
+  /** What the panel has to say that went wrong, a line for each. */
+  trouble: string;
 }
 
-export const AT_REST: SheetRest = { at: 0, before: 0, helper: false, troubled: false };
+export const AT_REST: SheetRest = { at: 0, before: 0, helper: false, trouble: "" };
 
 /** A helper that comes up brings the card up with it, and leaves it where it
- * was; trouble brings the panel up, since the lowest stop would hide it. */
-export function follow(rest: SheetRest, now: { helper: boolean; troubled: boolean }): SheetRest {
-  if (rest.helper === now.helper && rest.troubled === now.troubled) return rest;
+ * was; trouble the panel has not told yet brings it up, since the lowest stop
+ * would hide it. */
+export function follow(rest: SheetRest, now: { helper: boolean; trouble: string }): SheetRest {
+  if (rest.helper === now.helper && rest.trouble === now.trouble) return rest;
   let { at, before } = rest;
   if (now.helper && !rest.helper) {
     before = at;
     at = Math.max(at, 1);
   }
   if (!now.helper && rest.helper) at = before;
-  if (now.troubled && !rest.troubled) {
+  const told = rest.trouble.split("\n");
+  if (now.trouble.split("\n").some((line) => line !== "" && !told.includes(line))) {
     before = Math.max(before, 1);
     at = Math.max(at, 1);
   }

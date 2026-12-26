@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type FocusEvent, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { TabPanel, Tabs, type TabSpec } from "../ui/Tabs";
 import { useCardPull } from "../viewer/small/use-card-pull";
 import type { RailTab } from "./builder-shell-state";
@@ -36,10 +36,6 @@ export function InspectorCard({
     onTab(next);
     sheet.go(Math.max(sheet.at, 1));
   };
-  // Tab reaches what the lowest stop hides: the card comes up to show it.
-  const onFocus = (e: FocusEvent) => {
-    if (sheet?.at === 0 && e.target.matches(":focus-visible") && e.target.closest('[role="tabpanel"]')) sheet.go(1);
-  };
   return (
     <aside
       ref={card}
@@ -48,7 +44,6 @@ export function InspectorCard({
       data-side={sheet?.shape === "side" || undefined}
       data-low={sheet?.at === 0 || undefined}
       data-helper={sheet?.helper || undefined}
-      onFocus={sheet ? onFocus : undefined}
     >
       {sheet && <SheetHandle card={card} sheet={sheet} controls={`builder-panel-${tab}`} />}
       <Tabs

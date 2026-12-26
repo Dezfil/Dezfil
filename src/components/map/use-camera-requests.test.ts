@@ -21,13 +21,14 @@ function canvas() {
   const map = {
     getBearing: () => 12, getPitch: () => 30,
     getContainer: () => ({ clientWidth: 390, clientHeight: 844 }),
+    on: vi.fn(), off: vi.fn(), isMoving: () => true,
     resize: vi.fn(() => { order.push("resize"); }),
     fitBounds: vi.fn<(bounds: Bounds, options: { padding: unknown }) => void>(() => { order.push("fit"); }),
   };
   const covered: { current: FitPadding | null } = { current: null };
   function Canvas({ fitBounds, timelineOpen, page, fitMargin }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean; fitMargin?: number }) {
     const mapRef = useRef(map as never);
-    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, fitMargin });
+    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, fitMargin, padding: undefined });
     return null;
   }
   const at = host.document.createElement("div");
