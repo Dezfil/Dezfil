@@ -132,7 +132,7 @@ export class TrustedOperation {
 
   private timeout(): ApiError {
     const code = this.policy.budget === "query" ? "query_timeout" : "data_processing_timeout";
-    return new ApiError(code, `${this.name} exceeded the ${this.budgetMs / 1000} s ${this.stage} time limit. ${this.remedy}`, 408);
+    return new ApiError(code, `${this.name} exceeded the ${this.budgetMs / 1000} s ${this.stage} time limit. ${this.remedy}`, 422);
   }
 
   private armDeadline(): void {

@@ -95,7 +95,7 @@ it.each([false, true])("answers silence with upload_stalled, including before th
   if (midBody) { client.req.write(prefix + "lon,lat\n1,2\n"); await bytesOnDisk(); }
   await vi.advanceTimersByTimeAsync(59999); expect(client.received()).toBe(false);
   await vi.advanceTimersByTimeAsync(1);
-  expect(await client.result).toMatchObject({ status: 408, body: { error: { code: "upload_stalled", message: expect.stringContaining("60 s") } } });
+  expect(await client.result).toMatchObject({ status: 422, body: { error: { code: "upload_stalled", message: expect.stringContaining("60 s") } } });
   await noPartial();
 });
 
@@ -117,7 +117,7 @@ it("bounds continuous progress by the admitted reception deadline", async () => 
     await vi.advanceTimersByTimeAsync(40000); client.req.write("1,2\n"); await bytesOnDisk(8 + index * 4);
   }
   await vi.advanceTimersByTimeAsync(40000);
-  expect(await client.result).toMatchObject({ status: 408, body: { error: { code: "data_processing_timeout", message: expect.stringContaining("120 s reception") } } });
+  expect(await client.result).toMatchObject({ status: 422, body: { error: { code: "data_processing_timeout", message: expect.stringContaining("120 s reception") } } });
   await noPartial();
 });
 
@@ -125,7 +125,7 @@ it.each(["/api/query", "/api/auth/sign-in", "/api/maps/map/thumbnail", "/api/pub
   const { port, admitted } = await serve(); const client = send(port, target); await admitted;
   await vi.advanceTimersByTimeAsync(299999); expect(client.received()).toBe(false);
   await vi.advanceTimersByTimeAsync(1001);
-  expect(await client.result).toMatchObject({ status: 408, body: { error: { code: "request_timeout" } } });
+  expect(await client.result).toMatchObject({ status: 422, body: { error: { code: "request_timeout" } } });
 });
 
 it("reuses a completely received connection and keeps simultaneous ordinary requests independent", async () => {

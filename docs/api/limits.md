@@ -2,7 +2,7 @@
 title: "Limits"
 summary: "Find every limit Dezfil holds requests to, what you get when you reach one, and the setting that changes it."
 read_when:
-  - "a request answers 408, 409, 413, 422, 429 or 507 and you want to know which limit it reached"
+  - "a request answers 409, 413, 422, 429 or 507 and you want to know which limit it reached"
   - "a query shows only its first rows, or answers query_result_too_large"
   - "you want to raise the largest upload, the query time limit or another limit"
   - "an assistant message, an agent's upload or a tool's download is too large"
@@ -69,7 +69,7 @@ On the **SQL** page the same query shows **Showing the first 1,000 of 1,001 rows
 | An answer with more rows or features than it holds | The answer, with a field that says it is cut short | `previewTruncated: true` |
 | A request over a size | A 4xx status and an error code, before any work. Nothing changes. | 413 `upload_too_large` |
 | An answer, or the work, over a size or memory budget | 422, or 400 for the memory of people's SQL, and a code. No part of the answer comes back. | 422 `query_result_too_large` |
-| Work that runs past its time | 408, or 504 for a link import's download, and a code that names the limit. The work stops. | 408 `query_timeout` |
+| Work that runs past its time | 422, or 504 for a link import's download, and a code that names the limit. The work stops. | 422 `query_timeout` |
 | A creation at the instance count limit | 409 `instance_limit_reached`. Nothing is created. | A new map when the instance holds its map limit |
 | Storage at or below its free-space threshold | 409 `storage_full`, before new file work starts | An upload with too little space left |
 | A volume that refuses an admitted write | 507 `storage_exhausted`; partial files are removed | A conversion that fills the disk |
@@ -205,7 +205,7 @@ See [Storage errors](errors.md#storage-errors).
 | Rows in a query's answer | **Rows shown in results** | The first rows, with `previewTruncated: true` |
 | The whole answer, as JSON | 33,554,432 bytes (32 MiB) | 422 `query_result_too_large`, no rows |
 | One value that is not geometry, as JSON | 2,097,152 bytes (2 MiB) | 422 `query_result_too_large`, no rows |
-| Time for one query | **Query time limit** | 408 `query_timeout` |
+| Time for one query | **Query time limit** | 422 `query_timeout` |
 | Memory, shared by every query | **Engine memory** | 400 `query_memory_exceeded` |
 | A text value, or the WKT of a dataset's geometry, in a dataset inspection or a geometry-choice preview | 512 characters | Its first 512 and an ellipsis; the stored data stays whole |
 
@@ -275,21 +275,21 @@ A filter's distinct values, a categorical classification, category widgets and v
 |---|---|---|
 | One uploaded file | **Largest upload** | 413 `upload_too_large` |
 | A .zip or .kmz file, unpacked | **Largest upload** | 413 `archive_too_large` |
-| Receiving an upload, then processing it, each | **Data processing time limit** | 408 `data_processing_timeout` |
-| An upload that stops sending | 60 seconds without a byte | 408 `upload_stalled` |
+| Receiving an upload, then processing it, each | **Data processing time limit** | 422 `data_processing_timeout` |
+| An upload that stops sending | 60 seconds without a byte | 422 `upload_stalled` |
 | One import from a link or cloud storage | **Largest link import** | 413 `remote_too_large` |
 | The download of a link import | **Link import time limit** | 504 `remote_timeout` |
 | The area of an OpenStreetMap import | **OpenStreetMap area** | 413 `area_too_large` |
 | The area of an Overture import | **Overture area**, by theme | 413 `area_too_large` |
 | The answer of the OpenStreetMap server to an import | Twice **Overpass response budget** | 413 `remote_too_large` |
 | The OpenStreetMap server's time to answer | **Time budget per query**, and 30 seconds more | 502 `remote_fetch_failed` |
-| One statement of a PostGIS preview | 30 seconds, fixed | 408 `query_timeout` |
+| One statement of a PostGIS preview | 30 seconds, fixed | 422 `query_timeout` |
 | Memory for imports and other data work | **Trusted engine memory** | 422 `engine_memory_exceeded` |
 | A template's archive | 150 MB, and **Largest upload** unpacked | 413 `template_archive_too_large` or `template_unpacked_too_large` |
 | A profile picture | 10 MB, fixed | 413 `upload_too_large` |
 | A profile picture's size in pixels | 64 million, fixed | 413 `image_too_large` |
-| Receiving a profile picture | 120 seconds, fixed | 408 `data_processing_timeout` |
-| Processing a profile picture | 20 seconds with its wait for a turn, one at a time and eight waiting, fixed | 408 `data_processing_timeout`, or 503 `operation_queue_full` |
+| Receiving a profile picture | 120 seconds, fixed | 422 `data_processing_timeout` |
+| Processing a profile picture | 20 seconds with its wait for a turn, one at a time and eight waiting, fixed | 422 `data_processing_timeout`, or 503 `operation_queue_full` |
 
 **Data processing time limit** also holds imports from links, OpenStreetMap, Overture and PostGIS, refreshes, geometry changes, template installs and exports of a dataset or a project.
 
@@ -319,13 +319,13 @@ A reverse proxy in front of Dezfil has a body limit of its own, which must allow
 | One stage of building a layer's tiles | **Tile build time limit** | The layer answers `tile_build_failed`, naming the time limit |
 | Tools running at once | **Tools running at once** | Later runs wait |
 | Tool runs waiting | **Tools waiting** | 503 `operation_queue_full` |
-| One tool run, waiting not counted | **Time limit per tool run** | 408 `operation_timeout` |
+| One tool run, waiting not counted | **Time limit per tool run** | 422 `operation_timeout` |
 | Runs of one workflow at once | 1 | 409 `run_in_flight` |
 | Addresses in one geocode run | **Geocode addresses** | 400 `invalid_request` |
 | Origins in one travel-time run | **Travel-time area** | 400 `invalid_request` |
 | One side of an exported image | 4,096 pixels | 400 `invalid_request` |
 | Images rendering at once | **Images at once** | Later images wait |
-| One image, waiting included | **Time limit per image** | 408 `render_timeout` |
+| One image, waiting included | **Time limit per image** | 422 `render_timeout` |
 
 A layer that cannot draw still answers 200 from `GET /api/layers/{id}/render`. Its `ok` is `false`, and `error.code` names the limit. The map shows the layer as failed.
 
@@ -423,7 +423,7 @@ Run it with `node body-limit.mjs`.
 | What | Limit | At the limit |
 |---|---|---|
 | A JSON body | The operation's `x-byte-limit` | 413 and the code its `x-byte-error` names: `request_body_too_large`, or `assistant_submission_too_large` for an assistant message |
-| Any body but a file upload, until all of it arrives | 300 seconds | 408 `request_timeout` |
+| Any body but a file upload, until all of it arrives | 300 seconds | 422 `request_timeout` |
 
 Dezfil counts a body's bytes as they arrive, whitespace and escaping included, and refuses a larger body before it parses it. Nothing changes.
 

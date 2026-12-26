@@ -42,7 +42,7 @@ export function imageTooLarge(width: number, height: number): ApiError {
 
 export function processingTimeout(ms: number): ApiError {
   return new ApiError("data_processing_timeout",
-    `The picture took longer than the ${ms / 1000} s limit for processing one, which is fixed. Try again, or choose a smaller image.`, 408);
+    `The picture took longer than the ${ms / 1000} s limit for processing one, which is fixed. Try again, or choose a smaller image.`, 422);
 }
 
 export function pictureQueueFull(): ApiError {

@@ -18,7 +18,7 @@ function upload() {
 }
 it.each(["upload_stalled", "data_processing_timeout", "upload_too_large"])("shows the application's %s sentence", code => {
   const { handlers, request } = upload();
-  request.answer(code === "upload_too_large" ? 413 : 408, { error: { code, message: "The admitted upload limit was reached." } });
+  request.answer(code === "upload_too_large" ? 413 : 422, { error: { code, message: "The admitted upload limit was reached." } });
   expect(handlers.refused).toHaveBeenCalledExactlyOnceWith("The admitted upload limit was reached."); expect(handlers.lost).not.toHaveBeenCalled();
 });
 it.each(["<html>Gateway timeout</html>", { error: "proxy timeout" }, { message: "Gateway timeout" }, { error: { code: "upstream_timeout", message: "Gateway timeout" } }])("keeps an intermediary answer as a transport loss: %j", body => {
@@ -37,7 +37,7 @@ it("settles a typed refusal and imports the next file", () => {
   vi.stubGlobal("XMLHttpRequest", UploadRequest);
   const queue = createUploadQueue(xhrTransport);
   queue.add([new File(["x"], "first.csv"), new File(["y"], "second.csv")]);
-  UploadRequest.sent[0].answer(408, { error: { code: "upload_stalled", message: "The upload sent no body bytes for 60 s. Retry the upload." } });
+  UploadRequest.sent[0].answer(422, { error: { code: "upload_stalled", message: "The upload sent no body bytes for 60 s. Retry the upload." } });
   UploadRequest.sent[1].answer(201, { id: "second", name: "second" });
   const entries = queue.getSnapshot().entries;
   expect(entries.map(entry => entry.state)).toEqual(["failed", "imported"]);

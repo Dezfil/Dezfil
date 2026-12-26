@@ -85,7 +85,7 @@ describe("query bounds parity", () => {
         body: JSON.stringify({ sql: SLOW_SQL }),
       })),
     );
-    expect(direct.status).toBe(408);
+    expect(direct.status).toBe(422);
     const body = (await direct.json()) as {
       error: { code: string; message: string };
     };

@@ -74,7 +74,7 @@ it.each(["INSTALL postgres", "ATTACH", "COPY"])("native memory at %s keeps its i
 it("work that cancels on departure keeps the 30 s source ceiling when more time is left, and processing takes all of it", async () => {
   vi.spyOn(limits, "queryTimeoutMs", "get").mockReturnValue(60_000); vi.spyOn(limits, "dataProcessingTimeoutMs", "get").mockReturnValue(3_600_000);
   conn.runAndReadAll.mockImplementation(async () => { throw new Error("IO Error: source query failed: ERROR:  canceling statement due to statement timeout\n"); });
-  await expect(read()).rejects.toMatchObject({ code: "query_timeout", status: 408, message: "The PostGIS source query took too long." });
+  await expect(read()).rejects.toMatchObject({ code: "query_timeout", status: 422, message: "The PostGIS source query took too long." });
   conn.runAndReadAll.mockImplementation(async sql => ({ getRowObjects: () => sql.includes("information_schema.columns") ? [{ column_name: "id", udt_name: "int4" }] : [{ v: "source" }] }));
   conn.run.mockImplementation(async sql => { if (sql.startsWith("COPY")) throw new Error("Out of Memory Error: could not allocate block"); });
   await expect(importPostgis(testAccountScope(), recipe)).rejects.toMatchObject({ code: "engine_memory_exceeded" });
@@ -83,12 +83,12 @@ it("work that cancels on departure keeps the 30 s source ceiling when more time 
 });
 it("a source timeout during processing answers the import's own time limit through the import wrapper", async () => {
   conn.run.mockImplementation(async sql => { if (sql.startsWith("COPY")) throw new Error("ERROR: canceling statement due to statement timeout"); });
-  await expect(importPostgis(testAccountScope(), recipe)).rejects.toMatchObject({ code: "data_processing_timeout", status: 408,
+  await expect(importPostgis(testAccountScope(), recipe)).rejects.toMatchObject({ code: "data_processing_timeout", status: 422,
     message: expect.stringContaining("PostGIS import exceeded the 0.2 s processing time limit.") });
 });
 it("a source timeout during an interactive read answers the read's own time limit", async () => {
   conn.runAndReadAll.mockImplementation(async () => { throw new Error("IO Error: source query failed: ERROR:  canceling statement due to statement timeout\n"); });
-  await expect(read()).rejects.toMatchObject({ code: "query_timeout", status: 408,
+  await expect(read()).rejects.toMatchObject({ code: "query_timeout", status: 422,
     message: expect.stringContaining("PostGIS source exceeded the 0.1 s query time limit.") });
 });
 it.each(["create", "edit", "test", "catalogue"])("%s includes preparation and refuses a late metadata commit", async kind => {

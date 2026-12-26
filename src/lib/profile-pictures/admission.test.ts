@@ -100,7 +100,7 @@ describe("the processor", () => {
     await until(() => library.held.metadata.length === 1);
     const started = performance.now();
     const waiter = normalizePicture(upload("waiting"), 150);
-    await expect(waiter.picture).rejects.toMatchObject({ code: "data_processing_timeout", status: 408 });
+    await expect(waiter.picture).rejects.toMatchObject({ code: "data_processing_timeout", status: 422 });
     expect(performance.now() - started).toBeLessThan(1000);
     expect(await settles(waiter.settled)).toBe(true);
     expect(library.calls.some((call) => call.includes("waiting"))).toBe(false);
@@ -118,7 +118,7 @@ describe("the processor", () => {
     const before = pictureProcessorCounts();
     const stalled = normalizePicture(upload("stalled"), 150);
     await expect(stalled.picture).rejects.toMatchObject({
-      code: "data_processing_timeout", status: 408,
+      code: "data_processing_timeout", status: 422,
       message: "The picture took longer than the 0.15 s limit for processing one, which is fixed. Try again, or choose a smaller image.",
     });
     // No pixel was processed, and the native work still runs.
@@ -138,7 +138,7 @@ describe("the processor", () => {
   it("refuses at the deadline a decode that stalls, bounding the library by what is left", async () => {
     library.holdRender = true;
     const stalled = normalizePicture(upload("slow"), 150);
-    await expect(stalled.picture).rejects.toMatchObject({ code: "data_processing_timeout", status: 408 });
+    await expect(stalled.picture).rejects.toMatchObject({ code: "data_processing_timeout", status: 422 });
     expect(library.timeouts).toEqual([1]);
     expect(await settles(stalled.settled)).toBe(false);
     library.held.render[0].release();

@@ -96,7 +96,7 @@ describe("1a and 1d: the answer", () => {
     const { driver } = driverOf(() => new Promise(() => {}));
     setLookDriverForTests(driver);
     const slow = await look(request({ mapId }));
-    expect(slow.status).toBe(408);
+    expect(slow.status).toBe(422);
     expect(await slow.json()).toMatchObject({ error: { code: "render_timeout", message: expect.stringContaining("check budget") } });
   });
 });
@@ -113,7 +113,7 @@ describe("the request-to-response budget covers the thumbnail's preparation", ()
     const driver: RenderDriver = { launch: async () => { launched = Date.now(); return { render: async () => { while (Date.now() < launched + 98) { /* spin to the edge of the budget */ } return { png: source, consumed: consumed(mapId) }; }, close: async () => {}, kill: () => {} }; } };
     setLookDriverForTests(driver);
     const response = await look(request({ mapId }));
-    expect(response.status).toBe(408);
+    expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ error: { code: "render_timeout" } });
     expect(lookRetention.sizeForTests().count).toBe(0);
   });

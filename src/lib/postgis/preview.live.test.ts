@@ -112,7 +112,7 @@ describe.skipIf(!url)(url ? "live preview ownership" : "SKIP: DEZFIL_TEST_PG_URL
       if (abort) {
         expect(response!.status).toBe(499); expect(await response!.text()).toBe("");
       } else {
-        expect(response!.status).toBe(408);
+        expect(response!.status).toBe(422);
         expect(await response!.json()).toEqual({ error: { code: "query_timeout", message: "The PostGIS source query took too long." } });
         expect(elapsedMs, "The source ceiling must not be an immediate refusal").toBeGreaterThan(25_000);
       }

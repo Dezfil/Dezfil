@@ -79,7 +79,7 @@ export async function exportGeoJsonSeq(
           `Exporting the layer's result exceeded the ${Math.round(
             limits.tileBuildTimeoutMs / 1000,
           )}s tile-build timeout. Narrow the layer, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`,
-          408,
+          422,
         ),
     },
   );

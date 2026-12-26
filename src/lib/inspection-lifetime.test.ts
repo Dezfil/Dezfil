@@ -32,7 +32,7 @@ it("expires projection preparation before a late connection can run statements",
   await vi.advanceTimersByTimeAsync(101);
   held.resolve(conn as unknown as DuckDBConnection);
   await flush();
-  expect(await work).toMatchObject({ code: "query_timeout", status: 408 });
+  expect(await work).toMatchObject({ code: "query_timeout", status: 422 });
   expect(conn.run).not.toHaveBeenCalled(); expect(conn.disconnectSync).toHaveBeenCalledOnce();
 });
 

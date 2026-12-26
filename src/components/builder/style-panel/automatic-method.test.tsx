@@ -144,7 +144,7 @@ describe("a new classed colour", () => {
   it.each([
     [404, "not_found", "Layer not found."],
     [503, "engine_memory_exceeded", "The query ran out of memory."],
-    [408, "query_timeout", "The query took too long."],
+    [422, "query_timeout", "The query took too long."],
     [499, "internal", "The request was cancelled."],
   ])("shows a %s %s refusal as it is, without asking again", async (status, code, message) => {
     const panel = mount();

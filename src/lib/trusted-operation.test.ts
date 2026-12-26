@@ -21,7 +21,7 @@ it("admits before queue wait and never starts work whose place arrives expired",
   const work = vi.fn();
   const result = observed(op.run(async () => { await queue.promise; op.assertCanCommit(); work(); }));
   await vi.advanceTimersByTimeAsync(1000);
-  expect(await result).toMatchObject({ error: { code: "query_timeout", status: 408 } });
+  expect(await result).toMatchObject({ error: { code: "query_timeout", status: 422 } });
   expect(op.decidedAt).toBe(op.deadline);
   queue.resolve();
   await op.settled;
@@ -178,7 +178,7 @@ it("rejects accepted work expiring immediately before commit even without a time
     now.mockReturnValue(1000); op.assertCanCommit();
     artifact = "replacement";
   });
-  await expect(result).rejects.toMatchObject({ code: "data_processing_timeout", status: 408 });
+  await expect(result).rejects.toMatchObject({ code: "data_processing_timeout", status: 422 });
   await op.settled;
   expect(artifact).toBe("previous");
   expect(op.decidedAt).toBe(1000);
@@ -426,16 +426,16 @@ describe("typed refusals", () => {
   });
   it("recognizes coded outcomes by type, without allowing error text to forge one", () => {
     for (const error of [new EvaluationCancelled(), new ApiError("query_memory_exceeded", "Hardened refusal", 400),
-      new ApiError("operation_timeout", "Shorter limit", 408), new ApiError("render_timeout", "Image limit", 408),
+      new ApiError("operation_timeout", "Shorter limit", 422), new ApiError("render_timeout", "Image limit", 422),
       new ApiError("remote_timeout", "Source limit", 504), trustedMemoryRefusal("Import", "memory", 3072)]) {
       expect(isTrustedOperationRefusal(error)).toBe(true);
     }
     expect(isTrustedOperationRefusal(new Error("engine_memory_exceeded query_timeout"))).toBe(false);
-    expect(isTrustedOperationRefusal({ code: "query_timeout", status: 408 })).toBe(false);
+    expect(isTrustedOperationRefusal({ code: "query_timeout", status: 422 })).toBe(false);
   });
   it.each([
-    ["engine_memory_exceeded", 422], ["data_processing_timeout", 408],
-    ["upload_stalled", 408], ["render_bytes_exceeded", 422],
+    ["engine_memory_exceeded", 422], ["data_processing_timeout", 422],
+    ["upload_stalled", 422], ["render_bytes_exceeded", 422],
   ] as const)("publishes and preserves %s with status %s", async (code, status) => {
     expect(RESOURCE_ERROR_STATUSES[code]).toBe(status);
     expect(ERROR_CATALOGUE[code]).toEqual(expect.any(String));
@@ -486,8 +486,8 @@ it("decides at once in a helper's catch only for a lifetime outcome", async () =
 });
 
 it.each([
-  ["a departure", new EvaluationCancelled(), true], ["the query limit", new ApiError("query_timeout", "Limit", 408), true],
-  ["the processing limit", new ApiError("data_processing_timeout", "Limit", 408), true],
+  ["a departure", new EvaluationCancelled(), true], ["the query limit", new ApiError("query_timeout", "Limit", 422), true],
+  ["the processing limit", new ApiError("data_processing_timeout", "Limit", 422), true],
   ["a source time limit", new ApiError("remote_timeout", "Source limit", 504), true],
   ["engine memory", new ApiError("engine_memory_exceeded", "Memory", 422), true],
   ["hardened memory", new ApiError("query_memory_exceeded", "Hardened", 400), true],
@@ -531,6 +531,6 @@ it("does not truncate a large deployment deadline to a one millisecond timer", a
 it("publishes resource codes and HTTP statuses in the served contract", () => {
   const doc = buildOpenApiDocument();
   expect(doc["x-resource-error-statuses"]).toEqual({ engine_memory_exceeded: 422,
-    data_processing_timeout: 408, upload_stalled: 408, request_timeout: 408, render_bytes_exceeded: 422 });
+    data_processing_timeout: 422, upload_stalled: 422, request_timeout: 422, render_bytes_exceeded: 422 });
   for (const code of Object.keys(RESOURCE_ERROR_STATUSES)) expect(doc["x-error-codes"]).toHaveProperty(code);
 });

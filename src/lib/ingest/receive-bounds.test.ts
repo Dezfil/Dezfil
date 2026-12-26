@@ -103,7 +103,7 @@ describe("receiveUpload with a caller's bounds", () => {
     const { request } = streaming([head("edge"), "partial"]);
     await expect(receiveUpload(request, undefined, bounds({ receiveMs: 150 })))
       .rejects.toMatchObject({
-        code: "data_processing_timeout", status: 408,
+        code: "data_processing_timeout", status: 422,
         message: "Upload exceeded the 0.15 s reception time limit. The limit is fixed.",
       });
     expect(await staged()).toEqual([]);

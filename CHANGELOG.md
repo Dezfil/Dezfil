@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Work that runs past its time limit answers with status 422 instead of 408, and
+  with the same codes as before: `query_timeout`, `operation_timeout`,
+  `render_timeout`, `data_processing_timeout`, `upload_stalled` and
+  `request_timeout`. A browser takes a 408 to mean that its request never
+  arrived, and sends it again by itself. So a query that was stopped at its limit
+  ran twice or more before the **SQL** page said why, and in Firefox a network
+  error could stand in place of the reason. A script that reads `error.code`
+  goes on as it is; one that reads the status 408 needs the new one.
+
 ## [0.7.0]
 
 ### Added

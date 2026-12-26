@@ -95,7 +95,7 @@ describe.skipIf(!port)("production upload reception", () => {
     finally { closeMetadataDb(); }
   });
 
-  it("accepts 22 MiB paced over 350 s (201, all rows, <410 s) beside an ordinary 300 s refusal (408 request_timeout, <305 s)", async () => {
+  it("accepts 22 MiB paced over 350 s (201, all rows, <410 s) beside an ordinary 300 s refusal (422 request_timeout, <305 s)", async () => {
     const upload = start("/api/tables", 410000), ordinary = start("/api/query", 305000);
     const fixture = csvFixture(22 * 1024 * 1024), chunks = [...fixture.chunks()];
     await write(upload.req, prefix);
@@ -112,15 +112,15 @@ describe.skipIf(!port)("production upload reception", () => {
     const [accepted, refused] = await both;
     expect(accepted.status).toBe(201); expect(accepted.json.rowCount).toBe(fixture.rows);
     expect(accepted.elapsed).toBeGreaterThanOrEqual(350000); expect(accepted.elapsed).toBeLessThan(410000);
-    expect(refused.status).toBe(408); expect(refused.json.error?.code).toBe("request_timeout");
+    expect(refused.status).toBe(422); expect(refused.json.error?.code).toBe("request_timeout");
     expect(refused.elapsed).toBeGreaterThanOrEqual(299000); expect(refused.elapsed).toBeLessThan(305000); await clean();
   }, 420000);
 
-  it.each([false, true])("refuses first-byte or mid-body silence (mid-body=%s): 408 upload_stalled in 60–65 s", async midBody => {
+  it.each([false, true])("refuses first-byte or mid-body silence (mid-body=%s): 422 upload_stalled in 60–65 s", async midBody => {
     const upload = start();
     if (midBody) { await write(upload.req, Buffer.concat([prefix, Buffer.from("lon,lat\n1,2\n")])); await partial(); }
     const answer = await upload.result;
-    expect(answer.status).toBe(408); expect(answer.json.error?.code).toBe("upload_stalled");
+    expect(answer.status).toBe(422); expect(answer.json.error?.code).toBe("upload_stalled");
     expect(answer.elapsed).toBeGreaterThanOrEqual(59000); expect(answer.elapsed).toBeLessThan(65000);
     await clean(); await recovered();
   }, 100000);
@@ -135,12 +135,12 @@ describe.skipIf(!port)("production upload reception", () => {
     await clean(); await recovered();
   }, 95000);
 
-  it("bounds continuous progress and preserves its first refusal (408 data_processing_timeout, reception 60 s, <65 s)", async () => {
+  it("bounds continuous progress and preserves its first refusal (422 data_processing_timeout, reception 60 s, <65 s)", async () => {
     await settings({ dataProcessingTimeoutS: 60 });
     const upload = start(); await write(upload.req, Buffer.concat([prefix, Buffer.from("lon,lat\n")]));
     const progress = setInterval(() => { if (!upload.done()) upload.req.write("1,2\n"); }, 10000);
     try {
-      const answer = await upload.result; expect(answer.status).toBe(408);
+      const answer = await upload.result; expect(answer.status).toBe(422);
       expect(answer.json.error).toMatchObject({ code: "data_processing_timeout", message: expect.stringContaining("60 s reception") });
       expect(answer.elapsed).toBeGreaterThanOrEqual(59000); expect(answer.elapsed).toBeLessThan(65000);
       await clean(); await recovered();

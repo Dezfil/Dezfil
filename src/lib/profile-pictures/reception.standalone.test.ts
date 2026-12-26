@@ -136,24 +136,24 @@ describe.skipIf(!port)("production picture reception", () => {
   }, 60000);
 
   // Silence meets the upload's own 60 s stall well inside the 120 s reception.
-  it.each([false, true])("refuses first-byte or mid-body silence (mid-body=%s): 408 upload_stalled in 60–65 s, nothing changed", async midBody => {
+  it.each([false, true])("refuses first-byte or mid-body silence (mid-body=%s): 422 upload_stalled in 60–65 s, nothing changed", async midBody => {
     const before = await current();
     const upload = start(100000);
     if (midBody) { await write(upload.req, Buffer.concat([prefix, exact.subarray(0, 1024 * 1024)])); await partial(); }
     const answer = await upload.result;
-    expect(answer.status).toBe(408); expect(answer.json.error?.code).toBe("upload_stalled");
+    expect(answer.status).toBe(422); expect(answer.json.error?.code).toBe("upload_stalled");
     expect(answer.elapsed).toBeGreaterThanOrEqual(59000); expect(answer.elapsed).toBeLessThan(65000);
     expect(await current()).toBe(before);
     await clean(); await recovered(before);
   }, 100000);
 
-  it("bounds a body still arriving at 120 s (408 data_processing_timeout, <125 s), nothing changed", async () => {
+  it("bounds a body still arriving at 120 s (422 data_processing_timeout, <125 s), nothing changed", async () => {
     const before = await current();
     const upload = start(160000); await write(upload.req, Buffer.concat([prefix, exact.subarray(0, 1024)]));
     let sent = 1024;
     const progress = setInterval(() => { if (!upload.done()) { upload.req.write(exact.subarray(sent, sent + 1024)); sent += 1024; } }, 10000);
     try {
-      const answer = await upload.result; expect(answer.status).toBe(408);
+      const answer = await upload.result; expect(answer.status).toBe(422);
       expect(answer.json.error).toEqual({ code: "data_processing_timeout", message: "Upload exceeded the 120 s reception time limit. The limit is fixed." });
       expect(answer.elapsed).toBeGreaterThanOrEqual(119000); expect(answer.elapsed).toBeLessThan(125000);
       expect(await current()).toBe(before);

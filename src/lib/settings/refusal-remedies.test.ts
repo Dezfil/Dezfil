@@ -50,7 +50,7 @@ it.each([false, true])("keeps query_timeout and gives its remedy with locked=%s"
   try {
     await vi.advanceTimersByTimeAsync(5001);
     const error = await pending;
-    expect(error).toMatchObject({ code: "query_timeout", status: 408 });
+    expect(error).toMatchObject({ code: "query_timeout", status: 422 });
     expectSettingRemedy(error.message, "Query time limit", "DEZFIL_QUERY_TIMEOUT_S", locked);
   } finally { held.reject(new Error("Acquisition ended")); await vi.advanceTimersByTimeAsync(0); }
 });
@@ -69,7 +69,7 @@ it.each([false, true])("keeps render_timeout and gives its remedy with locked=%s
   try {
     await vi.advanceTimersByTimeAsync(10_001);
     const error = await pending;
-    expect(error).toMatchObject({ code: "render_timeout", status: 408 });
+    expect(error).toMatchObject({ code: "render_timeout", status: 422 });
     expectSettingRemedy(error.message, "Time limit per image", "DEZFIL_EXPORT_RENDER_TIMEOUT_S", locked);
   } finally { held.resolve({ png: new Uint8Array([1]) }); await vi.advanceTimersByTimeAsync(0); }
 });

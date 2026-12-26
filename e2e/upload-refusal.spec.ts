@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { routeHouse } from "./support";
 
 for (const [code, status, message] of [
-  ["upload_stalled", 408, "The upload sent no body bytes for 60 s. Retry the upload."],
-  ["data_processing_timeout", 408, "Upload exceeded the 60 s reception time limit. Adjust Data processing time limit in Settings > Limits."],
+  ["upload_stalled", 422, "The upload sent no body bytes for 60 s. Retry the upload."],
+  ["data_processing_timeout", 422, "Upload exceeded the 60 s reception time limit. Adjust Data processing time limit in Settings > Limits."],
   ["upload_too_large", 413, "Upload exceeds the size cap of 1 MB. Adjust Upload size in Settings > Limits."],
 ] as const) {
   test(`the upload surface shows ${code} and imports the next file`, async ({ page, context }) => {
