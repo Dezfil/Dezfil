@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PublishedPause } from "@/lib/publish/published-pause";
 import { PublishChip, PublishedChip } from "./PublishChip";
+import { withBuilderRecovery } from "./builder/BuilderRecovery";
 import { PublishedPauseProvider } from "./published-pause";
 import { PublishedLink } from "./projects/ItemCards";
 import { PauseMark, noteLeft } from "./shell/PauseMark";
@@ -11,8 +13,7 @@ import type { MapOverview } from "./api";
 
 /** A pause of the published maps as the pages around them show it: the mark
  * in the header with its note, and the chips of what is published. */
-let pathname = "/maps";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: () => {} }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 const NOTICE: PublishedPause = { sentence: "Visitors see “Map unavailable” until the pause is lifted.",
   link: { label: "How to lift the pause", href: "https://docs.example.test/lift" } };
@@ -23,7 +24,6 @@ let container: HostElement;
 let answer: () => Promise<Response>;
 
 beforeEach(() => {
-  pathname = "/maps";
   answer = async () => Response.json({ publishedPause: NOTICE });
   vi.stubGlobal("fetch", vi.fn(() => answer()));
   host = installDomHost();
@@ -76,13 +76,13 @@ describe("a page while published maps are paused", () => {
     expect(host.document.activeElement).toBe(mark());
   });
 
-  it("has no mark in the map builder, whose Publish button is that mark, and has one beside it", async () => {
-    pathname = "/maps/0b0e6d5c";
-    await show(NOTICE);
-    expect(mark()).toBeNull();
-    pathname = "/workflows/0b0e6d5c";
-    await show(NOTICE);
-    expect(mark()).not.toBeNull();
+  it("puts the mark away beside a map builder, whose Publish button is that mark, and nowhere else", async () => {
+    const Builder = withBuilderRecovery(() => <p>the builder</p>);
+    await act(async () => root.render(<Builder />));
+    expect(host.document.querySelectorAll("[data-publish-says-pause]")).toHaveLength(1);
+    const rules = readFileSync("src/components/shell/PauseMark.module.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+\{[^}]*\}/g)!;
+    expect(rules.filter(rule => /\.mark \{\s*display: none/.test(rule)).map(rule => rule.split("{")[0].trim()))
+      .toEqual([":global(body:has([data-publish-says-pause])) .mark"]);
   });
 
   it("asks again when the person comes back to the tab, and keeps what it knew when nothing answers", async () => {

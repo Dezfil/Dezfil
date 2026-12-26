@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PAUSE_LEAD, type PublishedPause } from "@/lib/publish/published-pause";
@@ -60,11 +59,10 @@ function Mark({ pause }: { pause: PublishedPause }) {
   );
 }
 
-/** The mark of a pause in the header, on every page but the map builder's,
- * whose Publish button is that mark. A press opens what it means and where
- * to go from it. */
+/** The mark of a pause in the header. A press opens what it means and where to
+ * go from it. The stylesheet puts it away beside a map builder, whose Publish
+ * button is that mark; whoever only views the map has no such button. */
 export function PauseMark() {
   const pause = usePublishedPause();
-  const builder = /^\/maps\/[^/]+$/.test(usePathname() ?? "");
-  return pause && !builder ? <Mark pause={pause} /> : null;
+  return pause ? <Mark pause={pause} /> : null;
 }

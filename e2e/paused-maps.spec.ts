@@ -8,6 +8,7 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { createMap, publishMap, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { closeAll, createMapWithLayer, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 
 test.skip(!process.env.DEZFIL_PAUSE_PUBLIC_ACCESS, "needs an instance started with DEZFIL_PAUSE_PUBLIC_ACCESS=1");
 
@@ -90,7 +91,7 @@ for (const frame of FRAMES) {
     const page = await context.newPage();
     await page.goto(`/maps/${mapId}`);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
-    await expect(mark(page), "the button is the mark here").toHaveCount(0);
+    await expect(mark(page), "the button is the mark here").toBeHidden();
     const trigger = page.getByRole("button", { name: "Paused", exact: true });
     await expect(trigger).toBeVisible();
     await trigger.click();
@@ -103,6 +104,32 @@ for (const frame of FRAMES) {
     expect(box.y + box.height).toBeLessThanOrEqual(frame.height);
   });
 }
+
+test("whoever only views a map, and has no Publish button, reads it from the mark", async ({ browser, request, baseURL }) => {
+  test.setTimeout(180_000);
+  const tag = runTag();
+  const people: Person[] = [];
+  try {
+    const [ada, vic] = await Promise.all(["Ada", "Vic"].map((first) => invitePerson(browser, request, baseURL!, first, tag)));
+    people.push(ada, vic);
+    const map = await createMapWithLayer(ada, `Paused for readers ${tag}`, []);
+    await share(ada, await createProject(ada, `Survey ${tag}`, { addMaps: [map.id] }), vic, "viewer");
+    const page = await vic.context.newPage();
+    for (const frame of FRAMES) {
+      await page.setViewportSize(frame);
+      await page.goto(`/maps/${map.id}`);
+      await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByRole("button", { name: "Paused", exact: true })).toHaveCount(0);
+      await expect(mark(page)).toBeVisible();
+    }
+    // Theirs to view, not to lift: the plain sentence, and no way to the steps.
+    await mark(page).click();
+    await expect(page.locator("#pause-note")).toContainText("until the person who runs this server lifts the pause.");
+    await expect(page.locator("#pause-note").getByRole("link")).toHaveCount(0);
+  } finally {
+    await closeAll(people);
+  }
+});
 
 test("the published page is closed to a visitor, as the app says", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });

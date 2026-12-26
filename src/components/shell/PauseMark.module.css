@@ -19,6 +19,11 @@
   transition: transform var(--dur-micro);
 }
 
+/* The map builder brings this attribute with it, from the first paint on. */
+:global(body:has([data-publish-says-pause])) .mark {
+  display: none;
+}
+
 .mark:hover {
   transform: translateY(-1px);
 }
