@@ -19,6 +19,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer whose SQL ends in `ORDER BY` is drawn in that order on published maps
   too: the last row lies on top. Its points came in shuffled blocks there, so
   small ones could hide under large ones.
+- A few queries that do not stop at their time limit no longer hold up
+  everything else. Pages, sign-in, uploads and the health check go on beside
+  them, and so do other queries. When such queries leave no room for another
+  one, the health check says that the query engine is not answering.
 - A map that was never given a view, as one made through the API or by the
   assistant, opens on its data every time. For people it is shared with, it
   could stay on the whole world, above all when it was not the first map opened
