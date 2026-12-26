@@ -15,7 +15,7 @@ vi.mock("@/lib/geocode/provider", async original => ({ ...await original<typeof 
 vi.mock("@/lib/isochrone/provider", async original => ({ ...await original<typeof import("@/lib/isochrone/provider")>(), askIsochrone: provider.isochrone }));
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string, scopes: Record<string, AccountScope>;
-const context = () => ({ deadlineAt: Date.now() + 60_000, timeoutError: () => new ApiError("operation_timeout", "Timed out", 408) });
+const context = () => ({ deadlineAt: Date.now() + 60_000, timeoutError: () => new ApiError("operation_timeout", "Timed out", 422) });
 beforeEach(async () => {
   directory = await mkdtemp(path.join(initialDir, "private-stage-"));
   process.env.DEZFIL_DATA_DIR = directory;

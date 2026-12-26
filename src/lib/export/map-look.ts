@@ -199,7 +199,7 @@ export async function lookAtMap(scope: AccountScope, input: LookInput): Promise<
   const image = deriveImage(rendered.png, input.signal);
   if (input.signal?.aborted) throw new EvaluationCancelled();
   const thumbnail = thumbnailOf(image);
-  if (Date.now() > deadline) throw new ApiError("render_timeout", `The image render exceeded the ${Number.isInteger(budgetMs / 1000) ? budgetMs / 1000 : (budgetMs / 1000).toFixed(2)} s check budget (queue wait and image preparation included).`, 408);
+  if (Date.now() > deadline) throw new ApiError("render_timeout", `The image render exceeded the ${Number.isInteger(budgetMs / 1000) ? budgetMs / 1000 : (budgetMs / 1000).toFixed(2)} s check budget (queue wait and image preparation included).`, 422);
   const layers = consumed.layers.map((layer) => ({ id: String(layer.id), filters: digest(layer.filters ?? null) }));
   const identity = {
     map: consumed.map,

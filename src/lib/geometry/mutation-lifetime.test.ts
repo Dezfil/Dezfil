@@ -46,7 +46,7 @@ const change = (kind: string, table: Awaited<ReturnType<typeof base>>, signal?: 
   : (clearGeometry as (...args: unknown[]) => ReturnType<typeof clearGeometry>)(testAccountScope(), table.name, geometryRevision(table), signal);
 it.each(["set", "clear"])("%s expiry immediately before replacement retains the committed artifact", async kind => {
   const table = await base(kind); afterBuild(kind, async () => { await vi.advanceTimersByTimeAsync(201); });
-  await expect(change(kind, table)).rejects.toMatchObject({ code: "data_processing_timeout", status: 408 });
+  await expect(change(kind, table)).rejects.toMatchObject({ code: "data_processing_timeout", status: 422 });
   expect(getTableByName(table.name)?.file).toBe(table.file); expect(await readdir(path.join(dir, "tables"))).toEqual([path.basename(table.file)]);
 });
 it.each(["set", "clear"])("accepted %s survives departure beyond the query budget", async kind => {

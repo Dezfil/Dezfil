@@ -118,7 +118,7 @@ async function tileExportTimedOut(): Promise<string> {
   const refused = await exportGeoJsonSeq(testAccountScope(),
     { sql: "SELECT ST_Point(i % 180, 0) AS geometry FROM range(1000000000) AS t(i)", filters: [], geometryColumn: "geometry", columns: [] },
     path.join(tileScratchDir(), "slow.geojsonl")).catch((error: unknown) => error);
-  expect(refused).toMatchObject({ code: "tile_build_timeout", status: 408 });
+  expect(refused).toMatchObject({ code: "tile_build_timeout", status: 422 });
   return (refused as Error).message;
 }
 

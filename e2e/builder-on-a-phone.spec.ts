@@ -8,7 +8,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { addLayer, createMap, layerSaveArrived, readLayer, trackConsole } from "./support";
-import { Finger, covering, offScreen, phone, pointOf, publishFour, onScreen, type Frame, type MapKind, type Part } from "./small-screen-support";
+import { Finger, covering, offScreen, phone, pointOf, publishFour, onScreen, tooSmall, type Frame, type MapKind, type Part } from "./small-screen-support";
 
 const UPRIGHT: Frame = { width: 390, height: 844 };
 const SMALL: Frame = { width: 360, height: 640 };
@@ -104,6 +104,7 @@ for (const frame of [UPRIGHT, SMALL, SIDE]) {
     expect.soft(offScreen(parts, frame)).toEqual([]);
     const small = parts.filter((p) => p.group === "button" && Math.min(p.right - p.left, p.bottom - p.top) < 44);
     expect(small, "buttons under a finger's size").toEqual([]);
+    expect(await tooSmall(page, "[data-testid=timeline]"), "the time strip under a finger's size").toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(frame.width);
     expect(errors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
   });
@@ -126,6 +127,37 @@ test("a tab brings the card up under the map, and the open tab puts it away", as
   await tab(page, "Legend").tap();
   await expect.poll(() => heightOf(page)).toBe(69);
 });
+
+for (const [where, viewport, extra] of [["on a phone", UPRIGHT, {}], ["in a wide window", { width: 1280, height: 420 }, DESK]] as const) {
+  test(`${where} a tab opens at its top, and the same one keeps its place`, async ({ browser, baseURL }) => {
+    const page = await builder(browser, baseURL!, viewport, maps.full.mapId, extra);
+    const panel = page.getByRole("tabpanel");
+    const show = async (name: string) => {
+      await tab(page, name).click();
+      await expect(panel).toHaveAccessibleName(name);
+      if (viewport === UPRIGHT) await expect.poll(() => heightOf(page)).toBe(388);
+    };
+    const place = () => panel.evaluate((el) => el.scrollTop);
+    const scrollTo = async (top: number) => {
+      await panel.evaluate((el, y) => el.scrollTo(0, y), top);
+      expect(await place()).toBe(top);
+    };
+    // Both are longer than the panel, so either could stand anywhere.
+    await show("Layers");
+    await page.locator(`[data-layer-select="${maps.full.layerId}"]`).click();
+    await expect(panel.getByRole("slider").first()).toBeVisible();
+    await scrollTo(60);
+    await show("Basemap");
+    expect(await place()).toBe(0);
+    await scrollTo(90);
+    if (viewport === UPRIGHT) {
+      await tab(page, "Basemap").click();
+      await expect.poll(() => heightOf(page)).toBe(69);
+    }
+    await show("Basemap");
+    expect(await place()).toBe(90);
+  });
+}
 
 test("a layer is hidden and styled from the card, with a finger's sizes", async ({ browser, baseURL }) => {
   const page = await builder(browser, baseURL!, UPRIGHT, maps.legend.mapId);

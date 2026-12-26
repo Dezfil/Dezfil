@@ -98,7 +98,7 @@ async function ingest(): Promise<void> {
   await ingestFile(testAccountScope(), path.join(dir, "places.csv"), "places.csv");
 }
 
-const NEVER_TIMES_OUT = () => new ApiError("operation_timeout", "too slow", 408);
+const NEVER_TIMES_OUT = () => new ApiError("operation_timeout", "too slow", 422);
 
 beforeEach(async () => {
   servers = [];

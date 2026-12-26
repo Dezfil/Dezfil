@@ -11,8 +11,7 @@ import { test, expect, type BrowserContext, type Locator, type Page } from "@pla
 import { isAllowedConsoleError } from "./console-allowlist";
 import { routeHouse, trackConsole } from "./support";
 import {
-  DATA_BOX, Finger, GRADES, KINDS, LONG_NAME, ROWS, answered, covering, dayOf, offScreen, onScreen, openView, partsOf, phone, pointOf, publishFour, settled,
-  type Frame, type MapKind, type Part,
+  DATA_BOX, Finger, GRADES, KINDS, LONG_NAME, ROWS, answered, covering, dayOf, offScreen, onScreen, openView, partsOf, phone, pointOf, publishFour, settled, tooSmall, type Frame, type MapKind, type Part,
 } from "./small-screen-support";
 
 const UPRIGHT: Frame = { width: 390, height: 844 };
@@ -259,37 +258,8 @@ for (const frame of [UPRIGHT, SIDE]) {
     // The card's menu stands on a card that carries a selection.
     await page.locator('[data-widget-card="category"] button').first().tap();
     await expect(page.getByRole("button", { name: "Widget menu" })).toHaveCount(1);
-    const short = await page.evaluate(async () => {
-      const out: string[] = [];
-      const root = document.querySelector("[data-published-view]")!;
-      const controls = [...root.querySelectorAll<HTMLElement>("button, a, [role=slider]")]
-        // A link in an author's own text is that text.
-        .filter((el) => !el.closest('[data-widget-card="note"]') && getComputedStyle(el).visibility !== "hidden");
-      for (const el of controls) {
-        el.scrollIntoView({ block: "center" });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const box = el.getBoundingClientRect();
-        const hits = (x: number, y: number) => {
-          const at = document.elementFromPoint(x, y);
-          return at !== null && (at === el || el.contains(at));
-        };
-        // How far a finger may land from a point the control answers at.
-        const reach = (dx: number, dy: number) => {
-          let best = 0;
-          const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-          let run = 0;
-          for (let d = -70; d <= 70; d += 0.5) {
-            run = hits(cx + dx * d, cy + dy * d) ? run + 0.5 : 0;
-            best = Math.max(best, run);
-          }
-          return best;
-        };
-        const wide = Math.max(reach(1, 0), box.width >= 140 ? 140 : 0), high = reach(0, 1);
-        if (wide < 43.5 || high < 43.5) out.push(`${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)}: ${wide} × ${high}`);
-      }
-      return [...new Set(out)];
-    });
-    expect(short).toEqual([]);
+    // A link in an author's own text is that text.
+    expect(await tooSmall(page, "[data-published-view]", '[data-widget-card="note"]')).toEqual([]);
 
     await page.getByRole("button", { name: "Widget menu" }).tap();
     const clear = page.getByRole("menuitem", { name: "Clear selection" });

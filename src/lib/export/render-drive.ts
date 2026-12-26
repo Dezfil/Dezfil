@@ -89,7 +89,7 @@ export function renderTimeout(budget: RenderBudget): ApiError {
     return new ApiError(
       "render_timeout",
       `The image render exceeded the ${Number.isInteger(seconds) ? seconds : seconds.toFixed(2)} s check budget (queue wait included).`,
-      408,
+      422,
     );
   }
   return new ApiError(
@@ -97,7 +97,7 @@ export function renderTimeout(budget: RenderBudget): ApiError {
     `The image render exceeded the ${Math.round(
       budget.timeoutMs / 1000,
     )}s export budget (queue wait included). Retry or reduce the size. ${settingRemedy("exportRenderTimeoutS")}`,
-    408,
+    422,
   );
 }
 

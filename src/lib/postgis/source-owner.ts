@@ -35,7 +35,7 @@ export function sourceError(error: unknown, ownDeadline?: TrustedOperation): unk
   const message = error instanceof Error ? error.message : "";
   if (/(?:^|:\s*|\n\s*)ERROR:\s+canceling statement due to statement timeout\b/i.test(message)) {
     if (ownDeadline) return ownDeadline.refuseAtDeadline();
-    return new ApiError("query_timeout", "The PostGIS source query took too long.", 408);
+    return new ApiError("query_timeout", "The PostGIS source query took too long.", 422);
   }
   return error;
 }

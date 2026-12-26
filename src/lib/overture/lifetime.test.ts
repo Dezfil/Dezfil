@@ -62,7 +62,7 @@ it("shared division preparation inherits an accepted processing deadline", async
 });
 it.each([countOverture, countOvertureLevels, previewOvertureFeatures])("read %s includes source preparation in its deadline", async read => {
   conn.run.mockImplementation(async () => { remember(); await vi.advanceTimersByTimeAsync(101); });
-  await expect(read(params)).rejects.toMatchObject({ code: "query_timeout", status: 408 }); expect(conn.runAndReadAll).not.toHaveBeenCalled();
+  await expect(read(params)).rejects.toMatchObject({ code: "query_timeout", status: 422 }); expect(conn.runAndReadAll).not.toHaveBeenCalled();
 });
 it.each([countOverture, countOvertureLevels, previewOvertureFeatures])("read %s preserves native preparation memory refusal", async read => {
   conn.run.mockImplementation(async sql => { remember(); if (sql.includes("httpfs")) throw new Error("Out of Memory Error: could not allocate block"); });
@@ -72,7 +72,7 @@ it("release discovery and the count share one request deadline", async () => {
   vi.spyOn(source, "openRemote").mockImplementation(async () => { remember(); await vi.advanceTimersByTimeAsync(70); return { statusCode: 200, body: Readable.from([Buffer.from("<Prefix>release/2026-06-17.0/</Prefix>")]) } as source.RemoteResponse; });
   conn.runAndReadAll.mockImplementation(async () => { remember(); await vi.advanceTimersByTimeAsync(40); return rows(); });
   const response = await countRoute(new Request("http://localhost/api/imports/overture/count", { method: "POST", body: JSON.stringify({ theme: "divisions", bbox: [1,1,1.01,1.01] }) }));
-  expect(response.status).toBe(408); expect(await response.json()).toMatchObject({ error: { code: "query_timeout" } });
+  expect(response.status).toBe(422); expect(await response.json()).toMatchObject({ error: { code: "query_timeout" } });
 });
 it("release discovery never replaces a resource refusal with fallback releases", async () => {
   const refusal = new ApiError("engine_memory_exceeded", "preparation refused", 422); vi.spyOn(source, "openRemote").mockRejectedValue(refusal);

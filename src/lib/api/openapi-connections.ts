@@ -4,7 +4,7 @@ import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { LOCAL_DELETE, LOCAL_READ, REMOTE_ADD, REMOTE_READ, REMOTE_REPLACE } from "./operation-mcp";
 import { READ_ONLY, toGivenAddress, writes, resource } from "./operation-metadata";
-import { op, jsonOk, pathParam } from "./openapi-helpers";
+import { ERROR_RESPONSE, op, jsonOk, pathParam } from "./openapi-helpers";
 import { HTTP_API_GUIDE_URL } from "@/lib/docs-site";
 
 const PROTECTION_INPUT_CONTRACT =
@@ -303,7 +303,7 @@ export const CONNECTION_PATHS = {
         "source SQL, or a row limit. Caller departure prevents later stages " +
         "of this preview and discards late results (empty HTTP 499). Every source " +
         "connection opened by the preview attachment has a 30-second " +
-        "per-statement ceiling; timeout answers HTTP 408 query_timeout. " +
+        "per-statement ceiling; timeout answers HTTP 422 query_timeout. " +
         "A departed caller's blocked source statement runs to that ceiling: " +
         "the interrupt is observed between scan chunks and cannot reach a " +
         "scan blocked in a libpq read. The aborted case's 35-second bound " +
@@ -342,7 +342,7 @@ export const CONNECTION_PATHS = {
         },
       },
       responses: {
-        "408": { description: "query_timeout: The PostGIS source query took too long." },
+        "422": { ...ERROR_RESPONSE, description: "query_timeout: The PostGIS source query took too long. query_result_too_large: The answer is over its size." },
         "499": { description: "The caller departed. Empty response." },
         "200": {
           description:

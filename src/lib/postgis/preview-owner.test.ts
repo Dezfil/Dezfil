@@ -268,10 +268,10 @@ describe("actual preview route owns its attachment", () => {
     expect(fixture.sides[0].join("\n")).not.toContain(identity(second));
   });
   it.each(["attach", "version", "extension", "columns", "rows"] as Stage[])(
-    "classifies the source ceiling during %s as 408 without recording failure", async (stage) => {
+    "classifies the source ceiling during %s as 422 without recording failure", async (stage) => {
       const conn = connection(undefined, stage); fixture.acquire.mockResolvedValue(conn);
       const response = await preview();
-      expect(response.status).toBe(408);
+      expect(response.status).toBe(422);
       expect(await response.json()).toEqual({ error: { code: "query_timeout", message: "The PostGIS source query took too long." } });
       expect(getConnection(testAccountScope(), target.id)?.status).toBe("never_checked");
       expect(conn.disconnectSync).toHaveBeenCalledOnce();
@@ -329,5 +329,5 @@ it("classifies a source timeout raised while fetching a native chunk", async () 
   const owner = new PgSourceOwner();
   const conn = { stream: async () => ({ fetchChunk: async () => { throw new Error("ERROR: canceling statement due to statement timeout"); } }) };
   const stream = await owner.bind(conn as unknown as DuckDBConnection).stream("SELECT 1");
-  await expect(stream.fetchChunk()).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+  await expect(stream.fetchChunk()).rejects.toMatchObject({ code: "query_timeout", status: 422 });
 });

@@ -50,7 +50,7 @@ it("accepted file processing survives its caller and shares admission with prepa
 it("preparation consumes the same processing deadline as the file build", async () => {
   const original = csv.requireCsvContent;
   vi.spyOn(csv, "requireCsvContent").mockImplementation(async (...args) => { remember(); await vi.advanceTimersByTimeAsync(101); return original(...args); });
-  await expect(ingestSource(testAccountScope(), source, "plain.csv")).rejects.toMatchObject({ code: "data_processing_timeout", status: 408 });
+  await expect(ingestSource(testAccountScope(), source, "plain.csv")).rejects.toMatchObject({ code: "data_processing_timeout", status: 422 });
   await Promise.all([...owners].map(o => o.drained)); expect(listTables()).toEqual([]); expect(await artifacts()).toEqual([]);
 });
 

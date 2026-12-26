@@ -114,7 +114,7 @@ describe("an engine that ends during a query", () => {
 describe("a statement that does not stop at its limit", () => {
   it("is ended with its engine within the grace, and the next query is answered", async () => {
     const begun = performance.now();
-    await expect(evaluate(hanging, { budgetMs: 1_000 })).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    await expect(evaluate(hanging, { budgetMs: 1_000 })).rejects.toMatchObject({ code: "query_timeout", status: 422 });
     expect(performance.now() - begun).toBeLessThan(5_000);
     expect(await ask("SELECT 4")).toEqual([[4]]);
   });

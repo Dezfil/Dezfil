@@ -45,7 +45,7 @@ it.each(["departure", "deadline"])("preview %s stops source preparation with its
   const stopped = signal?.aborted; body.end(JSON.stringify(response));
   const outcome = await work;
   if (reason === "departure") expect(outcome).toBeInstanceOf(EvaluationCancelled);
-  else expect(outcome).toMatchObject({ code: "query_timeout", status: 408 });
+  else expect(outcome).toMatchObject({ code: "query_timeout", status: 422 });
   expect(stopped).toBe(true);
 });
 

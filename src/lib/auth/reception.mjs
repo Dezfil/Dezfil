@@ -9,7 +9,7 @@ export const SERVER_RECEIVE_MS = 21_720_000;
 const contextKey = Symbol.for("dezfil.native-reception-context");
 const context = process[contextKey] ??= new AsyncLocalStorage();
 export const withNativeReception = (owner, work) => context.run(owner, work);
-const refusal = (code, message, status = 408) => Object.assign(new Error(message), { code, status });
+const refusal = (code, message, status = 422) => Object.assign(new Error(message), { code, status });
 
 export function createUploadClock(budgetMs, remedy, onRefusal) {
   if (!Number.isFinite(budgetMs) || budgetMs <= 0) throw new RangeError("A reception budget must be positive and finite.");

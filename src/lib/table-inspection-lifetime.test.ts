@@ -52,7 +52,7 @@ it.each(Object.entries(readers))("%s uses one deadline through connection prepar
   vi.spyOn(engine, "withConnection").mockImplementation(async () => { owner = currentTrustedOperation(); await release.promise; return undefined; });
   const work = read(new AbortController().signal).catch(error => error);
   await vi.advanceTimersByTimeAsync(101); release.resolve();
-  expect(await work).toMatchObject({ code: "query_timeout", status: 408 });
+  expect(await work).toMatchObject({ code: "query_timeout", status: 422 });
   await owner?.drained;
 });
 

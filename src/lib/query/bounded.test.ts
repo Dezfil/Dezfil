@@ -51,7 +51,7 @@ describe("boundedEvaluation", () => {
     process.env.DEZFIL_QUERY_TIMEOUT_S = "1";
     await expect(
       boundedEvaluation(async (conn) => conn.runAndReadAll(SLOW_SQL), { scope: testAccountScope() }),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
     // The engine was stopped, not abandoned: a follow-up evaluation answers
     // well inside the time the interrupted work would still be consuming.
     const started = Date.now();
@@ -177,7 +177,7 @@ describe("boundedEvaluation", () => {
       boundedEvaluation(async (conn) => conn.runAndReadAll(SLOW_SQL), { scope: testAccountScope(),
         budgetMs: 500,
         timeoutError: () =>
-          new ApiError("tile_build_timeout", "the lane's own copy", 408),
+          new ApiError("tile_build_timeout", "the lane's own copy", 422),
       }),
     ).rejects.toMatchObject({ code: "tile_build_timeout" });
   }, 30_000);

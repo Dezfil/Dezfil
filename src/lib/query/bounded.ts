@@ -116,7 +116,7 @@ function defaultTimeoutError(budgetMs: number): ApiError {
     `The query exceeded the ${Math.round(
       budgetMs / 1000,
     )}s timeout. Narrow it down. ${settingRemedy("queryTimeoutS")}`,
-    408,
+    422,
   );
 }
 

@@ -106,7 +106,7 @@ describe("query bounds — layer admission lanes", () => {
     timeoutNow();
     await expect(
       createLayer(testAccountScope(), map.id, { name: "slow", sql: SLOW_EVERYWHERE }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision }),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 
   it("a SQL edit times out the same way", async () => {
@@ -115,7 +115,7 @@ describe("query bounds — layer admission lanes", () => {
     timeoutNow();
     await expect(
       updateLayer(testAccountScope(), layer.id, { sql: SLOW_EVERYWHERE }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision }),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 
   it("the fields lane is bounded through preparation", async () => {
@@ -138,7 +138,7 @@ describe("query bounds — stats and styling lanes", () => {
     timeoutNow();
     await expect(layerFieldStats(testAccountScope(), layer, "v")).rejects.toMatchObject({
       code: "query_timeout",
-      status: 408,
+      status: 422,
     });
   }, 30_000);
 
@@ -146,14 +146,14 @@ describe("query bounds — stats and styling lanes", () => {
     timeoutNow();
     await expect(
       classifyFill(testAccountScope(), SLOW_VALUES, "v", "quantile"),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 
   it("size scales time out with the documented error", async () => {
     timeoutNow();
     await expect(
       computeSizeScale(testAccountScope(), SLOW_VALUES, "v", [0, 30]),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 
   it("slider previews time out with the documented error", async () => {
@@ -162,7 +162,7 @@ describe("query bounds — stats and styling lanes", () => {
     timeoutNow();
     await expect(sliderPreviewData(testAccountScope(), layer)).rejects.toMatchObject({
       code: "query_timeout",
-      status: 408,
+      status: 422,
     });
   }, 30_000);
 
@@ -177,7 +177,7 @@ describe("query bounds — stats and styling lanes", () => {
       updateLayer(testAccountScope(), layer.id, {
         viz: { type: "grid", cellKm: 1, aggregate: { fn: "sum", attribute: "v" } },
       }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision }),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 });
 
@@ -242,7 +242,7 @@ describe("query bounds — widget lanes", () => {
     timeoutNow();
     await expect(
       computeWidgetValues(testAccountScope(), withWidgets, withWidgets.layers, []),
-    ).rejects.toMatchObject({ code: "query_timeout", status: 408 });
+    ).rejects.toMatchObject({ code: "query_timeout", status: 422 });
   }, 30_000);
 });
 
@@ -351,7 +351,7 @@ describe("query bounds — published lanes", () => {
       })),
       { params: Promise.resolve({ token }) },
     );
-    expect(response.status).toBe(408);
+    expect(response.status).toBe(422);
     const body = (await response.json()) as { error: { code: string } };
     expect(body.error.code).toBe("query_timeout");
   }, 30_000);

@@ -253,12 +253,18 @@ export function publishedMessage(code: string): string {
     : ERROR_CATALOGUE.internal;
 }
 
-/** HTTP refusal statuses; errored-layer envelopes keep their successful HTTP status. */
+/** HTTP refusal statuses; errored-layer envelopes keep their successful HTTP status.
+ *
+ * Work that ran past its time answers 422 like work past its size, and never
+ * 408: on a connection it used before, a browser takes a 408 to mean that the
+ * server never got the request, and sends it again by itself. Chromium does it
+ * once for each connection it holds; Firefox up to ten times, and then shows a
+ * network error in place of the answer. */
 export const RESOURCE_ERROR_STATUSES = {
   engine_memory_exceeded: 422,
-  data_processing_timeout: 408,
-  upload_stalled: 408,
-  request_timeout: 408,
+  data_processing_timeout: 422,
+  upload_stalled: 422,
+  request_timeout: 422,
   render_bytes_exceeded: 422,
 } as const satisfies Partial<Record<ErrorCode, number>>;
 

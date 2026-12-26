@@ -52,7 +52,7 @@ function operationTimeout(budgetMs: number): ApiError {
     `The operation exceeded the ${Math.round(
       budgetMs / 1000,
     )}s execution budget. Narrow it. ${settingRemedy("operationTimeoutS")}`,
-    408,
+    422,
   );
 }
 

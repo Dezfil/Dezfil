@@ -156,7 +156,7 @@ describe("1f and 1g: one settled render, derived downwards at each exact boundar
 
 describe("the three deadlines end inside the check's own budget", () => {
   afterEach(() => { delete process.env.DEZFIL_EXPORT_RENDER_CONCURRENCY; });
-  const elapsed = async (run: () => Promise<unknown>) => { const t = performance.now(); await expect(run()).rejects.toMatchObject({ code: "render_timeout", status: 408 }); return performance.now() - t; };
+  const elapsed = async (run: () => Promise<unknown>) => { const t = performance.now(); await expect(run()).rejects.toMatchObject({ code: "render_timeout", status: 422 }); return performance.now() - t; };
   it("a queue wait past the budget", async () => {
     process.env.DEZFIL_EXPORT_RENDER_CONCURRENCY = "1";
     let release: () => void = () => {};

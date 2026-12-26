@@ -231,3 +231,34 @@ export async function onScreen(page: Page, places: [number, number][], frame: Fr
     y: frame.height / 2 + y(lat) - y(camera.lat),
   }));
 }
+
+/** The controls in here that a finger's 44 pixels do not all answer to, each
+ * with how far it does, wide and high. */
+export const tooSmall = (page: Page, within: string, but = ":not(*)"): Promise<string[]> => page.evaluate(async ([within, but]) => {
+  const out: string[] = [];
+  const controls = [...document.querySelector(within)!.querySelectorAll<HTMLElement>("button, a, [role=slider]")]
+    .filter((el) => !el.closest(but) && getComputedStyle(el).visibility !== "hidden");
+  for (const el of controls) {
+    el.scrollIntoView({ block: "center" });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const box = el.getBoundingClientRect();
+    const hits = (x: number, y: number) => {
+      const at = document.elementFromPoint(x, y);
+      return at !== null && (at === el || el.contains(at));
+    };
+    // How far a finger may land from a point the control answers at.
+    const reach = (dx: number, dy: number) => {
+      let best = 0;
+      const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+      let run = 0;
+      for (let d = -70; d <= 70; d += 0.5) {
+        run = hits(cx + dx * d, cy + dy * d) ? run + 0.5 : 0;
+        best = Math.max(best, run);
+      }
+      return best;
+    };
+    const wide = Math.max(reach(1, 0), box.width >= 140 ? 140 : 0), high = reach(0, 1);
+    if (wide < 43.5 || high < 43.5) out.push(`${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)}: ${wide} × ${high}`);
+  }
+  return [...new Set(out)];
+}, [within, but] as const);

@@ -207,7 +207,7 @@ describe("a new template version and Bytes drawn per layer", () => {
 
   it("keeps an evaluation's own refusal, and words the render's other refusals for where they came from", async () => {
     // The deadline runs out while the stations' answer is read.
-    const timeout = new ApiError("query_timeout", "The query ran past its time limit.", 408);
+    const timeout = new ApiError("query_timeout", "The query ran past its time limit.", 422);
     vi.spyOn(renderFeatures, "buildInlineAnswer").mockRejectedValueOnce(timeout);
     await expect(admit(T)).rejects.toBe(timeout);
     vi.spyOn(renderCap, "templateLayerRender").mockResolvedValueOnce({ layerId: STATIONS, ok: false, error: { code: "invalid_request", message: "This layer's query no longer returns a geometry column." } });

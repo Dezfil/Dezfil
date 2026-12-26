@@ -92,7 +92,7 @@ describe.skipIf(!url)(url ? "live source operation ownership" : "SKIP: DEZFIL_TE
       const ceiling = Number(watch.attempts[0].timeout);
       expect(ceiling).toBeGreaterThan(40_000);
       await until(async () => finished, 60_000, "The operation never answered");
-      expect(outcome).toMatchObject({ code: "data_processing_timeout", status: 408 });
+      expect(outcome).toMatchObject({ code: "data_processing_timeout", status: 422 });
       const decidedAt = operation!.decidedAt!;
       expect(decidedAt).not.toBeNull();
       // The held read started about 40 s after the attachment, so its own
@@ -170,7 +170,7 @@ describe.skipIf(!url)(url ? "live source operation ownership" : "SKIP: DEZFIL_TE
       const active = (await backends()).filter(backend => backend.state === "active").length;
       expect.soft(active).toBe(limit);
       await until(async () => outcomes.length === count, processingMs + 60_000, "The operations never answered");
-      for (const outcome of outcomes) expect(outcome).toMatchObject({ code: "data_processing_timeout", status: 408 });
+      for (const outcome of outcomes) expect(outcome).toMatchObject({ code: "data_processing_timeout", status: 422 });
       // Every attachment's backends and every engine lease, the cancellations'
       // own included, are gone within the allowance after the expiry.
       await until(async () => (await backends()).length === 0 && engineStateForTests().leases === 0, Math.max(0, expiry + 35_000 - performance.now()), "Source backends or engine leases survived the settlement allowance after expiry");
@@ -252,7 +252,7 @@ describe.skipIf(!url)(url ? "live source operation ownership" : "SKIP: DEZFIL_TE
         expect(operation?.decidedAt).not.toBeNull();
         expect(performance.now() - operation!.decidedAt!).toBeLessThanOrEqual(35_000);
         if (depart) expect(outcome).toBeInstanceOf(EvaluationCancelled);
-        else expect(outcome).toMatchObject({ code: processing ? "data_processing_timeout" : "query_timeout", status: 408 });
+        else expect(outcome).toMatchObject({ code: processing ? "data_processing_timeout" : "query_timeout", status: 422 });
         expect(listTables().map(t => t.file).sort()).toEqual(before);
         expect(getConnection(scope, id)?.name).toBe(values.name);
       }
