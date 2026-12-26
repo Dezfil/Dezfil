@@ -69,6 +69,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of drawing the layer stay in the builder.
 - The **Publish** panel says when readers receive rows that a number or time
   filter hides on the map, and how to keep them back.
+- A GeoJSON value in a column of a CSV file is read as deep as a shape can hold
+  collections inside one another, fifteen. One nested deeper counts among the
+  values that are not readable, and the rest of the file is imported.
 
 ## [0.5.0]
 
