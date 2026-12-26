@@ -22,6 +22,7 @@ import {
 } from "@/lib/metadata/owned-recipes";
 import { listOwnedTables, tableNamesOf } from "@/lib/metadata/owned-tables";
 import type { Database } from "better-sqlite3";
+import { requireCopyable } from "@/lib/save-admission";
 import { findOperation } from "./catalog";
 import { copyReadsAgree, readCopySql, rewriteCopySql, wordsOf } from "./copy-references";
 
@@ -101,6 +102,7 @@ export async function duplicateRecipe(scope: AccountScope, sourceId: string): Pr
   const source = requireRecipe(scope, sourceId, db);
   const steps = listSteps(scope, sourceId, db);
   const before = stamp(steps);
+  await requireCopyable(scope, sourceId, steps);
 
   // 1. Plan: fresh names, redirected reads — from the active definitions.
   // An unstamped home is its owner's, as the declaration rule reads it.

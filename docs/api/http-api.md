@@ -228,7 +228,7 @@ A token reaches what its account reaches: your own work, and everything filed in
 | You are | You read | You change |
 |---|---|---|
 | The owner of a map, workflow or dataset | It | Everything: you delete it, transfer a map or workflow, and publish a map |
-| An `editor` of a project | Everything filed in the project | Its maps and workflows; you run its workflows and file your own work in it |
+| An `editor` of a project | Everything filed in the project | Its maps and workflows; you run its workflows, on the datasets their owner reaches too, and file your own work in it |
 | A `viewer` of a project | Everything filed in the project | Nothing; you may duplicate a map or workflow into your own space |
 | The `owner` of a project | Everything filed in the project | You rename, share, transfer and dissolve the project, and change its maps and workflows |
 | An admin | Only what your own account reaches | Accounts, under `/api/users`, and the instance's settings, under `/api/instance` |

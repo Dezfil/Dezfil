@@ -19,6 +19,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A step of someone else's workflow reads the datasets that you and the
+  workflow's owner both reach. To use a dataset of your own there, add it to
+  the workflow's project first. The same goes for a copy you make of it.
+- A step of a workflow in a project names the datasets it reads: `SHOW TABLES`
+  and the other listings of datasets are for the **SQL** page, and for a
+  workflow in no project.
+- A published map or a workflow is transferred once everything in it reads
+  what its present owner reaches. The refusal names the layer or the step.
+- In someone else's map or workflow, a query writes a dataset's name out, or
+  computes it from something that does not change. One that follows the time or
+  a random number is refused when you save it.
 - A published map and its embed open at the view you left the map at in the
   builder: the same middle, zoom, turn and tilt. Before, they showed that view
   for a moment and then moved to frame all the data. A phone shows the area

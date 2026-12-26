@@ -5,7 +5,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { shareProject } from "@/lib/test-support/sharing";
+import { fileDataset, shareProject } from "@/lib/test-support/sharing";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import type { AccountScope } from "@/lib/auth/scope";
 import type { DataTable } from "@/lib/metadata/tables";
@@ -168,6 +168,7 @@ describe("a shadowed home dataset", () => {
   it("is reached by its qualified name through a relation of the statement alone, never a catalogue entry", async () => {
     const recipe = createRecipe(scopes.ada, "Survey");
     const step = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads", name: "roads" } });
+    fileDataset("P", tables["bob.roads"].id);
     metadataDb().prepare(`INSERT INTO step_runner_outputs (step_id, runner_id, output_table_id, output_table_name, succeeded_at)
       VALUES (?, 'bob', ?, 'roads', ?)`).run(step.id, tables["bob.roads"].id, new Date().toISOString());
     const run = async (sql: string) => boundedEvaluation(async (conn) =>
