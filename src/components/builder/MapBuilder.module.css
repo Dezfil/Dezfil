@@ -711,6 +711,10 @@
   }
 }
 
+:global(body[data-builder-phone="side"]) .statusCorner {
+  right: 118px;
+}
+
 :global(body[data-builder-phone]) .previewBadge {
   top: 74px;
 }
