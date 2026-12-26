@@ -28,6 +28,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A query that does not stop at its time limit is ended two seconds later,
   together with the engine. Until then it holds one of the four places in which
   queries run, and pages, sign-in and imports go on.
+- A map that was never given a view, as one made through the API or by the
+  assistant, opens on its data every time. For people it is shared with, it
+  could stay on the whole world, above all when it was not the first map opened
+  in that tab. In the builder, **Fit to data** also reaches the data when
+  **Tools** or the assistant opens or closes meanwhile.
+- The last rows of the side menu were cut off on a window lower than about 600
+  pixels, and with **Icons only** an administrator's **Sign out** below about
+  640. The rows now close up, and on a very low window the menu scrolls.
 
 ## [0.6.0]
 

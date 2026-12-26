@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { addLayer, createMap, patchMap, routeHouse } from "./support";
 import { expectPaintedCamera, paintedCamera, startCameraBasemap } from "./camera-bounds-support";
 import { readThenWriteRequestSetup } from "./edit-basis";
+import { closeAll, createMapWithLayer, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 
 /**
  * A map opens at its saved view, which is what its card picture shows. One
@@ -64,4 +65,37 @@ test("a map with a view of its own opens there, on every visit", async ({ page, 
     }
     expect(await savedView(page, id)).toEqual(camera);
   } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
+});
+
+test("a reader's maps open framed to their data, one after another in one tab", async ({ browser, request, baseURL }) => {
+  if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
+  const people: Person[] = [];
+  try {
+    const tag = runTag();
+    const owner = await invitePerson(browser, request, baseURL, "Framer", tag);
+    const reader = await invitePerson(browser, request, baseURL, "Reader", tag);
+    people.push(owner, reader);
+    const marks = MARKS.map(([lng, lat], i) => ({ name: `Mark ${i}`, sql: `SELECT ST_Point(${lng}, ${lat}) AS geom` }));
+    const names = ["First", "Second", "Third"].map((name) => `${name} survey ${tag}`);
+    const maps: string[] = [];
+    for (const name of names) maps.push((await createMapWithLayer(owner, name, marks)).id);
+    await share(owner, await createProject(owner, `Surveys ${tag}`, { addMaps: maps }), reader, "viewer");
+    await routeHouse(reader.context);
+    const page = await reader.context.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/maps");
+    // From the second map on the canvas's code is there already: it stands
+    // before the page has read where the reader's stage begins.
+    for (const [i, name] of names.entries()) {
+      await page.getByRole("link", { name: `Open ${name}`, exact: true }).click();
+      await page.waitForURL(`**/maps/${maps[i]}`);
+      const host = page.locator("[data-map-camera]");
+      await expect.poll(async () => (await paintedCamera(host)).zoom, { message: `${name} is framed`, timeout: 20_000 }).toBeGreaterThan(10);
+      const camera = await paintedCamera(host);
+      expect(Math.abs(camera.lng - 3.4), name).toBeLessThan(0.05);
+      expect(Math.abs(camera.lat - 6.5), name).toBeLessThan(0.05);
+      await page.getByRole("navigation", { name: "Product navigation" }).getByRole("link", { name: "Maps", exact: true }).click();
+      await page.waitForURL("**/maps");
+    }
+  } finally { await closeAll(people); }
 });

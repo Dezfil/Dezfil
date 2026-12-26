@@ -324,7 +324,7 @@ interface Props {
    * full-viewport behind a clipped card window, so centering, fit, and the
    * stored viewport target the visible window, not the whole canvas.
    * Changes animate; fitBounds adds these insets to its own margin. */
-  padding?: { top: number; right: number; bottom: number; left: number };
+  padding?: FitPadding;
   /** Receives imperative zoom methods once the map exists; null on teardown. */
   onZoomHandle?: (handle: CameraHandle | null) => void;
   /** Reports the view's bearing (integer degrees) whenever it changes —
@@ -813,7 +813,6 @@ export function MapCanvas({
     [interactive, prepareLabels, resetLabelCounts, labelStore, liveWindowing, markScale, labelFont, countFont, tone],
   );
 
-  const paddingKey = padding ? JSON.stringify(padding) : null;
   const initialPaddingRef = useRef(padding);
 
   // Initialize the map once.
@@ -904,32 +903,6 @@ export function MapCanvas({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Follow the visible window: the dock claiming or ceding the bottom
-  // strip glides the view to keep the centered content centered — a pure
-  // pan, no canvas resize. Deliberately NOT keyed to fullscreen: entering
-  // fullscreen must not move a single map pixel.
-  useEffect(() => {
-    const instance = map.current;
-    if (!instance || !paddingKey) return;
-    const next = JSON.parse(paddingKey) as {
-      top: number;
-      right: number;
-      bottom: number;
-      left: number;
-    };
-    const cur = instance.getPadding();
-    if (
-      cur.top === next.top &&
-      cur.right === next.right &&
-      cur.bottom === next.bottom &&
-      cur.left === next.left
-    ) {
-      return;
-    }
-    instance.easeTo({ padding: next, duration: 300 });
-  }, [paddingKey]);
-
 
   // Push layers to the overlay whenever they change; cached heat points
   // for layers that no longer exist go with them.
@@ -1159,7 +1132,7 @@ export function MapCanvas({
   }, [onHeatmapPreviewSetter, setHeatmapPreview]);
 
   // Camera and marker requests: own modules; fit contract unchanged.
-  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered });
+  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered, padding });
   useSearchMarker(map, searchMarker, onSearchMarkerDismiss);
 
   return (
