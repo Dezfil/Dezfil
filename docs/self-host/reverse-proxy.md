@@ -2,11 +2,11 @@
 title: "Reverse proxy and HTTPS"
 summary: "Serve Dezfil at your own domain over HTTPS, with Caddy or nginx in front of it."
 read_when:
-  - "you want people to reach Dezfil at your own domain over HTTPS"
-  - "you put Caddy or nginx in front of Dezfil"
+  - "you put Caddy or nginx in front of Dezfil, to reach it at your own domain over HTTPS"
   - "you need to know what to set DEZFIL_TRUSTED_PROXIES to"
   - "sign-in works on the server but fails through your domain"
   - "uploads, long imports or the assistant's answers fail or stall behind nginx"
+  - "you want a cache of your own to serve your published maps"
 audience:
   - operator
 checked: none
@@ -203,6 +203,28 @@ Set `DEZFIL_TRUSTED_PROXIES` to the address Dezfil sees your proxy's requests ar
 | **Session cookie name** | `DEZFIL_SESSION_COOKIE` |  | port-based | ASCII letters, digits and ``!#$%&'*+-.^_`\|~``; any other value stops the server at start | Browser session cookie name, derived from the listening port unless overridden. | By variable, after a restart |
 
 <!-- settings-proxies:end -->
+
+## Serve published maps from a cache
+
+A cache of your own in front of Dezfil can keep a published map and send it to every reader:
+
+| Address | What it answers |
+|---|---|
+| `GET /api/published/<PUBLISH_TOKEN>` | The map, its layers and their data |
+| `GET /api/published/<PUBLISH_TOKEN>/widget-values` | The numbers its widgets open with |
+| `GET /v/<PUBLISH_TOKEN>` | The page around both |
+
+- **Keep** a map answered with status 200 and an `ETag`, and with it:
+  - The numbers, if their `ETag` is the map's with `.numbers` before the closing quote.
+  - The page, which has no `ETag`. Fetch it after the map, then ask as below, and keep it if the answer is `304`.
+- **Never keep** a map or numbers without an `ETag`: a query behind them reads the clock or draws random rows, or a part failed or is being prepared.
+- **Ask before each use:** send the map's `ETag` to the first address in `If-None-Match`. `304` means that the map, and the numbers and page kept with it, are right at that moment.
+- **Delete all three** on any other answer, which comes after an edit, new data or **Unpublish**. A new map needs new numbers and a new page.
+- **Pass on** every other request, such as map tiles and what a reader filters.
+
+All three say `Cache-Control: private`, so most caches keep none by default. If yours answers without asking, readers can still open a map after you unpublish it.
+
+Pass the visitor's address on as in step 1. The cache's own questions count as one visitor's: raise **Requests per visitor** in [Limits](../api/limits.md#limits-an-operator-changes) if Dezfil answers them with 429.
 
 ## Troubleshooting
 

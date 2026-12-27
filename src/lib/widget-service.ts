@@ -1,5 +1,6 @@
 import { normalizeEngineError } from "@/lib/query/engine-message";
 import { namedSql } from "@/lib/query/named-sql";
+import { settledLayers } from "@/lib/query/settled-sql";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
@@ -398,6 +399,17 @@ export async function assertPublishedSelections(
   }
 }
 
+/** What the numbers on a map's cards are counted from: the cards shown, notes
+ * aside, the layers they stand on and the columns they name. */
+export function countedFrom(widgets: MapWidget[], layers: Layer[]) {
+  const shown = widgets.filter(isDataWidget).filter((w) => w.visible);
+  return {
+    shown,
+    layers: layers.filter((l) => shown.some((w) => w.layerId === l.id)),
+    fields: shown.flatMap((w) => [w.field, w.aggField]),
+  };
+}
+
 /**
  * Compute every visible widget's value plus per-layer constrained/total row
  * counts (the status line's truth). A widget whose layer is gone or whose
@@ -405,6 +417,11 @@ export async function assertPublishedSelections(
  * optional draft widget rides the request: the builder's open editor
  * previews live — computed exactly like a stored widget, replacing its
  * stored self by id or joining as a new card, and never written.
+ *
+ * `settled` is told, once all is counted, whether the numbers stay the same
+ * for as long as the map and its data do: every query behind them answered,
+ * and none answers otherwise by itself. A card whose layer is gone is one
+ * that stays the same.
  */
 export async function computeWidgetValues(
   scope: DatasetScope,
@@ -413,6 +430,7 @@ export async function computeWidgetValues(
   selections: WidgetSelection[],
   draft?: MapWidget,
   signal?: AbortSignal,
+  settled?: (same: boolean) => void,
 ): Promise<WidgetValues> {
   scope = mapEvaluation(scope, map.id);
   const effective = draft
@@ -421,10 +439,11 @@ export async function computeWidgetValues(
       : [...map.widgets, draft]
     : map.widgets;
   // Notes are authored text — nothing to compute.
-  const widgets = effective.filter(isDataWidget).filter((w) => w.visible);
+  const from = countedFrom(effective, layers), widgets = from.shown;
   const layerById = new Map(layers.map((l) => [l.id, l]));
   return boundedEvaluation(async (conn, bounds) => {
     const values: WidgetValue[] = [];
+    let failed = false;
     for (const widget of widgets) {
       const layer = layerById.get(widget.layerId);
       if (!layer) {
@@ -455,6 +474,7 @@ export async function computeWidgetValues(
         // per-widget engine noise. The boundary's own flag decides, never
         // the message text, which user data can forge.
         if (bounds.interrupted() || isOutOfMemory(error)) throw error;
+        failed = true;
         error = normalizeEngineError(error);
         values.push({
           id: widget.id,
@@ -486,8 +506,10 @@ export async function computeWidgetValues(
       } catch (error) {
         if (bounds.interrupted() || isOutOfMemory(error)) throw error;
         // A broken layer already surfaces through its widgets.
+        failed = true;
       }
     }
+    settled?.(!failed && await settledLayers(conn, from.layers, from.fields));
     return { widgets: values, layers: counts };
   }, { signal, scope, again: true });
 }

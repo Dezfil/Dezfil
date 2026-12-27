@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { recordedInputs } from "./evaluation-inputs";
+import { queryRetentionGeneration, registerQueryStore } from "./retained";
 import { isSqlNode, parseSql } from "./sql-tree";
 
 /**
@@ -64,9 +65,49 @@ export async function settledText(conn: DuckDBConnection, sql: string, depth = 0
   return true;
 }
 
-/** Asked on the connection that evaluated the statement, whose notes say
- * whether it read the engine's catalogue. What cannot be told is no. */
-export async function settledSql(conn: DuckDBConnection, sql: string): Promise<boolean> {
-  if (recordedInputs(conn).catalogue) return false;
-  try { return await settledText(conn, sql, 0); } catch { return false; }
+/** What an evaluation reads of a layer beside its data: its SQL, and the
+ * columns its stored filters compare. */
+export interface Judged { sql: string; filters: readonly { field: string }[] }
+
+/** A column named like a clock is one only while the query has it. Once it has
+ * not, the engine takes the name for its clock, quoted or not. */
+const namesClock = (layers: readonly Judged[], fields: readonly (string | null)[]): boolean =>
+  [...fields, ...layers.flatMap(({ filters }) => filters.map(({ field }) => field))]
+    .some((field) => field !== null && CLOCK_WORDS.has(field.toLowerCase()));
+
+/** The verdict on a text, by the text: reading the engine's list of functions
+ * takes longer than most cards' own queries, and nothing but the text decides
+ * it. A judgement that failed is none and is not kept. */
+const MEMORY = 256;
+const verdicts = new Map<string, boolean>();
+async function verdictOn(conn: DuckDBConnection, sql: string): Promise<boolean> {
+  const known = verdicts.get(sql);
+  if (known !== undefined) return known;
+  const generation = queryRetentionGeneration(), verdict = await settledText(conn, sql);
+  if (generation === queryRetentionGeneration()) verdicts.set(sql, verdict);
+  if (verdicts.size > MEMORY) verdicts.delete(verdicts.keys().next().value!);
+  return verdict;
 }
+registerQueryStore({ drain: async () => {}, busy: () => false, clear: () => verdicts.clear() });
+
+/** Whether what was drawn or counted from these layers, by these further
+ * columns, stays the same while their data does. Asked on the connection that
+ * evaluated them, whose notes say whether anything read the engine's
+ * catalogue. What cannot be told is no. */
+export async function settledLayers(conn: DuckDBConnection, layers: readonly Judged[], fields: readonly (string | null)[] = []): Promise<boolean> {
+  if (namesClock(layers, fields) || recordedInputs(conn).catalogue) return false;
+  try {
+    for (const { sql } of layers) if (!await verdictOn(conn, sql)) return false;
+    return true;
+  } catch { return false; }
+}
+
+/** The same as far as it is known without asking the engine: no where a text
+ * was not judged yet, or since the server started. */
+export function knownSettled(layers: readonly Judged[], fields: readonly (string | null)[] = []): boolean {
+  return !namesClock(layers, fields) && layers.every(({ sql }) => verdicts.get(sql) === true);
+}
+
+/** Tests reset shared state. */
+export function forgetVerdicts(): void { verdicts.clear(); }
+export function verdictsForTests(): string[] { return [...verdicts.keys()]; }

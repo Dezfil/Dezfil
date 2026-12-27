@@ -693,9 +693,13 @@ export function buildOpenApiDocument() {
           ],
           responses: {
             "200": jsonOk("#/components/schemas/PublishedView",
-              "Success. Private, no-cache with an entity tag of everything the view was made from: the link, the map and its layers, " +
-              "the data they draw and this instance's limits and basemaps. An If-None-Match that names the current tag is answered 304, " +
-              "after the same checks of the link and before anything is drawn. Refusals are private, no-store, and so is a view that may " +
+              "Success. Private, no-cache with an entity tag of everything the published map is made from: the link, the map and its " +
+              "layers, the data they draw, hidden ones among them, and this instance's limits, basemaps and settings for the page. An " +
+              "If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is " +
+              "drawn. The map as it stands decides that; without If-None-Match, a view may be as old as DEZFIL_PUBLISH_FRESHNESS_S. " +
+              "While the tag stands, so do the page at /v/{token} as it was under this tag and the numbers its cards open with " +
+              "(GET /api/published/{token}/widget-values) whose tag is this one with `.numbers` before its closing quote. Under " +
+              "another tag neither does. Refusals are private, no-store, and so is a view that may " +
               "come out otherwise by itself: a query that reads the clock or draws random rows, a layer that failed or whose tiles are " +
               "being prepared."),
             "304": { description: "The published view is unchanged: its entity tag matches If-None-Match." },
@@ -772,6 +776,30 @@ export function buildOpenApiDocument() {
         })),
       },
       "/api/published/{token}/widget-values": {
+        get: op(publicationAccess({
+          summary: "The widget values a published view opens with",
+          description:
+            "What POST answers without selections and without a timeline " +
+            "window: the numbers every reader sees first, as a read that " +
+            "may be kept and confirmed. The token must currently resolve " +
+            "and the map must ship widgets.",
+          tag: "Publish",
+          tool: false,
+          effects: READ_ONLY,
+          parameters: [
+            pathParam("token", `Publish token (${TOKEN_LENGTH} characters).`),
+          ],
+          responses: {
+            "200": jsonOk("#/components/schemas/WidgetValues",
+              "Success. Private, no-cache with an entity tag: the tag of the published view for the same state of the map, with " +
+              "`.numbers` before its closing quote. An If-None-Match that names the current tag is answered 304, after the same checks " +
+              "of the link and before anything is counted, but for the first time after a start or a change of the SQL, when the " +
+              "values are counted once to tell. Refusals are private, no-store, and so are values that may come out " +
+              "otherwise by themselves: the SQL behind a widget reads the clock or draws random rows, on a hidden layer too, or a " +
+              "widget failed."),
+            "304": { description: "The values are unchanged: their entity tag matches If-None-Match." },
+          },
+        })),
         post: op(publicationAccess({
           summary: "Widget values for a published view",
           description:
@@ -784,7 +812,8 @@ export function buildOpenApiDocument() {
             "validation, and the anonymous viewer rate limit applies. " +
             "With `timeline`, the widgets of the layer that carries the " +
             "map's docked timeline count under the reader's window instead " +
-            "of the stored one. Responses are private and never stored.",
+            "of the stored one. Responses are private and never stored: " +
+            "GET reads the values the map opens with, which may be kept.",
           tag: "Publish",
           tool: false,
           effects: READ_ONLY,

@@ -15,7 +15,7 @@ let db: Database;
 const origin = "http://instance.test";
 const publicOperations = new Set([
   "GET /api/health", "GET /api/auth/entry", "POST /api/auth/setup", "POST /api/auth/sign-in", "POST /api/auth/redeem", "POST /api/auth/external/start", "POST /api/auth/external/arrive",
-  "GET /api/published/{token}", "POST /api/published/{token}/extent/{layerId}", "POST /api/published/{token}/widget-values",
+  "GET /api/published/{token}", "POST /api/published/{token}/extent/{layerId}", "GET /api/published/{token}/widget-values", "POST /api/published/{token}/widget-values",
   "POST /api/published/{token}/render/{layerId}", "GET /api/published/{token}/tiles/{layerId}/{z}/{x}/{y}",
   // A published page's satellite style and its tiles, under the token, as its layer tiles are.
   "GET /api/published/{token}/basemaps/satellite", "GET /api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}",

@@ -6,7 +6,7 @@ import { publicationRevision } from "@/lib/query/namespace";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import { collectInputs, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
-import { publicationNamesResolved, publicationTag, resolvePublicationNames } from "./publication-tag";
+import { taggedPublication, tagOf, type Holds } from "./publication-tag";
 import type { PublishedView } from "./publish-service";
 
 type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
@@ -55,30 +55,27 @@ function revisionOf(snapshot: PublicationSnapshot): string {
   return JSON.stringify([snapshot.revision, publicationRevision(snapshot.scope)]);
 }
 
-/** A publication's tag as it stands. An answer whose tag cannot be made goes
- * out without one, and says itself what is wrong. */
-function tagOf(snapshot: PublicationSnapshot): string | null {
-  try { return publicationTag(snapshot); } catch { return null; }
-}
-
 /**
  * Assemble the read-only view for a published token, or null if the token
  * does not resolve. Read-only by construction: this reads map/layer state and
  * renders; it never mutates. Served within the freshness bound from cache.
  *
  * A reader who holds the view as it would be assembled now is told so, and
- * nothing is assembled. The link is resolved for that as for any read.
+ * nothing is assembled. The link is resolved for that as for any read. What
+ * they hold is judged by the map as it stands and never by the view held
+ * here, which may be older by the freshness bound: whoever serves the map
+ * from a copy of their own has to learn of a change with the first question
+ * after it. The held view is sent all the same where it is as the map stands.
  */
 async function resolvePublishedAnswerWork(
   token: string,
   now: number,
   assemble: Assemble,
-  holds: (tag: string) => boolean = () => false,
+  holds: Holds = null,
   signal?: AbortSignal,
 ): Promise<PublishedAnswer | null> {
-  const answer = (view: PublishedView, tag: string | null): PublishedAnswer => ({ view: tag && holds(tag) ? null : view, tag });
   const generation = queryRetentionGeneration();
-  let snapshot = resolvePublication(token);
+  const snapshot = resolvePublication(token);
   if (!snapshot) {
     invalidatePublishedToken(token);
     return null;
@@ -86,30 +83,25 @@ async function resolvePublishedAnswerWork(
   // A hit is served like any retained artifact: only while the link may
   // still be served everything the held view drew.
   const cached = cache.get(token);
-  if (
+  const kept =
     cached &&
     cached.mapId === snapshot.map.id &&
     cached.revision === revisionOf(snapshot) &&
     now < cached.expiresAt &&
     servableToPublication(snapshot.scope, cached.inputs)
-  ) {
-    return answer(cached.view, cached.tag);
-  }
+      ? cached : null;
+  if (kept && (!holds || kept.tag === null)) return { view: kept.view, tag: kept.tag };
 
   // Assembly performs asynchronous queries. If durable state changes across
   // one pass, discard the mixed result and assemble again from the new
-  // snapshot. Revocation returns null and can never repopulate the cache.
+  // state. Revocation returns null and can never repopulate the cache.
   while (true) {
-    if (!publicationNamesResolved(snapshot.scope)) {
-      // Without them the answer goes out as it is, only without a tag.
-      await resolvePublicationNames(snapshot.scope, signal).catch(() => {});
-      snapshot = resolvePublication(token);
-      if (!snapshot) break;
-    }
-    const assembling: PublicationSnapshot = snapshot;
+    const standing = await taggedPublication(token, signal);
+    if (!standing) break;
+    const { publication: assembling, tag } = standing;
     const revision = revisionOf(assembling);
-    const tag = tagOf(assembling);
-    if (tag !== null && holds(tag)) return { view: null, tag };
+    if (tag !== null && holds?.(tag)) return { view: null, tag };
+    if (tag !== null && kept?.tag === tag) return { view: kept.view, tag };
     let settled = false;
     const { value: view, inputs } = await collectInputs(() => assemble(assembling, () => { settled = true; }));
     // This assembly was admitted before acceptance. Its read finishes once,
@@ -117,21 +109,18 @@ async function resolvePublishedAnswerWork(
     if (!accountMaterialAvailable(assembling.scope.ownerId)) return { view, tag: null };
     const current = resolvePublication(token);
     if (!current) break;
-    if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) {
-      snapshot = current;
-      continue;
-    }
+    if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) continue;
     // Data can change under an assembly without the map's state moving.
-    const kept = settled && tag !== null && tagOf(current) === tag ? tag : null;
+    const sent = settled && tag !== null && tagOf(current) === tag ? tag : null;
     if (generation === queryRetentionGeneration()) cache.set(token, {
       view,
-      tag: kept,
+      tag: sent,
       mapId: assembling.map.id,
       revision,
       expiresAt: now + limits.publishFreshnessS * 1000,
       inputs,
     });
-    return answer(view, kept);
+    return { view, tag: sent };
   }
   invalidatePublishedToken(token);
   return null;

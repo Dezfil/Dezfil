@@ -27,7 +27,7 @@ export async function gateJourney(base) {
   assert.equal((await api('DELETE', `/api/account/tokens/${revoked.json.id}`)).status, 200);
   const document = await api('GET', '/api/openapi.json'); assert.equal(document.status, 200);
   const publicKeys = new Set(['GET /api/health', 'GET /api/auth/entry', 'POST /api/auth/setup', 'POST /api/auth/sign-in', 'POST /api/auth/redeem',
-    'GET /api/published/{token}', 'POST /api/published/{token}/extent/{layerId}', 'POST /api/published/{token}/widget-values',
+    'GET /api/published/{token}', 'POST /api/published/{token}/extent/{layerId}', 'GET /api/published/{token}/widget-values', 'POST /api/published/{token}/widget-values',
     'POST /api/published/{token}/render/{layerId}', 'GET /api/published/{token}/tiles/{layerId}/{z}/{x}/{y}']);
   const routes = Object.entries(document.json.paths).flatMap(([path, methods]) => Object.keys(methods).map(method => ({ path, method: method.toUpperCase() })))
     .filter(route => !publicKeys.has(`${route.method === "HEAD" ? "GET" : route.method} ${route.path}`));
@@ -93,6 +93,8 @@ export async function gateJourney(base) {
     const response = await anonymous('POST', `/api/published/${token}/${suffix}`, { body: { selections: [] } });
     check(response.status === 200, `anonymous published POST ${suffix}: ${response.status}`);
   }
+  const opening = await anonymous('GET', `/api/published/${token}/widget-values`, { raw: true }); await opening.body?.cancel();
+  check(opening.status === 200 && opening.headers.has('etag'), `anonymous opening numbers: ${opening.status}`);
   for (const [method, pathname] of [['DELETE', `/api/published/${token}`], ['GET', `/api/published/${token}/authoring`], ['GET', '/api/config'], ['GET', '/api/future.svg'], ['GET', '/api/maps'], ['OPTIONS', '/api/maps']]) {
     const response = await anonymous(method, pathname, { raw: true }); check(response.status === 401, `no expanded exception ${method} ${pathname}: ${response.status}`); await response.body?.cancel();
   }

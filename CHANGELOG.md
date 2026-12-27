@@ -7,6 +7,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A cache of your own in front of Dezfil can serve published maps:
+  [Reverse proxy and HTTPS](docs/self-host/reverse-proxy.md#serve-published-maps-from-a-cache)
+  says which answers it may keep and how it asks whether they still hold. For it,
+  `GET /api/published/{token}/widget-values` reads the numbers a map's widgets open
+  with, under an `ETag` as the map itself has, and answers 304 to who names it. A
+  map whose query reads the clock or draws random rows says that its numbers must
+  not be kept, also when only a widget on a hidden layer shows them.
+
+### Changed
+
+- The widgets of a published map that you open again or reload have their numbers
+  sooner while nothing in the map has changed: Dezfil confirms them without
+  counting again.
+- A browser that asks whether a published map has changed is always told by the map
+  as it is at that moment. For up to 30 seconds after a dataset had new data it could
+  be told that nothing had. `DEZFIL_PUBLISH_FRESHNESS_S` still holds for a reader who
+  opens the map for the first time.
+
 ## [0.8.0]
 
 ### Changed

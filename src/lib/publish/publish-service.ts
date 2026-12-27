@@ -29,10 +29,11 @@ import {
 import { liveFilters, liveDim, type LiveDim } from "@/lib/live-filters";
 import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
-import { settledSql } from "@/lib/query/settled-sql";
+import { settledLayers } from "@/lib/query/settled-sql";
 import { publishedFrame } from "./published-frame";
 import { resolvePublishedAnswer, type PublishedAnswer } from "./publication-resolution";
 import { dockedWindow } from "./reader-window";
+import type { Holds } from "./publication-tag";
 import { publishedStyle } from "./published-style";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
 export { getPublicationState, publishMap, unpublishMap, assertNotUsingPublishTokenAsAuth,
@@ -131,12 +132,12 @@ export interface PublishedView {
 
 /** Resolve the current token and assemble only a stable published snapshot. */
 export async function getPublishedView(token: string, now: number, signal?: AbortSignal): Promise<PublishedView | null> {
-  return (await getPublishedAnswer(token, now, () => false, signal))?.view ?? null;
+  return (await getPublishedAnswer(token, now, null, signal))?.view ?? null;
 }
 
 /** The same with the tag it may be kept under, and without the view for a
  * reader who already holds it. */
-export function getPublishedAnswer(token: string, now: number, holds: (tag: string) => boolean, signal?: AbortSignal): Promise<PublishedAnswer | null> {
+export function getPublishedAnswer(token: string, now: number, holds: Holds, signal?: AbortSignal): Promise<PublishedAnswer | null> {
   return resolvePublishedAnswer(token, now, ({ map, layers, publishedTheme, viewerControls, scope }, settled) =>
     assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, settled, signal), holds, signal);
 }
@@ -174,7 +175,7 @@ async function assemblePublishedView(
           await renderLayer(scope, l, signal, {
             published,
             tileAccess: publishedTileAccess(token, l.id),
-            drawn: async (conn) => { if (await settledSql(conn, l.sql)) steady.add(l.id); },
+            drawn: async (conn) => { if (await settledLayers(conn, [l])) steady.add(l.id); },
           }),
           token,
           l.id,

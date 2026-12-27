@@ -4,12 +4,8 @@ import { notFound } from "next/navigation";
 import { PublishedPaused } from "@/components/viewer/PublishedPaused";
 import { PublishedView } from "@/components/viewer/PublishedView";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
-import { basemapUrl, readerBasemapChoices } from "@/lib/basemap-offer";
 import { browserTitle } from "@/lib/browser-title";
-import { opensFramed } from "@/lib/map-opening";
-import { getPublishedThemeByToken } from "@/lib/metadata/maps";
-import { operatorPage } from "@/lib/operator-links";
-import { instanceDefaults } from "@/lib/settings/defaults";
+import { publishedPage } from "@/lib/publish/published-page";
 
 interface Props {
   params: Promise<{ token: string }>;
@@ -21,7 +17,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
   const publication = publicAccessPaused() ? null : resolvePublication(token);
-  return publication ? { title: browserTitle({ name: publication.map.name }) } : {};
+  return publication ? { title: browserTitle({ name: publishedPage(publication).name }) } : {};
 }
 
 export default async function PublishedPage({ params, searchParams }: Props) {
@@ -41,18 +37,16 @@ export default async function PublishedPage({ params, searchParams }: Props) {
   // stamp is the whole story — the reader's switch is load-local, so there
   // is no pre-paint script to overlay a remembered choice, and no hydration
   // mismatch to suppress. Unavailable tokens are refused before rendering.
-  const authored = getPublishedThemeByToken(token) ?? "dark";
-  // The reader is not signed in: the styles this instance serves itself
-  // (Satellite) are handed down at the publication's own address.
+  const { theme, basemapUrl, basemaps, framed, operatorPage } = publishedPage(publication);
   return (
-    <div data-published-view data-view-theme={authored}>
+    <div data-published-view data-view-theme={theme}>
       <PublishedView
         token={token}
-        basemapUrl={basemapUrl()}
-        basemaps={readerBasemapChoices(token)}
+        basemapUrl={basemapUrl}
+        basemaps={basemaps}
         embedded={embed === "1"}
-        framed={opensFramed(publication.map.viewport, instanceDefaults())}
-        operatorPage={operatorPage()}
+        framed={framed}
+        operatorPage={operatorPage}
       />
     </div>
   );

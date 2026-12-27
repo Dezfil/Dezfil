@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { GET as view } from "@/app/api/published/[token]/route";
-import { POST as widgets } from "@/app/api/published/[token]/widget-values/route";
+import { GET as opening, POST as widgets } from "@/app/api/published/[token]/widget-values/route";
 import { POST as render } from "@/app/api/published/[token]/render/[layerId]/route";
 import { POST as extent } from "@/app/api/published/[token]/extent/[layerId]/route";
 import { GET as tiles } from "@/app/api/published/[token]/tiles/[layerId]/[z]/[x]/[y]/route";
@@ -17,6 +17,7 @@ const lanes = [
   { handler: widgets, method: "POST", suffix: "/widget-values" },
   { handler: render, method: "POST", suffix: "/render/layer" },
   { handler: extent, method: "POST", suffix: "/extent/layer" },
+  { handler: opening, method: "GET", suffix: "/widget-values" },
   { handler: tiles, method: "GET", suffix: "/tiles/layer/0/0/0" },
 ];
 function request(lane: typeof lanes[number], token: string) {
@@ -28,7 +29,7 @@ const call = (lane: typeof lanes[number], req: Request, token = "unknown") => la
 beforeEach(() => { resetRateLimits(); resolution.mockClear(); vi.spyOn(Date, "now").mockReturnValue(1000); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); resetRateLimits(); });
 
-it.each(lanes)("refuses absent and forged provenance before body or publication work: $suffix", async lane => {
+it.each(lanes)("refuses absent and forged provenance before body or publication work: $method $suffix", async lane => {
   for (const forged of [false, true]) {
     const req = request(lane, "unknown");
     if (forged) { req.headers.set("x-dezfil-ingress", "forged"); req.headers.set("x-forwarded-for", "192.0.2.1"); }
@@ -43,20 +44,20 @@ it.each(lanes)("refuses absent and forged provenance before body or publication 
 });
 
 it("charges all view lanes across tokens, including unknown ones, independently of tiles", async () => {
-  vi.stubEnv("DEZFIL_PUBLIC_RATE_LIMIT", "4"); vi.stubEnv("DEZFIL_PUBLIC_TILE_RATE_LIMIT", "2");
-  for (const [i, lane] of lanes.slice(0, 4).entries()) {
+  vi.stubEnv("DEZFIL_PUBLIC_RATE_LIMIT", "5"); vi.stubEnv("DEZFIL_PUBLIC_TILE_RATE_LIMIT", "2");
+  for (const [i, lane] of lanes.slice(0, 5).entries()) {
     const token = i === 0 ? "valid" : "unknown";
     expect((await call(lane, socketRequest(request(lane, token)), token)).status).toBe(i === 0 ? 200 : 404);
   }
-  for (const lane of lanes.slice(0, 4)) {
+  for (const lane of lanes.slice(0, 5)) {
     const req = socketRequest(request(lane, "valid")); req.headers.set("x-forwarded-for", "192.0.2.99");
     const response = await call(lane, req, "valid");
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: { code: "rate_limited", message: "Too many requests. Please slow down." } });
   }
-  expect((await call(lanes[4], socketRequest(request(lanes[4], "unknown")))).status).toBe(404);
-  expect((await call(lanes[4], socketRequest(request(lanes[4], "unknown")))).status).toBe(404);
-  expect((await call(lanes[4], socketRequest(request(lanes[4], "unknown")))).status).toBe(429);
+  expect((await call(lanes[5], socketRequest(request(lanes[5], "unknown")))).status).toBe(404);
+  expect((await call(lanes[5], socketRequest(request(lanes[5], "unknown")))).status).toBe(404);
+  expect((await call(lanes[5], socketRequest(request(lanes[5], "unknown")))).status).toBe(429);
   expect(rateLimitEntryCount()).toBe(2);
   // Handler admission control, not a claim about real socket delivery.
   expect((await call(lanes[0], socketRequest(request(lanes[0], "unknown"), "127.0.0.2"))).status).toBe(404);
@@ -68,7 +69,7 @@ it("charges all view lanes across tokens, including unknown ones, independently 
 
 it("bounds every admission above ten thousand verified sources across valid and unknown tokens and both buckets", async () => {
   for (let i = 0; i < 10_020; i++) {
-    const lane = lanes[i % 2 ? 4 : 0], token = i % 4 ? "unknown" : "valid";
+    const lane = lanes[i % 2 ? 5 : 0], token = i % 4 ? "unknown" : "valid";
     const peer = `10.${i >>> 16}.${(i >>> 8) & 255}.${i & 255}`;
     const response = await call(lane, socketRequest(request(lane, token), peer), token);
     expect(response.status).toBe(token === "valid" ? 200 : 404);
@@ -151,7 +152,7 @@ it("renews an expired key between sweeps at capacity without evicting another li
   expect(rateLimit("tile:0", 10_001, 1)).toBe(false);
 });
 
-it.each([[lanes[0], "DEZFIL_PUBLIC_RATE_LIMIT"], [lanes[4], "DEZFIL_PUBLIC_TILE_RATE_LIMIT"]] as const)(
+it.each([[lanes[0], "DEZFIL_PUBLIC_RATE_LIMIT"], [lanes[5], "DEZFIL_PUBLIC_TILE_RATE_LIMIT"]] as const)(
   "charges every address of an IPv6 /64 to one budget, a different /64 to its own: $1", async (lane, variable) => {
     vi.stubEnv(variable, "2");
     const from = (peer: string) => call(lane, socketRequest(request(lane, "unknown"), peer));
@@ -168,7 +169,7 @@ it.each([[lanes[0], "DEZFIL_PUBLIC_RATE_LIMIT"], [lanes[4], "DEZFIL_PUBLIC_TILE_
     expect(rateLimitEntryCount()).toBe(4);
   });
 
-it.each([[lanes[0], "DEZFIL_PUBLIC_RATE_LIMIT"], [lanes[4], "DEZFIL_PUBLIC_TILE_RATE_LIMIT"]] as const)(
+it.each([[lanes[0], "DEZFIL_PUBLIC_RATE_LIMIT"], [lanes[5], "DEZFIL_PUBLIC_TILE_RATE_LIMIT"]] as const)(
   "charges a NAT64 source to the IPv4 client it carries, not to the translator's /64: $1", async (lane, variable) => {
     vi.stubEnv(variable, "2");
     const from = (peer: string) => call(lane, socketRequest(request(lane, "unknown"), peer));

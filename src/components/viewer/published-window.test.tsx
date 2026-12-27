@@ -14,8 +14,9 @@ import { PublishedView } from "./PublishedView";
 /**
  * A published page whose reader moves the docked timeline: the cards ask for
  * the numbers of the window the map shows, once it has come to rest, and a
- * page nobody touched asks as it always did. The timeline runs over a
- * hundred days, so one press of an arrow key moves an end by a day.
+ * page nobody touched reads the ones the map opens with, which the browser may
+ * keep. The timeline runs over a hundred days, so one press of an arrow key
+ * moves an end by a day.
  */
 
 // The canvas needs WebGL: a stand-in keeps what it is told to draw.
@@ -92,9 +93,9 @@ async function open(stored = seen) {
 }
 
 describe("a published card and the reader's window", () => {
-  it.each([seen, { min: "2024-02-01", max: "2024-03-01T12:00:00" }])("asks as ever while nobody moves the timeline (%o)", async (stored) => {
+  it.each([seen, { min: "2024-02-01", max: "2024-03-01T12:00:00" }])("reads the opening numbers while nobody moves the timeline (%o)", async (stored) => {
     const page = await open(stored);
-    expect(page.asked().map((c) => c.body)).toEqual([{ selections: [] }]);
+    expect(page.asked().map((c) => [c.method, c.body])).toEqual([["GET", null]]);
   });
 
   it("asks once for a burst of moves, for the window the map then shows", async () => {
@@ -105,8 +106,8 @@ describe("a published card and the reader's window", () => {
     expect(page.asked()).toHaveLength(1);
     await page.wait(1);
     await page.wait(200);
-    expect(page.asked().slice(1).map((c) => c.body)).toEqual([
-      { selections: [], timeline: { min: "2024-01-04T00:00:00.000", max: null } },
+    expect(page.asked().slice(1).map((c) => [c.method, c.body])).toEqual([
+      ["POST", { selections: [], timeline: { min: "2024-01-04T00:00:00.000", max: null } }],
     ]);
     expect(drawn.filters.L).toEqual([{ field: "seen", kind: "timerange", range: [START + 3 * DAY, OPEN_END_MS] }]);
     await page.answer(1, 97);
@@ -148,6 +149,6 @@ describe("a published card and the reader's window", () => {
     await page.wait(600); await page.wait(200);
     await page.press("ArrowLeft");
     await page.wait(600); await page.wait(200);
-    expect(page.asked().map((c) => "timeline" in (c.body as object))).toEqual([false, true, false]);
+    expect(page.asked().map((c) => c.method)).toEqual(["GET", "POST", "GET"]);
   });
 });

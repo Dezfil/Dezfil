@@ -90,6 +90,9 @@ describe("tool parity", () => {
       "GET /api/published/{token}/basemaps/satellite",
       "GET /api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}",
       "GET /api/published/{token}/tiles/{layerId}/{z}/{x}/{y}",
+      // The page's own reads of its numbers; an agent reads the map's
+      // through the signed-in call.
+      "GET /api/published/{token}/widget-values",
       // The query-result download's redeem half is the page's
       // native-stream mechanic; agents call the POST directly.
       "GET /api/query/export",

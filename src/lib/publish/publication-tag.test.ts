@@ -19,8 +19,10 @@ import * as tileRender from "@/lib/tiles/render";
 import { tileFingerprint } from "@/lib/tiles/build";
 import { ensureTileDirs, tileArchivePath } from "@/lib/tiles/paths";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { writeStoredSettings } from "@/lib/settings/store";
 import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import { datasetInputs, seedReadyTiles } from "@/lib/test-support/tile-evidence";
+import { forgetPublications } from "@/lib/query/publication-namespace";
 import { invalidatePublishedToken } from "./publication-resolution";
 import { publishMap, resetPublishCache, unpublishMap } from "./publish-service";
 import { publishedFieldsSignature } from "./published-fields";
@@ -185,16 +187,58 @@ describe("everything a published map is made from moves its tag", () => {
     }
   });
 
-  it("new data, after the view held for its freshness bound, whose tag goes with it", async () => {
-    const tag = (await open()).tag;
+  it("what the published page around the map is made from", async () => {
+    let tag = await held();
+    for (const change of [
+      () => { vi.stubEnv("DEZFIL_OPERATOR_URL", "https://maps.example/imprint"); },
+      () => writeStoredSettings({ "newMap.latitude": -33.8688, "newMap.longitude": 151.2093, "newMap.zoom": 9.75 }, metadataDb()),
+      () => writeStoredSettings({ "basemaps.light": false }, metadataDb()),
+      () => writeStoredSettings({ "publishing.embedding": "off" }, metadataDb()),
+    ]) {
+      change();
+      expect((await open(tag)).status, String(change)).toBe(200);
+      tag = await held();
+    }
+  });
+});
+
+describe("the view held for its freshness bound", () => {
+  const roadsAgain = () => {
     const file = "tables/roads-again.parquet";
     copyFileSync(path.join(directory, tables.parks.file), path.join(directory, file));
     run("UPDATE data_tables SET file = ? WHERE id = ?", file, tables.roads.id);
+  };
+
+  it("answers who names no tag, and never tells the holder of an old one that it stands", async () => {
+    const tag = (await open()).tag;
+    roadsAgain();
+    // Within the bound the held view goes out as it is, under its own tag.
     expect(await open(null, token, true)).toMatchObject({ status: 200, tag });
-    const after = await open(tag);
-    expect(after).toMatchObject({ status: 200 });
-    expect(after.tag).not.toBe(tag);
-    expect(after.text).toContain("parks a");
+    const anew = await open(tag, token, true);
+    expect(anew).toMatchObject({ status: 200, caching: "private, no-cache" });
+    expect(anew.tag).not.toBe(tag);
+    expect(anew.text).toContain("parks a");
+    // The new view takes the held one's place, for those who name no tag too.
+    expect(await open(null, token, true)).toMatchObject({ status: 200, tag: anew.tag, text: anew.text });
+    expect(await open(anew.tag, token, true)).toMatchObject({ status: 304, tag: anew.tag });
+  });
+
+  it("is sent to who names another tag, nothing drawn, while it is as the map stands", async () => {
+    const whole = await open();
+    const render = vi.spyOn(layers, "renderLayer"), given = statements();
+    expect(await open('"other"', token, true)).toMatchObject({ status: 200, tag: whole.tag, text: whole.text });
+    expect(given).toEqual([]);
+    // Nor where the names have to be resolved for it first.
+    forgetPublications();
+    expect(await open('"other"', token, true)).toMatchObject({ status: 200, tag: whole.tag, text: whole.text });
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("without a tag is no view to confirm", async () => {
+    await edit({ sql: "SELECT *, random() AS r FROM roads" });
+    const drawn = await open();
+    expect(drawn).toMatchObject(unkept);
+    expect(await open('"other"', token, true)).toMatchObject({ ...unkept, text: drawn.text });
   });
 });
 
@@ -261,6 +305,11 @@ describe("what goes out without a tag, never kept", () => {
     expect(await open()).toMatchObject(unkept);
     await edit({ visible: false });
     await held();
+  });
+
+  it("a filter on a column named like a clock, which reads the clock once the column is gone", async () => {
+    run("UPDATE layers SET filters = ? WHERE id = ?", JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]), layer.id);
+    expect(await open()).toMatchObject({ ...unkept, body: { layers: [{ render: { ok: true } }] } });
   });
 
   it("a layer that cannot be drawn", async () => {

@@ -17,6 +17,7 @@ import { resolvePublication, publicationNamespacesForTests, publicationNamespace
 import { resolvePublishedView, publicationViewsForTests, publicationPendingForTests, publicationViewForTests } from "@/lib/publish/publication-resolution";
 import type { PublishedView } from "@/lib/publish/publish-service";
 import { collectInputs, inputCollectionsForTests, foldEvaluation, noteCatalogue, openCollections } from "./evaluation-inputs";
+import { settledLayers, verdictsForTests } from "./settled-sql";
 import { registerTableViews } from "./views";
 import { trackInflight, readersForTests } from "./inflight";
 import { eraseAccountQueryState } from "./account-erasure-query";
@@ -43,6 +44,7 @@ it("purges populated publication, inspection and input-collection stores, includ
   }
   const conns = await Promise.all(scopes.map(() => connectQueryInstance()));
   for (let i = 0; i < 2; i++) await resolvePublication(conns[i], maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id)));
+  for (let i = 0; i < 2; i++) await settledLayers(conns[i], [{ sql: `SELECT '${maps[i].id}' AS map FROM same`, filters: [] }]);
   // Distinct keys force actual held resolution instead of a remembered hit.
   const another = (i: number) => ({ ...namespaceFor(mapEvaluation(scopes[i], maps[i].id)), home: { id: scopes[i].accountId, sqlName: "another_home" } });
   const rememberedBefore = publicationNamespacesForTests(), viewsBefore = [0, 1].map(i => publicationViewForTests(`token-${i}`));
@@ -81,6 +83,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     "geometry/service.ts#cachedInspection": () => tables.map(t => inspectionEntriesForTests().filter(k => k.includes(t.id))) as [string[], string[]],
     "query/evaluation-inputs.ts#collecting": () => collectors.map(c => [...c[0].entries.keys()]) as [string[], string[]],
     "query/evaluation-inputs.ts#collections": () => inputCollectionsForTests() ? [["target collection"], ["control collection"]] : [[], []],
+    "query/settled-sql.ts#verdicts": () => maps.map(m => verdictsForTests().filter(k => k.includes(m.id))) as [string[], string[]],
     "query/inflight.ts#inflight": () => readersForTests() ? [["target reader"], ["control reader"]] : [[], []],
     "pictures/small-picture.ts#sizes.kept": () => sized("kept", pictures.slice(0, 2)),
     "pictures/small-picture.ts#sizes.making": () => sized("making", pictures.slice(2)),
