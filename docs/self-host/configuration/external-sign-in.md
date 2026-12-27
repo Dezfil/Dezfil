@@ -20,6 +20,7 @@ order: 7
 | **Sign-in public keys** | `DEZFIL_EXTERNAL_SIGN_IN_KEYS` |  | unset | Raw 32-byte Ed25519 public keys in unpadded base64url, separated by commas | Public keys trusted for external sign-in; reads disclose only the count. | By variable, after a restart |
 | **Sign-in audience** | `DEZFIL_EXTERNAL_SIGN_IN_AUDIENCE` |  | unset | The exact audience string tickets must name | This instance's identity, required in every sign-in ticket. | By variable, after a restart |
 | **Sign-in service** | `DEZFIL_EXTERNAL_SIGN_IN_URL` |  | unset | An HTTP or HTTPS address without user information or a fragment | The address the browser visits to sign in. | By variable, after a restart |
+| **Sign-out at the service** | `DEZFIL_EXTERNAL_SIGN_OUT_URL` |  | unset | An HTTP or HTTPS address without user information or a fragment | The address the browser goes on to after signing out here, so that the service signs it out too. | By variable, after a restart |
 | **First owner's identity** | `DEZFIL_EXTERNAL_SIGN_IN_OWNER_ID` |  | unset | A non-empty stable identity string | Stable identity of the first admin, read only on an empty store. | By variable, after a restart |
 | **First owner's email** | `DEZFIL_EXTERNAL_SIGN_IN_OWNER_EMAIL` |  | unset | An email address | Email of the first admin, read only on an empty store. | By variable, after a restart |
 | **First owner's name** | `DEZFIL_EXTERNAL_SIGN_IN_OWNER_NAME` |  | unset | A display name | Optional name of the first admin, read only on an empty store. | By variable, after a restart |
@@ -52,6 +53,7 @@ Replace the placeholders, then [replace the container](../configuration.md#set-a
 | Public keys | Raw 32-byte Ed25519 public keys, unpadded base64url, separated by commas. PEM and private keys are refused. The [door guide](../sign-in-service.md#make-a-signing-key) generates the format. |
 | Audience | A distinct identity for this instance. Every ticket must name it exactly. |
 | Door address | The browser's sign-in destination. Use HTTPS for a remotely served instance. No user information or fragment. Existing query parameters are preserved; `start` is replaced with the browser's random value. |
+| Sign-out address | Optional. The door's own sign-out, where **Sign out** goes on to. Set it only once your door [answers there](../sign-in-service.md#sign-people-out-of-your-service-too). It takes the same form as the door address. |
 | First owner | The door's stable subject id and verified email. These are required only while the store has no account. The name is optional. |
 | Generation floor | A non-negative whole number, at most 9,007,199,254,740,991. It can raise the stored door generation, never lower it. |
 
@@ -64,6 +66,7 @@ On a store with accounts, the owner variables do nothing. An existing account wi
 | Action | With external sign-in |
 |---|---|
 | Sign in | The sign-in page shows the message from **Settings** and **Continue to sign in**, with no fields and no lost-password line. Opened as `/sign-in?go=home`, it [goes straight on](../sign-in-service.md#open-an-instance-from-your-service). |
+| Sign out | Ends the session here and leads to this instance's sign-in page. Your door may still know the browser, and then the next person at a shared computer gets back in through **Continue to sign in** without a password. With a sign-out address set, the browser goes on to your door, which signs it out too. The session here is over first, also when the door is down. |
 | Invite by name and email | Creates an invited account with no link or credential. The person signs in at the door using that email, and their row on **Users** says so. |
 | Create the first account, sign in with a password, redeem or issue a sign-in link, change a password | Refused with `403 external_sign_in_only`. Local recovery also refuses before opening the store. |
 | Change your email | Refused with the same code, and **Email** is read-only on **Account**. The door supplies the verified email at arrival. Your name remains editable. **Manage account** in the side menu and a line on the **Account** page lead to the front page of the door's host, such as `https://sign-in.example.com/`, where people manage the account they sign in with. That line also reminds them to sign out there too on a shared computer: **Sign out** in Dezfil ends the session in Dezfil. |

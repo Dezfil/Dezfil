@@ -113,6 +113,23 @@ describe("the account rail", () => {
     expect(request).toHaveBeenCalledWith("/api/auth/sign-out", { method: "POST", cache: "no-store" });
     expect(replace).toHaveBeenCalledWith("http://instance.test/sign-in");
   });
+  it("goes on to the sign-in service's own sign-out by a form post, once the session is over and everything private is let go", async () => {
+    const steps: string[] = [], form = { method: "", action: "", hidden: false, submit: () => { steps.push(`${form.method} ${form.action}`); } };
+    const window = { location: { replace: (to: string) => { steps.push(`replace ${to}`); }, origin: "http://instance.test" }, dispatchEvent: (event: Event) => { steps.push(event.type); return true; } } as Record<string, unknown>;
+    window.top = window; window.self = window;
+    vi.stubGlobal("window", window);
+    vi.stubGlobal("document", { createElement: () => form, body: { append: (added: unknown) => { steps.push(added === form ? "append" : "?"); } } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { steps.push(url); return Response.json({ signedOut: true, signOutUrl: "https://door.example/sign-out/maps" }); }));
+    renderToStaticMarkup(<UserBadge account={account} />);
+    await controls.signOut?.({} as MouseEvent<HTMLButtonElement>);
+    // The form last: another tab's word that the account changed begins a reload, and the later navigation is the one that stands.
+    expect(steps).toEqual(["/api/auth/sign-out", "dezfil:account-changed", "append", "post https://door.example/sign-out/maps"]);
+    expect(form.hidden).toBe(true);
+    // Shown inside another page, the service would not be drawn and that page would lose its place: the instance's own page, as ever.
+    steps.length = 0; window.top = {};
+    await controls.signOut?.({} as MouseEvent<HTMLButtonElement>);
+    expect(steps).toEqual(["/api/auth/sign-out", "dezfil:account-changed", "replace http://instance.test/sign-in"]);
+  });
   it("keeps the current screen when the server refuses sign-out", async () => {
     const replace = vi.fn();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "unavailable", message: "Please try again." } }, { status: 503 })));

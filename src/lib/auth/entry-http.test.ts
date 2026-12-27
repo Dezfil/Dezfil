@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import type { Database } from "better-sqlite3";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import * as metadata from "@/lib/metadata/db";
@@ -6,7 +7,7 @@ import { writeStoredSettings } from "@/lib/settings/store";
 import { setSetting } from "@/lib/metadata/settings";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { createFirstAccount } from "./accounts";
-import { authenticateSession, createApiToken, signOut } from "./credentials";
+import { authenticateSession, createApiToken, issueSession, signOut } from "./credentials";
 import { inviteAccount, changeAccountAccess } from "./admin";
 import { currentSession, enter, entryInformation, leave } from "./entry";
 import { gateRequest } from "./gate";
@@ -32,6 +33,21 @@ it("refuses a cross-site cookie sign-out before revoking or rolling the session"
   const response = await leave(request("/api/auth/sign-out", {}, { cookie: cookie(signed.secret), origin: "https://unrelated.test" }));
   expect.soft(response.status).toBe(403);
   expect(rows()).toEqual(before);
+});
+it("names the sign-in service's sign-out in the answer where one is set, and is byte for byte the same everywhere else", async () => {
+  const key = generateKeyPairSync("ed25519").publicKey.export({ format: "jwk" }).x!, address = "https://door.example/sign-out/maps";
+  const service = { DEZFIL_EXTERNAL_SIGN_IN_KEYS: key, DEZFIL_EXTERNAL_SIGN_IN_AUDIENCE: "maps", DEZFIL_EXTERNAL_SIGN_IN_URL: "https://door.example/enter" };
+  const signed = await first(), left = async (env: Record<string, string>) => {
+    vi.unstubAllEnvs(); Reflect.deleteProperty(process, Symbol.for("dezfil.external-sign-in"));
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    const secret = issueSession(signed.account, db, Date.now()).secret, response = await leave(request("/api/auth/sign-out", {}, { cookie: cookie(secret) }));
+    expect([response.status, authenticateSession(secret, db)]).toEqual([200, null]);
+    return response.text();
+  };
+  try {
+    expect(await left({ ...service, DEZFIL_EXTERNAL_SIGN_OUT_URL: address })).toBe(JSON.stringify({ signedOut: true, signOutUrl: address }));
+    for (const env of [{}, service, { DEZFIL_EXTERNAL_SIGN_OUT_URL: address }] as Record<string, string>[]) expect(await left(env)).toBe('{"signedOut":true}');
+  } finally { vi.unstubAllEnvs(); Reflect.deleteProperty(process, Symbol.for("dezfil.external-sign-in")); }
 });
 it("refuses a missing mutation Origin without changing the session", async () => {
   const signed = await first(); const before = rows();

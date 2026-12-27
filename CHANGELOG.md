@@ -7,6 +7,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Sign out** can end at your sign-in service too. An instance that signs
+  people in through a service of yours takes its sign-out address in
+  `DEZFIL_EXTERNAL_SIGN_OUT_URL`: once the session here is over, the browser goes
+  on to that address, so the next person at a shared computer has to sign in.
+  [Build a sign-in service](docs/self-host/sign-in-service.md) says what the
+  service has to answer there. Without the variable **Sign out** is as it was.
+
 ## [0.8.0]
 
 ### Changed

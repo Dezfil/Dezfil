@@ -29,6 +29,16 @@ it("refuses malformed keys, addresses and floors", () => {
   }
   expect(parseExternalSignIn({ ...env, DEZFIL_EXTERNAL_SIGN_IN_KEYS: `${key},${key}` }).keys).toHaveLength(2);
 });
+it("takes the address where signing out ends, and none by default", () => {
+  const named = (DEZFIL_EXTERNAL_SIGN_OUT_URL: string) => parseExternalSignIn({ ...env, DEZFIL_EXTERNAL_SIGN_OUT_URL }).signOutUrl;
+  expect([parseExternalSignIn(env).signOutUrl, named(""), named("  "), named(" https://signin.example/sign-out/maps ")]).toEqual(["", "", "", "https://signin.example/sign-out/maps"]);
+  for (const bad of ["signin.example/sign-out", "/sign-out", "javascript:alert(1)", "https://user:password@signin.example/sign-out", "https://signin.example/sign-out#here"]) {
+    expect(() => named(bad), bad).toThrow("DEZFIL_EXTERNAL_SIGN_OUT_URL must be an HTTP or HTTPS address");
+  }
+  // It belongs to the mode: with passwords there is no service to sign out of, and the instance starts as it did.
+  expect(parseExternalSignIn({ DEZFIL_EXTERNAL_SIGN_OUT_URL: "https://signin.example/sign-out" })).toMatchObject({ enabled: false, signOutUrl: "" });
+  expect(parseExternalSignIn({ DEZFIL_EXTERNAL_SIGN_OUT_URL: "not an address" }).enabled).toBe(false);
+});
 it("discloses a public key count without key material", () => {
   vi.stubEnv("DEZFIL_EXTERNAL_SIGN_IN_KEYS", `${key},${key}`);
   expect(readDeploymentSetting(settingDefinition("externalSignInKeys")).value).toEqual({ count: 2 });

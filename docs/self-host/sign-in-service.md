@@ -31,6 +31,23 @@ If your service has a page of its own with a button that opens the instance, sen
 
 Send a person you refuse back to `/sign-in` without the mark, so they meet the page with its button. If the mark comes back within half a minute, the page shows its button too, so nobody is sent round in a circle.
 
+## Sign people out of your service too
+
+**Sign out** in Dezfil ends the session on the instance. If your service keeps a sign-in of its own, the next person at the same browser gets back in with it. Give the instance an address of your service in `DEZFIL_EXTERNAL_SIGN_OUT_URL`, and **Sign out** ends there: Dezfil ends its session first, then the browser posts an empty form to that address, as a full page.
+
+| Your service | Why |
+|---|---|
+| Answers a `POST` whose `Origin` is exactly the instance's, and refuses every other, `null` included. | The browser writes that header, and no page can write another's. Without the check any site could sign your people out. |
+| Does nothing on a `GET`. | A link carries no `Origin`, so anyone could send people there. |
+| Answers with a page of its own whose form ends the sign-in, sent by its script or by a press. | The post comes from another site, so your `SameSite` cookies are not in it. They are in the form your own page sends. |
+| Lets nobody frame that page. | Another page could show it unseen. |
+
+If one service signs people in to several instances, give each an address of its own, and let the page go on without a press only for a person it has sent to that instance before. Otherwise a page of one instance could sign out people of another.
+
+Two things on the way can take the `Origin` from the post: a proxy that adds `Referrer-Policy: no-referrer` or `same-origin` to Dezfil's pages, and an instance on HTTPS with a sign-out address on HTTP. A `Content-Security-Policy` that your proxy adds must allow your service in `form-action`.
+
+Two places stay on the instance: **Sign out** on the arrival page, where the person has just signed in at your service to continue, and an instance shown inside another page.
+
 ## Make a signing key
 
 Save this file on the door's host and run it with Node.js 24 or newer:
