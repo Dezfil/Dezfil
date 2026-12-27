@@ -240,7 +240,10 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     moving(second);
     const before = ask(first);
     await nth(1);
-    const each = Array.from({ length: 4 }, () => ask(second));
+    const each = [ask(second)];
+    await inLine(1);
+    // They ask when it stands in line already, and it has not begun by that.
+    each.push(...Array.from({ length: 3 }, () => ask(second)));
     await readersOf(5);
     await inLine(1);
     drawings[0].go(); await before;
