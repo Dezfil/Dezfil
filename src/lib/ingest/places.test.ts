@@ -116,11 +116,19 @@ describe("a Parquet file whose geometry column names its system", () => {
     expect(await imported("p.parquet", await file())).toMatchObject({ at: [9, 50], assumed: false, skipped: [] });
   });
 
-  it.each<[string, () => Promise<Buffer>]>([
-    ["https://epsg.io/4326", () => parquet("ST_SetCRS(ST_Point(9, 50), 'https://epsg.io/4326') AS geom")],
-    ["WGS84(DD)", () => parquet("ST_SetCRS(ST_Point(9, 50), 'WGS84(DD)') AS geom")],
-  ])("%s is WGS 84", async (_what, file) => {
-    expect(await imported("p.parquet", await file())).toMatchObject({ at: [9, 50], assumed: false, skipped: [] });
+  it.each(["https://epsg.io/4326", "WGS84(DD)", "geographic", "LonLat", "lon/lat", "longlat", "LatLong", "CRS:84", "EPSG:4326 (WGS 84)", "+init=epsg:4326", "SRID=4326"])("%s is WGS 84", async (name) => {
+    expect(await imported("p.parquet", await parquet(`ST_SetCRS(ST_Point(9, 50), ${lit(name)}) AS geom`))).toMatchObject({ at: [9, 50], assumed: false, skipped: [] });
+  });
+  it.each(["NA", "n/a", "NaN", "nil"])("%s names none, and is taken for WGS 84, which is told", async (name) => {
+    expect(await imported("p.parquet", await parquet(`ST_SetCRS(ST_Point(9, 50), ${lit(name)}) AS geom`))).toMatchObject({ at: [9, 50], assumed: true, skipped: [] });
+  });
+  it.each(["deg", "LL", "WGS", "84", "v1", "1.0", "WGS 8"])("%s is only like the name of a system, and is refused", async (name) => {
+    await expect(imported("p.parquet", await parquet(`ST_SetCRS(ST_Point(9, 50), ${lit(name)}) AS geom`))).rejects.toMatchObject(refused(`its column "geom" names a coordinate system Dezfil does not know: "${name}". Save it again in a system with an EPSG number, such as EPSG:25832`));
+  });
+  it.each(["ETRS89 / UTM zone 32N", "etrs89 / utm zone 32n"])("by the whole name of its system lies in its place: %s", async (name) => {
+    const { at, assumed, skipped } = await imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, ${lit(name)}) AS geom`));
+    expectInPlace(at);
+    expect([assumed, skipped]).toEqual([false, []]);
   });
   it("by the address of its page lies in its place, and by any other address is refused", async () => {
     expectInPlace((await imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, 'https://epsg.io/25832') AS geom`))).at);

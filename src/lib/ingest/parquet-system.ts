@@ -82,11 +82,15 @@ async function known(conn: DuckDBConnection, column: string, said: string): Prom
   if (namesNoSystem(said)) return { crs: null, named: null };
   if (namesWgs84(said)) return { crs: "EPSG:4326", named: true };
   if (crsReferencesFile(said, true)) throw notClear("geoparquet");
+  const unknown = new RefusedFile(`its column ${shown(column)} names a coordinate system Dezfil does not know: ${shown(said)}. Save it again in a system with an EPSG number, such as EPSG:25832`);
+  // The projections take a name that is only like one of theirs, as "NA" is and
+  // "84". So a name has to be one of the engine's own, as a whole.
+  if (!/[:[{=]/.test(said) && !(await conn.runAndReadAll(`SELECT 1 FROM duckdb_coordinate_systems() WHERE lower(projjson->>'$.name') = lower(${lit(said.trim())}) LIMIT 1`)).currentRowCount) throw unknown;
   try {
     await conn.runAndReadAll(`SELECT ST_Transform(ST_Point(0, 0), ${lit(said)}, 'EPSG:4326', always_xy := true)`);
   } catch {
     currentTrustedOperation()?.assertCanCommit();
-    throw new RefusedFile(`its column ${shown(column)} names a coordinate system Dezfil does not know: ${shown(said)}. Save it again in a system with an EPSG number, such as EPSG:25832`);
+    throw unknown;
   }
   return { crs: said, named: true };
 }

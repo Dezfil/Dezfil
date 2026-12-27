@@ -79,19 +79,18 @@ export function lackingOfKml({ placemarks, unread }: KmlCount, rows: number): st
 const NAMED = 5;
 /** What a TopoJSON held beside the `rows` that came of it, in words for a
  * person, and whether it has heights. The reader takes the first collection
- * among its objects, or the objects that are none together, and leaves a shape
+ * with shapes among its objects, or the objects that are none together, and leaves a shape
  * without a geometry out. */
 export async function lackingOfTopology(file: string, rows: number): Promise<{ missing: string[]; heights: boolean }> {
   const found = await looked(() => topologyOf(file), null);
   if (!found) return { missing: ["whether all of its objects came could not be checked"], heights: false };
-  const { objects } = found, first = objects.find(({ collection }) => collection), others = first ? objects.filter((one) => one !== first) : [];
-  const held = first ? first.holds : objects.length, lost = held - rows, more = others.length - NAMED;
-  const names = others.slice(0, NAMED).map(({ name }) => name.length > 40 ? `${name.slice(0, 40)}…` : name).join(", ");
+  const { objects, first } = found, others = first ? objects - 1 : 0, held = first?.holds ?? objects, lost = held - rows, more = others - NAMED;
+  const names = found.names.filter((_, at) => at !== first?.at).slice(0, NAMED).map((name) => name.length > 40 ? `${name.slice(0, 40)}…` : name).join(", ");
   return {
-    heights: found.heights || (first ? [first] : objects).some(({ heights }) => heights),
+    heights: found.heights.lines || (first ? first.heights : found.heights.points),
     missing: [
       ...(lost > 0 ? [`${count(lost)} of its ${several(held, "shape")} ${lost === 1 ? "has no geometry Dezfil reads and is" : "have no geometry Dezfil reads and are"} left out`] : []),
-      ...(others.length ? [`${several(others.length, "other object")} (${names}${more > 0 ? ` and ${count(more)} more` : ""}) ${others.length === 1 ? "is" : "are"} left out: only the first of a TopoJSON's objects is imported, so save ${others.length === 1 ? "this one in a file of its own" : "each of them in a file of its own"}`] : []),
+      ...(others ? [`${several(others, "other object")} (${names}${more > 0 ? ` and ${count(more)} more` : ""}) ${others === 1 ? "is" : "are"} left out: only the first of a TopoJSON's objects is imported, so save ${others === 1 ? "this one in a file of its own" : "each of them in a file of its own"}`] : []),
     ],
   };
 }
