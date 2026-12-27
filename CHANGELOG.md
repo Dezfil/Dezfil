@@ -9,6 +9,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Compatibility: Dezfil no longer starts on data that a newer version updated. It
+  ends with an error and leaves the database as it is, and the log's last line
+  says what to do: start the newer version again, or restore the backup from
+  before the upgrade. [Upgrade](docs/self-host/upgrade.md#go-back-to-the-old-version)
+  shows how to go back.
 - A published map serves many readers at once. Those who open it in the same
   moment share one drawing of the map, and one count of its widgets' numbers.
   Each had one of their own, which could leave some of a crowd with a layer
@@ -17,6 +22,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A PostGIS connection takes a new password when the instance's encryption key
+  cannot read the saved one, as after a restore with another key. It stays the
+  same connection, so its snapshots refresh again. Until now it had to be deleted
+  and added again, and its snapshots could no longer refresh.
 - A layer of a published map that was refused memory while other queries ran is
   asked for once more after them, and so are the widgets' numbers. If others were
   in its way again, the map without the layer is not kept for the next reader,

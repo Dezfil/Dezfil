@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import * as directory from "@/lib/data-dir";
-import { closeMetadataDb } from "@/lib/metadata/db";
+import { closeMetadataDb, MIGRATIONS, open } from "@/lib/metadata/db";
 import { register } from "@/instrumentation";
 import { endFailedStart } from "./failed-start";
 
@@ -37,6 +37,18 @@ it.each([
 ])("names %s in one line", (error, line) => {
   expect(() => endFailedStart(error)).toThrow("ended with 1");
   expect(said.at(-1)).toBe(`[start] Dezfil could not start: ${line}`);
+});
+
+// The app keeps its store in the first journal mode; the second shows that none is set before the refusal.
+it.each(["wal", "delete"])("refuses data that a newer version updated and leaves it as it was (journal mode %s)", async journal => {
+  const file = path.join(folder, "metadata.sqlite"), store = open(file);
+  store.exec("CREATE TABLE from_a_newer_version (note TEXT); INSERT INTO from_a_newer_version VALUES ('kept')");
+  store.pragma(`user_version = ${MIGRATIONS.length + 1}`); store.pragma(`journal_mode = ${journal}`); store.close();
+  const before = readFileSync(file);
+  await expect(register()).rejects.toThrow("ended with 1");
+  expect(said.at(-1)).toBe("[start] Dezfil could not start: A newer version of Dezfil updated this data, and this version cannot use it: start the newer version again, or restore the backup from before the upgrade.");
+  expect(readFileSync(file).equals(before)).toBe(true);
+  expect(readdirSync(folder).filter(name => name.startsWith("metadata.sqlite"))).toEqual(["metadata.sqlite"]);
 });
 
 it("lets a slow start finish, however long a step takes", async () => {

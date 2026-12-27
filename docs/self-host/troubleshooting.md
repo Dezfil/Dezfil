@@ -68,6 +68,7 @@ After a fix, [replace the container](configuration.md#set-a-variable) if you cha
 | `Invalid trusted proxy network` or `Invalid ingress address` | `DEZFIL_TRUSTED_PROXIES` takes IP addresses and CIDR ranges, as [Trusted proxies](reverse-proxy.md#trusted-proxies) lists. A host name is refused. |
 | A `DEZFIL_EXTERNAL_SIGN_IN_` variable or `DEZFIL_EXTERNAL_SIGN_OUT_URL` | Supply both public keys and audience, a door address, and the first owner on an empty store. [External sign-in](configuration/external-sign-in.md) gives the formats. |
 | `DEZFIL_EXTERNAL_SIGN_IN_GENERATION_RESET must be a non-negative safe whole number` | Correct the reset value or remove it. It is checked in either sign-in mode. Follow the [leaked-key recovery steps](configuration/external-sign-in.md#recover-from-a-leaked-door-key) when replacing a compromised key. |
+| `A newer version of Dezfil updated this data` | The container runs an older version than the one that last used the volume. Start the newer version again, or restore the backup from before the upgrade, as [Upgrade](upgrade.md#go-back-to-the-old-version) describes. The database is unchanged. |
 | Any other line | Right after an upgrade, go back to the old version as [Upgrade](upgrade.md#go-back-to-the-old-version) describes. Otherwise, or as well, keep the line for a bug report. |
 
 ### "port is already allocated" or "address already in use"
