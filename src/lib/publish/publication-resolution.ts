@@ -27,6 +27,12 @@ interface CacheEntry {
 }
 const cache = new Map<string, CacheEntry>();
 
+/** How long a view is held that lacks a layer only for what ran beside it. It
+ * is over before a page asks again by itself (use-ask-again.ts, four seconds
+ * at the least), and long enough that readers who come one after another do
+ * not each have a layer asked for that this instance may never have room for. */
+const PRESSED_HELD_S = 3;
+
 /** Assembles a snapshot's view, and says how it came out. */
 type Assemble = (snapshot: PublicationSnapshot, says: (outcome: Outcome) => void, signal?: AbortSignal) => Promise<PublishedView>;
 
@@ -104,11 +110,11 @@ async function resolvePublishedAnswerWork(
     // Looked for again: the names may have taken as long as another's drawing.
     const kept = tag === null ? null : heldView(token, assembling, at());
     if (kept?.tag === tag) return { json: kept.json, tag };
-    const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number }> = await drawPublication(assembling.scope,
+    const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number; ended: number }> = await drawPublication(assembling.scope,
       // The revision too: a change that was undone leaves the tag as it was.
       tag === null || byItself ? null : `view ${tag} ${revision}`,
-      async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: looked }), signal);
-    const { value: { json, began }, outcome, inputs, generation } = drawing;
+      async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: looked, ended: at() }), signal);
+    const { value: { json, began, ended }, outcome, inputs, generation } = drawing;
     // Who waited for a drawing that is not for them is answered like one who
     // comes now: from the view held, or by a drawing of their own.
     if (drawing.joined && !answersOthers(outcome)) {
@@ -123,15 +129,16 @@ async function resolvePublishedAnswerWork(
     if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) continue;
     // Data can change under an assembly without the map's revision moving.
     const stands = tag === null || tagOf(current) === tag, sent = stands && outcome === "settled" ? tag : null;
+    const until = outcome === "pressed" ? ended + Math.min(PRESSED_HELD_S, limits.publishFreshnessS) * 1000 : began + limits.publishFreshnessS * 1000;
     // Not held: a state that has passed, which would take the place of the
-    // next one's view; what was read of changed data; and a layer refused only
-    // beside other queries, which who comes next asks for anew.
-    if (generation === queryRetentionGeneration() && stands && outcome !== "pressed" && outcome !== "changed") cache.set(token, {
+    // next one's view; what was read of changed data; and what is too old by
+    // the time that this reader has their turn.
+    if (generation === queryRetentionGeneration() && stands && outcome !== "changed" && at() < until) cache.set(token, {
       json,
       tag: sent,
       mapId: assembling.map.id,
       revision,
-      expiresAt: began + limits.publishFreshnessS * 1000,
+      expiresAt: until,
       inputs,
     });
     return { json, tag: sent };

@@ -73,7 +73,8 @@ export async function together<T>(name: string, work: (signal: AbortSignal) => P
 /** How a drawing came out:
  *  - `settled`: it would come out the same for as long as the state stands;
  *  - `unfinished`: something in it failed, or its tiles are being prepared;
- *  - `pressed`: the same, for want of memory or time beside other queries;
+ *  - `pressed`: the same, for want of memory or time beside other queries,
+ *    whether or not the rest of it moves;
  *  - `moves`: it comes out otherwise by itself (the clock, random rows);
  *  - `changed`: it read data the state does not name. A dataset changed under
  *    it, and may have changed back since. */

@@ -238,7 +238,8 @@ async function assemblePublishedView(
   // what has every layer drawn, by a query that answers the same while its
   // data is the same.
   if (timeline === null && dockedWindow(map.timeline, layers) !== null) unfinished = true;
-  if (!moves) says(pressed ? "pressed" : unfinished ? "unfinished" : "settled");
+  if (pressed) says("pressed");
+  else if (!moves) says(unfinished ? "unfinished" : "settled");
   const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
   return { ...frame, timeline, layers: rendered, widgets, viewerControls: controls };
 }

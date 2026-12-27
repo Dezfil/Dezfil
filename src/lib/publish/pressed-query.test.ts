@@ -20,8 +20,9 @@ import { viewIn } from "./publication-resolution";
 /**
  * A published map's layer that the engine refused memory. Where other queries
  * ran beside it, it is asked once more after them, and what is refused beside
- * others again is not held. Where nothing did, the layer is too large: it is
- * asked once, and the map goes out and is held with that said, as before.
+ * others again is held for three seconds only. Where nothing did, the layer is
+ * too large: it is asked once, and the map goes out and is held with that said,
+ * as before.
  *
  * The refusals are put in place of the engine's, by layer.
  */
@@ -44,7 +45,10 @@ beforeEach(async () => {
   await read(0);
   resetHeld();
 });
+const others: (() => void)[] = [];
 afterEach(async () => {
+  // A case that failed leaves no query under way for the next one.
+  for (const done of others.splice(0)) done();
   vi.restoreAllMocks();
   await inflightSettled();
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); vi.unstubAllEnvs();
@@ -52,6 +56,8 @@ afterEach(async () => {
 });
 let clock = 1_000_000;
 const resetHeld = () => { clock += 600_000; };
+/** What a case takes to run adds nothing to the moment it names. */
+const stopTheClock = () => { vi.spyOn(Date, "now").mockReturnValue(Date.now()); };
 async function read(after = 0) {
   const answer = await getPublishedAnswer(token, clock + after, null);
   return { tag: answer!.tag, layers: viewIn(answer)!.layers.map(({ name, render }) => [name, render.ok ? "drawn" : render.error!.code]) };
@@ -73,6 +79,7 @@ function refuse(times: Record<string, number>, code = MEMORY) {
 function another() {
   const query = Promise.withResolvers<void>();
   void trackInflight(query.promise);
+  others.push(query.resolve);
   return query.resolve;
 }
 
@@ -106,19 +113,30 @@ describe("a layer refused memory", () => {
     expect(asked.slice(2).map(([, beside]) => beside)).toEqual([0, 0]);
   });
 
-  it("beside others both times goes out as it is, and is asked for again by who comes next", async () => {
+  it.each(["stays the same", "moves by itself"])("beside others both times goes out as it is, and is asked for again three seconds later, where the rest of the map %s", async (rest) => {
+    await layers.createLayer(ada, map.id, { name: "rest", sql: rest === "moves by itself" ? "SELECT *, random() AS r FROM roads" : "SELECT * FROM roads" }, revision());
+    await read();
+    resetHeld();
+    stopTheClock();
     const asked = refuse({ one: 2 }), done = another();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       let over = false;
-      const reading = read().finally(() => { over = true; });
+      const readers = [read(), read(), read()], all = Promise.all(readers).finally(() => { over = true; });
+      // The rest is really drawn, within a time that this clock measures too.
+      while (asked.length < 2 || readsUnderWay() > 2) await new Promise((resolve) => setImmediate(resolve));
       while (!over) await vi.advanceTimersByTimeAsync(1000);
-      expect(await reading).toEqual({ tag: null, layers: [["one", MEMORY]] });
+      // Those who waited have it from one drawing.
+      for (const answer of await all) expect(answer).toEqual({ tag: null, layers: [["one", MEMORY], ["rest", "drawn"]] });
     } finally { vi.useRealTimers(); }
-    expect(asked).toHaveLength(2);
+    const ones = () => asked.filter(([name]) => name === "one").length;
+    expect(ones()).toBe(2);
     done();
-    expect(await read(1000)).toEqual({ tag: expect.any(String), layers: [["one", "drawn"]] });
-    expect(asked).toHaveLength(3);
+    expect(await read(2999)).toEqual({ tag: null, layers: [["one", MEMORY], ["rest", "drawn"]] });
+    expect(ones()).toBe(2);
+    // The page asks again by itself after four at the least.
+    expect(await read(3000)).toMatchObject({ layers: [["one", "drawn"], ["rest", "drawn"]] });
+    expect(ones()).toBe(3);
   });
 
   it.each([["hidden", "UPDATE layers SET visible = 0 WHERE name = 'one'"], ["deleted", "DELETE FROM layers WHERE name = 'one'"]])("and %s by the owner before it is asked again leaves those who wait the map as it is now", async (_, change) => {
@@ -163,12 +181,13 @@ describe("a layer refused memory", () => {
   });
 });
 
-it("a layer out of time beside others is not asked again, and not held", async () => {
+it("a layer out of time beside others is not asked again, and held no longer", async () => {
+  stopTheClock();
   const asked = refuse({ one: 1 }, "query_timeout"), done = another();
   expect(await read()).toEqual({ tag: null, layers: [["one", "query_timeout"]] });
   expect(asked).toHaveLength(1);
   done();
-  expect(await read(1000)).toEqual({ tag: expect.any(String), layers: [["one", "drawn"]] });
+  expect(await read(3000)).toEqual({ tag: expect.any(String), layers: [["one", "drawn"]] });
 });
 
 it("a layer refused for another reason is asked once and held, whatever runs beside it", async () => {
