@@ -30,10 +30,11 @@ export function requirePublicationScope(scope: PublicationScope, db: Database = 
   return current.owner_id;
 }
 /** Snapshot and capability are read in one transaction. First-account adoption
- * changes the owner and revision atomically, retiring pending-adoption scopes. */
-export function resolvePublication(token: string, db: Database = metadataDb()) {
+ * changes the owner and revision atomically, retiring pending-adoption scopes.
+ * A read admitted before the owner's deletion was accepted still finds the map. */
+export function resolvePublication(token: string, db: Database = metadataDb(), admitted?: AccountWorkLease) {
   return db.transaction(() => {
-    const row = identity(token, db);
+    const row = identity(token, db, admitted);
     if (!row) return null;
     const snapshot = getPublishedSnapshot(token, db);
     if (!snapshot) return null;

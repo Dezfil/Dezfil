@@ -1,4 +1,4 @@
-import { admitAccountWork, accountMaterialAvailable } from "@/lib/auth/account-deletion-admission";
+import { admitAccountWork, accountMaterialAvailable, type AccountWorkLease } from "@/lib/auth/account-deletion-admission";
 import { registerQueryStore, queryRetentionGeneration } from "@/lib/query/retained";
 import { resolvePublication } from "./publication-scope";
 import { limits } from "@/lib/limits";
@@ -84,10 +84,11 @@ function heldView(token: string, snapshot: PublicationSnapshot, now: number): Ca
  * resolved again after: a link taken back meanwhile answers none of them.
  */
 async function resolvePublishedAnswerWork(
+  admitted: AccountWorkLease,
   token: string,
   now: number,
   assemble: Assemble,
-  holds: Holds = null,
+  holds: Holds,
   signal?: AbortSignal,
 ): Promise<PublishedAnswer | null> {
   // Assembly performs asynchronous queries. If durable state changes across
@@ -121,11 +122,16 @@ async function resolvePublishedAnswerWork(
       byItself = outcome === "moves";
       continue;
     }
+    const current = resolvePublication(token, undefined, admitted);
+    if (!current) break;
     // This assembly was admitted before acceptance. Its read finishes once,
     // but cannot repopulate a retained view after the owner became unavailable.
-    if (!accountMaterialAvailable(assembling.scope.ownerId)) return { json, tag: null };
-    const current = resolvePublication(token);
-    if (!current) break;
+    // What the owner did to the map before counts all the same. Their reach
+    // cannot be compared any more: it ended with the acceptance.
+    if (!accountMaterialAvailable(assembling.scope.ownerId)) {
+      if (current.revision !== assembling.revision) break;
+      return { json, tag: null };
+    }
     if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) continue;
     // Data can change under an assembly without the map's revision moving.
     const stands = tag === null || tagOf(current) === tag, sent = stands && outcome === "settled" ? tag : null;
@@ -151,11 +157,11 @@ const pending = new Set<Promise<unknown>>();
 function track<T>(promise: Promise<T>): Promise<T> {
   pending.add(promise); void promise.then(() => pending.delete(promise), () => pending.delete(promise)); return promise;
 }
-export function resolvePublishedAnswer(...args: Parameters<typeof resolvePublishedAnswerWork>): ReturnType<typeof resolvePublishedAnswerWork> {
-  const snapshot = resolvePublication(args[0]);
+export function resolvePublishedAnswer(token: string, now: number, assemble: Assemble, holds: Holds = null, signal?: AbortSignal): Promise<PublishedAnswer | null> {
+  const snapshot = resolvePublication(token);
   if (!snapshot) return Promise.resolve(null);
   const admission = admitAccountWork([snapshot.scope.ownerId]);
-  return track(resolvePublishedAnswerWork(...args).finally(() => admission.release()));
+  return track(resolvePublishedAnswerWork(admission, token, now, assemble, holds, signal).finally(() => admission.release()));
 }
 /** The view an answer's JSON spells. */
 export function viewIn(answer: Pick<PublishedAnswer, "json"> | null | undefined): PublishedView | null {

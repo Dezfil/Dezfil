@@ -304,6 +304,24 @@ describe("a reader who comes after a change", () => {
   });
 });
 
+describe("who waits while the deletion of the owner's account is accepted", () => {
+  it.each<[string, () => unknown, object]>([
+    ["is still answered", () => {}, { status: 200, tag: null, caching: "private, no-store" }],
+    ["is refused where the map was taken back before", () => unpublishMap(ada, map.id, revision()), gone],
+    ["is refused where a layer was hidden before", () => edit({ visible: false }), gone],
+  ])("%s", async (_, before, status) => {
+    const drawing = hold(), readers = many(3);
+    await drawing.waiting(3);
+    await drawing.read(1);
+    await before();
+    run("UPDATE accounts SET status = 'deleting' WHERE id = ?", ada.accountId);
+    expect(await ask()).toMatchObject(gone);
+    drawing.go();
+    for (const answer of await Promise.all(readers)) expect(answer).toMatchObject(status);
+    expect(await ask()).toMatchObject(gone);
+  });
+});
+
 describe("who waits for the numbers while the owner changes the map", () => {
   it.each<[string, () => unknown, object, string]>([
     ["shows no cards any more", () => run("UPDATE maps SET widgets_published = 0 WHERE id = ?", map.id), gone, "not_found"],
