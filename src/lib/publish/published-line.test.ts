@@ -277,6 +277,24 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect(begun()).toEqual(["First", "Second", "First"]);
   });
 
+  it.runIf(lane === "the numbers")("has a count of their own where the one under way could not tell its state", async () => {
+    const before = ask(first);
+    await nth(1);
+    const early = ask(second);
+    await inLine(1);
+    // The names of the map's SQL are gone by its turn, and nothing answers for a while.
+    forgetPublications();
+    vi.spyOn(bounded, "boundedEvaluation").mockRejectedValue(new Error("no engine"));
+    drawings[0].go(); await before;
+    await nth(2);
+    vi.mocked(bounded.boundedEvaluation).mockRestore();
+    const late = ask(second);
+    await inLine(1);
+    drawings[1].go(); await early;
+    (await nth(3)).go();
+    isWhole(await late);
+  });
+
   it("is not kept waiting by a drawing that failed", async () => {
     const fails = async () => { throw new Error("no"); };
     vi.mocked(layers.renderLayer).mockImplementationOnce(fails); vi.mocked(widgetService.computeWidgetValues).mockImplementationOnce(fails);
