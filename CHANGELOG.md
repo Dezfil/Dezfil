@@ -24,6 +24,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   not under it.
 - In a low window the map's buttons stand in two or three columns while a
   timeline is open. In one column they covered its **Play** button.
+- A large layer narrowed by a time window or a number filter is in the image that
+  the server exports, and its map gets a picture on its card. The layer was left
+  out, with a sentence in the image, and the card stayed without a picture. A map
+  that has none gets one with its next change.
 
 ## [0.8.0]
 

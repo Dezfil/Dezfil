@@ -6,6 +6,7 @@ import { WebMercatorViewport } from "@deck.gl/core";
 import { MVTLayer } from "@deck.gl/geo-layers";
 import { describe, expect, it } from "vitest";
 
+import type { LiveDim } from "@/lib/live-filters";
 import { defaultStyle } from "@/lib/style/defaults";
 import type { LiveWindowing } from "./text-sublayer";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -229,6 +230,28 @@ describe("createTiledLayer", () => {
       },
     ]);
     expect(props.renderSubLayers).toBeTypeOf("function");
+  });
+
+  // The page that draws the images asks for this: the graphics card's own
+  // filter cannot be trusted there.
+  it.each([["without labels", undefined], ["with labels", '"Inter"']])("draws of a tile only what lies in the ranges it was given, %s", (_name, labelFont) => {
+    const well = (name: string, year: number | null) => ({ type: "Feature", properties: { name, year }, geometry: { type: "Point", coordinates: [0.5, 0.5] } });
+    const data = [well("old", 1998), well("first", 2000), well("last", 2010), well("new", 2011), well("undated", null)];
+    const drawn = (dims?: LiveDim[]) => {
+      const layer = createTiledLayer(
+        {
+          ...tiled,
+          style: { ...defaultStyle("POINT"), label: { attribute: "name", size: 12, color: { r: 0, g: 0, b: 0, a: 1 }, haloWidth: 0, haloColor: { r: 0, g: 0, b: 0, a: 0 } } },
+          tiles: { ...tiled.tiles, dims },
+        },
+        { interactive: false, markScale: 1, labelTone: "light", labelFont },
+      ) as unknown as { props: { renderSubLayers: (props: Record<string, unknown>) => unknown } };
+      return [layer.props.renderSubLayers({ id: "tile", data })].flat()
+        .map((part) => (part as { props: { data: typeof data } }).props.data.map((f) => f.properties.name));
+    };
+    const parts = labelFont ? 2 : 1;
+    expect(drawn([{ field: "year", kind: "range", range: [2000, 2010] }])).toEqual(Array(parts).fill(["first", "last"]));
+    expect(drawn()).toEqual(Array(parts).fill(["old", "first", "last", "new", "undated"]));
   });
 
   it("says when every tile in view has drawn", () => {

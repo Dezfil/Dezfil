@@ -33,7 +33,7 @@ Remove that test process's scratch directory after the run. The instance has
 its own independent scratch directory. The test checks all three mark
 positions at 692 by 353, computed from the coordinates by Fit's rule inside
 the card's margin, in both appearances on each creation road,
-then drawing changes, unsupported tiled live filters, a layer that fails
+then drawing changes, a filtered layer of tiles, a layer that fails
 after save admission, an unreachable basemap and an abandoned outside request.
 The pixel oracle's
 flat-image control and listener guard run without a server in

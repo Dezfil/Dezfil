@@ -8,6 +8,8 @@ import {
   extrusionProps,
   extrusionScale,
 } from "@/lib/style/deck-style";
+import type { LiveDim } from "@/lib/live-filters";
+import { featurePasses } from "@/lib/map-extent";
 import { MAP_MAX_LATITUDE, MAP_MIN_LATITUDE } from "@/lib/map-runtime-limits";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
@@ -43,6 +45,10 @@ export interface TiledLayerDefinition {
     maxZoom?: number;
     /** Every tile in view has drawn, or has failed for good. */
     onDrawn?: () => void;
+    /** Only what lies in these ranges is drawn, chosen as each tile is
+     * read and not on the graphics card: for the page that draws the
+     * images, whose software drawing cannot be trusted with it. */
+    dims?: LiveDim[];
   } | null;
 }
 
@@ -56,6 +62,12 @@ export interface TiledLayerRuntime {
    * paint follows. */
   labelTone: LabelTone;
 }
+
+type TileProps = { id: string; data: unknown };
+
+/** The features of one tile that lie in every range. */
+const within = (data: unknown, dims: LiveDim[]) =>
+  Array.isArray(data) ? data.filter((feature) => featurePasses(feature, dims)) : data;
 
 /**
  * Build the shared vector-tile layer used by every MapCanvas host. The MVT
@@ -76,6 +88,12 @@ export function createTiledLayer(
   // keeps the label's own alpha.
   const label = layer.style.label && paintedLabel(layer.style.label, labelTone);
   const tiledExtrusion = extrusionScale(layer.style, layer.viz);
+  const dims = tiles.dims ?? [];
+  const marks = (props: Record<string, unknown>) =>
+    new GeoJsonLayer(props as ConstructorParameters<typeof GeoJsonLayer>[0]);
+  // Tiled labels remain exempt from global thinning because each sublayer
+  // only sees one tile.
+  const perTile = label && labelFont ? mvtRenderSubLayers(label, marks, labelFont) : marks;
 
   return new PatientMVTLayer({
     id: `${layer.id}:mvt${suffix}`,
@@ -109,17 +127,8 @@ export function createTiledLayer(
       // repaint them when the tone under them changes.
       ...(label ? { renderSubLayers: [labelFont, labelTone] } : null),
     },
-    // Tiled labels remain exempt from global thinning because each sublayer
-    // only sees one tile.
-    ...(label && labelFont && {
-      renderSubLayers: mvtRenderSubLayers(
-        label,
-        (props) =>
-          new GeoJsonLayer(
-            props as ConstructorParameters<typeof GeoJsonLayer>[0],
-          ),
-        labelFont,
-      ),
-    }),
+    ...(dims.length > 0
+      ? { renderSubLayers: (props: TileProps) => perTile({ ...props, data: within(props.data, dims) }) }
+      : label && labelFont ? { renderSubLayers: perTile } : null),
   } as ConstructorParameters<typeof MVTLayer>[0]) as unknown as DeckLayer;
 }
