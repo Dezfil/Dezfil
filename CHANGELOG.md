@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Publishing names the datasets the map reads: in the **Publish** panel, and on
+  **Maps**, where a card's **Publish map** now asks first. A map that you copied
+  or took over can hold a layer that reads one of your datasets.
+
 ### Fixed
 
 - The words of an error or a warning have enough contrast on a page too, in both

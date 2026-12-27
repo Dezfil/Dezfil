@@ -16,9 +16,9 @@ import {
   IconPublish,
   IconSearch,
 } from "./gallery-icons";
-import { UNTITLED_MAP, isUntitled } from "@/lib/map-name";
+import { UNTITLED_MAP } from "@/lib/map-name";
 import { CardDelete } from "./CardDelete";
-import { PublishNameQuestion } from "./PublishNameQuestion";
+import { PublishQuestion } from "./PublishQuestion";
 import { LayerCount, LayerDots } from "./LayerCount";
 import { MapStrip } from "./MapStrip";
 import { PictureCredit } from "./PictureCredit";
@@ -153,8 +153,8 @@ export function MapsScreen({
   const limit = useLimitMark("maps", world ? `${world.all.length} ${actionError}` : null);
   const [creating, setCreating] = useState(false);
   const paused = usePublishedPause() !== null;
-  // The unnamed draft whose name is asked for before it is published.
-  const [naming, setNaming] = useState<MapOverview | null>(null);
+  // The draft that is about to be published, once its owner has seen what it reads.
+  const [publishing, setPublishing] = useState<MapOverview | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const { view, sort, settled, setView, setSort } = useViewPrefs<MapsSort>(
@@ -389,8 +389,7 @@ export function MapsScreen({
           disabled={busyId === m.id || publishRefusal !== null}
           onClick={(e) => {
             e.stopPropagation();
-            if (isUntitled(m.name)) setNaming(m);
-            else void publishMap(m);
+            setPublishing(m);
           }}
         >
           <IconPublish />
@@ -721,13 +720,13 @@ export function MapsScreen({
       )}
       {shown && settled && <PictureRendererNotice shown={rendererNotice} />}
 
-      {naming && (
-        <PublishNameQuestion
-          name={naming.name}
-          onClose={() => setNaming(null)}
+      {publishing && (
+        <PublishQuestion
+          map={publishing}
+          onClose={() => setPublishing(null)}
           onPublish={(name) => {
-            setNaming(null);
-            void publishMap(naming, name);
+            setPublishing(null);
+            void publishMap(publishing, name);
           }}
         />
       )}
