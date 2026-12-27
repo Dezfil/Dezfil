@@ -3,7 +3,7 @@ import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widge
 import { newTurns, pressedQuery } from "./pressed-query";
 import { resolvePublication } from "./publication-scope";
 import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
-import { answersOthers, drawPublication, type Standing } from "./shared-drawing";
+import { answersOthers, drawPublication, endOfWaiting, type Standing } from "./shared-drawing";
 
 /** What a reader is answered: the numbers, or null for one who holds them,
  * and the tag they may be kept under. */
@@ -30,6 +30,7 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  * the numbers whether they may be kept.
  */
 export async function openingNumbers(token: string, holds: Holds, signal?: AbortSignal): Promise<OpeningNumbers | null> {
+  const end = endOfWaiting();
   // A state that has turned out to move by itself has no name here any more.
   let byItself: string | null = null;
   const found = (standing: Tagged): Standing<Counted> => {
@@ -59,7 +60,7 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
     // A tag's name can be told from the view's. Only what is known to stay the
     // same is confirmed at once; the rest is counted, and judged with it.
     if (here !== null && holds?.(here) && knownSettled(from.layers, from.fields)) return { values: null, tag: here };
-    const counting = await drawPublication(`numbers ${token}`, found(standing), lookAnew, signal);
+    const counting = await drawPublication(`numbers ${token}`, found(standing), lookAnew, end, signal);
     if (!counting) continue;
     const { value: { values, tag, revision, state }, outcome } = counting;
     // Who waited for numbers that are not for them has them counted anew.

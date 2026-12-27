@@ -44,8 +44,12 @@ interface Shared {
 }
 const drawings = new Map<string | symbol, Shared>();
 
-/** How long a reader stands in line before they are told to come back. */
+/** How long after they came a reader who stands in line is told to come back. */
 const IN_LINE_MS = 20_000;
+/** The end of that time for a reader who comes now. Taken once for each: who has
+ * to stand in line again, since the map was changed while it was drawn for them,
+ * has what is left of it. */
+export const endOfWaiting = (): number => performance.now() + IN_LINE_MS;
 /** And after how many seconds. */
 const COME_BACK_S = 5;
 
@@ -78,11 +82,11 @@ function unlessGone<T>(answer: Promise<T>, signal?: AbortSignal, ms?: number): P
 }
 const busy = () => new ApiError("published_maps_busy", ERROR_CATALOGUE.published_maps_busy, 503, { retryAfter: COME_BACK_S });
 
-/** Waits for a drawing as one of its readers. */
-async function join<T>(shared: Shared, signal?: AbortSignal): Promise<T> {
+/** Waits for a drawing as one of its readers, in line until `end`. */
+async function join<T>(shared: Shared, signal?: AbortSignal, end?: number): Promise<T> {
   shared.readers++;
   try {
-    if (shared.inLine) await unlessGone(shared.inLine, signal, IN_LINE_MS);
+    if (shared.inLine) await unlessGone(shared.inLine, signal, end === undefined ? undefined : Math.max(end - performance.now(), 0));
     const done = await unlessGone(shared.answer as Promise<T>, signal);
     // The first goes on at once, and the others one after another with what
     // else is asked of the server in between: an owner who takes the map back
@@ -179,16 +183,17 @@ function stand<T>(name: string | symbol, found: Standing<T>, look: (signal: Abor
  * wait for it in line. `link` is what its readers share in line, and `look`
  * finds it as it stands when its turn has come. Null for a reader who has to
  * look again: what they waited for is drawn or held by now, or is there no more.
+ * Who is still in line at `end` (endOfWaiting) is told to come back.
  *
  * What was read is told by its datasets and files: two of the map's own that
  * change names and change back while they are read are not noticed. */
 export async function drawPublication<T>(link: string, found: Standing<T>, look: (signal: AbortSignal) => Promise<Standing<T> | null>,
-  signal?: AbortSignal): Promise<Drawing<T> | null> {
+  end: number, signal?: AbortSignal): Promise<Drawing<T> | null> {
   if (signal?.aborted) throw new EvaluationCancelled();
   // It goes by its place in line until the moment it begins, so whoever finds
   // it there came before.
   const line = `in line ${link}`, begun = found.state === null ? undefined : drawings.get(found.state);
-  const done = await join<Omit<Drawing<T>, "joined"> | null>(begun ?? drawings.get(line) ?? stand(line, found, look), signal);
+  const done = await join<Omit<Drawing<T>, "joined"> | null>(begun ?? drawings.get(line) ?? stand(line, found, look), signal, end);
   return done && { ...done, joined: begun !== undefined };
 }
 

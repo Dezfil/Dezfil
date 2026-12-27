@@ -6,7 +6,7 @@ import { forgetPublications } from "@/lib/query/publication-namespace";
 import type { ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
 import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
-import { answersOthers, drawPublication, type Outcome, type Standing } from "./shared-drawing";
+import { answersOthers, drawPublication, endOfWaiting, type Outcome, type Standing } from "./shared-drawing";
 import type { PublishedView } from "./publish-service";
 
 type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
@@ -138,7 +138,7 @@ async function resolvePublishedAnswerWork(
   //
   // Time goes on for who waits: a held view is as old for them as for one who
   // comes in the moment they look at it.
-  const came = Date.now(), at = () => now + Date.now() - came;
+  const came = Date.now(), at = () => now + Date.now() - came, end = endOfWaiting();
   // A state that has turned out to move by itself has no name here any more.
   let byItself: string | null = null;
   const found = ({ publication: assembling, tag }: Tagged, looked: number): Standing<Assembled> => {
@@ -169,7 +169,7 @@ async function resolvePublishedAnswerWork(
     if (standing.tag !== null && holds?.(standing.tag)) return { json: null, tag: standing.tag };
     const kept = heldAsItStands(standing);
     if (kept) return { json: kept.json, tag: kept.tag };
-    const drawing = await drawPublication(`view ${token}`, found(standing, looked), lookAnew, signal);
+    const drawing = await drawPublication(`view ${token}`, found(standing, looked), lookAnew, end, signal);
     if (!drawing) continue;
     // What was drawn is the map as it stood when its turn had come, which may
     // be a later state than the one found here.

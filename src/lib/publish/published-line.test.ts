@@ -90,6 +90,8 @@ const moving = ({ layer }: Published) => run("UPDATE layers SET sql = 'SELECT *,
 const begun = () => drawings.map(({ layer }) => layer);
 const nth = async (n: number) => { await vi.waitFor(() => { expect(drawings.length).toBeGreaterThanOrEqual(n); }, { timeout: 10_000, interval: 5 }); return drawings[n - 1]; };
 const inLine = (waiting: number) => vi.waitFor(() => { expect(drawingLine().state()).toEqual({ drawing: 2, waiting }); }, { timeout: 10_000, interval: 5 });
+/** Goes on once it is so, also where the timers stand still. */
+const until = async (so: () => boolean) => { while (!so()) await new Promise((resolve) => setImmediate(resolve)); };
 const readersOf = (n: number) => vi.waitFor(() => { expect(sharedDrawingsForTests().reduce((sum, [, readers]) => sum + readers, 0)).toBe(n); }, { timeout: 10_000, interval: 5 });
 
 interface Answer { status: number; tag: string | null; caching: string | null; again: string | null; text: string }
@@ -283,6 +285,31 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     drawings[0].go(); await before;
     (await nth(2)).go();
     isWhole(await late);
+  });
+
+  it("is told so after twenty seconds in all, also where the map was changed while it was drawn for them", async () => {
+    const before = ask(first);
+    await nth(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const answer = ask(second); let told = false; void answer.then(() => { told = true; });
+    await until(() => drawingLine().state().waiting === 1);
+    await vi.advanceTimersByTimeAsync(15_000);
+    drawings[0].go(); await until(() => drawings.length === 2);
+    const next = ask(third); await until(() => drawingLine().state().waiting === 1);
+    run("UPDATE layers SET sql = 'SELECT * FROM roads WHERE size > 1' WHERE id = ?", second.layer.id);
+    drawings[1].go();
+    // They stand in line again, behind the third map.
+    await until(() => drawings.length === 3 && drawingLine().state().waiting === 1);
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(told).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+    expect(told).toBe(true);
+    expect(await answer).toMatchObject({ status: 503, again: "5" });
+    vi.useRealTimers();
+    drawings[2].go();
+    isWhole(await before); isWhole(await next);
+    expect(begun()).toEqual(["First", "Second", "Third"]);
   });
 
   it("is refused where the map was taken back meanwhile, and nothing is drawn for them", async () => {
