@@ -12,14 +12,18 @@ export type KeyPayer = "own" | "instance";
 export const ANTHROPIC_PUBLIC_ADDRESS = "https://api.anthropic.com";
 export const OPENAI_PUBLIC_ADDRESS = "https://api.openai.com/v1";
 
-/** Each header the environment asks the SDK to add, cancelled. The SDK reads
- * the variable itself, so what it would add has to be named to be removed. */
-function cancelled(headers: string | undefined): Record<string, null> {
-  const names = (headers ?? "").split("\n").flatMap((line) => {
+/** The names of the headers the environment asks the SDK to add. */
+function headerNames(headers: string | undefined): string[] {
+  return (headers ?? "").split("\n").flatMap((line) => {
     const colon = line.indexOf(":");
     return colon > 0 ? [line.slice(0, colon).trim()] : [];
   });
-  return Object.fromEntries(names.map((name) => [name, null]));
+}
+
+/** Each of those headers, cancelled. The SDK reads the variable itself, so what
+ * it would add has to be named to be removed. */
+function cancelled(headers: string | undefined): Record<string, null> {
+  return Object.fromEntries(headerNames(headers).map((name) => [name, null]));
 }
 
 export function bareAnthropicOptions(apiKey: string, env: Record<string, string | undefined> = process.env) {
@@ -28,12 +32,28 @@ export function bareAnthropicOptions(apiKey: string, env: Record<string, string 
     authToken: null,
     webhookKey: null,
     baseURL: ANTHROPIC_PUBLIC_ADDRESS,
-    // The key is restated last, so a variable that names its header cannot replace it.
-    defaultHeaders: { ...cancelled(env.ANTHROPIC_CUSTOM_HEADERS), "x-api-key": apiKey },
+    // The key goes out once, in its own header, and is restated last, so a
+    // variable that names either header cannot replace it.
+    defaultHeaders: { ...cancelled(env.ANTHROPIC_CUSTOM_HEADERS), authorization: null, "x-api-key": apiKey },
     // A redirect would carry the key's header to wherever it points.
     fetchOptions: { redirect: "error" as const },
     logLevel: "off" as const,
   };
+}
+
+/**
+ * The instance's key, in the headers a gateway in front of the provider reads.
+ * Left alone, the SDK puts the key in `Authorization` and drops
+ * `ANTHROPIC_AUTH_TOKEN`; a gateway set up for `X-Api-Key`, with or without a
+ * token of its own beside it, would then refuse every turn. The provider takes
+ * the key in either header. A header the operator names in
+ * `ANTHROPIC_CUSTOM_HEADERS` is theirs and stays as they wrote it.
+ */
+export function instanceAnthropicOptions(apiKey: string, env: Record<string, string | undefined> = process.env) {
+  const named = new Set(headerNames(env.ANTHROPIC_CUSTOM_HEADERS).map((name) => name.toLowerCase()));
+  const token = env.ANTHROPIC_AUTH_TOKEN?.trim();
+  const headers = { "x-api-key": apiKey, authorization: token ? `Bearer ${token}` : null };
+  return { apiKey, defaultHeaders: Object.fromEntries(Object.entries(headers).filter(([name]) => !named.has(name))) };
 }
 
 export function bareOpenAIOptions(apiKey: string, env: Record<string, string | undefined> = process.env) {

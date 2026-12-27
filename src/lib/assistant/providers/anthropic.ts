@@ -1,8 +1,9 @@
 import { readAnthropicStream } from "./anthropic-stream";
 import { anthropicTool } from "./anthropic-tool-schema";
+import { anthropicWords } from "./anthropic-failure";
 import { apiFailureSentence, rejectedKeySentence } from "./api-failure";
 import { scrubbedError, scrubKey } from "./scrub";
-import { bareAnthropicOptions, type KeyPayer } from "./bare-client";
+import { bareAnthropicOptions, instanceAnthropicOptions, type KeyPayer } from "./bare-client";
 import { effortToSend } from "../model-knowledge";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ToolDef } from "@/lib/tools/tools";
@@ -44,14 +45,14 @@ function imageBlock(image: ProviderImage): Anthropic.ImageBlockParam {
 
 function mapError(error: unknown, apiKey: string, payer: KeyPayer): never {
   if (error instanceof Anthropic.AuthenticationError) {
-    throw new ProviderError(rejectedKeySentence("Anthropic", payer), "auth", scrubKey(error.message, apiKey));
+    throw new ProviderError(rejectedKeySentence("Anthropic", payer), "auth", scrubKey(anthropicWords(error), apiKey));
   }
   if (error instanceof Anthropic.APIError) {
     // The SDK's own error shape: a status when the failure was an HTTP
     // response, and for one delivered inside the stream the body's `error.type`
     // instead. Neither present, the message stands alone.
     throw new ProviderError(
-      scrubKey(apiFailureSentence("Anthropic", [error.status, error.type], error.message), apiKey),
+      scrubKey(apiFailureSentence("Anthropic", [error.status, error.type], anthropicWords(error)), apiKey),
       "provider",
     );
   }
@@ -66,7 +67,7 @@ export function anthropicProvider(
   payer: KeyPayer = "instance",
 ): ModelProvider {
   const client = new Anthropic({
-    ...(payer === "own" ? bareAnthropicOptions(apiKey) : { apiKey }),
+    ...(payer === "own" ? bareAnthropicOptions(apiKey) : instanceAnthropicOptions(apiKey)),
     maxRetries: 0,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   });
