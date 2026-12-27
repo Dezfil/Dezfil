@@ -46,8 +46,10 @@ export interface DashboardLayer {
 }
 
 export interface DashboardEndpoints {
+  /** `signal` ends once nobody waits for the answer any more. */
   values: (
     selections: WidgetSelection[],
+    signal: AbortSignal,
   ) => Promise<EndpointResult<WidgetValues>>;
   settle: (
     layerId: string,
@@ -285,15 +287,14 @@ export function useWidgetDashboard({
     revision,
     valuesRetry,
   ]);
-  const fetchSeq = useRef(0);
   useEffect(() => {
     if (!computes) return;
-    const seq = ++fetchSeq.current;
+    const stop = new AbortController(), { signal } = stop;
     const timer = setTimeout(() => {
-      void endpoints.values(selections).then((outcome) => {
+      void endpoints.values(selections, signal).then((outcome) => {
         // Superseded — newer conditions own the state (not a failure);
         // this answer is simply dropped.
-        if (fetchSeq.current !== seq) return;
+        if (signal.aborted) return;
         setValuesResolved({
           key: valuesKey,
           state: resolveAnswer(beginAnswer(true), false, outcome),
@@ -301,7 +302,7 @@ export function useWidgetDashboard({
         if (outcome.ok) setValues(outcome.data);
       });
     }, 200);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); stop.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valuesKey]);
 

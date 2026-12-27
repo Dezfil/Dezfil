@@ -7,17 +7,18 @@ import type { DashboardEndpoints } from "../widgets/use-widget-dashboard";
  * the window the reader moved the docked timeline to, if they did. The numbers
  * the map opens with are a plain read, which the browser, or a cache in front
  * of the instance, may keep and ask about; under a reader's own choice they
- * are asked for each time. */
+ * are asked for each time, and not again by the page itself. */
 export function publishedEndpoints(
   token: string,
   timeline: { min: string | null; max: string | null } | undefined,
 ): DashboardEndpoints {
   const base = `/api/published/${encodeURIComponent(token)}`;
-  const read = async <T>(path: string, init?: RequestInit): Promise<EndpointResult<T>> => {
+  const read = async <T>(path: string, init?: RequestInit, signal?: AbortSignal): Promise<EndpointResult<T>> => {
     try {
       // The numbers the map opens with are only read, so the page comes back
-      // for them when the server says it has the time.
-      const r = await (init ? fetch(`${base}/${path}`, init) : readAgain(`${base}/${path}`));
+      // for them when the server says it has the time, for as long as anybody
+      // waits for them.
+      const r = await (init ? fetch(`${base}/${path}`, init) : readAgain(`${base}/${path}`, { signal }));
       if (!r.ok) return { ok: false, error: await readApiFailure(r) };
       return { ok: true, data: (await r.json()) as T };
     } catch {
@@ -30,9 +31,9 @@ export function publishedEndpoints(
     body: JSON.stringify(body),
   });
   return {
-    values: (selections) => selections.length || timeline
+    values: (selections, signal) => selections.length || timeline
       ? ask("widget-values", { selections, timeline })
-      : read("widget-values"),
+      : read("widget-values", undefined, signal),
     settle: (layerId, filters) => ask(`render/${layerId}`, { selections: filters }),
   };
 }

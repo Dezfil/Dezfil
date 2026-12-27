@@ -83,6 +83,7 @@ async function open(stored = seen) {
   return {
     asked,
     answer: (at: number, value: number) => step(() => asked()[at].ok(count(value))),
+    refuse: (at: number, status: number) => step(() => asked()[at].refuse(status, "rate_limited", "Later.")),
     press: (key: string, end = "Window start") =>
       step(() => { labelled(end).dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key })); }),
     click: (label: string) => step(() => labelled(label).click()),
@@ -141,6 +142,18 @@ describe("a published card and the reader's window", () => {
     await page.answer(1, 77);
     expect(page.text()).toContain("42");
     expect(page.text()).not.toContain("77");
+  });
+
+  it("asks no more for the opening numbers once the reader has chosen others", async () => {
+    const page = await open();
+    await page.refuse(0, 429);
+    await page.press("ArrowRight");
+    await page.wait(600); await page.wait(200);
+    await page.answer(1, 97);
+    // The first read would have come back several times by now.
+    for (let i = 0; i < 6; i++) await page.wait(10_000);
+    expect(page.asked().map((c) => c.method)).toEqual(["GET", "POST"]);
+    expect(page.text()).toContain("97");
   });
 
   it("asks as at the opening again once the window is back where it was", async () => {
