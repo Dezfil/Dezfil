@@ -7,6 +7,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A published map serves many readers at once. Those who open it in the same
+  moment share one drawing of the map, and one count of its widgets' numbers.
+  Each had one of their own, which could leave some of a crowd with a layer
+  missing, and the map's owner waiting. Unpublishing or changing the map takes
+  effect for every reader at once, as before.
+
 ## [0.9.0]
 
 ### Added

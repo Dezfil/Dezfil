@@ -24,7 +24,7 @@ it("keeps a cached published result until freshness expires, then evaluates unde
   const held = Promise.withResolvers<Awaited<ReturnType<typeof engine.connectQueryInstance>>>();
   const connect = vi.spyOn(engine, "connectQueryInstance").mockReturnValue(held.promise);
   writeStoredSettings({ queryTimeoutS: 5 }, f.db);
-  expect(await getPublishedView(token, now + 29_999)).toBe(cached);
+  expect(await getPublishedView(token, now + 29_999)).toEqual(cached);
   expect(connect).not.toHaveBeenCalled();
 
   vi.useFakeTimers();
@@ -39,7 +39,6 @@ it("keeps a cached published result until freshness expires, then evaluates unde
     await vi.advanceTimersByTimeAsync(2);
     expect(settled).toBe(true);
     const fresh = await pending;
-    expect(fresh).not.toBe(cached);
     expect(fresh?.layers[0].render).toMatchObject({ ok: false, error: { code: "query_timeout" } });
     expect(cached?.layers[0].render.ok).toBe(true);
   } finally {

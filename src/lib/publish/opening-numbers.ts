@@ -2,6 +2,7 @@ import { knownSettled } from "@/lib/query/settled-sql";
 import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widget-service";
 import { resolvePublication, requirePublicationScope } from "./publication-scope";
 import { taggedPublication, tagOf, type Holds } from "./publication-tag";
+import { answersOthers, drawPublication, type Drawing } from "./shared-drawing";
 
 /** What a reader is answered: the numbers, or null for one who holds them,
  * and the tag they may be kept under. */
@@ -17,26 +18,42 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  * card, and the timeline where the author left it. Null for a link that shows
  * none.
  *
- * They are counted for each reader who does not hold them, and kept nowhere
- * here, so who names a tag is always answered from the map as it stands. They
- * go out without a tag where they would come out otherwise by themselves: what
- * is behind a card reads the clock or draws random rows, a card failed, or
- * the data changed while they were counted. A card on a hidden layer counts as
- * any other. The view has nothing of such a layer and keeps its own tag, so
- * whoever keeps a map asks the numbers whether they may be kept.
+ * They are counted for whoever does not hold them, once for all who ask at the
+ * same time (shared-drawing.ts), and kept nowhere here, so who names a tag is
+ * always answered from the map as it stands. They go out without a tag where
+ * they would come out otherwise by themselves: what is behind a card reads the
+ * clock or draws random rows, a card failed, or the data changed while they
+ * were counted. A card on a hidden layer counts as any other. The view has
+ * nothing of such a layer and keeps its own tag, so whoever keeps a map asks
+ * the numbers whether they may be kept.
  */
 export async function openingNumbers(token: string, holds: Holds, signal?: AbortSignal): Promise<OpeningNumbers | null> {
-  const standing = await taggedPublication(token, signal);
-  if (!standing?.publication.map.widgetsPublished) return null;
-  const { map, layers, scope } = standing.publication, tag = numbersTag(standing.tag);
-  const held = tag !== null && !!holds?.(tag), from = countedFrom(map.widgets, layers);
-  // A tag's name can be told from the view's. Only what is known to stay the
-  // same is confirmed at once; the rest is counted, and judged with it.
-  if (held && knownSettled(from.layers, from.fields)) return { values: null, tag };
-  let settled = false;
-  const values = await computeWidgetValues(scope, map, layers, [], undefined, signal, (same) => { settled = same; });
-  requirePublicationScope(scope);
-  const current = settled && tag !== null ? resolvePublication(token) : null;
-  const kept = current && numbersTag(tagOf(current)) === tag ? tag : null;
-  return { values: kept !== null && held ? null : values, tag: kept };
+  for (let byItself = false; ;) {
+    const standing = await taggedPublication(token, signal);
+    if (!standing?.publication.map.widgetsPublished) return null;
+    const { map, layers, scope, revision } = standing.publication, tag = numbersTag(standing.tag);
+    const held = tag !== null && !!holds?.(tag), from = countedFrom(map.widgets, layers);
+    // A tag's name can be told from the view's. Only what is known to stay the
+    // same is confirmed at once; the rest is counted, and judged with it.
+    if (held && knownSettled(from.layers, from.fields)) return { values: null, tag };
+    const counting: Drawing<WidgetValues> = await drawPublication(scope, tag === null || byItself ? null : `numbers ${tag} ${revision}`,
+      async (says, signal) => {
+        let same = false;
+        const counted = await computeWidgetValues(scope, map, layers, [], undefined, signal, (settled) => { same = settled; });
+        // A card whose layer is gone stays the same; any other error is a failure.
+        if (same) says("settled");
+        else if (counted.widgets.some((card) => "error" in card && card.errorCode !== "widget_layer_missing")) says("unfinished");
+        return counted;
+      }, signal);
+    const { value: values, outcome } = counting;
+    // Who waited for numbers that are not for them has them counted anew.
+    if (counting.joined && !answersOthers(outcome)) {
+      byItself = outcome === "moves";
+      continue;
+    }
+    requirePublicationScope(scope);
+    const current = outcome === "settled" && tag !== null ? resolvePublication(token) : null;
+    const kept = current && numbersTag(tagOf(current)) === tag ? tag : null;
+    return { values: kept !== null && held ? null : values, tag: kept };
+  }
 }

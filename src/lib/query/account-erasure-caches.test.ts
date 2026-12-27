@@ -15,6 +15,7 @@ import { namespaceFor } from "./namespace";
 import { mapEvaluation } from "./context";
 import { resolvePublication, publicationNamespacesForTests, publicationNamespacePendingForTests } from "./publication-namespace";
 import { resolvePublishedView, publicationViewsForTests, publicationPendingForTests, publicationViewForTests } from "@/lib/publish/publication-resolution";
+import { sharedDrawingsForTests } from "@/lib/publish/shared-drawing";
 import type { PublishedView } from "@/lib/publish/publish-service";
 import { collectInputs, inputCollectionsForTests, foldEvaluation, noteCatalogue, openCollections } from "./evaluation-inputs";
 import { settledLayers, verdictsForTests } from "./settled-sql";
@@ -78,6 +79,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     "query/publication-namespace.ts#pending": () => publicationNamespacePendingForTests() ? [["target pending"], ["control pending"]] : [[], []],
     "publish/publication-resolution.ts#cache": () => [publicationViewsForTests().filter(k => k === "token-0"), publicationViewsForTests().filter(k => k === "token-1")],
     "publish/publication-resolution.ts#pending": () => publicationPendingForTests() ? [["target assembly"], ["control assembly"]] : [[], []],
+    "publish/shared-drawing.ts#drawings": () => maps.map(m => sharedDrawingsForTests().map(([name]) => name).filter(name => name.includes(m.id))) as [string[], string[]],
     "geometry/inspection-cache.ts#inspectionCache.entries": () => tables.map(t => inspect.entriesForTests().filter(k => k.includes(t.id))) as [string[], string[]],
     "geometry/inspection-cache.ts#inspectionCache.pending": () => inspect.pendingForTests() ? [["target inspection"], ["control inspection"]] : [[], []],
     "geometry/service.ts#cachedInspection": () => tables.map(t => inspectionEntriesForTests().filter(k => k.includes(t.id))) as [string[], string[]],

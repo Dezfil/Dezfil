@@ -1,11 +1,12 @@
 import { publishedFramingPolicy } from "@/lib/auth/published-framing";
 import { drawingTag, holdsDrawing, namedInputs } from "@/lib/layer-drawing";
 import { boundedEvaluation } from "@/lib/query/bounded";
-import { resolvedPublicationNamespace } from "@/lib/query/namespace";
+import { publicationRevision, resolvedPublicationNamespace } from "@/lib/query/namespace";
 import { currentPublishedTile } from "@/lib/tiles/published";
 import { publishedFrame } from "./published-frame";
 import { publishedPage } from "./published-page";
 import { resolvePublication, type PublicationScope } from "./publication-scope";
+import { together } from "./shared-drawing";
 
 /**
  * What a published map's answer is made from, as the entity tag it goes out
@@ -73,17 +74,18 @@ export function tagOf(publication: Publication): string | null {
 /** What a link shows, as things stand, with its tag. Null for a link that
  * shows no map. The names the map's SQL binds are resolved first when nothing
  * asked for them since the server started, or since the owner's datasets
- * changed: the SQL is read for it, never run. */
+ * changed: the SQL is read for it, never run, and once for all who ask. */
 export async function taggedPublication(token: string, signal?: AbortSignal): Promise<{ publication: Publication; tag: string | null } | null> {
   let publication = resolvePublication(token);
   if (publication && resolvedPublicationNamespace(publication.scope) === null) {
+    const { scope } = publication;
     // Without them the answer goes out as it is, only without a tag.
-    await resolveNames(publication.scope, signal).catch(() => {});
+    await together(`names ${token} ${publicationRevision(scope)}`, (signal) => resolveNames(scope, signal), signal).catch(() => {});
     publication = resolvePublication(token);
   }
   return publication && { publication, tag: tagOf(publication) };
 }
 
-async function resolveNames(scope: PublicationScope, signal?: AbortSignal): Promise<void> {
+async function resolveNames(scope: PublicationScope, signal: AbortSignal): Promise<void> {
   await boundedEvaluation(async () => {}, { scope, signal });
 }
