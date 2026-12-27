@@ -2,11 +2,11 @@
 title: "Reverse proxy and HTTPS"
 summary: "Serve Dezfil at your own domain over HTTPS, with Caddy or nginx in front of it."
 read_when:
-  - "you want people to reach Dezfil at your own domain over HTTPS"
-  - "you put Caddy or nginx in front of Dezfil"
+  - "you put Caddy or nginx in front of Dezfil, to reach it at your own domain over HTTPS"
   - "you need to know what to set DEZFIL_TRUSTED_PROXIES to"
   - "sign-in works on the server but fails through your domain"
   - "uploads, long imports or the assistant's answers fail or stall behind nginx"
+  - "you want a cache of your own to serve your published maps"
 audience:
   - operator
 checked: none
@@ -203,6 +203,24 @@ Set `DEZFIL_TRUSTED_PROXIES` to the address Dezfil sees your proxy's requests ar
 | **Session cookie name** | `DEZFIL_SESSION_COOKIE` |  | port-based | ASCII letters, digits and ``!#$%&'*+-.^_`\|~``; any other value stops the server at start | Browser session cookie name, derived from the listening port unless overridden. | By variable, after a restart |
 
 <!-- settings-proxies:end -->
+
+## Serve published maps from a cache
+
+A cache of your own in front of Dezfil can hold the two answers that carry a published map's data, and send them to every reader:
+
+| Address | What it answers |
+|---|---|
+| `GET /api/published/<PUBLISH_TOKEN>` | The map, its layers and their data |
+| `GET /api/published/<PUBLISH_TOKEN>/widget-values` | The numbers its widgets open with |
+
+- **Keep** an answer with status 200 and an `ETag`, under its full address. An answer without an `ETag` must not be kept: a query behind it reads the clock or draws random rows, or part of the map failed or is still being prepared.
+- **Ask before each use:** send the kept `ETag` in `If-None-Match`. Dezfil answers `304` while the copy is right, without running the map's queries. It checks the map as it is at that moment, so a copy ends with the first question after an edit, new data or **Unpublish**.
+- **One question is enough for a map:** while the first address answers `304`, the widgets' numbers and the page at `/v/<PUBLISH_TOKEN>` are unchanged too.
+- **Pass on** every other request, such as map tiles and what a reader filters.
+
+Both answers say `Cache-Control: private, no-cache`, so most caches keep neither until you set them to. If yours answers without asking, readers can still open a map after you unpublish it, until the copy is deleted.
+
+Pass the visitor's address on as in step 1. Questions the cache asks by itself all count as one visitor's: raise **Requests per visitor** in [Limits](../api/limits.md#limits-an-operator-changes) if Dezfil answers them with 429.
 
 ## Troubleshooting
 
