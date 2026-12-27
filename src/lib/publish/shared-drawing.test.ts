@@ -304,6 +304,27 @@ describe("a reader who comes after a change", () => {
   });
 });
 
+describe("who waits for the numbers while the owner changes the map", () => {
+  it.each<[string, () => unknown, object, string]>([
+    ["shows no cards any more", () => run("UPDATE maps SET widgets_published = 0 WHERE id = ?", map.id), gone, "not_found"],
+    ["takes the card away", () => run("UPDATE maps SET widgets = '[]' WHERE id = ?", map.id), { status: 200 }, '"widgets":[]'],
+    ["narrows the layer's query", () => run("UPDATE layers SET sql = 'SELECT * FROM roads WHERE size > 1' WHERE id = ?", layer.id), { status: 200, caching: "private, no-cache" }, '"value":1'],
+    ["deletes the dataset", () => run("DELETE FROM data_tables WHERE id = ?", tables.roads.id), { status: 200, tag: null }, '"errorCode"'],
+  ])("is answered from the map as it is by then: the owner %s", async (_, change, status, text) => {
+    await ask(undefined, "the numbers");
+    const drawing = hold(), readers = many(5, "the numbers");
+    await drawing.waiting(5);
+    await drawing.read(1);
+    change();
+    drawing.go();
+    for (const answer of await Promise.all(readers)) {
+      expect(answer).toMatchObject(status);
+      expect(answer.text).toContain(text);
+      expect(answer.text).not.toContain('"value":2');
+    }
+  });
+});
+
 it("who has waited past the freshness bound is not answered from a view held longer", async () => {
   await ask();
   invalidatePublishedToken(token);

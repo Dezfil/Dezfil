@@ -2,11 +2,10 @@ import { admitAccountWork, accountMaterialAvailable } from "@/lib/auth/account-d
 import { registerQueryStore, queryRetentionGeneration } from "@/lib/query/retained";
 import { resolvePublication } from "./publication-scope";
 import { limits } from "@/lib/limits";
-import { publicationRevision } from "@/lib/query/namespace";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import type { ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
-import { taggedPublication, tagOf, type Holds } from "./publication-tag";
+import { revisionOf, taggedPublication, tagOf, type Holds } from "./publication-tag";
 import { answersOthers, drawPublication, type Drawing, type Outcome } from "./shared-drawing";
 import type { PublishedView } from "./publish-service";
 
@@ -48,12 +47,6 @@ export function cachedPublicationInputs(token: string): ArtifactInputs | null {
 export function resetPublishCache(): void {
   cache.clear();
   forgetPublications();
-}
-
-/** A snapshot's revision with what its mounts are resolved from: a change of
- * the owner's reach, or of the map's SQL, retires an assembled view. */
-function revisionOf(snapshot: PublicationSnapshot): string {
-  return JSON.stringify([snapshot.revision, publicationRevision(snapshot.scope)]);
 }
 
 /** The view held for a token, where it may be served now: like any retained

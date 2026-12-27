@@ -58,6 +58,12 @@ export function publicationTag(publication: Publication): string | null {
   ]);
 }
 
+/** A snapshot's revision with what its mounts are resolved from: a change of
+ * the owner's reach, or of the map's SQL, retires what was made from it. */
+export function revisionOf(publication: Publication): string {
+  return JSON.stringify([publication.revision, publicationRevision(publication.scope)]);
+}
+
 /** Whether a reader named this tag as what they hold; null for one who named
  * none. */
 export type Holds = ((tag: string) => boolean) | null;

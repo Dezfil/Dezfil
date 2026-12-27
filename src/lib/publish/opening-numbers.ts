@@ -1,8 +1,8 @@
 import { knownSettled } from "@/lib/query/settled-sql";
 import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widget-service";
 import { newTurns, pressedQuery } from "./pressed-query";
-import { resolvePublication, requirePublicationScope } from "./publication-scope";
-import { taggedPublication, tagOf, type Holds } from "./publication-tag";
+import { resolvePublication } from "./publication-scope";
+import { revisionOf, taggedPublication, tagOf, type Holds } from "./publication-tag";
 import { answersOthers, drawPublication, type Drawing } from "./shared-drawing";
 
 /** What a reader is answered: the numbers, or null for one who holds them,
@@ -21,7 +21,8 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  *
  * They are counted for whoever does not hold them, once for all who ask at the
  * same time (shared-drawing.ts), and kept nowhere here, so who names a tag is
- * always answered from the map as it stands. They go out without a tag where
+ * always answered from the map as it stands, and where the map was changed
+ * while they were counted they are counted again. They go out without a tag where
  * they would come out otherwise by themselves: what is behind a card reads the
  * clock or draws random rows, a card failed, or the data changed while they
  * were counted. A card on a hidden layer counts as any other. The view has
@@ -32,7 +33,7 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
   for (let byItself = false; ;) {
     const standing = await taggedPublication(token, signal);
     if (!standing?.publication.map.widgetsPublished) return null;
-    const { map, layers, scope, revision } = standing.publication, tag = numbersTag(standing.tag);
+    const { map, layers, scope } = standing.publication, tag = numbersTag(standing.tag), revision = revisionOf(standing.publication);
     const held = tag !== null && !!holds?.(tag), from = countedFrom(map.widgets, layers);
     // A tag's name can be told from the view's. Only what is known to stay the
     // same is confirmed at once; the rest is counted, and judged with it.
@@ -53,9 +54,11 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
       byItself = outcome === "moves";
       continue;
     }
-    requirePublicationScope(scope);
-    const current = outcome === "settled" && tag !== null ? resolvePublication(token) : null;
-    const kept = current && numbersTag(tagOf(current)) === tag ? tag : null;
+    // Judged again by the map as it stands now, for each who waited: the owner
+    // may have taken back the map, its cards or a dataset, or changed a query.
+    const current = resolvePublication(token);
+    if (!current || revisionOf(current) !== revision) continue;
+    const kept = outcome === "settled" && tag !== null && numbersTag(tagOf(current)) === tag ? tag : null;
     return { values: kept !== null && held ? null : values, tag: kept };
   }
 }
