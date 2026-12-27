@@ -15,6 +15,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   before the upgrade. [Upgrade](docs/self-host/upgrade.md#go-back-to-the-old-version)
   shows how to go back.
 
+### Fixed
+
+- A PostGIS connection takes a new password when the instance's encryption key
+  cannot read the saved one, as after a restore with another key. It stays the
+  same connection, so its snapshots refresh again. Until now it had to be deleted
+  and added again, and its snapshots could no longer refresh.
+
 ## [0.9.0]
 
 ### Added

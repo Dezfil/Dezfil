@@ -374,6 +374,56 @@ describe("POST /api/connections/postgis validation", () => {
     expect(connectionPassword(testAccountScope(), "c1") === "stored-value").toBe(true);
   });
 
+  describe("a saved password that the instance's key cannot read", () => {
+    const row = () => metadataDb().prepare("SELECT * FROM pg_connections WHERE id = ?").get("c1");
+    const edit = (body: Record<string, unknown>) => PATCH(testAccountRequest(request(body)), { params: Promise.resolve({ id: "c1" }) });
+    beforeEach(() => {
+      insertConnection(testAccountScope(), {
+        id: "c1", name: "City", host: "db.example.org", port: 5432, database: "gis",
+        username: "reader", password: "stored-value", ssl: true, sslVerify: true,
+      });
+      // As after a restore with another key.
+      vi.stubEnv("DEZFIL_SECRET_KEY", "ab".repeat(32));
+      resetSecretKeyCache();
+      expect(() => connectionPassword(testAccountScope(), "c1")).toThrow();
+      testConnection.mockResolvedValue({ serverVersion: "PostgreSQL 16.4", postgisVersion: "3.4.3" });
+    });
+    afterEach(() => { vi.unstubAllEnvs(); });
+
+    it("takes a new one on the same connection", async () => {
+      const response = await edit({ password: "typed-again" });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ id: "c1", name: "City", status: "connected" });
+      expect(testConnection).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ host: "db.example.org", username: "reader", sslVerify: true, password: "typed-again" }),
+      );
+      expect(connectionPassword(testAccountScope(), "c1")).toBe("typed-again");
+    });
+
+    it.each([
+      ["the database", { database: "warehouse" }],
+      ["the user, as the form sends it", { name: "City", host: "db.example.org", port: "5432", database: "gis", username: "other", password: "", ssl: true, sslVerify: true }],
+    ])("asks for one before a change of %s reaches the source", async (_case, body) => {
+      const before = row();
+      const response = await edit(body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: {
+        code: "connection_password_required",
+        message: "The instance's encryption key cannot read the saved password. Enter the password again.",
+      } });
+      expect(testConnection).not.toHaveBeenCalled();
+      expect(row()).toEqual(before);
+    });
+
+    it("renames without one", async () => {
+      const before = row();
+      const response = await edit({ name: "Town" });
+      expect(response.status).toBe(200);
+      expect(testConnection).not.toHaveBeenCalled();
+      expect(row()).toEqual({ ...(before as object), name: "Town" });
+    });
+  });
+
   it("leaves fields, password, and status unchanged when the candidate fails", async () => {
     insertConnection(testAccountScope(), {
       id: "c1",
