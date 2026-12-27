@@ -85,6 +85,8 @@ function hold() {
     opts?.published ? open(layer.name, signal, () => render(scope, layer, signal, opts)) : render(scope, layer, signal, opts));
   vi.spyOn(widgetService, "computeWidgetValues").mockImplementation((...args) => open(args[2][0].name, args[5], () => count(...args)));
 }
+/** The clock is in its query. */
+const moving = ({ layer }: Published) => run("UPDATE layers SET sql = 'SELECT *, now() AS seen FROM roads' WHERE id = ?", layer.id);
 const begun = () => drawings.map(({ layer }) => layer);
 const nth = async (n: number) => { await vi.waitFor(() => { expect(drawings.length).toBeGreaterThanOrEqual(n); }, { timeout: 10_000, interval: 5 }); return drawings[n - 1]; };
 const inLine = (waiting: number) => vi.waitFor(() => { expect(drawingLine().state()).toEqual({ drawing: 2, waiting }); }, { timeout: 10_000, interval: 5 });
@@ -196,6 +198,36 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect((await again).tag).toBe(answers[0].tag);
   });
 
+  it("shares the drawing with all who came before it began, also where the map moves by itself", async () => {
+    moving(second);
+    const before = ask(first);
+    await nth(1);
+    const each = Array.from({ length: 4 }, () => ask(second));
+    await readersOf(5);
+    await inLine(1);
+    drawings[0].go(); await before;
+    (await nth(2)).go();
+    for (const answer of await Promise.all(each)) expect(answer).toMatchObject({ status: 200, tag: null, caching: "private, no-store" });
+    expect(begun()).toEqual(["First", "Second"]);
+  });
+
+  it("does not wait behind each reader of a map that moves by itself", async () => {
+    moving(second);
+    const crowd = Array.from({ length: 12 }, () => ask(second));
+    await nth(1);
+    await vi.waitFor(() => { expect(sharedDrawingsForTests().map(([, readers]) => readers)).toEqual([12]); });
+    drawings[0].go(); await Promise.race(crowd);
+    for (let i = 0; i < 40; i++) await new Promise((resolve) => setImmediate(resolve));
+    const other = ask(third);
+    const going = setInterval(() => { drawings.forEach((drawing) => drawing.go()); }, 5);
+    isWhole(await other);
+    for (const answer of await Promise.all(crowd)) expect(answer).toMatchObject({ status: 200, tag: null });
+    clearInterval(going);
+    // One view, which is held for all. One count for who came first, one for the
+    // next of them, and one for all others.
+    expect(begun()).toEqual(lane === "the view" ? ["Second", "Third"] : ["Second", "Second", "Second", "Third"]);
+  });
+
   it("gives up the place when the last who waited for that map has gone", async () => {
     const before = ask(first);
     await nth(1);
@@ -275,19 +307,41 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect(begun()).toEqual(["First"]);
   });
 
-  it.runIf(lane === "the view")("is answered from the view of who stood before them, where each stands for themselves", async () => {
+  // Each stood for themselves here at first: a state that cannot be told has no
+  // name to share a drawing under. But who comes before the drawing begins needs
+  // none, since all that it reads is read after they came.
+  it("shares the place also where the state of the map cannot be told", async () => {
     const before = ask(first);
     await nth(1);
-    // The names of the second map's SQL cannot be told, so its state has no name to share.
     forgetPublications();
     vi.spyOn(bounded, "boundedEvaluation").mockRejectedValue(new Error("no names"));
     const each = [ask(second), ask(second), ask(second)];
-    await inLine(3);
+    await readersOf(4);
+    await inLine(1);
     vi.mocked(bounded.boundedEvaluation).mockRestore();
     drawings[0].go();
     (await nth(2)).go();
     for (const answer of await Promise.all(each)) isWhole(answer);
     await before;
+    expect(begun()).toEqual(["First", "Second"]);
+  });
+
+  it.runIf(lane === "the view")("is answered from the view that was drawn while they stood in line", async () => {
+    const before = ask(first);
+    await nth(1);
+    forgetPublications();
+    const names = vi.spyOn(bounded, "boundedEvaluation").mockRejectedValue(new Error("no names"));
+    const early = ask(second);
+    await inLine(1);
+    drawings[0].go(); await before;
+    await nth(2);
+    // The drawing under way has no name that they could join it by.
+    const late = ask(second);
+    await inLine(1);
+    names.mockRestore();
+    drawings[1].go();
+    expect((await early).status).toBe(200);
+    expect(await late).toMatchObject({ status: 200, text: (await early).text });
     expect(begun()).toEqual(["First", "Second"]);
   });
 

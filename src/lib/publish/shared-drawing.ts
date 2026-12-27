@@ -23,9 +23,10 @@ import type { PublicationScope } from "./publication-scope";
  *
  * A few maps are drawn at once, and the others stand in line (drawing-line.ts).
  * The readers of a map share its place there too, whatever state each of them
- * found: once it is their turn the map is looked up anew, and what is drawn is
- * the state of that moment, so none of them gets an older one than they found.
- * A place whose readers have all left is given up.
+ * found, and also where it has no name: once it is their turn the map is looked
+ * up anew, and what is drawn is the state of that moment, read after all of
+ * them came. So it is as new for each as for the first. A place whose readers
+ * have all left is given up.
  *
  * Each kind of drawing is asked for by one route, so this module's own memory
  * holds them all. It is not put on the process for every server bundle: what
@@ -118,13 +119,13 @@ export interface Drawing<T> {
   inputs: ArtifactInputs;
   /** The retention generation it began in. */
   generation: number;
-  /** Another reader began it, and this one may have it. */
+  /** This reader came when it had begun, and may have it all the same. */
   joined: boolean;
 }
 
-/** Whether a reader who only waited may be answered with it. A map that moves
- * by itself is drawn for each reader, and what was read of changed data is no
- * answer to one who may have come after the change was made and undone. */
+/** Whether a reader who came when it had begun may be answered with it. What
+ * moves by itself is read after they came, and what was read of changed data is
+ * no answer to one who may have come after the change was made and undone. */
 export const answersOthers = (outcome: Outcome): boolean => outcome !== "moves" && outcome !== "changed";
 
 /** A publication as it was found: whose reach draws it, the name of its state,
@@ -175,19 +176,20 @@ function stand<T>(name: string | symbol, found: Standing<T>, look: (signal: Abor
 }
 
 /** Draws a publication, together with all who name this state of it now or
- * wait for it in line; by itself where there is no name. `link` is what its
- * readers share in line, and `look` finds it as it stands when its turn has
- * come. Null for a reader who has to look again: what they waited for is drawn
- * or held by now, or is there no more.
+ * wait for it in line. `link` is what its readers share in line, and `look`
+ * finds it as it stands when its turn has come. Null for a reader who has to
+ * look again: what they waited for is drawn or held by now, or is there no more.
  *
  * What was read is told by its datasets and files: two of the map's own that
  * change names and change back while they are read are not noticed. */
 export async function drawPublication<T>(link: string, found: Standing<T>, look: (signal: AbortSignal) => Promise<Standing<T> | null>,
   signal?: AbortSignal): Promise<Drawing<T> | null> {
   if (signal?.aborted) throw new EvaluationCancelled();
-  const line = `in line ${link}`, running = found.state === null ? undefined : drawings.get(found.state) ?? drawings.get(line);
-  const done = await join<Omit<Drawing<T>, "joined"> | null>(running ?? stand(found.state === null ? byItself() : line, found, look), signal);
-  return done && { ...done, joined: running !== undefined };
+  // It goes by its place in line until the moment it begins, so whoever finds
+  // it there came before.
+  const line = `in line ${link}`, begun = found.state === null ? undefined : drawings.get(found.state);
+  const done = await join<Omit<Drawing<T>, "joined"> | null>(begun ?? drawings.get(line) ?? stand(line, found, look), signal);
+  return done && { ...done, joined: begun !== undefined };
 }
 
 registerQueryStore({ drain: async () => { await Promise.allSettled([...drawings.values()].map(({ answer }) => answer)); }, busy: () => drawings.size > 0, clear: () => drawings.clear() });

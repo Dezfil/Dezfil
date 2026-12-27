@@ -480,7 +480,7 @@ describe("a map whose query answers otherwise by itself", () => {
     expect(drawing.begun()).toBe(2);
   });
 
-  it("has its numbers counted for each reader", async () => {
+  it("has its numbers counted again for readers who came once a count had begun", async () => {
     await edit({ sql: "SELECT * FROM roads WHERE random() < 2" });
     const drawing = hold(), readers = many(4, "the numbers");
     await drawing.waiting(4);
