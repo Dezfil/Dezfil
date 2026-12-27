@@ -3,27 +3,33 @@ import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state
 import type { DashboardEndpoints } from "../widgets/use-widget-dashboard";
 
 /** The dashboard's two reads on a published page, by its token. `timeline` is
- * the window the reader moved the docked timeline to, if they did. */
+ * the window the reader moved the docked timeline to, if they did. The numbers
+ * the map opens with are a plain read, which the browser, or a cache in front
+ * of the instance, may keep and ask about; under a reader's own choice they
+ * are asked for each time. */
 export function publishedEndpoints(
   token: string,
   timeline: { min: string | null; max: string | null } | undefined,
 ): DashboardEndpoints {
   const base = `/api/published/${encodeURIComponent(token)}`;
-  const ask = async <T>(path: string, body: unknown): Promise<EndpointResult<T>> => {
+  const read = async <T>(path: string, init?: RequestInit): Promise<EndpointResult<T>> => {
     try {
-      const r = await fetch(`${base}/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const r = await fetch(`${base}/${path}`, init);
       if (!r.ok) return { ok: false, error: await readApiFailure(r) };
       return { ok: true, data: (await r.json()) as T };
     } catch {
       return { ok: false, error: NETWORK_FAILURE };
     }
   };
+  const ask = <T>(path: string, body: unknown) => read<T>(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
   return {
-    values: (selections) => ask("widget-values", { selections, timeline }),
+    values: (selections) => selections.length || timeline
+      ? ask("widget-values", { selections, timeline })
+      : read("widget-values"),
     settle: (layerId, filters) => ask(`render/${layerId}`, { selections: filters }),
   };
 }

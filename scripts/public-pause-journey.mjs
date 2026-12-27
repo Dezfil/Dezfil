@@ -44,10 +44,11 @@ function ask(base, method, pathname, { headers = {}, body } = {}) {
 }
 const ok = (response, status) => { assert.equal(response.status, status, JSON.stringify(response.json)); return response.json; };
 
-/** The seven published operations, each by the methods it takes. */
+/** The published operations, each by the methods it takes. */
 const operations = (token, layer = 'layer') => [
   ['GET', `/api/published/${token}`], ['HEAD', `/api/published/${token}`],
   ['POST', `/api/published/${token}/extent/${layer}`], ['POST', `/api/published/${token}/render/${layer}`], ['POST', `/api/published/${token}/widget-values`],
+  ['GET', `/api/published/${token}/widget-values`], ['HEAD', `/api/published/${token}/widget-values`],
   ['GET', `/api/published/${token}/tiles/${layer}/0/0/0`], ['HEAD', `/api/published/${token}/tiles/${layer}/0/0/0`],
   ['GET', `/api/published/${token}/basemaps/satellite`], ['HEAD', `/api/published/${token}/basemaps/satellite`],
   ['GET', `/api/published/${token}/basemaps/satellite/tiles/0/0/0`], ['HEAD', `/api/published/${token}/basemaps/satellite/tiles/0/0/0`],

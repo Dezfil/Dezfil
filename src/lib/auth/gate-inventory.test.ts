@@ -29,7 +29,7 @@ const methods = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
 const excluded = [
   { path: "/api/tables", handlers: tables, allowed: ["GET", "HEAD", "OPTIONS", "POST"] },
   { path: "/api/account/picture", handlers: picture, allowed: ["DELETE", "OPTIONS", "PUT"] },
-  { path: "/api/published/fixture/widget-values", handlers: widgets, allowed: ["OPTIONS", "POST"] },
+  { path: "/api/published/fixture/widget-values", handlers: widgets, allowed: ["GET", "HEAD", "OPTIONS", "POST"] },
   { path: "/api/published/fixture/render/fixture", handlers: render, allowed: ["OPTIONS", "POST"] },
   { path: "/api/published/fixture/extent/fixture", handlers: extent, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/sign-in", handlers: signIn, allowed: ["OPTIONS", "POST"] },
@@ -38,8 +38,10 @@ const excluded = [
   { path: "/api/auth/external/start", handlers: externalStart, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/external/arrive", handlers: externalArrival, allowed: ["OPTIONS", "POST"] },
 ];
-// Posts any caller may send: the handler's own gate admits them anonymously.
+// What any caller may send: the handler's own gate admits it anonymously.
 const anonymousPost = (path: string) => path.startsWith("/api/published/") || path.startsWith("/api/auth/");
+const anonymous = (path: string, method: string) => (method === "POST" && anonymousPost(path)) ||
+  (["GET", "HEAD"].includes(method) && path.endsWith("/widget-values"));
 let db: Database;
 beforeEach(() => { db = metadata.open(":memory:"); vi.spyOn(metadata, "metadataDb").mockReturnValue(db); });
 afterEach(() => { vi.restoreAllMocks(); db.close(); });
@@ -107,7 +109,7 @@ it.each(["anonymous", "invalid", "revoked-token", "revoked-cookie"])("gates actu
   }
   const before = db.serialize();
   for (const { path, handlers } of excluded) for (const method of methods) {
-    if (anonymousPost(path) && method === "POST") continue;
+    if (anonymous(path, method)) continue;
     const request = input(path, method, headers);
     const body = vi.spyOn(request, "body", "get");
     const handler = (handlers as unknown as Record<string, (request: Request) => Promise<Response>>)[method];

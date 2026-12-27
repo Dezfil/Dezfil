@@ -51,11 +51,13 @@ export function routeExports(source: string): { method: string; transport: boole
     const expression = statement && ts.isReturnStatement(statement) ? statement.expression : undefined;
     const call = expression && ts.isCallExpression(expression) ? expression : undefined;
     const helper = call && ts.isIdentifier(call.expression) ? helpers.get(call.expression.text) : undefined;
-    const parameter = node.parameters.length === 1 && ts.isIdentifier(node.parameters[0].name) ? node.parameters[0].name.text : undefined;
-    const forwardsRequest = call && ts.isIdentifier(call.arguments[0]) && call.arguments[0].text === parameter;
-    const transport = !!forwardsRequest && ((helper === "gateOnly" && call!.arguments.length === 1) ||
-      (helper === "gateHead" && node.name.text === "HEAD" && call!.arguments.length === 2 &&
-       ts.isIdentifier(call!.arguments[1]) && call!.arguments[1].text === "GET"));
+    // The request, and for a path with parameters the context that holds them.
+    const parameters = node.parameters.map(({ name }) => (ts.isIdentifier(name) ? name.text : undefined));
+    const forwarded = call?.arguments.map(argument => (ts.isIdentifier(argument) ? argument.text : undefined)) ?? [];
+    const forwardsRequest = parameters[0] !== undefined && forwarded[0] === parameters[0];
+    const transport = forwardsRequest && ((helper === "gateOnly" && parameters.length === 1 && forwarded.length === 1) ||
+      (helper === "gateHead" && node.name.text === "HEAD" && forwarded[1] === "GET" &&
+       forwarded.length === parameters.length + 1 && parameters.length <= 2 && forwarded[2] === parameters[1]));
     return [{ method: node.name.text.toLowerCase(), transport }];
   });
 }

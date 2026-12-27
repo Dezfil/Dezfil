@@ -44,7 +44,7 @@ it("says on every published operation and in the description of anonymous access
   const document = buildOpenApiDocument() as unknown as { info: { description: string }; "x-error-codes": Record<string, string>; paths: Record<string, Record<string, { responses: Record<string, { description?: string }> }>> };
   const operations = Object.entries(document.paths).filter(([path]) => path.startsWith("/api/published/"))
     .flatMap(([path, methods]) => Object.entries(methods).filter(([method]) => method === "get" || method === "post").map(([method, operation]) => ({ name: `${method} ${path}`, operation })));
-  expect(operations).toHaveLength(7);
+  expect(operations).toHaveLength(8);
   for (const { name, operation } of operations) {
     expect.soft(operation.responses["503"].description, name).toContain("public_access_paused: Public access to this instance is paused.");
     expect.soft(operation.responses["503"].description, name).toContain("ingress_unavailable: ");

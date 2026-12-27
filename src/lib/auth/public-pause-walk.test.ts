@@ -88,7 +88,8 @@ async function reading(answered: Response | string, method: string, { kind, path
   if (status === 503 && headers.get("x-middleware-rewrite") === `${ORIGIN}/v/paused`) return "paused";
   if (status === 307 && [`${ORIGIN}/setup`, `${ORIGIN}/sign-in`].includes(headers.get("location")!)) return "sign-in";
   const code = await answered.json().then(body => body?.error?.code, () => null);
-  if (status === 503 && code === "public_access_paused") return "paused";
+  // A route's own HEAD has no body to say why in.
+  if (status === 503 && (code === "public_access_paused" || (method === "HEAD" && !answered.body))) return "paused";
   if (status === 401 && (code === "authentication_required" || method === "HEAD")) return "sign-in";
   return `it answers ${status} ${code ?? ""}`.trim();
 }

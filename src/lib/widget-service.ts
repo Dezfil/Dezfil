@@ -1,5 +1,6 @@
 import { normalizeEngineError } from "@/lib/query/engine-message";
 import { namedSql } from "@/lib/query/named-sql";
+import { settledSql } from "@/lib/query/settled-sql";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
@@ -405,6 +406,11 @@ export async function assertPublishedSelections(
  * optional draft widget rides the request: the builder's open editor
  * previews live — computed exactly like a stored widget, replacing its
  * stored self by id or joining as a new card, and never written.
+ *
+ * `settled` is told, once all is counted, whether the numbers stay the same
+ * for as long as the map and its data do: every query behind them answered,
+ * and none answers otherwise by itself. A card whose layer is gone is one
+ * that stays the same.
  */
 export async function computeWidgetValues(
   scope: DatasetScope,
@@ -413,6 +419,7 @@ export async function computeWidgetValues(
   selections: WidgetSelection[],
   draft?: MapWidget,
   signal?: AbortSignal,
+  settled?: (same: boolean) => void,
 ): Promise<WidgetValues> {
   scope = mapEvaluation(scope, map.id);
   const effective = draft
@@ -425,6 +432,7 @@ export async function computeWidgetValues(
   const layerById = new Map(layers.map((l) => [l.id, l]));
   return boundedEvaluation(async (conn, bounds) => {
     const values: WidgetValue[] = [];
+    let failed = false;
     for (const widget of widgets) {
       const layer = layerById.get(widget.layerId);
       if (!layer) {
@@ -455,6 +463,7 @@ export async function computeWidgetValues(
         // per-widget engine noise. The boundary's own flag decides, never
         // the message text, which user data can forge.
         if (bounds.interrupted() || isOutOfMemory(error)) throw error;
+        failed = true;
         error = normalizeEngineError(error);
         values.push({
           id: widget.id,
@@ -486,7 +495,16 @@ export async function computeWidgetValues(
       } catch (error) {
         if (bounds.interrupted() || isOutOfMemory(error)) throw error;
         // A broken layer already surfaces through its widgets.
+        failed = true;
       }
+    }
+    if (settled) {
+      let same = !failed;
+      for (const layerId of new Set(widgets.map((w) => w.layerId))) {
+        const layer = layerById.get(layerId);
+        if (same && layer) same = await settledSql(conn, layer.sql);
+      }
+      settled(same);
     }
     return { widgets: values, layers: counts };
   }, { signal, scope, again: true });
