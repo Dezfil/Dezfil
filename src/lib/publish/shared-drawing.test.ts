@@ -15,6 +15,7 @@ import type { Layer, MapRecord } from "@/lib/metadata/maps";
 import { throughTransferGate } from "@/lib/metadata/ownership-transfer";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import type { DataTable } from "@/lib/metadata/tables";
+import * as bounded from "@/lib/query/bounded";
 import { writeStoredSettings } from "@/lib/settings/store";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import * as widgetService from "@/lib/widget-service";
@@ -123,10 +124,12 @@ describe.each(Object.keys(lanes))("many readers of %s at the same time", (lane) 
   });
 
   it("have the map's names resolved once for all of them", async () => {
-    const readers = many(50, lane);
+    const asked = vi.spyOn(bounded, "boundedEvaluation"), readers = many(50, lane);
     // The engine's first word comes later than this.
     await new Promise((resolve) => setImmediate(resolve));
     expect(sharedDrawingsForTests()).toEqual([[expect.stringMatching(/^names /), 50]]);
+    // Another query may end the engine under it.
+    expect(asked.mock.calls.map(([, options]) => options)).toEqual([expect.objectContaining({ again: true })]);
     for (const answer of await Promise.all(readers)) expect(answer.text).toContain(whole);
   });
 

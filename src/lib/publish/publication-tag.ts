@@ -95,5 +95,5 @@ export async function taggedPublication(token: string, signal?: AbortSignal): Pr
 }
 
 async function resolveNames(scope: PublicationScope, signal: AbortSignal): Promise<void> {
-  await boundedEvaluation(async () => {}, { scope, signal });
+  await boundedEvaluation(async () => {}, { scope, signal, again: true });
 }
