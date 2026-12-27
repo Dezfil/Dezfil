@@ -12,6 +12,7 @@ import { SignOutIcon } from "./ui/icons";
 import { accountRequest, failureMessage } from "./settings/api";
 import { ACCOUNT_ADDRESS } from "./settings/settings-address";
 import styles from "@/app/(workspace)/layout.module.css";
+import { goSignedOut } from "./auth/after-sign-out";
 import { accountChanged } from "./auth/private-state";
 import { railHint, useRailItemMode } from "./rail-mode";
 
@@ -35,9 +36,9 @@ export function UserBadge({ account }: { account: Account | null }) {
   async function signOut() {
     setBusy(true); setError(null);
     try {
-      await accountRequest("/api/auth/sign-out", "POST");
+      const { signOutUrl } = await accountRequest<{ signOutUrl?: string }>("/api/auth/sign-out", "POST");
       accountChanged();
-      window.location.replace(new URL("/sign-in", window.location.origin).href);
+      goSignedOut(signOutUrl);
     } catch (error) { setError(failureMessage(error)); setBusy(false); }
   }
   return <div className={styles.accountRow}>

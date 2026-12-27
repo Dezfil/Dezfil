@@ -84,7 +84,7 @@ describe("the settings tables", () => {
     // configuration guard places rows by the generator's areas, so a
     // generator that moved a row would pass it.
     const subjects: [string, RegExp][] = [
-      ["settings-external-sign-in", /^DEZFIL_EXTERNAL_SIGN_IN_[A-Z_]+$/],
+      ["settings-external-sign-in", /^DEZFIL_EXTERNAL_SIGN_(IN|OUT)_[A-Z_]+$/],
       ["settings-assistant", /^(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|DEZFIL_AI_[A-Z_]+|DEZFIL_ASSISTANT_[A-Z_]+)$/],
       ["settings-general", /^DEZFIL_(?:OPERATOR|HELP)_URL$/],
       ["settings-proxies", /^DEZFIL_(?:TRUSTED_PROXIES|SESSION_COOKIE)$/],

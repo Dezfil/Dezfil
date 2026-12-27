@@ -1399,7 +1399,7 @@
     "/api/auth/sign-out": {
       "post": {
         "summary": "Sign out",
-        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. Cookie mutations and entry submissions require an Origin matching the trusted request origin. Explicit bearer authentication does not use cookies. Responses are private, no-store. Ends the current browser session and clears its cookie. A bearer has no browser session to end; API tokens are revoked through their own controls.",
+        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. Cookie mutations and entry submissions require an Origin matching the trusted request origin. Explicit bearer authentication does not use cookies. Responses are private, no-store. Ends the current browser session and clears its cookie. Where the instance names its sign-in service's own sign-out, signOutUrl carries that address: a page then posts an empty form there, so the service signs this browser out too. It is absent otherwise. A bearer has no browser session to end; API tokens are revoked through their own controls.",
         "x-storage": "recovery",
         "tags": [
           "Accounts"
@@ -8240,6 +8240,27 @@
                           "invalidOverride": false,
                           "storedValue": null
                         },
+                        "externalSignOutUrl": {
+                          "key": "externalSignOutUrl",
+                          "environment": "DEZFIL_EXTERNAL_SIGN_OUT_URL",
+                          "kind": "text",
+                          "label": "Sign-out at the service",
+                          "purpose": "The address the browser goes on to after signing out here, so that the service signs it out too.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
                         "externalSignInOwnerId": {
                           "key": "externalSignInOwnerId",
                           "environment": "DEZFIL_EXTERNAL_SIGN_IN_OWNER_ID",
@@ -11708,6 +11729,27 @@
                           "kind": "text",
                           "label": "Sign-in service",
                           "purpose": "The address the browser visits to sign in.",
+                          "defaultValue": null,
+                          "documentedDefault": "unset",
+                          "scope": "instance",
+                          "readBy": "admin",
+                          "changedBy": "deployment",
+                          "environmentTiming": "restart",
+                          "timing": "next-start",
+                          "secret": false,
+                          "editable": false,
+                          "value": null,
+                          "source": "default",
+                          "locked": false,
+                          "invalidOverride": false,
+                          "storedValue": null
+                        },
+                        "externalSignOutUrl": {
+                          "key": "externalSignOutUrl",
+                          "environment": "DEZFIL_EXTERNAL_SIGN_OUT_URL",
+                          "kind": "text",
+                          "label": "Sign-out at the service",
+                          "purpose": "The address the browser goes on to after signing out here, so that the service signs it out too.",
                           "defaultValue": null,
                           "documentedDefault": "unset",
                           "scope": "instance",
@@ -63965,6 +64007,11 @@
           "signedOut": {
             "type": "boolean",
             "const": true
+          },
+          "signOutUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "DEZFIL_EXTERNAL_SIGN_OUT_URL, present only while external sign-in is on and the variable is set."
           }
         },
         "required": [
@@ -71796,6 +71843,114 @@
                   },
                   "purpose": {
                     "const": "The address the browser visits to sign in."
+                  },
+                  "defaultValue": {
+                    "const": null
+                  },
+                  "documentedDefault": {
+                    "const": "unset"
+                  },
+                  "scope": {
+                    "const": "instance"
+                  },
+                  "readBy": {
+                    "const": "admin"
+                  },
+                  "changedBy": {
+                    "const": "deployment"
+                  },
+                  "environmentTiming": {
+                    "const": "restart"
+                  },
+                  "timing": {
+                    "const": "next-start"
+                  },
+                  "secret": {
+                    "const": false
+                  },
+                  "editable": {
+                    "const": false
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rule"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "environment",
+                      "stored",
+                      "default"
+                    ]
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  },
+                  "invalidOverride": {
+                    "type": "boolean"
+                  },
+                  "storedValue": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "key",
+                  "environment",
+                  "kind",
+                  "label",
+                  "purpose",
+                  "defaultValue",
+                  "documentedDefault",
+                  "scope",
+                  "readBy",
+                  "changedBy",
+                  "environmentTiming",
+                  "timing",
+                  "secret",
+                  "editable",
+                  "value",
+                  "source",
+                  "locked",
+                  "invalidOverride",
+                  "storedValue"
+                ],
+                "additionalProperties": false
+              },
+              "externalSignOutUrl": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "const": "externalSignOutUrl"
+                  },
+                  "environment": {
+                    "const": "DEZFIL_EXTERNAL_SIGN_OUT_URL"
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "label": {
+                    "const": "Sign-out at the service"
+                  },
+                  "purpose": {
+                    "const": "The address the browser goes on to after signing out here, so that the service signs it out too."
                   },
                   "defaultValue": {
                     "const": null
@@ -82107,6 +82262,7 @@
               "externalSignInKeys",
               "externalSignInAudience",
               "externalSignInUrl",
+              "externalSignOutUrl",
               "externalSignInOwnerId",
               "externalSignInOwnerEmail",
               "externalSignInOwnerName",

@@ -28,6 +28,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Publishing names the datasets the map reads: in the **Publish** panel, and on
   **Maps**, where a card's **Publish map** now asks first. A map that you copied
   or took over can hold a layer that reads one of your datasets.
+- **Sign out** can end at your sign-in service too. An instance that signs
+  people in through a service of yours takes its sign-out address in
+  `DEZFIL_EXTERNAL_SIGN_OUT_URL`: once the session here is over, the browser goes
+  on to that address, so the next person at a shared computer has to sign in.
+  [Build a sign-in service](docs/self-host/sign-in-service.md) says what the
+  service has to answer there. Without the variable **Sign out** is as it was.
 
 ### Changed
 

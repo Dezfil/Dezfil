@@ -37,7 +37,7 @@ export const AUTH_PATHS = {
     description: "Rechecks the presented cookie or bearer against current account and credential state. An existing session remains usable until its recorded expiry when a full store refuses maintenance or renewal. Invalid or revoked credentials return authentication_required. Private, no-store.",
     responses: { "200": jsonOk("#/components/schemas/AccountSession"), "401": ERROR_RESPONSE, "503": ERROR_RESPONSE } }), security: AUTH_SECURITY } },
   "/api/auth/sign-out": { post: { ...op({ summary: "Sign out", storage: "recovery", tag: "Accounts", tool: false, effects: writes(resource("accounts")),
-    description: entry + "Ends the current browser session and clears its cookie. A bearer has no browser session to end; API tokens are revoked through their own controls.",
+    description: entry + "Ends the current browser session and clears its cookie. Where the instance names its sign-in service's own sign-out, signOutUrl carries that address: a page then posts an empty form there, so the service signs this browser out too. It is absent otherwise. A bearer has no browser session to end; API tokens are revoked through their own controls.",
     responses: { "200": jsonOk("#/components/schemas/SignedOut"), "401": ERROR_RESPONSE, "403": ERROR_RESPONSE, "503": ERROR_RESPONSE } }), security: AUTH_SECURITY } },
 };
 export const AUTH_SCHEMAS = {
@@ -54,5 +54,5 @@ export const AUTH_SCHEMAS = {
     passwordMin: { type: "integer", minimum: 8, maximum: 64, description: "The fewest characters a password chosen on these screens needs: 8 for the first account, then the instance's shortest password, which admins set from 8 to 64." },
     externalSignIn: { type: "object", additionalProperties: false, required: ["enabled", "doorUrl"], properties: { enabled: { type: "boolean" }, doorUrl: { type: ["string", "null"], description: "The configured sign-in service address while enabled, otherwise null. Start through POST /api/auth/external/start to bind the browser." } } },
     setupRequired: { type: "boolean" }, prefillName: { type: "string" } }, required: ["instanceName", "signInMessage", "lostPasswordContact", "landingPage", "passwordMin", "setupRequired"], additionalProperties: false },
-  SignedOut: { type: "object", properties: { signedOut: { type: "boolean", const: true } }, required: ["signedOut"], additionalProperties: false },
+  SignedOut: { type: "object", properties: { signedOut: { type: "boolean", const: true }, signOutUrl: { type: "string", format: "uri", description: "DEZFIL_EXTERNAL_SIGN_OUT_URL, present only while external sign-in is on and the variable is set." } }, required: ["signedOut"], additionalProperties: false },
 };

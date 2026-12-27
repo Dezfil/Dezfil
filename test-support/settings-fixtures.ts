@@ -1,7 +1,7 @@
 /** Independent defaults and stored-write boundaries for the configuration contract. */
 export const DEFAULTS = {
   mapsLimit: 0, projectsLimit: 0, peopleLimit: 0, tokenLifetimeMax: "none",
-  externalSignInKeys: null, externalSignInAudience: null, externalSignInUrl: null,
+  externalSignInKeys: null, externalSignInAudience: null, externalSignInUrl: null, externalSignOutUrl: null,
   externalSignInOwnerId: null, externalSignInOwnerEmail: null, externalSignInOwnerName: null,
   externalSignInGenerationFloor: "0",
   externalSignInGenerationReset: null,
