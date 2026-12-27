@@ -80,16 +80,18 @@ export function tagOf(publication: Publication): string | null {
 /** What a link shows, as things stand, with its tag. Null for a link that
  * shows no map. The names the map's SQL binds are resolved first when nothing
  * asked for them since the server started, or since the owner's datasets
- * changed: the SQL is read for it, never run, and once for all who ask. */
+ * changed: the SQL is read for it, never run, and once for all who ask. Where
+ * the SQL changed meanwhile, those who waited have the new names resolved
+ * together too. */
 export async function taggedPublication(token: string, signal?: AbortSignal): Promise<{ publication: Publication; tag: string | null } | null> {
-  let publication = resolvePublication(token);
-  if (publication && resolvedPublicationNamespace(publication.scope) === null) {
+  for (let told = true; ;) {
+    const publication = resolvePublication(token);
+    if (!publication) return null;
     const { scope } = publication;
     // Without them the answer goes out as it is, only without a tag.
-    await together(`names ${token} ${publicationRevision(scope)}`, (signal) => resolveNames(scope, signal), signal).catch(() => {});
-    publication = resolvePublication(token);
+    if (!told || resolvedPublicationNamespace(scope) !== null) return { publication, tag: tagOf(publication) };
+    told = await together(`names ${token} ${publicationRevision(scope)}`, (signal) => resolveNames(scope, signal), signal).then(() => true, () => false);
   }
-  return publication && { publication, tag: tagOf(publication) };
 }
 
 async function resolveNames(scope: PublicationScope, signal: AbortSignal): Promise<void> {

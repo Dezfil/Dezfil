@@ -98,7 +98,7 @@ async function resolvePublishedAnswerWork(
   // Time goes on for who waits: a held view is as old for them as for one who
   // comes in the moment they look at it.
   const came = Date.now(), at = () => now + Date.now() - came;
-  for (let byItself = false; ;) {
+  for (let byItself: string | null = null; ;) {
     const looked = at(), snapshot = resolvePublication(token);
     if (!snapshot) break;
     const held = heldView(token, snapshot, looked);
@@ -111,15 +111,15 @@ async function resolvePublishedAnswerWork(
     // Looked for again: the names may have taken as long as another's drawing.
     const kept = tag === null ? null : heldView(token, assembling, at());
     if (kept?.tag === tag) return { json: kept.json, tag };
-    const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number; ended: number }> = await drawPublication(assembling.scope,
-      // The revision too: a change that was undone leaves the tag as it was.
-      tag === null || byItself ? null : `view ${tag} ${revision}`,
+    // The revision too: a change that was undone leaves the tag as it was.
+    const state = tag === null ? null : `view ${tag} ${revision}`;
+    const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number; ended: number }> = await drawPublication(assembling.scope, state === byItself ? null : state,
       async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: looked, ended: at() }), signal);
     const { value: { json, began, ended }, outcome, inputs, generation } = drawing;
     // Who waited for a drawing that is not for them is answered like one who
     // comes now: from the view held, or by a drawing of their own.
     if (drawing.joined && !answersOthers(outcome)) {
-      byItself = outcome === "moves";
+      if (outcome === "moves") byItself = state;
       continue;
     }
     const current = resolvePublication(token, undefined, admitted);

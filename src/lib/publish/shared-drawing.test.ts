@@ -129,6 +129,24 @@ describe.each(Object.keys(lanes))("many readers of %s at the same time", (lane) 
     for (const answer of await Promise.all(readers)) expect(answer.text).toContain(whole);
   });
 
+  it.each([["its names were resolved", "SELECT * FROM roads"], ["it moved by itself", "SELECT *, random() AS r FROM roads"]])("have one drawing between them of a map whose query was changed while %s", async (_, sql) => {
+    run("UPDATE layers SET sql = ? WHERE id = ?", sql, layer.id);
+    const drawing = hold(), readers = many(20, lane), random = sql.includes("random");
+    await drawing.waiting(20);
+    if (random) await drawing.read(1);
+    // The names are there, and most readers have not had their turn.
+    else while (sharedDrawingsForTests().some(([name]) => name.startsWith("names"))) await new Promise((resolve) => setImmediate(resolve));
+    run("UPDATE layers SET sql = 'SELECT * FROM roads WHERE size > 0' WHERE id = ?", layer.id);
+    if (!random) await drawing.waiting(20);
+    drawing.go();
+    for (const answer of await Promise.all(readers)) {
+      expect(answer).toMatchObject({ status: 200, tag: expect.any(String) });
+      expect(answer.text).toContain(whole);
+    }
+    // One for the state before, and one for this; a late turn may bring another.
+    expect(drawing.begun()).toBeLessThan(5);
+  });
+
   it("are each refused once the owner has taken the map back, whoever came first", async () => {
     const drawing = hold(), readers = many(20, lane);
     await drawing.waiting(20);

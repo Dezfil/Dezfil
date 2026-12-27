@@ -30,7 +30,7 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  * the numbers whether they may be kept.
  */
 export async function openingNumbers(token: string, holds: Holds, signal?: AbortSignal): Promise<OpeningNumbers | null> {
-  for (let byItself = false; ;) {
+  for (let byItself: string | null = null; ;) {
     const standing = await taggedPublication(token, signal);
     if (!standing?.publication.map.widgetsPublished) return null;
     const { map, layers, scope } = standing.publication, tag = numbersTag(standing.tag), revision = revisionOf(standing.publication);
@@ -38,7 +38,8 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
     // A tag's name can be told from the view's. Only what is known to stay the
     // same is confirmed at once; the rest is counted, and judged with it.
     if (held && knownSettled(from.layers, from.fields)) return { values: null, tag };
-    const counting: Drawing<WidgetValues> = await drawPublication(scope, tag === null || byItself ? null : `numbers ${tag} ${revision}`,
+    const state = tag === null ? null : `numbers ${tag} ${revision}`;
+    const counting: Drawing<WidgetValues> = await drawPublication(scope, state === byItself ? null : state,
       async (says, signal) => {
         let same = false;
         const { answer: counted } = await pressedQuery(newTurns(), () =>
@@ -51,7 +52,7 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
     const { value: values, outcome } = counting;
     // Who waited for numbers that are not for them has them counted anew.
     if (counting.joined && !answersOthers(outcome)) {
-      byItself = outcome === "moves";
+      if (outcome === "moves") byItself = state;
       continue;
     }
     // Judged again by the map as it stands now, for each who waited: the owner
