@@ -72,6 +72,20 @@ export interface PostgisArtifactMeta extends ArtifactMeta {
   connectionHealth: ConnectionHealth;
 }
 
+/** Why a table did not come, for the person who asked for it. The database's
+ * own words may quote any value, and the engine's are about this server: both
+ * stay with the error for the server's use, and never in the answer. */
+export function importReadError(error: unknown, filtered: boolean): ApiError {
+  const message = error instanceof Error ? error.message : "";
+  const why = /unknown \(0\) SRID/i.test(message) ? ": its geometry column names no coordinate system (SRID 0). Set it in the database, such as with UpdateGeometrySRID"
+    : /permission denied/i.test(message) ? ": the connection's user may not read it"
+    : /Cannot find SRID|proj_create|could not (?:form|parse) projection/i.test(message) ? ": its coordinate system is not one the database can turn to WGS 84"
+    : filtered ? ". Check the filter expression" : "";
+  const refusal = new ApiError("malformed_file", `The table could not be read from PostGIS${why}.`, 422);
+  refusal.cause = error;
+  return refusal;
+}
+
 /** Produce and measure the artifact for a recipe — shared by first import
  * and refresh. Geometry columns arrive as WKB and are rebuilt as geometry
  * before the artifact is written. */
@@ -113,13 +127,7 @@ export async function buildPostgisArtifact(
       );
     } catch (error) {
       if (isTrustedOperationRefusal(error)) throw error;
-      throw new ApiError(
-        "malformed_file",
-        `The table could not be read from PostGIS: ${
-          error instanceof Error ? error.message : "unknown error"
-        }`,
-        422,
-      );
+      throw importReadError(error, recipe.filter !== undefined);
     }
     return {
       ...(await measureArtifact(conn, artifact, geometryColumns[0]?.name ?? null)),

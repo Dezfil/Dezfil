@@ -125,6 +125,39 @@ describe("a Parquet file whose geometry column names its system", () => {
   });
 });
 
+describe("a GeoJSON that names its system", () => {
+  const geojson = (crs: unknown, at: number[] = [EAST, NORTH]) => JSON.stringify({ type: "FeatureCollection", crs, features: [{ type: "Feature", properties: { a: 1 }, geometry: { type: "Point", coordinates: at } }] });
+  const named = (name: string) => ({ type: "name", properties: { name } });
+  const why = (reason: string) => ({ ...refused(""), message: `The file could not be read as geojson: ${reason}` });
+  it.each<[string, unknown]>([
+    ["behind the address of its page", named("epsg.io/25832")],
+    ["behind the address of another page", named("www.spatialreference.org/ref/epsg/25832/")],
+    ["in an object of the older kind", { type: "code", properties: { code: "EPSG:25832" } }],
+    ["in one by its number alone", { type: "code", properties: { code: 25832, coordinate_order: [0, 1] } }],
+  ])("%s lies in its place", async (_how, crs) => {
+    const { at, assumed, skipped } = await imported("m.geojson", geojson(crs));
+    expectInPlace(at);
+    expect([assumed, skipped]).toEqual([false, []]);
+  });
+  it("by ArcGIS's number for Web Mercator lies in its place", async () => {
+    const { at } = await imported("m.geojson", geojson(named("EPSG:102100"), [1492237.774, 6894699.801]));
+    expect(at[0]).toBeCloseTo(13.405, 4);
+    expect(at[1]).toBeCloseTo(52.52, 4);
+  });
+  it.each<[string, unknown, string]>([
+    ["a number nobody gave out, behind an address", named("epsg.io/99999"), 'its "crs" names a coordinate system Dezfil does not know: "EPSG:99999". Name it by its EPSG number, such as "EPSG:25832", or remove the "crs" if the coordinates are longitude and latitude'],
+    ["a link to a page", named("https://epsg.io/25832"), 'its coordinate system is a link: name it "EPSG:25832" in its place'],
+    ["a link to another page", named("http://spatialreference.org/ref/epsg/25832/"), 'its coordinate system is a link: name it "EPSG:25832" in its place'],
+    ["a link to an old list", named("http://www.opengis.net/gml/srs/epsg.xml#25832"), 'its coordinate system is a link: name it "EPSG:25832" in its place'],
+    ["a link that says no number", { type: "link", properties: { href: "https://example.org/crs/7" } }, 'its coordinate system is a link, names a file, or is not clear. It has to be named itself, such as "EPSG:4326"'],
+  ])("%s is refused in words", async (_what, crs, reason) => {
+    await expect(imported("m.geojson", geojson(crs))).rejects.toMatchObject(why(reason));
+  });
+  it("one that turns the coordinates about is not taken for one that does not", async () => {
+    await expect(imported("m.geojson", geojson({ type: "code", properties: { code: 25832, coordinate_order: [1, 0] } }, [NORTH, EAST]))).rejects.toMatchObject({ code: "malformed_file" });
+  });
+});
+
 describe("a file that names no system and whose numbers are no degrees", () => {
   const geojson = (at: (number[] | null)[], more: object = {}) => JSON.stringify({ type: "FeatureCollection", ...more, features: at.map((coordinates, a) => ({ type: "Feature", properties: { a }, geometry: coordinates && { type: "Point", coordinates } })) });
   const utm = GRIDS[25832].map(([x, y]) => [x, y]);

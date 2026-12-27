@@ -279,9 +279,23 @@ async function onlySystem(member: string, system: string, named: string[], syste
 
 const unknownSystem = (member: string, said: string) => new RefusedFile(`its "${member}" names a coordinate system Dezfil does not know: ${shown(systemName(said))}. Name it by its EPSG number, such as "EPSG:25832", or remove the "${member}" if the coordinates are longitude and latitude`);
 
+/** The EPSG number in a name the reader does not know: behind the address of a
+ * page about it, ArcGIS's own for Web Mercator, and in an object of the kind
+ * that older files have, but where that turns the coordinates about. */
+function numberIn(said: string): string | null {
+  const name = systemName(said).trim(), [, number] = /^(?:www\.)?(?:epsg\.io|spatialreference\.org\/ref\/epsg)\/(\d{4,6})\/?$/i.exec(name) ?? [];
+  if (number) return number;
+  if (/^(?:EPSG|ESRI):+102100$/i.test(name)) return "3857";
+  const { type, properties } = referenceOf(said) as { type?: unknown; properties?: { code?: unknown; coordinate_order?: unknown } | null };
+  if (!/^code$/i.test(String(type)) || !/^(?:0,1)?$/.test(String(properties?.coordinate_order ?? ""))) return null;
+  return /^(?:EPSG:+)?([1-9]\d{3,5})$/i.exec(String(properties?.code))?.[1] ?? null;
+}
+
 /** What the reader makes of a `crs`, asked with a file of its own. */
 async function systemOf(conn: DuckDBConnection, file: string, said: string): Promise<string> {
   if (namesWgs84(said)) return "EPSG:4326";
+  const number = numberIn(said);
+  if (number !== null) return systemOf(conn, file, `"EPSG:${number}"`);
   const question = path.join(await scratchFor(file), "system.geojson");
   await writeFile(question, `{"type":"FeatureCollection","crs":${said.startsWith('"') ? `{"type":"name","properties":{"name":${said}}}` : said},"features":[{"type":"Feature","properties":{"a":1},"geometry":{"type":"Point","coordinates":[0,0,0]}}]}`, "latin1");
   // The reader takes no plain text for a system, so the look over the file has
@@ -475,8 +489,12 @@ async function definitionsIn(conn: DuckDBConnection, file: string): Promise<stri
   // The last row says that all of them came.
   const texts = await geopackageAnswer(file, ["definition", ...(Number(found.second) ? ["definition_12_063"] : [])]
     .map((column) => `SELECT substr(CAST(${column} AS TEXT), 1, ${DEFINITION}) AS text FROM ${table} WHERE ${column} IS NOT NULL UNION ALL `).join("") + "SELECT NULL");
-  const [all] = await ask(`SELECT count(*) - count(text) AS ends, coalesce(sum(strlen(text)), 0) AS size FROM ${texts}`);
-  if (Number(all.ends) !== 1 || Number(all.size) > DEFINITIONS) throw notClear("geopackage");
+  const damaged = new RefusedFile(`it is damaged: its table of coordinate systems, "${table}", cannot be read`);
+  // An answer without one row has no column.
+  const [all] = await ask(`SELECT count(*) - count(text) AS ends, coalesce(sum(strlen(text)), 0) AS size FROM ${texts}`)
+    .catch((error: Error) => { throw error.message.startsWith("Binder Error") ? damaged : error; });
+  if (Number(all.ends) !== 1) throw damaged;
+  if (Number(all.size) > DEFINITIONS) throw notClear("geopackage");
   return (await ask(`SELECT DISTINCT text FROM ${texts} WHERE text IS NOT NULL`)).map(({ text }) => String(text));
 }
 

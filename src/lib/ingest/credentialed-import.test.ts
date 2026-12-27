@@ -9,7 +9,7 @@ import { listTables } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
 import { buildGpkg } from "../../../test-support/gpkg";
-import { importFromUrl } from "./remote";
+import { importFromUrl, storeRefusal } from "./remote";
 
 /**
  * The credentialed object road end to end: the engine downloads a file it
@@ -151,9 +151,37 @@ it("answers a private object read in place as a failed fetch with the credential
   expect(outcome).toMatchObject({
     code: "remote_fetch_failed",
     status: 502,
-    message: expect.stringMatching(/^Could not fetch .*Private buckets need credentials configured in the server environment\.$/),
+    message: "Could not fetch s3://private/points.parquet: the store does not give it out. Private buckets need credentials configured in the server environment.",
   });
   expect(listTables()).toEqual([]);
+});
+
+it("says so where the store has no such object, whatever numbers its name holds", async () => {
+  await expect(importFromUrl(testAccountScope(), "s3://bucket/403.parquet")).rejects.toMatchObject({
+    code: "remote_fetch_failed",
+    message: "Could not fetch s3://bucket/403.parquet: there is no such file. Private buckets need credentials configured in the server environment.",
+  });
+});
+
+it("refuses a file that came in the app's own words, whatever numbers they hold", async () => {
+  const made = path.join(mkdtempSync(path.join(root, "credentialed-import-")), "made.parquet");
+  await withConnection((conn) => conn.run(`COPY (SELECT ST_SetCRS(ST_Point(1, 2), 'srid:999404') AS geom) TO '${made}' (FORMAT PARQUET, GEOPARQUET_VERSION 'NONE')`));
+  objects.set("/bucket/made.parquet", readFileSync(made));
+  await expect(importFromUrl(testAccountScope(), "s3://bucket/made.parquet")).rejects.toMatchObject({
+    code: "malformed_file",
+    message: 'The file could not be read as geoparquet: its column "geom" names a coordinate system Dezfil does not know: "EPSG:999404". Save it again in a system with an EPSG number, such as EPSG:25832',
+  });
+});
+
+it.each([
+  ["HTTP Error: HTTP GET error on 'https://s/404.parquet' (HTTP 403)", "the store does not give it out"],
+  ["HTTP Error: Unable to connect to URL \"https://s/x\": 404 (Not Found).", "there is no such file"],
+  ["IO Error: No files found that match the pattern \"s3://b/x\"", "there is no such file"],
+  ["IO Error: Timeout was reached error for HTTP HEAD to 'https://s/x'", "the store did not answer in time"],
+  ["IO Error: Could not resolve hostname error for HTTP GET to 'https://s/x'", "the store cannot be reached"],
+  ["HTTP Error: HTTP GET error on 'https://s/x' (HTTP 500)", "the store answered with an error"],
+])("a store's refusal is told in plain words: %s", (said, plain) => {
+  expect(storeRefusal(said)).toBe(plain);
 });
 
 it("keeps the credentialed-reads remedy when the anonymous road is refused", async () => {
