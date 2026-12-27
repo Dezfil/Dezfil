@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- The server gives back the memory of a published map 30 seconds after its last
+  reader, or after what `DEZFIL_PUBLISH_FRESHNESS_S` says. It kept the last answer
+  of every map that was ever read, until the map was read again.
+
 ## [0.10.0]
 
 ### Changed

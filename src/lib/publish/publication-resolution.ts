@@ -25,7 +25,25 @@ interface CacheEntry {
   expiresAt: number;
   inputs: ArtifactInputs;
 }
-const cache = new Map<string, CacheEntry>();
+const cache = new Map<string, CacheEntry & { over: NodeJS.Timeout }>();
+
+/** The longest a timer counts; a longer one would end at once. */
+const TIMER_MS = 2 ** 31 - 1;
+
+/** Holds a view for so long, in the place of the one before. It goes when its
+ * time is over, whether or not anybody asks for that map again: a large map's
+ * view takes many megabytes. */
+function hold(token: string, entry: CacheEntry, ms: number): void {
+  letGo(token);
+  cache.set(token, { ...entry, over: setTimeout(() => letGo(token), Math.min(ms, TIMER_MS)).unref() });
+}
+function letGo(token: string): void {
+  clearTimeout(cache.get(token)?.over);
+  cache.delete(token);
+}
+function letAllGo(): void {
+  for (const token of [...cache.keys()]) letGo(token);
+}
 
 /** How long a view is held that lacks a layer only for what ran beside it. It
  * is over before a page asks again by itself (use-ask-again.ts, four seconds
@@ -41,7 +59,7 @@ type Assemble = (snapshot: PublicationSnapshot, says: (outcome: Outcome) => void
 export interface PublishedAnswer { json: Buffer<ArrayBuffer> | null; tag: string | null }
 
 export function invalidatePublishedToken(token: string): void {
-  cache.delete(token);
+  letGo(token);
 }
 
 /** What the view held for this token drew, or null when none is held. */
@@ -51,7 +69,7 @@ export function cachedPublicationInputs(token: string): ArtifactInputs | null {
 
 /** Tests reset shared state. */
 export function resetPublishCache(): void {
-  cache.clear();
+  letAllGo();
   forgetPublications();
 }
 
@@ -140,14 +158,14 @@ async function resolvePublishedAnswerWork(
     // Not held: a state that has passed, which would take the place of the
     // next one's view; what was read of changed data; and what is too old by
     // the time that this reader has their turn.
-    if (generation === queryRetentionGeneration() && stands && outcome !== "changed" && at() < until) cache.set(token, {
+    if (generation === queryRetentionGeneration() && stands && outcome !== "changed" && at() < until) hold(token, {
       json,
       tag: sent,
       mapId: assembling.map.id,
       revision,
       expiresAt: until,
       inputs,
-    });
+    }, until - at());
     return { json, tag: sent };
   }
   invalidatePublishedToken(token);
@@ -171,7 +189,7 @@ export function viewIn(answer: Pick<PublishedAnswer, "json"> | null | undefined)
 export async function resolvePublishedView(token: string, now: number, assemble: Assemble): Promise<PublishedView | null> {
   return viewIn(await resolvePublishedAnswer(token, now, assemble));
 }
-registerQueryStore({ drain: async () => { await Promise.allSettled([...pending]); }, busy: () => pending.size > 0, clear: () => cache.clear() });
+registerQueryStore({ drain: async () => { await Promise.allSettled([...pending]); }, busy: () => pending.size > 0, clear: letAllGo });
 export function publicationViewsForTests(): string[] { return [...cache.keys()]; }
 
 export function publicationPendingForTests(): number { return pending.size; }
