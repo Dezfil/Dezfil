@@ -1,5 +1,6 @@
 import { EvaluationCancelled } from "@/lib/api/errors";
 import { limits } from "@/lib/limits";
+import { rowWeight } from "@/lib/query/result-budget";
 import { STATEMENTS_AT_ONCE } from "@/lib/query/statement-places";
 
 /**
@@ -14,12 +15,13 @@ import { STATEMENTS_AT_ONCE } from "@/lib/query/statement-places";
  */
 
 /** How many are drawn at once: as many as could each have a layer of the
- * largest answer one may give, within the memory that the queries share. The
- * engine runs only so many statements at once, so more would only wait in it,
- * with their memory taken. */
+ * largest answer one may give, whose rows weigh more in the engine than its
+ * text does, within the memory that the queries share. Two in any case, so
+ * that one slow map does not hold up all others, and no more than the engine
+ * runs statements: more would only wait in it, with their memory taken. */
 export function drawingsAtOnce(): number {
-  const fit = Math.floor(limits.queryMemoryMb * 1_000_000 / limits.renderCapBytes);
-  return Math.max(1, Math.min(fit, STATEMENTS_AT_ONCE));
+  const fit = Math.floor(limits.queryMemoryMb * 1_000_000 / rowWeight(limits.renderCapBytes));
+  return Math.min(Math.max(fit, 2), STATEMENTS_AT_ONCE);
 }
 
 export interface Place {

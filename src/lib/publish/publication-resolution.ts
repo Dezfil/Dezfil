@@ -149,7 +149,8 @@ async function resolvePublishedAnswerWork(
       draw: async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), assembling, tag, revision, state, began: looked, ended: at() }),
     };
   };
-  // Looked for beside the names too: those may have taken as long as another's drawing.
+  // Looked for again once the names are there: they may have taken as long as
+  // another's drawing.
   const heldAsItStands = ({ publication, tag }: Tagged): CacheEntry | null => {
     const held = heldView(token, publication, at());
     return held && (held.tag === null || held.tag === tag) ? held : null;

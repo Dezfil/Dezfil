@@ -14,8 +14,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   turn. A map whose turn does not come within 20 seconds answers 503
   `published_maps_busy` with `Retry-After`, and its page goes on loading and asks
   again by itself. What an owner does in the builder does not wait in that line.
-  How many are drawn at a time follows from `DEZFIL_QUERY_MEMORY_MB` and
-  `DEZFIL_RENDER_CAP_BYTES`, up to four.
+  Two to four are drawn at a time, which follows from `DEZFIL_QUERY_MEMORY_MB` and
+  `DEZFIL_RENDER_CAP_BYTES`.
 
 ### Fixed
 

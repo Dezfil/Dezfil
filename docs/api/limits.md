@@ -440,7 +440,7 @@ Dezfil counts requests in three places: visitors reading published maps, sign-in
 | Failed sign-ins for one account, and from one address | **Failed sign-ins before a pause**, within 15 minutes | 429 `rate_limited`, with `Retry-After` |
 | Wrong current passwords when you change your password or email | The count per account, kept apart from sign-ins | 429 `rate_limited`, with `Retry-After` |
 | Sign-ins and password checks working at once | Two run at a time. Six sign-ins may wait, and two current-password checks or sign-in links, which run one at a time; each waits up to 5 seconds. | 503 `authentication_busy`, with `Retry-After: 1` |
-| Published maps drawn at once, and their numbers counted | Up to four: as many times as **Bytes drawn per layer** goes into **Engine memory**. The others wait up to 20 seconds, and all who open the same map share its turn. | 503 `published_maps_busy`, with `Retry-After: 5` |
+| Published maps drawn at once, and their numbers counted | Two to four, by how many of the largest layers, as **Bytes drawn per layer** allows, fit into **Engine memory**. The others wait up to 20 seconds, and all who open the same map share its turn. | 503 `published_maps_busy`, with `Retry-After: 5` |
 
 The visitor limits are in **Settings** › **Limits**, on the **Public requests** card. The sign-in counts are in **Settings** › **Security**, on the **Sign-in** card, and in [Security and rules](../self-host/configuration/rules.md) with their defaults.
 

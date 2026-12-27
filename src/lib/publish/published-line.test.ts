@@ -17,7 +17,7 @@ import * as bounded from "@/lib/query/bounded";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import * as widgetService from "@/lib/widget-service";
-import { drawingLine, drawingsAtOnce } from "./drawing-line";
+import { drawingLine, drawingsAtOnce, type Place } from "./drawing-line";
 import { invalidatePublishedToken } from "./publication-resolution";
 import { getPublishedView, publishMap, resetPublishCache, unpublishMap } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
@@ -25,14 +25,15 @@ import { sharedDrawingsForTests } from "./shared-drawing";
 
 /**
  * Many different published maps opened in one moment: a few are drawn at once
- * and the others wait their turn. Here one is, so that everything that waits
- * waits for certain, and each drawing stays open until the case lets it go.
+ * and the others wait their turn. Here there is room for two and one place is
+ * taken all the time, so that everything that waits waits for certain. Each
+ * drawing stays open until the case lets it go.
  *
  * Ada's maps each draw her `roads` and count them on a card.
  */
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 interface Published { id: string; layer: Layer; token: string }
-let directory: string, ada: AccountScope, first: Published, second: Published, third: Published;
+let directory: string, taken: Place, ada: AccountScope, first: Published, second: Published, third: Published;
 
 const revision = (id: string) => ({ expectedRevision: readDocumentRevision({ kind: "map", id })?.editRevision });
 const run = (sql: string, ...values: unknown[]) => { expect(metadataDb().prepare(sql).run(...values).changes).toBe(1); };
@@ -52,6 +53,7 @@ beforeEach(async () => {
   vi.stubEnv("DEZFIL_DATA_DIR", directory); vi.stubEnv("DEZFIL_PUBLIC_RATE_LIMIT", "1000");
   // One layer may take all of the memory that the queries share.
   vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", "2000000000");
+  taken = drawingLine().stand();
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); resetRateLimits();
   ada = testAccountScope(undefined, "ada");
   await upload("roads");
@@ -62,6 +64,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.useRealTimers();
+  taken.leave();
   // A case that failed leaves nothing open for the next one.
   await vi.waitFor(() => { drawings.forEach((drawing) => drawing.go()); expect([sharedDrawingsForTests(), drawingLine().state()]).toEqual([[], { drawing: 0, waiting: 0 }]); });
   vi.restoreAllMocks();
@@ -84,7 +87,7 @@ function hold() {
 }
 const begun = () => drawings.map(({ layer }) => layer);
 const nth = async (n: number) => { await vi.waitFor(() => { expect(drawings.length).toBeGreaterThanOrEqual(n); }, { timeout: 10_000, interval: 5 }); return drawings[n - 1]; };
-const inLine = (waiting: number) => vi.waitFor(() => { expect(drawingLine().state()).toEqual({ drawing: 1, waiting }); }, { timeout: 10_000, interval: 5 });
+const inLine = (waiting: number) => vi.waitFor(() => { expect(drawingLine().state()).toEqual({ drawing: 2, waiting }); }, { timeout: 10_000, interval: 5 });
 const readersOf = (n: number) => vi.waitFor(() => { expect(sharedDrawingsForTests().reduce((sum, [, readers]) => sum + readers, 0)).toBe(n); }, { timeout: 10_000, interval: 5 });
 
 interface Answer { status: number; tag: string | null; caching: string | null; again: string | null; text: string }
@@ -94,9 +97,9 @@ const lanes: Record<string, { route: Route; address: string; whole: string; fewe
   "the numbers": { route: readNumbers, address: "/widget-values", whole: '"value":2', fewer: '"value":1' },
 };
 
-it("as many are drawn at once as could each have a layer of the largest answer, and no more than the engine runs at once", () => {
-  const atOnce = (memoryMb: string, largest: string) => { vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", memoryMb); vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", largest); return drawingsAtOnce(); };
-  expect([atOnce("2048", "134217728"), atOnce("768", "134217728"), atOnce("300", "134217728"), atOnce("64", "134217728"), atOnce("768", "400000000")]).toEqual([4, 4, 2, 1, 1]);
+it("as many are drawn at once as could each have a layer of the largest answer, two at the least, and no more than the engine runs at once", () => {
+  const atOnce = (memoryMb: number, largest: number) => { vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", String(memoryMb)); vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", String(largest)); return drawingsAtOnce(); };
+  expect([atOnce(2048, 134_217_728), atOnce(4096, 134_217_728), atOnce(768, 134_217_728), atOnce(64, 134_217_728), atOnce(768, 60_000_000)]).toEqual([3, 4, 2, 2, 3]);
 });
 
 describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet drawn", (lane) => {
@@ -176,7 +179,7 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     await inLine(1);
     leaving.abort();
     expect((await left).status).toBe(499);
-    expect(drawingLine().state()).toEqual({ drawing: 1, waiting: 1 });
+    expect(drawingLine().state()).toEqual({ drawing: 2, waiting: 1 });
     stopping.resolve();
     (await nth(2)).go();
     isWhole(await next);

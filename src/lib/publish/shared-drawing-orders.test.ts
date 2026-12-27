@@ -27,7 +27,7 @@ import { requirePublicationScope, resolvePublication, type PublicationScope } fr
 import { publicationTag } from "./publication-tag";
 import { publishMap, resetPublishCache } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
-import { drawingLine } from "./drawing-line";
+import { drawingLine, type Place } from "./drawing-line";
 import { sharedDrawingsForTests } from "./shared-drawing";
 
 /**
@@ -44,8 +44,9 @@ import { sharedDrawingsForTests } from "./shared-drawing";
  * time, and what is wrong is said with the seed and the step it was seen at.
  * The seeds were picked by faults planted in the code one at a time, such as a
  * link not judged again: each fault fails at least one of them. They run with
- * room for all drawings at once, and with room for one, where nearly every map
- * waits for its turn while all this goes on.
+ * room for all drawings at once, and with room for one beside a place that is
+ * taken all the time, where nearly every map waits for its turn while all this
+ * goes on.
  */
 const ORDERS = [[6, 4], [18, 4], [20, 4], [6, 1], [18, 1]], STEPS = 1500, HELD_MS = 30_000;
 const initialDir = process.env.DEZFIL_DATA_DIR!;
@@ -63,7 +64,9 @@ beforeEach(async () => {
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); resetRateLimits();
   ada = testAccountScope(undefined, "ada");
 });
+let taken: Place | null = null;
 afterEach(async () => {
+  taken?.leave(); taken = null;
   vi.restoreAllMocks(); vi.useRealTimers();
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); vi.unstubAllEnvs();
   await rm(directory, { recursive: true, force: true });
@@ -111,7 +114,8 @@ function shown(token: string, numbers: boolean, owner = "active"): { map: unknow
 }
 
 it.each(ORDERS)("whatever the order, each answer is true of the map in the moment it begins (seed %i, %i drawn at once)", async (seed, places) => {
-  vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", String(2_048_000_000 / places));
+  vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", places === 1 ? "2000000000" : "1000000");
+  if (places === 1) taken = drawingLine().stand();
   const maps = await twoMaps(), random = randomFrom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)], chance = (p: number) => random() < p;
   let step = 0, clock = 1_800_000_000_000;
@@ -276,6 +280,7 @@ it.each(ORDERS)("whatever the order, each answer is true of the map in the momen
   let over = false;
   void Promise.all(readers).finally(() => { over = true; });
   await vi.waitFor(() => { for (const go of gates.splice(0)) go(); expect(over).toBe(true); }, { timeout: 20_000, interval: 1 });
+  taken?.leave();
   expect(wrong).toEqual([]);
   expect([sharedDrawingsForTests(), drawingLine().state(), publicationPendingForTests(), readsUnderWay()]).toEqual([[], { drawing: 0, waiting: 0 }, 0, 0]);
   // The orders reach what they are here for.
