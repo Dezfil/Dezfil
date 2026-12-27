@@ -18,7 +18,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   moment share one drawing of the map, and one count of its widgets' numbers.
   Each had one of their own, which could leave some of a crowd with a layer
   missing, and the map's owner waiting. Unpublishing or changing the map takes
-  effect for every reader at once, as before.
+  effect for every reader at once, also for those who wait for their answer. New
+  data shows within `DEZFIL_PUBLISH_FRESHNESS_S`, 30 seconds unless you set it,
+  and a reader who was waiting as it arrived may still get the data from before.
 
 ### Fixed
 
@@ -28,10 +30,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and added again, and its snapshots could no longer refresh.
 - A layer of a published map that was refused memory while other queries ran is
   asked for once more after them, and so are the widgets' numbers. If others were
-  in its way again, the map without the layer is not kept for the next reader,
-  and the page reads the map again by itself, three times within half a minute.
-  For up to 30 seconds everybody was sent the same incomplete map, whoever
-  pressed **Retry** too.
+  in its way again, the map without the layer is kept for three seconds only, and
+  the page reads the map again by itself, three times within half a minute. It
+  was kept for 30 seconds, and whoever pressed **Retry** was sent it again.
 
 ## [0.9.0]
 

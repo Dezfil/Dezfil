@@ -97,7 +97,9 @@ export const answersOthers = (outcome: Outcome): boolean => outcome !== "moves" 
 
 /** Draws a publication, together with all who name this state of it now; by
  * itself where there is no name. `says` takes how it came out, and a drawing
- * that says nothing moves by itself. */
+ * that says nothing moves by itself. What was read is told by its datasets and
+ * files: two of the map's own that change names and change back while they are
+ * read are not noticed. */
 export async function drawPublication<T>(scope: PublicationScope, state: string | null,
   draw: (says: (outcome: Outcome) => void, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<Drawing<T>> {
   const work = async (signal?: AbortSignal) => {
