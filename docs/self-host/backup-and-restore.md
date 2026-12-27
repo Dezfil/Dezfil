@@ -317,7 +317,7 @@ Browsing or importing from a saved connection fails with "An unexpected server e
 
 Run Dezfil with the backup's key: the same `DEZFIL_SECRET_KEY` value, or the backup's `secret.key` with the variable unset. A container keeps its variables, so replace it as [Set a variable](configuration.md#set-a-variable) shows.
 
-If that key is lost, save each address again and people re-add their AI keys. Delete each connection in **Connections** and add it again: its snapshots keep their data but cannot refresh.
+If that key is lost, save each address again and people re-add their AI keys. The owner of each connection opens it in **Connections**, types its **Password** again and clicks **Test & save changes**. It stays the same connection, so its snapshots refresh again.
 
 ## Next steps
 

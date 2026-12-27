@@ -107,7 +107,7 @@ For OpenAI, the line is `OPENAI_API_KEY=<YOUR_OPENAI_KEY>`. [Set up the assistan
 When you change `.env` later, run `docker compose up -d`. Compose replaces the container and keeps the volume.
 
 > [!WARNING]
-> Keep a copy of `.env` in a safe place, apart from the volume's backups. Without its key, Dezfil cannot read the saved connection passwords and service addresses: you save each address again, and delete and add each connection again.
+> Keep a copy of `.env` in a safe place, apart from the volume's backups. Without its key, Dezfil cannot read the saved connection passwords and service addresses: you save each address again, and type the password of each connection again.
 
 ## 4. Start Dezfil
 

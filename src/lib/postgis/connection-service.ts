@@ -6,7 +6,7 @@ import { requireRule } from "@/lib/auth/instance-rules";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireOwnedResource, resourceAbsent } from "@/lib/auth/owned-resource";
 import { metadataDb } from "@/lib/metadata/db";
-import { getConnection, insertConnection, renameConnection, updateConnection, deleteConnection, type PgConnection } from "@/lib/metadata/connections";
+import { connectionPassword, getConnection, insertConnection, renameConnection, updateConnection, deleteConnection, type PgConnection } from "@/lib/metadata/connections";
 import { listPostgisSnapshots } from "@/lib/metadata/tables";
 import { reachedTableProjectIds } from "@/lib/metadata/owned-tables";
 import { testConnection, browseRemoteTables, type ConnectionHealth } from "./access";
@@ -39,6 +39,14 @@ function answerStored(scope: AccountScope, written: PgConnection, health: Connec
   try { return requireConnection(scope, written.id); }
   catch (error) { console.warn("A stored PostGIS connection could not be read back", error); return written; }
 }
+/** Stands in for a saved password that the instance's key cannot read, as
+ * after a restore with another key: an edit has to begin for a new one to be
+ * typed. No typed password equals it, and none is sent or stored. */
+const UNREADABLE = randomUUID();
+function savedPassword(scope: AccountScope, id: string): string {
+  try { return connectionPassword(scope, id) ?? UNREADABLE; }
+  catch { return UNREADABLE; }
+}
 /** Pointing a connection at another host, port or database reaches a new
  * source, as adding one does; its name, user, password and encryption do not. */
 function pointsElsewhere(stored: ConnectionEndpoint & { database: string }, next: ConnectionEndpoint & { database: string }): boolean {
@@ -66,14 +74,15 @@ export async function createConnection(scope: AccountScope, input: unknown, sign
 }
 export async function editConnection(scope: AccountScope, id: string, input: unknown, signal?: AbortSignal) {
   return withTrustedMutation({ kind: "interactive-read", name: "PostGIS connection", signal }, async operation => {
-    const { connection: current, target } = requireTarget(scope, id);
-    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(jsonBody(input), { ...target, name: current.name }));
-    if (pointsElsewhere(target, values)) requireRule(scope.accountId, "connections.create");
+    const current = requireConnection(scope, id);
+    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(jsonBody(input), { ...current, password: savedPassword(scope, id) }));
+    if (pointsElsewhere(current, values)) requireRule(scope.accountId, "connections.create");
     if (passwordReentryRequired) throw new ApiError("connection_password_required", ERROR_CATALOGUE.connection_password_required, 400);
     if (!connectivityChanged) {
       if (values.name !== current.name) renameConnection(scope, id, values.name);
       return requireConnection(scope, id);
     }
+    if (values.password === UNREADABLE) throw new ApiError("connection_password_required", "The instance's encryption key cannot read the saved password. Enter the password again.", 400);
     const health = await testConnection(values);
     const db = metadataDb();
     const written = db.transaction(() => {

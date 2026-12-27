@@ -117,7 +117,9 @@ export const CONNECTION_PATHS = {
         "omitted password keeps the stored password only when the host " +
         "and port still identify the saved endpoint and the update does " +
         "not turn SSL or its certificate check off. Changing the host or " +
-        "port, or turning either off, requires an entered password. Credentials and a submitted " +
+        "port, or turning either off, requires an entered password. So does every change but " +
+        "the name's where the instance's encryption key cannot read the stored one, as after a " +
+        "restore with another key. Credentials and a submitted " +
         "URL are never returned.",
       tag: "Connections",
       tool: "update_postgis_connection", mcp: REMOTE_REPLACE,

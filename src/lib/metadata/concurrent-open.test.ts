@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { MIGRATIONS, open } from "./db";
+import { migrate, MIGRATIONS, open } from "./db";
 import { allocateSqlNames, type SqlNameIdentity } from "./sql-names";
 
 let directory: string, workerFile: string;
@@ -107,6 +107,17 @@ it.each([0, 46])("serializes the version read and migration from version %s", as
     expect(current.pragma("foreign_key_check")).toEqual([]);
     current.close();
   }
+});
+
+it("refuses a store that a newer version moved on while this one waited for it", () => {
+  const db = open(path.join(directory, "newer.sqlite"));
+  try {
+    db.pragma(`user_version = ${MIGRATIONS.length + 1}`);
+    const before = db.serialize();
+    expect(() => migrate(db)).toThrow("A newer version of Dezfil updated this data");
+    expect(db.serialize().equals(before)).toBe(true);
+    expect(db.inTransaction).toBe(false);
+  } finally { db.close(); }
 });
 
 it("retries a transient WAL lock and restores the connection's busy wait", () => {
