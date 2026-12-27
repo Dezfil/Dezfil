@@ -17,7 +17,7 @@ import * as bounded from "@/lib/query/bounded";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import * as widgetService from "@/lib/widget-service";
-import { drawingLine, drawingsAtOnce, type Place } from "./drawing-line";
+import { createLine, drawingLine, drawingsAtOnce, type Place } from "./drawing-line";
 import { invalidatePublishedToken } from "./publication-resolution";
 import { getPublishedView, publishMap, resetPublishCache, unpublishMap } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
@@ -53,7 +53,7 @@ beforeEach(async () => {
   vi.stubEnv("DEZFIL_DATA_DIR", directory); vi.stubEnv("DEZFIL_PUBLIC_RATE_LIMIT", "1000");
   // One layer may take all of the memory that the queries share.
   vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", "2000000000");
-  taken = drawingLine().stand();
+  taken = drawingLine().stand("another map");
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); resetRateLimits();
   ada = testAccountScope(undefined, "ada");
   await upload("roads");
@@ -102,10 +102,57 @@ it("as many are drawn at once as could each have a layer of the largest answer, 
   expect([atOnce(2048, 134_217_728), atOnce(4096, 134_217_728), atOnce(768, 134_217_728), atOnce(64, 134_217_728), atOnce(768, 60_000_000)]).toEqual([3, 4, 2, 2, 3]);
 });
 
+describe("a link that has a place", () => {
+  const stands = (line: ReturnType<typeof createLine>, ...links: string[]) => links.map((link) => {
+    const place = line.stand(link), one = { link, drawing: place.turn === null, leave: place.leave };
+    void place.turn?.then(() => { one.drawing = true; }, () => {});
+    return one;
+  });
+  const drawing = (places: { link: string; drawing: boolean }[]) => places.map((one) => one.drawing);
+  const turns = () => new Promise((resolve) => setImmediate(resolve));
+
+  it("never gets the last free one, which goes to the next of another link", async () => {
+    const places = stands(createLine(() => 3), "a", "a", "a", "b", "c");
+    expect(drawing(places)).toEqual([true, true, false, true, false]);
+    // Another link's place that comes free is the last one again.
+    places[3].leave(); await turns();
+    expect(drawing(places)).toEqual([true, true, false, true, true]);
+  });
+
+  it("keeps its turn before who came later, once a place of its own is given back", async () => {
+    const places = stands(createLine(() => 2), "a", "a", "b", "c");
+    expect(drawing(places)).toEqual([true, false, true, false]);
+    places[0].leave(); await turns();
+    expect(drawing(places)).toEqual([true, true, true, false]);
+  });
+
+  it("does not keep the last one from a link that has none", async () => {
+    const places = stands(createLine(() => 1), "a", "b");
+    expect(drawing(places)).toEqual([true, false]);
+    places[0].leave(); await turns();
+    expect(drawing(places)).toEqual([true, true]);
+  });
+});
+
+it.each([["the view", "the numbers"], ["the numbers", "the view"]])("a slow map that has %s drawn does not take the last place for %s", async (one, other) => {
+  taken.leave();
+  const askFor = async (lane: string, { token }: Published) => (await lanes[lane].route(socketRequest(new Request(`http://instance.test/api/published/${token}${lanes[lane].address}`)), { params: Promise.resolve({ token }) })).status;
+  const slow = [askFor(one, first)]; await nth(1);
+  slow.push(askFor(other, first)); await readersOf(2);
+  const another = askFor(one, second);
+  await vi.waitFor(() => { expect(begun()).toEqual(["First", "Second"]); });
+  expect(drawingLine().state()).toEqual({ drawing: 2, waiting: 1 });
+  drawings[1].go();
+  expect(await another).toBe(200);
+  // It has its turn when its own place is free again.
+  drawings[0].go(); (await nth(3)).go();
+  expect([await Promise.all(slow), begun()]).toEqual([[200, 200], ["First", "Second", "First"]]);
+});
+
 describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet drawn", (lane) => {
   const { route, address, whole, fewer } = lanes[lane];
-  async function ask({ token }: Published, signal?: AbortSignal): Promise<Answer> {
-    const request = socketRequest(new Request(`http://instance.test/api/published/${token}${address}`, { signal }));
+  async function ask({ token }: Published, { signal, holds }: { signal?: AbortSignal; holds?: string } = {}): Promise<Answer> {
+    const request = socketRequest(new Request(`http://instance.test/api/published/${token}${address}`, { signal, headers: holds ? { "if-none-match": holds } : {} }));
     const response = await route(request, { params: Promise.resolve({ token }) }), header = (name: string) => response.headers.get(name);
     return { status: response.status, tag: header("etag"), caching: header("cache-control"), again: header("retry-after"), text: await response.text() };
   }
@@ -152,7 +199,7 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
   it("gives up the place when the last who waited for that map has gone", async () => {
     const before = ask(first);
     await nth(1);
-    const leaving = [new AbortController(), new AbortController()], left = leaving.map(({ signal }) => ask(second, signal)), next = ask(third);
+    const leaving = [new AbortController(), new AbortController()], left = leaving.map(({ signal }) => ask(second, { signal })), next = ask(third);
     await readersOf(4);
     leaving[0].abort();
     expect((await left[0]).status).toBe(499);
@@ -169,7 +216,7 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
   it("waits until a drawing that nobody waits for any more has ended", async () => {
     const before = ask(third);
     await nth(1);
-    const leaving = new AbortController(), left = ask(first, leaving.signal);
+    const leaving = new AbortController(), left = ask(first, { signal: leaving.signal });
     await inLine(1);
     const stopping = Promise.withResolvers<void>(), slow = vi.fn(async (): Promise<never> => { await stopping.promise; throw new EvaluationCancelled(); });
     vi.mocked(layers.renderLayer).mockImplementationOnce(slow); vi.mocked(widgetService.computeWidgetValues).mockImplementationOnce(slow);

@@ -150,7 +150,7 @@ const byItself = () => Symbol("by itself");
 
 /** Begins a drawing in a place of its own, once there is one. */
 function stand<T>(name: string | symbol, found: Standing<T>, look: (signal: AbortSignal) => Promise<Standing<T> | null>): Shared {
-  const place = drawingLine().stand();
+  const place = drawingLine().stand(found.scope.token);
   return begin(name, async (shared) => {
     const { signal } = shared.stop;
     try {

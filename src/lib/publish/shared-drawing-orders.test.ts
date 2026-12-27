@@ -115,7 +115,7 @@ function shown(token: string, numbers: boolean, owner = "active"): { map: unknow
 
 it.each(ORDERS)("whatever the order, each answer is true of the map in the moment it begins (seed %i, %i drawn at once)", async (seed, places) => {
   vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", places === 1 ? "2000000000" : "1000000");
-  if (places === 1) taken = drawingLine().stand();
+  if (places === 1) taken = drawingLine().stand("another map");
   const maps = await twoMaps(), random = randomFrom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)], chance = (p: number) => random() < p;
   let step = 0, clock = 1_800_000_000_000;

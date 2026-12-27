@@ -11,14 +11,16 @@ import { STATEMENTS_AT_ONCE } from "@/lib/query/statement-places";
  * they came.
  *
  * Published maps alone stand here. What an owner asks for goes straight to the
- * engine, and meets there no more than the few that have a place.
+ * engine. It meets there every layer of the few maps that have a place, and what
+ * readers choose on an open map, whose filters and tiles do not pass this line.
  */
 
 /** How many are drawn at once: as many as could each have a layer of the
  * largest answer one may give, whose rows weigh more in the engine than its
  * text does, within the memory that the queries share. Two in any case, so
  * that one slow map does not hold up all others, and no more than the engine
- * runs statements: more would only wait in it, with their memory taken. */
+ * runs statements: more would only wait in it, with their memory taken. As many
+ * different slow maps as there are places do hold up the others. */
 export function drawingsAtOnce(): number {
   const fit = Math.floor(limits.queryMemoryMb * 1_000_000 / rowWeight(limits.renderCapBytes));
   return Math.min(Math.max(fit, 2), STATEMENTS_AT_ONCE);
@@ -32,19 +34,26 @@ export interface Place {
   leave(): void;
 }
 
-export interface Line { stand(): Place; state(): { drawing: number; waiting: number } }
+/** A map's view and its numbers are drawn each by itself, so a link may have
+ * more than one place, but never the last free one: that is for another map.
+ * It keeps its turn meanwhile, before all who came later. */
+export interface Line { stand(link: string): Place; state(): { drawing: number; waiting: number } }
+
+interface Standing extends PromiseWithResolvers<void> { link: string }
 
 export function createLine(atOnce: () => number): Line {
-  const held = new Set<PromiseWithResolvers<void>>(), waiting = new Set<PromiseWithResolvers<void>>();
+  const held = new Set<Standing>(), waiting = new Set<Standing>();
   const next = () => {
     for (const one of waiting) {
-      if (held.size >= atOnce()) return;
+      const free = atOnce() - held.size;
+      if (free <= 0) return;
+      if (free === 1 && [...held].some(({ link }) => link === one.link)) continue;
       waiting.delete(one); held.add(one); one.resolve();
     }
   };
   return {
-    stand() {
-      const mine = Promise.withResolvers<void>();
+    stand(link) {
+      const mine: Standing = { link, ...Promise.withResolvers<void>() };
       waiting.add(mine); next();
       return {
         turn: held.has(mine) ? null : mine.promise,
