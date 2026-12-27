@@ -371,23 +371,17 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect(begun()).toEqual(["First", "Second"]);
   });
 
-  it.runIf(lane === "the view")("is answered from the view that was drawn while they stood in line", async () => {
-    const before = ask(first);
-    await nth(1);
-    forgetPublications();
-    const names = vi.spyOn(bounded, "boundedEvaluation").mockRejectedValue(new Error("no names"));
+  it.runIf(lane === "the view")("is answered from the view that was drawn while they stood in line, where it is as the map stands again", async () => {
     const early = ask(second);
+    await nth(1);
+    run("UPDATE layers SET sql = 'SELECT * FROM roads WHERE size > 1' WHERE id = ?", second.layer.id);
+    const late = [ask(second), ask(second)];
+    await readersOf(3);
     await inLine(1);
-    drawings[0].go(); await before;
-    await nth(2);
-    // The drawing under way has no name that they could join it by.
-    const late = ask(second);
-    await inLine(1);
-    names.mockRestore();
-    drawings[1].go();
-    expect((await early).status).toBe(200);
-    expect(await late).toMatchObject({ status: 200, text: (await early).text });
-    expect(begun()).toEqual(["First", "Second"]);
+    run("UPDATE layers SET sql = 'SELECT * FROM roads' WHERE id = ?", second.layer.id);
+    drawings[0].go();
+    for (const answer of await Promise.all([early, ...late])) isWhole(answer);
+    expect(begun()).toEqual(["Second"]);
   });
 
   it("does not stand in the way of the owner's own work", async () => {

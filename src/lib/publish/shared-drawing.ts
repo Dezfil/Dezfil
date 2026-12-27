@@ -46,12 +46,13 @@ const drawings = new Map<string | symbol, Shared>();
 
 /** How long after they came a reader who stands in line is told to come back. */
 const IN_LINE_MS = 20_000;
-/** The end of that time for a reader who comes now. Taken once for each: who has
- * to stand in line again, since the map was changed while it was drawn for them,
- * has what is left of it. */
-export const endOfWaiting = (): number => performance.now() + IN_LINE_MS;
 /** And after how many seconds. */
 const COME_BACK_S = 5;
+
+/** When a reader who comes now is told so. Taken once for each: who has to stand
+ * in line again, since the map was changed while it was drawn for them, has what
+ * is left of the time. */
+export const endOfWaiting = (): number => performance.now() + IN_LINE_MS;
 
 function begin(name: string | symbol, draw: (shared: Shared) => Promise<unknown>, inLine: Promise<void> | null = null): Shared {
   const shared: Shared = { name, answer: Promise.resolve(), readers: 0, stop: new AbortController(), turn: Promise.resolve(), inLine };
