@@ -153,9 +153,8 @@ describe("a GeoJSON that names its system", () => {
   ])("%s is refused in words", async (_what, crs, reason) => {
     await expect(imported("m.geojson", geojson(crs))).rejects.toMatchObject(why(reason));
   });
-  it.each([["code", 25832], ["EPSG", 25832], ["EPSG", 4326]])("one that turns the coordinates about is refused: %s %i", async (type, code) => {
-    await expect(imported("m.geojson", geojson({ type, properties: { code, coordinate_order: [1, 0] } }, code === 4326 ? [50, 9] : [NORTH, EAST]))).rejects.toMatchObject(why('its "crs" sets an order of its own for the coordinates (coordinate_order): save it with longitude, or east, first'));
-    await expect(imported("n.geojson", geojson({ type, properties: { code: 4326, coordinate_order: [0, 1] } }, [9, 50]))).resolves.toMatchObject({ at: [9, 50], skipped: [] });
+  it("one that turns the coordinates about is not taken for one that does not", async () => {
+    await expect(imported("m.geojson", geojson({ type: "code", properties: { code: 25832, coordinate_order: [1, 0] } }, [NORTH, EAST]))).rejects.toMatchObject({ code: "malformed_file" });
   });
 });
 

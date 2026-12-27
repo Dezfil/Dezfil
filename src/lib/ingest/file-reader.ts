@@ -281,20 +281,18 @@ const unknownSystem = (member: string, said: string) => new RefusedFile(`its "${
 
 /** The EPSG number in a name the reader does not know: behind the address of a
  * page about it, ArcGIS's own for Web Mercator, and in an object of the kind
- * that older files have. */
+ * that older files have, but where that turns the coordinates about. */
 function numberIn(said: string): string | null {
   const name = systemName(said).trim(), [, number] = /^(?:www\.)?(?:epsg\.io|spatialreference\.org\/ref\/epsg)\/(\d{4,6})\/?$/i.exec(name) ?? [];
   if (number) return number;
   if (/^(?:EPSG|ESRI):+102100$/i.test(name)) return "3857";
-  const { type, properties } = referenceOf(said);
-  return /^code$/i.test(String(type)) ? /^(?:EPSG:+)?([1-9]\d{3,5})$/i.exec(String(Object(properties).code))?.[1] ?? null : null;
+  const { type, properties } = referenceOf(said) as { type?: unknown; properties?: { code?: unknown; coordinate_order?: unknown } | null };
+  if (!/^code$/i.test(String(type)) || !/^(?:0,1)?$/.test(String(properties?.coordinate_order ?? ""))) return null;
+  return /^(?:EPSG:+)?([1-9]\d{3,5})$/i.exec(String(properties?.code))?.[1] ?? null;
 }
 
 /** What the reader makes of a `crs`, asked with a file of its own. */
 async function systemOf(conn: DuckDBConnection, file: string, said: string): Promise<string> {
-  // Older files may say which number stands first. The reader does not look.
-  const order = Object(referenceOf(said).properties).coordinate_order as unknown;
-  if (order !== undefined && order !== null && String(order) !== "0,1") throw new RefusedFile(`its "crs" sets an order of its own for the coordinates (coordinate_order): save it with longitude, or east, first`);
   if (namesWgs84(said)) return "EPSG:4326";
   const number = numberIn(said);
   if (number !== null) return systemOf(conn, file, `"EPSG:${number}"`);
