@@ -93,7 +93,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 ## Publish a map
 
 1. Open the map in the builder and click **Publish** at the top right.
-2. Click **Fields this will share** to see what each layer sends to readers. Click **Edit** on a layer to tick fields on or off.
+2. Click **Fields this will share** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
 3. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**. **Preview** in the top bar opens the published page.
@@ -122,7 +122,7 @@ What readers see instead of the map:
 | The map is unpublished | **Map not found** |
 | A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
 
-On the **Maps** page, a card's **Publish map** publishes a draft, and **Copy share link** copies a published map's link.
+On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share link** copies a published map's link.
 
 > [!NOTE]
 > Other people in the project see that a map is published, but not its link.

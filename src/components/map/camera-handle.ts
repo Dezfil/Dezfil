@@ -21,6 +21,9 @@ export interface CameraHandle {
   /** Read the camera MapLibre is drawing now. Hosts that act during an
    * ease must not substitute the last moveend/persistence snapshot. */
   currentViewport: () => CameraViewport;
+  /** Whether a person has moved the map since it opened: by hand, by a button
+   * or a search. Not the page's own moves, which follow its size and panels. */
+  moved: () => boolean;
   zoomIn: () => void;
   zoomOut: () => void;
   /** Jump to an exact zoom. The export card changes the
@@ -83,7 +86,14 @@ export function cameraHandle(
       ]),
     };
   };
+  // A move by hand carries the event it came from, a fit and a flight the
+  // request they answer; the buttons below say so themselves.
+  let moved = false;
+  instance.on("movestart", (event: object) => {
+    if ("originalEvent" in event || "request" in event) moved = true;
+  });
   return {
+    moved: () => moved,
     currentViewport: () => {
       const center = instance.getCenter();
       return {
@@ -95,11 +105,13 @@ export function cameraHandle(
       };
     },
     zoomIn: () => {
+      moved = true;
       const about = aboutTheOpenPart();
       if (about) instance.zoomTo(instance.getZoom() + 1, about);
       else instance.zoomIn();
     },
     zoomOut: () => {
+      moved = true;
       const about = aboutTheOpenPart();
       if (about) instance.zoomTo(instance.getZoom() - 1, about);
       else instance.zoomOut();
@@ -115,9 +127,11 @@ export function cameraHandle(
       instance.jumpTo({ center: [lng, lat], ...rest });
     },
     resetNorth: () => {
+      moved = true;
       instance.easeTo({ bearing: 0, pitch: 0, duration: 450, ...aboutTheOpenPart() });
     },
     setPitch: (pitch: number, animate = true) => {
+      moved = true;
       instance.easeTo({ pitch, duration: animate ? cameraMs(450) : 0 });
     },
     liveRanges,

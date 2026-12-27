@@ -11,6 +11,7 @@ import { PAUSE_LEAD } from "@/lib/publish/published-pause";
 import { readApiError } from "../../api";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
 import { MapNameField } from "@/components/MapNameField";
+import { SharedDatasets } from "@/components/SharedDatasets";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { Checkbox, Textarea } from "@/components/ui/Field";
@@ -416,6 +417,7 @@ function SharedFields({
           <span className={styles.fieldsCount}>{summarize(shown)}</span>
         )}
       </button>
+      <SharedDatasets mapId={mapId} revision={revision} className={styles.readerNote} />
       {filteredRows && (
         <p className={styles.readerNote}>
           Rows hidden by a number or time filter are still sent to readers. To

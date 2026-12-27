@@ -23,6 +23,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   placemarks without a shape and says that its ExtendedData is not read. The
   import's answer carries all of it as `skipped`, now for GeoParquet, GeoJSON
   and CSV too, where there is something to say.
+- Publishing names the datasets the map reads: in the **Publish** panel, and on
+  **Maps**, where a card's **Publish map** now asks first. A map that you copied
+  or took over can hold a layer that reads one of your datasets.
 
 ### Changed
 
@@ -53,6 +56,25 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When a file in cloud storage or a PostGIS table cannot be read, the answer says
   why in a sentence, such as that the store has no such file or that the
   geometry column has no coordinate system.
+- The words of an error or a warning have enough contrast on a page too, in both
+  themes and in every **Color**. They had it only on a panel.
+- On a phone, a tap at the left edge or the foot of the button that hides the
+  timeline hides it. It went to the date and to the window's handle.
+- The browser shows how much of a download is still to come: a layer, a dataset,
+  a project and a query's result arrive with their length. GeoJSON and CSV are
+  sent uncompressed for it, so they take longer over a slow connection.
+- A map without a view of its own, whose large layers are still being prepared,
+  is framed to its data once they are there. It stayed on the whole world until it
+  was opened again. If you have moved it meanwhile, it stays where you
+  put it.
+- **Fit to data** in the builder leaves the lowest of the data above the timeline,
+  not under it.
+- In a low window the map's buttons stand in two or three columns while a
+  timeline is open. In one column they covered its **Play** button.
+- A large layer narrowed by a time window or a number filter is in the image that
+  the server exports, and its map gets a picture on its card. The layer was left
+  out, with a sentence in the image, and the card stayed without a picture. A map
+  that has none gets one with its next change.
 
 ## [0.8.0]
 

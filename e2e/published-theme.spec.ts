@@ -268,6 +268,7 @@ test("the Maps screen captures the composing mode too", async ({
   await addLayer(page, mapId, `${tableName}_g`, `SELECT * FROM ${tableName}_g`);
   await page.goto("/maps");
   await page.getByRole("button", { name: `Publish ${name}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish map" }).click();
   await expect(
     page.getByRole("button", { name: `Copy share link for ${name}` }),
   ).toBeVisible();

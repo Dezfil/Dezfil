@@ -35,7 +35,9 @@ import {
 const runId = Date.now().toString(36);
 const tableName = `active_stream_${runId}`;
 const layerName = "Active stream points";
-const ROW_COUNT = 2_560;
+// 16 MB: more than the connections on the way take in, on any system, so the
+// server is still sending while the proxy holds the file back.
+const ROW_COUNT = 16_384;
 const PAYLOAD_WIDTH = 1_024;
 const FIRST_SENTINEL = "FIRST_ACTIVE_NATIVE_STREAM";
 const LAST_SENTINEL = "LAST_ACTIVE_NATIVE_STREAM";
@@ -575,13 +577,13 @@ test("status recovery releases the UI while the same native stream stays alive",
         contentType: "text/csv; charset=utf-8",
         contentLength: String(expected.byteLength),
         contentDisposition: `attachment; filename="${layerName}.csv"`,
-        cacheControl: "private, no-store",
+        cacheControl: "private, no-store, no-transform",
       },
       forwardedHeaders: {
         contentType: "text/csv; charset=utf-8",
         contentLength: String(expected.byteLength),
         contentDisposition: `attachment; filename="${layerName}.csv"`,
-        cacheControl: "private, no-store",
+        cacheControl: "private, no-store, no-transform",
       },
     });
 
@@ -623,7 +625,7 @@ test("status recovery releases the UI while the same native stream stays alive",
 
     const releaseResponse = await releaseAnswered;
     expect(releaseResponse.status()).toBe(204);
-    expect(releaseResponse.headers()["cache-control"]).toBe("private, no-store");
+    expect(releaseResponse.headers()["cache-control"]).toBe("private, no-store, no-transform");
     expect(new URL(releaseResponse.url()).searchParams.get("__ui_status")).toBe(
       nativeTicket,
     );

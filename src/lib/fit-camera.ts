@@ -5,6 +5,11 @@ import type { Bounds } from "./geo-bounds";
 export const FIT_PADDING = 64;
 export const FIT_MAX_ZOOM = 15;
 
+/** The air a fit leaves over the time strip, and all it leaves at the foot
+ * where the strip stands 16 pixels above it, 112 high. */
+export const STRIP_AIR = 22;
+export const STRIP_CLEAR = 16 + 112 + STRIP_AIR;
+
 export interface FitPadding {
   top: number;
   right: number;

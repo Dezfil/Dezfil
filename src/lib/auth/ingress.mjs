@@ -12,6 +12,9 @@ const FORWARDING = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwa
 /** The framework's revalidation headers. The app uses no on-demand
  * revalidation, so they are taken off every request and not put back. */
 const REVALIDATION = ["x-prerender-revalidate", "x-prerender-revalidate-if-generated"];
+/** The length of a file that a person saves, as its route states it. The
+ * framework takes a route's own content-length off every answer. */
+export const LENGTH_HEADER = "x-dezfil-length";
 const removed = name => FORWARDING.includes(name) || REVALIDATION.includes(name);
 /** The streaming uploads, by method and path: their bodies take the upload
  * clock their route admits instead of the ordinary request deadline. */
@@ -127,6 +130,20 @@ export function requireIngress(headers) {
   return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
 }
 
+/** Puts the stated length on as the answer goes out. An answer compressed on
+ * the way has another one, and goes without. */
+function stateLength(response) {
+  const writeHead = response.writeHead;
+  response.writeHead = function (...args) {
+    const length = this.getHeader(LENGTH_HEADER);
+    if (length !== undefined) {
+      this.removeHeader(LENGTH_HEADER);
+      if (!this.hasHeader("content-encoding")) this.setHeader("content-length", length);
+    }
+    return writeHead.apply(this, args);
+  };
+}
+
 /** Launch-time only. No identity is stamped here; handlers authenticate credentials. */
 export function installIngress() {
   if (process[STATE]) return;
@@ -163,6 +180,7 @@ export function installIngress() {
           if (event !== "upgrade") {
             const upload = NATIVE_UPLOADS.some(([method, shape]) => request.method === method && shape.test(pathname));
             request[RECEPTION] = installReception(this, request, args[1], upload);
+            if (args[1]) stateLength(args[1]);
           }
           request[STAMPED] = true;
         } catch {

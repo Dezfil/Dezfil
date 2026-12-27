@@ -32,6 +32,8 @@ test("the publish popover matches its baselines in both themes and states", asyn
   context,
 }) => {
   await routeHouse(context, { basemapStyleStub: true });
+  // The panel names the map's datasets, and this run's own has a new name each time.
+  await context.route("**/api/maps/*/dependencies", (route) => route.fulfill({ json: { datasets: [{ qualifiedName: "buoys" }] } }));
   // **Wide enough for the popover to be on screen at all.** At the default
   // 1280 the builder header's right-hand cluster runs past the viewport when a
   // map is published — measured at 133 px over with the newest control

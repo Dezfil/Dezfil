@@ -1,7 +1,6 @@
 "use client";
 
 import { usePaintedStyle } from "./use-painted-style";
-import { unsupportedRenderLayers } from "@/lib/pictures/declaration";
 import { useEffect, useMemo, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "@/lib/layer-service";
@@ -314,10 +313,9 @@ export function RenderExportView({
     const m = map.value;
     const layers: RenderedLayer[] = [];
     const failures: string[] = [];
-    const unsupported: string[] = [];
     // What Fit would measure: each drawn layer under the dimensions it
-    // is drawn with. A tiled layer under live filters, the one extent Fit
-    // asks the server for, is unsupported here and never reaches it.
+    // is drawn with. Fit asks the server for a tiled layer under live
+    // filters; this page frames the whole of that layer's ground.
     const extent: ExtentLayer[] = [];
     for (const l of visibleLayers) {
       const fetched = renders[l.id];
@@ -339,9 +337,8 @@ export function RenderExportView({
       // unfiltered in the container and hanging elsewhere — so inline
       // features are filtered with the predicate that provably mirrors
       // the canvas, and the canvas gets no GPU dims at all. A tiled
-      // layer whose stored filters are delegated cannot be filtered
-      // here; drawing it unfiltered would silently lie, so it is
-      // excluded with its truth stated.
+      // layer carries its dimensions to the canvas, which asks the same
+      // predicate about every feature of a tile as it is read.
       const docked = m.timeline?.layerId === l.id ? m.timeline.field : null;
       const dims =
         l.viz.type === "heatmap" && !r.liveFiltered
@@ -349,17 +346,9 @@ export function RenderExportView({
           : liveFilters(l.viz, l.filters, docked).map(liveDim);
       const tiledUrl =
         r.mode === "tiled" && r.tiles?.state === "ready" && r.tiles.url
-          ? { url: r.tiles.url, minZoom: r.tiles.minZoom, maxZoom: r.tiles.maxZoom }
+          ? { url: r.tiles.url, minZoom: r.tiles.minZoom, maxZoom: r.tiles.maxZoom, dims }
           : null;
-      const omitted = unsupportedRenderLayers([{ id: l.id, tiled: !!tiledUrl, liveDimensions: dims.length }]);
-      if (omitted.length) {
-        unsupported.push(...omitted);
-        failures.push(
-          `${l.name}: live-filtered tiled layers cannot render in server exports yet`,
-        );
-        continue;
-      }
-      extent.push({ id: l.id, visible: true, geojson: tiledUrl ? null : r.geojson, tiles: tiledUrl ? (r.tiles?.bounds ?? null) : null, dims });
+      extent.push({ id: l.id, visible: true, geojson: tiledUrl ? null : r.geojson, tiles: tiledUrl ? (r.tiles?.bounds ?? null) : null, dims: tiledUrl ? [] : dims });
       const gj = r.geojson as { features?: unknown[] } | null;
       const geojson =
         dims.length > 0 && gj?.features
@@ -404,7 +393,6 @@ export function RenderExportView({
     return {
       layers,
       failures,
-      unsupported,
       camera,
       legendLayers,
       basemap: {
@@ -492,7 +480,8 @@ export function RenderExportView({
     ready && stage && def && map.state === "ok"
       ? JSON.stringify({
           map: map.value.id,
-          unsupported: stage.unsupported,
+          // No kind of layer is left that this page cannot draw.
+          unsupported: [],
           camera: stage.camera,
           paintedStyle,
           requestedStyle: stage.basemap.url,

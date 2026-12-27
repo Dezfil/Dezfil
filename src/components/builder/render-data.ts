@@ -191,6 +191,9 @@ export function renderBounds(renders: LayerRenderData[]): Bounds | null {
   return b;
 }
 
+/** Whether a layer is still being prepared, and does not say where it lies. */
+export const beingMade = (render: LayerRenderData) => render.ok && render.tiles?.state === "building";
+
 /**
  * The builder's layers in the shared extent contract: what is actually
  * drawn, and under which constraints.

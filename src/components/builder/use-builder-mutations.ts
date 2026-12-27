@@ -5,8 +5,9 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
 import type { Bounds } from "@/lib/geo-bounds";
 import { readApiError } from "../api";
+import type { CameraHandle } from "../map/camera-handle";
 import type { LegendLiveText } from "./LegendTab";
-import { renderBounds, type LayerRenderData } from "./render-data";
+import { beingMade, renderBounds, type LayerRenderData } from "./render-data";
 import { useOpensFramed } from "../map-opening";
 import { loadFrames } from "./load-framing";
 import type { ReplaceRenders } from "./use-layer-renders";
@@ -235,7 +236,7 @@ export function useBuilderMutations({
 
 /** Loading after assistant mutations uses the same response fences as edits. */
 export function useBuilderReload({
-  mapId, mutations, recoverySeed, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds,
+  mapId, mutations, recoverySeed, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds, whenPlaced, cameraRef,
 }: {
   mapId: string;
   mutations: ReturnType<typeof useBuilderMutations>;
@@ -245,6 +246,8 @@ export function useBuilderReload({
   setMapProjectId: StateSetter<string | null>;
   replaceRenders: ReplaceRenders;
   setFitBounds: StateSetter<Bounds | null>;
+  whenPlaced: (tell: (bounds: Bounds) => void) => void;
+  cameraRef: React.RefObject<CameraHandle | null>;
 }) {
   const {
     sequence, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
@@ -327,6 +330,10 @@ export function useBuilderReload({
         if (loadFrames(previous, loaded, framedOpening) && !importFocusRef.current.active) {
           const b = renderBounds(Object.values(answers));
           if (b) setFitBounds([...b] as Bounds);
+          // Tiles still being made do not say where they lie: framed once they
+          // are there, unless a person has moved the map by then.
+          else if (Object.values(answers).some(beingMade))
+            whenPlaced((placed) => { if (!cameraRef.current?.moved()) setFitBounds([...placed]); });
         }
       } catch (e) {
         if (!cancelled)
@@ -336,6 +343,6 @@ export function useBuilderReload({
     return () => {
       cancelled = true;
     };
-  }, [sequence, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening]);
+  }, [sequence, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

@@ -4,6 +4,7 @@ import type { AccountScope } from "@/lib/auth/scope";
 import { admitResourceWork, inDeletionWork, observeDeletionCleanup } from "@/lib/auth/account-deletion-work";
 import { trackInflight } from "@/lib/query/inflight";
 import { openPrivateExport } from "./private-file";
+import { savedLength } from "./saved-length";
 interface Copy { path: string; filename: string; contentType: string; cleanup(): Promise<void> }
 /** The lease follows the actual stream and observed file cleanup, including
  * aborted delivery. A path returned by preparation is not a completed read. */
@@ -27,7 +28,7 @@ export async function streamPrivateCopy(scope: AccountScope, resources: Paramete
     signal?.addEventListener("abort", abort, { once: true });
     if (signal?.aborted) abort();
     return new NextResponse(Readable.toWeb(stream) as ReadableStream, { headers: {
-      "content-type": file.contentType, "content-length": String(opened.size),
+      "content-type": file.contentType, ...savedLength(opened.size),
       "content-disposition": `attachment; filename="${file.filename}"`,
     } });
   } catch (error) {

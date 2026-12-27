@@ -446,6 +446,49 @@ test.describe("server-side image export", () => {
     });
   });
 
+  // More rows than a layer may send whole, so it is drawn from tiles; those
+  // carry every row and the drawing keeps to the window.
+  test("a layer of tiles is drawn in its time window, in the image and in the card's picture", async ({ page, context, basemaps }) => {
+    test.setTimeout(300_000);
+    await routeHouse(context);
+    await page.goto("/maps");
+    const mapId = await createMap(page, "Tiles in time");
+    // The western half of the grid is of 2001, the eastern of 2020.
+    const layerId = await addLayer(page, mapId, "Wells", `SELECT CASE WHEN r.i % 57 < 28 THEN TIMESTAMP '2001-05-01' ELSE TIMESTAMP '2020-05-01' END AS ts,
+      ST_Point(13.25 + (r.i % 57) * 0.0045, 52.44 + floor(r.i / 57) * 0.003) AS geometry FROM range(0, 2451) AS r(i)`);
+    const paint = { r: KELP.r, g: KELP.g, b: KELP.b, a: 1 };
+    await patchLayer(page, layerId, {
+      style: { fill: { type: "constant", color: paint }, fillOpacity: 1, opacity: 1, stroke: paint, strokeOpacity: 1, strokeWidth: 0, pointRadius: 4 },
+    });
+    const fixture = await startLoopbackBasemap();
+    basemaps.set(mapId, fixture);
+    await patchMap(page, mapId, { customBasemap: { url: fixture.styleUrl, name: "Export fixture", force: true } });
+    await page.goto(`/maps/${mapId}`);
+    await expect(page.getByRole("button", { name: /^Wells/ })).toContainText("features · tiled", { timeout: 90_000 });
+    await page.goto("/maps");
+    const bare = definition({ legend: { visible: false, corner: "bottom-left", size: "m" }, widgets: [], title: null });
+    const whole = await exportPng(basemaps, page, mapId, bare);
+    const all = await pngStats(page, whole.png!);
+    expect(all.kelpLeft).toBeGreaterThan(500);
+    expect(all.kelpRight).toBeGreaterThan(500);
+
+    await patchLayer(page, layerId, { filters: [{ kind: "timerange", field: "ts", min: "2015-01-01", max: "2021-01-01" }] });
+    await patchMap(page, mapId, { timeline: { layerId, field: "ts", speed: 1 } });
+    const narrowed = await exportPng(basemaps, page, mapId, bare);
+    const some = await pngStats(page, narrowed.png!);
+    expect(some.kelpLeft).toBe(0);
+    expect(some.kelpRight).toBeGreaterThan(all.kelpRight * 0.9);
+    // No sentence about a layer that was left out.
+    expect(some.inkTopLeft).toBeLessThanOrEqual(all.inkTopLeft + 5);
+
+    const card = await pictureAtRest(page.request, mapId);
+    expect(card.pictureState).toBe("current");
+    const picture = await page.request.get(`/api/maps/${mapId}/thumbnail?theme=light&v=${card.pictureVersion}`);
+    const small = await pngStats(page, await picture.body());
+    expect(small.kelpLeft).toBe(0);
+    expect(small.kelpRight).toBeGreaterThan(200);
+  });
+
   test("the readiness contract is load-bearing — red-proven on the route", async ({
     page,
     context,

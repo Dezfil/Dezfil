@@ -122,7 +122,7 @@ function BuilderEditor({
   const [mapProjectId, setMapProjectId] = useState<string | null>(null);
   // Render answers, the tile poll and the one ordering rule every
   // answer passes before it is shown (use-layer-renders.ts).
-  const { renders, rendersRef, refreshLayer, replaceRenders, removeRender } =
+  const { renders, rendersRef, refreshLayer, replaceRenders, removeRender, whenPlaced } =
     useLayerRenders();
   const [selectedId, setSelectedId] = useState<string | null>(initialLayerId);
   // Select mode's map half: a picked feature resolves to its owning
@@ -283,7 +283,7 @@ function BuilderEditor({
   );
 
   useBuilderReload({
-    mapId, mutations, recoverySeed, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds,
+    mapId, mutations, recoverySeed, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds, whenPlaced, cameraRef: zoomHandleRef,
   });
 
   // The Legend tab's write wiring lives in use-legend-tab since 0119.

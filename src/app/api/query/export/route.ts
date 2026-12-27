@@ -24,6 +24,7 @@ import {
   type LayerExportFormat,
 } from "@/lib/export/layer-export";
 import { trackInflight } from "@/lib/query/inflight";
+import { savedLength } from "@/lib/export/saved-length";
 
 /**
  * Download a query's full result as a file: the SQL's every row as CSV,
@@ -147,7 +148,7 @@ export async function GET(request: Request) {
     return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
       headers: {
         "content-type": claimed.contentType,
-        "content-length": String(claimed.size),
+        ...savedLength(claimed.size),
         "content-disposition": `attachment; filename="${claimed.filename}"`,
         "cache-control": "no-store",
       },

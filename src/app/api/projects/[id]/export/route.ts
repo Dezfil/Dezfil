@@ -20,6 +20,7 @@ import {
   claimProjectExportTicket,
   createProjectExportTicket,
 } from "@/lib/export/project-export-tickets";
+import { savedLength } from "@/lib/export/saved-length";
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -122,7 +123,7 @@ export async function GET(request: Request, { params }: Params) {
     return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
       headers: {
         "content-type": "application/zip",
-        "content-length": String(claimed.size),
+        ...savedLength(claimed.size),
         "content-disposition": `attachment; filename="${claimed.filename}"`,
       },
     });
