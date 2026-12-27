@@ -81,8 +81,8 @@ test("a layer that is refused each time is asked for three times more, and then 
   expect(first).toBeGreaterThanOrEqual(3.9);
   expect(second).toBeGreaterThanOrEqual(7.9);
   expect(third).toBeGreaterThanOrEqual(15.9);
-  // Longer than any wait before it, and the rest of the map is still there.
-  await page.waitForTimeout(25_000);
+  // Another try would come 32 to 42 seconds after the last.
+  await page.waitForTimeout(44_000);
   expect(map.asked).toHaveLength(4);
   await expect(refused(page)).toContainText("Berths");
   const answered = page.waitForResponse((response) => response.url().includes("/api/published/"));
