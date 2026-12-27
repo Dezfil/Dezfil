@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.11.0]
+
 ### Changed
 
 - Different published maps that are opened in the same moment take far less
@@ -961,7 +963,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dezfil/Dezfil/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dezfil/Dezfil/compare/v0.7.0...v0.8.0
