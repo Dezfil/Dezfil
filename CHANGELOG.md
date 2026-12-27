@@ -31,7 +31,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A GeoJSON that names its coordinate system as `epsg.io/25832`, as
   `spatialreference.org/ref/epsg/25832/`, as `EPSG:102100` or in an object of the
   type `code` is read. One that names it by a link is told what to write in its
-  place.
+  place, and one that sets latitude first with `coordinate_order` is refused: it
+  was drawn with the two numbers the wrong way round.
 - When a file in cloud storage or a PostGIS table cannot be read, the answer says
   why in a sentence, such as that the store has no such file or that the
   geometry column has no coordinate system.
