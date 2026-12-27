@@ -11,6 +11,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { ingestSource, toIngestResponse } from "./gdal-formats";
 import { kmlCounter } from "./kml-count";
 import { lit } from "./sql";
+import { topologyOf } from "./topology-count";
 
 /** What a dataset lacks of its file is said by the import, for every kind. */
 let dir: string;
@@ -78,15 +79,35 @@ describe("rows without a geometry are counted", () => {
 describe("a TopoJSON", () => {
   const topology = (objects: object, arcs: unknown[] = []) => JSON.stringify({ arcs, objects, type: "Topology" });
   const group = (...geometries: object[]) => ({ type: "GeometryCollection", geometries });
-  const own = "of a TopoJSON's objects the first is imported: save this one in a file of its own";
-  it("names its objects that are not imported", async () => {
-    const { tables, skipped } = await answerOf("t.json", topology({ loose: point(7), "Länder \"alt\".x": group(point(1), point(2)), land: group(point(3)) }));
+  const own = "only the first of a TopoJSON's objects is imported, so save";
+  it("names its objects that are not imported, five of many", async () => {
+    const { tables, skipped } = await answerOf("t.json", topology({ loose: point(7), "Länder \"alt\".x": group(point(1), point(2)), "l\u00e4nd": group(point(3)) }));
     expect(tables[0].rowCount).toBe(2);
-    expect(skipped).toEqual([{ layer: "loose", reason: own }, { layer: "land", reason: own }]);
+    expect(skipped).toEqual([lacking("t.json", `2 other objects (loose, länd) are left out: ${own} each of them in a file of its own`)]);
+    expect(await saidOf("u.json", topology({ a: group(point(1)), b: group(point(2)) }))).toEqual([lacking("u.json", `1 other object (b) is left out: ${own} this one in a file of its own`)]);
+    expect(await saidOf("v.json", topology(Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`o${i}`, group(point(i))]))))).toEqual([lacking("v.json", `8 other objects (o1, o2, o3, o4, o5 and 3 more) are left out: ${own} each of them in a file of its own`)]);
   });
-  it("names five of many", async () => {
-    const skipped = await saidOf("t.json", topology(Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`o${i}`, group(point(i))]))));
-    expect(skipped.map(({ layer }) => layer)).toEqual(["o1", "o2", "o3", "o4", "o5", "3 more"]);
+  it("of many objects comes, whatever memory the engine has", async () => {
+    const objects = Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`o${i}`, group(...Array.from({ length: 12 }, (_, j) => ({ ...point(j), coordinates: [9, 50] })))]));
+    const { tables, skipped } = await answerOf("t.json", JSON.stringify({ type: "Topology", arcs: [], objects }));
+    expect(tables[0].rowCount).toBe(12);
+    expect(skipped).toEqual([lacking("t.json", `2,999 other objects (o1, o2, o3, o4, o5 and 2,994 more) are left out: ${own} each of them in a file of its own`)]);
+  });
+  it("is counted alike wherever its pieces end, and is none where it is not written as JSON", async () => {
+    const file = path.join(dir, "t.json"), long = "x".repeat(300);
+    const text = `{ "a": "\\\\" , "type":"Topology", "objects" : {"on\\u0065":{"geometries":[{"type":"Point","coordinates":[1 , 2 , -3]},{"type":"X","properties":{"geometries":[1,2],"type":"GeometryCollection","coordinates":["9","9","9"]}}],"type":"GeometryCollection"},"${long}":{"type":"Point","coordinates":[1,2]},"none":{"type":"GeometryCollection","geometries":[ ]}},"arcs":[[[1,2],[3,4],[5,6]]]}`;
+    const objects = [{ name: "one", collection: true, holds: 2, heights: true }, { name: "x".repeat(256), collection: false, holds: 0, heights: false }, { name: "none", collection: true, holds: 0, heights: false }];
+    for (let before = 0; before < text.length; before += 13) {
+      // White space before it moves the end of the first piece through it.
+      await writeFile(file, " ".repeat(1024 * 1024 - before) + text);
+      expect(await topologyOf(file), String(before)).toEqual({ objects, heights: false });
+    }
+    await writeFile(file, text.replace("[5,6]", "[5,6,7]"));
+    expect(await topologyOf(file)).toEqual({ objects, heights: true });
+    for (const other of ["{'objects':{}}", '{"objects":{}', '{"objects":{}}}', '{"objects":{}/* */}']) {
+      await writeFile(file, other);
+      expect(await topologyOf(file), other).toBeNull();
+    }
   });
   it("counts its shapes that are left out, and those that come empty for their heights", async () => {
     expect(await saidOf("t.json", topology({ one: group(point(1), { type: null, properties: { a: 2 } }, { type: "Nonsense" }) }))).toEqual([lacking("t.json", "2 of its 3 shapes have no geometry Dezfil reads and are left out")]);

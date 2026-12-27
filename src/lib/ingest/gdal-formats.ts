@@ -476,14 +476,14 @@ export async function ingestSource(
         budget,
       );
     }
-    const { table, missing, skipped = [] } = await importFile(
+    const { table, missing } = await importFile(
       scope,
       sourcePath,
       originalFilename,
       provenance,
       requestedName,
     );
-    return { tables: [table], skipped: [...skipped, ...lacking(originalFilename, missing)] };
+    return { tables: [table], skipped: lacking(originalFilename, missing) };
   });
 }
 

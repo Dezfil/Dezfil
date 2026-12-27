@@ -71,8 +71,14 @@ export async function describedColumns(conn: DuckDBConnection, file: string): Pr
   }
 }
 
+/** The address of a page about a system with an EPSG number. The number is
+ * taken from it, and the page is never asked. */
+const PAGE = /^https?:\/\/(?:www\.)?(?:epsg\.io|spatialreference\.org\/ref\/epsg|opengis\.net\/gml\/srs\/epsg\.xml)[/#](\d{4,6})\/?$/i;
+
 /** A system by what a file calls it, or the refusal of the file. */
 async function known(conn: DuckDBConnection, column: string, said: string): Promise<ColumnSystem> {
+  const [, number] = PAGE.exec(said.trim()) ?? [];
+  if (number) return known(conn, column, `EPSG:${number}`);
   if (namesNoSystem(said)) return { crs: null, named: null };
   if (namesWgs84(said)) return { crs: "EPSG:4326", named: true };
   if (crsReferencesFile(said, true)) throw notClear("geoparquet");

@@ -116,6 +116,31 @@ describe("a Parquet file whose geometry column names its system", () => {
     expect(await imported("p.parquet", await file())).toMatchObject({ at: [9, 50], assumed: false, skipped: [] });
   });
 
+  it.each<[string, () => Promise<Buffer>]>([
+    ["https://epsg.io/4326", () => parquet("ST_SetCRS(ST_Point(9, 50), 'https://epsg.io/4326') AS geom")],
+    ["WGS84(DD)", () => parquet("ST_SetCRS(ST_Point(9, 50), 'WGS84(DD)') AS geom")],
+  ])("%s is WGS 84", async (_what, file) => {
+    expect(await imported("p.parquet", await file())).toMatchObject({ at: [9, 50], assumed: false, skipped: [] });
+  });
+  it("by the address of its page lies in its place, and by any other address is refused", async () => {
+    expectInPlace((await imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, 'https://epsg.io/25832') AS geom`))).at);
+    await expect(imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, 'https://example.org/epsg.io/25832') AS geom`))).rejects.toMatchObject({ code: "malformed_file" });
+  });
+
+  it.each<[string, string]>([
+    ["names a system nobody knows", `ST_SetCRS(${METRES}, 'nonsense')`],
+    ["names a file", `ST_SetCRS(${METRES}, '+proj=utm +zone=32 +nadgrids=/etc/passwd')`],
+    ["has a place that its system does not cover", "ST_SetCRS(ST_Point(1e30, 1e30), 'EPSG:25832')"],
+  ])("a further geometry column that %s stays as it is, and is told of", async (_what, door) => {
+    const plain = door.slice("ST_SetCRS(".length, door.lastIndexOf(", '"));
+    const { table, at, assumed, skipped } = await imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, 'EPSG:25832') AS shape, ${door} AS door, ST_SetCRS(${METRES}, 'srid:25832') AS gate`));
+    expect(table.geometryColumn).toBe("shape");
+    expectInPlace(at);
+    expectInPlace(await placeOf(table.file, "gate"));
+    expect(await placeOf(table.file, "door")).toEqual(plain === METRES ? [EAST, NORTH] : [1e30, 1e30]);
+    expect([assumed, skipped]).toEqual([false, [{ layer: "p.parquet", imported: true, reason: 'the geometry in its column "door", which is not the one on the map, could not be turned to WGS 84 and keeps the numbers it has in the file' }]]);
+  });
+
   it("each geometry column is turned by its own system, and the first one stays the first", async () => {
     const { table, at } = await imported("p.parquet", await parquet(`ST_SetCRS(${METRES}, 'EPSG:25832') AS shape, ST_SetCRS(ST_Point(9, 50), 'EPSG:4326') AS label, ST_SetCRS(${METRES}, 'srid:25832') AS door`));
     expect(table.geometryColumn).toBe("shape");
@@ -152,6 +177,9 @@ describe("a GeoJSON that names its system", () => {
     ["a link that says no number", { type: "link", properties: { href: "https://example.org/crs/7" } }, 'its coordinate system is a link, names a file, or is not clear. It has to be named itself, such as "EPSG:4326"'],
   ])("%s is refused in words", async (_what, crs, reason) => {
     await expect(imported("m.geojson", geojson(crs))).rejects.toMatchObject(why(reason));
+  });
+  it("one in EPSG:4326 that counts the order from the system's own has longitude first", async () => {
+    expect(await imported("m.geojson", geojson({ type: "EPSG", properties: { code: 4326, coordinate_order: [1, 0] } }, [9, 50]))).toMatchObject({ at: [9, 50], skipped: [] });
   });
   it("one that turns the coordinates about is not taken for one that does not", async () => {
     await expect(imported("m.geojson", geojson({ type: "code", properties: { code: 25832, coordinate_order: [1, 0] } }, [NORTH, EAST]))).rejects.toMatchObject({ code: "malformed_file" });

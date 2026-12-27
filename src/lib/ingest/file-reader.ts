@@ -235,7 +235,9 @@ async function kindOf(conn: DuckDBConnection, file: string): Promise<string> {
  * reader knows only some of these. A name is held against them as a whole. */
 const NONE = new Set(["", "0", "false", "none", "null", "undefined", "unknown"]);
 const WGS84 = new Set(["epsg:4326", "epsg::4326", "epsg4326", "epsg 4326", "4326", "epsg.io/4326", "esri:4326", "crs84", "ogc:crs84", "ogc:1.3:crs84", "urn:ogc:def:crs:epsg::4326", "urn:ogc:def:crs:ogc:1.3:crs84", "urn:ogc:def:crs:ogc:1.3:crs:84",
-  "wgs84", "wgs 84", "wgs-84", "wgs_84", "wgs1984", "wgs 1984", "wgs-1984", "wgs_1984", "gcs_wgs_84", "gcs_wgs_1984", "world geodetic system 1984"]);
+  "wgs84", "wgs 84", "wgs-84", "wgs_84", "wgs1984", "wgs 1984", "wgs-1984", "wgs_1984", "gcs_wgs_84", "gcs_wgs_1984", "world geodetic system 1984",
+  // In decimal degrees, and by the name the OGC has for it.
+  "wgs84(dd)", "wgs84 (dd)", "wgs 84 (dd)", "wgs 84 (crs84)"]);
 const nameIn = (names: ReadonlySet<string>, said: string) => names.has(systemName(said).trim().toLowerCase());
 export const namesNoSystem = (said: string) => nameIn(NONE, said);
 export const namesWgs84 = (said: string) => nameIn(WGS84, said);

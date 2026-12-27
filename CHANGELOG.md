@@ -23,7 +23,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `srid:` or `projjson:`, as the Parquet format has it, or by an ArcGIS code was
   taken for WGS 84 and drawn in the wrong place without a word. It lies in its
   place now, and a system that Dezfil does not know refuses the file. Every
-  geometry column of the file is turned to WGS 84, not the first alone.
+  geometry column of the file is turned to WGS 84, not the first alone, and one
+  behind the first that cannot be turned stays as it is, which the import says.
 - A GeoJSON or GeoParquet file without a coordinate system whose numbers are
   not longitude and latitude left an empty map. Its dataset reads
   **WGS84 assumed** now, where you choose the projection. A GeoParquet file that

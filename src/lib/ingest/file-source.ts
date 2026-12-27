@@ -1,11 +1,13 @@
 import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { GRIDS } from "@/lib/query/crs-grids.mjs";
+import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { planCsvSource } from "./csv-source";
-import { crsFromType, fileRelation, jsonSystem, ownMember } from "./file-reader";
+import { shown } from "./engine-words";
+import { crsFromType, fileRelation, jsonSystem, ownMember, type FileColumn } from "./file-reader";
 import { RefusedFile, requireNamedSystems } from "./json-system";
 import { lackingOfParquet } from "./left-out";
-import { parquetSystem, type ColumnSystem } from "./parquet-system";
+import { parquetSystem } from "./parquet-system";
 import { ident, lit } from "./sql";
 
 export interface SourcePlan {
@@ -14,8 +16,8 @@ export interface SourcePlan {
   select: string;
   /** The geometry column, where the plan knows it already. */
   geometryColumn?: string | null;
-  /** The geometry columns that the plan turns to WGS 84, each with its system. */
-  turned?: { geometry: string; crs: string }[];
+  /** The geometry on the map and its system, where the plan turns it to WGS 84. */
+  turned?: { geometry: string; crs: string };
   crsAssumed: boolean;
   /** The file names no coordinate system, and its format means WGS 84 then. */
   unnamed?: boolean;
@@ -74,6 +76,32 @@ export function withoutShift(crs: string | null): string[] {
   return grid === undefined ? [] : [`its coordinate system names the shift grid "${grid}", which Dezfil does not have: places can be some 150 m off`];
 }
 
+/** Whether a geometry came out of a turn without a finite number. */
+function withoutPlace(geometry: string): string {
+  const [west, east, south, north] = ["ST_XMin", "ST_XMax", "ST_YMin", "ST_YMax"].map((edge) => `${edge}(${ident(geometry)})`);
+  return `NOT (isfinite(${west}) AND isfinite(${east}) AND isfinite(${south}) AND isfinite(${north}) AND ${west} <= ${east} AND ${south} <= ${north})`;
+}
+
+/** The geometry columns of a Parquet file that are not on the map. Each is
+ * turned by its own system. One that cannot be is left as the file has it, and
+ * that is said: the map does not need it. */
+async function furtherColumns(conn: import("@duckdb/node-api").DuckDBConnection, file: string, from: string, columns: FileColumn[]): Promise<{ turned: { geometry: string; crs: string }[]; missing: string[] }> {
+  const turned: { geometry: string; crs: string }[] = [], missing: string[] = [];
+  for (const column of columns) {
+    try {
+      const { crs } = await parquetSystem(conn, file, column);
+      if (!isTurned(crs)) continue;
+      const [{ lost }] = (await conn.runAndReadAll(`SELECT count(*) FILTER (WHERE ${withoutPlace(column.name)}) AS lost FROM (SELECT ${turning(column.name, crs)} FROM ${from})`)).getRowObjects();
+      if (Number(lost)) throw new RefusedFile();
+      turned.push({ geometry: column.name, crs });
+    } catch {
+      currentTrustedOperation()?.assertCanCommit();
+      missing.push(`the geometry in its column ${shown(column.name)}, which is not the one on the map, could not be turned to WGS 84 and keeps the numbers it has in the file`);
+    }
+  }
+  return { turned, missing };
+}
+
 /** Refuses a file with a geometry that could not be turned to WGS 84: a place
  * outside of what its coordinate system covers comes out of the turn without a
  * finite number, and so does every place of a system that needs a grid. PROJ
@@ -83,9 +111,8 @@ export async function requireTurned(conn: import("@duckdb/node-api").DuckDBConne
   // A column without one value is none of geometries once it is written.
   const [kept] = (await conn.runAndReadAll(`DESCRIBE SELECT ${ident(geometry)} FROM read_parquet(${lit(artifact)})`)).getRowObjects();
   if (!String(kept.column_type).startsWith("GEOMETRY")) return;
-  const [west, east, south, north] = ["ST_XMin", "ST_XMax", "ST_YMin", "ST_YMax"].map((edge) => `${edge}(${ident(geometry)})`);
   const [row] = (await conn.runAndReadAll(`SELECT count(*) AS n, ${number === undefined ? "min(file_row_number) + 1" : `min_by(${ident(number)}, file_row_number)`} AS first FROM read_parquet(${lit(artifact)}, file_row_number := true)
-    WHERE NOT (isfinite(${west}) AND isfinite(${east}) AND isfinite(${south}) AND isfinite(${north}) AND ${west} <= ${east} AND ${south} <= ${north})`)).getRowObjects();
+    WHERE ${withoutPlace(geometry)}`)).getRowObjects();
   const lost = Number(row.n), said = (n: unknown) => Number(n).toLocaleString("en-US");
   if (!lost) return;
   const grid = gridOf(crs);
@@ -114,15 +141,16 @@ export async function planSource(
       ).map((c) => ({ name: c.column_name, type: c.column_type }));
       requireNamedSystems("geoparquet", columns);
 
-      const systems: (ColumnSystem & { geometry: string })[] = [];
-      for (const column of columns) if (column.type.startsWith("GEOMETRY")) systems.push({ geometry: column.name, ...await parquetSystem(conn, sourcePath, column) });
-      if (systems.length) {
-        const [{ geometry, crs, named }] = systems, turned = systems.filter((one): one is typeof one & { crs: string } => isTurned(one.crs));
+      const [first, ...others] = columns.filter(({ type }) => type.startsWith("GEOMETRY"));
+      if (first) {
+        // The first one is the one on the map.
+        const { crs, named } = await parquetSystem(conn, sourcePath, first), further = await furtherColumns(conn, sourcePath, from, others);
+        const turned = [...(isTurned(crs) ? [{ geometry: first.name, crs }] : []), ...further.turned];
         return {
-          // Several keep their places: the first one is the one on the map.
-          select: systems.length === 1 ? inWgs84(from, geometry, crs) : `SELECT *${turned.length ? ` REPLACE (${turned.map((one) => turning(one.geometry, one.crs)).join(", ")})` : ""} FROM ${from}`,
-          turned,
-          missing: withoutShift(crs),
+          // Several keep their places.
+          select: others.length ? `SELECT *${turned.length ? ` REPLACE (${turned.map(({ geometry, crs }) => turning(geometry, crs)).join(", ")})` : ""} FROM ${from}` : inWgs84(from, first.name, crs),
+          turned: isTurned(crs) ? { geometry: first.name, crs } : undefined,
+          missing: [...withoutShift(crs), ...further.missing],
           crsAssumed: named === null,
           unnamed: named === false,
           headerSuspect: false,
@@ -165,7 +193,7 @@ export async function planSource(
       return {
         select: geom ? inWgs84(from, geom.name, crs) : `SELECT * FROM ${from}`,
         geometryColumn: geom?.name ?? null,
-        turned: isTurned(crs) ? [{ geometry: geom!.name, crs }] : undefined,
+        turned: isTurned(crs) ? { geometry: geom!.name, crs } : undefined,
         missing: [...withoutShift(crs), ...missing],
         crsAssumed: crs === "",
         unnamed: system?.named === false,
