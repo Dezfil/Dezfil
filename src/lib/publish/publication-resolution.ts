@@ -129,7 +129,8 @@ async function resolvePublishedAnswerWork(
     // What the owner did to the map before counts all the same. Their reach
     // cannot be compared any more: it ended with the acceptance.
     if (!accountMaterialAvailable(assembling.scope.ownerId)) {
-      if (current.revision !== assembling.revision) break;
+      // The map may be somebody else's by now, and published still.
+      if (current.revision !== assembling.revision) continue;
       return { json, tag: null };
     }
     if (current.map.id !== assembling.map.id || revisionOf(current) !== revision) continue;

@@ -12,6 +12,7 @@ import * as layers from "@/lib/layer-service";
 import { createMap, removeMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import type { Layer, MapRecord } from "@/lib/metadata/maps";
+import { throughTransferGate } from "@/lib/metadata/ownership-transfer";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import type { DataTable } from "@/lib/metadata/tables";
 import { writeStoredSettings } from "@/lib/settings/store";
@@ -337,6 +338,24 @@ describe("who waits while the deletion of the owner's account is accepted", () =
     drawing.go();
     for (const answer of await Promise.all(readers)) expect(answer).toMatchObject(status);
     expect(await ask()).toMatchObject(gone);
+  });
+
+  it.each(Object.keys(lanes))("is answered %s where the map was handed to somebody else before", async (lane) => {
+    const eve = testAccountScope(undefined, "eve");
+    await ask(undefined, lane);
+    invalidatePublishedToken(token);
+    const drawing = hold(), readers = many(3, lane);
+    await drawing.waiting(3);
+    await drawing.read(1);
+    metadataDb().transaction(() => throughTransferGate({ kind: "map", id: map.id, from: ada.accountId, to: eve.accountId }, metadataDb(),
+      () => run("UPDATE maps SET owner_id = ? WHERE id = ?", eve.accountId, map.id))).immediate();
+    run("UPDATE accounts SET status = 'deleting' WHERE id = ?", ada.accountId);
+    drawing.go();
+    // Eve has no dataset of that name, and the map says so.
+    for (const answer of [...await Promise.all(readers), await ask(undefined, lane)]) {
+      expect(answer).toMatchObject({ status: 200, tag: null });
+      expect(answer.text).not.toContain(lanes[lane].whole);
+    }
   });
 });
 
