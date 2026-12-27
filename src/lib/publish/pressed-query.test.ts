@@ -139,6 +139,26 @@ describe("a layer refused memory", () => {
     expect(ones()).toBe(3);
   });
 
+  it("beside others both times is not sent in place of the whole map to who holds that", async () => {
+    stopTheClock();
+    const whole = await getPublishedAnswer(token, clock, null);
+    resetHeld();
+    refuse({ one: 2 });
+    const done = another();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let over = false;
+      const reading = read().finally(() => { over = true; });
+      while (!over) await vi.advanceTimersByTimeAsync(1000);
+      expect((await reading).layers).toEqual([["one", MEMORY]]);
+    } finally { vi.useRealTimers(); }
+    done();
+    const asks = (holds: string) => getPublishedAnswer(token, clock + 1000, (tag) => tag === holds);
+    expect(await asks(whole!.tag!)).toEqual({ json: null, tag: whole!.tag });
+    // Another tag says nothing of this map: its holder has what is held here.
+    expect(await asks('"another"')).toMatchObject({ json: expect.any(Buffer), tag: null });
+  });
+
   it.each([["hidden", "UPDATE layers SET visible = 0 WHERE name = 'one'"], ["deleted", "DELETE FROM layers WHERE name = 'one'"]])("and %s by the owner before it is asked again leaves those who wait the map as it is now", async (_, change) => {
     await layers.createLayer(ada, map.id, { name: "two", sql: "SELECT * FROM roads" }, revision());
     const asked = refuse({ one: 1 }), done = another(), readers = [read(), read(), read()];

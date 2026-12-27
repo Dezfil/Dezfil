@@ -102,15 +102,15 @@ async function resolvePublishedAnswerWork(
     const looked = at(), snapshot = resolvePublication(token);
     if (!snapshot) break;
     const held = heldView(token, snapshot, looked);
-    if (held && (!holds || held.tag === null)) return { json: held.json, tag: held.tag };
+    if (held && !holds) return { json: held.json, tag: held.tag };
     const standing = await taggedPublication(token, signal);
     if (!standing) break;
     const { publication: assembling, tag } = standing;
     const revision = revisionOf(assembling);
     if (tag !== null && holds?.(tag)) return { json: null, tag };
     // Looked for again: the names may have taken as long as another's drawing.
-    const kept = tag === null ? null : heldView(token, assembling, at());
-    if (kept?.tag === tag) return { json: kept.json, tag };
+    const kept = heldView(token, assembling, at());
+    if (kept && (kept.tag === null || kept.tag === tag)) return { json: kept.json, tag: kept.tag };
     // The revision too: a change that was undone leaves the tag as it was.
     const state = tag === null ? null : `view ${tag} ${revision}`;
     const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number; ended: number }> = await drawPublication(assembling.scope, state === byItself ? null : state,
