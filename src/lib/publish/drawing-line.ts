@@ -39,22 +39,21 @@ export interface Place {
  * It keeps its turn meanwhile, before all who came later. */
 export interface Line { stand(link: string): Place; state(): { drawing: number; waiting: number } }
 
-interface Standing extends PromiseWithResolvers<void> { link: string }
-
 export function createLine(atOnce: () => number): Line {
-  const held = new Set<Standing>(), waiting = new Set<Standing>();
+  // Each with the link it is for.
+  const held = new Map<PromiseWithResolvers<void>, string>(), waiting = new Map<PromiseWithResolvers<void>, string>();
   const next = () => {
-    for (const one of waiting) {
+    for (const [one, link] of waiting) {
       const free = atOnce() - held.size;
       if (free <= 0) return;
-      if (free === 1 && [...held].some(({ link }) => link === one.link)) continue;
-      waiting.delete(one); held.add(one); one.resolve();
+      if (free === 1 && [...held.values()].includes(link)) continue;
+      waiting.delete(one); held.set(one, link); one.resolve();
     }
   };
   return {
     stand(link) {
-      const mine: Standing = { link, ...Promise.withResolvers<void>() };
-      waiting.add(mine); next();
+      const mine = Promise.withResolvers<void>();
+      waiting.set(mine, link); next();
       return {
         turn: held.has(mine) ? null : mine.promise,
         leave() {
