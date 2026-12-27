@@ -21,9 +21,12 @@ function headerNames(headers: string | undefined): string[] {
 }
 
 /** Each of those headers, cancelled. The SDK reads the variable itself, so what
- * it would add has to be named to be removed. */
-function cancelled(headers: string | undefined): Record<string, null> {
-  return Object.fromEntries(headerNames(headers).map((name) => [name, null]));
+ * it would add has to be named to be removed. `null` removes the header whoever
+ * sets it. With Anthropic's client `undefined` takes away the environment's
+ * value alone and leaves the SDK's own, such as the API version every request
+ * needs; OpenAI's client would keep the environment's. */
+function cancelled<Value extends null | undefined>(headers: string | undefined, value: Value): Record<string, Value> {
+  return Object.fromEntries(headerNames(headers).map((name) => [name, value]));
 }
 
 export function bareAnthropicOptions(apiKey: string, env: Record<string, string | undefined> = process.env) {
@@ -34,10 +37,13 @@ export function bareAnthropicOptions(apiKey: string, env: Record<string, string 
     baseURL: ANTHROPIC_PUBLIC_ADDRESS,
     // The key goes out once, in its own header, and is restated last, so a
     // variable that names either header cannot replace it.
-    defaultHeaders: { ...cancelled(env.ANTHROPIC_CUSTOM_HEADERS), authorization: null, "x-api-key": apiKey },
+    defaultHeaders: { ...cancelled(env.ANTHROPIC_CUSTOM_HEADERS, undefined), authorization: null, "x-api-key": apiKey },
     // A redirect would carry the key's header to wherever it points.
     fetchOptions: { redirect: "error" as const },
     logLevel: "off" as const,
+    // The server's own tracing would add its headers to the request and, where
+    // the operator records content, keep the person's words.
+    openTelemetry: false as const,
   };
 }
 
@@ -64,7 +70,7 @@ export function bareOpenAIOptions(apiKey: string, env: Record<string, string | u
     project: null,
     webhookSecret: null,
     baseURL: OPENAI_PUBLIC_ADDRESS,
-    defaultHeaders: { ...cancelled(env.OPENAI_CUSTOM_HEADERS), authorization: `Bearer ${apiKey}` },
+    defaultHeaders: { ...cancelled(env.OPENAI_CUSTOM_HEADERS, null), authorization: `Bearer ${apiKey}` },
     fetchOptions: { redirect: "error" as const },
     logLevel: "off" as const,
   };

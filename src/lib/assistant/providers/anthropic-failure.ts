@@ -12,7 +12,7 @@ export function anthropicWords(error: InstanceType<typeof Anthropic.APIError>): 
   if (error instanceof Anthropic.APIConnectionTimeoutError) return "Request timed out.";
   if (error instanceof Anthropic.APIConnectionError) return "Connection error.";
   const body = error.error as { message?: unknown } | undefined;
-  if (!body) return error.message.replace(/ \((?:request_id: [^\s,)]+, )?path: [^\n]*\)$/, "");
+  if (!body) return error.message.replace(/ \((?:request_id: [^\n]*, )?path: [^\n]*\)$/, "");
   const said = typeof body.message === "string" && body.message ? body.message : JSON.stringify(body.message || body);
   return error.status ? `${error.status} ${said}` : said;
 }

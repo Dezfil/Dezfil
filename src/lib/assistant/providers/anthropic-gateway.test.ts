@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
 import { ProviderError } from "../provider";
 import { anthropicEvents, sse } from "../testing/wire";
 import { anthropicProvider } from "./anthropic";
+import { anthropicWords } from "./anthropic-failure";
+import { bareAnthropicOptions } from "./bare-client";
 
 /**
  * An instance whose Anthropic requests go through its operator's gateway: the
@@ -58,6 +61,7 @@ describe("a failure behind a gateway", () => {
     ["the gateway's own message", () => Response.json({ message: "Quota used up" }, { status: 429 }), "(429): 429 Quota used up"],
     ["a page that is not JSON", () => page(502, "Bad gateway (try later)"), "(502): 502 Bad gateway (try later)"],
     ["a page with a request id", () => page(502, "Bad gateway", { "request-id": "req_1" }), "(502): 502 Bad gateway"],
+    ["a page with the ids of two servers", () => page(502, "Bad gateway", { "request-id": "gw-1, req_1" }), "(502): 502 Bad gateway"],
     ["no body at all", () => page(500, ""), "(500): 500 status code (no body)"],
     ["an error inside the stream", () => sse([{ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }], true), '(overloaded_error): {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'],
     ["a connection that fails", () => { throw Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error("getaddrinfo ENOTFOUND gateway.operator.test"), { code: "ENOTFOUND" }) }); }, ": Connection error."],
@@ -70,10 +74,30 @@ describe("a failure behind a gateway", () => {
     expect(`${failure!.message} ${failure!.detail ?? ""}`).not.toMatch(/gateway\.operator|account-4711/);
   });
 
+  it("tells a request that takes too long, and not where it went", () => {
+    const late = new Anthropic.APIConnectionTimeoutError({ message: `Request to ${new URL(GATEWAY).host} timed out after 600 s` });
+    expect(anthropicWords(late)).toBe("Request timed out.");
+  });
+
   it("keeps the address out of what stands behind a rejected key", async () => {
     vi.stubEnv("ANTHROPIC_BASE_URL", GATEWAY);
     const failure = await anthropicProvider(KEY, "claude-opus-5", async () => page(401, "no such client"))
       .exchange({ system: "", tools: [], history: [] }).send("Hello.").then(() => null, (error: unknown) => error as ProviderError);
     expect(failure).toMatchObject({ message: "The instance's Anthropic key was rejected. An admin must replace it.", detail: "401 no such client" });
+  });
+});
+
+describe("a person's own key on such an instance", () => {
+  it("names the SDK's own API version where the operator's variable names another", async () => {
+    vi.stubEnv("ANTHROPIC_CUSTOM_HEADERS", "anthropic-version: 2023-06-01\nX-Tenant: maps");
+    let sent = new Headers();
+    await anthropicProvider("sk-own", "claude-opus-5", async (_input, init) => { sent = new Headers(init?.headers); return answered(); }, undefined, "own")
+      .exchange({ system: "", tools: [], history: [] }).send("Hello.");
+    expect(sent.get("anthropic-version")).toBe("2026-10-21");
+    expect(sent.get("x-tenant")).toBeNull();
+  });
+
+  it("is kept out of the server's tracing", () => {
+    expect(bareAnthropicOptions("sk-own").openTelemetry).toBe(false);
   });
 });
