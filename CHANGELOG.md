@@ -7,6 +7,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- The words of an error or a warning have enough contrast on a page too, in both
+  themes and in every **Color**. They had it only on a panel.
+
 ## [0.8.0]
 
 ### Changed

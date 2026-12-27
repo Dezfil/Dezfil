@@ -1,7 +1,9 @@
 /* Failure, presented. The UI face, not mono — prose set
    in mono reads as a stack trace, which is why the app's failure moments
    felt debug-grade. A human sentence leads; anything
-   technical is collapsed behind a disclosure. */
+   technical is collapsed behind a disclosure.
+   The wash lies on the panel tone wherever the note stands: laid on a page's
+   own ground, its words would read under 4.5:1. */
 
 @layer base, kit;
 
@@ -13,7 +15,7 @@
     padding: 9px 10px;
     border-radius: var(--radius);
     border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-    background: var(--danger-dim);
+    background: linear-gradient(var(--danger-dim), var(--danger-dim)) var(--bg-panel);
     color: var(--danger);
     font-family: var(--font-ui);
     font-size: var(--text-label);
@@ -23,7 +25,7 @@
 
 .note[data-tone="warn"] {
   border-color: color-mix(in srgb, var(--warn) 35%, transparent);
-  background: var(--warn-dim);
+  background: linear-gradient(var(--warn-dim), var(--warn-dim)) var(--bg-panel);
   color: var(--warn);
 }
 
