@@ -1,8 +1,8 @@
-import path from "node:path";
 import type { Database } from "better-sqlite3";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { implementedRoutes, walk } from "../../../test-support/api-route-inventory";
+import { implementedRoutes } from "../../../test-support/api-route-inventory";
+import { appAddresses } from "../../../test-support/app-addresses";
 import * as metadata from "@/lib/metadata/db";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { buildOpenApiDocument } from "@/lib/api/openapi";
@@ -10,7 +10,9 @@ import { AUTH_SECURITY } from "@/lib/api/openapi-auth";
 import { createFirstAccount } from "./accounts";
 import { authenticateSession, createApiToken, revokeApiToken, signOut } from "./credentials";
 import { gateRequest } from "./gate";
+import { isAnonymousOperation } from "./request-policy";
 import { PUBLIC_OPERATIONS } from "../../../scripts/public-operations.mjs";
+import { OPEN_PAGES, PRIVATE_PAGES } from "../../../scripts/page-addresses.mjs";
 
 let db: Database;
 const origin = "http://instance.test";
@@ -46,13 +48,14 @@ it.each(["anonymous", "invalid", "revoked-token", "revoked-cookie"])("refuses %s
   expect(db.serialize()).toEqual(before);
 });
 
+it("knows every page of the app as private or open, for the gate journey too", async () => {
+  const pages = (await appAddresses()).filter(address => address.kind === "page").map(address => address.pathname);
+  expect(pages.toSorted(), "Put a new page into one of the two lists of scripts/page-addresses.mjs").toEqual([...PRIVATE_PAGES, ...OPEN_PAGES].toSorted());
+  expect(pages.filter(page => isAnonymousOperation(page, "GET")).toSorted()).toEqual(OPEN_PAGES.toSorted());
+});
+
 it("redirects every private application page before and after setup, including unknown future routes", async () => {
-  const pages = walk(path.join(process.cwd(), "src/app")).filter(file => file.endsWith("/page.tsx"))
-    .map(file => "/" + path.relative("src/app", path.dirname(file)).split(path.sep).filter(segment => !segment.startsWith("(")).map(segment => segment.startsWith("[") ? "fixture" : segment).join("/"))
-    .filter(page => !["/setup", "/sign-in", "/accept", "/arrive"].includes(page) && page !== "/v" && !page.startsWith("/v/"));
-  // The render root's own addresses are private like a map's render page.
-  expect(pages).toEqual(expect.arrayContaining(["/render", "/render/fixture", "/render/fixture/fixture"]));
-  pages.push("/future-feature", "/private.json", "/_next/data/build/maps.json", "/_next/image?url=/api/maps");
+  const pages = [...PRIVATE_PAGES, "/future-feature", "/private.json", "/_next/data/build/maps.json", "/_next/image?url=/api/maps"];
   for (const destination of ["/setup", "/sign-in"]) {
     for (const pathname of pages) {
       const response = gateRequest(input(pathname));

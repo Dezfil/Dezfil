@@ -6,6 +6,7 @@ import { captureBasis } from './revision-fixtures.mjs';
 import { provisionJourney, journeyAccount } from './journey-auth.mjs';
 import { journeyApi } from './journey-http.mjs';
 import { PUBLIC_OPERATIONS } from './public-operations.mjs';
+import { PRIVATE_PAGES } from './page-addresses.mjs';
 
 export async function gateJourney(base) {
   const anonymous = journeyApi(base), failures = [];
@@ -15,7 +16,7 @@ export async function gateJourney(base) {
   check(beforeSetup.status === 200 && beforeSetup.json.status === 'ready', 'anonymous readiness before setup');
   const entry = await anonymous('GET', '/api/auth/entry');
   check(entry.json.setupRequired === true, 'fresh store requires setup');
-  for (const pathname of ['/', '/maps', '/settings', '/developer', '/render/fixture']) {
+  for (const pathname of PRIVATE_PAGES) {
     const response = await anonymous('GET', pathname, { raw: true });
     check(response.status === 307 && new URL(response.headers.get('location'), base).pathname === '/setup', `before setup ${pathname}`);
     await response.body?.cancel();
@@ -54,7 +55,7 @@ export async function gateJourney(base) {
   }
   const unchanged = await api('GET', `/api/maps/${map.json.id}`);
   check(unchanged.status === 200 && unchanged.json.name === 'Protected matrix', 'cross-site mutations preserve the target map');
-  for (const pathname of ['/', '/maps', '/maps/fixture', '/data', '/tables/fixture', '/sql', '/projects', '/projects/fixture', '/workflows', '/workflows/fixture', '/connections', '/connections/new', '/connections/fixture', '/users', '/settings', '/developer', '/render/fixture', '/future-page', '/_next/data/build/maps.json', '/_next/image?url=/api/config', '/private.svg']) {
+  for (const pathname of [...PRIVATE_PAGES, '/future-page', '/_next/data/build/maps.json', '/_next/image?url=/api/config', '/private.svg']) {
     const response = await anonymous('GET', pathname, { raw: true });
     // The start and standalone launchers encode data redirects differently.
     const redirect = response.headers.get(pathname.startsWith('/_next/data/') ? 'x-nextjs-redirect' : 'location');
@@ -115,7 +116,7 @@ export async function gateJourney(base) {
   }
   check((await anonymous('GET', '/api/published/unknown')).status === 404, 'unknown publication remains unavailable');
   check((await anonymous('GET', '/api/health')).status === 200, 'anonymous readiness after setup');
-  console.log(JSON.stringify({ label: failures.length ? 'failed' : 'confirmed', checks, protectedOperations: routes.length, failures }, null, 2));
+  console.log(JSON.stringify({ label: failures.length ? 'failed' : 'confirmed', checks, protectedOperations: routes.length, privatePages: PRIVATE_PAGES.length, failures }, null, 2));
   assert.equal(failures.length, 0, 'native gate/public matrix');
   return { checks, protectedOperations: routes.length };
 }
