@@ -9,7 +9,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Different published maps that are opened in the same moment no longer take the
+- Different published maps that are opened in the same moment take far less
   memory from each other: a few are drawn at a time, and the others wait their
   turn. A map whose turn does not come within 20 seconds answers 503
   `published_maps_busy` with `Retry-After`, and its page goes on loading and asks
