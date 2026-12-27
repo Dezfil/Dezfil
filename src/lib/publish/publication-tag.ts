@@ -1,9 +1,11 @@
-import { drawingTag, namedInputs } from "@/lib/layer-drawing";
+import { publishedFramingPolicy } from "@/lib/auth/published-framing";
+import { drawingTag, holdsDrawing, namedInputs } from "@/lib/layer-drawing";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { resolvedPublicationNamespace } from "@/lib/query/namespace";
 import { currentPublishedTile } from "@/lib/tiles/published";
 import { publishedFrame } from "./published-frame";
-import type { PublicationScope, resolvePublication } from "./publication-scope";
+import { publishedPage } from "./published-page";
+import { resolvePublication, type PublicationScope } from "./publication-scope";
 
 /**
  * What a published map's answer is made from, as the entity tag it goes out
@@ -22,7 +24,15 @@ import type { PublicationScope, resolvePublication } from "./publication-scope";
  *  - the datasets the map's own SQL names, each with the data behind it now.
  *    Another dataset of the owner's is no input: the names are resolved
  *    again whenever one is added, renamed or taken away;
- *  - the tiles a layer over the limits is drawn from.
+ *  - the tiles a layer over the limits is drawn from;
+ *  - what the page around the map is made from, and which sites may frame it.
+ *
+ * So it names the state of the whole published map, hidden layers and the
+ * numbers of the cards on them included. The numbers the map opens with go out
+ * under the same state's tag with an ending of their own (opening-numbers.ts),
+ * and while the view is confirmed by a tag, the numbers under that very tag
+ * stand, and so does the page as it was then. Numbers and a page from under
+ * another tag do not, though the view now has a tag again.
  *
  * What moves by itself has no place here: a map whose query reads the clock
  * or draws random rows is never answered with a tag, nor is one with a layer
@@ -32,7 +42,8 @@ type Publication = NonNullable<ReturnType<typeof resolvePublication>>;
 
 /** The tag as things stand. Null when it cannot be told: the names the map's
  * SQL binds are not resolved, or a dataset's owner is going. */
-export function publicationTag({ map, layers, publishedTheme, viewerControls, scope }: Publication): string | null {
+export function publicationTag(publication: Publication): string | null {
+  const { map, layers, publishedTheme, viewerControls, scope } = publication;
   const namespace = resolvedPublicationNamespace(scope);
   const names = namespace && namedInputs(namespace);
   return names && drawingTag([
@@ -41,18 +52,38 @@ export function publicationTag({ map, layers, publishedTheme, viewerControls, sc
     layers,
     [map.timeline, map.widgets, map.widgetsPublished],
     layers.map((layer) => currentPublishedTile(scope.token, layer.id, null)?.etag ?? null),
+    [publishedPage(publication), publishedFramingPolicy()],
     ...names,
   ]);
 }
 
-/** Whether the names the map's SQL binds are known without an evaluation: not
- * when nothing asked since the server started, or since the owner's datasets
- * changed. */
-export function publicationNamesResolved(scope: PublicationScope): boolean {
-  return resolvedPublicationNamespace(scope) !== null;
+/** Whether a reader named this tag as what they hold; null for one who named
+ * none. */
+export type Holds = ((tag: string) => boolean) | null;
+export function holdsOf(request: Request): Holds {
+  return request.headers.has("if-none-match") ? (tag) => holdsDrawing(request, { tag }) : null;
 }
 
-/** Resolve them. The map's SQL is read for it, never run. */
-export async function resolvePublicationNames(scope: PublicationScope, signal?: AbortSignal): Promise<void> {
+/** The tag where making it may fail: an answer whose tag cannot be made goes out
+ * without one, and says itself what is wrong. */
+export function tagOf(publication: Publication): string | null {
+  try { return publicationTag(publication); } catch { return null; }
+}
+
+/** What a link shows, as things stand, with its tag. Null for a link that
+ * shows no map. The names the map's SQL binds are resolved first when nothing
+ * asked for them since the server started, or since the owner's datasets
+ * changed: the SQL is read for it, never run. */
+export async function taggedPublication(token: string, signal?: AbortSignal): Promise<{ publication: Publication; tag: string | null } | null> {
+  let publication = resolvePublication(token);
+  if (publication && resolvedPublicationNamespace(publication.scope) === null) {
+    // Without them the answer goes out as it is, only without a tag.
+    await resolveNames(publication.scope, signal).catch(() => {});
+    publication = resolvePublication(token);
+  }
+  return publication && { publication, tag: tagOf(publication) };
+}
+
+async function resolveNames(scope: PublicationScope, signal?: AbortSignal): Promise<void> {
   await boundedEvaluation(async () => {}, { scope, signal });
 }

@@ -17,7 +17,7 @@ import { readHold } from "@/lib/test-support/read-hold";
 import { resetRateLimits } from "@/lib/publish/rate-limit";
 import * as widgets from "@/lib/widget-service";
 import * as extents from "@/lib/extent-service";
-import { POST as widgetValues } from "@/app/api/published/[token]/widget-values/route";
+import { GET as openingValues, POST as widgetValues } from "@/app/api/published/[token]/widget-values/route";
 import { POST as render } from "@/app/api/published/[token]/render/[layerId]/route";
 import { POST as extent } from "@/app/api/published/[token]/extent/[layerId]/route";
 import type { AccountScope } from "./scope";
@@ -34,15 +34,14 @@ beforeEach(async () => {
   token = publishMap(scope, mapId, {}, { expectedRevision: readEditRevision({ kind: "map", id: mapId })?.editRevision }).token;
 });
 afterEach(async () => { vi.restoreAllMocks(); closeMetadataDb(); resetQueryInstance(); resetPublishCache(); process.env.DEZFIL_DATA_DIR = initialDir; await rm(directory, { recursive: true, force: true }); });
-it.each(["widgets", "render", "extent"].flatMap(lane => ["owner", "admin"].map(authority => ({ lane, authority }))))("does not return a $lane result after $authority revocation during assembly", async ({ lane, authority }) => {
+it.each(["opening", "widgets", "render", "extent"].flatMap(lane => ["owner", "admin"].map(authority => ({ lane, authority }))))("does not return a $lane result after $authority revocation during assembly", async ({ lane, authority }) => {
   if (lane === "render") await updateLayer(scope, layerId, { viz: { type: "hexbin", cellKm: 1, aggregate: { fn: "count" } } }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layerId)?.mapId ?? "missing") })?.editRevision });
   const hold = readHold("published assembly");
-  if (lane === "widgets") { const original = widgets.computeWidgetValues; vi.spyOn(widgets, "computeWidgetValues").mockImplementation(async (...args) => { const result = await original(...args); await hold.engage(); return result; }); }
+  if (lane === "widgets" || lane === "opening") { const original = widgets.computeWidgetValues; vi.spyOn(widgets, "computeWidgetValues").mockImplementation(async (...args) => { const result = await original(...args); await hold.engage(); return result; }); }
   if (lane === "render") { const original = widgets.renderLayerWithSelections; vi.spyOn(widgets, "renderLayerWithSelections").mockImplementation(async (...args) => { const result = await original(...args); await hold.engage(); return result; }); }
   if (lane === "extent") { const original = extents.layerExtent; vi.spyOn(extents, "layerExtent").mockImplementation(async (...args) => { const result = await original(...args); await hold.engage(); return result; }); }
-  const call = (value: string) => (lane === "widgets" ? widgetValues : lane === "render" ? render : extent)(socketRequest(new Request(`http://instance.test/api/published/${value}/${lane === "widgets" ? "widget-values" : `${lane}/${layerId}`}`, {
-    method: "POST", body: JSON.stringify({ selections: [] }),
-  })), { params: Promise.resolve({ token: value, layerId }) });
+  const call = (value: string) => ({ opening: openingValues, widgets: widgetValues, render, extent })[lane]!(socketRequest(new Request(`http://instance.test/api/published/${value}/${lane === "widgets" || lane === "opening" ? "widget-values" : `${lane}/${layerId}`}`,
+    lane === "opening" ? {} : { method: "POST", body: JSON.stringify({ selections: [] }) })), { params: Promise.resolve({ token: value, layerId }) });
   const pending = call(token);
   try {
     await hold.beforeMutation();

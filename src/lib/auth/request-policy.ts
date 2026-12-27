@@ -46,8 +46,9 @@ export function isAnonymousOperation(pathname: string, method: string): boolean 
   // published view or its not-found page, and reads nothing private.
   if (isPublishedPage(pathname)) return method === "GET" || method === "HEAD";
   if (/^\/api\/published\/[^/]+$/.test(pathname)) return method === "GET" || method === "HEAD";
-  if (/^\/api\/published\/[^/]+\/(?:extent|render)\/[^/]+$/.test(pathname) ||
-      /^\/api\/published\/[^/]+\/widget-values$/.test(pathname)) return method === "POST";
+  if (/^\/api\/published\/[^/]+\/(?:extent|render)\/[^/]+$/.test(pathname)) return method === "POST";
+  // The numbers on its cards: read as the map opens, asked for under a choice.
+  if (/^\/api\/published\/[^/]+\/widget-values$/.test(pathname)) return method === "GET" || method === "HEAD" || method === "POST";
   if (/^\/api\/published\/[^/]+\/tiles\/[^/]+\/[^/]+\/[^/]+\/[^/]+$/.test(pathname)) return method === "GET" || method === "HEAD";
   // A published page's satellite style and its tiles, under the token.
   if (/^\/api\/published\/[^/]+\/basemaps\/satellite(?:\/tiles\/[^/]+\/[^/]+\/[^/]+)?$/.test(pathname)) return method === "GET" || method === "HEAD";

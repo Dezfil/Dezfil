@@ -80,7 +80,7 @@ async function ask(pathname: string, init: RequestInit = {}, stamped = true, ori
 const OPERATIONS: [string[], (token: string) => string][] = [
   [["GET", "HEAD"], token => `/api/published/${token}`],
   [["POST"], token => `/api/published/${token}/extent/layer`],
-  [["POST"], token => `/api/published/${token}/widget-values`],
+  [["GET", "HEAD", "POST"], token => `/api/published/${token}/widget-values`],
   [["POST"], token => `/api/published/${token}/render/layer`],
   [["GET", "HEAD"], token => `/api/published/${token}/tiles/layer/0/0/0`],
   [["GET", "HEAD"], token => `/api/published/${token}/basemaps/satellite`],

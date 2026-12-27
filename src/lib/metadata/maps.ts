@@ -275,19 +275,6 @@ export function getPublishedTheme(
   return (row?.published_theme as PublishedTheme | null) ?? null;
 }
 
-/** The authored published theme by token — the published
- * page's server-side pre-paint read. Unknown tokens read null (dark);
- * the client fetch owns the 404 presentation. */
-export function getPublishedThemeByToken(
-  token: string,
-  db: Database = metadataDb(),
-): PublishedTheme | null {
-  const row = db
-    .prepare(`SELECT published_theme FROM maps WHERE publish_token = ?`)
-    .get(token) as { published_theme: string | null } | undefined;
-  return (row?.published_theme as PublishedTheme | null) ?? null;
-}
-
 /** Write the authored published theme. Publish-lifecycle callers only —
  * the field is not reachable through updateMapFields, so no ordinary map
  * edit can touch it. */

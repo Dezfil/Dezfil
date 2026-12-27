@@ -10,6 +10,7 @@ import nextConfig from "../../../next.config";
 import { appAddresses, type AppAddress } from "../../../test-support/app-addresses";
 import { routerMatches } from "../../../test-support/router-match";
 import * as gate from "./gate";
+import * as pause from "./public-pause";
 import { isAnonymousOperation } from "./request-policy";
 
 /**
@@ -51,8 +52,12 @@ const ORIGIN = "http://instance.test";
 const METHODS = { operation: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"], page: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"], file: ["GET", "HEAD"], redirect: ["GET"] };
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
+/** The two places the paused refusal is made, for an answer that cannot say
+ * itself what it is: a route's own HEAD has no body. */
+let refusals: { mock: { calls: unknown[] }; mockClear: () => unknown }[];
 let db: Database;
 beforeEach(() => {
+  refusals = [vi.spyOn(pause, "pausedAnswer"), vi.spyOn(pause, "publicAccessPausedError")];
   db = metadata.open(":memory:");
   vi.spyOn(metadata, "metadataDb").mockReturnValue(db);
   vi.stubEnv("DEZFIL_PAUSE_PUBLIC_ACCESS", "1");
@@ -73,6 +78,7 @@ async function answer(address: AppAddress, method: string): Promise<Response | s
 async function routeAnswer(address: AppAddress & { kind: "operation" }, method: string): Promise<Response | undefined> {
   const handlers = await import(/* @vite-ignore */ address.file!) as Record<string, Handler | undefined>;
   const handler = handlers[method] ?? (method === "HEAD" ? handlers.GET : undefined);
+  refusals.forEach((made) => made.mockClear());
   return handler?.(asked(address, method), { params: Promise.resolve({ token: "fixture", layerId: "fixture", z: "0", x: "0", y: "0" }) });
 }
 
@@ -88,7 +94,7 @@ async function reading(answered: Response | string, method: string, { kind, path
   if (status === 503 && headers.get("x-middleware-rewrite") === `${ORIGIN}/v/paused`) return "paused";
   if (status === 307 && [`${ORIGIN}/setup`, `${ORIGIN}/sign-in`].includes(headers.get("location")!)) return "sign-in";
   const code = await answered.json().then(body => body?.error?.code, () => null);
-  if (status === 503 && code === "public_access_paused") return "paused";
+  if (status === 503 && (code === "public_access_paused" || (method === "HEAD" && !answered.body && refusals.some((made) => made.mock.calls.length)))) return "paused";
   if (status === 401 && (code === "authentication_required" || method === "HEAD")) return "sign-in";
   return `it answers ${status} ${code ?? ""}`.trim();
 }
