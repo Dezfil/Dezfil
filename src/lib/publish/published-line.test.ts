@@ -312,6 +312,24 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect(begun()).toEqual(["First", "Second", "Third"]);
   });
 
+  it("is told that what they hold stands where it does once it is their turn, and is not sent it again", async () => {
+    const asked = ask(second); (await nth(1)).go();
+    const { tag } = await asked;
+    invalidatePublishedToken(second.token); drawings.length = 0;
+    const before = ask(first);
+    await nth(1);
+    run("UPDATE layers SET sql = 'SELECT * FROM roads WHERE size > 1' WHERE id = ?", second.layer.id);
+    const waiting = [ask(second, { holds: tag! }), ask(second)];
+    await readersOf(3);
+    run("UPDATE layers SET sql = 'SELECT * FROM roads' WHERE id = ?", second.layer.id);
+    drawings[0].go(); await before;
+    (await nth(2)).go();
+    const [holder, other] = await Promise.all(waiting);
+    expect(holder).toMatchObject({ status: 304, tag, text: "" });
+    isWhole(other);
+    expect(begun()).toEqual(["First", "Second"]);
+  });
+
   it("is refused where the map was taken back meanwhile, and nothing is drawn for them", async () => {
     const before = ask(first);
     await nth(1);
