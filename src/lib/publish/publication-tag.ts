@@ -28,10 +28,11 @@ import { resolvePublication, type PublicationScope } from "./publication-scope";
  *  - what the page around the map is made from, and which sites may frame it.
  *
  * So it names the state of the whole published map, hidden layers and the
- * numbers of the cards on them included, and while the view is confirmed by
- * it, the page and the numbers the map opens with stand as well. Those
- * numbers go out under the same state's tag with an ending of their own
- * (opening-numbers.ts).
+ * numbers of the cards on them included. The numbers the map opens with go out
+ * under the same state's tag with an ending of their own (opening-numbers.ts),
+ * and while the view is confirmed by a tag, the numbers under that very tag
+ * stand, and so does the page as it was then. Numbers and a page from under
+ * another tag do not, though the view now has a tag again.
  *
  * What moves by itself has no place here: a map whose query reads the clock
  * or draws random rows is never answered with a tag, nor is one with a layer

@@ -697,8 +697,9 @@ export function buildOpenApiDocument() {
               "layers, the data they draw, hidden ones among them, and this instance's limits, basemaps and settings for the page. An " +
               "If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is " +
               "drawn. The map as it stands decides that; without If-None-Match, a view may be as old as DEZFIL_PUBLISH_FRESHNESS_S. " +
-              "While the tag stands, so do the page at /v/{token} and the numbers its cards open with (GET /api/published/{token}/widget-values), " +
-              "where those have a tag. Refusals are private, no-store, and so is a view that may " +
+              "While the tag stands, so do the page at /v/{token} as it was under this tag and the numbers its cards open with " +
+              "(GET /api/published/{token}/widget-values) whose tag is this one with `.numbers` before its closing quote. Under " +
+              "another tag neither does. Refusals are private, no-store, and so is a view that may " +
               "come out otherwise by itself: a query that reads the clock or draws random rows, a layer that failed or whose tiles are " +
               "being prepared."),
             "304": { description: "The published view is unchanged: its entity tag matches If-None-Match." },
@@ -792,7 +793,8 @@ export function buildOpenApiDocument() {
             "200": jsonOk("#/components/schemas/WidgetValues",
               "Success. Private, no-cache with an entity tag: the tag of the published view for the same state of the map, with " +
               "`.numbers` before its closing quote. An If-None-Match that names the current tag is answered 304, after the same checks " +
-              "of the link and before anything is counted. Refusals are private, no-store, and so are values that may come out " +
+              "of the link and before anything is counted, but for the first time after a start or a change of the SQL, when the " +
+              "values are counted once to tell. Refusals are private, no-store, and so are values that may come out " +
               "otherwise by themselves: the SQL behind a widget reads the clock or draws random rows, on a hidden layer too, or a " +
               "widget failed."),
             "304": { description: "The values are unchanged: their entity tag matches If-None-Match." },
