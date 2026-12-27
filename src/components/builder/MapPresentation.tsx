@@ -1,12 +1,14 @@
 "use client";
 
-import type {
-  ComponentProps,
-  CSSProperties,
-  Dispatch,
-  ReactNode,
-  Ref,
-  SetStateAction,
+import {
+  useCallback,
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type Ref,
+  type SetStateAction,
 } from "react";
 import dynamic from "next/dynamic";
 import type { MapWithLayers } from "@/lib/metadata/maps";
@@ -140,6 +142,13 @@ export function MapPresentation({
     setCardsEl,
     setCreditEl,
   } = stage;
+  // The strip stands over the status pill, or where that is hidden at the
+  // foot: a fit measures it.
+  const timelineDock = useRef<HTMLDivElement | null>(null);
+  const holdTimelineDock = useCallback((el: HTMLDivElement | null) => {
+    timelineDock.current = el;
+    setTimelineDockEl(el);
+  }, [setTimelineDockEl]);
   return (
     <>
       {/* The map itself: rendered full-viewport at all times and
@@ -171,6 +180,7 @@ export function MapPresentation({
           onLiveRangeSetter={stage.live.onLiveRangeSetter}
           onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
           timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
+          timelineDock={timelineDock}
           onZoomHandle={(handle) => {
             stage.onCameraHandle(handle);
             canvas?.onCameraHandle?.(handle);
@@ -200,7 +210,7 @@ export function MapPresentation({
           {/* The docked timeline: bottom-center, over the map, between
               the corner overlays and beside the widget cards. */}
           {timeline && (
-            <div className={styles.timelineDock} ref={setTimelineDockEl}>
+            <div className={styles.timelineDock} ref={holdTimelineDock}>
               <TimelineBar {...timeline} />
             </div>
           )}

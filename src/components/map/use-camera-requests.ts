@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { Bounds } from "@/lib/geo-bounds";
-import { FIT_MAX_ZOOM, FIT_PADDING, paddingAround, type FitPadding } from "@/lib/fit-camera";
+import { FIT_MAX_ZOOM, FIT_PADDING, STRIP_AIR, STRIP_CLEAR, paddingAround, type FitPadding } from "@/lib/fit-camera";
 
 /**
  * The canvas's camera requests, out of MapCanvas per the decomposition
@@ -35,6 +35,7 @@ export function useCameraRequests({
   fitBounds,
   flyTo,
   timelineOpen,
+  timelineDock,
   covered,
   fitMargin = FIT_PADDING,
   padding,
@@ -43,6 +44,9 @@ export function useCameraRequests({
   fitBounds: Bounds | null | undefined;
   flyTo: FlyRequest | null | undefined;
   timelineOpen: boolean;
+  /** The time strip, where it does not stand at the foot itself: over the
+   * status pill, or a phone's card. */
+  timelineDock?: RefObject<HTMLElement | null>;
   covered: RefObject<FitPadding | null> | undefined;
   /** The air a fit leaves around the data at each edge. */
   fitMargin?: number;
@@ -108,7 +112,7 @@ export function useCameraRequests({
           padding: over
             ? paddingAround(over, sizeOf(map))
             : timelineOpenRef.current
-            ? { top: fitMargin, left: fitMargin, right: fitMargin, bottom: 150 }
+            ? { top: fitMargin, left: fitMargin, right: fitMargin, bottom: stripClear(map, timelineDock?.current, wanted.current) }
             : fitMargin,
           maxZoom: FIT_MAX_ZOOM,
           // Fit frames the data without flattening the camera: maplibre
@@ -139,6 +143,14 @@ export function useCameraRequests({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyTo]);
+}
+
+/** What a fit leaves at the foot for the time strip: up to its top edge, less
+ * what the view's own padding takes there already, and a little air. */
+function stripClear(map: maplibregl.Map, strip: HTMLElement | null | undefined, padding: FitPadding | null): number {
+  if (!strip) return STRIP_CLEAR;
+  const foot = map.getContainer().getBoundingClientRect().bottom - (padding?.bottom ?? 0);
+  return Math.max(0, foot - strip.getBoundingClientRect().top) + STRIP_AIR;
 }
 
 /** Takes a padding at once and leaves the picture where it is: the ground

@@ -20,6 +20,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is framed to its data once they are there. It stayed on the whole world until it
   was opened again. If you have moved it meanwhile, it stays where you
   put it.
+- **Fit to data** in the builder leaves the lowest of the data above the timeline,
+  not under it.
 
 ## [0.8.0]
 
