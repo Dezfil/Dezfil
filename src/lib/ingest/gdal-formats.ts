@@ -8,7 +8,7 @@ import { ownedTableNames, listOwnedTables } from "@/lib/metadata/owned-tables";
 import { requireFilingDestination } from "@/lib/auth/reach";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
-import { replayGeometryRelation, type GeometryReplay } from "@/lib/geometry/replay";
+import { declaredSystem, replayGeometryRelation, type GeometryReplay } from "@/lib/geometry/replay";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { mkdir } from "node:fs/promises";
@@ -277,7 +277,8 @@ export async function buildLayerArtifact(
     try {
       const { from } = await fileRelation(conn, format, layer.datasetPath, layer.readerLayer);
       await requireWhole(from);
-      return await replayGeometryRelation(conn, from, artifact, replay);
+      // A KML has no place for the name of a system.
+      return await replayGeometryRelation(conn, from, artifact, replay, async ({ name, type }) => format === "kml" ? declaredSystem(conn, from, name, { crs: null, named: false }) : crsFromType(type));
     } catch (error) {
       rethrowStorageFailure(error);
       if (error instanceof ApiError || isTrustedOperationRefusal(error)) throw error;
@@ -430,7 +431,7 @@ export async function ingestSpatialFile(
         })();
         operation.markCommitted();
         const ofKml = prepared.kml ? lackingOfKml(prepared.kml, built.reduce((rows, { meta }) => rows + meta.rowCount, 0)) : [];
-        return { tables, skipped: [...skipped, ...built.flatMap(({ layer, meta }) => lacking(layer.name, meta.missing)), ...lacking(path.parse(originalFilename).name, ofKml)] };
+        return { tables, skipped: [...skipped, ...built.flatMap(({ layer, meta }) => lacking(layer.name, meta.missing)), ...lacking(originalFilename, ofKml)] };
       } catch (error) {
         operation.refuseIfFinal(error);
         // No partial state, extended to groups: every artifact this import
@@ -482,7 +483,7 @@ export async function ingestSource(
       provenance,
       requestedName,
     );
-    return { tables: [table], skipped: [...skipped, ...lacking(table.name, missing)] };
+    return { tables: [table], skipped: [...skipped, ...lacking(originalFilename, missing)] };
   });
 }
 

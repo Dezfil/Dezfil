@@ -166,9 +166,9 @@ describe("a file that names no system and whose numbers are no degrees", () => {
     ["m.parquet", () => described(wkb())],
     ["n.parquet", () => parquet(`${METRES} AS geom`)],
   ])("is taken for WGS 84, which is told, and how to mend it: %s", async (name, content) => {
-    const { assumed, skipped, table } = await imported(name, await content());
+    const { assumed, skipped } = await imported(name, await content());
     expect(assumed).toBe(true);
-    expect(skipped).toEqual([{ layer: table.name, imported: true, reason: UNNAMED }]);
+    expect(skipped).toEqual([{ layer: name, imported: true, reason: UNNAMED }]);
   });
   it("takes the projection a person gives, and a refresh keeps it only for such numbers", async () => {
     const url = "https://files.example.org/m.geojson", at = async () => { const { file, geometryColumn } = getTableByName("m")!; return placeOf(file, geometryColumn!); };
@@ -182,14 +182,25 @@ describe("a file that names no system and whose numbers are no degrees", () => {
     await expect(refreshTable(testAccountScope(), "m")).rejects.toMatchObject({ code: "geometry_choice_invalid", message: "The fresh source declares EPSG:4326. The saved projection cannot override it." });
     expectInPlace(await at());
   });
+  it("a KML whose numbers are no degrees is told the same, and keeps the projection a person gives", async () => {
+    const kml = (at: number[]) => Buffer.from(`<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>k</name><Placemark><name>a</name><Point><coordinates>${at.join(",")}</coordinates></Point></Placemark></Document></kml>`);
+    const at = async () => { const { file, geometryColumn } = getTableByName("k")!; return placeOf(file, geometryColumn!); };
+    remote = kml([EAST, NORTH]);
+    expect((await importFromUrl(testAccountScope(), "https://files.example.org/k.kml")).skipped).toEqual([{ layer: "k", imported: true, reason: UNNAMED }]);
+    await setGeometry(testAccountScope(), "k", geometryRevision(getTableByName("k")!), { format: "wkb", columns: ["geom"], epsg: 25832 });
+    await refreshTable(testAccountScope(), "k");
+    expectInPlace(await at());
+    remote = kml([9, 50]);
+    await expect(refreshTable(testAccountScope(), "k")).rejects.toMatchObject({ code: "geometry_choice_invalid" });
+  });
   it("a file that names WGS 84 stays declared, and is said to lie outside the world", async () => {
     const named = { crs: { type: "name", properties: { name: "urn:ogc:def:crs:OGC:1.3:CRS84" } } };
-    expect(await imported("m.geojson", geojson(utm, named))).toMatchObject({ assumed: false, skipped: [{ layer: "m", imported: true, reason: "9 geometries lie outside the world, beyond longitude 180 or latitude 90" }] });
+    expect(await imported("m.geojson", geojson(utm, named))).toMatchObject({ assumed: false, skipped: [{ layer: "m.geojson", imported: true, reason: "9 geometries lie outside the world, beyond longitude 180 or latitude 90" }] });
   });
   it("a file whose system asks for a grid where there is one is said to lie beside its place", async () => {
     const system = `GEOGCS["Local",DATUM["Local",SPHEROID["GRS 1980",6378137,298.257222101],EXTENSION["PROJ4_GRIDS","@null,@BETA2007.gsb"]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]`;
     const reason = 'its coordinate system names the shift grid "BETA2007.gsb", which Dezfil does not have: places can be some 150 m off';
-    expect((await imported("m.geojson", geojson([[9, 50]], { crs: { type: "name", properties: { name: system } } }))).skipped).toEqual([{ layer: "m", imported: true, reason }]);
+    expect((await imported("m.geojson", geojson([[9, 50]], { crs: { type: "name", properties: { name: system } } }))).skipped).toEqual([{ layer: "m.geojson", imported: true, reason }]);
     expect((await imported("n.zip", buildZip([{ name: "n.prj", data: Buffer.from(system) }, ...await shapefile("ST_Point(9, 50)")]))).skipped).toEqual([{ layer: "n", imported: true, reason }]);
     expect((await imported("o.geojson", geojson([[9, 50]], { crs: { type: "name", properties: { name: system.replace(",@BETA2007.gsb", "") } } }))).skipped).toEqual([]);
   });

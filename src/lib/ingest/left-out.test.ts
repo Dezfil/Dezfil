@@ -44,7 +44,7 @@ describe("rows without a geometry are counted", () => {
       return readFileSync(file);
     }, "2 of 1,500 rows have no geometry"],
   ])("%s", async (name, content, reason) => {
-    expect(await saidOf(name, await content())).toEqual([lacking(path.parse(name).name, reason)]);
+    expect(await saidOf(name, await content())).toEqual([lacking(name, reason)]);
   });
   it("in a database view too, where one cannot be read", async () => {
     const file = path.join(dir, "v.gpkg");
@@ -89,10 +89,10 @@ describe("a TopoJSON", () => {
     expect(skipped.map(({ layer }) => layer)).toEqual(["o1", "o2", "o3", "o4", "o5", "3 more"]);
   });
   it("counts its shapes that are left out, and those that come empty for their heights", async () => {
-    expect(await saidOf("t.json", topology({ one: group(point(1), { type: null, properties: { a: 2 } }, { type: "Nonsense" }) }))).toEqual([lacking("t", "2 of its 3 shapes have no geometry Dezfil reads and are left out")]);
+    expect(await saidOf("t.json", topology({ one: group(point(1), { type: null, properties: { a: 2 } }, { type: "Nonsense" }) }))).toEqual([lacking("t.json", "2 of its 3 shapes have no geometry Dezfil reads and are left out")]);
     const empty = (n: string) => `${n} empty: Dezfil reads a TopoJSON's positions without heights only`;
-    expect(await saidOf("p.json", topology({ one: group(point(1), point(2, [9, 50, 7])) }))).toEqual([lacking("p", empty("1 geometry is"))]);
-    expect(await saidOf("l.json", topology({ one: group({ type: "LineString", arcs: [0] }, { type: "LineString", arcs: [~0] }) }, [[[9, 50, 7], [9, 51, 7]]]))).toEqual([lacking("l", empty("2 geometries are"))]);
+    expect(await saidOf("p.json", topology({ one: group(point(1), point(2, [9, 50, 7])) }))).toEqual([lacking("p.json", empty("1 geometry is"))]);
+    expect(await saidOf("l.json", topology({ one: group({ type: "LineString", arcs: [0] }, { type: "LineString", arcs: [~0] }) }, [[[9, 50, 7], [9, 51, 7]]]))).toEqual([lacking("l.json", empty("2 geometries are"))]);
   });
   it("that comes whole says nothing", async () => {
     expect(await saidOf("t.json", topology({ one: group(point(1), { type: "MultiPoint", coordinates: [[1, 2], [3, 4], [5, 6]] }) }))).toEqual([]);
@@ -106,12 +106,12 @@ describe("a KML", () => {
   it("counts its placemarks without a shape over all of its layers", async () => {
     const text = kml(`<k:Folder><k:name>f</k:name>${mark(shape)}${mark("")}</k:Folder><k:Folder><k:name>g</k:name>${mark(shape)}${mark("<k:Model/>")}</k:Folder><!-- ${mark("")} --><k:description><![CDATA[<Placemark ><ExtendedData>]]></k:description>`);
     const reason = "2 of 4 placemarks have no shape Dezfil reads and are left out";
-    expect(await saidOf("k.kml", text)).toEqual([lacking("k", reason)]);
-    expect(await saidOf("z.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(text) }]))).toEqual([lacking("z", reason)]);
+    expect(await saidOf("k.kml", text)).toEqual([lacking("k.kml", reason)]);
+    expect(await saidOf("z.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(text) }]))).toEqual([lacking("z.kmz", reason)]);
   });
   it("says which of its values are not read", async () => {
-    expect(await saidOf("k.kml", kml(mark(`<k:ExtendedData><k:Data name="x"><k:value>1</k:value></k:Data></k:ExtendedData>${shape}`)))).toEqual([lacking("k", "its ExtendedData is left out: only names, descriptions and shapes are read")]);
-    expect(await saidOf("l.kml", kml(mark(`<k:TimeStamp><k:when>2024</k:when></k:TimeStamp><k:ExtendedData/>${shape}`)))).toEqual([lacking("l", "its TimeStamp and ExtendedData are left out: only names, descriptions and shapes are read")]);
+    expect(await saidOf("k.kml", kml(mark(`<k:ExtendedData><k:Data name="x"><k:value>1</k:value></k:Data></k:ExtendedData>${shape}`)))).toEqual([lacking("k.kml", "its ExtendedData is left out: only names, descriptions and shapes are read")]);
+    expect(await saidOf("l.kml", kml(mark(`<k:TimeStamp><k:when>2024</k:when></k:TimeStamp><k:ExtendedData/>${shape}`)))).toEqual([lacking("l.kml", "its TimeStamp and ExtendedData are left out: only names, descriptions and shapes are read")]);
   });
   it("that comes whole says nothing", async () => {
     expect(await saidOf("k.kml", kml(mark(shape)))).toEqual([]);
@@ -136,7 +136,7 @@ describe("dates that are none", () => {
     db.exec("ALTER TABLE places ADD COLUMN day DATE; UPDATE places SET day = name");
     db.close();
     expect(await saidOf("d.gpkg")).toEqual([lacking("places", said("2", "day"))]);
-    expect(await saidOf("e.geojson", collection([feature(at, { when: "2023-02-28T10:00:00+02:00" }), feature(at, { when: "2023-02-29T10:00:00+02:00" }), feature(at, { when: null })]))).toEqual([lacking("e", said("1", "when"))]);
+    expect(await saidOf("e.geojson", collection([feature(at, { when: "2023-02-28T10:00:00+02:00" }), feature(at, { when: "2023-02-29T10:00:00+02:00" }), feature(at, { when: null })]))).toEqual([lacking("e.geojson", said("1", "when"))]);
   });
 });
 
@@ -150,12 +150,12 @@ it("a Shapefile's date that is none is counted, and a blank one is not", async (
 it("a GeoParquet whose geometry is written in lists of numbers says why it has none", async () => {
   const file = path.join(dir, "made.parquet"), geo = { version: "1.1.0", primary_column: "geometry", columns: { geometry: { encoding: "point", geometry_types: ["Point"] } } };
   await withConnection((conn) => conn.run(`COPY (SELECT 1 AS a, {x: 9.0::DOUBLE, y: 50.0::DOUBLE} AS geometry) TO ${lit(file)} (FORMAT PARQUET, KV_METADATA {geo: ${lit(JSON.stringify(geo))}})`));
-  expect(await saidOf("p.parquet", readFileSync(file))).toEqual([lacking("p", 'its geometry is written as "point", which Dezfil does not read: save it with the encoding WKB')]);
+  expect(await saidOf("p.parquet", readFileSync(file))).toEqual([lacking("p.parquet", 'its geometry is written as "point", which Dezfil does not read: save it with the encoding WKB')]);
 });
 
 it("the answer names it beside the table, and a whole file's answer stays the table", async () => {
   const short = toIngestResponse(await answerOf("p.geojson", collection([feature(at), feature(null)]))), whole = toIngestResponse(await answerOf("q.geojson", collection([feature(at)])));
-  expect(short).toMatchObject({ name: "p", rowCount: 2, skipped: [lacking("p", "1 of 2 rows has no geometry")] });
+  expect(short).toMatchObject({ name: "p", rowCount: 2, skipped: [lacking("p.geojson", "1 of 2 rows has no geometry")] });
   expect(short).not.toHaveProperty("tables");
   expect(whole).not.toHaveProperty("skipped");
 });

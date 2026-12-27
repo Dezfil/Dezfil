@@ -47,7 +47,7 @@ When the **Data** page shows one project, what you import joins it. See [Share a
 
 A file that declares another coordinate system is reprojected to WGS 84, or else refused.
 
-The notice says what a dataset lacks: **Imported with something missing: trees (12 of 300 rows have no geometry)**.
+The notice says what a dataset lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**.
 
 ## CSV columns
 
