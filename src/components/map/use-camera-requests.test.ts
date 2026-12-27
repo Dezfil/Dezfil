@@ -20,26 +20,30 @@ function canvas() {
   const order: string[] = [];
   const map = {
     getBearing: () => 12, getPitch: () => 30,
-    getContainer: () => ({ clientWidth: 390, clientHeight: 844 }),
+    getContainer: () => ({ clientWidth: 390, clientHeight: 844, getBoundingClientRect: () => ({ bottom: 844 }) }),
+    getPadding: () => EDGES,
     on: vi.fn(), off: vi.fn(), isMoving: () => true,
     resize: vi.fn(() => { order.push("resize"); }),
     fitBounds: vi.fn<(bounds: Bounds, options: { padding: unknown }) => void>(() => { order.push("fit"); }),
   };
   const covered: { current: FitPadding | null } = { current: null };
-  function Canvas({ fitBounds, timelineOpen, page, fitMargin }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean; fitMargin?: number }) {
+  function Canvas({ fitBounds, timelineOpen, page, fitMargin, stripTop }: { fitBounds: Bounds | null; timelineOpen: boolean; page: boolean; fitMargin?: number; stripTop?: number }) {
     const mapRef = useRef(map as never);
-    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, fitMargin, padding: undefined });
+    useCameraRequests({ mapRef, fitBounds, flyTo: null, timelineOpen, covered: page ? covered : undefined, fitMargin,
+      ...(stripTop === undefined ? { padding: undefined } : { padding: EDGES, timelineDock: { current: { getBoundingClientRect: () => ({ top: stripTop }) } as HTMLElement } }) });
     return null;
   }
   const at = host.document.createElement("div");
   host.document.body.appendChild(at);
   const root = createRoot(at as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
-  const render = (props: { fitBounds: Bounds | null; timelineOpen?: boolean; page?: boolean; fitMargin?: number }) =>
+  const render = (props: { fitBounds: Bounds | null; timelineOpen?: boolean; page?: boolean; fitMargin?: number; stripTop?: number }) =>
     act(() => root.render(createElement(Canvas, { timelineOpen: false, page: false, ...props })));
   const padding = () => map.fitBounds.mock.lastCall?.[1].padding;
   return { map, covered, render, padding, order };
 }
+/** The view's own padding where a wide window has a header and panels. */
+const EDGES: FitPadding = { top: 62, right: 14, bottom: 14, left: 438 };
 const box = (): Bounds => [[79, 5], [82, 10]];
 
 describe("a fit's margins", () => {
@@ -58,6 +62,18 @@ describe("a fit's margins", () => {
     expect(padding()).toBe(24);
     render({ fitBounds: box(), fitMargin: 24, timelineOpen: true });
     expect(padding()).toEqual({ top: 24, left: 24, right: 24, bottom: 150 });
+  });
+
+  it("clear the time strip where it stands: over the status pill, or lower", () => {
+    const { render, padding } = canvas();
+    // 60 pixels over the stage's foot, 112 high; the foot is the padding's.
+    render({ fitBounds: box(), timelineOpen: true, stripTop: 844 - 14 - 60 - 112 });
+    expect(padding()).toEqual({ top: FIT_PADDING, left: FIT_PADDING, right: FIT_PADDING, bottom: 60 + 112 + 22 });
+    render({ fitBounds: box(), timelineOpen: true, stripTop: 844 - 14 - 16 - 112 });
+    expect(padding()).toMatchObject({ bottom: 150 });
+    // A strip that is not shown takes nothing.
+    render({ fitBounds: box(), stripTop: 600 });
+    expect(padding()).toBe(FIT_PADDING);
   });
 
   it("are what the page covers and a little air, in place of the time strip's", () => {

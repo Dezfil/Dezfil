@@ -388,6 +388,8 @@
   font-size: 11px;
   line-height: 1.5;
   color: var(--fg-muted);
+  /* A dataset's name may be longer than the line. */
+  overflow-wrap: anywhere;
 }
 
 /* ---- footer ---- */

@@ -89,6 +89,7 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   deployment("externalSignInKeys", "DEZFIL_EXTERNAL_SIGN_IN_KEYS", "secret", "Sign-in public keys", "Public keys trusted for external sign-in; reads disclose only the count.", null, "unset"),
   deployment("externalSignInAudience", "DEZFIL_EXTERNAL_SIGN_IN_AUDIENCE", "text", "Sign-in audience", "This instance's identity, required in every sign-in ticket.", null, "unset"),
   deployment("externalSignInUrl", "DEZFIL_EXTERNAL_SIGN_IN_URL", "text", "Sign-in service", "The address the browser visits to sign in.", null, "unset"),
+  deployment("externalSignOutUrl", "DEZFIL_EXTERNAL_SIGN_OUT_URL", "text", "Sign-out at the service", "The address the browser goes on to after signing out here, so that the service signs it out too.", null, "unset"),
   deployment("externalSignInOwnerId", "DEZFIL_EXTERNAL_SIGN_IN_OWNER_ID", "text", "First owner's identity", "Stable identity of the first admin, read only on an empty store.", null, "unset"),
   deployment("externalSignInOwnerEmail", "DEZFIL_EXTERNAL_SIGN_IN_OWNER_EMAIL", "text", "First owner's email", "Email of the first admin, read only on an empty store.", null, "unset"),
   deployment("externalSignInOwnerName", "DEZFIL_EXTERNAL_SIGN_IN_OWNER_NAME", "text", "First owner's name", "Optional name of the first admin, read only on an empty store.", null, "unset"),

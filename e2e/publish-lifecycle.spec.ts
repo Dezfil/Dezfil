@@ -94,6 +94,8 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   let firstUrl = "";
   await test.step("publish through the real UI yields a working link", async () => {
     await page.getByRole("button", { name: "Publish", exact: true }).click();
+    // The map's data is named before it is anybody's to see.
+    await expect(page.getByText(`This map reads the dataset ${tableName}.`)).toBeVisible();
     await page.getByRole("button", { name: "Publish map" }).click();
     await expect(page.getByText("Published · just now")).toBeVisible();
     firstUrl =

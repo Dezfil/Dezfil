@@ -22,14 +22,16 @@ let token = "";
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
-  const { context, page } = await author(browser, baseURL!, { width: 1280, height: 800 });
+  // The builder frames a map nobody has framed, and keeps that as its view: under
+  // zoom 0 in this window, as the builder's own case below wants it.
+  const { context, page } = await author(browser, baseURL!, SIDE);
   await page.goto("/maps");
   mapId = await createMap(page, "Under zoom 0");
   const layerId = await addLayer(page, mapId, "Quakes", WORLD_SQL);
   await patchLayer(page, layerId, {
     style: { fill: { type: "constant", color: MARK }, fillOpacity: 1, opacity: 1, stroke: MARK, strokeOpacity: 1, strokeWidth: 0, pointRadius: 4 },
   });
-  // The builder makes the tiles; the map has no view of its own, so each frame shows all of the data.
+  // The builder makes the tiles; a published page of this size shows all of the data, whatever the view.
   await page.goto(`/maps/${mapId}`);
   await expect(page.getByRole("button", { name: /^Quakes/ })).toContainText("features · tiled", { timeout: 90_000 });
   token = await publishMap(page, mapId);

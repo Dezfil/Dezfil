@@ -183,6 +183,7 @@ describe("which labels may be relabelled", () => {
   it("reads the CRS out of a geometry type", () => {
     expect(crsOfGeometryType("GEOMETRY('OGC:CRS84')")).toBe("OGC:CRS84");
     expect(crsOfGeometryType("GEOMETRY")).toBeNull();
+    expect(crsOfGeometryType(`GEOMETRY('LOCAL_CS["Carte d''ici (1)",\n UNIT["m",1]]')`)).toBe(`LOCAL_CS["Carte d'ici (1)",\n UNIT["m",1]]`);
   });
 
   it("relabels what means WGS84 by another name, and nothing else", () => {
@@ -200,6 +201,9 @@ describe("which labels may be relabelled", () => {
     for (const type of [
       "GEOMETRY('EPSG:3857')",
       "GEOMETRY('EPSG:25832')",
+      // A whole definition, with a bracket and a quote in its names.
+      `GEOMETRY('PROJCRS["Netz (alt)",BASEGEOGCRS["ETRS89"]]')`,
+      `GEOMETRY('LOCAL_CS["Carte d''ici",\n UNIT["m",1]]')`,
       "VARCHAR",
       "DOUBLE",
     ]) {

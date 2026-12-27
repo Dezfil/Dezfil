@@ -800,7 +800,7 @@ it("dates are refused where the file gives another number of rows for them", asy
     const days = async () => (await conn.runAndReadAll(`SELECT day::VARCHAR FROM ${from}`)).getRowsJson().flat();
     expect(await days()).toEqual(day);
     await conn.run(`CREATE TEMP TABLE kept AS SELECT * FROM read_parquet(${lit(dates)})`);
-    for (const rows of ["LIMIT 3", "UNION ALL SELECT true, DATE '2000-01-01'"]) {
+    for (const rows of ["LIMIT 3", "UNION ALL SELECT true, DATE '2000-01-01', false"]) {
       await conn.run(`COPY (SELECT * FROM kept ${rows}) TO ${lit(dates)} (FORMAT PARQUET)`);
       await expect(days()).rejects.toThrow("its dates cannot be read");
     }

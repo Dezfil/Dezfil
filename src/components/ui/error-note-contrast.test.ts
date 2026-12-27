@@ -1,20 +1,22 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lookChoices } from "@/lib/look";
 
 /**
  * A notice's words against its own fill. The warning and the failure note
- * draw their tone's colour as text on that tone's dim fill, laid over the
- * panel they sit on; the words must read at 4.5:1 or better there, in
- * both themes. Every value is read from the live stylesheets: which
- * tokens the note draws from its own stylesheet, the tokens' values from
- * the page's root and its dark theme. The ratios are printed for the
- * record.
+ * draw their tone's colour as text on that tone's dim fill; the words must
+ * read at 4.5:1 or better wherever the note stands, on a panel and on a
+ * page's own ground, in both themes and in every Color. Every value is read
+ * from the live stylesheets: which tokens the note draws from its own
+ * stylesheet, the tokens' values from the page's root, its dark theme and
+ * the Color. The ratios are printed for the record.
  */
 
 type RGBA = [number, number, number, number];
 type Theme = "light" | "dark";
 
 const GLOBALS = readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const LOOK = readFileSync("src/app/look.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const NOTE = readFileSync("src/components/ui/ErrorNote.module.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The declarations of the top-level rule whose selector list is exactly this
@@ -26,11 +28,17 @@ function block(css: string, selector: string): Map<string, string> {
   return new Map([...m![1].matchAll(/([\w-]+)\s*:\s*([^;]+);?/g)].map(([, name, value]) => [name, value.trim()]));
 }
 
-/** The tokens in force in a theme: the root's, then the dark theme's over them. */
-function tokens(theme: Theme): Map<string, string> {
-  const root = block(GLOBALS, ":root");
-  if (theme === "light") return root;
-  return new Map([...root, ...block(GLOBALS, ':root[data-theme="dark"],\n[data-view-theme="dark"]')]);
+/** The tokens in force in a theme and a Color: the root's, then the dark
+ * theme's and the Color's over them. */
+function tokens(theme: Theme, color = "kelp"): Map<string, string> {
+  const dark = theme === "dark";
+  const own = `[data-look-color="${color}"]`;
+  return new Map([
+    ...block(GLOBALS, ":root"),
+    ...(dark ? block(GLOBALS, ':root[data-theme="dark"],\n[data-view-theme="dark"]') : []),
+    ...(color === "kelp" ? [] : block(LOOK, `:root${own}`)),
+    ...(color === "kelp" || !dark ? [] : block(LOOK, `:root[data-theme="dark"]${own}`)),
+  ]);
 }
 
 function colour(value: string, scope: Map<string, string>): RGBA {
@@ -60,14 +68,20 @@ const contrast = (a: RGBA, b: RGBA) => {
 const over = (top: RGBA, under: RGBA): RGBA =>
   [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as RGBA;
 
-/** The note's words over its fill over the panel, for a tone's rule. */
-function ratio(selector: string, theme: Theme): number {
-  const scope = tokens(theme);
+/** What is seen behind the words: the note's fill, one colour or a wash laid
+ * over a ground of the note's own, over what the note stands on. */
+function seen(background: string, under: RGBA, scope: Map<string, string>): RGBA {
+  const washed = /^linear-gradient\((var\(--[\w-]+\)), \1\) (var\(--[\w-]+\))$/.exec(background);
+  if (!washed) return over(colour(background, scope), under);
+  return over(colour(washed[1], scope), over(colour(washed[2], scope), under));
+}
+
+/** The note's words over its fill over a ground, for a tone's rule. */
+function ratio(selector: string, scope: Map<string, string>, ground: string): number {
   const rule = block(NOTE, selector);
   const text = colour(rule.get("color")!, scope);
-  const fill = colour(rule.get("background")!, scope);
   expect(text[3], `${selector}: the words are opaque`).toBe(1);
-  return contrast(text, over(fill, colour("var(--bg-panel)", scope)));
+  return contrast(text, seen(rule.get("background")!, colour(`var(${ground})`, scope), scope));
 }
 
 const TONES = [
@@ -75,13 +89,16 @@ const TONES = [
   ["the failure note", ".note"],
 ] as const;
 
-describe("a notice's words on its own fill over the panel", () => {
-  it.each(TONES.flatMap(([name, selector]) => (["light", "dark"] as const).map((theme) => [name, selector, theme] as const)))(
-    "%s reads at 4.5:1 or better (%s, %s theme)",
-    (name, selector, theme) => {
-      const value = ratio(selector, theme);
-      console.log(`${name}, ${theme}: ${value.toFixed(2)}:1`);
-      expect(value).toBeGreaterThanOrEqual(4.5);
+const GROUNDS = [["a panel", "--bg-panel"], ["a page's own ground", "--bg"]] as const;
+const COLORS = lookChoices("color");
+
+describe("a notice's words on its own fill", () => {
+  it.each(TONES.flatMap(([name, selector]) => GROUNDS.flatMap(([where, ground]) => (["light", "dark"] as const).map((theme) => [name, where, theme, selector, ground] as const))))(
+    "%s on %s reads at 4.5:1 or better in every Color (%s theme)",
+    (name, where, theme, selector, ground) => {
+      const values = COLORS.map((color) => ratio(selector, tokens(theme, color), ground));
+      console.log(`${name} on ${where}, ${theme}: ${COLORS.map((color, i) => `${color} ${values[i].toFixed(2)}`).join(", ")}`);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(4.5);
     },
   );
 

@@ -49,7 +49,7 @@ function mountBuilder() {
   const setMap = (next: MapWithLayers | null | ((current: MapWithLayers | null) => MapWithLayers | null)) => {
     map = typeof next === "function" ? next(map) : next;
   };
-  const importFocusRef = { current: { active: false } };
+  const importFocusRef = { current: { active: false } }, cameraRef = { current: null };
   const h = new HookHarness(() => {
     const renders = useLayerRenders();
     const mutations = useBuilderMutations({
@@ -58,7 +58,7 @@ function mountBuilder() {
     });
     useBuilderReload({
       mapId: "m", mutations, importFocusRef, setMap, setMapProjectId: noop,
-      replaceRenders: renders.replaceRenders, setFitBounds: noop,
+      replaceRenders: renders.replaceRenders, setFitBounds: noop, whenPlaced: renders.whenPlaced, cameraRef,
     });
     const widgets = useWidgetListActions({
       map, visibleWidgets: map?.widgets ?? [], setMap, patchMap: mutations.patchMap,

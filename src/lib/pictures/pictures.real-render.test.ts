@@ -150,7 +150,7 @@ describe.skipIf(!base)("server picture road", () => {
       }
     } finally { await ground.close(); }
   }, 240000);
-  it.skipIf(process.env.DEZFIL_PICTURE_EXPECT_NONE === "1")("pictures an unopened saved map at the documented size in both appearances, and keeps it through failed and unsupported attempts", async () => {
+  it.skipIf(process.env.DEZFIL_PICTURE_EXPECT_NONE === "1")("pictures an unopened saved map at the documented size in both appearances, draws a filtered layer of tiles, and keeps a picture through failed attempts", async () => {
     const map = await api.json<{ id: string }>("POST", "/api/maps", { name: "Picture proof" }); maps.push(map.id);
     await api.json("PATCH", `/api/maps/${map.id}`, { viewport: PICTURE_CAMERA, basemap: null }, map.id);
     for (const layer of pictureMarkSql()) await api.json("POST", `/api/maps/${map.id}/layers`, layer, map.id);
@@ -167,11 +167,11 @@ describe.skipIf(!base)("server picture road", () => {
     }
     expect(bytes.light.equals(bytes.dark)).toBe(false);
     const config = await api.json<{ renderCapFeatures: number }>("GET", "/api/config");
-    const unsupported = await api.json<{ id: string }>("POST", `/api/maps/${map.id}/layers`, { name: "Tiled live filter", sql: `SELECT i, ST_Point(13.4 + (i % 100) * .00001, 0) AS geom FROM range(${config.renderCapFeatures + 1}) t(i)` }, map.id);
-    await api.json("PATCH", `/api/layers/${unsupported.id}`, { filters: [{ kind: "range", field: "i", min: 0, max: null }] }, map.id);
+    const tiled = await api.json<{ id: string }>("POST", `/api/maps/${map.id}/layers`, { name: "Tiled live filter", sql: `SELECT i, ST_Point(13.4 + (i % 100) * .00001, 0) AS geom FROM range(${config.renderCapFeatures + 1}) t(i)` }, map.id);
+    await api.json("PATCH", `/api/layers/${tiled.id}`, { filters: [{ kind: "range", field: "i", min: 0, max: null }] }, map.id);
     await api.json("POST", `/api/maps/${map.id}/picture/refresh`);
-    expect((await api.picture(map.id, "unsupported")).pictureVersion).toBe(ready.pictureVersion);
-    await api.request("DELETE", `/api/layers/${unsupported.id}`, undefined, map.id);
+    expect((await api.picture(map.id)).pictureVersion).not.toBe(ready.pictureVersion);
+    await api.request("DELETE", `/api/layers/${tiled.id}`, undefined, map.id);
     const failAt = Date.now() + 15000;
     await api.json("POST", `/api/maps/${map.id}/layers`, { name: "Fails after admission", sql: `SELECT ST_Point(13.4, 0) AS geom, CASE WHEN epoch_ms(current_timestamp) > ${failAt} THEN error('The fixture expired.') ELSE 1 END AS value` }, map.id);
     await new Promise(resolve => setTimeout(resolve, Math.max(0, failAt - Date.now() + 100)));

@@ -12,8 +12,9 @@ const BLOCK = 8192;
  * and what is missing comes back in words, with the part that lacks it. It is
  * written into the files, which have to be a copy of the import's own. One that
  * does not reach as far as its head says is left as it is: it is damaged, and
- * found out later. A file that would grow by more than `room` is refused. */
-export async function fillUp(shp: string, room: number): Promise<{ part: string; reason: string; grown: number } | null> {
+ * found out later. `unshaped` rows came without a shape. A file that would grow
+ * by more than `room` is refused. */
+export async function fillUp(shp: string, room: number): Promise<{ part: string; reason: string; grown: number; unshaped: number } | null> {
   const parts = await shapefileParts(shp), dbf = parts.get(".dbf"), shx = parts.get(".shx");
   if (!dbf || !shx) return null;
   const files = [await open(dbf, "r+")];
@@ -34,7 +35,7 @@ export async function fillUp(shp: string, room: number): Promise<{ part: string;
       await table.truncate(start + shapes * size);
       head.writeUInt32LE(shapes, 4);
       await table.write(head, 0, 12, 0);
-      return { part: dbf, grown, reason: `it has ${number(rows, "row")} for ${number(shapes, "shape")}: ${number(shapes - rows, "shape")} came without attributes` };
+      return { part: dbf, grown, unshaped: 0, reason: `it has ${number(rows, "row")} for ${number(shapes, "shape")}: ${number(shapes - rows, "shape")} came without attributes` };
     }
     // One record that holds no shape does for all of them. Lengths and places
     // are counted in pairs of bytes.
@@ -49,7 +50,7 @@ export async function fillUp(shp: string, room: number): Promise<{ part: string;
     for (let row = shapes; row < rows; row += BLOCK) await index.write(entries, 0, Math.min(BLOCK, rows - row) * 8, 100 + row * 8);
     length.writeUInt32BE(50 + rows * 4);
     await index.write(length, 0, 4, 24);
-    return { part: shp, grown, reason: `it has ${number(shapes, "shape")} for ${number(rows, "row")}: ${number(rows - shapes, "row")} came without a geometry` };
+    return { part: shp, grown, unshaped: rows - shapes, reason: `it has ${number(shapes, "shape")} for ${number(rows, "row")}: ${number(rows - shapes, "row")} came without a geometry` };
   } finally {
     for (const file of files) await file.close();
   }

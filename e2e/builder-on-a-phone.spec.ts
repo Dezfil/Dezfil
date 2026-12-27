@@ -110,6 +110,43 @@ for (const frame of [UPRIGHT, SMALL, SIDE]) {
   });
 }
 
+test("a finger anywhere on the button that hides the timeline hides it", async ({ browser, baseURL }) => {
+  const page = await builder(browser, baseURL!, UPRIGHT, maps.full.mapId);
+  const hide = page.getByRole("button", { name: "Hide timeline" });
+  await expect(hide).toBeVisible();
+  // The strip comes in with the page: measured once it stands.
+  let last = "";
+  await expect.poll(async () => { const now = JSON.stringify(await hide.boundingBox()), same = now === last; last = now; return same; }, { intervals: [400] }).toBe(true);
+  const { x, y, width, height } = (await hide.boundingBox())!;
+  // A tap goes to what the browser takes it for, which is not always what lies
+  // under its point: heard here, and kept from doing anything.
+  await page.evaluate(() => {
+    for (const type of ["pointerdown", "pointerup", "click"]) window.addEventListener(type, (e) => {
+      if (!e.isTrusted || document.body.dataset.tapped === undefined) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (type === "click") document.body.dataset.tapped = (e.target as Element).closest("button, [role=slider]")?.getAttribute("aria-label") ?? "nothing";
+    }, true);
+    document.body.dataset.tapped = "";
+  });
+  const elsewhere: string[] = [];
+  // The 44 pixels each way, a pixel in from their edges. At the foot's left end
+  // the window's own band, which begins there, takes the last two or three.
+  for (const dx of [-19, -15, 0, 15, 23]) for (const dy of [-27, -15, 0, 11, dx < 0 ? 13 : 15]) {
+    await page.evaluate(() => { document.body.dataset.tapped = ""; });
+    await page.touchscreen.tap(x + width / 2 + dx, y + height / 2 + dy);
+    const on = await page.locator("body").getAttribute("data-tapped");
+    if (on !== "Hide timeline") elsewhere.push(`${dx} ${dy}: ${on}`);
+  }
+  expect(elsewhere).toEqual([]);
+  await page.evaluate(() => { delete document.body.dataset.tapped; });
+  await page.touchscreen.tap(x + width / 2 - 15, y + height / 2);
+  await expect(page.getByTestId("timeline")).toHaveCount(0);
+  // It is on the map again for the cases after this one.
+  await page.getByRole("button", { name: /^Undo/ }).tap();
+  await expect(page.getByTestId("timeline")).toBeVisible();
+});
+
 test("a tab brings the card up under the map, and the open tab puts it away", async ({ browser, baseURL }) => {
   const page = await builder(browser, baseURL!, UPRIGHT, maps.legend.mapId);
   expect(await heightOf(page)).toBe(69);

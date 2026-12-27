@@ -1313,7 +1313,7 @@
         "tmp/*"
       ]
     },
-    "location:src/lib/ingest/gdal-formats.ts#prepareSource:path.join": {
+    "location:src/lib/ingest/gdal-formats.ts#prepareSource.kml:path.join": {
       "stores": [
         "file:tmp"
       ],
@@ -1345,7 +1345,7 @@
         "tmp"
       ]
     },
-    "location:src/lib/ingest/ingest.ts#ingestFile.artifact:dataDir": {
+    "location:src/lib/ingest/ingest.ts#importFile.artifact:dataDir": {
       "stores": [
         "file:tables"
       ],
@@ -1353,7 +1353,7 @@
         "."
       ]
     },
-    "location:src/lib/ingest/ingest.ts#ingestFile.artifact:path.join": {
+    "location:src/lib/ingest/ingest.ts#importFile.artifact:path.join": {
       "stores": [
         "file:tables"
       ],
@@ -3792,6 +3792,26 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/ingest/kml-count.ts#kmlCounter.count": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/ingest/kml-count.ts#kmlCounter.inside": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/ingest/kml-count.ts#kmlCounter.look.at": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/ingest/kml-count.ts#kmlCounter.rest": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
     "memory:src/lib/ingest/shapefile-text.ts#pageOf.parts": {
       "stores": [
         "memory:request-closures"
@@ -4585,7 +4605,7 @@
         "tmp/*"
       ]
     },
-    "writer:src/lib/ingest/gdal-formats.ts#prepareSource:prepareKml": {
+    "writer:src/lib/ingest/gdal-formats.ts#prepareSource.kml:prepareKml": {
       "stores": [
         "file:tmp"
       ],
@@ -4626,7 +4646,7 @@
         "tmp"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#ingestFile.meta:buildArtifact": {
+    "writer:src/lib/ingest/ingest.ts#importFile.meta:buildArtifact": {
       "stores": [
         "file:tables"
       ],
@@ -5219,7 +5239,7 @@
         "tmp/*.geojson"
       ]
     },
-    "writer:src/lib/ingest/ingest.ts#ingestFile:registerAccountFile": {
+    "writer:src/lib/ingest/ingest.ts#importFile:registerAccountFile": {
       "stores": [
         "file:account-files"
       ],

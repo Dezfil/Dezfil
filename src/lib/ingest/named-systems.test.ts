@@ -107,6 +107,18 @@ describe("a file is refused whose coordinate system has a part that is not known
     expect(listTables()).toEqual([]);
   });
 
+  it.each(["from its start", "further on"])("and a GeoPackage whose table of systems is damaged %s is told that", async (where) => {
+    const file = path.join(dir, "asked.gpkg");
+    await writeFile(file, await geopackage(WKT));
+    const db = new Database(file), page = db.pragma("page_size", { simple: true }) as number;
+    for (let i = 100; i < 200; i++) db.prepare("INSERT INTO gpkg_spatial_ref_sys (srs_name, srs_id, organization, organization_coordsys_id, definition) VALUES ('Local', ?, 'NONE', ?, ?)").run(i, i, `${WKT}${" ".repeat(i)}`);
+    const [root] = db.prepare("SELECT rootpage FROM sqlite_master WHERE name = 'gpkg_spatial_ref_sys'").pluck().all() as number[];
+    db.close();
+    const content = await readFile(file), broken = where === "further on" ? Math.floor(content.lastIndexOf(`${WKT}${" ".repeat(190)}`) / page) : root - 1;
+    content.fill(0xff, broken * page, (broken + 1) * page);
+    await expect(upload("places.gpkg", content)).rejects.toMatchObject({ code: "malformed_file", message: 'The file could not be read as geopackage: it is damaged: its table of coordinate systems, "gpkg_spatial_ref_sys", cannot be read' });
+  });
+
   it("and a Shapefile without its projection file takes the projection a person chooses", async () => {
     const table = await upload("places.zip", await shapefile(null, "ST_Point(500000, 5761038.212)"));
     expect(table.crsAssumed).toBe(true);

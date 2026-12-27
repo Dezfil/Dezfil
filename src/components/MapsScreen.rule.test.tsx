@@ -91,6 +91,9 @@ describe("the Maps list's Publish under who may publish", () => {
     expect(publishButton()?.dataset.hint).toBe("Publish map");
     await act(async () => publishButton()!.click());
     await settle();
+    expect(publishCalls()).toHaveLength(0);
+    await act(async () => host.document.querySelectorAll("button").find((button) => button.textContent === "Publish map")!.click());
+    await settle();
     expect(publishCalls()).toHaveLength(1);
   });
 

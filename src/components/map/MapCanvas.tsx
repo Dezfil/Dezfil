@@ -316,8 +316,8 @@ interface Props {
   /** Receives the transient heatmap interaction setter. */
   onHeatmapPreviewSetter?: (set: HeatmapPreviewSetter) => void;
   /** True while the map-bottom timeline widget is open: fit
-   * keeps the frame clear of it. */
-  timelineOpen?: boolean;
+   * keeps the frame clear of it, as far up as the dock stands. */
+  timelineOpen?: boolean; timelineDock?: RefObject<HTMLElement | null>;
   /** What the page's own parts cover at each edge, read as a fit happens;
    * and a fit's own margin, where the usual one is too much of the width. */
   covered?: RefObject<FitPadding | null>; fitMargin?: number;
@@ -372,7 +372,7 @@ export function MapCanvas({
   liveFilters = null,
   onLiveRangeSetter,
   onHeatmapPreviewSetter,
-  timelineOpen = false,
+  timelineOpen = false, timelineDock,
   covered, fitMargin,
   onZoomHandle,
   onBearingChange,
@@ -1133,7 +1133,7 @@ export function MapCanvas({
   }, [onHeatmapPreviewSetter, setHeatmapPreview]);
 
   // Camera and marker requests: own modules; fit contract unchanged.
-  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, covered, fitMargin, padding });
+  useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, timelineDock, covered, fitMargin, padding });
   useSearchMarker(map, searchMarker, onSearchMarkerDismiss);
 
   return (

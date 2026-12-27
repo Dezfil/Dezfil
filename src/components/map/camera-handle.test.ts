@@ -18,6 +18,7 @@ function mapStub(read: {
     zoomOut: vi.fn(),
     jumpTo: vi.fn(),
     easeTo: vi.fn(),
+    on: vi.fn(),
   } as unknown as maplibregl.Map;
 }
 
@@ -40,6 +41,29 @@ describe("the imperative camera handle", () => {
     live.zoom = 24;
     live.lng = 14;
     expect(handle.currentViewport()).toEqual({ ...live });
+  });
+
+  it("tells a person's move from the page's own", () => {
+    const opened = () => {
+      const map = mapStub({ lng: 0, lat: 0, zoom: 4, pitch: 0, bearing: 0 });
+      const handle = cameraHandle(map, () => ({}));
+      const start = vi.mocked(map.on).mock.calls.find(([type]) => type === "movestart")![1] as unknown as (event: object) => void;
+      return { handle, start };
+    };
+    const page = opened();
+    // A new size and a panel's edge carry nothing with them.
+    page.start({ type: "movestart" });
+    expect(page.handle.moved()).toBe(false);
+    for (const by of [{ originalEvent: {} }, { request: {} }]) {
+      const { handle, start } = opened();
+      start({ type: "movestart", ...by });
+      expect(handle.moved()).toBe(true);
+    }
+    for (const press of ["zoomIn", "zoomOut", "resetNorth", "setPitch"] as const) {
+      const { handle } = opened();
+      handle[press](30);
+      expect(handle.moved(), press).toBe(true);
+    }
   });
 
   it("zooms and straightens about the middle of the map", () => {

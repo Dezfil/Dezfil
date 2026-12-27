@@ -61,6 +61,8 @@ it.each(["home", "projects", "maps", "workflows", "data", "sql"])("keeps the sig
 /** The reads whose answers a browser may keep and revalidate. */
 const REVALIDATED = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render",
   "/api/layers/{id}/tiles/{z}/{x}/{y}"];
+/** The files a person saves: unkept like the rest, and sent as they are. */
+const SAVED = ["/api/tables/{name}/export", "/api/projects/{id}/export", "/api/layers/{id}/export/{format}", "/api/query/export"];
 it("leaves the picture reads', a layer's drawing's and its tiles' caching to their routes and keeps every other signed-in answer unkept", async () => {
   const signed = await first(), cookie = `${SESSION_COOKIE}=${signed.secret}`;
   const { buildOpenApiDocument } = await import("@/lib/api/openapi");
@@ -74,11 +76,12 @@ it("leaves the picture reads', a layer's drawing's and its tiles' caching to the
       const request = new NextRequest(socketRequest(new Request("http://instance.test" + pathname, { method, headers: { cookie, origin: "http://instance.test" } })));
       const policy = gateRequest(request).headers.get("cache-control");
       if (REVALIDATED.includes(template) && method === "GET") expect(policy, `${method} ${template}`).toBeNull();
-      else expect(policy, `${method} ${template}`).toBe("private, no-store");
+      else expect(policy, `${method} ${template}`).toBe(SAVED.includes(template) && method === "GET" ? "private, no-store, no-transform" : "private, no-store");
       checked++;
     }
   }
   expect(checked).toBeGreaterThan(100);
+  for (const path of SAVED) expect(paths[path]?.get, path).toBeDefined();
   for (const path of ["/api/maps/fixture-id/thumbnail", "/api/accounts/fixture-id/picture", "/api/templates/fixture-id/picture",
     "/api/layers/fixture-id/render", "/api/layers/template.earthquakes.3.layer.one/render", "/api/layers/fixture-id/tiles/1/0/0"]) {
     expect(gateRequest(input(path, { cookie })).headers.get("cache-control"), path).toBeNull();

@@ -177,12 +177,21 @@
    to the card's edge, down to the track, and for the rest over its top. */
 :global([data-builder-phone]) .iconBtn {
   position: relative;
+  z-index: 1;
 }
 
 :global([data-builder-phone]) .iconBtn::after {
   content: "";
   position: absolute;
   inset: -18px -15px -7px -10px;
+}
+
+/* A browser gives a tap to the nearest of the innermost parts around it. With
+   the cross among them, 13 pixels wide, the button lost its left edge to the
+   dates and its foot to the window's handle. Over the track it stands above
+   what reaches up from there. */
+:global([data-builder-phone]) .iconBtn svg {
+  pointer-events: none;
 }
 
 /* A handle reaches 44 in all: toward the other one as far as the middle of

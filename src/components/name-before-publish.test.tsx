@@ -12,8 +12,8 @@ import { installDomHost, type HostElement } from "./testing/dom-host";
 /**
  * A map nobody has named is asked for its name where it is published: in the
  * builder's panel and on the Maps page. The present name is filled in and may
- * be kept, and a map with a name of its own is published as before. The
- * server is a fake that keeps what it is sent.
+ * be kept. The Maps page asks before it publishes any map, and names the
+ * datasets the map reads. The server is a fake that keeps what it is sent.
  */
 const lists = vi.hoisted(() => ({ world: null as unknown }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -49,6 +49,7 @@ beforeEach(() => {
     if (method !== "GET") writes.push({ method, url, body: JSON.parse(String(init!.body)), basis: new Headers(init!.headers).get("X-Edit-Revision") });
     if (url === "/api/account") return Response.json({ account: { id: "a1", isAdmin: false } });
     if (url === "/api/maps/m/published-fields") return Response.json({ layers: [] });
+    if (url === "/api/maps/m/dependencies") return Response.json({ datasets: [{ qualifiedName: "berths" }, { qualifiedName: "vera.wells" }] });
     if (method === "PATCH") {
       return refusesName ? Response.json({ error: { code: "invalid_request", message: "The name is too long." } }, { status: 400 })
         : Response.json({ id: "m", editRevision: "r2" });
@@ -150,8 +151,12 @@ describe("on the Maps page", () => {
     expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
   });
 
-  it("publishes a named map at once", async () => {
+  it("names the datasets of any map before it publishes it, and asks a named one for no name", async () => {
     await open("Berth occupancy");
+    expect(question()?.textContent).toContain("Publish Berth occupancy?");
+    expect(question()?.textContent).toContain("This map reads the datasets berths and vera.wells.");
+    expect([field(), writes]).toEqual([null, []]);
+    await press(named("Publish map"));
     expect(question()).toBeNull();
     expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
   });

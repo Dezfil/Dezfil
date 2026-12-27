@@ -33,6 +33,13 @@ it("keeps a disconnected response as a transport loss", () => {
   const { handlers, request } = upload(); request.onerror?.();
   expect(handlers.lost).toHaveBeenCalledOnce(); expect(handlers.refused).not.toHaveBeenCalled();
 });
+it("hands on what one table lacks of its file, and nothing where it lacks nothing", () => {
+  const skipped = [{ layer: "points.csv", reason: "1 of 3 rows has no geometry", imported: true }], short = upload(), whole = upload();
+  short.request.answer(201, { id: "a", name: "points", skipped });
+  whole.request.answer(201, { id: "b", name: "points_2" });
+  expect(short.handlers.imported).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: "a" })], skipped);
+  expect(whole.handlers.imported).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: "b" })], []);
+});
 it("settles a typed refusal and imports the next file", () => {
   vi.stubGlobal("XMLHttpRequest", UploadRequest);
   const queue = createUploadQueue(xhrTransport);

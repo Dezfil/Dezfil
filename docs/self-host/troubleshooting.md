@@ -66,7 +66,7 @@ After a fix, [replace the container](configuration.md#set-a-variable) if you cha
 | `Data directory <PATH> cannot be created` | `DEZFIL_DATA_DIR` names a folder the container cannot create. Remove the variable: the image keeps its data in `/data`. |
 | `DEZFIL_SESSION_COOKIE must be a non-empty cookie-name token` | Use only letters, digits, `-` and `_` in the name, or remove the variable. |
 | `Invalid trusted proxy network` or `Invalid ingress address` | `DEZFIL_TRUSTED_PROXIES` takes IP addresses and CIDR ranges, as [Trusted proxies](reverse-proxy.md#trusted-proxies) lists. A host name is refused. |
-| A `DEZFIL_EXTERNAL_SIGN_IN_` variable | Supply both public keys and audience, a door address, and the first owner on an empty store. [External sign-in](configuration/external-sign-in.md) gives the formats. |
+| A `DEZFIL_EXTERNAL_SIGN_IN_` variable or `DEZFIL_EXTERNAL_SIGN_OUT_URL` | Supply both public keys and audience, a door address, and the first owner on an empty store. [External sign-in](configuration/external-sign-in.md) gives the formats. |
 | `DEZFIL_EXTERNAL_SIGN_IN_GENERATION_RESET must be a non-negative safe whole number` | Correct the reset value or remove it. It is checked in either sign-in mode. Follow the [leaked-key recovery steps](configuration/external-sign-in.md#recover-from-a-leaked-door-key) when replacing a compromised key. |
 | Any other line | Right after an upgrade, go back to the old version as [Upgrade](upgrade.md#go-back-to-the-old-version) describes. Otherwise, or as well, keep the line for a bug report. |
 

@@ -321,6 +321,28 @@
   left: var(--stage-left);
 }
 
+/* In a low window the column would end on the docked timeline and lie over its
+   Play button. It breaks into as many columns as end above the timeline, as it
+   does on a phone, and what stands beside it in the corner moves over. */
+@media (max-height: 571px) {
+  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
+    --stage-rows: 4;
+    --stage-stack-left: 90px;
+  }
+
+  :global(body:not([data-builder-phone])) .canvasCol[data-docked] .stageAnchor > * {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--stage-rows), 38px);
+  }
+}
+
+@media (max-height: 439px) {
+  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
+    --stage-rows: 3;
+    --stage-stack-left: 134px;
+  }
+}
+
 /* The fullscreen button's icon swap — builder-only, like the button.
    Scoped to the button rather than written as a bare class: the kit gives
    every icon `display: block` through a descendant selector, so a
@@ -397,7 +419,7 @@
 
 /* Fullscreen top-left additionally clears the relocated stage stack. */
 :global(body[data-map-full]) .overlayCorner[data-corner="top-left"] {
-  left: calc(var(--stage-left) + 46px);
+  left: calc(var(--stage-left) + var(--stage-stack-left));
 }
 
 /* The docked timeline claims the bottom-center band; a bottom corner
@@ -444,14 +466,14 @@
 }
 
 /* The save status chip's corner: the
-   top-left overlay line, 46 px in from the stack as the corner overlays
+   top-left overlay line, clear of the stack as the corner overlays
    are, on its own layer above them and below the stack, so a docked
    top-left legend never takes the line a failure has to be read on. It
    follows the stack into fullscreen for the same reason the stack moves
    there: to clear the floating header and inspector. */
 .statusCorner {
   top: 16px;
-  left: 62px;
+  left: calc(16px + var(--stage-stack-left));
   /* The band the chip may use: from the stack's line to the stage's own
      inset, so a long message wraps inside the map rather than running
      off it. The corner passes the pointer
@@ -471,7 +493,7 @@
 
 :global(body[data-map-full]) .statusCorner {
   top: 62px;
-  left: calc(var(--stage-left) + 46px);
+  left: calc(var(--stage-left) + var(--stage-stack-left));
 }
 
 /* The basemap credit: the map's lower-right corner, under the

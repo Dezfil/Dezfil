@@ -44,7 +44,7 @@ export const WIRING_TABLE = { id: "test-wiring", page: "docs/contribute/developm
  * variable follow the catalogue's own groups. */
 const BY_AREA = {
   limits: ["mapsLimit", "projectsLimit", "peopleLimit", "tokenLifetimeMax"],
-  "external-sign-in": ["externalSignInKeys", "externalSignInAudience", "externalSignInUrl", "externalSignInOwnerId", "externalSignInOwnerEmail", "externalSignInOwnerName", "externalSignInGenerationFloor", "externalSignInGenerationReset"],
+  "external-sign-in": ["externalSignInKeys", "externalSignInAudience", "externalSignInUrl", "externalSignOutUrl", "externalSignInOwnerId", "externalSignInOwnerEmail", "externalSignInOwnerName", "externalSignInGenerationFloor", "externalSignInGenerationReset"],
   assistant: ["anthropicApiKey", "openaiApiKey", "aiProvider", "aiModel", "aiModelsAnthropic", "aiModelsOpenai", "assistantOffer",
     "assistantAutoCheck", "assistantStepBudget", "assistantLookTimeoutS", "assistantLookRetention", "assistantLookRetentionMb"],
   general: ["operatorUrl", "helpUrl"],
@@ -104,6 +104,7 @@ const VARIABLE_VALUES = {
   externalSignInKeys: "Raw 32-byte Ed25519 public keys in unpadded base64url, separated by commas",
   externalSignInAudience: "The exact audience string tickets must name",
   externalSignInUrl: "An HTTP or HTTPS address without user information or a fragment",
+  externalSignOutUrl: "An HTTP or HTTPS address without user information or a fragment",
   externalSignInOwnerId: "A non-empty stable identity string",
   externalSignInOwnerEmail: "An email address",
   externalSignInOwnerName: "A display name",

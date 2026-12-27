@@ -34,8 +34,8 @@ export function skippedNotice(skipped: SkippedMember[]): string {
  * its notice stays until the person has read what is not there. */
 export const skipTone = (skipped: SkippedMember[] | null): NoticeTone => (skipped?.length ? "warn" : "ok");
 
-/** Each member named under its source file. */
-export const underSource = ({ source, layer, ...rest }: AttributedSkip): SkippedMember => ({ ...rest, layer: `${source}: ${layer}` });
+/** Each member named under its source file, and the file itself by its name. */
+export const underSource = ({ source, layer, ...rest }: AttributedSkip): SkippedMember => ({ ...rest, layer: layer === source ? source : `${source}: ${layer}` });
 
 /** The batch form: each member named under its source file,
  * so two files' skips never blur together. */

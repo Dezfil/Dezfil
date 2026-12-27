@@ -59,7 +59,8 @@ export async function leave(request: Request): Promise<Response> {
     const context = requireRequestAuth(request);
     assertRequestOrigin(request, context);
     await withStorageRecovery(() => signOut(context));
-    const response = privateResponse(NextResponse.json({ signedOut: true }));
+    const { signOutUrl } = externalSignIn();
+    const response = privateResponse(NextResponse.json({ signedOut: true, ...(signOutUrl ? { signOutUrl } : {}) }));
     sessionCookie(response, "", requestIngress(request), true);
     return response;
   } catch (error) { return authFailure(error); }

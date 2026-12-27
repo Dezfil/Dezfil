@@ -43,7 +43,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url === "/api/auth/entry") return Response.json({ instanceName: "Atlas", landingPage: "maps" });
     posted.push({ url, body: init.body ? JSON.parse(String(init.body)) : undefined });
-    if (url === "/api/auth/sign-out") return Response.json({ signedOut: true });
+    // With the service's own sign-out named, which this page leaves alone: who arrives has just signed in there, to go on here.
+    if (url === "/api/auth/sign-out") return Response.json({ signedOut: true, signOutUrl: "https://door.example/sign-out" });
     return answer();
   }));
   host = installDomHost();

@@ -22,6 +22,7 @@ import { openRemote, type OpenRemoteOptions, type RemoteResponse } from "@/lib/n
 import type { DuckDBBlobValue } from "@duckdb/node-api";
 import { withConnection } from "@/lib/duckdb";
 import { detectFormat } from "./ingest";
+import { RefusedFile } from "./json-system";
 import { ingestSource, type IngestResult } from "./gdal-formats";
 
 /**
@@ -178,13 +179,11 @@ async function ensureObjectStoreSupport(
   } catch (error) {
     rethrowStorageFailure(error);
       if (isTrustedOperationRefusal(error)) throw error;
-    throw new ApiError(
+    throw withCause(new ApiError(
       "remote_fetch_failed",
-      `Reading ${scheme}// URLs needs the DuckDB ${extension} extension, which could not be loaded${
-        error instanceof Error ? `: ${error.message}` : ""
-      }`,
+      `Reading ${scheme}// URLs needs the DuckDB ${extension} extension, which could not be loaded on this server.`,
       502,
-    );
+    ), error);
   }
   if (scheme === "s3:") {
     // Administrator credentials from the environment (AWS credential chain).
@@ -202,9 +201,31 @@ async function ensureObjectStoreSupport(
   }
 }
 
+/** The engine's own error goes with a refusal for the server's use, and never
+ * in an answer: it is about the server, its settings and the statement it ran. */
+function withCause(refusal: ApiError, cause: unknown): ApiError {
+  refusal.cause = cause;
+  return refusal;
+}
+
+/** Why a store did not give an object, for the person who gave the link. The
+ * engine quotes addresses, which may hold any number. */
+export function storeRefusal(message: string): string {
+  const said = message.replace(/'[^']*'|"[^"]*"|https?:\/\/\S+/g, "");
+  if (/\b404\b|Not Found|No files found/i.test(said)) return "there is no such file";
+  // The engine's words for both of the next may speak of credentials and of a
+  // region, so the number the store answered with goes first.
+  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return "the store did not take the request, as when the region set for it is not the one the bucket is in";
+  if (/\b40[13]\b|credential|Access ?Denied|Forbidden/i.test(said)) return "the store does not give it out";
+  if (/timed? ?out/i.test(said)) return "the store did not answer in time";
+  return /resolve|connect/i.test(said) ? "the store cannot be reached" : "the store answered with an error";
+}
+
 /** Map a DuckDB read failure on a remote source to an honest error. */
 function mapObjectStoreError(url: string, error: unknown): never {
   rethrowStorageFailure(error);
+  // The file came, and is refused in words of the app's own.
+  if (error instanceof ApiError && error.cause instanceof RefusedFile) throw error;
   // The engine's own words, which a refusal of the file keeps to itself.
   const said = error instanceof ApiError && error.cause instanceof Error ? error.cause : error;
   const message = said instanceof Error ? said.message : String(said);
@@ -214,11 +235,11 @@ function mapObjectStoreError(url: string, error: unknown): never {
       message,
     )
   ) {
-    throw new ApiError(
+    throw withCause(new ApiError(
       "remote_fetch_failed",
-      `Could not fetch ${url}: ${message.split("\n", 1)[0]}. Private buckets need credentials configured in the server environment.`,
+      `Could not fetch ${url}: ${storeRefusal(message)}. Private buckets need credentials configured in the server environment.`,
       502,
-    );
+    ), said);
   }
   throw error;
 }
