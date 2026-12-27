@@ -1,7 +1,7 @@
 import { privateResponse } from "@/lib/auth/http";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
-import { holdsDrawing } from "@/lib/layer-drawing";
+import { holdsOf } from "@/lib/publish/publication-tag";
 import { getPublishedAnswer } from "@/lib/publish/publish-service";
 import { admitPublishedRequest } from "@/lib/publish/source-admission";
 
@@ -15,7 +15,8 @@ type Params = { params: Promise<{ token: string }> };
  * The view goes out under a tag that names everything it was made from
  * (publication-tag.ts). A browser may keep it and asks again on every use:
  * the request is admitted and the link resolved first, as for any read, and
- * a reader who holds the current view gets 304 before anything is drawn.
+ * a reader who holds the current view gets 304 before anything is drawn. The
+ * map as it stands decides that, never a view this instance still holds.
  * Refusals, and a view that may come out otherwise by itself, are never kept.
  */
 export async function GET(request: Request, { params }: Params) {
@@ -24,7 +25,7 @@ export async function GET(request: Request, { params }: Params) {
 
     admitPublishedRequest(request);
 
-    const answer = await getPublishedAnswer(token, Date.now(), (tag) => holdsDrawing(request, { tag }), request.signal);
+    const answer = await getPublishedAnswer(token, Date.now(), holdsOf(request), request.signal);
     if (!answer) {
       throw new ApiError("not_found", "This map is not available.", 404);
     }
