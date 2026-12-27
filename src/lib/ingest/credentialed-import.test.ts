@@ -175,6 +175,8 @@ it("refuses a file that came in the app's own words, whatever numbers they hold"
 
 it.each([
   ["HTTP Error: HTTP GET error on 'https://s/404.parquet' (HTTP 403)", "the store does not give it out"],
+  ["HTTP Error: HTTP GET error reading 's3://b/x' in region 'us-east-1' (HTTP 400 Bad Request)\n\nBad Request - this can be caused by the S3 region being set incorrectly.\n* Provided region is: \"us-east-1\"", "the store did not take the request, as when the region set for it is not the one the bucket is in"],
+  ["HTTP Error: HTTP GET error reading 's3://b/400' in region '' (HTTP 403 Forbidden)\n\nAuthentication Failure - this is usually caused by invalid or missing credentials.\n* No credentials are provided.", "the store does not give it out"],
   ["HTTP Error: Unable to connect to URL \"https://s/x\": 404 (Not Found).", "there is no such file"],
   ["IO Error: No files found that match the pattern \"s3://b/x\"", "there is no such file"],
   ["IO Error: Timeout was reached error for HTTP HEAD to 'https://s/x'", "the store did not answer in time"],

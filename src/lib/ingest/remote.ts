@@ -213,7 +213,10 @@ function withCause(refusal: ApiError, cause: unknown): ApiError {
 export function storeRefusal(message: string): string {
   const said = message.replace(/'[^']*'|"[^"]*"|https?:\/\/\S+/g, "");
   if (/\b404\b|Not Found|No files found/i.test(said)) return "there is no such file";
-  if (/\b40[013]\b|credential|Access ?Denied|Forbidden/i.test(said)) return "the store does not give it out";
+  // The engine's words for both of the next may speak of credentials and of a
+  // region, so the number the store answered with goes first.
+  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return "the store did not take the request, as when the region set for it is not the one the bucket is in";
+  if (/\b40[13]\b|credential|Access ?Denied|Forbidden/i.test(said)) return "the store does not give it out";
   if (/timed? ?out/i.test(said)) return "the store did not answer in time";
   return /resolve|connect/i.test(said) ? "the store cannot be reached" : "the store answered with an error";
 }
