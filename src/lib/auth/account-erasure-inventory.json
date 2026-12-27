@@ -4167,6 +4167,16 @@
         "memory:public-geography-catalogues"
       ]
     },
+    "memory:src/lib/publish/drawing-line.ts#createLine.held": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/publish/drawing-line.ts#createLine.waiting": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
     "memory:src/lib/publish/publication-resolution.ts#cache": {
       "stores": [
         "memory:src/lib/publish/publication-resolution.ts#cache"

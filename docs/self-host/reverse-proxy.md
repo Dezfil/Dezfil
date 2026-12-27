@@ -218,7 +218,7 @@ A cache of your own in front of Dezfil can keep a published map and send it to e
   - The numbers, if their `ETag` is the map's with `.numbers` before the closing quote.
   - The page, which has no `ETag`. Fetch it after the map, then ask as below, and keep it if the answer is `304`.
 - **Never keep** a map or numbers without an `ETag`: a query behind them reads the clock or draws random rows, or a part failed or is being prepared.
-- **Ask before each use:** send the map's `ETag` to the first address in `If-None-Match`. `304` means that the map, and the numbers and page kept with it, are right at that moment.
+- **Ask before each use:** send the map's `ETag` to the first address in `If-None-Match`. `304`: the map, and the numbers and page kept with it, are current. On `503`, ask again later.
 - **Delete all three** on any other answer, which comes after an edit, new data or **Unpublish**. A new map needs new numbers and a new page.
 - **Pass on** every other request, such as map tiles and what a reader filters.
 

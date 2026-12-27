@@ -1,7 +1,9 @@
-import { EvaluationCancelled } from "@/lib/api/errors";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { collectInputs, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { resolvedPublicationNamespace } from "@/lib/query/namespace";
 import { queryRetentionGeneration, registerQueryStore } from "@/lib/query/retained";
+import { drawingLine } from "./drawing-line";
 import type { PublicationScope } from "./publication-scope";
 
 /**
@@ -19,43 +21,67 @@ import type { PublicationScope } from "./publication-scope";
  * takes nothing from the others; when the last has left, the drawing is
  * stopped. A failure reaches those who waited for it and nobody after them.
  *
+ * A few maps are drawn at once, and the others stand in line (drawing-line.ts).
+ * The readers of a map share its place there too, whatever state each of them
+ * found: once it is their turn the map is looked up anew, and what is drawn is
+ * the state of that moment, so none of them gets an older one than they found.
+ * A place whose readers have all left is given up.
+ *
  * Each kind of drawing is asked for by one route, so this module's own memory
  * holds them all. It is not put on the process for every server bundle: what
  * a drawing throws, and the names it leaves resolved, are its bundle's own.
  */
-interface Shared { answer: Promise<unknown>; readers: number; stop: AbortController; turn: Promise<unknown> }
-const drawings = new Map<string, Shared>();
+interface Shared {
+  /** What it is known by: the state it draws, or its map while in line. */
+  name: string | symbol;
+  answer: Promise<unknown>;
+  readers: number;
+  stop: AbortController;
+  turn: Promise<unknown>;
+  /** Its turn in the line, until it has come. */
+  inLine: Promise<void> | null;
+}
+const drawings = new Map<string | symbol, Shared>();
 
-function begin(name: string, draw: (signal: AbortSignal) => Promise<unknown>): Shared {
-  const stop = new AbortController();
-  const shared: Shared = { answer: (async () => draw(stop.signal))(), readers: 0, stop, turn: Promise.resolve() };
+/** How long a reader stands in line before they are told to come back. */
+const IN_LINE_MS = 20_000;
+/** And after how many seconds. */
+const COME_BACK_S = 5;
+
+function begin(name: string | symbol, draw: (shared: Shared) => Promise<unknown>, inLine: Promise<void> | null = null): Shared {
+  const shared: Shared = { name, answer: Promise.resolve(), readers: 0, stop: new AbortController(), turn: Promise.resolve(), inLine };
   drawings.set(name, shared);
-  const over = () => forget(name, shared);
+  shared.answer = (async () => draw(shared))();
+  const over = () => forget(shared);
   shared.answer.then(over, over);
   return shared;
 }
-function forget(name: string, shared: Shared): void {
-  if (drawings.get(name) === shared) drawings.delete(name);
+function forget(shared: Shared): void {
+  if (drawings.get(shared.name) === shared) drawings.delete(shared.name);
+}
+function rename(shared: Shared, name: string | symbol): void {
+  forget(shared); shared.name = name; drawings.set(name, shared);
 }
 
-/** The answer, or the reader's departure, whichever comes first. */
-function unlessGone<T>(answer: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return answer;
+/** The answer, or the reader's departure, whichever comes first; and the end
+ * of their time, where they have only so much. */
+function unlessGone<T>(answer: Promise<T>, signal?: AbortSignal, ms?: number): Promise<T> {
+  if (!signal && ms === undefined) return answer;
   return new Promise<T>((resolve, reject) => {
     const leave = () => reject(new EvaluationCancelled());
-    signal.addEventListener("abort", leave, { once: true });
-    if (signal.aborted) leave();
-    void answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", leave));
+    const timer = ms === undefined ? undefined : setTimeout(() => reject(busy()), ms);
+    signal?.addEventListener("abort", leave, { once: true });
+    if (signal?.aborted) leave();
+    void answer.then(resolve, reject).finally(() => { clearTimeout(timer); signal?.removeEventListener("abort", leave); });
   });
 }
+const busy = () => new ApiError("published_maps_busy", ERROR_CATALOGUE.published_maps_busy, 503, { retryAfter: COME_BACK_S });
 
-/** Does the work of this name, or waits for it where it is under way. `joined`
- * says that another reader began it. */
-export async function together<T>(name: string, work: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<{ done: T; joined: boolean }> {
-  if (signal?.aborted) throw new EvaluationCancelled();
-  const running = drawings.get(name), shared = running ?? begin(name, work);
+/** Waits for a drawing as one of its readers. */
+async function join<T>(shared: Shared, signal?: AbortSignal): Promise<T> {
   shared.readers++;
   try {
+    if (shared.inLine) await unlessGone(shared.inLine, signal, IN_LINE_MS);
     const done = await unlessGone(shared.answer as Promise<T>, signal);
     // The first goes on at once, and the others one after another with what
     // else is asked of the server in between: an owner who takes the map back
@@ -63,11 +89,17 @@ export async function together<T>(name: string, work: (signal: AbortSignal) => P
     const turn = shared.turn;
     shared.turn = turn.then(() => new Promise((resolve) => setImmediate(resolve)));
     await turn;
-    return { done, joined: running !== undefined };
+    return done;
   } finally {
     // Nobody may join a drawing that is being stopped.
-    if (--shared.readers === 0) { forget(name, shared); shared.stop.abort(); }
+    if (--shared.readers === 0) { forget(shared); shared.stop.abort(); }
   }
+}
+
+/** Does the work of this name, or waits for it where it is under way. */
+export async function together<T>(name: string, work: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) throw new EvaluationCancelled();
+  return join<T>(drawings.get(name) ?? begin(name, ({ stop }) => work(stop.signal)), signal);
 }
 
 /** How a drawing came out:
@@ -95,26 +127,70 @@ export interface Drawing<T> {
  * answer to one who may have come after the change was made and undone. */
 export const answersOthers = (outcome: Outcome): boolean => outcome !== "moves" && outcome !== "changed";
 
-/** Draws a publication, together with all who name this state of it now; by
- * itself where there is no name. `says` takes how it came out, and a drawing
- * that says nothing moves by itself. What was read is told by its datasets and
- * files: two of the map's own that change names and change back while they are
- * read are not noticed. */
-export async function drawPublication<T>(scope: PublicationScope, state: string | null,
-  draw: (says: (outcome: Outcome) => void, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<Drawing<T>> {
-  const work = async (signal?: AbortSignal) => {
-    const generation = queryRetentionGeneration(), named = resolvedPublicationNamespace(scope)?.datasets ?? [];
-    let said: Outcome = "moves";
-    const { value, inputs } = await collectInputs(() => draw((outcome) => { said = outcome; }, signal));
-    const asNamed = state === null || inputs.datasets.every(({ id, file }) => named.some((dataset) => dataset.id === id && dataset.file === file));
-    return { value, inputs, generation, outcome: asNamed ? said : "changed" as const };
-  };
-  if (state === null) return { ...await work(signal), joined: false };
-  const { done, joined } = await together(state, work, signal);
-  return { ...done, joined };
+/** A publication as it was found: whose reach draws it, the name of its state,
+ * or null for one that nobody shares, and what draws it. `says` takes how it
+ * came out, and a drawing that says nothing moves by itself. */
+export interface Standing<T> {
+  scope: PublicationScope;
+  state: string | null;
+  draw(says: (outcome: Outcome) => void, signal: AbortSignal): Promise<T>;
+}
+
+/** Runs one drawing, and says what it read and how it came out. */
+async function drawn<T>({ scope, state, draw }: Standing<T>, signal: AbortSignal): Promise<Omit<Drawing<T>, "joined">> {
+  const generation = queryRetentionGeneration(), named = resolvedPublicationNamespace(scope)?.datasets ?? [];
+  let said: Outcome = "moves";
+  const { value, inputs } = await collectInputs(() => draw((outcome) => { said = outcome; }, signal));
+  const asNamed = state === null || inputs.datasets.every(({ id, file }) => named.some((dataset) => dataset.id === id && dataset.file === file));
+  return { value, inputs, generation, outcome: asNamed ? said : "changed" };
+}
+
+/** A name nobody else can ask for. */
+const byItself = () => Symbol("by itself");
+
+/** Begins a drawing in a place of its own, once there is one. */
+function stand<T>(name: string | symbol, found: Standing<T>, look: (signal: AbortSignal) => Promise<Standing<T> | null>): Shared {
+  const place = drawingLine().stand();
+  return begin(name, async (shared) => {
+    const { signal } = shared.stop;
+    try {
+      let standing: Standing<T> | null = found;
+      if (place.turn) {
+        // Whoever draws already keeps the place until the engine has stopped.
+        signal.addEventListener("abort", () => { if (shared.inLine) place.leave(); });
+        await place.turn;
+        shared.inLine = null;
+        standing = await look(signal);
+        if (!standing || (standing.state !== null && drawings.has(standing.state))) return null;
+      }
+      // From here on who comes later joins it only by the state it draws.
+      rename(shared, standing.state ?? byItself());
+      return await drawn(standing, signal);
+    } finally {
+      // The next one's turn comes when the first reader has gone on with this
+      // drawing: the view that they hold may be all the next one needs.
+      setImmediate(place.leave);
+    }
+  }, place.turn);
+}
+
+/** Draws a publication, together with all who name this state of it now or
+ * wait for it in line; by itself where there is no name. `link` is what its
+ * readers share in line, and `look` finds it as it stands when its turn has
+ * come. Null for a reader who has to look again: what they waited for is drawn
+ * or held by now, or is there no more.
+ *
+ * What was read is told by its datasets and files: two of the map's own that
+ * change names and change back while they are read are not noticed. */
+export async function drawPublication<T>(link: string, found: Standing<T>, look: (signal: AbortSignal) => Promise<Standing<T> | null>,
+  signal?: AbortSignal): Promise<Drawing<T> | null> {
+  if (signal?.aborted) throw new EvaluationCancelled();
+  const line = `in line ${link}`, running = found.state === null ? undefined : drawings.get(found.state) ?? drawings.get(line);
+  const done = await join<Omit<Drawing<T>, "joined"> | null>(running ?? stand(found.state === null ? byItself() : line, found, look), signal);
+  return done && { ...done, joined: running !== undefined };
 }
 
 registerQueryStore({ drain: async () => { await Promise.allSettled([...drawings.values()].map(({ answer }) => answer)); }, busy: () => drawings.size > 0, clear: () => drawings.clear() });
 
 /** In-process evidence only: each drawing under way, and its readers. */
-export function sharedDrawingsForTests(): [name: string, readers: number][] { return [...drawings].map(([name, { readers }]) => [name, readers]); }
+export function sharedDrawingsForTests(): [name: string, readers: number][] { return [...drawings].map(([name, { readers }]) => [String(name), readers]); }

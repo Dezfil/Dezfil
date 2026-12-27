@@ -3,7 +3,7 @@ import { wire } from "../workflow-canvas/fetch-wire";
 import { publishedEndpoints } from "./published-endpoints";
 
 /** How a published page asks for the numbers on its cards. */
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const chosen = [{ widgetId: "w", kind: "exclude" as const, values: ["a"] }];
 const window = { min: "2024-01-04T00:00:00.000", max: null };
@@ -18,4 +18,16 @@ it.each([
   expect(w.calls.map((c) => [c.method, c.path, c.body])).toEqual([[method, "/api/published/tok/widget-values", body]]);
   w.calls[0].ok({ widgets: [], layers: [] });
   expect(await answer).toEqual({ ok: true, data: { widgets: [], layers: [] } });
+});
+
+it("comes back for the numbers the map opens with, once the server says it has the time", async () => {
+  vi.useFakeTimers();
+  const answers = [new Response('{"error":{"code":"published_maps_busy","message":"Busy."}}', { status: 503, headers: { "content-type": "application/json", "retry-after": "5" } }), Response.json({ widgets: [], layers: [] })];
+  const fetcher = vi.fn(async () => answers.shift()!); vi.stubGlobal("fetch", fetcher);
+  const answer = publishedEndpoints("tok", undefined).values([]);
+  await vi.advanceTimersByTimeAsync(4_999);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1_501);
+  expect(await answer).toEqual({ ok: true, data: { widgets: [], layers: [] } });
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });

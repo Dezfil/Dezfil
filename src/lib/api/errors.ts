@@ -15,6 +15,9 @@ export type ErrorCode =
   /** Everything answered without a sign-in is paused: a state of the
    * instance, not of the link that was asked for. */
   | "public_access_paused"
+  /** As many published maps are drawn as the instance draws at once, and this
+   * one's turn did not come in time. */
+  | "published_maps_busy"
   | "picture_upload_retired"
   | "project_owner_cannot_leave"
   | "unsupported_format"
@@ -214,9 +217,11 @@ export function errorResponse(error: unknown): NextResponse {
     return new NextResponse(null, { status: 499 });
   }
   if (error instanceof ApiError || error instanceof AuthError) {
+    // Whoever may come back is told when, where a browser or a proxy looks.
+    const { retryAfter } = error.extra;
     return NextResponse.json(
       { error: { code: error.code, message: error.message, ...error.extra } },
-      { status: error.status },
+      { status: error.status, headers: typeof retryAfter === "number" ? { "retry-after": String(retryAfter) } : undefined },
     );
   }
   // An unexpected failure crosses no internals: a raw message carries

@@ -36,6 +36,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   authentication_busy: "Authentication is busy. Try again shortly.",
   ingress_unavailable: "Trusted socket provenance is unavailable. Authentication entry and published reads cannot proceed.",
   public_access_paused: "Public access to this instance is paused.",
+  published_maps_busy: "Many published maps are being opened at once, and this one's turn did not come in time. Try again in a few seconds.",
   geometry_not_supported: "Set geometry is available only for file uploads and URL imports.",
   geometry_choice_invalid: "The geometry choice cannot be applied. The message explains the projection, source or validator issue.",
   geometry_in_flight: "A geometry edit or refresh is already running for this dataset or URL import group.",

@@ -7,11 +7,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Different published maps that are opened in the same moment no longer take the
+  memory from each other: a few are drawn at a time, and the others wait their
+  turn. A map whose turn does not come within 20 seconds answers 503
+  `published_maps_busy` with `Retry-After`, and its page goes on loading and asks
+  again by itself. What an owner does in the builder does not wait in that line.
+  How many are drawn at a time follows from `DEZFIL_QUERY_MEMORY_MB` and
+  `DEZFIL_RENDER_CAP_BYTES`, up to four.
+
 ### Fixed
 
-- The server gives back the memory of a published map 30 seconds after its last
-  reader, or after what `DEZFIL_PUBLISH_FRESHNESS_S` says. It kept the last answer
-  of every map that was ever read, until the map was read again.
+- The server gives back the memory of a published map 30 seconds after it was
+  drawn, or after what `DEZFIL_PUBLISH_FRESHNESS_S` says. It kept the last answer
+  of every map until that map was read again.
 
 ## [0.10.0]
 

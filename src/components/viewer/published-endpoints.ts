@@ -1,4 +1,5 @@
 import { readApiFailure } from "../api";
+import { readAgain } from "../read-again";
 import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state";
 import type { DashboardEndpoints } from "../widgets/use-widget-dashboard";
 
@@ -14,7 +15,9 @@ export function publishedEndpoints(
   const base = `/api/published/${encodeURIComponent(token)}`;
   const read = async <T>(path: string, init?: RequestInit): Promise<EndpointResult<T>> => {
     try {
-      const r = await fetch(`${base}/${path}`, init);
+      // The numbers the map opens with are only read, so the page comes back
+      // for them when the server says it has the time.
+      const r = await (init ? fetch(`${base}/${path}`, init) : readAgain(`${base}/${path}`));
       if (!r.ok) return { ok: false, error: await readApiFailure(r) };
       return { ok: true, data: (await r.json()) as T };
     } catch {
