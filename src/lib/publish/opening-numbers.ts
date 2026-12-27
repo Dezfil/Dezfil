@@ -1,5 +1,6 @@
 import { knownSettled } from "@/lib/query/settled-sql";
 import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widget-service";
+import { newTurns, pressedQuery } from "./pressed-query";
 import { resolvePublication, requirePublicationScope } from "./publication-scope";
 import { taggedPublication, tagOf, type Holds } from "./publication-tag";
 import { answersOthers, drawPublication, type Drawing } from "./shared-drawing";
@@ -39,7 +40,8 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
     const counting: Drawing<WidgetValues> = await drawPublication(scope, tag === null || byItself ? null : `numbers ${tag} ${revision}`,
       async (says, signal) => {
         let same = false;
-        const counted = await computeWidgetValues(scope, map, layers, [], undefined, signal, (settled) => { same = settled; });
+        const { answer: counted } = await pressedQuery(newTurns(), () =>
+          computeWidgetValues(scope, map, layers, [], undefined, signal, (settled) => { same = settled; }), () => undefined, signal);
         // A card whose layer is gone stays the same; any other error is a failure.
         if (same) says("settled");
         else if (counted.widgets.some((card) => "error" in card && card.errorCode !== "widget_layer_missing")) says("unfinished");

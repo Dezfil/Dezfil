@@ -27,4 +27,7 @@ export function inflightSettled(): Promise<void> {
 
 registerQueryStore({ drain: inflightSettled, busy: () => inflight.size > 0, clear: () => inflight.clear() });
 
+/** How many evaluations and artifact reads are under way now. */
+export function readsUnderWay(): number { return inflight.size; }
+
 export function readersForTests(): number { return inflight.size; }

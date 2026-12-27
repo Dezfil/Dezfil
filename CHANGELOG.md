@@ -15,6 +15,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   missing, and the map's owner waiting. Unpublishing or changing the map takes
   effect for every reader at once, as before.
 
+### Fixed
+
+- A layer of a published map that was refused memory while other queries ran is
+  asked for once more after them, and so are the widgets' numbers. If others were
+  in its way again, the map without the layer is not kept for the next reader,
+  and the page reads the map again by itself, three times within half a minute.
+  For up to 30 seconds everybody was sent the same incomplete map, whoever
+  pressed **Retry** too.
+
 ## [0.9.0]
 
 ### Added

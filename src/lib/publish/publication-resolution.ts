@@ -127,8 +127,9 @@ async function resolvePublishedAnswerWork(
     // Data can change under an assembly without the map's revision moving.
     const stands = tag === null || tagOf(current) === tag, sent = stands && outcome === "settled" ? tag : null;
     // Not held: a state that has passed, which would take the place of the
-    // next one's view, and what was read of changed data.
-    if (generation === queryRetentionGeneration() && stands && outcome !== "changed") cache.set(token, {
+    // next one's view; what was read of changed data; and a layer refused only
+    // beside other queries, which who comes next asks for anew.
+    if (generation === queryRetentionGeneration() && stands && outcome !== "pressed" && outcome !== "changed") cache.set(token, {
       json,
       tag: sent,
       mapId: assembling.map.id,

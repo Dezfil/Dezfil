@@ -31,6 +31,7 @@ import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
 import { settledLayers } from "@/lib/query/settled-sql";
 import { publishedFrame } from "./published-frame";
+import { newTurns, pressedQuery } from "./pressed-query";
 import { resolvePublishedAnswer, viewIn, type PublishedAnswer } from "./publication-resolution";
 import type { Outcome } from "./shared-drawing";
 import { dockedWindow } from "./reader-window";
@@ -163,7 +164,8 @@ async function assemblePublishedView(
   // Every label carries the fallbacks of the basemap the map has saved,
   // as every other answer does; the page paints by the basemap it draws.
   const labelTone = fallbackLabelTone(map);
-  let unfinished = false, moves = false;
+  const turns = newTurns();
+  let pressed = false, unfinished = false, moves = false;
   // A hidden layer contributes no feature data to the published payload:
   // the viewer offers readers no way to see it, so its rows have no
   // reader. Widgets bound to it still ship and compute — hide the
@@ -173,15 +175,17 @@ async function assemblePublishedView(
       .filter((l) => l.visible)
       .map(async (l): Promise<PublishedLayer> => {
         let steady = false;
-        const render = publishedRender(await renderLayer(scope, l, signal, {
+        const drawn = await pressedQuery(turns, () => renderLayer(scope, l, signal, {
           published,
           tileAccess: publishedTileAccess(token, l.id),
           drawn: async (conn) => { steady = await settledLayers(conn, [l]); },
-        }), token, l.id);
+        }), (answer) => answer.error?.code, signal);
+        const render = publishedRender(drawn.answer, token, l.id);
         // An evaluation can still be refused once its answer is complete, and
         // tiles being prepared are there the next time.
         if (!render.ok || render.tiles?.state === "building") unfinished = true;
         else if (!steady) moves = true;
+        if (drawn.pressed) pressed = true;
         // The render says whether it shipped without the live filters (it
         // may have fallen back to SQL); when it did, the viewer gets their
         // settled ranges to enforce.
@@ -225,12 +229,12 @@ async function assemblePublishedView(
       }),
   );
 
-  const timeline = await publishedTimeline(scope, map.timeline, layers, signal);
+  const { answer: timeline } = await pressedQuery(turns, () => publishedTimeline(scope, map.timeline, layers, signal), () => undefined, signal);
   // A timeline that should be there and is not may have failed. Settled is
   // what has every layer drawn, by a query that answers the same while its
   // data is the same.
   if (timeline === null && dockedWindow(map.timeline, layers) !== null) unfinished = true;
-  if (!moves) says(unfinished ? "unfinished" : "settled");
+  if (!moves) says(pressed ? "pressed" : unfinished ? "unfinished" : "settled");
   const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
   return { ...frame, timeline, layers: rendered, widgets, viewerControls: controls };
 }
