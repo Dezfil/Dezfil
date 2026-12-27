@@ -1,6 +1,9 @@
 .viewer {
   position: fixed;
   inset: 0;
+  /* The cards end above the credit in their corner: its 10px off the edge,
+     its 22px line and 8px of daylight. */
+  --rail-foot: 40px;
 }
 
 .canvas {
@@ -297,6 +300,11 @@
   bottom: 138px;
   /* Entering the lift is escape, not choreography (see the builder). */
   transition: bottom 0.14s var(--ease-panel);
+}
+
+/* The cards go on ending above the credit where it stands on the timeline. */
+.viewer:has(.timelineDock ~ .cornerBottomRight[data-lift]) {
+  --rail-foot: 168px;
 }
 
 /* On a small page. The layout there places the parts (small/); these are the
