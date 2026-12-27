@@ -11,7 +11,7 @@ it("ten saves coalesce behind the quiet period and a late completion cannot sett
   let now = 0, launches = 0;
   const map = "target-in-target";
   let finish!: () => void;
-  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, yields: () => false, capacity: () => 1,
     run: async state => { launches++; await new Promise<void>(resolve => { finish = resolve; }); settlePicture(map, state.requestedGeneration, { state: "current", publishedGeneration: state.requestedGeneration }, f.db); } });
   for (let i = 0; i < 10; i++) { requestPicture(map, `drawing-${i}`, now, false, f.db); queue.tick(); now += 1000; }
   expect(launches).toBe(0);
@@ -26,7 +26,7 @@ it("persists retry deadlines across queue replacement and waits for building til
   const map = "target-in-target-near";
   let now = 0, builds = true, launches = 0;
   requestPicture(map, "drawing", now, false, f.db);
-  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => builds, held: () => false, capacity: () => 1, run: async () => { launches++; throw new Error("failed"); } });
+  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => builds, held: () => false, yields: () => false, capacity: () => 1, run: async () => { launches++; throw new Error("failed"); } });
   let queue = make(); now = 5000; queue.tick(); await queue.drain(); expect(launches).toBe(0);
   builds = false; queue.tick(); await queue.drain(); expect(launches).toBe(1);
   expect(getPictureState(map, f.db)).toMatchObject({ attemptCount: 1, nextAttemptAt: 5000, state: "failed" });
@@ -46,7 +46,7 @@ it("an absent renderer changes waiting rows once and leaves repeated ticks read 
   const map = "target-in-target";
   requestPicture(map, "drawing", 0, false, f.db);
   let launches = 0;
-  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => false, building: () => false, held: () => false, capacity: () => 1, run: async () => { launches++; } });
+  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => false, building: () => false, held: () => false, yields: () => false, capacity: () => 1, run: async () => { launches++; } });
   queue.tick();
   const writes = () => (f.db.prepare("SELECT total_changes() AS n").get() as { n: number }).n;
   const before = writes();
@@ -61,7 +61,7 @@ it("unsupported drawings wait for a changed request or explicit refresh, across 
   const map = "target-in-target";
   let now = 5000, launches = 0;
   requestPicture(map, "drawing", 0, false, f.db);
-  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
+  const make = () => new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, yields: () => false, capacity: () => 1,
     run: async () => { launches++; throw new PictureRenderError("unsupported"); } });
   let queue = make(); queue.tick(); await queue.drain();
   expect(getPictureState(map, f.db)?.state).toBe("unsupported");
@@ -76,7 +76,7 @@ it("a lane interruption requeues immediately without spending a failed attempt",
   const map = "target-in-target";
   requestPicture(map, "drawing", 0, false, f.db);
   settlePicture(map, 1, { attemptCount: 2 }, f.db);
-  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => true, building: () => false, held: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => 5000, available: () => true, building: () => false, held: () => false, yields: () => false, capacity: () => 1,
     run: async () => { throw new EvaluationCancelled(); } });
   queue.tick(); await queue.drain();
   expect(getPictureState(map, f.db)).toMatchObject({ state: "waiting", attemptCount: 2, nextAttemptAt: 5000 });
@@ -87,10 +87,71 @@ it("storage failures never spend failed attempts or retire the previous picture"
   requestPicture(map, "drawing", 0, false, f.db);
   settlePicture(map, 1, { attemptCount: 2, publishedGeneration: 1 }, f.db);
   let now = 5000, retired = 0;
-  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, capacity: () => 1,
+  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => true, building: () => false, held: () => false, yields: () => false, capacity: () => 1,
     run: async () => { throw Object.assign(new Error("storage is full"), { code: "storage_exhausted" }); },
     failed: () => { retired++; } });
   for (let i = 0; i < 4; i++) { queue.tick(); await queue.drain(); now += 3600000; }
   expect(retired).toBe(0);
   expect(getPictureState(map, f.db)).toMatchObject({ state: "waiting", attemptCount: 2, publishedGeneration: 1 });
+});
+
+/** Two maps whose pictures are due, and a queue that would draw both at once. */
+function twoDue() {
+  const maps = ["target-in-target", "target-in-target-near"];
+  for (const map of maps) requestPicture(map, "drawing", 0, false, f.db);
+  settlePicture(maps[0], 1, { attemptCount: 2, publishedGeneration: 1 }, f.db);
+  const held = { now: 5000, yields: true, building: false, launches: [] as string[], finish: [] as (() => void)[] };
+  const queue = new PictureQueue({ db: f.db, now: () => held.now, available: () => true, building: () => held.building, held: () => false, yields: () => held.yields, capacity: () => 2,
+    run: async state => {
+      held.launches.push(state.mapId); await new Promise<void>(resolve => { held.finish.push(resolve); });
+      settlePicture(state.mapId, state.requestedGeneration, { state: "current", publishedGeneration: state.requestedGeneration }, f.db);
+    } });
+  const rows = () => maps.map(map => getPictureState(map, f.db));
+  /** A tick each second, as the timer has it. */
+  const pass = (seconds: number) => { for (let i = 0; i < seconds; i++) { held.now += 1000; queue.tick(); } };
+  const finish = async () => { held.finish.splice(0).forEach(go => go()); await queue.drain(); };
+  return { held, queue, rows, pass, finish };
+}
+
+it("starts nothing while it yields, leaves the rows as they are, and takes both up at the next tick after", async () => {
+  const { held, queue, rows, pass, finish } = twoDue(), before = rows();
+  queue.tick(); pass(299);
+  expect(held.launches).toEqual([]);
+  expect(rows()).toEqual(before);
+  held.yields = false; pass(1);
+  expect(held.launches).toHaveLength(2);
+  await finish();
+  expect(rows().map(row => row?.state)).toEqual(["current", "current"]);
+});
+
+it("lets a picture under way go on when it has to yield", async () => {
+  const { held, queue, rows, pass, finish } = twoDue();
+  held.yields = false; queue.tick();
+  held.yields = true; pass(1);
+  await finish();
+  expect(rows().map(row => row?.state)).toEqual(["current", "current"]);
+});
+
+it("starts one picture, not two, after five minutes without a break, and another five minutes later the next", async () => {
+  const { held, queue, pass, finish } = twoDue();
+  queue.tick(); pass(299);
+  expect(held.launches).toHaveLength(0);
+  pass(1);
+  expect(held.launches).toHaveLength(1);
+  await finish(); pass(299);
+  expect(held.launches).toHaveLength(1);
+  pass(1);
+  expect(new Set(held.launches).size).toBe(2);
+  await finish();
+});
+
+it("counts the five minutes anew after a break, also where nothing could be drawn in it", async () => {
+  const { held, queue, pass, finish } = twoDue();
+  queue.tick(); pass(240);
+  held.yields = false; held.building = true; pass(1);
+  held.yields = true; held.building = false; pass(300);
+  expect(held.launches).toHaveLength(0);
+  pass(1);
+  expect(held.launches).toHaveLength(1);
+  await finish();
 });

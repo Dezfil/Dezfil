@@ -27,6 +27,7 @@ import { requirePublicationScope, resolvePublication, type PublicationScope } fr
 import { publicationTag } from "./publication-tag";
 import { publishMap, resetPublishCache } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
+import { drawingLine, type Place } from "./drawing-line";
 import { sharedDrawingsForTests } from "./shared-drawing";
 
 /**
@@ -41,10 +42,13 @@ import { sharedDrawingsForTests } from "./shared-drawing";
  * query waits, reads what its layer names by then, waits again, and answers
  * with what it read, or is refused or fails. So a seed runs the same each
  * time, and what is wrong is said with the seed and the step it was seen at.
- * The three seeds were picked by faults planted in the code one at a time, such
- * as a link not judged again: each fault fails at least one of them.
+ * The seeds were picked by faults planted in the code one at a time, such as a
+ * link not judged again: each fault fails at least one of them. They run with
+ * room for all drawings at once, and with room for one beside a place that is
+ * taken all the time, where nearly every map waits for its turn while all this
+ * goes on.
  */
-const SEEDS = [6, 18, 20], STEPS = 1500, HELD_MS = 30_000;
+const ORDERS = [[6, 4], [18, 4], [20, 4], [6, 1], [18, 1]], STEPS = 1500, HELD_MS = 30_000;
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string, ada: AccountScope;
 type Row = Record<string, string | number | null>;
@@ -60,7 +64,9 @@ beforeEach(async () => {
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); resetRateLimits();
   ada = testAccountScope(undefined, "ada");
 });
+let taken: Place | null = null;
 afterEach(async () => {
+  taken?.leave(); taken = null;
   vi.restoreAllMocks(); vi.useRealTimers();
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); vi.unstubAllEnvs();
   await rm(directory, { recursive: true, force: true });
@@ -107,7 +113,9 @@ function shown(token: string, numbers: boolean, owner = "active"): { map: unknow
   return card ? { map: [map.name, card.title, sql], sql: [sql] } : { map: [], sql: [] };
 }
 
-it.each(SEEDS)("whatever the order, each answer is true of the map in the moment it begins (seed %i)", async (seed) => {
+it.each(ORDERS)("whatever the order, each answer is true of the map in the moment it begins (seed %i, %i drawn at once)", async (seed, places) => {
+  vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", places === 1 ? "2000000000" : "1000000");
+  if (places === 1) taken = drawingLine().stand("another map");
   const maps = await twoMaps(), random = randomFrom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)], chance = (p: number) => random() < p;
   let step = 0, clock = 1_800_000_000_000;
@@ -116,7 +124,7 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
   const say = (what: string, more?: unknown) => { wrong.push(`step ${step}: ${what} ${more === undefined ? "" : text(more)}`); };
 
   // The engine. A gate is a query that waits for its turn.
-  const gates: (() => void)[] = [], running = new Set<string>(), began = new WeakMap<AbortSignal, string>(), thrownAt = new Map<string, number>();
+  const gates: (() => void)[] = [], running = new Set<string>(), drawing = new Map<AbortSignal, number>(), began = new WeakMap<AbortSignal, string>(), thrownAt = new Map<string, number>();
   const turn = (signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
     gates.push(resolve);
     const leave = () => { if (gates.includes(resolve)) gates.splice(gates.indexOf(resolve), 1); reject(new EvaluationCancelled()); };
@@ -131,6 +139,8 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
     const state = began.get(signal!)! + what;
     if (!moves(state) && running.has(state)) say("one state is drawn twice at the same time", [what, sql]);
     running.add(state);
+    drawing.set(signal!, (drawing.get(signal!) ?? 0) + 1);
+    if (drawing.size > places) say("more are drawn at once than there is room for", drawing.size);
     try {
       await turn(signal);
       requirePublicationScope(scope);
@@ -139,7 +149,11 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
       await turn(signal);
       requirePublicationScope(scope);
       return { end: data ? end : "failed" as const, data };
-    } finally { running.delete(state); }
+    } finally {
+      running.delete(state); drawing.set(signal!, drawing.get(signal!)! - 1);
+      // Between two of its queries a drawing is not counted.
+      if (drawing.get(signal!) === 0) drawing.delete(signal!);
+    }
   }
   // It is asked for the names that a map's SQL binds, too, before the first drawing.
   vi.spyOn(bindings, "resolveSql").mockImplementation(async (_, sql, { datasets }) => ({ reads: [], datasets: datasets.filter(({ name }) => name === nameIn(sql)), geometry: new Set() }));
@@ -266,8 +280,9 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
   let over = false;
   void Promise.all(readers).finally(() => { over = true; });
   await vi.waitFor(() => { for (const go of gates.splice(0)) go(); expect(over).toBe(true); }, { timeout: 20_000, interval: 1 });
+  taken?.leave();
   expect(wrong).toEqual([]);
-  expect([sharedDrawingsForTests(), publicationPendingForTests(), readsUnderWay()]).toEqual([[], 0, 0]);
+  expect([sharedDrawingsForTests(), drawingLine().state(), publicationPendingForTests(), readsUnderWay()]).toEqual([[], { drawing: 0, waiting: 0 }, 0, 0]);
   // The orders reach what they are here for.
   for (const [what, count] of Object.entries(seen)) expect(count, what).toBeGreaterThan(0);
 });

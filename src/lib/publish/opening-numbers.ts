@@ -2,8 +2,8 @@ import { knownSettled } from "@/lib/query/settled-sql";
 import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widget-service";
 import { newTurns, pressedQuery } from "./pressed-query";
 import { resolvePublication } from "./publication-scope";
-import { revisionOf, taggedPublication, tagOf, type Holds } from "./publication-tag";
-import { answersOthers, drawPublication, type Drawing } from "./shared-drawing";
+import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
+import { answersOthers, drawPublication, type Standing } from "./shared-drawing";
 
 /** What a reader is answered: the numbers, or null for one who holds them,
  * and the tag they may be kept under. */
@@ -30,36 +30,46 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  * the numbers whether they may be kept.
  */
 export async function openingNumbers(token: string, holds: Holds, signal?: AbortSignal): Promise<OpeningNumbers | null> {
-  for (let byItself: string | null = null; ;) {
-    const standing = await taggedPublication(token, signal);
-    if (!standing?.publication.map.widgetsPublished) return null;
+  const asked = performance.now();
+  const found = (standing: Tagged): Standing<Counted> => {
     const { map, layers, scope } = standing.publication, tag = numbersTag(standing.tag), revision = revisionOf(standing.publication);
-    const held = tag !== null && !!holds?.(tag), from = countedFrom(map.widgets, layers);
-    // A tag's name can be told from the view's. Only what is known to stay the
-    // same is confirmed at once; the rest is counted, and judged with it.
-    if (held && knownSettled(from.layers, from.fields)) return { values: null, tag };
-    const state = tag === null ? null : `numbers ${tag} ${revision}`;
-    const counting: Drawing<WidgetValues> = await drawPublication(scope, state === byItself ? null : state,
-      async (says, signal) => {
+    return {
+      scope, state: tag === null ? null : `numbers ${tag} ${revision}`,
+      draw: async (says, signal) => {
         let same = false;
-        const { answer: counted } = await pressedQuery(newTurns(), () =>
+        const { answer: values } = await pressedQuery(newTurns(), () =>
           computeWidgetValues(scope, map, layers, [], undefined, signal, (settled) => { same = settled; }), () => undefined, signal);
         // A card whose layer is gone stays the same; any other error is a failure.
         if (same) says("settled");
-        else if (counted.widgets.some((card) => "error" in card && card.errorCode !== "widget_layer_missing")) says("unfinished");
-        return counted;
-      }, signal);
-    const { value: values, outcome } = counting;
+        else if (values.widgets.some((card) => "error" in card && card.errorCode !== "widget_layer_missing")) says("unfinished");
+        return { values, tag, revision };
+      },
+    };
+  };
+  const lookAnew = async (signal: AbortSignal) => {
+    const standing = await taggedPublication(token, signal);
+    return standing?.publication.map.widgetsPublished ? found(standing) : null;
+  };
+  for (;;) {
+    const standing = await taggedPublication(token, signal);
+    if (!standing?.publication.map.widgetsPublished) return null;
+    const here = numbersTag(standing.tag), from = countedFrom(standing.publication.map.widgets, standing.publication.layers);
+    // A tag's name can be told from the view's. Only what is known to stay the
+    // same is confirmed at once; the rest is counted, and judged with it.
+    if (here !== null && holds?.(here) && knownSettled(from.layers, from.fields)) return { values: null, tag: here };
+    const counting = await drawPublication(`numbers ${token}`, found(standing), lookAnew, asked, signal);
+    if (!counting) continue;
+    const { value: { values, tag, revision }, outcome } = counting;
     // Who waited for numbers that are not for them has them counted anew.
-    if (counting.joined && !answersOthers(outcome)) {
-      if (outcome === "moves") byItself = state;
-      continue;
-    }
+    if (counting.joined && !answersOthers(outcome)) continue;
     // Judged again by the map as it stands now, for each who waited: the owner
     // may have taken back the map, its cards or a dataset, or changed a query.
     const current = resolvePublication(token);
     if (!current || revisionOf(current) !== revision) continue;
     const kept = outcome === "settled" && tag !== null && numbersTag(tagOf(current)) === tag ? tag : null;
-    return { values: kept !== null && held ? null : values, tag: kept };
+    return { values: kept !== null && holds?.(kept) ? null : values, tag: kept };
   }
 }
+
+/** Numbers as they were counted, and what state of the map they are of. */
+interface Counted { values: WidgetValues; tag: string | null; revision: string }

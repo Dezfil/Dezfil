@@ -470,8 +470,10 @@ describe("a map whose query answers otherwise by itself", () => {
   it("is drawn for each reader, but where the view held for its freshness bound answers them", async () => {
     await edit({ sql: "SELECT *, random() AS r FROM roads" });
     const start = Date.now(), drawing = hold();
+    const readers = [drawn(start)];
+    await drawing.read(1);
     // One comes past the bound of the view that the first will leave.
-    const readers = [drawn(start), drawn(start + 1000), drawn(start + 60_000)];
+    readers.push(drawn(start + 1000), drawn(start + 60_000));
     await drawing.waiting(3);
     drawing.go();
     const [first, within, past] = await Promise.all(readers);
@@ -480,13 +482,16 @@ describe("a map whose query answers otherwise by itself", () => {
     expect(drawing.begun()).toBe(2);
   });
 
-  it("has its numbers counted for each reader", async () => {
+  it("has its numbers counted again for readers who came once a count had begun", async () => {
     await edit({ sql: "SELECT * FROM roads WHERE random() < 2" });
-    const drawing = hold(), readers = many(4, "the numbers");
+    const drawing = hold(), readers = many(1, "the numbers");
+    await drawing.read(1);
+    readers.push(...many(3, "the numbers"));
     await drawing.waiting(4);
     drawing.go();
     for (const answer of await Promise.all(readers)) expect(answer).toMatchObject({ status: 200, tag: null, caching: "private, no-store" });
-    expect(drawing.begun()).toBe(4);
+    // For the first, and once more for the three who came meanwhile.
+    expect(drawing.begun()).toBe(2);
   });
 });
 

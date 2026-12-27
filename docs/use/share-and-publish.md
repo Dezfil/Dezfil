@@ -121,6 +121,7 @@ What readers see instead of the map:
 |---|---|
 | The map is unpublished | **Map not found** |
 | A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
+| Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **The map could not load.** until it is reloaded |
 
 On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share link** copies a published map's link.
 

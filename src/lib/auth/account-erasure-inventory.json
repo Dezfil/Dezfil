@@ -4167,6 +4167,16 @@
         "memory:public-geography-catalogues"
       ]
     },
+    "memory:src/lib/publish/drawing-line.ts#createLine.held": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/publish/drawing-line.ts#createLine.waiting": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
     "memory:src/lib/publish/publication-resolution.ts#cache": {
       "stores": [
         "memory:src/lib/publish/publication-resolution.ts#cache"
@@ -7503,6 +7513,11 @@
     "memory:src/lib/pictures/queue.ts#PictureQueue.running": {
       "stores": [
         "memory:picture-attempts"
+      ]
+    },
+    "memory:src/lib/pictures/queue.ts#PictureQueue.yieldedSince": {
+      "stores": [
+        "memory:picture-scheduler"
       ]
     },
     "memory:src/lib/pictures/service.ts#PictureService.now": {

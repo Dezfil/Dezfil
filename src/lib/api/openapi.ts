@@ -6,7 +6,7 @@ import { SMALL_JSON_BODY_MAX_BYTES } from "./request-bounds";
 import { withAutomaticMethods } from "./openapi-methods";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, EDIT_REVISION_SCHEMA } from "./openapi-document-facts";
 import { SQL_POLICY, SQL_QUERY } from "./openapi-sql";
-import { PUBLIC_ACCESS_PAUSED_SCHEMA, PUBLICATION_ADMIN_PATHS, publicationAccess } from "./openapi-publications";
+import { PUBLIC_ACCESS_PAUSED_SCHEMA, PUBLICATION_ADMIN_PATHS, drawnPublication, publicationAccess } from "./openapi-publications";
 import { PUBLISHED_SATELLITE_PATHS, SATELLITE_TILE_DESCRIPTION, SATELLITE_TILE_PARAMETERS, SATELLITE_TILE_RESPONSES, SATELLITE_TILE_SIGNED_IN } from "./openapi-satellite";
 import { resultAccess } from "./openapi-result-access";
 import { JOB_PATHS } from "./openapi-jobs";
@@ -669,7 +669,7 @@ export function buildOpenApiDocument() {
       ...ASSISTANT_PATHS,
       ...MCP_PATHS,
       "/api/published/{token}": {
-        get: op(publicationAccess({
+        get: op(drawnPublication({
           summary: "Read a published view",
           description:
             "The read-only view for a token: map, viewport, styled layers, and " +
@@ -776,7 +776,7 @@ export function buildOpenApiDocument() {
         })),
       },
       "/api/published/{token}/widget-values": {
-        get: op(publicationAccess({
+        get: op(drawnPublication({
           summary: "The widget values a published view opens with",
           description:
             "What POST answers without selections and without a timeline " +

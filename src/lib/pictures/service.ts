@@ -18,6 +18,7 @@ import { inputsAreCurrent, readAttemptInputs } from "./inputs";
 import { cardDefinition, completePicture, pictureRequest, type PictureImages } from "./card";
 import { PICTURE_RECIPE } from "./shapes";
 import { drawsLabels } from "./digest";
+import { drawingLine } from "@/lib/publish/drawing-line";
 import { LABEL_RECIPE_VERSION } from "@/lib/style/label-recipe";
 import { pictureRendererAvailable, pictureRendererFailed, retryPictureRenderer } from "./renderer";
 export interface PictureServiceOptions {
@@ -43,6 +44,9 @@ export class PictureService {
       // Every road to a card picture ends in this queue, so none draws a
       // map without its basemap, whoever asked.
       held: withoutBasemap,
+      // The browser that draws a picture takes as much memory as several
+      // large layers, which readers of published maps wait for.
+      yields: () => { const { drawing, waiting } = drawingLine().state(); return drawing + waiting > 0; },
       failed: (state, attemptCount) => (attemptCount >= RETIREMENT_FAILURES ? this.retireIfSavedView(state) : undefined),
       run: async state => {
         try { await (options.run ?? (state => this.render(state)))(state); }

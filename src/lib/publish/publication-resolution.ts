@@ -5,8 +5,8 @@ import { limits } from "@/lib/limits";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import type { ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
-import { revisionOf, taggedPublication, tagOf, type Holds } from "./publication-tag";
-import { answersOthers, drawPublication, type Drawing, type Outcome } from "./shared-drawing";
+import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
+import { answersOthers, drawPublication, type Outcome, type Standing } from "./shared-drawing";
 import type { PublishedView } from "./publish-service";
 
 type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
@@ -25,13 +25,52 @@ interface CacheEntry {
   expiresAt: number;
   inputs: ArtifactInputs;
 }
-const cache = new Map<string, CacheEntry>();
+const cache = new Map<string, CacheEntry & { over: NodeJS.Timeout }>();
+
+/** The longest a timer counts; a longer one would end at once. */
+const TIMER_MS = 2 ** 31 - 1;
+
+/** How many bytes of views are held together: a quarter of what the queries
+ * may take. It is this process that holds them, beside the engine. */
+const heldBytes = (): number => limits.queryMemoryMb * 1_000_000 / 4;
+
+/** Holds a view for so long, in the place of the one before. It goes when its
+ * time is over, whether or not anybody asks for that map again: a large map's
+ * view takes many megabytes. Where all that is held would take too many, the
+ * oldest go first; the newest is held in any case. */
+function hold(token: string, entry: CacheEntry, ms: number): void {
+  letGo(token);
+  let bytes = entry.json.length;
+  for (const { json } of cache.values()) bytes += json.length;
+  for (const [oldest, { json }] of [...cache]) {
+    if (bytes <= heldBytes()) break;
+    letGo(oldest); bytes -= json.length;
+  }
+  cache.set(token, { ...entry, over: setTimeout(() => letGo(token), Math.min(ms, TIMER_MS)).unref() });
+}
+function letGo(token: string): void {
+  clearTimeout(cache.get(token)?.over);
+  cache.delete(token);
+}
+function letAllGo(): void {
+  for (const token of [...cache.keys()]) letGo(token);
+}
 
 /** How long a view is held that lacks a layer only for what ran beside it. It
  * is over before a page asks again by itself (use-ask-again.ts, four seconds
  * at the least), and long enough that readers who come one after another do
  * not each have a layer asked for that this instance may never have room for. */
 const PRESSED_HELD_S = 3;
+
+/** A view as it was drawn, with what it was drawn from and when. */
+interface Assembled {
+  json: Buffer<ArrayBuffer>;
+  assembling: PublicationSnapshot;
+  tag: string | null;
+  revision: string;
+  began: number;
+  ended: number;
+}
 
 /** Assembles a snapshot's view, and says how it came out. */
 type Assemble = (snapshot: PublicationSnapshot, says: (outcome: Outcome) => void, signal?: AbortSignal) => Promise<PublishedView>;
@@ -41,7 +80,7 @@ type Assemble = (snapshot: PublicationSnapshot, says: (outcome: Outcome) => void
 export interface PublishedAnswer { json: Buffer<ArrayBuffer> | null; tag: string | null }
 
 export function invalidatePublishedToken(token: string): void {
-  cache.delete(token);
+  letGo(token);
 }
 
 /** What the view held for this token drew, or null when none is held. */
@@ -51,7 +90,7 @@ export function cachedPublicationInputs(token: string): ArtifactInputs | null {
 
 /** Tests reset shared state. */
 export function resetPublishCache(): void {
-  cache.clear();
+  letAllGo();
   forgetPublications();
 }
 
@@ -80,8 +119,9 @@ function heldView(token: string, snapshot: PublicationSnapshot, now: number): Ca
  * after it. The held view is sent all the same where it is as the map stands.
  *
  * Readers who find the map in the same state at the same time wait for one
- * assembly (shared-drawing.ts). Each has resolved the link before, and has it
- * resolved again after: a link taken back meanwhile answers none of them.
+ * assembly (shared-drawing.ts), which may have to wait for its turn. Each has
+ * resolved the link before, and has it resolved again after: a link taken back
+ * meanwhile answers none of them.
  */
 async function resolvePublishedAnswerWork(
   admitted: AccountWorkLease,
@@ -97,31 +137,43 @@ async function resolvePublishedAnswerWork(
   //
   // Time goes on for who waits: a held view is as old for them as for one who
   // comes in the moment they look at it.
-  const came = Date.now(), at = () => now + Date.now() - came;
-  for (let byItself: string | null = null; ;) {
+  const came = Date.now(), at = () => now + Date.now() - came, asked = performance.now();
+  const found = ({ publication: assembling, tag }: Tagged, looked: number): Standing<Assembled> => {
+    // The revision too: a change that was undone leaves the tag as it was.
+    const revision = revisionOf(assembling);
+    return {
+      scope: assembling.scope, state: tag === null ? null : `view ${tag} ${revision}`,
+      draw: async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), assembling, tag, revision, began: looked, ended: at() }),
+    };
+  };
+  // Looked for again once the names are there: they may have taken as long as
+  // another's drawing.
+  const heldAsItStands = ({ publication, tag }: Tagged): CacheEntry | null => {
+    const held = heldView(token, publication, at());
+    return held && (held.tag === null || held.tag === tag) ? held : null;
+  };
+  const lookAnew = async (signal: AbortSignal) => {
+    const looked = at(), standing = await taggedPublication(token, signal);
+    return standing && !heldAsItStands(standing) ? found(standing, looked) : null;
+  };
+  for (;;) {
     const looked = at(), snapshot = resolvePublication(token);
     if (!snapshot) break;
     const held = heldView(token, snapshot, looked);
     if (held && !holds) return { json: held.json, tag: held.tag };
     const standing = await taggedPublication(token, signal);
     if (!standing) break;
-    const { publication: assembling, tag } = standing;
-    const revision = revisionOf(assembling);
-    if (tag !== null && holds?.(tag)) return { json: null, tag };
-    // Looked for again: the names may have taken as long as another's drawing.
-    const kept = heldView(token, assembling, at());
-    if (kept && (kept.tag === null || kept.tag === tag)) return { json: kept.json, tag: kept.tag };
-    // The revision too: a change that was undone leaves the tag as it was.
-    const state = tag === null ? null : `view ${tag} ${revision}`;
-    const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number; ended: number }> = await drawPublication(assembling.scope, state === byItself ? null : state,
-      async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: looked, ended: at() }), signal);
-    const { value: { json, began, ended }, outcome, inputs, generation } = drawing;
+    if (standing.tag !== null && holds?.(standing.tag)) return { json: null, tag: standing.tag };
+    const kept = heldAsItStands(standing);
+    if (kept) return { json: kept.json, tag: kept.tag };
+    const drawing = await drawPublication(`view ${token}`, found(standing, looked), lookAnew, asked, signal);
+    if (!drawing) continue;
+    // What was drawn is the map as it stood when its turn had come, which may
+    // be a later state than the one found here.
+    const { value: { json, assembling, tag, revision, began, ended }, outcome, inputs, generation } = drawing;
     // Who waited for a drawing that is not for them is answered like one who
     // comes now: from the view held, or by a drawing of their own.
-    if (drawing.joined && !answersOthers(outcome)) {
-      if (outcome === "moves") byItself = state;
-      continue;
-    }
+    if (drawing.joined && !answersOthers(outcome)) continue;
     const current = resolvePublication(token, undefined, admitted);
     if (!current) break;
     // This assembly was admitted before acceptance. Its read finishes once,
@@ -140,15 +192,15 @@ async function resolvePublishedAnswerWork(
     // Not held: a state that has passed, which would take the place of the
     // next one's view; what was read of changed data; and what is too old by
     // the time that this reader has their turn.
-    if (generation === queryRetentionGeneration() && stands && outcome !== "changed" && at() < until) cache.set(token, {
+    if (generation === queryRetentionGeneration() && stands && outcome !== "changed" && at() < until) hold(token, {
       json,
       tag: sent,
       mapId: assembling.map.id,
       revision,
       expiresAt: until,
       inputs,
-    });
-    return { json, tag: sent };
+    }, until - at());
+    return { json: sent !== null && holds?.(sent) ? null : json, tag: sent };
   }
   invalidatePublishedToken(token);
   return null;
@@ -171,7 +223,7 @@ export function viewIn(answer: Pick<PublishedAnswer, "json"> | null | undefined)
 export async function resolvePublishedView(token: string, now: number, assemble: Assemble): Promise<PublishedView | null> {
   return viewIn(await resolvePublishedAnswer(token, now, assemble));
 }
-registerQueryStore({ drain: async () => { await Promise.allSettled([...pending]); }, busy: () => pending.size > 0, clear: () => cache.clear() });
+registerQueryStore({ drain: async () => { await Promise.allSettled([...pending]); }, busy: () => pending.size > 0, clear: letAllGo });
 export function publicationViewsForTests(): string[] { return [...cache.keys()]; }
 
 export function publicationPendingForTests(): number { return pending.size; }

@@ -127,6 +127,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `unsupported_image` | 415 | The picture is not a still JPEG, PNG or WebP image: an SVG, a GIF, an animated image, or one damaged or incomplete. Nothing changed. | Choose a still JPEG, PNG or WebP image. |
 | `image_too_large` | 413 | The picture has more than 64 million pixels, a fixed limit. Nothing changed. | Choose a smaller image. |
 | `rate_limited` | 429 | Too many sign-in attempts or wrong current passwords, too many requests to a published map, or the OpenStreetMap service refused an import. | Wait, then retry. A sign-in or password refusal gives the wait in `retryAfter` and the `Retry-After` header. |
+| `published_maps_busy` | 503 | Many published maps are being opened at once, and this one's turn did not come within 20 seconds. | Ask again after the seconds in `retryAfter` and the `Retry-After` header. A published page does so by itself. |
 
 ### SQL
 

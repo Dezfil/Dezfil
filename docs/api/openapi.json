@@ -61656,11 +61656,20 @@
             }
           },
           "503": {
-            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution. published_maps_busy: as many published maps are being drawn as this instance draws at once, and this one's turn did not come within 20 seconds. error.retryAfter and Retry-After give the seconds after which to ask again.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds after which to ask again, for published_maps_busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }
@@ -61723,7 +61732,16 @@
             "description": "rate_limited: Too many requests. Please slow down."
           },
           "503": {
-            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution. published_maps_busy: as many published maps are being drawn as this instance draws at once, and this one's turn did not come within 20 seconds. error.retryAfter and Retry-After give the seconds after which to ask again.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds after which to ask again, for published_maps_busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with a machine-readable code and human message.",
@@ -62188,11 +62206,20 @@
             }
           },
           "503": {
-            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution.",
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution. published_maps_busy: as many published maps are being drawn as this instance draws at once, and this one's turn did not come within 20 seconds. error.retryAfter and Retry-After give the seconds after which to ask again.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds after which to ask again, for published_maps_busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }
@@ -62393,7 +62420,16 @@
             "description": "rate_limited: Too many requests. Please slow down."
           },
           "503": {
-            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution."
+            "description": "public_access_paused: Public access to this instance is paused. ingress_unavailable: The instance cannot serve published maps yet. Private, no-store; refused before body work or publication resolution. published_maps_busy: as many published maps are being drawn as this instance draws at once, and this one's turn did not come within 20 seconds. error.retryAfter and Retry-After give the seconds after which to ask again.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds after which to ask again, for published_maps_busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with a machine-readable code and human message.",
@@ -84947,6 +84983,7 @@
                   "authentication_busy",
                   "ingress_unavailable",
                   "public_access_paused",
+                  "published_maps_busy",
                   "geometry_not_supported",
                   "geometry_choice_invalid",
                   "geometry_in_flight",
@@ -93781,6 +93818,7 @@
               "authentication_busy",
               "ingress_unavailable",
               "public_access_paused",
+              "published_maps_busy",
               "geometry_not_supported",
               "geometry_choice_invalid",
               "geometry_in_flight",
@@ -93962,6 +94000,7 @@
     "authentication_busy": "Authentication is busy. Try again shortly.",
     "ingress_unavailable": "Trusted socket provenance is unavailable. Authentication entry and published reads cannot proceed.",
     "public_access_paused": "Public access to this instance is paused.",
+    "published_maps_busy": "Many published maps are being opened at once, and this one's turn did not come in time. Try again in a few seconds.",
     "geometry_not_supported": "Set geometry is available only for file uploads and URL imports.",
     "geometry_choice_invalid": "The geometry choice cannot be applied. The message explains the projection, source or validator issue.",
     "geometry_in_flight": "A geometry edit or refresh is already running for this dataset or URL import group.",
