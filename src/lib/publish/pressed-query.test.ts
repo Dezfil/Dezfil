@@ -130,6 +130,26 @@ describe("a layer refused memory", () => {
     for (const reader of readers) expect(await reader).toEqual({ tag: expect.any(String), layers: [["two", "drawn"]] });
   });
 
+  it("waits for the others no longer than ten seconds, however many layers wait", async () => {
+    for (const name of ["two", "three", "four", "five"]) await layers.createLayer(ada, map.id, { name, sql: "SELECT * FROM roads" }, revision());
+    // The names of the new layers are resolved before the clock is stopped.
+    await read();
+    resetHeld();
+    const asked = refuse({ one: 2, two: 2, three: 2, four: 2, five: 2 }), done = another();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let waited = 0;
+    try {
+      let over = false;
+      const reading = read().finally(() => { over = true; });
+      while (!over) { await vi.advanceTimersByTimeAsync(100); waited += 100; }
+      expect((await reading).layers.map(([, how]) => how)).toEqual(Array(5).fill(MEMORY));
+    } finally { vi.useRealTimers(); }
+    done();
+    expect(asked).toHaveLength(10);
+    expect(waited).toBeGreaterThan(10_000);
+    expect(waited).toBeLessThan(12_000);
+  });
+
   it("is not asked again once its reader has left", async () => {
     const asked = refuse({ one: 1 }), done = another(), reader = new AbortController();
     const reading = getPublishedAnswer(token, clock, null, reader.signal);
@@ -138,7 +158,7 @@ describe("a layer refused memory", () => {
     await expect(reading).rejects.toThrow("abandoned");
     done();
     await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(asked.length).toBeLessThanOrEqual(2);
+    expect(asked).toHaveLength(1);
     expect(await read()).toMatchObject({ layers: [["one", "drawn"]] });
   });
 });

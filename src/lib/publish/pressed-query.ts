@@ -1,28 +1,29 @@
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { inflightSettled, readsUnderWay } from "@/lib/query/inflight";
 
 /** What a query is refused for when others hold the engine's memory or its
  * processors at the same time, and also when it asks for too much by itself. */
 const MEMORY = "query_memory_exceeded";
 const TIME = "query_timeout";
-/** How long the others are waited for. A layer's tiles may take minutes. */
+/** How long the others are waited for by one drawing, all its layers
+ * together. A layer's tiles may take minutes. */
 const OTHERS_MS = 10_000;
 
-/** The queries that ran beside this one are done, or have had their time. */
-async function afterOthers(signal?: AbortSignal): Promise<void> {
-  const enough = Promise.withResolvers<void>(), stop = () => enough.resolve();
-  const timer = setTimeout(stop, OTHERS_MS);
-  signal?.addEventListener("abort", stop);
-  if (signal?.aborted) stop();
-  await Promise.race([inflightSettled(), enough.promise]);
-  clearTimeout(timer);
-  signal?.removeEventListener("abort", stop);
-}
-
-/** The queries of one drawing: how many were begun, and whose turn it is
- * among those that are asked again. */
-export interface Turns { begun: number; last: Promise<unknown> }
+/** The queries of one drawing: how many were begun, whose turn it is among
+ * those that are asked again, and the end of their waiting for others, which
+ * is counted from the first that waits. */
+export interface Turns { begun: number; last: Promise<unknown>; enough?: Promise<void> }
 export const newTurns = (): Turns => ({ begun: 0, last: Promise.resolve() });
+
+/** The queries that ran beside this one are done, or have had their time.
+ * Throws where nobody waits for this one any more. */
+async function afterOthers(turns: Turns, signal?: AbortSignal): Promise<void> {
+  const gone = Promise.withResolvers<void>(), leave = () => gone.reject(new EvaluationCancelled());
+  if (signal?.aborted) leave();
+  signal?.addEventListener("abort", leave);
+  turns.enough ??= new Promise((resolve) => { setTimeout(resolve, OTHERS_MS).unref(); });
+  try { await Promise.race([gone.promise, inflightSettled(), turns.enough]); } finally { signal?.removeEventListener("abort", leave); }
+}
 
 /**
  * Asks one query of a drawing, which answers with its refusal or throws it.
@@ -47,7 +48,7 @@ export async function pressedQuery<T>(turns: Turns, query: () => Promise<T>, ref
   };
   let last = await attempt();
   if (last.pressed && last.refused === MEMORY) {
-    const again = turns.last.then(async () => { await afterOthers(signal); return attempt(); });
+    const again = turns.last.then(async () => { await afterOthers(turns, signal); return attempt(); });
     turns.last = again.catch(() => {});
     last = await again;
   }
