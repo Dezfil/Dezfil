@@ -164,6 +164,10 @@ async function assemblePublishedView(
   // Every label carries the fallbacks of the basemap the map has saved,
   // as every other answer does; the page paints by the basemap it draws.
   const labelTone = fallbackLabelTone(map);
+  // All that no data decides is taken now, in the moment the state's tag was
+  // made. Read at the end, it could be another's: an administrator's setting,
+  // changed and changed back, moves neither the map nor its tag.
+  const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
   const turns = newTurns();
   let pressed = false, unfinished = false, moves = false;
   // A hidden layer contributes no feature data to the published payload:
@@ -240,7 +244,6 @@ async function assemblePublishedView(
   if (timeline === null && dockedWindow(map.timeline, layers) !== null) unfinished = true;
   if (pressed) says("pressed");
   else if (!moves) says(unfinished ? "unfinished" : "settled");
-  const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
   return { ...frame, timeline, layers: rendered, widgets, viewerControls: controls };
 }
 

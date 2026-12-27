@@ -393,6 +393,26 @@ it("who has waited past the freshness bound is not answered from a view held lon
   expect(answer.text).toContain("parks a");
 });
 
+it("a setting changed and changed back by an administrator while the map is drawn is in nobody's answer", async () => {
+  vi.stubEnv("DEZFIL_SATELLITE_URL", "https://tiles.example.test/{z}/{x}/{y}.jpg");
+  const credit = (text: string) => writeStoredSettings({ satelliteAttribution: text }, metadataDb());
+  credit("Right Credit");
+  run("UPDATE maps SET basemap = 'satellite' WHERE id = ?", map.id);
+  await ask();
+  invalidatePublishedToken(token);
+  let answered = 0;
+  const drawing = hold(), readers = many(20).map((reader) => reader.then((answer) => { if (++answered === 3) credit("Right Credit"); return answer; }));
+  await drawing.waiting(20);
+  await drawing.read(1);
+  credit("Wrong Credit");
+  drawing.go();
+  const answers = await Promise.all(readers);
+  for (const { text } of [...answers, await ask()]) { expect(text).toContain("Right Credit"); expect(text).not.toContain("Wrong Credit"); }
+  // The first were answered while the setting was another.
+  expect(answers.filter(({ tag }) => tag === null).length).toBeLessThan(20);
+  expect(drawing.begun()).toBe(1);
+});
+
 describe("a drawing that fails", () => {
   it("fails those who waited for it, and nobody after them", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -19,6 +19,7 @@ import { openCollections } from "@/lib/query/evaluation-inputs";
 import { readsUnderWay, trackInflight } from "@/lib/query/inflight";
 import { publicationNamespace } from "@/lib/query/namespace";
 import * as settledSql from "@/lib/query/settled-sql";
+import { writeStoredSettings } from "@/lib/settings/store";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import * as widgetService from "@/lib/widget-service";
 import { publicationPendingForTests } from "./publication-resolution";
@@ -31,7 +32,8 @@ import { sharedDrawingsForTests } from "./shared-drawing";
 /**
  * Readers and owner in a random order. Readers come to two published maps and
  * leave them, the owner changes and takes back what they can, the data is
- * replaced, time passes, and each query of a drawing goes on when it is its
+ * replaced, an administrator changes a setting that the maps show, time
+ * passes, and each query of a drawing goes on when it is its
  * turn in all that. Every answer is compared with the store as it stands in
  * the moment the answer begins, read here and not by the code under test.
  *
@@ -39,10 +41,10 @@ import { sharedDrawingsForTests } from "./shared-drawing";
  * query waits, reads what its layer names by then, waits again, and answers
  * with what it read, or is refused or fails. So a seed runs the same each
  * time, and what is wrong is said with the seed and the step it was seen at.
- * Between them these two seeds go wrong where any one of the rules that the
- * answers are judged by is left out of the code.
+ * The three seeds were picked by faults planted in the code one at a time, such
+ * as a link not judged again: each fault fails at least one of them.
  */
-const SEEDS = [23, 25], STEPS = 1500, HELD_MS = 30_000;
+const SEEDS = [6, 18, 20], STEPS = 1500, HELD_MS = 30_000;
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string, ada: AccountScope;
 type Row = Record<string, string | number | null>;
@@ -54,6 +56,7 @@ const text = JSON.stringify;
 beforeEach(async () => {
   directory = await mkdtemp(path.join(initialDir, "drawing-orders-"));
   vi.stubEnv("DEZFIL_DATA_DIR", directory); vi.stubEnv("DEZFIL_PUBLIC_RATE_LIMIT", "10000000");
+  vi.stubEnv("DEZFIL_SATELLITE_URL", "https://tiles.example.test/{z}/{x}/{y}.jpg");
   closeMetadataDb(); resetQueryInstance(); resetPublishCache(); resetRateLimits();
   ada = testAccountScope(undefined, "ada");
 });
@@ -81,7 +84,7 @@ async function twoMaps() {
     const { id } = createMap(ada, name), revision = () => ({ expectedRevision: readDocumentRevision({ kind: "map", id })?.editRevision });
     const layer = await layers.createLayer(ada, id, { name: "L", sql: "SELECT * FROM roads" }, revision());
     await layers.createLayer(ada, id, { name: "K", sql: "SELECT * FROM parks" }, revision());
-    run("UPDATE maps SET widgets = ? WHERE id = ?", text([{ id: "w", type: "formula", layerId: layer.id, title: "W", field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true }]), id);
+    run("UPDATE maps SET basemap = 'satellite', widgets = ? WHERE id = ?", text([{ id: "w", type: "formula", layerId: layer.id, title: "W", field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true }]), id);
     maps.push({ id, layer: layer.id, tokens: [publishMap(ada, id, {}, revision()).token] });
   }
   return maps;
@@ -124,7 +127,7 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
     const inputs = openCollections()!, end = chance(0.25) ? "refused" as const : chance(0.06) ? "failed" as const : "read" as const;
     // Two of one layer for one state of the store were to be one. A drawing's
     // state is the one it began in, also where a query is asked once more.
-    if (!began.has(signal!)) began.set(signal!, text([scope.token, every("SELECT * FROM maps"), every("SELECT * FROM layers"), every("SELECT * FROM data_tables")]));
+    if (!began.has(signal!)) began.set(signal!, text([scope.token, every("SELECT * FROM maps"), every("SELECT * FROM layers"), every("SELECT * FROM data_tables"), credit]));
     const state = began.get(signal!)! + what;
     if (!moves(state) && running.has(state)) say("one state is drawn twice at the same time", [what, sql]);
     running.add(state);
@@ -161,9 +164,13 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
     return { widgets: [{ id: "w", type: "formula", value: text({ map: [map.name, card.title, sql], data }), baseline: 1 }], layers: [] };
   })()) as never);
 
-  // The data as it was at each time, and when a link last showed nothing.
+  // The data as it was at each time, the credit of the maps' basemap with it,
+  // and when a link last showed nothing.
   const past: { until: number; data: string[] }[] = [], absent = new Map<string, number>(), under = new Map<string, string>(), tags: string[] = [];
-  const dataNow = () => every("SELECT name, id, file FROM data_tables ORDER BY name").map(({ id, file }) => text([id, file]));
+  let credit = "";
+  const setCredit = (label: string) => { credit = label; writeStoredSettings({ satelliteAttribution: label }, metadataDb()); };
+  setCredit("Credit 0");
+  const dataNow = () => [...every("SELECT name, id, file FROM data_tables ORDER BY name").map(({ id, file }) => text([id, file])), credit];
   const waiting = new Set<AbortController>(), readers: Promise<void>[] = [];
 
   async function read(token: string, numbers: boolean, holds: string | null, stop: AbortController) {
@@ -185,18 +192,19 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
     if (status === 400) { see("failed"); const id = /failure \d+/.exec(body)?.[0]; if (id && thrownAt.get(id)! < came) say("a failure from before the reader came"); return; }
     if (!now) { say("a map is shown after it was taken away", { status, numbers }); return; }
 
-    const parts: { ok: boolean; sql?: unknown; data?: Row }[] = [];
+    const parts: { ok: boolean; data?: Row }[] = [], credits: string[] = [];
     let map: unknown[];
     if (numbers) {
       const [card] = (JSON.parse(body) as { widgets: { value: string }[] }).widgets, value = card && JSON.parse(card.value) as { map: unknown[]; data: Row };
       map = value ? value.map : [];
-      if (value) parts.push({ ok: true, sql: value.map[2], data: value.data });
+      if (value) parts.push({ ok: true, data: value.data });
     } else {
-      const view = JSON.parse(body) as { name: string; layers: { render: { ok: boolean; geojson: { sql: [string, string | null]; data: Row } } }[] };
-      for (const { render } of view.layers) parts.push(render.ok ? { ok: true, sql: render.geojson.sql[0], data: render.geojson.data } : { ok: false });
+      const view = JSON.parse(body) as { name: string; basemapAttribution: { label: string }[]; layers: { render: { ok: boolean; geojson: { sql: [string, string | null]; data: Row } } }[] };
+      for (const { render } of view.layers) parts.push(render.ok ? { ok: true, data: render.geojson.data } : { ok: false });
+      credits.push(view.basemapAttribution[0].label);
       map = [view.name, ...view.layers.map(({ render }, i) => render.ok ? render.geojson.sql : now.map[i + 1])];
     }
-    const whole = parts.every((part) => part.ok), read = parts.filter((part) => part.ok).map(({ data }) => text([data!.id, data!.file]));
+    const whole = parts.every((part) => part.ok), read = [...parts.filter((part) => part.ok).map(({ data }) => text([data!.id, data!.file])), ...credits];
     see(whole ? "whole" : "short");
     if (text(map) !== text(now.map)) say("the map as it was before a change", { map, now: now.map });
     if (tag && (!whole || now.sql.some(moves) || now === ending)) say("a tag on what is not to be kept");
@@ -231,6 +239,8 @@ it.each(SEEDS)("whatever the order, each answer is true of the map in the moment
     () => { run("UPDATE maps SET widgets_published = ? WHERE id = ?", chance(0.7) ? 1 : 0, pick(maps).id); },
     () => { run("UPDATE maps SET name = ? WHERE id = ?", `Name ${step}`, pick(maps).id); },
     () => { const data = pick(every("SELECT id, file FROM data_tables ORDER BY name")); if (data) run("UPDATE data_tables SET file = ? WHERE id = ?", newFile(data.file), data.id); },
+    // An administrator's setting, which moves neither the map nor its data.
+    () => { const was = credit; setCredit(`Credit ${step}`); undo.push(() => setCredit(was)); },
     // Another dataset has the name for a while.
     () => { if (changed) return; const name = pick(["roads", "parks"]); changeNames(name); undo.push(() => changeNames(name)); },
     // Taken back, and published again under the same link or another.
