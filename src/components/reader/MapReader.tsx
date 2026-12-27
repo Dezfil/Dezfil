@@ -21,7 +21,7 @@ import { BuilderLoadFailure, BuilderLoading } from "../builder/BuilderFallback";
 import { builderBasemap } from "../builder/builder-basemap";
 import { layerFailureCopy } from "../builder/layer-failure";
 import { MapPresentation } from "../builder/MapPresentation";
-import { fetchLayerRender, renderBounds, type LayerRenderData } from "../builder/render-data";
+import { beingMade, fetchLayerRender, renderBounds, type LayerRenderData } from "../builder/render-data";
 import { useStageEdges } from "../builder/use-stage-edge";
 import { mapWidgetEndpoints, useMapPresentation } from "../builder/use-map-presentation";
 import { useTimeline } from "../builder/use-timeline";
@@ -169,6 +169,9 @@ export function ReaderStage({
     const b = framedOpening ? renderBounds(Object.values(loaded)) : null;
     return b ? ([...b] as Bounds) : null;
   });
+  // Layers whose tiles are still being made do not say where they lie: the map
+  // is framed once none is, unless the reader has moved it by then.
+  const awaitsFrame = useRef(framedOpening && fitBounds === null);
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fail = useCallback((_lane: "fit", message: string) => setFitFailure(message), []);
   const clearFailure = useCallback(() => setFitFailure(null), []);
@@ -195,11 +198,16 @@ export function ReaderStage({
     const data = await fetchLayerRender(layerId);
     rendersRef.current = { ...rendersRef.current, [layerId]: data };
     setRenders((r) => ({ ...r, [layerId]: data }));
+    const all = Object.values(rendersRef.current);
+    if (!awaitsFrame.current || all.some(beingMade)) return;
+    awaitsFrame.current = false;
+    const b = renderBounds(all);
+    if (b && !cameraRef.current?.moved()) setFitBounds([...b]);
   }, []);
   // Tiles still preparing when the page loaded: poll until they settle.
   useEffect(() => {
     const preparing = Object.values(renders)
-      .filter((r) => r.ok && r.tiles?.state === "building")
+      .filter(beingMade)
       .map((r) => r.layerId);
     if (preparing.length === 0) return;
     const timer = setTimeout(() => {

@@ -8,6 +8,8 @@ import { MapOpeningProvider } from "../map-opening";
 import { loadFrames } from "./load-framing";
 import type { LayerRenderData } from "./render-data";
 import { useBuilderMutations, useBuilderReload } from "./use-builder-mutations";
+import { useLayerRenders } from "./use-layer-renders";
+import type { CameraHandle } from "../map/camera-handle";
 
 /**
  * A map opens at its saved view, which is what its card picture shows. The
@@ -58,14 +60,14 @@ async function openBuilder(framed: boolean | null, layers: string[]) {
   const setFitBounds = (bounds: Bounds | null | ((previous: Bounds | null) => Bounds | null)) => {
     if (bounds && typeof bounds !== "function") fits.push(bounds);
   };
-  const setSelectedId = () => {}, setMapProjectId = () => {}, refreshLayer = async () => {};
+  const setSelectedId = () => {}, setMapProjectId = () => {}, refreshLayer = async () => {}, whenPlaced = () => {}, cameraRef = { current: null };
   function Builder() {
     const [map, setMap] = useState<MapWithLayers | null>(null);
     const rendersRef = useRef<Record<string, LayerRenderData>>({});
     const importFocusRef = useRef({ active: false });
     const mutations = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders, setSelectedId, refreshLayer });
     reload = mutations.reload;
-    useBuilderReload({ mapId: "m", mutations, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds });
+    useBuilderReload({ mapId: "m", mutations, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds, whenPlaced, cameraRef });
     return null;
   }
   const container = host.document.createElement("div"); host.document.body.appendChild(container);
@@ -95,5 +97,78 @@ describe("the builder's loads", () => {
     builder.server.layers = ["a", "b"];
     await builder.reload();
     expect(builder.fits).toEqual([[[10, 50], [12, 51]]]);
+  });
+});
+
+describe("a map whose tiles are still being made as it opens", () => {
+  const tiles = (id: string, state: "building" | "ready") => ({ layerId: id, ok: true, mode: "tiled", geojson: null,
+    tiles: { state, ...(state === "ready" ? { url: `/api/layers/${id}/tiles/{z}/{x}/{y}`, bounds: id === "a" ? [10, 50, 12, 51] : [20, 40, 22, 41] } : {}) } }) as unknown as LayerRenderData;
+
+  /** The builder with its own answers and poll; `moved` is what the map's camera says. */
+  async function open(framed: boolean, moved: () => boolean, layers = ["a"]) {
+    vi.useFakeTimers();
+    const host = installDomHost();
+    vi.stubGlobal("HTMLElement", HostElement);
+    const ready = new Set<string>();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).endsWith("/render") ? Response.json(((id) => tiles(id, ready.has(id) ? "ready" : "building"))(String(input).split("/")[3]))
+      : String(input) === "/api/maps/m" ? Response.json({ id: "m", name: "Map", viewport: { lng: 0, lat: 20, zoom: 1.3, pitch: 0, bearing: 0 },
+        layers: layers.map((id) => ({ id, mapId: "m", name: id, visible: true })), widgets: [], editRevision: "r" }) : Response.json({ canUndo: false, canRedo: false, editRevision: "r" })));
+    const fits: (Bounds | null)[] = [];
+    let reload = () => {};
+    const cameraRef = { current: { moved } as unknown as CameraHandle };
+    const setFitBounds = (bounds: Bounds | null | ((previous: Bounds | null) => Bounds | null)) => { if (typeof bounds !== "function") fits.push(bounds); };
+    const setSelectedId = () => {}, setMapProjectId = () => {};
+    function Builder() {
+      const [map, setMap] = useState<MapWithLayers | null>(null);
+      const importFocusRef = useRef({ active: false });
+      const { rendersRef, replaceRenders, refreshLayer, whenPlaced } = useLayerRenders();
+      const mutations = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders, setSelectedId, refreshLayer });
+      reload = mutations.reload;
+      useBuilderReload({ mapId: "m", mutations, importFocusRef, setMap, setMapProjectId, replaceRenders, setFitBounds, whenPlaced, cameraRef });
+      return null;
+    }
+    const container = host.document.createElement("div"); host.document.body.appendChild(container);
+    const root = createRoot(container as unknown as Element);
+    cleanups.push(() => { act(() => root.unmount()); host.uninstall(); vi.useRealTimers(); });
+    const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    await act(async () => root.render(<MapOpeningProvider framed={framed}><Builder /></MapOpeningProvider>));
+    await wait(3000);
+    return { fits, wait, made: (id = "a") => { ready.add(id); }, reload: () => act(async () => reload()) };
+  }
+
+  it("is framed once they are there, and once only", async () => {
+    const { fits, wait, made } = await open(true, () => false);
+    expect(fits, "nothing says yet where the data lies").toEqual([]);
+    made();
+    await wait(9000);
+    expect(fits).toEqual([[[10, 50], [12, 51]]]);
+  });
+
+  it("waits for the last of several, and is framed to all of them", async () => {
+    const { fits, wait, made } = await open(true, () => false, ["a", "b"]);
+    made("a");
+    await wait(9000);
+    expect(fits, "one is still being made").toEqual([]);
+    made("b");
+    await wait(9000);
+    expect(fits).toEqual([[[10, 40], [22, 51]]]);
+  });
+
+  it("is framed all the same when the map is loaded again meanwhile, while its tiles are made or as they come", async () => {
+    for (const early of [true, false]) {
+      const { fits, wait, made, reload } = await open(true, () => false);
+      if (early) { await reload(); await wait(3000); made(); }
+      else { made(); await reload(); }
+      await wait(9000);
+      expect(fits).toEqual([[[10, 50], [12, 51]]]);
+      cleanups.splice(0).forEach((clean) => clean());
+    }
+  });
+
+  it.each([["where a person has moved it meanwhile", true, true], ["at its saved view when it has one", false, false]] as const)("stays %s", async (_, framed, moved) => {
+    const { fits, wait, made } = await open(framed, () => moved);
+    made();
+    await wait(9000);
+    expect(fits).toEqual([]);
   });
 });

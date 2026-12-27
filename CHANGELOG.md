@@ -16,6 +16,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The browser shows how much of a download is still to come: a layer, a dataset,
   a project and a query's result arrive with their length. GeoJSON and CSV are
   sent uncompressed for it, so they take longer over a slow connection.
+- A map without a view of its own, whose large layers are still being prepared,
+  is framed to its data once they are there. It stayed on the whole world until it
+  was opened again. If you have moved it meanwhile, it stays where you
+  put it.
 
 ## [0.8.0]
 

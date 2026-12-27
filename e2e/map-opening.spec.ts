@@ -99,3 +99,47 @@ test("a reader's maps open framed to their data, one after another in one tab", 
     }
   } finally { await closeAll(people); }
 });
+
+test("a map whose tiles are still being made is framed once they are there, and stays where it was moved meanwhile", async ({ browser, request, baseURL }) => {
+  if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
+  const people: Person[] = [];
+  try {
+    const tag = runTag();
+    const owner = await invitePerson(browser, request, baseURL, "Maker", tag);
+    const reader = await invitePerson(browser, request, baseURL, "Looker", tag);
+    people.push(owner, reader);
+    const marks = MARKS.map(([lng, lat], i) => ({ name: `Mark ${i}`, sql: `SELECT ST_Point(${lng}, ${lat}) AS geom` }));
+    const { id } = await createMapWithLayer(owner, `Tiles to come ${tag}`, marks);
+    await share(owner, await createProject(owner, `Tiles ${tag}`, { addMaps: [id] }), reader, "viewer");
+    // The reader first: what the builder frames is saved as the map's view.
+    for (const [who, person, moves] of [["a reader who moves it", reader, true], ["a reader", reader, false], ["its author", owner, false]] as const) {
+      await routeHouse(person.context);
+      const page = await person.context.newPage();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      let made = false;
+      await page.route(/\/api\/layers\/[^/]+\/render$/, (route) => made ? route.continue() : route.fulfill({ json: {
+        layerId: new URL(route.request().url()).pathname.split("/")[3], ok: true, mode: "tiled", geojson: null, tiles: { state: "building" } } }));
+      await page.goto(`/maps/${id}`);
+      const host = page.locator("[data-map-camera]");
+      await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(3000);
+      const opened = await paintedCamera(host);
+      expect(opened.zoom, `${who}: nothing says yet where the data lies`).toBeLessThan(4);
+      if (moves) {
+        await page.getByRole("button", { name: "Zoom in" }).click();
+        await expect.poll(async () => (await paintedCamera(host)).zoom).toBeCloseTo(opened.zoom + 1, 3);
+      }
+      made = true;
+      if (moves) {
+        await page.waitForTimeout(5000);
+        expect((await paintedCamera(host)).zoom, who).toBeCloseTo(opened.zoom + 1, 3);
+      } else {
+        await expect.poll(async () => (await paintedCamera(host)).zoom, { message: `${who}: framed`, timeout: 20_000 }).toBeGreaterThan(10);
+        await page.waitForTimeout(1200);
+        const camera = await paintedCamera(host);
+        expect([Math.abs(camera.lng - 3.4) < 0.05, Math.abs(camera.lat - 6.5) < 0.05], who).toEqual([true, true]);
+      }
+      await page.close();
+    }
+  } finally { await closeAll(people); }
+});
