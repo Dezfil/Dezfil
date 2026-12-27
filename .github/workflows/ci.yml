@@ -311,6 +311,22 @@ jobs:
           cat "$RUNNER_TEMP/failed-start.log"
           test "$status" = 1
           tail -n 1 "$RUNNER_TEMP/failed-start.log" | grep -F '[start] Dezfil could not start: DEZFIL_SESSION_COOKIE must be '
+      # Every documented operation and every page of the running server refuses a
+      # caller without a sign-in, but for the closed list. The unit suite asks the
+      # gate alone; this asks the server the gate stands in. It creates the first
+      # account itself, so it has an instance of its own.
+      - name: Sign-in gate over every documented operation and page
+        timeout-minutes: 3
+        run: |
+          docker run -d --rm --name dezfil-gate-ci --network=none \
+            -e PORT=3385 -v "$PWD/scripts:/probes:ro" dezfil:ci
+          trap 'docker logs dezfil-gate-ci 2>/dev/null || true; docker stop dezfil-gate-ci 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if docker exec dezfil-gate-ci node -e "fetch('http://127.0.0.1:3385/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
+            sleep 1
+          done
+          docker exec dezfil-gate-ci node /probes/gate-journey.mjs http://127.0.0.1:3385
+          docker stop dezfil-gate-ci
       - name: Shared derivation bounds, busy recovery and native timing
         run: |
           docker run -d --rm --name dezfil-derivation-ci --network=none \

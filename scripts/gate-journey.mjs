@@ -5,6 +5,7 @@ import { probeGateMethods } from './gate-methods-probe.mjs';
 import { captureBasis } from './revision-fixtures.mjs';
 import { provisionJourney, journeyAccount } from './journey-auth.mjs';
 import { journeyApi } from './journey-http.mjs';
+import { PUBLIC_OPERATIONS } from './public-operations.mjs';
 
 export async function gateJourney(base) {
   const anonymous = journeyApi(base), failures = [];
@@ -26,9 +27,7 @@ export async function gateJourney(base) {
   const revoked = await api('POST', '/api/account/tokens', { body: { name: 'Refused probe' } }); assert.equal(revoked.status, 201);
   assert.equal((await api('DELETE', `/api/account/tokens/${revoked.json.id}`)).status, 200);
   const document = await api('GET', '/api/openapi.json'); assert.equal(document.status, 200);
-  const publicKeys = new Set(['GET /api/health', 'GET /api/auth/entry', 'POST /api/auth/setup', 'POST /api/auth/sign-in', 'POST /api/auth/redeem',
-    'GET /api/published/{token}', 'POST /api/published/{token}/extent/{layerId}', 'GET /api/published/{token}/widget-values', 'POST /api/published/{token}/widget-values',
-    'POST /api/published/{token}/render/{layerId}', 'GET /api/published/{token}/tiles/{layerId}/{z}/{x}/{y}']);
+  const publicKeys = new Set(PUBLIC_OPERATIONS);
   const routes = Object.entries(document.json.paths).flatMap(([path, methods]) => Object.keys(methods).map(method => ({ path, method: method.toUpperCase() })))
     .filter(route => !publicKeys.has(`${route.method === "HEAD" ? "GET" : route.method} ${route.path}`));
   assert.ok(routes.length > 100);
@@ -65,6 +64,12 @@ export async function gateJourney(base) {
     check(response.status === 307 && destination && response.headers.get('cache-control') === 'private, no-store', `private page ${pathname}: ${response.status}`);
     await response.body?.cancel();
   }
+  // Open, and answered by the operation itself: this instance has no sign-in service.
+  for (const step of ['start', 'arrive']) {
+    const response = await fetch(`${base}/api/auth/external/${step}`, { method: 'POST', redirect: 'manual', headers: { origin: base, 'content-type': 'application/json' }, body: '{}' });
+    check(response.status === 404, `external sign-in ${step} without a service: ${response.status}`);
+    await response.body?.cancel();
+  }
   const signIn = await anonymous('GET', '/sign-in', { raw: true });
   check(signIn.status === 200, 'sign-in HTML');
   const html = await signIn.text();
@@ -95,7 +100,12 @@ export async function gateJourney(base) {
   }
   const opening = await anonymous('GET', `/api/published/${token}/widget-values`, { raw: true }); await opening.body?.cancel();
   check(opening.status === 200 && opening.headers.has('etag'), `anonymous opening numbers: ${opening.status}`);
-  for (const [method, pathname] of [['DELETE', `/api/published/${token}`], ['GET', `/api/published/${token}/authoring`], ['GET', '/api/config'], ['GET', '/api/future.svg'], ['GET', '/api/maps'], ['OPTIONS', '/api/maps']]) {
+  // Open under the token too, with no imagery to give on an instance without any.
+  for (const suffix of ['', '/tiles/1/1/1']) {
+    const response = await anonymous('GET', `/api/published/${token}/basemaps/satellite${suffix}`);
+    check(response.status === 404 && response.json?.error === 'No satellite imagery is configured on this instance.', `anonymous published imagery${suffix}: ${response.status}`);
+  }
+  for (const [method, pathname] of [['DELETE', `/api/published/${token}`], ['GET', '/api/basemaps/satellite'], ['GET', `/api/published/${token}/authoring`], ['GET', '/api/config'], ['GET', '/api/future.svg'], ['GET', '/api/maps'], ['OPTIONS', '/api/maps']]) {
     const response = await anonymous(method, pathname, { raw: true }); check(response.status === 401, `no expanded exception ${method} ${pathname}: ${response.status}`); await response.body?.cancel();
   }
   assert.equal((await api('DELETE', `/api/maps/${publicMap.json.id}/publish`, { raw: true, basis: captureBasis(publication.json) })).status, 200);

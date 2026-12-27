@@ -10,16 +10,11 @@ import { AUTH_SECURITY } from "@/lib/api/openapi-auth";
 import { createFirstAccount } from "./accounts";
 import { authenticateSession, createApiToken, revokeApiToken, signOut } from "./credentials";
 import { gateRequest } from "./gate";
+import { PUBLIC_OPERATIONS } from "../../../scripts/public-operations.mjs";
 
 let db: Database;
 const origin = "http://instance.test";
-const publicOperations = new Set([
-  "GET /api/health", "GET /api/auth/entry", "POST /api/auth/setup", "POST /api/auth/sign-in", "POST /api/auth/redeem", "POST /api/auth/external/start", "POST /api/auth/external/arrive",
-  "GET /api/published/{token}", "POST /api/published/{token}/extent/{layerId}", "GET /api/published/{token}/widget-values", "POST /api/published/{token}/widget-values",
-  "POST /api/published/{token}/render/{layerId}", "GET /api/published/{token}/tiles/{layerId}/{z}/{x}/{y}",
-  // A published page's satellite style and its tiles, under the token, as its layer tiles are.
-  "GET /api/published/{token}/basemaps/satellite", "GET /api/published/{token}/basemaps/satellite/tiles/{z}/{x}/{y}",
-]);
+const publicOperations = new Set(PUBLIC_OPERATIONS);
 const routes = implementedRoutes();
 const KEPT = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render",
   "/api/layers/{id}/tiles/{z}/{x}/{y}"];
