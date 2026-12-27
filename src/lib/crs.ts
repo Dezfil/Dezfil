@@ -36,10 +36,11 @@ const EQUIVALENT = new Set([
   "URN:OGC:DEF:CRS:OGC:1.3:CRS84",
 ]);
 
-/** The CRS named inside a DuckDB geometry type, or null for a bare one. */
+/** The CRS named inside a DuckDB geometry type, or null for a bare one. It may
+ * be a whole definition, over several lines and with brackets and quotes. */
 export function crsOfGeometryType(columnType: string): string | null {
-  const match = /^GEOMETRY\s*\(\s*'?([^')]+?)'?\s*\)$/i.exec(columnType.trim());
-  return match ? match[1] : null;
+  const [, quoted, bare] = /^GEOMETRY\s*\(\s*(?:'(.+)'|([^']+?))\s*\)$/is.exec(columnType.trim()) ?? [];
+  return quoted?.replaceAll("''", "'") ?? bare ?? null;
 }
 
 /** Whether a column of this type holds canonical coordinates under another

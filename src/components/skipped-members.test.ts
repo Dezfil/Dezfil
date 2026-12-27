@@ -24,6 +24,11 @@ it("says a lone file's table with its skipped members as one sentence each", () 
   expect(text).toBe("parcels is ready. Skipped 1 member: parcels.gpkg: styles (no geometry)");
 });
 
+it("names a file once that lacks something itself", () => {
+  const reason = "12 of 300 rows have no geometry";
+  expect(attributedSkippedNotice([{ source: "trees.csv", layer: "trees.csv", reason, imported: true }, { source: "t.json", layer: "land", reason: "not the first" }])).toBe(`Skipped 1 member: t.json: land (not the first). Imported with something missing: trees.csv (${reason})`);
+});
+
 it("does not call a member skipped whose table was made", () => {
   const part = { layer: "roads.dbf", reason: "it has 10 rows for 3,000 shapes: 2,990 shapes came without attributes", imported: true };
   const said = "Imported with something missing: roads.dbf (it has 10 rows for 3,000 shapes: 2,990 shapes came without attributes)";

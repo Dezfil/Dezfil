@@ -24,7 +24,7 @@ import {
   assertFilterSafe,
   testConnection,
 } from "./access";
-import { importPostgis, resolvePostgisRequest } from "./import";
+import { importPostgis, importReadError, resolvePostgisRequest } from "./import";
 import { createProject, tableProjectIds } from "@/lib/metadata/projects";
 import { listTables } from "@/lib/metadata/tables";
 import { POST as createConnectionRoute } from "@/app/api/connections/postgis/route";
@@ -581,6 +581,41 @@ describe("connection input contract", () => {
     expect(() => parseConnectionUrl("jdbc:mysql://nope/db")).toThrow(
       ConnectionInputError,
     );
+  });
+});
+
+describe("a table that did not come", () => {
+  const LOST = ": the connection to the database was lost. Try again, and check the connection if it happens again.";
+  const engine = (said: string) => new Error(`Invalid Error: IO Error: Failed to prepare COPY "COPY (SELECT \\"secret\\" FROM t) TO STDOUT": ${said}\n\nLINE 1: COPY (SELECT * FROM postgres_query('dezfil_source_1', 'SELECT 1')) TO '/data/tables/1.parquet'`);
+  it.each<[string, boolean, string]>([
+    ["ERROR:  ST_Transform: Input geometry has unknown (0) SRID", false, ": its geometry column names no coordinate system (SRID 0). Set it in the database, such as with UpdateGeometrySRID."],
+    ["ERROR:  permission denied for table t", true, ": the connection's user may not read it."],
+    ["ERROR:  Cannot find SRID (990000) in spatial_ref_sys", false, ": its coordinate system is not one the database can turn to WGS 84."],
+    ['ERROR:  column "hight" does not exist', true, ". Check the filter expression."],
+    ["ERROR:  invalid memory alloc request size", false, "."],
+    ["server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally", true, LOST],
+    ["FATAL:  terminating connection due to administrator command\nSSL connection has been closed unexpectedly", true, LOST],
+    ["could not receive data from server: Connection timed out", true, LOST],
+    ["ERROR:  canceling statement due to statement timeout", true, ": the database did not finish in time. Import fewer rows, with a filter or a row limit."],
+    ['ERROR:  column "timeout" does not exist', true, ". Check the filter expression."],
+  ])("is told in plain words: %s", (said, filtered, plain) => {
+    const refusal = importReadError(engine(said), filtered);
+    expect(refusal).toMatchObject({ code: "malformed_file", status: 422, message: `The table could not be read from PostGIS${plain}` });
+    // The engine's own words stay with the server.
+    expect((refusal.cause as Error).message).toContain(said);
+  });
+  it("is logged by its cause, and by nothing that was in the table or in the connection", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      importReadError(engine('ERROR:  invalid input syntax for type integer: "Ada, 7 Elm Road"\nCONTEXT:  host=db.example.org password=hunter2'), true);
+      importReadError(engine("ERROR:  Ada lives in 7 Elm Road"), true);
+      importReadError(engine("server closed the connection unexpectedly"), false);
+      expect(log.mock.calls).toEqual([
+        ["[postgis] a table could not be read: invalid input syntax"],
+        ["[postgis] a table could not be read: not a cause that is known here"],
+        ["[postgis] a table could not be read: the connection to the database was lost. Try again, and check the connection if it happens again"],
+      ]);
+    } finally { log.mockRestore(); }
   });
 });
 

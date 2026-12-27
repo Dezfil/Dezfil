@@ -16,6 +16,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   with, under an `ETag` as the map itself has, and answers 304 to who names it. A
   map whose query reads the clock or draws random rows says that its numbers must
   not be kept, also when only a widget on a hidden layer shows them.
+- The notice after an import says what the dataset lacks of its file: rows
+  without a geometry, empty shapes, shapes outside the world, dates that cannot
+  be read, and a shift grid that was not applied. It names the objects of a
+  TopoJSON behind the first, which are not imported, and counts a KML's
+  placemarks without a shape and says that its ExtendedData is not read. The
+  import's answer carries all of it as `skipped`, now for GeoParquet, GeoJSON
+  and CSV too, where there is something to say.
 
 ### Changed
 
@@ -26,6 +33,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as it is at that moment. For up to 30 seconds after a dataset had new data it could
   be told that nothing had. `DEZFIL_PUBLISH_FRESHNESS_S` still holds for a reader who
   opens the map for the first time.
+
+### Fixed
+
+- A Parquet file whose geometry column names its coordinate system by
+  `srid:` or `projjson:`, as the Parquet format has it, or by an ArcGIS code was
+  taken for WGS 84 and drawn in the wrong place without a word. It lies in its
+  place now, and a system that Dezfil does not know refuses the file. Every
+  geometry column of the file is turned to WGS 84, not the first alone, and one
+  behind the first that cannot be turned stays as it is, which the import says.
+- A GeoJSON or GeoParquet file without a coordinate system whose numbers are
+  not longitude and latitude left an empty map. Its dataset reads
+  **WGS84 assumed** now, where you choose the projection. A GeoParquet file that
+  says its system is unknown reads the same.
+- A GeoJSON that names its coordinate system as `epsg.io/25832`, as
+  `spatialreference.org/ref/epsg/25832/`, as `EPSG:102100` or in an object of the
+  type `code` is read. One that names it by a link is told what to write in its
+  place.
+- When a file in cloud storage or a PostGIS table cannot be read, the answer says
+  why in a sentence, such as that the store has no such file or that the
+  geometry column has no coordinate system.
 
 ## [0.8.0]
 

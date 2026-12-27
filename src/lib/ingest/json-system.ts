@@ -53,6 +53,15 @@ export async function requireNamedSystem(file: string): Promise<NamedSystems> {
   }
 }
 
+/** The address of a page about a system with an EPSG number. */
+const PAGE = /https?:\/\/[^"\s]{0,40}?(?:epsg\.io|spatialreference\.org\/ref\/epsg|opengis\.net\/gml\/srs\/epsg\.xml)[/#](\d{4,6})\b/i;
+/** The refusal of what stands behind such a name. A link is never followed:
+ * where it says the number, its owner is told how to name it. */
+function refusalOf(behind: string): RefusedFile {
+  const [, number] = PAGE.exec(objectAt(behind, Math.max(0, behind.indexOf("{")))) ?? [];
+  return number ? new RefusedFile(`its coordinate system is a link: name it "EPSG:${number}" in its place`) : notClear("geojson");
+}
+
 /** A name in single quotes with something behind it: a member's name to the
  * reader, but part of a text where the file writes its texts as JSON does. */
 class InSingleQuotes extends Error {}
@@ -111,7 +120,7 @@ function lookOver(text: string, last: boolean, said: { crs: Set<string>; spatial
     if (quoted && single === "a text") continue;
     const system = found[3] ? systemBehind(text.slice(seen, seen + SYSTEM_ROOM), found[1] === '"', !found[2]) : null;
     if (quoted && single === undefined && system !== "") throw new InSingleQuotes();
-    if (system === null) throw notClear("geojson");
+    if (system === null) throw refusalOf(text.slice(seen, seen + SYSTEM_ROOM));
     const its = found[2] ? said.crs : said.spatialReference;
     if (system && its.size <= MANY) its.add(system);
   }

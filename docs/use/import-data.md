@@ -41,11 +41,13 @@ When the **Data** page shows one project, what you import joins it. See [Share a
 | GeoParquet | `.parquet`, `.geoparquet` | One dataset |
 | GeoJSON | `.geojson`, `.json` | One dataset |
 | CSV | `.csv` | One dataset, with geometry from its columns (see [CSV columns](#csv-columns)) |
-| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`, `.cpg`) | One dataset per `.shp` in the zip, named `<file>_<layer>` when there are several. Text that names no encoding and is not UTF-8 is read as Windows-1252. Where the `.shp` and the `.dbf` do not hold the same number of rows, every row is kept and the notice names the file that is short |
-| GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several; the notice names the layers skipped |
+| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`, `.cpg`) | One dataset per `.shp` in the zip, named `<file>_<layer>` when there are several. Text that names no encoding and is not UTF-8 is read as Windows-1252. Every row is kept where the `.shp` and the `.dbf` differ in number |
+| GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several |
 | KML | `.kml`, `.kmz` | As for GeoPackage; a `.kmz` is read from its `doc.kml`, or else its first `.kml` |
 
-A file that declares another coordinate system is reprojected to WGS 84, or else refused. An optional shift grid in it is not applied: places can be some 150 m off.
+A file that declares another coordinate system is reprojected to WGS 84, or else refused.
+
+The notice says what a dataset lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**.
 
 ## CSV columns
 
@@ -145,7 +147,7 @@ An Overture Maps dataset refreshes from its own release; for a newer one, click 
 
 A connection's page under **Connections** in the side menu refreshes its snapshots one by one or with **Refresh all**.
 
-An upload cannot be refreshed: a new version lands beside the old one as a new dataset.
+An upload cannot be refreshed: a new version becomes a new dataset.
 
 ## Troubleshooting
 
@@ -153,7 +155,7 @@ An upload cannot be refreshed: a new version lands beside the old one as a new d
 
 **A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**. Or rename the columns as in [CSV columns](#csv-columns) and upload again.
 
-**Features land in the wrong place, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
+**The map is empty or wrong, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
 
 **The dataset says Header looks broken.** The header row is missing or not split. Fix the first row and upload again.
 

@@ -72,6 +72,35 @@ export interface PostgisArtifactMeta extends ArtifactMeta {
   connectionHealth: ConnectionHealth;
 }
 
+/** What the database or the way to it says, and what that means to the person
+ * who asked for the table. A lost connection goes before a time limit: its words
+ * may speak of one. */
+const CAUSES: [RegExp, string][] = [
+  [/unknown \(0\) SRID/i, ": its geometry column names no coordinate system (SRID 0). Set it in the database, such as with UpdateGeometrySRID"],
+  [/permission denied/i, ": the connection's user may not read it"],
+  [/Cannot find SRID|proj_create|could not (?:form|parse) projection/i, ": its coordinate system is not one the database can turn to WGS 84"],
+  [/server closed the connection|terminating connection|no connection to the server|could not (?:connect|receive data|send data|translate)|connection (?:to server .{0,80})?(?:was |has been )?(?:closed|lost|refused|reset|timed out)|SSL (?:SYSCALL|connection|error)|broken pipe|the database system is/i, ": the connection to the database was lost. Try again, and check the connection if it happens again"],
+  [/timeout|timed out/i, ": the database did not finish in time. Import fewer rows, with a filter or a row limit"],
+];
+/** What a log may say of any other cause: words the database always writes the
+ * same way, and never what stands around them. */
+const PLAIN = /syntax error|does not exist|invalid input syntax|must be type boolean|division by zero|out of range|out of memory|invalid memory alloc request size|no space left|invalid geometry|conflict with recovery/i;
+
+/** Why a table did not come, for the person who asked for it. The database's
+ * own words may quote any value, and the engine's are about this server: both
+ * stay with the error for the server's use, and never in the answer or the log. */
+export function importReadError(error: unknown, filtered: boolean): ApiError {
+  const message = error instanceof Error ? error.message : "";
+  // The engine repeats the statement, where a table or a filter may have any
+  // words. The database's own stand in the line behind its mark.
+  const said = ([...message.matchAll(/\b(?:ERROR|FATAL|PANIC):\s*([^\n]*)/g)].at(-1)?.[1] ?? message).replace(/"[^"\n]*"/g, "");
+  const why = CAUSES.find(([words]) => words.test(said))?.[1];
+  console.error(`[postgis] a table could not be read${why ?? `: ${PLAIN.exec(said)?.[0].toLowerCase() ?? "not a cause that is known here"}`}`);
+  const refusal = new ApiError("malformed_file", `The table could not be read from PostGIS${why ?? (filtered ? ". Check the filter expression" : "")}.`, 422);
+  refusal.cause = error;
+  return refusal;
+}
+
 /** Produce and measure the artifact for a recipe — shared by first import
  * and refresh. Geometry columns arrive as WKB and are rebuilt as geometry
  * before the artifact is written. */
@@ -113,13 +142,7 @@ export async function buildPostgisArtifact(
       );
     } catch (error) {
       if (isTrustedOperationRefusal(error)) throw error;
-      throw new ApiError(
-        "malformed_file",
-        `The table could not be read from PostGIS: ${
-          error instanceof Error ? error.message : "unknown error"
-        }`,
-        422,
-      );
+      throw importReadError(error, recipe.filter !== undefined);
     }
     return {
       ...(await measureArtifact(conn, artifact, geometryColumns[0]?.name ?? null)),
