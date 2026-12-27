@@ -754,6 +754,11 @@
       "rule": "Drain all retained work to physical settlement before clearing its associated query store; independent durable records remain unchanged.",
       "fixture": "memory:src/lib/publish/publication-resolution.ts#pending"
     },
+    "memory:src/lib/publish/shared-drawing.ts#drawings": {
+      "action": "purge",
+      "rule": "Drain all retained work to physical settlement before clearing its associated query store; independent durable records remain unchanged.",
+      "fixture": "memory:src/lib/publish/shared-drawing.ts#drawings"
+    },
     "memory:src/lib/query/publication-namespace.ts#pending": {
       "action": "purge",
       "rule": "Drain all retained work to physical settlement before clearing its associated query store; independent durable records remain unchanged.",
@@ -5493,6 +5498,11 @@
     "memory:src/lib/publish/publication-resolution.ts#pending": {
       "stores": [
         "memory:src/lib/publish/publication-resolution.ts#pending"
+      ]
+    },
+    "memory:src/lib/publish/shared-drawing.ts#drawings": {
+      "stores": [
+        "memory:src/lib/publish/shared-drawing.ts#drawings"
       ]
     },
     "memory:src/lib/query/publication-namespace.ts#pending": {

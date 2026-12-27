@@ -31,7 +31,9 @@ import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
 import { settledLayers } from "@/lib/query/settled-sql";
 import { publishedFrame } from "./published-frame";
-import { resolvePublishedAnswer, type PublishedAnswer } from "./publication-resolution";
+import { newTurns, pressedQuery } from "./pressed-query";
+import { resolvePublishedAnswer, viewIn, type PublishedAnswer } from "./publication-resolution";
+import type { Outcome } from "./shared-drawing";
 import { dockedWindow } from "./reader-window";
 import type { Holds } from "./publication-tag";
 import { publishedStyle } from "./published-style";
@@ -132,14 +134,14 @@ export interface PublishedView {
 
 /** Resolve the current token and assemble only a stable published snapshot. */
 export async function getPublishedView(token: string, now: number, signal?: AbortSignal): Promise<PublishedView | null> {
-  return (await getPublishedAnswer(token, now, null, signal))?.view ?? null;
+  return viewIn(await getPublishedAnswer(token, now, null, signal));
 }
 
 /** The same with the tag it may be kept under, and without the view for a
  * reader who already holds it. */
 export function getPublishedAnswer(token: string, now: number, holds: Holds, signal?: AbortSignal): Promise<PublishedAnswer | null> {
-  return resolvePublishedAnswer(token, now, ({ map, layers, publishedTheme, viewerControls, scope }, settled) =>
-    assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, settled, signal), holds, signal);
+  return resolvePublishedAnswer(token, now, ({ map, layers, publishedTheme, viewerControls, scope }, says, signal) =>
+    assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, says, signal), holds, signal);
 }
 
 async function assemblePublishedView(
@@ -149,7 +151,7 @@ async function assemblePublishedView(
   publishedTheme: PublishedTheme | null,
   viewerControls: ViewerControls | null,
   token: string,
-  settled: () => void,
+  says: (outcome: Outcome) => void,
   signal?: AbortSignal,
 ): Promise<PublishedView> {
   // Published renders carry the effective published field set, not the
@@ -162,7 +164,12 @@ async function assemblePublishedView(
   // Every label carries the fallbacks of the basemap the map has saved,
   // as every other answer does; the page paints by the basemap it draws.
   const labelTone = fallbackLabelTone(map);
-  const steady = new Set<string>();
+  // All that no data decides is taken now, in the moment the state's tag was
+  // made. Read at the end, it could be another's: an administrator's setting,
+  // changed and changed back, moves neither the map nor its tag.
+  const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
+  const turns = newTurns();
+  let pressed = false, unfinished = false, moves = false;
   // A hidden layer contributes no feature data to the published payload:
   // the viewer offers readers no way to see it, so its rows have no
   // reader. Widgets bound to it still ship and compute — hide the
@@ -171,18 +178,22 @@ async function assemblePublishedView(
     layers
       .filter((l) => l.visible)
       .map(async (l): Promise<PublishedLayer> => {
-        const render = publishedRender(
-          await renderLayer(scope, l, signal, {
-            published,
-            tileAccess: publishedTileAccess(token, l.id),
-            drawn: async (conn) => { if (await settledLayers(conn, [l])) steady.add(l.id); },
-          }),
-          token,
-          l.id,
-        );
+        let steady = false;
+        // Once, before anything runs: a layer that is hidden or deleted while
+        // the others are waited for fails in its own place. The readers then
+        // find that the map has changed, and are answered from what it is now.
+        const tileAccess = publishedTileAccess(token, l.id);
+        const drawn = await pressedQuery(turns, () => renderLayer(scope, l, signal, {
+          published,
+          tileAccess,
+          drawn: async (conn) => { steady = await settledLayers(conn, [l]); },
+        }), (answer) => answer.error?.code, signal);
+        const render = publishedRender(drawn.answer, token, l.id);
         // An evaluation can still be refused once its answer is complete, and
         // tiles being prepared are there the next time.
-        if (!render.ok || render.tiles?.state === "building") steady.delete(l.id);
+        if (!render.ok || render.tiles?.state === "building") unfinished = true;
+        else if (!steady) moves = true;
+        if (drawn.pressed) pressed = true;
         // The render says whether it shipped without the live filters (it
         // may have fallen back to SQL); when it did, the viewer gets their
         // settled ranges to enforce.
@@ -226,11 +237,13 @@ async function assemblePublishedView(
       }),
   );
 
-  const timeline = await publishedTimeline(scope, map.timeline, layers, signal);
-  // Every layer is drawn, by a query that answers the same while its data is
-  // the same. A timeline that should be there and is not may have failed.
-  if (steady.size === rendered.length && (timeline !== null || dockedWindow(map.timeline, layers) === null)) settled();
-  const { widgets, viewerControls: controls, ...frame } = publishedFrame(map, layers, publishedTheme, viewerControls, token);
+  const { answer: timeline } = await pressedQuery(turns, () => publishedTimeline(scope, map.timeline, layers, signal), () => undefined, signal);
+  // A timeline that should be there and is not may have failed. Settled is
+  // what has every layer drawn, by a query that answers the same while its
+  // data is the same.
+  if (timeline === null && dockedWindow(map.timeline, layers) !== null) unfinished = true;
+  if (pressed) says("pressed");
+  else if (!moves) says(unfinished ? "unfinished" : "settled");
   return { ...frame, timeline, layers: rendered, widgets, viewerControls: controls };
 }
 

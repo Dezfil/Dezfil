@@ -18,16 +18,19 @@ it("keeps a cached published result until freshness expires, then evaluates unde
   await createLayer(scope, map.id, { name: "Point", sql: "SELECT ST_Point(1, 2) AS geom" }, revision());
   const { token } = publishMap(scope, map.id, {}, revision());
   writeStoredSettings({ queryTimeoutS: 60 }, f.db);
-  const now = Date.now(), cached = await getPublishedView(token, now);
+  const now = Date.now();
+  // The view's age is counted to the millisecond, so the time this takes is left out.
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  const cached = await getPublishedView(token, now);
   expect(cached?.layers[0].render).toMatchObject({ ok: true, featureCount: 1 });
 
   const held = Promise.withResolvers<Awaited<ReturnType<typeof engine.connectQueryInstance>>>();
   const connect = vi.spyOn(engine, "connectQueryInstance").mockReturnValue(held.promise);
   writeStoredSettings({ queryTimeoutS: 5 }, f.db);
-  expect(await getPublishedView(token, now + 29_999)).toBe(cached);
+  expect(await getPublishedView(token, now + 29_999)).toEqual(cached);
   expect(connect).not.toHaveBeenCalled();
 
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now });
   const pending = getPublishedView(token, now + 30_000);
   let settled = false;
   const markSettled = () => { settled = true; };
@@ -39,7 +42,6 @@ it("keeps a cached published result until freshness expires, then evaluates unde
     await vi.advanceTimersByTimeAsync(2);
     expect(settled).toBe(true);
     const fresh = await pending;
-    expect(fresh).not.toBe(cached);
     expect(fresh?.layers[0].render).toMatchObject({ ok: false, error: { code: "query_timeout" } });
     expect(cached?.layers[0].render.ok).toBe(true);
   } finally {

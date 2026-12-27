@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.10.0]
+
 ### Changed
 
 - Compatibility: Dezfil no longer starts on data that a newer version updated. It
@@ -14,6 +16,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   says what to do: start the newer version again, or restore the backup from
   before the upgrade. [Upgrade](docs/self-host/upgrade.md#go-back-to-the-old-version)
   shows how to go back.
+- A published map serves many readers at once. Those who open it in the same
+  moment share one drawing of the map, and one count of its widgets' numbers.
+  Each had one of their own, which could leave some of a crowd with a layer
+  missing, and the map's owner waiting. Unpublishing or changing the map takes
+  effect for every reader at once, also for those who wait for their answer. New
+  data shows within `DEZFIL_PUBLISH_FRESHNESS_S`, 30 seconds unless you set it,
+  and a reader who was waiting as it arrived may still get the data from before.
 
 ### Fixed
 
@@ -21,6 +30,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   cannot read the saved one, as after a restore with another key. It stays the
   same connection, so its snapshots refresh again. Until now it had to be deleted
   and added again, and its snapshots could no longer refresh.
+- A layer of a published map that was refused memory while other queries ran is
+  asked for once more after them, and so are the widgets' numbers. If others were
+  in its way again, the map without the layer is kept for three seconds only, and
+  the page reads the map again by itself, three times within half a minute. It
+  was kept for 30 seconds, and whoever pressed **Retry** was sent it again.
 
 ## [0.9.0]
 
@@ -928,7 +942,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dezfil/Dezfil/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dezfil/Dezfil/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Dezfil/Dezfil/compare/v0.6.0...v0.7.0

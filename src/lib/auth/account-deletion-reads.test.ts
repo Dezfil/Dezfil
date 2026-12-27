@@ -74,7 +74,7 @@ it("holds an earlier anonymous assembly through its final read without retaining
   metadataDb().exec("UPDATE accounts SET status = 'deleting' WHERE id = 'target'");
   let done = false; const drained = drainAccountWork("target").then(() => { done = true; });
   await new Promise(r => setImmediate(r)); expect(done).toBe(false);
-  release.resolve(); expect(await earlier).toBe(view); await drained;
+  release.resolve(); expect(await earlier).toEqual(view); await drained;
   expect(await resolvePublishedView("target-link", Date.now(), async () => view)).toBeNull();
 });
 

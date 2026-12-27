@@ -18,6 +18,7 @@ import {
 import { getMap, setPublishedTheme } from "@/lib/metadata/maps";
 import { privateLayerFields } from "@/lib/field-dependencies";
 import { publishedFieldsFor } from "./published-fields";
+import * as layerService from "@/lib/layer-service";
 import { baseFields, createLayer, renderLayer, updateLayer } from "@/lib/layer-service";
 import {
   computeWidgetValues,
@@ -159,12 +160,15 @@ describe("freshness bound", () => {
     process.env.DEZFIL_PUBLISH_FRESHNESS_S = "30";
     const map = await mapWithLayer();
     const { token } = publishMap(testAccountScope(), map.id, {}, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const render = vi.spyOn(layerService, "renderLayer");
     const t0 = 1_000_000;
     const a = await getPublishedView(token, t0);
     const b = await getPublishedView(token, t0 + 10_000); // within bound
-    expect(b).toBe(a); // same cached object
+    expect(b).toEqual(a); // held, and drawn once
+    expect(render).toHaveBeenCalledTimes(1);
     const c = await getPublishedView(token, t0 + 31_000); // past bound
-    expect(c).not.toBe(a); // recomputed
+    expect(render).toHaveBeenCalledTimes(2); // drawn anew
+    render.mockRestore();
     expect(c?.name).toBe("m");
   });
 

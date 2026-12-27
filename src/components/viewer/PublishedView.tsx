@@ -27,6 +27,7 @@ import {
   type ExtentLayer,
 } from "@/lib/map-extent";
 import { fetchPublishedExtent } from "./published-extent";
+import { useAskAgain } from "./use-ask-again";
 import { publishedEndpoints } from "./published-endpoints";
 import { movedWindow, msToTimeValue } from "./published-window";
 import {
@@ -308,6 +309,8 @@ export function PublishedView({
     const timer = setTimeout(() => setPollTick((t) => t + 1), 5000);
     return () => clearTimeout(timer);
   }, [status, preparing, failedReads]);
+
+  useAskAgain(view, failedReads, useCallback(() => setPollTick((t) => t + 1), []));
 
   const renderedLayers: RenderedLayer[] = useMemo(
     () =>
