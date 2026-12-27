@@ -23,6 +23,7 @@ const publicOperations = new Set([
 const routes = implementedRoutes();
 const KEPT = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render",
   "/api/layers/{id}/tiles/{z}/{x}/{y}"];
+const SAVED = ["/api/tables/{name}/export", "/api/projects/{id}/export", "/api/layers/{id}/export/{format}", "/api/query/export"];
 const protectedRoutes = routes.filter(route => !publicOperations.has(`${route.method.toUpperCase()} ${route.path}`));
 const input = (pathname: string, method = "GET", headers: Record<string, string> = {}) => new NextRequest(socketRequest(new Request(origin + pathname, { method, headers: { origin, ...headers } })));
 beforeEach(() => { db = metadata.open(":memory:"); vi.spyOn(metadata, "metadataDb").mockReturnValue(db); });
@@ -128,9 +129,11 @@ it.each([["cookie", undefined], ["token", undefined], ["cookie", "1"], ["token",
     const response = gateRequest(input(route.path.replaceAll(/\{[^}]+\}/g, "fixture"), route.method.toUpperCase(), headers));
     expect(response.headers.get("x-middleware-next"), route.path).toBe("1");
     // The pictures, a layer's inline drawing and its tiles are left to their
-    // routes, which say what the browser may keep; every other answer is never kept.
+    // routes, which say what the browser may keep; every other answer is never
+    // kept, and a file goes out as it is, so that it has a length.
     const revalidated = route.method === "get" && KEPT.includes(route.path);
-    expect(response.headers.get("cache-control"), route.path).toBe(revalidated ? null : "private, no-store");
+    expect(response.headers.get("cache-control"), route.path).toBe(revalidated ? null
+      : route.method === "get" && SAVED.includes(route.path) ? "private, no-store, no-transform" : "private, no-store");
   }
-  for (const path of KEPT) expect(protectedRoutes.some(route => route.method === "get" && route.path === path), path).toBe(true);
+  for (const path of [...KEPT, ...SAVED]) expect(protectedRoutes.some(route => route.method === "get" && route.path === path), path).toBe(true);
 });

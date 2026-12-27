@@ -13,6 +13,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   themes and in every **Color**. They had it only on a panel.
 - On a phone, a tap at the left edge or the foot of the button that hides the
   timeline hides it. It went to the date and to the window's handle.
+- The browser shows how much of a download is still to come: a layer, a dataset,
+  a project and a query's result arrive with their length. GeoJSON and CSV are
+  sent uncompressed for it, so they take longer over a slow connection.
 
 ## [0.8.0]
 

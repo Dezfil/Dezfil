@@ -36,6 +36,13 @@ function revalidatedRead(pathname: string, method: string): boolean {
       /^\/api\/templates\/[^/]+\/picture$/.test(pathname)));
 }
 
+/** A file that a person saves. It goes out as it is, never compressed on the
+ * way by this server or by a proxy in front of it: compressed, it has no length,
+ * and a browser cannot say how much of it is still to come. */
+function savedFile(pathname: string, method: string): boolean {
+  return method === "GET" && /^\/api\/(?:(?:tables|projects)\/[^/]+\/export|layers\/[^/]+\/export\/[^/]+|query\/export)$/.test(pathname);
+}
+
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */
 export function gateRequest(request: Request): Response {
   const pathname = new URL(request.url).pathname;
@@ -84,6 +91,7 @@ export function gateRequest(request: Request): Response {
     if (isAdminRequest(pathname)) requireAdmin(context, metadataDb(), Date.now());
     const refusal = apiMethodResponse(pathname, request.method);
     const response = refusal || !revalidatedRead(pathname, request.method) ? privateResponse(refusal ?? NextResponse.next()) : NextResponse.next();
+    if (!refusal && savedFile(pathname, request.method)) response.headers.set("cache-control", "private, no-store, no-transform");
     // A page nobody has is asked for by this server alone, for an address whose
     // own answer carries the cookie.
     if (!request.headers.has("authorization") && context.credential.kind === "session" && pathname !== "/api/auth/sign-out" && pathname !== NO_PAGE) {

@@ -26,6 +26,7 @@ import {
 import { trackInflight } from "@/lib/query/inflight";
 import { collectInputs } from "@/lib/query/evaluation-inputs";
 import { layerDownloadSource } from "@/lib/export/layer-download-source";
+import { savedLength } from "@/lib/export/saved-length";
 
 type Params = { params: Promise<{ id: string; format: string }> };
 
@@ -241,7 +242,7 @@ async function preparedDownload(
   return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
     headers: {
       "content-type": claimed.contentType,
-      "content-length": String(claimed.size),
+      ...savedLength(claimed.size),
       "content-disposition": `attachment; filename="${claimed.filename}"`,
       "cache-control": "no-store",
     },
