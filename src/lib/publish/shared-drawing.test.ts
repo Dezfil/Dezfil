@@ -304,6 +304,38 @@ describe("a reader who comes after a change", () => {
   });
 });
 
+it("who has waited past the freshness bound is not answered from a view held longer", async () => {
+  await ask();
+  invalidatePublishedToken(token);
+  let clock = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => clock);
+  // The first drawing is held open alone; those after it go through.
+  const gate = Promise.withResolvers<void>(), render = layers.renderLayer;
+  gates.push(gate);
+  let begun = 0;
+  vi.spyOn(layers, "renderLayer").mockImplementation(async (...args) => {
+    const first = begun++ === 0, answer = await render(...args);
+    if (first) await gate.promise;
+    return answer;
+  });
+  const waits = ask();
+  await vi.waitFor(() => { expect(begun).toBe(1); });
+  clock += 1000;
+  run("UPDATE maps SET name = 'Survey 2' WHERE id = ?", map.id);
+  // This view is held, and one second later its data is replaced.
+  expect((await ask()).text).toContain("roads a");
+  clock += 1000;
+  const file = "tables/roads-again.parquet";
+  copyFileSync(path.join(directory, tables.parks.file), path.join(directory, file));
+  run("UPDATE data_tables SET file = ? WHERE id = ?", file, tables.roads.id);
+  clock += 38_000;
+  gate.resolve();
+  const answer = await waits;
+  expect(answer).toMatchObject({ status: 200, caching: "private, no-cache" });
+  expect(answer.text).toContain("Survey 2");
+  expect(answer.text).toContain("parks a");
+});
+
 describe("a drawing that fails", () => {
   it("fails those who waited for it, and nobody after them", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -94,10 +94,14 @@ async function resolvePublishedAnswerWork(
   // Assembly performs asynchronous queries. If durable state changes across
   // one pass, discard the mixed result and begin again from the new state.
   // Revocation returns null and can never repopulate the cache.
+  //
+  // Time goes on for who waits: a held view is as old for them as for one who
+  // comes in the moment they look at it.
+  const came = Date.now(), at = () => now + Date.now() - came;
   for (let byItself = false; ;) {
-    const snapshot = resolvePublication(token);
+    const looked = at(), snapshot = resolvePublication(token);
     if (!snapshot) break;
-    const held = heldView(token, snapshot, now);
+    const held = heldView(token, snapshot, looked);
     if (held && (!holds || held.tag === null)) return { json: held.json, tag: held.tag };
     const standing = await taggedPublication(token, signal);
     if (!standing) break;
@@ -105,12 +109,12 @@ async function resolvePublishedAnswerWork(
     const revision = revisionOf(assembling);
     if (tag !== null && holds?.(tag)) return { json: null, tag };
     // Looked for again: the names may have taken as long as another's drawing.
-    const kept = tag === null ? null : heldView(token, assembling, now);
+    const kept = tag === null ? null : heldView(token, assembling, at());
     if (kept?.tag === tag) return { json: kept.json, tag };
     const drawing: Drawing<{ json: Buffer<ArrayBuffer>; began: number }> = await drawPublication(assembling.scope,
       // The revision too: a change that was undone leaves the tag as it was.
       tag === null || byItself ? null : `view ${tag} ${revision}`,
-      async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: now }), signal);
+      async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), began: looked }), signal);
     const { value: { json, began }, outcome, inputs, generation } = drawing;
     // Who waited for a drawing that is not for them is answered like one who
     // comes now: from the view held, or by a drawing of their own.
