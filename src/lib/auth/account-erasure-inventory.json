@@ -7515,6 +7515,11 @@
         "memory:picture-attempts"
       ]
     },
+    "memory:src/lib/pictures/queue.ts#PictureQueue.yieldedSince": {
+      "stores": [
+        "memory:picture-scheduler"
+      ]
+    },
     "memory:src/lib/pictures/service.ts#PictureService.now": {
       "stores": [
         "memory:picture-scheduler"

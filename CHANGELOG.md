@@ -16,6 +16,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   again by itself. What an owner does in the builder does not wait in that line.
   Two to four are drawn at a time, which follows from `DEZFIL_QUERY_MEMORY_MB` and
   `DEZFIL_RENDER_CAP_BYTES`.
+- The server begins no new picture for a map card while published maps are drawn or
+  wait their turn, but for one every five minutes where that goes on without a break.
 
 ### Fixed
 
