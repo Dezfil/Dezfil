@@ -37,3 +37,31 @@ test("Fit puts the lowest of the data above the timeline", async ({ browser, bas
   expect(lowest).toBeGreaterThan(strip.y - 40);
   await context.close();
 });
+
+for (const [width, height] of [[956, 440], [1280, 420], [1280, 560], [1280, 600]] as const) {
+  test(`at ${width} × ${height} no button of the map stands over the timeline`, async ({ browser, baseURL }) => {
+    const { context, page } = await phone(browser, baseURL!, { width, height }, desk(baseURL!));
+    await page.goto(`/maps/${mapId}`);
+    await expect(page.getByTestId("timeline")).toBeVisible({ timeout: 60_000 });
+    const parts = async (): Promise<Part[]> => {
+      const out: Part[] = [];
+      for (const [name, selector] of [["button", "[data-builder-buttons] button"], ["time strip", "[data-testid=timeline]"]]) {
+        for (const each of await page.locator(selector).all()) {
+          const box = (await each.boundingBox())!;
+          out.push({ name: `${name} ${(await each.getAttribute("aria-label")) ?? ""}`.trim(), group: name, left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height });
+        }
+      }
+      return out;
+    };
+    // The stage comes in with a movement of its own.
+    let last = "";
+    await expect.poll(async () => { const now = JSON.stringify(await parts()), same = now === last; last = now; return same; }, { intervals: [300] }).toBe(true);
+    const now = await parts();
+    expect(now.length).toBe(8);
+    expect(covering(now)).toEqual([]);
+    // Play is the timeline's own to press.
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+    await context.close();
+  });
+}

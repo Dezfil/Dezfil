@@ -22,6 +22,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   put it.
 - **Fit to data** in the builder leaves the lowest of the data above the timeline,
   not under it.
+- In a low window the map's buttons stand in two or three columns while a
+  timeline is open. In one column they covered its **Play** button.
 
 ## [0.8.0]
 
