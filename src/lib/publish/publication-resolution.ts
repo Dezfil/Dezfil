@@ -6,7 +6,7 @@ import { forgetPublications } from "@/lib/query/publication-namespace";
 import type { ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { servableToPublication } from "@/lib/artifact-access";
 import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
-import { answersOthers, drawPublication, endOfWaiting, type Outcome, type Standing } from "./shared-drawing";
+import { answersOthers, drawPublication, type Outcome, type Standing } from "./shared-drawing";
 import type { PublishedView } from "./publish-service";
 
 type PublicationSnapshot = NonNullable<ReturnType<typeof resolvePublication>>;
@@ -68,7 +68,6 @@ interface Assembled {
   assembling: PublicationSnapshot;
   tag: string | null;
   revision: string;
-  state: string | null;
   began: number;
   ended: number;
 }
@@ -138,15 +137,13 @@ async function resolvePublishedAnswerWork(
   //
   // Time goes on for who waits: a held view is as old for them as for one who
   // comes in the moment they look at it.
-  const came = Date.now(), at = () => now + Date.now() - came, end = endOfWaiting();
-  // A state that has turned out to move by itself has no name here any more.
-  let byItself: string | null = null;
+  const came = Date.now(), at = () => now + Date.now() - came, asked = performance.now();
   const found = ({ publication: assembling, tag }: Tagged, looked: number): Standing<Assembled> => {
     // The revision too: a change that was undone leaves the tag as it was.
-    const revision = revisionOf(assembling), state = tag === null ? null : `view ${tag} ${revision}`;
+    const revision = revisionOf(assembling);
     return {
-      scope: assembling.scope, state: state === byItself ? null : state,
-      draw: async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), assembling, tag, revision, state, began: looked, ended: at() }),
+      scope: assembling.scope, state: tag === null ? null : `view ${tag} ${revision}`,
+      draw: async (says, signal) => ({ json: Buffer.from(JSON.stringify(await assemble(assembling, says, signal))), assembling, tag, revision, began: looked, ended: at() }),
     };
   };
   // Looked for again once the names are there: they may have taken as long as
@@ -169,17 +166,14 @@ async function resolvePublishedAnswerWork(
     if (standing.tag !== null && holds?.(standing.tag)) return { json: null, tag: standing.tag };
     const kept = heldAsItStands(standing);
     if (kept) return { json: kept.json, tag: kept.tag };
-    const drawing = await drawPublication(`view ${token}`, found(standing, looked), lookAnew, end, signal);
+    const drawing = await drawPublication(`view ${token}`, found(standing, looked), lookAnew, asked, signal);
     if (!drawing) continue;
     // What was drawn is the map as it stood when its turn had come, which may
     // be a later state than the one found here.
-    const { value: { json, assembling, tag, revision, state, began, ended }, outcome, inputs, generation } = drawing;
+    const { value: { json, assembling, tag, revision, began, ended }, outcome, inputs, generation } = drawing;
     // Who waited for a drawing that is not for them is answered like one who
     // comes now: from the view held, or by a drawing of their own.
-    if (drawing.joined && !answersOthers(outcome)) {
-      if (outcome === "moves") byItself = state;
-      continue;
-    }
+    if (drawing.joined && !answersOthers(outcome)) continue;
     const current = resolvePublication(token, undefined, admitted);
     if (!current) break;
     // This assembly was admitted before acceptance. Its read finishes once,

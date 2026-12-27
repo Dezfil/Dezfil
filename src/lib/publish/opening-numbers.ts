@@ -3,7 +3,7 @@ import { computeWidgetValues, countedFrom, type WidgetValues } from "@/lib/widge
 import { newTurns, pressedQuery } from "./pressed-query";
 import { resolvePublication } from "./publication-scope";
 import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
-import { answersOthers, drawPublication, endOfWaiting, type Standing } from "./shared-drawing";
+import { answersOthers, drawPublication, type Standing } from "./shared-drawing";
 
 /** What a reader is answered: the numbers, or null for one who holds them,
  * and the tag they may be kept under. */
@@ -30,14 +30,11 @@ const numbersTag = (state: string | null) => state && state.replace(/"$/, '.numb
  * the numbers whether they may be kept.
  */
 export async function openingNumbers(token: string, holds: Holds, signal?: AbortSignal): Promise<OpeningNumbers | null> {
-  const end = endOfWaiting();
-  // A state that has turned out to move by itself has no name here any more.
-  let byItself: string | null = null;
+  const asked = performance.now();
   const found = (standing: Tagged): Standing<Counted> => {
     const { map, layers, scope } = standing.publication, tag = numbersTag(standing.tag), revision = revisionOf(standing.publication);
-    const state = tag === null ? null : `numbers ${tag} ${revision}`;
     return {
-      scope, state: state === byItself ? null : state,
+      scope, state: tag === null ? null : `numbers ${tag} ${revision}`,
       draw: async (says, signal) => {
         let same = false;
         const { answer: values } = await pressedQuery(newTurns(), () =>
@@ -45,7 +42,7 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
         // A card whose layer is gone stays the same; any other error is a failure.
         if (same) says("settled");
         else if (values.widgets.some((card) => "error" in card && card.errorCode !== "widget_layer_missing")) says("unfinished");
-        return { values, tag, revision, state };
+        return { values, tag, revision };
       },
     };
   };
@@ -60,14 +57,11 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
     // A tag's name can be told from the view's. Only what is known to stay the
     // same is confirmed at once; the rest is counted, and judged with it.
     if (here !== null && holds?.(here) && knownSettled(from.layers, from.fields)) return { values: null, tag: here };
-    const counting = await drawPublication(`numbers ${token}`, found(standing), lookAnew, end, signal);
+    const counting = await drawPublication(`numbers ${token}`, found(standing), lookAnew, asked, signal);
     if (!counting) continue;
-    const { value: { values, tag, revision, state }, outcome } = counting;
+    const { value: { values, tag, revision }, outcome } = counting;
     // Who waited for numbers that are not for them has them counted anew.
-    if (counting.joined && !answersOthers(outcome)) {
-      if (outcome === "moves") byItself = state;
-      continue;
-    }
+    if (counting.joined && !answersOthers(outcome)) continue;
     // Judged again by the map as it stands now, for each who waited: the owner
     // may have taken back the map, its cards or a dataset, or changed a query.
     const current = resolvePublication(token);
@@ -78,4 +72,4 @@ export async function openingNumbers(token: string, holds: Holds, signal?: Abort
 }
 
 /** Numbers as they were counted, and what state of the map they are of. */
-interface Counted { values: WidgetValues; tag: string | null; revision: string; state: string | null }
+interface Counted { values: WidgetValues; tag: string | null; revision: string }

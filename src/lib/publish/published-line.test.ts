@@ -106,6 +106,42 @@ it("as many are drawn at once as could each have a layer of the largest answer, 
   expect([atOnce(2048, 134_217_728), atOnce(4096, 134_217_728), atOnce(768, 134_217_728), atOnce(64, 134_217_728), atOnce(768, 60_000_000)]).toEqual([3, 4, 2, 2, 3]);
 });
 
+it.each([12, 19, 25])("the numbers of a map that moves by itself reach all who ask, also where one count takes %i seconds, and none older than their question", async (seconds) => {
+  taken.leave();
+  moving(second);
+  const named = getPublishedView(second.token, Date.now()); (await nth(1)).go(); await named;
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const counts: number[] = [];
+  vi.mocked(widgetService.computeWidgetValues).mockImplementation(async () => {
+    const value = performance.now();
+    counts.push(value);
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return { widgets: [{ id: "w", type: "formula", value, baseline: value }], layers: [] };
+  });
+  const read = async () => {
+    const asked = performance.now(), response = await readNumbers(socketRequest(new Request(`http://instance.test/api/published/${second.token}/widget-values`)), { params: Promise.resolve({ token: second.token }) });
+    const { widgets } = await response.json() as { widgets?: { value: number }[] };
+    return { status: response.status, tag: response.headers.get("etag"), newer: !!widgets && widgets[0].value >= asked, waited: (performance.now() - asked) / 1000 };
+  };
+  // Twenty pages in the first moment, and then five more in each count that follows.
+  const readers: ReturnType<typeof read>[] = [];
+  let over = false;
+  for (let step = 0; !over; step++) {
+    const at = step / 4, wave = Math.floor(at / seconds);
+    if (at < 5) readers.push(read());
+    else if (wave < 5 && at % seconds >= 3 && at % seconds < 4.25) readers.push(read());
+    if (wave === 5 && at % seconds === 0) void Promise.all(readers).then(() => { over = true; });
+    for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(step).toBeLessThan(2000);
+  }
+  const answers = await Promise.all(readers);
+  expect(answers.filter(({ status, tag, newer }) => status !== 200 || tag !== null || !newer)).toEqual([]);
+  // The count they came in, and the next: nobody waits for a third.
+  expect(Math.max(...answers.map(({ waited }) => waited))).toBeLessThanOrEqual(2 * seconds + 1);
+  expect(counts).toHaveLength(6);
+});
+
 describe("a link that has a place", () => {
   const stands = (line: ReturnType<typeof createLine>, ...links: string[]) => links.map((link) => {
     const place = line.stand(link), one = { link, drawing: place.turn === null, leave: place.leave };
@@ -215,8 +251,9 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
 
   it("does not wait behind each reader of a map that moves by itself", async () => {
     moving(second);
-    const crowd = Array.from({ length: 12 }, () => ask(second));
+    const crowd = [ask(second)];
     await nth(1);
+    crowd.push(...Array.from({ length: 11 }, () => ask(second)));
     await vi.waitFor(() => { expect(sharedDrawingsForTests().map(([, readers]) => readers)).toEqual([12]); });
     drawings[0].go(); await Promise.race(crowd);
     for (let i = 0; i < 40; i++) await new Promise((resolve) => setImmediate(resolve));
@@ -225,9 +262,9 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     isWhole(await other);
     for (const answer of await Promise.all(crowd)) expect(answer).toMatchObject({ status: 200, tag: null });
     clearInterval(going);
-    // One view, which is held for all. One count for who came first, one for the
-    // next of them, and one for all others.
-    expect(begun()).toEqual(lane === "the view" ? ["Second", "Third"] : ["Second", "Second", "Second", "Third"]);
+    // One view, which is held for all. One count for who came first, and one for
+    // all who came while that was under way.
+    expect(begun()).toEqual(lane === "the view" ? ["Second", "Third"] : ["Second", "Second", "Third"]);
   });
 
   it("gives up the place when the last who waited for that map has gone", async () => {
@@ -352,9 +389,8 @@ describe.each(Object.keys(lanes))("who asks for %s of a map that is not yet draw
     expect(begun()).toEqual(["First"]);
   });
 
-  // Each stood for themselves here at first: a state that cannot be told has no
-  // name to share a drawing under. But who comes before the drawing begins needs
-  // none, since all that it reads is read after they came.
+  // Such a state has no name to share a drawing under. Who comes before the
+  // drawing begins needs none, since all that it reads is read after they came.
   it("shares the place also where the state of the map cannot be told", async () => {
     const before = ask(first);
     await nth(1);
