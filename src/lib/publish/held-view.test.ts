@@ -15,7 +15,8 @@ import { getPublishedView, publishMap, resetPublishCache } from "./publish-servi
 
 /**
  * How long the server keeps a published view in its memory: for the freshness
- * bound, and no longer because nobody asks for that map again.
+ * bound, no longer because nobody asks for that map again, and less long where
+ * all that is kept would take too much.
  */
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string, ada: AccountScope, map: MapRecord, token: string;
@@ -65,5 +66,23 @@ it("does not let a view go at once where it may be held for months", async () =>
   vi.stubEnv("DEZFIL_PUBLISH_FRESHNESS_S", "9999999");
   await read();
   vi.advanceTimersByTime(60_000);
+  expect(publicationViewsForTests()).toEqual([token]);
+});
+
+it("lets the oldest views go where all together would take too much, and keeps the newest in any case", async () => {
+  const others: string[] = [];
+  for (const name of ["Second", "Third"]) {
+    const other = createMap(ada, name), now = () => ({ expectedRevision: readDocumentRevision({ kind: "map", id: other.id })?.editRevision });
+    await createLayer(ada, other.id, { name: "Roads", sql: "SELECT * FROM roads" }, now());
+    others.push(publishMap(ada, other.id, {}, now()).token);
+  }
+  const [second, third] = others, one = JSON.stringify(await read()).length;
+  resetPublishCache();
+  // Room for two of the three, and then for less than one.
+  vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", String(4 * 2.5 * one / 1_000_000));
+  for (const each of [token, second, third]) await getPublishedView(each, Date.now());
+  expect(publicationViewsForTests()).toEqual([second, third]);
+  vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", String(one / 1_000_000));
+  await read();
   expect(publicationViewsForTests()).toEqual([token]);
 });

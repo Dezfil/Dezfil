@@ -30,11 +30,22 @@ const cache = new Map<string, CacheEntry & { over: NodeJS.Timeout }>();
 /** The longest a timer counts; a longer one would end at once. */
 const TIMER_MS = 2 ** 31 - 1;
 
+/** How many bytes of views are held together: a quarter of what the queries
+ * may take. It is this process that holds them, beside the engine. */
+const heldBytes = (): number => limits.queryMemoryMb * 1_000_000 / 4;
+
 /** Holds a view for so long, in the place of the one before. It goes when its
  * time is over, whether or not anybody asks for that map again: a large map's
- * view takes many megabytes. */
+ * view takes many megabytes. Where all that is held would take too many, the
+ * oldest go first; the newest is held in any case. */
 function hold(token: string, entry: CacheEntry, ms: number): void {
   letGo(token);
+  let bytes = entry.json.length;
+  for (const { json } of cache.values()) bytes += json.length;
+  for (const [oldest, { json }] of [...cache]) {
+    if (bytes <= heldBytes()) break;
+    letGo(oldest); bytes -= json.length;
+  }
   cache.set(token, { ...entry, over: setTimeout(() => letGo(token), Math.min(ms, TIMER_MS)).unref() });
 }
 function letGo(token: string): void {

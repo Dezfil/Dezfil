@@ -21,7 +21,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The server gives back the memory of a published map 30 seconds after it was
   drawn, or after what `DEZFIL_PUBLISH_FRESHNESS_S` says. It kept the last answer
-  of every map until that map was read again.
+  of every map until that map was read again. All that it keeps together takes a
+  quarter of `DEZFIL_QUERY_MEMORY_MB`, and the oldest go first.
 
 ## [0.10.0]
 
