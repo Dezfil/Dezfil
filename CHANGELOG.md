@@ -7,6 +7,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Compatibility: Dezfil no longer starts on data that a newer version updated. It
+  ends with an error and leaves the database as it is, and the log's last line
+  says what to do: start the newer version again, or restore the backup from
+  before the upgrade. [Upgrade](docs/self-host/upgrade.md#go-back-to-the-old-version)
+  shows how to go back.
+
 ## [0.9.0]
 
 ### Added

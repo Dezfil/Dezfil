@@ -140,7 +140,7 @@ Then check the data in the app:
 2. In the **Status** card, click **Test** on the **Metadata database** row. You should see **Answered in** and a time, such as **Answered in 3 ms**.
 3. Open a map you know. You should see its layers as before.
 
-**Could not read the database.** means the database is at another version's level, or the test failed another way. It shows when an older version runs on data a newer one updated.
+**Could not read the database.** means the database is at another version's level, or the test failed another way. It shows when 0.9.0 or an older version runs on data a newer one updated.
 
 Keep the backup while you might go back. Before the next upgrade, move it away as [Back up](backup-and-restore.md#back-up) says. `docker image prune` removes the old images a download leaves without a tag.
 
@@ -157,7 +157,9 @@ When an update also changes what your data means, such as who owns it, the chang
 
 ## Go back to the old version
 
-An upgraded database cannot be turned back in place. An older version starts on data a newer one updated without a warning, but cannot use it safely. To go back, restore your backup and start the old image.
+An upgraded database cannot be turned back in place. To go back, restore your backup and start the old image.
+
+Without the restore, a version after 0.9.0 does not start on data a newer one updated. It leaves the database as it is, and its log ends with `A newer version of Dezfil updated this data` and what to do. 0.9.0 and older versions start on such data without a warning, but cannot use it safely.
 
 > [!WARNING]
 > Restoring replaces everything in the volume with the backup, so work done since the backup is lost. Step 1 keeps a copy of the current data.
