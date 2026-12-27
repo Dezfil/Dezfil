@@ -121,6 +121,15 @@ describe("a layer refused memory", () => {
     expect(asked).toHaveLength(3);
   });
 
+  it.each([["hidden", "UPDATE layers SET visible = 0 WHERE name = 'one'"], ["deleted", "DELETE FROM layers WHERE name = 'one'"]])("and %s by the owner before it is asked again leaves those who wait the map as it is now", async (_, change) => {
+    await layers.createLayer(ada, map.id, { name: "two", sql: "SELECT * FROM roads" }, revision());
+    const asked = refuse({ one: 1 }), done = another(), readers = [read(), read(), read()];
+    await vi.waitFor(() => { expect(asked).toHaveLength(2); expect(readsUnderWay()).toBe(1); });
+    metadataDb().exec(change);
+    done();
+    for (const reader of readers) expect(await reader).toEqual({ tag: expect.any(String), layers: [["two", "drawn"]] });
+  });
+
   it("is not asked again once its reader has left", async () => {
     const asked = refuse({ one: 1 }), done = another(), reader = new AbortController();
     const reading = getPublishedAnswer(token, clock, null, reader.signal);

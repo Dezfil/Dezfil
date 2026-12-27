@@ -175,9 +175,13 @@ async function assemblePublishedView(
       .filter((l) => l.visible)
       .map(async (l): Promise<PublishedLayer> => {
         let steady = false;
+        // Once, before anything runs: a layer that is hidden or deleted while
+        // the others are waited for fails in its own place. The readers then
+        // find that the map has changed, and are answered from what it is now.
+        const tileAccess = publishedTileAccess(token, l.id);
         const drawn = await pressedQuery(turns, () => renderLayer(scope, l, signal, {
           published,
-          tileAccess: publishedTileAccess(token, l.id),
+          tileAccess,
           drawn: async (conn) => { steady = await settledLayers(conn, [l]); },
         }), (answer) => answer.error?.code, signal);
         const render = publishedRender(drawn.answer, token, l.id);
