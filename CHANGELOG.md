@@ -11,6 +11,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The words of an error or a warning have enough contrast on a page too, in both
   themes and in every **Color**. They had it only on a panel.
+- On a phone, a tap at the left edge or the foot of the button that hides the
+  timeline hides it. It went to the date and to the window's handle.
 
 ## [0.8.0]
 
