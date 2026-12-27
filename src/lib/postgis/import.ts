@@ -79,6 +79,7 @@ const CAUSES: [RegExp, string][] = [
   [/unknown \(0\) SRID/i, ": its geometry column names no coordinate system (SRID 0). Set it in the database, such as with UpdateGeometrySRID"],
   [/permission denied/i, ": the connection's user may not read it"],
   [/Cannot find SRID|proj_create|could not (?:form|parse) projection/i, ": its coordinate system is not one the database can turn to WGS 84"],
+  [/password authentication|authentication failed|no pg_hba|too many (?:clients|connections)|connection slots|\b(?:role|database)\s+does not exist/i, ": the database did not let Dezfil in. Click Test now on the connection's page, and try again later if it has too many clients"],
   [/server closed the connection|terminating connection|no connection to the server|could not (?:connect|receive data|send data|translate)|connection (?:to server .{0,80})?(?:was |has been )?(?:closed|lost|refused|reset|timed out)|SSL (?:SYSCALL|connection|error)|broken pipe|the database system is/i, ": the connection to the database was lost. Try again, and check the connection if it happens again"],
   [/timeout|timed out/i, ": the database did not finish in time. Import fewer rows, with a filter or a row limit"],
 ];

@@ -585,6 +585,7 @@ describe("connection input contract", () => {
 });
 
 describe("a table that did not come", () => {
+  const CLOSED = ": the database did not let Dezfil in. Click Test now on the connection's page, and try again later if it has too many clients.";
   const LOST = ": the connection to the database was lost. Try again, and check the connection if it happens again.";
   const engine = (said: string) => new Error(`Invalid Error: IO Error: Failed to prepare COPY "COPY (SELECT \\"secret\\" FROM t) TO STDOUT": ${said}\n\nLINE 1: COPY (SELECT * FROM postgres_query('dezfil_source_1', 'SELECT 1')) TO '/data/tables/1.parquet'`);
   it.each<[string, boolean, string]>([
@@ -593,6 +594,9 @@ describe("a table that did not come", () => {
     ["ERROR:  Cannot find SRID (990000) in spatial_ref_sys", false, ": its coordinate system is not one the database can turn to WGS 84."],
     ['ERROR:  column "hight" does not exist', true, ". Check the filter expression."],
     ["ERROR:  invalid memory alloc request size", false, "."],
+    ['connection to server at "192.0.2.7", port 5432 failed: FATAL:  password authentication failed for user "reader"', true, CLOSED],
+    ["FATAL:  sorry, too many clients already", true, CLOSED],
+    ['FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute', true, CLOSED],
     ["server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally", true, LOST],
     ["FATAL:  terminating connection due to administrator command\nSSL connection has been closed unexpectedly", true, LOST],
     ["could not receive data from server: Connection timed out", true, LOST],
