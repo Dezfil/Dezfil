@@ -29,7 +29,7 @@ import {
 import { liveFilters, liveDim, type LiveDim } from "@/lib/live-filters";
 import { isBoundedOutcome } from "@/lib/query/bounded";
 import type { MapWidget } from "@/lib/widgets";
-import { settledSql } from "@/lib/query/settled-sql";
+import { settledLayers } from "@/lib/query/settled-sql";
 import { publishedFrame } from "./published-frame";
 import { resolvePublishedAnswer, type PublishedAnswer } from "./publication-resolution";
 import { dockedWindow } from "./reader-window";
@@ -175,7 +175,7 @@ async function assemblePublishedView(
           await renderLayer(scope, l, signal, {
             published,
             tileAccess: publishedTileAccess(token, l.id),
-            drawn: async (conn) => { if (await settledSql(conn, l.sql)) steady.add(l.id); },
+            drawn: async (conn) => { if (await settledLayers(conn, [l])) steady.add(l.id); },
           }),
           token,
           l.id,

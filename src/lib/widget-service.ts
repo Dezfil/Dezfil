@@ -1,6 +1,6 @@
 import { normalizeEngineError } from "@/lib/query/engine-message";
 import { namedSql } from "@/lib/query/named-sql";
-import { settledSql } from "@/lib/query/settled-sql";
+import { settledLayers } from "@/lib/query/settled-sql";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
@@ -399,6 +399,17 @@ export async function assertPublishedSelections(
   }
 }
 
+/** What the numbers on a map's cards are counted from: the cards shown, notes
+ * aside, the layers they stand on and the columns they name. */
+export function countedFrom(widgets: MapWidget[], layers: Layer[]) {
+  const shown = widgets.filter(isDataWidget).filter((w) => w.visible);
+  return {
+    shown,
+    layers: layers.filter((l) => shown.some((w) => w.layerId === l.id)),
+    fields: shown.flatMap((w) => [w.field, w.aggField]),
+  };
+}
+
 /**
  * Compute every visible widget's value plus per-layer constrained/total row
  * counts (the status line's truth). A widget whose layer is gone or whose
@@ -428,7 +439,7 @@ export async function computeWidgetValues(
       : [...map.widgets, draft]
     : map.widgets;
   // Notes are authored text — nothing to compute.
-  const widgets = effective.filter(isDataWidget).filter((w) => w.visible);
+  const from = countedFrom(effective, layers), widgets = from.shown;
   const layerById = new Map(layers.map((l) => [l.id, l]));
   return boundedEvaluation(async (conn, bounds) => {
     const values: WidgetValue[] = [];
@@ -498,14 +509,7 @@ export async function computeWidgetValues(
         failed = true;
       }
     }
-    if (settled) {
-      let same = !failed;
-      for (const layerId of new Set(widgets.map((w) => w.layerId))) {
-        const layer = layerById.get(layerId);
-        if (same && layer) same = await settledSql(conn, layer.sql);
-      }
-      settled(same);
-    }
+    settled?.(!failed && await settledLayers(conn, from.layers, from.fields));
     return { widgets: values, layers: counts };
   }, { signal, scope, again: true });
 }

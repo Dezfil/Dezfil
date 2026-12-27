@@ -307,6 +307,11 @@ describe("what goes out without a tag, never kept", () => {
     await held();
   });
 
+  it("a filter on a column named like a clock, which reads the clock once the column is gone", async () => {
+    run("UPDATE layers SET filters = ? WHERE id = ?", JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]), layer.id);
+    expect(await open()).toMatchObject({ ...unkept, body: { layers: [{ render: { ok: true } }] } });
+  });
+
   it("a layer that cannot be drawn", async () => {
     run("UPDATE data_tables SET name = 'gone' WHERE id = ?", tables.roads.id);
     expect(await open()).toMatchObject({ ...unkept, body: { layers: [{ render: { ok: false } }] } });

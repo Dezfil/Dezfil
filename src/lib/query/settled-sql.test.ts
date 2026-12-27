@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { connectQueryInstance, resetQueryInstance } from "@/lib/duckdb";
-import { settledSql } from "./settled-sql";
+import { settledLayers } from "./settled-sql";
 
 let conn: DuckDBConnection;
+const settled = (sql: string) => settledLayers(conn, [{ sql, filters: [] }]);
 beforeAll(async () => { conn = await connectQueryInstance(); });
 afterAll(() => { conn.disconnectSync(); resetQueryInstance(); });
 
@@ -18,7 +19,7 @@ describe("whether a statement answers the same from the same data", () => {
     "SELECT nullif(a, b), coalesce(a, b), split_part(a, ',', 1), list_sum([1, 2]), date_add(d, INTERVAL 1 DAY), extract(year FROM d), d > TIMESTAMP '2020-01-01' FROM t",
     "SELECT list_transform(l, x -> x + 1), {'a': 1}.a, unnest(l) FROM t, range(3)",
     "SELECT * FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.id = t.id)",
-  ])("is settled: %s", async (sql) => { expect(await settledSql(conn, sql)).toBe(true); });
+  ])("is settled: %s", async (sql) => { expect(await settled(sql)).toBe(true); });
 
   it.each([
     "SELECT * FROM t WHERE at > now() - INTERVAL 7 DAY",
@@ -41,7 +42,7 @@ describe("whether a statement answers the same from the same data", () => {
     "SELECT nobody_knows(a) FROM t",
     "SELECT this is not sql",
     "DROP TABLE t",
-  ])("moves by itself, or cannot be told: %s", async (sql) => { expect(await settledSql(conn, sql)).toBe(false); });
+  ])("moves by itself, or cannot be told: %s", async (sql) => { expect(await settled(sql)).toBe(false); });
 
   // The engine marks `age(timestamp)` consistent though it reads the clock.
   // These are the marks a new engine could get wrong the same way, as they

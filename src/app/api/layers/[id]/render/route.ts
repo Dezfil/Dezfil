@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
 import { holdsDrawing, layerDrawing } from "@/lib/layer-drawing";
-import { settledSql } from "@/lib/query/settled-sql";
+import { settledLayers } from "@/lib/query/settled-sql";
 import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
 
@@ -39,7 +39,7 @@ export async function GET(request: Request, { params }: Params) {
     let settled = false, json: Buffer<ArrayBuffer> | undefined;
     const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, {
       tileAccess: privateTileAccess(scope, id), written: (text) => { json = text; },
-      ...(drawing ? { context: drawing.context, drawn: async (conn, mode) => { settled = mode === "inline" && await settledSql(conn, layer.sql); } } : {}),
+      ...(drawing ? { context: drawing.context, drawn: async (conn, mode) => { settled = mode === "inline" && await settledLayers(conn, [layer]); } } : {}),
     }));
     const after = requireLayer(scope, id);
     // An evaluation can still be refused once its answer is written.

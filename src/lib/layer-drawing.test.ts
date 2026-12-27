@@ -165,6 +165,11 @@ describe("what goes out without a tag, never kept", () => {
     }
   });
 
+  it("a filter on a column named like a clock, which reads the clock once the column is gone", async () => {
+    run("UPDATE layers SET filters = ? WHERE id = ?", JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]), layer.id);
+    expect(await read()).toMatchObject({ ...unkept, body: { ok: true } });
+  });
+
   it("tiles and a layer that cannot be drawn", async () => {
     vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "1");
     expect(await read()).toMatchObject(unkept);

@@ -33,8 +33,8 @@ const wire = (values: WidgetValues): WidgetValues => ({
  * sent first, and most readers alone. They go out as the view does, under a
  * tag that names everything they were counted from. A browser, or a cache in
  * front, may keep them and asks again on every use: the request is admitted
- * and the link resolved first, and who holds the current numbers gets 304
- * before anything is counted. Refusals, and numbers that may come out
+ * and the link resolved first, and who holds the current numbers gets 304,
+ * before anything is counted once their SQL is known to stay the same. Refusals, and numbers that may come out
  * otherwise by themselves, are never kept.
  */
 async function readOpening(request: Request, { params }: Params) {

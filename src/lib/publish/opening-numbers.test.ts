@@ -16,6 +16,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import type { Layer, MapRecord } from "@/lib/metadata/maps";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import type { DataTable } from "@/lib/metadata/tables";
+import { forgetVerdicts } from "@/lib/query/settled-sql";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import type { WidgetValues } from "@/lib/widget-service";
 import { publishMap, resetPublishCache, unpublishMap } from "./publish-service";
@@ -115,6 +116,28 @@ describe("the numbers a published map opens with", () => {
     expect(given).not.toEqual([]);
   });
 
+  it("are confirmed to their holder after a restart too, once they were judged again", async () => {
+    const tag = await held();
+    forgetVerdicts();
+    expect(await open(tag)).toEqual({ status: 304, tag, caching: "private, no-cache", text: "" });
+    const given = statements();
+    expect((await open(tag)).status).toBe(304);
+    expect(given).toEqual([]);
+  });
+
+  it("have each query's SQL judged once, however many read them", async () => {
+    await edit(parks, { sql: "SELECT *, split_part(kind, ' ', 1) AS first FROM parks" });
+    await edit(roads, { sql: "SELECT *, date_add(DATE '2020-01-01', INTERVAL 1 DAY) AS day FROM roads" });
+    const given = statements(), judged = () => given.splice(0).filter((sql) => sql.includes("duckdb_functions()")).length;
+    expect((await open()).tag).not.toBeNull();
+    expect(judged()).toBeGreaterThan(0);
+    expect((await open()).tag).not.toBeNull();
+    expect(judged()).toBe(0);
+    await edit(parks, { sql: "SELECT *, lower(kind) AS low FROM parks" });
+    expect((await open()).tag).not.toBeNull();
+    expect(judged()).toBeGreaterThan(0);
+  });
+
   it("answer HEAD as GET, without the body", async () => {
     const tag = await held();
     expect(await ask(HEAD, "/widget-values", { method: "HEAD" })).toEqual({ status: 200, tag, caching: "private, no-cache", text: "" });
@@ -171,6 +194,31 @@ describe("what goes out without a tag, never kept", () => {
       expect(whole, sql).toMatchObject({ status: 200, caching: "private, no-cache" });
       expect((await view(whole.tag)).status, sql).toBe(304);
     }
+  });
+
+  it("a card or a filter on a column named like a clock, which reads the clock once the column is gone", async () => {
+    // Quoted or not, the engine takes such a name for its clock where the query has no column of it.
+    for (const cards of [[card("day", parks.id, { type: "category", field: "current_date" })],
+      [card("day", parks.id, { type: "category", field: "kind", agg: "max", aggField: "current_timestamp" })],
+      [card("day", parks.id, { field: "Localtimestamp", agg: "max" })]]) {
+      setMap("widgets", cards);
+      expect((await open()).tag, JSON.stringify(cards)).toBeNull();
+    }
+    setMap("widgets", [card("parks", parks.id)]);
+    await held();
+    run("UPDATE layers SET filters = ? WHERE id = ?", JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]), parks.id);
+    const filtered = await open();
+    expect(filtered).toMatchObject(unkept);
+    expect(values(filtered)).toEqual({ parks: 5 });
+  });
+
+  it("even to who names the tag they would have", async () => {
+    await edit(parks, { sql: "SELECT * FROM parks WHERE random() < 2" });
+    const named = () => view().then(({ tag }) => tag!.replace(/"$/, '.numbers"'));
+    // Asked before any reader had the numbers, and after.
+    for (let i = 0; i < 2; i++) expect(await open(await named())).toMatchObject(unkept);
+    setMap("widgets", [card("day", roads.id, { type: "category", field: "current_date" })]);
+    for (let i = 0; i < 2; i++) expect(await open(await named())).toMatchObject(unkept);
   });
 
   it("but not for a layer that no card shown counts on", async () => {
