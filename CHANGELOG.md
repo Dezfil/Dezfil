@@ -28,9 +28,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The assistant speaks to Anthropic in API version `2026-10-21`. A gateway that lets
   through only the versions it knows has to know this one. The key still arrives in
   `X-Api-Key`, with `ANTHROPIC_AUTH_TOKEN` beside it where that is set.
-- In SQL, a table's name can no longer hold a slash, a backslash, `*`, `?` or a
-  square bracket, also where a `WITH` clause defines it. `query_table` reads a
-  catalogue of the engine on its own, and not in one list with other tables.
+- In SQL, a table's name can no longer hold a slash or a backslash, also where a
+  `WITH` clause defines it. A catalogue of the engine, such as `duckdb_views()`, is
+  read on its own by `query_table`, takes no `NATURAL JOIN`, and its columns go by
+  its name or its alias, without `main.` before them.
 
 ### Fixed
 
@@ -43,12 +44,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Security
 
 - **Update if several accounts share your instance.** Whoever may write SQL there
-  could read datasets that nobody shared with them, with all their rows. They could
-  also read where Dezfil keeps its files and how the query engine is set. All of that
-  is refused now. Nothing could be changed that way, no file could be read beside the
-  datasets and map tiles in the making, and whoever only looks at a published map
-  could do none of it. An instance with one account is not concerned. All versions
-  before this one are affected.
+  could read datasets that nobody shared with them, with all their rows, and could
+  write files into the folder that holds the datasets. They could also read where
+  Dezfil keeps its files and how the query engine is set. All of that is refused now.
+  It took an account and SQL of one's own, which whoever looks at a published map
+  does not write. An instance with one account is not concerned. All versions before
+  this one are affected.
 
 ## [0.11.0]
 

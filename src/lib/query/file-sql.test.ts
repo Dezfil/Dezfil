@@ -186,6 +186,7 @@ it("refuses the path of a file as a name, also where a WITH clause defines it", 
  for (const name of [file, path.join(folder, "*.parquet"), path.join(folder, "?*"), `file://${file}`, `${folder}/./${path.basename(file)}`, "tables/x.parquet", "https://example.com/x.parquet"]) {
   for (const sql of past(name, "sentinel")) await expect(executeQuery(scope(), sql), sql).rejects.toMatchObject({ code: "sql_rejected" });
  }
+ for (const sql of ['SELECT * FROM "a/b".range(3)', 'SELECT * FROM "a/b".main.range(3)', 'SELECT * FROM "a\\\\b".range(3)']) await expect(executeQuery(scope(), sql), sql).rejects.toMatchObject({ code: "sql_rejected" });
  // Two names that one way of folding letters takes for the same, and the engine does not.
  const pattern = path.join(folder, "[k0-9a-f]*.parquet");
  for (const sql of [...past(pattern.replace("[k", "[\u212a"), "sentinel", pattern), ...past(pattern, "sentinel", pattern.replace("[k", "[\u212a"))]) await expect(executeQuery(scope(), sql), sql).rejects.toMatchObject({ code: "sql_rejected" });
@@ -215,6 +216,7 @@ it("keeps recursion, and names that a WITH clause shares with a dataset", async 
   ["WITH roads AS (SELECT sentinel || '!' AS a FROM roads) SELECT a FROM roads", ["owned!"]],
   ["(WITH roads AS (SELECT 'x' AS a) SELECT a FROM roads) UNION ALL SELECT sentinel FROM roads ORDER BY 1", ["owned", "x"]],
   ["WITH \"x.parquet\" AS (SELECT sentinel AS a FROM roads) SELECT a FROM \"X.parquet\"", ["owned"]],
+  ["WITH \"how many?\" AS (SELECT 'x' AS a) SELECT a FROM \"how many?\"", ["x"]],
   ["WITH \"\u212am\" AS (SELECT 'x' AS a) SELECT a FROM \"\u212aM\"", ["x"]],
  ] as const) expect((await executeQuery(scope(), sql)).preview.map((row) => row.a), sql).toEqual(rows);
 });

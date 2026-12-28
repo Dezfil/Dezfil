@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
-import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, foldName, namesWithin, selectNode, type SqlNode } from "./sql-tree";
+import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, closedSql, foldName, namesWithin, selectNode, type SqlNode } from "./sql-tree";
 import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
@@ -302,8 +302,9 @@ async function defineSynthetics(conn: DuckDBConnection, sql: string, synthetics:
 export async function namedSql(conn: DuckDBConnection, sql: string): Promise<string> {
   try {
     const synthetics: Synthetics = new Map();
-    const compiled = await compileNamedSql(conn, sql, synthetics);
-    return synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled;
+    // A space that came along with a paste may be a letter to the engine.
+    const compiled = await compileNamedSql(conn, sql.trimEnd(), synthetics);
+    return await closedSql(conn, synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled);
   } catch (error) {
     if (error instanceof ApiError || isOutOfMemory(error)) throw error;
     throw sqlError(error);

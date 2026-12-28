@@ -361,6 +361,21 @@ describe("effective queries on the hardened engine", () => {
 });
 
 describe("wrappable: trailing comments never break the wrapper", () => {
+  it("finds the ends where the engine finds them", () => {
+    for (const [sql, body] of [
+      ["SELECT 1 AS a --\r, 2 AS b", "SELECT 1 AS a --\r, 2 AS b"],
+      ["SELECT 1 AS a --\r\n-- b", "SELECT 1 AS a"],
+      ["SELECT 1 AS a --\f, 2 AS b", "SELECT 1 AS a"],
+      ["SELECT $é$ -- $é$ AS a -- b", "SELECT $é$ -- $é$ AS a"],
+      ["SELECT 1 AS a$$ -- $$", "SELECT 1 AS a$$"],
+      ["SELECT 1 AS é$$ -- $$", "SELECT 1 AS é$$"],
+      ["SELECT éE'\\' -- '", "SELECT éE'\\'"],
+      ["SELECT 1 AS a\u2028", "SELECT 1 AS a\u2028"],
+      ["SELECT 1 AS `a -- b` -- c", "SELECT 1 AS `a -- b`"],
+      ["SELECT 1 AS `a``-- b'` -- c", "SELECT 1 AS `a``-- b'`"],
+    ]) expect(wrappable(sql), JSON.stringify(sql)).toBe(body);
+  });
+
   it("strips a same-line trailing comment", () => {
     expect(wrappable("SELECT 1 -- note")).toBe("SELECT 1");
   });
