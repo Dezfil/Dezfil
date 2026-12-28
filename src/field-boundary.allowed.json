@@ -1,5 +1,4 @@
 [
-  {"check":"capitals","id":"src/components/builder/drawer/ParameterForm.module.css :: .label { text-transform }","goes":true},
   {"check":"paint","id":"src/components/ProjectsScreen.module.css :: .renameInput { background, border }","goes":true},
   {"check":"paint","id":"src/components/ProjectsScreen.module.css :: .renameInput:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/WorkflowScreen.module.css :: .nameInput { background, border }","goes":true},
@@ -35,12 +34,6 @@
   {"check":"paint","id":"src/components/builder/add-layer/AddLayerCatalog.module.css :: .search { background, border }","goes":true},
   {"check":"paint","id":"src/components/builder/add-layer/AddLayerCatalog.module.css :: .search:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/builder/drawer/OperationPicker.module.css :: .search { background, border }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .number { background, border }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .numberList .number:placeholder-shown { border-style }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .numberList .number[data-item-problem] { border-color }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .search { background, border }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .text { background, border }","goes":true},
-  {"check":"paint","id":"src/components/builder/drawer/ParameterForm.module.css :: .textarea { background, border }","goes":true},
   {"check":"paint","id":"src/components/builder/export/ExportImageCard.module.css :: .titleInput { background, border }","goes":true},
   {"check":"paint","id":"src/components/builder/export/ExportImageCard.module.css :: .titleInput:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/builder/search/SearchControl.module.css :: .field { background, border, box-shadow }","goes":true},
@@ -72,10 +65,6 @@
   {"check":"paint","id":"src/components/workflow-canvas/InputPicker.module.css :: .search input:focus-visible { outline, outline-offset }","goes":true},
   {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit { background, border }","goes":true},
   {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit:focus-visible { outline, outline-offset }","goes":true},
-  {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput { background, border }","goes":true},
-  {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput:disabled { background }","goes":true},
-  {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput:focus-visible { border-color, outline, outline-offset }","goes":true},
-  {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput[aria-invalid=\"true\"] { border-color }","goes":true},
   {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .paneSearchInput { background, border }","goes":true},
   {"check":"paint","id":"src/components/workflow-canvas/WorkflowCanvas.module.css :: .paneSearchInput:focus { background, border-color }","goes":true}
 ]

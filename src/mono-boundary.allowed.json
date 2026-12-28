@@ -144,7 +144,7 @@
     "kind": "new-dataset-name",
     "note": "The tool drawer's Table name: the field that names the dataset a run makes.",
     "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <input.outputName.text>"
+      "src/components/builder/drawer/OutputName.tsx :: OutputName <TextInput.field.outputName.text>"
     ]
   },
   {
@@ -153,7 +153,7 @@
     "kind": "sql-name",
     "note": "The name a typed Table name is registered as, when the two differ.",
     "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <strong.registered> {registered}"
+      "src/components/builder/drawer/OutputName.tsx :: OutputName <strong.registered> {registered}"
     ]
   },
   {
@@ -161,7 +161,7 @@
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .textarea",
     "kind": "sql",
     "elements": [
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <textarea.textarea>"
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>"
     ]
   },
   {
@@ -943,7 +943,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <input.nameInput>"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>"
     ]
   },
   {
@@ -1158,8 +1158,8 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .number",
     "elements": [
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.number>",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <input.number> placeholder \"—\""
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\""
     ]
   },
   {

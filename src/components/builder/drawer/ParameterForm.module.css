@@ -32,23 +32,18 @@
   min-width: 0;
 }
 
-.label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-  text-transform: capitalize;
-}
-
-.unit {
-  color: var(--fg-muted);
-  font-weight: 400;
-}
-
 .control {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* A control with its message right under it. */
+.checked {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .help {
@@ -70,16 +65,18 @@
 .search {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 12px;
-  font-family: inherit;
 }
 
 .textarea {
   font-family: var(--font-mono);
+}
+
+/* A query keeps the size it had and can be drawn taller. */
+.checked .textarea {
+  padding: 6px 8px;
+  line-height: normal;
   resize: vertical;
 }
 
@@ -458,16 +455,6 @@
   text-align: right;
 }
 
-/* The specimen's two states: an unasked box is dashed, and the box holding
-   the broken or repeated value carries the refusal's own colour. */
-.numberList .number:placeholder-shown {
-  border-style: dashed;
-}
-
-.numberList .number[data-item-problem] {
-  border-color: var(--danger);
-}
-
 /* A number with a feel for it: the slider takes the row,
    the box stays exact beside it. */
 .numberRow {
@@ -502,17 +489,14 @@
 
 .number {
   padding: 6px 8px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 /* On a phone each field and button is a finger high. */
-:global(body[data-builder-phone]) :is(.text, .search, .number, .addRow, .dropRow, .modeBtn, .change) {
+:global(body[data-builder-phone]) :is(.addRow, .dropRow, .modeBtn, .change) {
   height: 40px;
 }
 

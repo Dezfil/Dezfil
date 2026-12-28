@@ -1507,55 +1507,21 @@ span.chip {
   height: 10px;
 }
 
-.inputPick select {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  font: inherit;
-  font-size: 12px;
-  color: var(--fg);
-}
-
-.inputPick select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
-}
-
 .nameInput {
-  width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--fg);
 }
 
-.nameInput:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
-}
-
-.nameInput:disabled {
-  color: var(--fg-muted);
-  background: var(--bg-raised);
+/* A field's message 6 px under it, where the parts of a group are 8 apart. */
+.atField {
+  margin-top: -2px;
 }
 
 /* The name a typed dataset name is registered as, when the two differ: a
    SQL name, in mono. */
 .registered {
   font-family: var(--font-mono);
-}
-
-.nameInput[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 .previewLine {

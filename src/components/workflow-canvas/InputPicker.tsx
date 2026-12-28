@@ -35,6 +35,7 @@ export function InputPicker({
   options,
   disabled = false,
   disabledReason = null,
+  problemId = null,
   onPick,
 }: {
   id: string;
@@ -46,6 +47,8 @@ export function InputPicker({
   disabled?: boolean;
   /** Why the picker is inert, said to assistive technology. */
   disabledReason?: string | null;
+  /** The message under the picker that says why its choice was refused. */
+  problemId?: string | null;
   onPick: (value: string | null) => void;
 }) {
   const [opened, setOpened] = useState(false);
@@ -159,7 +162,8 @@ export function InputPicker({
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={activeRow ? rowId(activeRow.key) : undefined}
-        aria-describedby={chosenRefused ? whyId : disabledReason ? `${listId}-inert` : undefined}
+        aria-invalid={problemId ? true : undefined}
+        aria-describedby={[problemId, chosenRefused ? whyId : disabledReason && `${listId}-inert`].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
         data-input={name}
         data-value={chosen?.name ?? ""}

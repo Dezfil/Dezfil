@@ -46,6 +46,10 @@
   border-color: color-mix(in srgb, var(--warn) 55%, transparent);
 }
 
+.trigger[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 .trigger svg:last-child {
   width: 14px;
   height: 14px;
