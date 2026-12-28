@@ -146,6 +146,28 @@ const canvases: Record<string, { on: Canvas; bend: string[]; none?: string[] }> 
     }),
     bend: ["table to reader"],
   },
+  // Whole tiles, as wide as their names, shut every gap between these four.
+  // Beside the squares there is room, 149 longer than the straight run.
+  "a gap that only the names narrow": {
+    on: canvas(graphOf([buffer("reader", "table"), sql("others", "a", "b", "c", "d")]), {
+      "src:table": { x: 0, y: 0 },
+      reader: { x: 720, y: 0 },
+      "src:a": { x: 240, y: 0 },
+      "src:b": { x: 240, y: 128 },
+      "src:c": { x: 392, y: -56 },
+      "src:d": { x: 392, y: -184 },
+    }),
+    bend: ["table to reader"],
+  },
+  // 24 between the squares. A table has no port on its left to keep free.
+  "a table so near that only its missing port was in the way": {
+    on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), {
+      "src:table": { x: 0, y: 0 },
+      "src:between": { x: 96, y: 0 },
+      reader: { x: 480, y: 0 },
+    }),
+    bend: ["table to reader"],
+  },
   "a tile over the table's port": {
     on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), {
       "src:table": { x: 48, y: 40 },
@@ -426,7 +448,7 @@ describe("a canvas of 100 tiles", () => {
   it("takes at most 400,000 steps of the search, the same on every machine", () => {
     expect([tiles.length, lines.length]).toEqual([100, 125]);
     const { ways, steps } = lineWays(tiles, lines);
-    expect(ways.size).toBe(84);
+    expect(ways.size).toBe(91);
     expect(steps).toBeLessThanOrEqual(400_000);
   });
 

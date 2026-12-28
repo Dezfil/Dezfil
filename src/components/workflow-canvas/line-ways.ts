@@ -2,7 +2,7 @@ import type { Positions } from "./arrange";
 import type { CanvasEdge, CanvasMember } from "./graph";
 import { lineEnd, lineStart, tileParts, TILE_W, type Box } from "./tile-geometry";
 import { shareGaps } from "./way-lanes";
-import { findWays, type Errand, type Obstacle, type Point } from "./way-search";
+import { findWays, reachOf, type Errand, type Obstacle, type Point } from "./way-search";
 import { CLEAR, drawWay } from "./way-turns";
 
 /**
@@ -90,8 +90,9 @@ function stand(tile: WayTile): Stood {
   const top = Math.min(...parts.map((p) => p.top));
   const bottom = Math.max(...parts.map((p) => p.bottom));
   const [square, ...others] = parts;
-  // Beside the square, a line needs its level run out of and into the ports.
-  const withPorts = { ...square, left: tile.x + ENTRY, right: tile.x + EXIT };
+  // Beside the square, a line needs its level run out of the port, and into
+  // a step's; a table has none there.
+  const withPorts = { ...square, left: tile.kind === "node" ? tile.x + ENTRY : square.left, right: tile.x + EXIT };
   return {
     tile,
     parts,
@@ -145,17 +146,20 @@ export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string
   if (first.ways.includes("too large")) return { ways: new Map(), steps: 0 };
   let { steps } = first;
 
-  // A tile counts as wide as its name, so a port can look covered while there
-  // is room beside the squares. Those lines look again, at the parts.
-  const covered = blocked.filter((_, i) => first.ways[i] === "covered");
-  if (covered.length > 0) {
+  // A tile counts as wide as its name, so a port can look covered, or a gap
+  // shut, while there is room beside the squares. Those lines look again, at
+  // the parts of the tiles they can get to.
+  const again = blocked.filter((_, i) => typeof first.ways[i] === "string");
+  if (again.length > 0) {
     const parts = all.flatMap((s) => s.close);
-    const again = findWays(parts, covered.map((line) => errand(line, line.from.close[0], line.to.close[0])));
-    steps += again.steps;
-    covered.forEach((line, i) => {
-      const corners = again.ways[i];
+    for (const line of again) {
+      const reach = reachOf(line.start, line.end);
+      const near = parts.filter((p) => p.right > reach.left && p.left < reach.right && p.bottom > reach.top && p.top < reach.bottom);
+      const { ways, steps: more } = findWays(near, [errand(line, line.from.close[0], line.to.close[0])]);
+      steps += more;
+      const [corners] = ways;
       if (typeof corners !== "string") bent.push({ line, corners, boxes: parts });
-    });
+    }
     bent.sort((a, b) => blocked.indexOf(a.line) - blocked.indexOf(b.line));
   }
 

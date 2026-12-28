@@ -147,7 +147,7 @@ export function movedByHand(next: () => number, arranged: Positions): Positions 
 }
 
 /** A large canvas arranged by hand, near the hard end for the lines' search:
- * 100 tiles and 125 lines, of which 84 bend. */
+ * 100 tiles and 125 lines, of which 91 bend. */
 export function largeByHand(): { graph: CanvasGraph; at: Positions } {
   const next = numbers(18);
   const graph = graphOf(madeUp(next, 15, 85));

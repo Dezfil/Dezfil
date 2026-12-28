@@ -47,6 +47,17 @@ function longestWay(start: Point, end: Point): number {
   return straight + Math.max(TOO_LONG, straight * TOO_LONG_SHARE);
 }
 
+/** The space a way from port to port can get to without being too long. */
+export function reachOf(start: Point, end: Point): Box {
+  const spare = (longestWay(start, end) - Math.abs(end.x - start.x) - Math.abs(end.y - start.y)) / 2;
+  return {
+    left: Math.min(start.x, end.x) - spare,
+    top: Math.min(start.y, end.y) - spare,
+    right: Math.max(start.x, end.x) + spare,
+    bottom: Math.max(start.y, end.y) + spare,
+  };
+}
+
 /** The values in order, near repeats left out. */
 function ruled(values: number[]): Float64Array {
   const sorted = [...values].sort((a, b) => a - b);
