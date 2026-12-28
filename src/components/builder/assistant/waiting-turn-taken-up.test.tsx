@@ -160,6 +160,22 @@ describe("a card whose question is settled somewhere else", () => {
   });
 });
 
+describe("a look that comes only half way", () => {
+  it("changes nothing: the card and the dot stand together until the record is read too", async () => {
+    pane.server.hold(waits(TRAMS));
+    await pane.open("A");
+    pane.server.hold(ended(TRAMS));
+    pane.server.answer = (_method, url) => url === RECORD() ? refusal("internal", "Out of order", 500) : undefined;
+    await pane.focusWindow();
+    expect(pane.card()).toContain("Publish trams?");
+    expect(conversation.get().waiting).toHaveLength(1);
+    pane.server.answer = () => undefined;
+    await pane.focusWindow();
+    expect(pane.card()).toBe("");
+    expect(conversation.get().waiting).toEqual([]);
+  });
+});
+
 describe("a press", () => {
   const answers = () => pane.server.sent("POST", "/api/assistant/messages").map((call) => call.body);
 

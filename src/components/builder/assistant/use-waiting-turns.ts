@@ -48,14 +48,18 @@ export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: 
     try {
       const { pending } = await json<{ pending: WaitingAction[] }>("/api/assistant/pending");
       if (!current()) return;
-      store.set({ waiting: pending });
+      // The list counts once the record it asks for has come too: until then a
+      // card and the dot of its map stand together.
+      let list: WaitingAction[] | null = pending;
+      const count = () => { if (list) store.set({ waiting: list }); list = null; };
       for (;;) {
         const { live, waiting, recoveryId, input } = store.get();
-        const next = nextRead({ here, shown: live.pending, running: recoveryId, waiting, remembered: [...store.remembered], writing: personIsWriting(input) });
+        const next = nextRead({ here, shown: live.pending, running: recoveryId, waiting: list ?? waiting, remembered: [...store.remembered], writing: personIsWriting(input) });
         if (!next || read.has(next.runId)) break;
         read.add(next.runId);
         const receipt = await record(next.runId);
         if (!current()) return;
+        count();
         if (!receipt) {
           store.waitsNoLonger(next.runId);
           unknown(next.runId);
@@ -73,6 +77,7 @@ export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: 
         putOnView(receipt);
         if (receipt.state === "running") break;
       }
+      count();
       store.opening = false;
       store.set({ waitingUnread: false });
     } catch {
