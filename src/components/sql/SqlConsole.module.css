@@ -289,6 +289,7 @@
 }
 
 .search {
+  width: 100%;
   height: var(--control-compact);
   gap: 7px;
   padding: 0 10px 0 9px;
