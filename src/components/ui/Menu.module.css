@@ -152,9 +152,6 @@
 
   .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
     background: Highlight;
-  }
-
-  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
     color: HighlightText;
   }
 
