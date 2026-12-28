@@ -11,7 +11,7 @@ import { ProjectsScreen } from "./ProjectsScreen";
  * Arriving on the Projects page for an account whose saved view is list.
  * The projects are already read; the stored view preference is held open.
  * Until it answers the page draws neither view: no grid card, no list row,
- * the list's own pending line, and neither toggle pressed. Then the list.
+ * its place still loading, and neither toggle pressed. Then the list.
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -74,7 +74,7 @@ describe("the Projects page before its saved list view arrives", () => {
     await flush();
     expect(all("article"), "no grid card before the stored view is known").toHaveLength(0);
     expect(all("[data-row-name]"), "nor a list row").toHaveLength(0);
-    expect(all('p[role="status"]').some((p) => p.textContent === "Reading your projects…")).toBe(true);
+    expect(all("[data-list-shows]").map((place) => place.getAttribute("data-list-shows")), "the list is on its way").toEqual(["loading"]);
     expect(toggle("Grid view")?.getAttribute("data-on"), "grid is not pressed").toBeNull();
     expect(toggle("List view")?.getAttribute("data-on"), "nor is list").toBeNull();
 

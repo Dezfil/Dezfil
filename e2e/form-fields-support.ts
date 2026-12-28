@@ -4,7 +4,7 @@
 // `form-fields.spec.ts` reads the fields on each.
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import { readThenWriteBrowserSetup, readThenWriteFilingBrowserSetup } from "./edit-basis";
-import { addLayer, createMap, patchMap, routeHouse, seedCsv } from "./support";
+import { addLayer, createMap, patchMap, routeHouse, seedCsv, listAnswered } from "./support";
 
 export const runId = Date.now().toString(36);
 export type World = { project: string; projectName: string; map: string; layer: string; recipe: string; step: string; table: string; plain: string };
@@ -79,6 +79,7 @@ export const house = (page: Page) => routeHouse(page.context(), { basemapStyleSt
 
 const addData = async (page: Page, source: RegExp): Promise<Locator> => {
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add data" });
   await dialog.getByRole("button", { name: source }).click();
@@ -111,10 +112,12 @@ export const PLACES: Record<string, (page: Page, w: World) => Promise<void>> = {
   "templates list": async (page) => void (await page.goto("/templates")),
   "new project": async (page) => {
     await page.goto("/projects");
+    await listAnswered(page);
     await page.getByRole("button", { name: "New project" }).first().click();
   },
   "new workflow": async (page) => {
     await page.goto("/workflows");
+    await listAnswered(page);
     await page.getByRole("button", { name: "New workflow" }).first().click();
   },
   "template copy": async (page) => {

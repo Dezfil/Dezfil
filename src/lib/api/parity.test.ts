@@ -402,7 +402,8 @@ describe("API parity", () => {
       (f) => f.endsWith(".tsx") || f.endsWith(".ts"),
     );
     const calls: string[] = [];
-    const fetchRe = /(?:fetch|accountRequest(?:<[^;]*?>)?)\(\s*[`"']([^`"']*\/api\/[^`"']*)[`"']/g;
+    // The shared reads name what they do before the address.
+    const fetchRe = /(?:(?:fetch|accountRequest(?:<[^;]*?>)?)\(|\bread(?:Json|List)(?:<[^;]*?>)?\(\s*"[^"]*",)\s*[`"']([^`"']*\/api\/[^`"']*)[`"']/g;
     for (const file of uiFiles) {
       const src = readFileSync(file, "utf8");
       let m: RegExpExecArray | null;

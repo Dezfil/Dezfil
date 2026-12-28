@@ -4,7 +4,8 @@ import type { RecipeOrigin } from "@/lib/metadata/recipes";
 import type { WorkflowListing } from "./workflow-model";
 import type { MapOverview } from "@/lib/map-service";
 import type { OperationDef } from "@/lib/operations/catalog";
-import { serverUnreachable, unexplainedAnswer } from "./failure-copy";
+import { unexplainedAnswer } from "./failure-copy";
+import { readJson, readList } from "./read-failure";
 
 export type { DataTable, TableInspection, TableListing, MapOverview };
 
@@ -92,38 +93,18 @@ export function formatCompactCount(n: number): string {
  * throwing the documented error text, so a page can compose them into one
  * exclusive state.
  */
-export async function readTables(): Promise<TableListing[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/tables", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("read your tables"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TableListing[];
+export function readTables(): Promise<TableListing[]> {
+  return readJson("read your tables", "/api/tables", { cache: "no-store" });
 }
 
 /** The recipes listing, by origin when asked: the
  * Workflows list reads the workflows, the Data page reads them to fold
  * their outputs into folders. */
-export async function readRecipes(origin?: RecipeOrigin): Promise<WorkflowListing[]> {
-  let response: Response;
-  try {
-    response = await fetch(origin ? `/api/recipes?origin=${origin}` : "/api/recipes", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the workflows"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return ((await response.json()) as { recipes: WorkflowListing[] }).recipes;
+export function readRecipes(origin?: RecipeOrigin): Promise<WorkflowListing[]> {
+  const address = origin ? `/api/recipes?origin=${origin}` : "/api/recipes";
+  return readList("load the workflows", address, "recipes", { cache: "no-store" });
 }
 
 export async function readOperations(): Promise<OperationDef[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/operations");
-  } catch {
-    throw new Error(serverUnreachable("read the operations"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return ((await response.json()) as { operations: OperationDef[] }).operations;
+  return (await readJson<{ operations: OperationDef[] }>("read the operations", "/api/operations")).operations;
 }

@@ -55,6 +55,5 @@
 .invitation .note { padding: 0 16px 12px 12px; }
 .invitationError { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 12px; }
 .group { padding: 8px 16px 8px 12px; background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: var(--text-meta); color: var(--fg-muted); min-width: 820px; }
-.empty { text-align: center; padding: 24px; font-size: var(--text-body); color: var(--fg-muted); }
 .passwordLink { display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: var(--text-label); font-weight: 600; }
 .passwordLink:hover { border-color: var(--accent); color: var(--accent); }

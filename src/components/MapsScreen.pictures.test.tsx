@@ -28,7 +28,7 @@ vi.mock("./use-view-prefs", async (original) => ({
 }));
 vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "project", id: "p1" }, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
-  useScopeWorld: () => ({ state: { status: "ready", value: lists.world }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+  useScopeWorld: () => ({ state: { status: "ready", value: lists.world }, known: lists.world, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
 
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };

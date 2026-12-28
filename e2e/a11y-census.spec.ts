@@ -19,6 +19,7 @@ import {
   routeHouse,
   seedCsv,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -678,6 +679,7 @@ test.describe("census checks", () => {
         );
         // The add-data dialog families: PostGIS and URL import fields.
         await page.goto("/data");
+        await listAnswered(page);
         await page.getByRole("button", { name: "Add data" }).first().click();
         const dialog = page.getByRole("dialog");
         await expect(dialog).toBeVisible();

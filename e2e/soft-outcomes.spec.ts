@@ -19,6 +19,7 @@ import {
   routeHouse,
   startFixtureServer,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -92,6 +93,7 @@ async function newMap(page: Page) {
   await page.goto("/maps");
   // The toolbar's own button, exactly: the gallery's New tile shares the
   // words and made the loose match a strict-mode violation.
+  await listAnswered(page);
   await page.getByRole("button", { name: "New map", exact: true }).click();
   await expect(page).toHaveURL(/\/maps\//, { timeout: 30_000 });
 }
@@ -181,6 +183,7 @@ test("a single no-geometry file also holds the catalog; the Data screen lands it
   // matching step opens for it; closing the dialog closes the step plain,
   // and the table stays as it landed, without geometry.
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   const addData = page.getByRole("dialog", { name: "Add data" });
   await expect(addData).toBeVisible();

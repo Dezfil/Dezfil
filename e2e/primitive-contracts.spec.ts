@@ -17,6 +17,7 @@ import {
   routeHouse,
   seedCsv,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -152,6 +153,7 @@ test.describe("the primitive kit's contracts", () => {
 
     await test.step("Add data contains focus, inerts the page, and returns focus", async () => {
       await page.goto("/data");
+      await listAnswered(page);
       const opener = page.getByRole("button", { name: "Add data" }).first();
       await opener.click();
       const dialog = page.getByRole("dialog", { name: "Add data" });
@@ -265,6 +267,7 @@ test.describe("the primitive kit's contracts", () => {
 
     await test.step("the query-area picker is a choice group, not a tabset", async () => {
       await page.goto("/data");
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data" }).first().click();
       await page.getByRole("button", { name: /OpenStreetMap/ }).click();
       const group = page.getByRole("radiogroup", { name: "Query area kind" });

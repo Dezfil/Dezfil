@@ -6,16 +6,15 @@ import { useRouter } from "next/navigation";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { formatCount, readApiError } from "@/components/api";
 import { IconSearch } from "@/components/gallery-icons";
-import { PlusIcon } from "@/components/ui/icons";
-import { AsyncState } from "@/components/ui/AsyncState";
+import { PlugIcon } from "@/components/ui/icons";
+import { ListArea } from "@/components/ui/ListArea";
+import { listShown } from "@/components/list-states";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { FieldBox, Select } from "@/components/ui/Field";
-import { ListHeading } from "@/components/ListHeading";
-import { headingLine } from "@/components/scope/model";
+import { ListCount, ListHeading } from "@/components/ListHeading";
 import { useAsyncCollection } from "@/components/use-async-collection";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
 import { useTransientNotice } from "@/components/use-transient-notice";
-import { useRuleRefusal } from "@/components/use-instance-rules";
 import { serverUnreachable } from "@/components/failure-copy";
 import gallery from "@/components/gallery.module.css";
 import { ConnectionMenu } from "./ConnectionMenu";
@@ -34,7 +33,12 @@ import {
 } from "./ledger-model";
 import styles from "./ConnectionsLedger.module.css";
 
-export function ConnectionsLedger() {
+export function ConnectionsLedger({ refusal }: {
+  /** Who may add database connections, as the page was served: when the
+   * instance's rule holds the person back, Add connection is drawn disabled
+   * with this sentence; the connections listed keep every action they have. */
+  refusal: string | null;
+}) {
   const router = useRouter();
   const { state, retry, mutate } = useAsyncCollection<ConnectionLedgerEntry>(
     fetchConnectionLedger,
@@ -43,16 +47,13 @@ export function ConnectionsLedger() {
   const [checking, setChecking] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const { notice, show: showNotice } = useTransientNotice();
-  // Who may add database connections: when the instance's rule holds the
-  // person back, Add connection is drawn disabled with its sentence; the
-  // connections listed keep every action they have.
-  const refusal = useRuleRefusal("connections.create");
   // The toolbar the reference gives the page: a search that narrows by
   // name and the Recently checked sort, present from zero. The sort is
   // page state, not a workspace setting: the settings' view-preference
   // contract names the four gallery screens and is not widened here.
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ConnectionsSort>("checked");
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   useSearchShortcut(searchRef);
   const entries = state.status === "ready" ? state.value : null;
@@ -128,29 +129,27 @@ export function ConnectionsLedger() {
     }
   }, [mutate, showNotice]);
 
+  const place = listShown("connections", {
+    read: state,
+    held: entries?.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    heldBack: refusal !== null,
+  });
+  const away = place.is === "empty";
+
   return (
     <div className={styles.screen}>
-      {/* The one heading: Connections gains the count it never had,
-          silent until the read resolves, and loses its sentence; the
-          line appears only when the search narrows the list, in the
-          shared wording. */}
+      {/* The one heading. */}
       <ListHeading
         title="Connections"
-        line={
-          entries && shown
-            ? headingLine({
-                scopedTotal: entries.length,
-                scope: { kind: "all" },
-                scopeName: null,
-                shownCount: shown.length,
-              })
-            : null
-        }
+        titleRef={titleRef}
+        line={null}
         note={refusal}
         action={
           refusal
-            ? { label: "Add connection", onClick: () => {}, disabled: true }
-            : { label: "Add connection", href: "/connections/new" }
+            ? { label: "Add connection", onClick: () => {}, disabled: true, away }
+            : { label: "Add connection", href: "/connections/new", away }
         }
       />
 
@@ -172,6 +171,7 @@ export function ConnectionsLedger() {
           <kbd>/</kbd>
         </FieldBox>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={entries?.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select
@@ -188,77 +188,73 @@ export function ConnectionsLedger() {
         </div>
       </div>
 
-      <AsyncState state={state} onRetry={retry} pendingLabel="Reading your connections…">
-        {(entries) => entries.length === 0 ? (
-          <div className={gallery.emptyAction}>
-            <button className={gallery.ghost} disabled={!!refusal} onClick={() => router.push("/connections/new")}>
-              <span className={gallery.plus}><PlusIcon /></span>
-              <b>Add connection</b>
-              <small>Snapshot tables from a PostGIS database</small>
-            </button>
+      <ListArea
+        shown={place}
+        icon={<PlugIcon />}
+        title={titleRef}
+        search={searchRef}
+        onAdd={() => router.push("/connections/new")}
+        onAgain={retry}
+        onClear={() => setQuery("")}
+      >
+        <div className={`${gallery.listCard} ${styles.ledger}`}>
+          <div className={`${gallery.listHead} ${styles.ledgerHead}`} aria-hidden>
+            <span>Connection</span>
+            <span>Database</span>
+            <span>Status</span>
+            <span>Snapshots</span>
+            <span>Last check</span>
+            <span />
           </div>
-        ) : !shown || shown.length === 0 ? (
-          <p className={gallery.empty}>No connections match. Clear the search.</p>
-        ) : (
-          <div className={`${gallery.listCard} ${styles.ledger}`}>
-            <div className={`${gallery.listHead} ${styles.ledgerHead}`} aria-hidden>
-              <span>Connection</span>
-              <span>Database</span>
-              <span>Status</span>
-              <span>Snapshots</span>
-              <span>Last check</span>
-              <span />
-            </div>
-            {shown.map(({ connection, snapshots }) => (
-              <div className={styles.row} key={connection.id}>
-                <Link
-                  className={styles.rowLink}
-                  href={`/connections/${connection.id}`}
-                  aria-label={`Open ${connection.name}`}
-                >
-                  <span className={styles.nameCell}>
-                    <span className={styles.logoTile}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, PostgreSQL elephant mark (see NOTICE) */}
-                      <img src="/logos/postgresql.svg" alt="" />
-                    </span>
-                    <span>
-                      <b>{connection.name}</b>
-                      <small title={`${connection.host}:${connection.port}`}>{connection.host}:{connection.port}</small>
-                    </span>
+          {shown?.map(({ connection, snapshots }) => (
+            <div className={styles.row} key={connection.id}>
+              <Link
+                className={styles.rowLink}
+                href={`/connections/${connection.id}`}
+                aria-label={`Open ${connection.name}`}
+              >
+                <span className={styles.nameCell}>
+                  <span className={styles.logoTile}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, PostgreSQL elephant mark (see NOTICE) */}
+                    <img src="/logos/postgresql.svg" alt="" />
                   </span>
-                  <span className={styles.databaseCell}>
-                    {connection.database}
-                    <small>{connection.username} · {encryptionLabel(connection)}</small>
+                  <span>
+                    <b>{connection.name}</b>
+                    <small title={`${connection.host}:${connection.port}`}>{connection.host}:{connection.port}</small>
                   </span>
-                  <ConnectionStatus
-                    connection={connection}
-                    checking={checking === connection.id}
-                  />
-                  <span className={styles.count}>{snapshots.length ? formatCount(snapshots.length) : "—"}</span>
-                  <span className={styles.when}>{lastCheckLabel(connection)}</span>
-                  <span />
-                </Link>
-                <span className={styles.actions}>
-                  <button
-                    className={styles.testButton}
-                    type="button"
-                    onClick={() => void test(connection)}
-                    disabled={checking === connection.id}
-                  >
-                    Test
-                  </button>
-                  <ConnectionMenu
-                    connection={connection}
-                    snapshotCount={snapshots.length}
-                    onDelete={() => void remove(connection)}
-                    onCopied={(address) => showNotice(`Copied ${address}`)}
-                  />
                 </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </AsyncState>
+                <span className={styles.databaseCell}>
+                  {connection.database}
+                  <small>{connection.username} · {encryptionLabel(connection)}</small>
+                </span>
+                <ConnectionStatus
+                  connection={connection}
+                  checking={checking === connection.id}
+                />
+                <span className={styles.count}>{snapshots.length ? formatCount(snapshots.length) : "—"}</span>
+                <span className={styles.when}>{lastCheckLabel(connection)}</span>
+                <span />
+              </Link>
+              <span className={styles.actions}>
+                <button
+                  className={styles.testButton}
+                  type="button"
+                  onClick={() => void test(connection)}
+                  disabled={checking === connection.id}
+                >
+                  Test
+                </button>
+                <ConnectionMenu
+                  connection={connection}
+                  snapshotCount={snapshots.length}
+                  onDelete={() => void remove(connection)}
+                  onCopied={(address) => showNotice(`Copied ${address}`)}
+                />
+              </span>
+            </div>
+          ))}
+        </div>
+      </ListArea>
     </div>
   );
 }

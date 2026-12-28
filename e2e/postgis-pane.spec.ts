@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import type { DataTable } from "../src/components/api";
-import { createMap, routeHouse, trackConsole } from "./support";
+import { createMap, routeHouse, trackConsole, listAnswered } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { exerciseRefusedConnectionPaste, refusedConnectionStrings } from "./connection-paste";
 
@@ -475,7 +475,7 @@ test("picker, grouped browse, filtered preview, every Add data host, and neighbo
   const hosts = [
     {
       path: "/data",
-      open: () => page.getByRole("button", { name: "Add data" }).first().click(),
+      open: async () => { await listAnswered(page); await page.getByRole("button", { name: "Add data" }).first().click(); },
     },
     {
       path: "/sql",
@@ -574,6 +574,7 @@ test("picker, grouped browse, filtered preview, every Add data host, and neighbo
 
   await test.step("the neighboring URL source still closes on completion", async () => {
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Add data" });
     await dialog.getByRole("tab", { name: "From URL" }).click();
@@ -707,6 +708,7 @@ test.describe("darwin PostGIS pane pixels", () => {
       }, theme);
       await installFixture(context);
       await page.goto("/data");
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data" }).first().click();
       const dialog = page.getByRole("dialog", { name: "Add data" });
       await dialog.getByRole("button", { name: /^PostGIS/ }).click();
@@ -735,6 +737,7 @@ for (const [form, refused] of Object.entries(refusedConnectionStrings)) {
   test(`pane form refuses unsupported protection in ${form} paste and saves after correction`, async ({ page, context }) => {
     const fixture = await installFixture(context);
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Add data" });
     await dialog.getByRole("button", { name: /^PostGIS/ }).click();

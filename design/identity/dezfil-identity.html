@@ -1764,6 +1764,187 @@ textarea.kit-field-field {
 /* The styled hint's bubble is drawn by the shared HintLayer;
    this class only marks participation for legibility. */
 
+/* --- ListArea.module.css (fed verbatim, namespaced) --- */
+/* The place of a list, and the one block that stands in it when there is
+   nothing to show. The block hangs from a line 72px under the toolbar, in
+   every state and at every width, and its words grow downward from there. */
+
+@layer base, kit;
+
+@layer kit {
+  .kit-listarea-area {
+    min-width: 0;
+  }
+}
+
+/* The list pages keep 20px between their rows, which counts to the 72. */
+.kit-listarea-block[data-on] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 440px;
+  margin: 0 auto;
+  padding-top: calc(72px - 20px);
+  text-align: center;
+  font-family: var(--font-ui);
+}
+
+/* Right under a list that stays, there is no gap to count. */
+.kit-listarea-block[data-below] {
+  padding-top: 72px;
+}
+
+@layer kit {
+  .kit-listarea-sign {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+.kit-listarea-sign[data-sign="loading"] {
+  color: var(--accent);
+}
+
+/* The three tiles have an edge that only forced colours draw. */
+.kit-listarea-sign:not([data-sign="loading"]) {
+  border: 1px solid transparent;
+}
+
+.kit-listarea-sign:not([data-sign="loading"]) svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+.kit-listarea-sign[data-sign="empty"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.kit-listarea-sign[data-sign="failed"] {
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
+.kit-listarea-sign[data-sign="none"] {
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+}
+
+@layer kit {
+  .kit-listarea-words {
+    max-width: 100%;
+  }
+}
+
+@layer kit {
+  .kit-listarea-heading {
+    margin: 0 0 10px;
+    color: var(--fg);
+    font-size: var(--text-heading);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A typed word that is long is cut inside its quotes, so the heading stays
+   one line. Only where the words before it leave no room for a letter of it
+   does it take a line of its own. */
+.kit-listarea-heading[data-typed] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.28em;
+}
+
+@layer kit {
+  .kit-listarea-lead {
+    flex: none;
+    max-width: 100%;
+  }
+}
+
+@layer kit {
+  .kit-listarea-typed {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 1.5em;
+    max-width: max-content;
+    white-space: pre;
+  }
+}
+
+@layer kit {
+  .kit-listarea-cut {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@layer kit {
+  .kit-listarea-sentence {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+}
+
+@layer kit {
+  .kit-listarea-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
+@layer kit {
+  .kit-listarea-detail {
+    width: 100%;
+    color: var(--fg-muted);
+    font-size: var(--text-meta);
+  }
+}
+
+/* In a place narrower than its words a button wraps them. */
+.kit-listarea-controls > button[data-size] {
+  max-width: 100%;
+  height: auto;
+  padding-block: 4px;
+  white-space: normal;
+}
+
+.kit-listarea-controls > button[data-size="chrome"] {
+  min-height: var(--control);
+}
+
+.kit-listarea-controls > button[data-size="compact"] {
+  min-height: var(--control-compact);
+}
+
+.kit-listarea-controls > * + .kit-listarea-detail {
+  margin-top: 10px;
+}
+
+.kit-listarea-detail > div {
+  text-align: left;
+}
+
+@media (forced-colors: active) {
+  .kit-listarea-sign[data-sign] {
+    color: CanvasText;
+  }
+}
+
 /* --- Menu.module.css (fed verbatim, namespaced) --- */
 /* The application's menu: its sheet, its row, its group heading and its
    line, drawn once. A menu passes words, icons and at most a width; a list
@@ -3106,6 +3287,41 @@ textarea.kit-field-field {
           <div class="kit-asyncstate-empty">No layers yet. Add one to start the map.</div>
         </div>
         <p class="note">Four mutually exclusive states — pending, empty, failed, content — and empty is only ever shown <em>after</em> a request resolved. A screen that starts its collection at zero and renders empty immediately tells you there is nothing there while the request is still in flight. Failure is the note above; retry re-requests, and a late answer from a superseded attempt can never overwrite a fresh one.</p>
+      </div>
+
+      <div class="spec-cell wide"><div class="sh">ListArea — <em>ListArea.module.css</em> · a list with nothing to show</div>
+        <div class="stage" style="align-items:flex-start;gap:24px;padding-bottom:20px">
+          <div class="kit-listarea-block" data-on="empty" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading">No maps yet</h4>
+              <p class="kit-listarea-sentence">A map shows your data on a basemap. Style it, then share a link.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="primary" data-size="chrome" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New map</button></div>
+          </div>
+          <div class="kit-listarea-block" data-on="failed" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="failed" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 22.2 20.4H1.8L12 3.6Z"/><path d="M12 10v4.2M12 17.4h.01"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading">Your maps didn't load</h4>
+              <p class="kit-listarea-sentence">The server is busy. Try again in a moment.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="secondary" data-size="compact" type="button">Try again</button>
+              <details class="kit-errornote-detail kit-listarea-detail">
+                <summary><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Technical detail</summary>
+                <div class="kit-errornote-detailText">Too many requests are running. Try again.</div>
+              </details>
+            </div>
+          </div>
+          <div class="kit-listarea-block" data-on="none" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading" data-typed><span class="kit-listarea-lead">No maps match </span><span class="kit-listarea-typed">“<span class="kit-listarea-cut">hexbin</span>”</span></h4>
+              <p class="kit-listarea-sentence">Check the spelling, or clear the search to see all 4 maps.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="secondary" data-size="compact" type="button">Clear search</button></div>
+          </div>
+        </div>
+        <p class="note">One block in the list's place, hung from a line 72px under the toolbar in every state, so nothing jumps when one turns into the next. A sign, a short heading, one sentence and at most one button, the one that helps. While a list is on its way the mark shimmers here instead, and only after 300ms, so a quick answer never flashes a sign. The New tile is the grid's: with nothing beside it, it gives way.</p>
       </div>
 
       <div class="spec-cell"><div class="sh">Status — <em>Status.module.css</em></div>

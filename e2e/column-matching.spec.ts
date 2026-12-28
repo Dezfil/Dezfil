@@ -14,7 +14,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { FIXTURES_DIR, routeHouse, startFixtureServer, trackConsole, type ConsoleError } from "./support";
+import { FIXTURES_DIR, routeHouse, startFixtureServer, trackConsole, type ConsoleError, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 const T = (tag: string) => `cm_${tag}_${runId}`;
@@ -61,6 +61,7 @@ const confirm = (page: Page) => dialog(page).getByRole("button", { name: "Confir
 const cancel = (page: Page) => dialog(page).getByRole("button", { name: "Cancel" });
 const notice = (page: Page) => page.getByRole("status");
 async function openAddData(page: Page) {
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   await expect(dialog(page)).toBeVisible();
 }

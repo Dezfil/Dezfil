@@ -21,7 +21,7 @@ import { test, expect, type Locator, type Page, type Route } from "@playwright/t
 import { expectNotFoundPage } from "./sharing-support";
 import { rename as fsRename } from "node:fs/promises";
 import path from "node:path";
-import { routeHouse, seedCsv } from "./support";
+import { routeHouse, seedCsv, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 const T1 = `pj_one_${runId}`;
@@ -259,8 +259,8 @@ test("the Projects list and the project home", async ({
       });
     });
     await page.goto("/projects");
-    // The empty state is the tile alone: the line under it was struck.
-    await expect(page.getByText("A name, nothing else")).toBeVisible();
+    // The empty list says so, with no line under the title.
+    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
     await expect(
       page.getByText("Until then everything simply lives here", { exact: false }),
     ).toHaveCount(0);
@@ -273,8 +273,11 @@ test("the Projects list and the project home", async ({
   });
 
   await test.step("creation through both affordances, under the name contract", async () => {
-    // The heading button; a blank name is refused in place.
+    // The one button there is, once the list has answered: on an empty
+    // instance the heading's hides then and the block's stands in for it.
+    await listAnswered(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
+    // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give it a name.")).toBeVisible();
     // Over the bound is refused; the bound itself is the input's cap.
@@ -393,7 +396,7 @@ test("the Projects list and the project home", async ({
     await expect(cardNamed(page, P2)).toBeVisible();
     await expect(page.locator("article")).toHaveCount(1);
     await page.getByLabel("Search projects").fill("zzz-nothing");
-    await expect(page.getByText("No projects match.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^No projects match/ })).toBeVisible();
     await expect(page.getByLabel("Search projects")).toBeVisible();
     await page.getByLabel("Search projects").fill("");
     // The list view renders the columns and the same facts.

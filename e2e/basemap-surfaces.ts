@@ -3,6 +3,7 @@ import { captureBasis } from "../scripts/revision-fixtures.mjs";
 import { decodePng } from "../src/lib/export/png-codec";
 import { colourIn } from "../test-support/picture-pixels";
 import { expectAnswer, type Seeded } from "../test-support/basemap-instance";
+import { listAnswered } from "./support";
 
 /** The data the preview maps draw: a dataset with points, one whose
  * geometry a person still has to choose, and a workflow that has run. */
@@ -44,6 +45,7 @@ const dialogWith = async (page: Page, dialog: string, source: string) => {
 };
 const inAddData = (source: string) => async (page: Page) => {
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   return dialogWith(page, "Add data", source);
 };

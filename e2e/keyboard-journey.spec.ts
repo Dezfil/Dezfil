@@ -23,6 +23,7 @@ import {
   saveSettled,
   seedCsv,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -75,6 +76,7 @@ test("the core flow is keyboard-operable and announces itself", async ({
     await page.goto("/maps");
     // The gallery announces itself: a heading and the New-map control by
     // accessible name (the ghost tile shares the text — exact match).
+    await listAnswered(page);
     const newMap = page.getByRole("button", { name: "New map", exact: true });
     await tabTo(page, newMap, "the New map button");
     await expectFocusedStop(newMap, "the New map button");

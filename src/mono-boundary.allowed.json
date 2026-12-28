@@ -774,7 +774,7 @@
     "id": "src/components/ui/ErrorNote.module.css :: @layer kit { .detailText }",
     "kind": "engine-error",
     "elements": [
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <div.detailText> {detail}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}"
     ]
   },
   {
@@ -1410,6 +1410,13 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/gallery.module.css :: .count",
+    "elements": [
+      "src/components/ListHeading.tsx :: ListCount <span.count> {left === held ? null : `${left} of ${he"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/gallery.module.css :: .limitMark",
     "elements": [
       "src/components/ListHeading.tsx :: ListHeading <span.limitMark> {mark}"
@@ -1478,7 +1485,8 @@
     "elements": [
       "src/app/(workspace)/not-found.tsx :: WorkspaceNotFound <p.subLine> \"Nothing is at this address.\"",
       "src/components/ListHeading.tsx :: ListHeading <p.subLine> {line}",
-      "src/components/ListHeading.tsx :: ListHeading <p.subLine> {note}"
+      "src/components/ListHeading.tsx :: ListHeading <p.subLine> {note}",
+      "src/components/ListHeading.tsx :: ListHeading <p.oneRow.subLine> {line ?? \"\\u00a0\"}"
     ]
   },
   {

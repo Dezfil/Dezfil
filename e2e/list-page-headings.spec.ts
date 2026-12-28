@@ -43,7 +43,7 @@ type PageSpec = {
    * starts with the same words never stands in for it. */
   action: string;
   role: "button" | "link";
-  /** The ghost tile's caption: the page has resolved to its zero state
+  /** The empty list's heading: the page has resolved to its zero state
    * once this stands, so the zero measurements never read a pending
    * heading, which is silent too. */
   emptyMark: string;
@@ -59,11 +59,11 @@ type PageSpec = {
 };
 
 const PAGES: PageSpec[] = [
-  { path: "/projects", title: "Projects", action: "New project", role: "button", emptyMark: "A name, nothing else", seededMark: BERLIN, listRoute: "/api/projects", pendingMark: "Reading your projects…" },
-  { path: "/maps", title: "Maps", action: "New map", role: "button", emptyMark: "Start from a blank map", seededMark: M_STATIONS, listRoute: "/api/maps", pendingMark: "Reading your maps…" },
-  { path: "/workflows", title: "Workflows", action: "New workflow", role: "button", emptyMark: "Start from a blank canvas", seededMark: W_LANE, listRoute: "/api/recipes", pendingMark: "Reading your workflows…" },
-  { path: "/data", title: "Data", action: "Add data", role: "button", emptyMark: "Upload a file or import from a source", seededMark: T_LPH_A, listRoute: "/api/tables", pendingMark: "Reading your tables…" },
-  { path: "/connections", title: "Connections", action: "Add connection", role: "link", emptyMark: "Snapshot tables from a PostGIS database", seededMark: "Warehouse 1", listRoute: "/api/connections/postgis", pendingMark: "Reading your connections…" },
+  { path: "/projects", title: "Projects", action: "New project", role: "button", emptyMark: "No projects yet", seededMark: BERLIN, listRoute: "/api/projects", pendingMark: "Reading your projects…" },
+  { path: "/maps", title: "Maps", action: "New map", role: "button", emptyMark: "No maps yet", seededMark: M_STATIONS, listRoute: "/api/maps", pendingMark: "Reading your maps…" },
+  { path: "/workflows", title: "Workflows", action: "New workflow", role: "button", emptyMark: "No workflows yet", seededMark: W_LANE, listRoute: "/api/recipes", pendingMark: "Reading your workflows…" },
+  { path: "/data", title: "Data", action: "Add data", role: "button", emptyMark: "No data yet", seededMark: T_LPH_A, listRoute: "/api/tables", pendingMark: "Reading your tables…" },
+  { path: "/connections", title: "Connections", action: "Add connection", role: "link", emptyMark: "No connections yet", seededMark: "Warehouse 1", listRoute: "/api/connections/postgis", pendingMark: "Reading your connections…" },
 ];
 
 const api = (page: Page, method: string, pathName: string, body?: unknown, basis?: EditBasis) =>
@@ -83,15 +83,17 @@ const api = (page: Page, method: string, pathName: string, body?: unknown, basis
 
 /* The heading's parts, located the way both trees expose them: the
    page's first h1, the count mark once drawn inside it, and the
-   paragraph right after it. The mark is kept as a locator so its
+   paragraph under it. The mark is kept as a locator so its
    absence is asserted against the exact node it occupied; the title's
    own text is read alongside it, so a count re-drawn without the mark
    is caught too. */
 const title = (page: Page) => page.locator("main h1").first();
 const countMark = (page: Page) => title(page).locator("[data-heading-count]");
-const line = (page: Page) => page.locator("main h1 + p").first();
+const line = (page: Page) => page.locator("main [data-list-heading] p").first();
+/** What a search or a chip leaves, beside Sort; empty while nothing narrows. */
+const left = (page: Page) => page.locator("main [data-list-count]");
 const lineTexts = (page: Page) =>
-  page.locator("main h1 + p").allTextContents();
+  page.locator("main [data-list-heading] p").allTextContents();
 const action = (page: Page, spec: PageSpec) =>
   page.locator("main").getByRole(spec.role, { name: spec.action, exact: true });
 /* The populated readiness anchor: the page's own seeded item on screen.
@@ -210,7 +212,7 @@ test("an empty collection with no scope shows neither count nor line (at zero)",
   for (const spec of PAGES) {
     await page.goto(spec.path);
     await expect(title(page)).toContainText(spec.title);
-    // The zero state has resolved once the ghost tile's caption stands.
+    // The zero state has resolved once the empty list says so.
     await expect(page.getByText(spec.emptyMark)).toBeVisible();
     seen[spec.path] = { ...(await headingReading(page)), lines: await lineTexts(page) };
   }
@@ -224,7 +226,7 @@ test("an empty collection with no scope shows neither count nor line (at zero)",
   );
   // Projects' line under its empty card is struck.
   await page.goto("/projects");
-  await expect(page.getByText("A name, nothing else")).toBeVisible();
+  await expect(page.getByText("No projects yet")).toBeVisible();
   await expect(
     page.getByText("Until then everything simply lives here", { exact: false }),
   ).toHaveCount(0);
@@ -313,7 +315,7 @@ test("three items in no scope: a title, no count, no second line (at several ite
   );
 });
 
-test("the second line appears only when it says something new", async ({
+test("the second line names the project alone, and what is left of the list stands beside Sort", async ({
   page,
   context,
 }) => {
@@ -324,18 +326,19 @@ test("the second line appears only when it says something new", async ({
   const total = ((await api(page, "GET", "/api/maps")) as unknown[]).length;
   const narrowed: Record<string, { marks: number; title: string }> = {};
 
-  await test.step("a search narrows: 'n of total shown'", async () => {
+  await test.step("a search narrows: 'n of total shown' beside Sort, and no line", async () => {
     await page.goto("/maps");
-    // The wording first, so a red run names what the line said instead.
+    // The wording first, so a red run names what the place said instead.
     await page.getByLabel("Search maps").fill(M_STATIONS);
-    await expect(line(page)).toHaveText(`1 of ${total} shown`);
-    // Under a search: the line settled the read, so the absence is read
+    await expect(left(page)).toHaveText(`1 of ${total} shown`);
+    expect(await lineTexts(page), "narrowed: no line").toEqual([]);
+    // Under a search: the count settled the read, so the absence is read
     // off a rendered heading. Each narrowing's reading goes into
     // `narrowed` and they are judged together at the end, so a seeded
     // defect is proven against every one of them and not only the first.
     narrowed["a search"] = await headingReading(page);
     await page.getByLabel("Search maps").fill("");
-    expect(await lineTexts(page), "cleared: no line").toEqual([]);
+    await expect(left(page), "cleared: no count").toHaveText("");
   });
 
   await test.step("a filter chip narrows the same way", async () => {
@@ -345,20 +348,22 @@ test("the second line appears only when it says something new", async ({
     expect(published).toBeLessThan(total);
     const chips = page.getByRole("group", { name: "Filter maps" });
     await chips.getByRole("button", { name: /^Published/ }).click();
-    await expect(line(page)).toHaveText(`${published} of ${total} shown`);
+    await expect(left(page)).toHaveText(`${published} of ${total} shown`);
     // Under a chip filter.
     narrowed["a chip filter"] = await headingReading(page);
     await chips.getByRole("button", { name: /^All/ }).click();
+    await expect(left(page), "all: no count").toHaveText("");
     expect(await lineTexts(page), "all: no line").toEqual([]);
   });
 
-  await test.step("a project scope names itself; a search inside it composes; clearing the search leaves the scope's line", async () => {
+  await test.step("a project scope names itself, and a search inside it leaves its line alone", async () => {
     await page.goto(`/maps?project=${berlin}`);
     await expect(line(page)).toHaveText(`2 in ${BERLIN}`);
     // Under a project scope, and under a search inside one.
     narrowed["a project scope"] = await headingReading(page);
     await page.getByLabel("Search maps").fill(M_DEPOTS);
-    await expect(line(page)).toHaveText(`1 of 2 in ${BERLIN} shown`);
+    await expect(left(page)).toHaveText("1 of 2 shown");
+    await expect(line(page)).toHaveText(`2 in ${BERLIN}`);
     narrowed["a search inside a scope"] = await headingReading(page);
     await page.getByLabel("Search maps").fill("");
     await expect(line(page)).toHaveText(`2 in ${BERLIN}`);

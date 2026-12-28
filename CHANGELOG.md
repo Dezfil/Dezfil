@@ -34,6 +34,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - All menus look the same: one panel, one kind of row, green under the pointer or the
   key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
   page answer the arrow keys, Home, End and Escape like every other menu.
+- A list with nothing to show says why in one place and one way, on Maps, Data,
+  Workflows, Projects, Connections, Users and Templates: it is loading, it is empty, it
+  did not load, or nothing matches. The one button that helps stands under it. When a
+  list did not load, the page says whether the server is busy, slow or out of reach.
+- What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
+  page no longer moves while you type.
 
 ### Fixed
 
@@ -49,6 +55,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Holding Enter on **Delete** in a menu no longer confirms the deletion too. In the
   Data page's list, Enter on a file format of the **Export** menu brings the file and no
   longer opens the dataset behind it.
+- The project filter keeps the project you picked, and its other projects, while the
+  list loads or when it did not load. Before, it said **All projects** there.
 
 ## [0.11.1]
 

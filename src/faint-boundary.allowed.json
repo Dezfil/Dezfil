@@ -296,12 +296,9 @@
     "kind": "non-text",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
-      "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <button.ghost>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <button.ghost>",
       "src/components/home/HomeStart.tsx :: HomeStart <Link.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile> #2",
@@ -1285,12 +1282,9 @@
     "kind": "disabled",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
-      "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <button.ghost>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <button.ghost>",
       "src/components/home/HomeStart.tsx :: HomeStart <Link.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile> #2",
@@ -1298,19 +1292,13 @@
     ],
     "inside": [
       "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\"",
-      "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\" #2",
       "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind =",
-      "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind = #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <b> \"New project\"",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <small> \"A name, nothing else\"",
       "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\"",
-      "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\" #2",
       "src/components/TablesScreen.tsx :: TablesScreen <small> {tileSubLine(\"data\", scope, scopeProject",
-      "src/components/TablesScreen.tsx :: TablesScreen <small> {tileSubLine(\"data\", scope, scopeProject #2",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <b> \"New workflow\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <small> {tileSubLine( \"workflow\", scope, scope.k",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <b> \"Add connection\"",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <small> \"Snapshot tables from a PostGIS database",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"Add data\"",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"New map\"",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"New workflow\"",
@@ -1504,9 +1492,9 @@
       "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <Button> {retryLabel}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <div.detailText> {detail}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {message}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <summary> {detailLabel}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}"
     ]
   },
   {

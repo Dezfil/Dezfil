@@ -349,6 +349,9 @@ test("folders: the fold, the facts, opening, sorting, search, filters, identity"
     await expect(pane(page, ids.folder).locator("[data-table-card]")).toHaveCount(1);
     await expect(pane(page, ids.folder).locator(`[data-table-card="${F("out_a")}"]`)).toBeVisible();
     await expect(folderCard(page, ids.second)).toHaveCount(0);
+    // A match inside a folder is a match, and counts as the one it is.
+    await expect(page.locator('[data-list-shows="list"]')).toBeVisible();
+    await expect(page.locator("[data-list-count]")).toHaveText(/^1 of \d+ shown$/);
     await search.fill("");
   });
 

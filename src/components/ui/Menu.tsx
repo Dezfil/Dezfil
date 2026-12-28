@@ -447,6 +447,7 @@ export function MenuItem({
   className,
   title,
   disabled,
+  current,
   keepOpen,
   expanded,
   plain,
@@ -470,6 +471,9 @@ export function MenuItem({
    * receive focus so its visible reason can be discovered. aria-disabled
    * conveys the state; activation is intentionally a no-op. */
   disabled?: boolean;
+  /** The row that stands for what is picked now. Its tick is a drawing, so
+   * this says it. */
+  current?: boolean;
   /** This item changes what the menu shows rather than acting and
    * leaving — an expander. The default is still to dismiss, because
    * that is what almost every item does. */
@@ -515,6 +519,7 @@ export function MenuItem({
         href={href}
         className={look}
         title={title}
+        aria-current={current || undefined}
         aria-disabled={disabled || undefined}
         onClick={handle}
       >
@@ -528,6 +533,7 @@ export function MenuItem({
       className={look}
       title={title}
       aria-expanded={expanded}
+      aria-current={current || undefined}
       aria-disabled={disabled || undefined}
       data-danger={danger || undefined}
       onClick={handle}
