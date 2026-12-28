@@ -42,7 +42,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   /** Whether the line that says what the page waits for is drawn, and the wait for it. */
   let saying = false;
   let said: ReturnType<typeof setTimeout> | null = null;
-  /** What had the focus as the wait began. */
+  /** What had the focus as the page was hidden. */
   let focused: Element | null = null;
   let again: ReturnType<typeof setTimeout> | null = null;
   /** Stops what forgets the earlier reloads; null until the page is shown. */
@@ -63,8 +63,10 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     say(false);
     document.documentElement.hidden = false;
     keepCount ??= forgetReloadsSoon();
-    // A page that is not drawn keeps what is typed and open, but no focus.
-    if (longer && had?.isConnected) (had as HTMLElement).focus({ preventScroll: true });
+    // A page that is not drawn keeps what is typed and open, but no focus: the
+    // browser takes it at its next frame, which can come before a quick answer.
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if ((longer || lost) && had?.isConnected) (had as HTMLElement).focus({ preventScroll: true });
   };
   const release = () => {
     held = [];
@@ -133,7 +135,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     replaying = true;
     try { window.dispatchEvent(again); } finally { replaying = false; }
   };
-  const visibility = () => { if (document.visibilityState === "hidden") conceal(); else void check(); };
+  const visibility = () => { if (document.visibilityState === "hidden") { focused ??= document.activeElement; conceal(); } else void check(); };
   const storage = (event: StorageEvent) => { if (event.key === ACCOUNT_STORAGE_KEY || event.key === null) reload(); };
   const pagehide = () => { conceal(); document.title = "Dezfil"; lifetime.abort(); };
   const pageshow = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
