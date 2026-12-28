@@ -8,7 +8,9 @@ import { ingestFile } from "@/lib/ingest/ingest";
 import { connectQueryInstance, resetQueryInstance } from "@/lib/duckdb";
 import { executeQuery } from "./execute";
 import { sameStatement } from "./same-statement";
-import { parseSql, sqlText } from "./sql-tree";
+import { filteredSql } from "./compile";
+import { namedSql } from "./named-sql";
+import { closedSql, parseSql, sqlText } from "./sql-tree";
 
 /**
  * Where the guard puts something into a statement, the engine writes the whole
@@ -75,6 +77,35 @@ describe("a statement that is written out again", () => {
       [`SELECT * EXCLUDE (a, b, c, d, e, f, g, h) FROM (SELECT id, 1 AS a, 2 AS b, 3 AS c, 4 AS d, 5 AS e, 6 AS f, 7 AS g, 8 AS h FROM ${from})`, [{ id: "1" }]],
       [`SELECT * REPLACE (9 AS a, 8 AS b) RENAME (c AS z, id AS i) FROM (SELECT id, 1 AS a, 2 AS b, 3 AS c FROM ${from})`, [{ i: "1", a: 9, b: 8, z: 3 }]],
     ] as const) expect((await run(sql)).preview, sql).toEqual(rows);
+  });
+});
+
+describe("a statement put into brackets", () => {
+  it("is all of what was checked, whatever ends a comment in it", async () => {
+    expect((await run("SELECT id FROM roads --\r WHERE false")).rowCount).toBe(0);
+    expect((await run("SELECT id --\r, name\n-- a comment\nFROM roads; -- the end")).preview).toEqual([{ id: "1", name: "owned" }]);
+    expect((await run("SELECT id FROM roads --\f WHERE false")).rowCount).toBe(1);
+    expect((await run("SELECT id AS a$$ FROM roads -- $$")).preview).toEqual([{ "a$$": "1" }]);
+    expect((await run("SELECT id AS a FROM roads;\u00a0\u2028\n")).preview).toEqual([{ a: "1" }]);
+  });
+
+  it("is read by the engine there, and loses only what says nothing", async () => {
+    for (const [sql, body] of [["SELECT 1 AS a; -- b", "SELECT 1 AS a"], ["/* a */ SELECT 1 /* b", null], ["SELECT 1 AS a /* b */", "SELECT 1 AS a"], ["VALUES (1), (2)", "VALUES (1), (2)"], ["FROM roads", "FROM roads"], ["DESCRIBE roads", "DESCRIBE roads"], ["(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1;", "(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1"], ["SELECT 1; SELECT 2", null], ["SELECT 1) AS q, (SELECT 2", null]] as const) {
+      const closed = closedSql(conn, sql);
+      if (body === null) await expect(closed, sql).rejects.toMatchObject({ code: "sql_rejected" });
+      else await expect(closed, sql).resolves.toBe(body);
+    }
+  });
+
+  it("keeps the value of a filter a value", async () => {
+    const values = ["owned", "$é$", "$$", "'", "\"", "`", "--", "/*", "\\", "\n", "\r"];
+    for (const sql of ["SELECT name FROM roads WHERE name <> $é$ -- $é$ -- a", "SELECT name AS \"a--b\" FROM roads -- b", "SELECT name FROM roads WHERE name <> E'\\' -- ' -- a", "SELECT name FROM roads --\r-- a"]) {
+      const filtered = filteredSql(await namedSql(conn, sql), [{ kind: "values", field: sql.includes("a--b") ? "a--b" : "name", values }]);
+      const tree = await parseSql(conn, filtered);
+      expect(tree.error, filtered).toBe(false);
+      expect(JSON.stringify(tree).match(/"value":"owned"/g), filtered).toHaveLength(1);
+      expect((tree.statements as { node: { from_table: { alias: string }; where_clause: { type: string } } }[])[0].node).toMatchObject({ from_table: { alias: "filtered" }, where_clause: { type: "COMPARE_IN" } });
+    }
   });
 });
 

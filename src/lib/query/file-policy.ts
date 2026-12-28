@@ -73,7 +73,7 @@ async function baseTarget(conn: DuckDBConnection, written: string, schema: strin
   // The engine takes a name that it does not find for a file. So no name that
   // could be the path of one gets there, not even that of a WITH clause: what
   // it can see is for the engine to say, and a mistake here would open a file.
-  if ([written, schema, catalog].some(part => /[\\/*?\[\]]/.test(part))) refuse();
+  if ([written, schema, catalog].some(part => /[\\/]/.test(part))) refuse();
   if (!schema && !catalog && ctes.has(foldName(written))) return;
   const name = written.toLowerCase();
   // Registered dataset names cannot contain these characters. A quoted CTE
@@ -119,6 +119,7 @@ export async function enforceFilePolicy(
     }
     if (value.type === "TABLE_FUNCTION" && isSqlNode(value.function)) {
       const name = String(value.function.function_name).toLowerCase();
+      if ([value.function.schema, value.function.catalog].some(part => /[\\/]/.test(String(part ?? "")))) refuse();
       if (Object.hasOwn(CATALOG_COLUMNS, name)) catalogues.add(name);
       else if (!SAFE_TABLE_FUNCTIONS.has(name) && !NAMED_TABLE_FUNCTIONS.has(name) && name !== "query" && name !== "json_execute_serialized_sql") refuse();
     }

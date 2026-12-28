@@ -2,6 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { parseSqlJson } from "./sql-json";
 import { sameStatement } from "./same-statement";
+import { wrappable } from "./compile";
 export type SqlNode = Record<string, unknown>;
 export const isSqlNode = (value: unknown): value is SqlNode => typeof value === "object" && value !== null && !Array.isArray(value);
 export async function parseSql(conn: DuckDBConnection, sql: string): Promise<SqlNode> {
@@ -41,10 +42,22 @@ export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<st
   await sayWritably(conn, tree);
   const rows = await conn.runAndReadAll("SELECT s, json_serialize_sql(s) AS j FROM (SELECT json_deserialize_sql(?::JSON) AS s)", [JSON.stringify(tree)]);
   const { s, j } = rows.getRowObjects()[0];
-  if (!sameStatement(tree, parseSqlJson(String(j)))) {
-    throw new ApiError("sql_rejected", "The engine would read this query differently from how it is written. Use letters, digits and underscores in the names you give.", 400);
-  }
+  if (!sameStatement(tree, parseSqlJson(String(j)))) throw misread();
   return String(s);
+}
+const misread = () => new ApiError("sql_rejected", "The engine would read this query differently from how it is written. Use letters, digits and underscores in the names you give.", 400);
+/** A checked statement without the comment or semicolon at its end, so that it
+ * can stand in brackets inside another. The engine reads it there as well: it
+ * has to end where its bracket does and say the same as alone, or what follows
+ * could become a part of it, and a part of it something else. */
+export async function closedSql(conn: DuckDBConnection, sql: string): Promise<string> {
+  const body = wrappable(sql);
+  const rows = await conn.runAndReadAll("SELECT json_serialize_sql(?::VARCHAR) AS alone, json_serialize_sql(?::VARCHAR) AS inside, json_serialize_sql('SELECT * FROM (SELECT 1) AS q') AS around", [sql, `SELECT * FROM (${body}) AS q`]);
+  const [alone, inside, around] = ["alone", "inside", "around"].map((name) => parseSqlJson(String(rows.getRowObjects()[0][name])));
+  if (alone.error !== false || (alone.statements as unknown[]).length !== 1) throw misread();
+  (selectNode(around).from_table as SqlNode).subquery = (alone.statements as unknown[])[0];
+  if (wrappable(body) !== body || !sameStatement(around, inside)) throw misread();
+  return body;
 }
 /** A tree as SQL that is only read again, and never runs as it is. */
 export async function sqlTextToRead(conn: DuckDBConnection, tree: string): Promise<string> {
