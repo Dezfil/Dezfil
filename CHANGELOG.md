@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The assistant speaks to Anthropic in API version `2026-10-21`. A gateway that lets
+  through only the versions it knows has to know this one. The key still arrives in
+  `X-Api-Key`, with `ANTHROPIC_AUTH_TOKEN` beside it where that is set.
+
 ### Fixed
 
 - A published map with more widget cards than fit ends them above the credit line
