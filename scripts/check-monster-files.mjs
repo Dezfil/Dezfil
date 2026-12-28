@@ -49,7 +49,7 @@ const CEILINGS = {
   // CanvasFurniture, its interaction and edit wiring for
   // use-canvas-editing beside the lock, and how it opens (the view and the
   // minimap's rule) for canvas-opening.
-  "src/components/workflow-canvas/WorkflowCanvas.tsx": 521,
+  "src/components/workflow-canvas/WorkflowCanvas.tsx": 514,
 };
 
 let failed = false;

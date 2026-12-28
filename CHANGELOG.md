@@ -21,6 +21,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `GET /api/assistant/pending`, and a run that waits, say on which map an action was
   asked and with which message. The confirmation words of an operation carry `button`,
   over the API, in its description and in the tool listing.
+- A step that is added to a workflow lands in the column after the datasets it reads,
+  in the next free row, and no longer to the right of everything. Tiles that stand on
+  the canvas stay where they are.
 
 ### Fixed
 
@@ -28,6 +31,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   came up is gone. Both of its buttons did nothing then.
 - The cursor stays in the field you were writing in when you come back to the window
   or the tab.
+- A line on a workflow's canvas goes around the tiles that stand in its way. It ran
+  behind them, so that a dataset could look linked to a step it only passed.
+- A run that ends while you drag a tile no longer splits the drag's Undo in two.
 
 ## [0.11.1]
 

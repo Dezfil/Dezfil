@@ -12,10 +12,11 @@ import type { DropPoint } from "./CanvasPane";
 import type { LayoutName } from "./canvas-history";
 import { pasteSource, writeClipboardItem, type ClipboardItem } from "./clipboard-items";
 import { effectiveParameters, type CanvasGraph, type NodeMember, type SourceMember } from "./graph";
+import { landAfter } from "./landing";
 import { acceptsClass, expectedClass, outputNameOf } from "./link-rules";
 import type { LayoutNote, LayoutRead } from "./placement";
 import { sourceKeptBecause } from "./removal-model";
-import { nudgeDiagonal, nudgeFree, screenPositions } from "./screen-positions";
+import { baselineAfterRead, nudgeDiagonal, nudgeFree, screenPositions, unechoedPlacements } from "./screen-positions";
 import { isMemberNode, isNoteNode, noteNodeId, type FlowNode, type ReadFlowEdge } from "./to-flow";
 import { useCanvasClipboard, type CopyAnswer } from "./use-canvas-clipboard";
 import { useCanvasHistory, type HistoryPorts } from "./use-canvas-history";
@@ -179,6 +180,11 @@ export function useCanvasEditing({
   /** Names and spots handed to pastes not read back yet (the spots by the
    * pasted step's id, held until the graph shows it): rapid pastes never collide. */
   const reserved = useRef<{ names: Set<string>; spots: Positions }>({ names: new Set(), spots: {} });
+  // A spot is reserved until the graph shows its step, and is the tile's own
+  // from then on: kept, it was written over the place the tile moved to.
+  useEffect(() => {
+    reserved.current.spots = unechoedPlacements(reserved.current.spots, (id) => graph.members.some((m) => m.id === id));
+  }, [graph]);
   const { save, placeSource, dropSource, dropStep, restore, pending: writesPending } = useLayoutSaves({
     document: rawEdits.document,
     id,
@@ -342,8 +348,8 @@ export function useCanvasEditing({
       setPlacements((p) => ({ ...p, [id]: position }));
       // The layout is written whole: a paste placed moments ago and not
       // read back yet rides along by its reserved spot, or the later write
-      // would drop it.
-      const snapshot = snapshotOf({ ...screenNow(), ...reserved.current.spots, [id]: position });
+      // would drop it. One on the screen is where the screen has it.
+      const snapshot = snapshotOf({ ...reserved.current.spots, ...screenNow(), [id]: position });
       // The placement belongs to the add's own step: it joins that step,
       // and the baseline advances with no layout step of its own.
       placedAt(id, position);
@@ -383,19 +389,17 @@ export function useCanvasEditing({
       if (outcome.kind === "refused") say(outcome.message, "bad");
       if (outcome.kind !== "accepted" || !outcome.step) return;
       const id = outcome.step.id;
-      // Beside the selected member when pre-linked and not dropped, else at the drop or in view.
-      const position =
-        preset && at === null && selectedMember
-          ? (() => {
-              const anchor = nodes.find((n) => n.id === selectedMember.id);
-              return anchor
-                ? nudgeFree({ x: anchor.position.x + NODE_W + 96, y: anchor.position.y }, screenNow(), NODE_W, NODE_H)
-                : placeAt(null, NODE_W, NODE_H);
-            })()
-          : placeAt(at, NODE_W, NODE_H);
+      // In the column after the selected member when pre-linked and not
+      // dropped, else at the drop or in view. A spot a paste has reserved is
+      // taken too; the new tile's own is not, if a read brought it already.
+      const screen = screenNow(id);
+      const anchor = preset && at === null && selectedMember ? screen[selectedMember.id] : undefined;
+      const position = anchor
+        ? landAfter([anchor], Object.values({ ...reserved.current.spots, ...screen }))
+        : placeAt(at, NODE_W, NODE_H);
       placeAdded(id, position);
     },
-    [edits, graph, nodes, operations, placeAdded, placeAt, say, screenNow, selectedMember, tables],
+    [edits, graph, operations, placeAdded, placeAt, say, screenNow, selectedMember, tables],
   );
   const addSource = useCallback(
     (name: string, at: DropPoint, also: Positions = {}): Positions[string] => {
@@ -515,8 +519,8 @@ export function useCanvasEditing({
   // baseline follows the screen, and nothing is recorded. It stands after
   // the notes' own sync above, so the snapshot is the screen as committed.
   useEffect(() => {
-    reseedRecord({ positions: screenNow(), notes: notesRef.current });
-  }, [graph, layout, reseedRecord, screenNow]);
+    reseedRecord((before) => ({ positions: baselineAfterRead(nodesRef.current, screenNow(), before), notes: notesRef.current }));
+  }, [graph, layout, nodesRef, reseedRecord, screenNow]);
   // The boundary a run of arrow keys ends at: a selection
   // change here, a pointer press on the canvas below.
   const selectionKey = useMemo(() => nodes.filter((n) => n.selected).map((n) => n.id).join(" "), [nodes]);
@@ -683,7 +687,6 @@ export function useCanvasEditing({
       // item's paste starts a chain of its own.
       const held = reserved.current;
       for (const n of held.names) if (declared.has(n)) held.names.delete(n);
-      for (const sid of Object.keys(held.spots)) if (graph.members.some((mm) => mm.id === sid)) delete held.spots[sid];
       const first = op.inputs[0];
       const firstName = first && typeof item.parameters[first.name] === "string" ? (item.parameters[first.name] as string) : null;
       const name = defaultOutputName(op, firstName, (n) => registered.has(n) || declared.has(n) || held.names.has(n));
