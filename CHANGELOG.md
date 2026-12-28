@@ -13,6 +13,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
   page answer the arrow keys, Home, End and Escape like every other menu.
 
+### Fixed
+
+- Holding Enter on **Delete** in a menu no longer confirms the deletion too. In the
+  Data page's list, Enter on a file format of the **Export** menu brings the file and no
+  longer opens the dataset behind it.
+
 ## [0.11.1]
 
 ### Security
