@@ -1,4 +1,4 @@
-import { failureKind, type FailureFacts, type FailureKind } from "./read-failure";
+import { failureKind, saysNotFound, type FailureFacts, type FailureKind } from "./read-failure";
 import { pickedProject, SCOPE_READS, type ProjectScope } from "./scope/model";
 import type { KnownScopes } from "./scope/use-scope-world";
 import type { Async } from "./ui/AsyncState";
@@ -194,7 +194,7 @@ export function listShown(page: ListPage, at: ListAt): ListShown {
  * refusal. An address that names no project never had one, whatever failed. */
 function isGone(picked: ProjectScope | undefined, failure: FailureFacts | undefined): boolean {
   if (picked?.kind === "invalid") return true;
-  return picked?.kind === "project" && failure?.request === SCOPE_READS.picked && failure.status === 404;
+  return picked?.kind === "project" && failure?.request === SCOPE_READS.picked && saysNotFound(failure);
 }
 
 /** The server's own words, or its status when it sent none. Nothing when it

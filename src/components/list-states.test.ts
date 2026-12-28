@@ -132,9 +132,16 @@ describe("empty because of the project filter", () => {
 
   it("does not take another read's refusal for a project that is gone", () => {
     for (const request of ["projects", "all"]) {
-      expect(says("maps", { ...scope(lab), read: failed({ status: 404, request }) }).is).toBe("failed");
+      expect(says("maps", { ...scope(lab), read: failed({ status: 404, code: "not_found", request }) }).is).toBe("failed");
     }
     expect(says("maps", { ...scope(lab), read: failed({ status: 500, request: "picked" }) }).is).toBe("failed");
+  });
+
+  it("does not take a 404 that is not the app's own for one either: it can be tried again", () => {
+    for (const code of [null, "route_missing"]) {
+      const shown = says("maps", { ...scope(lab), read: failed({ status: 404, code, words: null, request: "picked" }) });
+      expect([shown.is, shown.button?.does, shown.detail]).toEqual(["failed", "again", "Request failed (404)"]);
+    }
   });
 });
 
