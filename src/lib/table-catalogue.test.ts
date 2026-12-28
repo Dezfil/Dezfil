@@ -57,6 +57,7 @@ describe("schema-only catalogue", () => {
     const executed = run.mock.calls.map(([sql]) => sql);
     expect(executed).toEqual([
       "LOAD spatial",
+      "SET GLOBAL geometry_always_xy = false",
       `CREATE OR REPLACE TEMP VIEW catalogue_schema AS SELECT * FROM read_parquet('${dir.replace(/'/g, "''")}/private.parquet')`,
       "SELECT COUNT(*) AS count FROM pragma_table_info('catalogue_schema')",
       "SELECT name, type FROM pragma_table_info('catalogue_schema') ORDER BY cid LIMIT 64 OFFSET 0",

@@ -50,11 +50,7 @@ export class SentText extends duckdb.DuckDBVector<duckdb.DuckDBValue> {
     const bytes = this.getItemBytes(index);
     if (bytes === null) return null;
     switch (this.kind.typeId) {
-      case T.VARCHAR: {
-        const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8");
-        // The library's own reading leaves out a byte order mark.
-        return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-      }
+      case T.VARCHAR: return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8");
       case T.BIT: return new duckdb.DuckDBBitValue(Buffer.from(bytes));
       case T.BIGNUM: return bignum(bytes);
       case T.GEOMETRY: return new duckdb.DuckDBGeometryValue(Buffer.from(bytes));
@@ -102,6 +98,7 @@ const FROM_ITEMS: Partial<Record<T, unknown>> = {
   [T.TIME_NS]: duckdb.DuckDBTimeNSVector, [T.TIME_TZ]: duckdb.DuckDBTimeTZVector, [T.TIMESTAMP]: duckdb.DuckDBTimestampVector,
   [T.TIMESTAMP_S]: duckdb.DuckDBTimestampSecondsVector, [T.TIMESTAMP_MS]: duckdb.DuckDBTimestampMillisecondsVector,
   [T.TIMESTAMP_NS]: duckdb.DuckDBTimestampNanosecondsVector, [T.TIMESTAMP_TZ]: duckdb.DuckDBTimestampTZVector,
+  [T.TIMESTAMP_TZ_NS]: duckdb.DuckDBTimestampTZNanosecondsVector,
 };
 const FROM_BYTES: Partial<Record<T, unknown>> = {
   [T.BOOLEAN]: duckdb.DuckDBBooleanVector, [T.HUGEINT]: duckdb.DuckDBHugeIntVector, [T.UHUGEINT]: duckdb.DuckDBUHugeIntVector,
@@ -117,7 +114,7 @@ const VARIANT = duckdb.STRUCT({
 export function readColumn(sent: SentColumn, type: DuckDBType): DuckDBVector {
   const valid = new Validity(sent.valid), { count, children = [] } = sent;
   const view = () => new DataView(sent.items!.buffer, sent.items!.byteOffset, sent.items!.byteLength);
-  const struct = (as: duckdb.DuckDBStructType) => build(duckdb.DuckDBStructVector, as, count, children.map((child, i) => readColumn(child, as.entryTypes[i])), valid, null);
+  const struct = (as: duckdb.DuckDBStructType) => build(as.isTuple ? duckdb.DuckDBTupleVector : duckdb.DuckDBStructVector, as, count, children.map((child, i) => readColumn(child, as.entryTypes[i])), valid, null);
   const list = (as: duckdb.DuckDBListType) => sent.withheld ? new Withheld(as, sent)
     : build(duckdb.DuckDBListVector, null, as, sent.items, valid, null, readColumn(children[0], as.valueType), 0, count);
   switch (type.typeId) {

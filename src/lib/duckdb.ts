@@ -94,8 +94,32 @@ registerQueryStore({
   },
 });
 
+/**
+ * Where version 2 of the engine does something else with the same text, both
+ * engines keep to what version 1 did, so that saved queries, maps and
+ * workflows answer as they always have:
+ *
+ *  - `x -> x + 1` still writes a function. The engine drops this spelling
+ *    altogether after 2.0; `lambda x: x + 1` is the one that stays.
+ *  - `//` and `%` by zero give no value rather than an error.
+ *  - A column of nothing but NULL is a column of integers, not of a type of
+ *    its own that no file and no reader has.
+ *  - A statement that cannot be read, or that names what is not there, leaves
+ *    the open transaction as it is: an evaluation asks about names inside its
+ *    own.
+ *
+ * The order of the axes belongs here too, and is set in `loadSpatial`: the
+ * spatial extension brings that setting.
+ */
+const KEPT_FROM_VERSION_1 = {
+  lambda_syntax: "enable_single_arrow",
+  error_on_division_by_zero: "false",
+  legacy_disable_null_type: "true",
+  default_transaction_invalidation_policy: "SYNTACTIC_ERRORS_DO_NOT_INVALIDATE",
+};
+
 function baseConfig(): Record<string, string> {
-  const config: Record<string, string> = {};
+  const config: Record<string, string> = { ...KEPT_FROM_VERSION_1 };
   if (process.env.DUCKDB_EXTENSION_DIR) {
     config.extension_directory = process.env.DUCKDB_EXTENSION_DIR;
   }
@@ -157,6 +181,10 @@ async function loadSpatial(conn: DuckDBConnection, install = true): Promise<void
     await conn.run("INSTALL spatial");
     await conn.run("LOAD spatial");
   }
+  // Without a word on it, version 2 of the engine refuses each function that
+  // depends on the order of the axes. This is the order it always took: the
+  // one the coordinate system defines, unless a call says `always_xy`.
+  await conn.run("SET GLOBAL geometry_always_xy = false");
 }
 
 /**
@@ -305,6 +333,9 @@ async function createHardenedInstance(install: boolean, loaded: (extension: Engi
       await conn.run("SET GLOBAL enable_external_access = false");
       await conn.run("SET GLOBAL autoinstall_known_extensions = false");
       await conn.run("SET GLOBAL autoload_known_extensions = false");
+      await conn.run("SET GLOBAL allow_extension_repositories = 'forbidden'");
+      // SHOW describes a table, and never falls back to a setting.
+      await conn.run("SET GLOBAL show_behavior = 'table'");
       await conn.run("SET GLOBAL lock_configuration = true");
     } finally {
       conn.disconnectSync();

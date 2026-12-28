@@ -16,7 +16,7 @@ const ITEMS = {
   [T.INTEGER]: [Int32Array, 1], [T.UINTEGER]: [Uint32Array, 1], [T.FLOAT]: [Float32Array, 1], [T.DATE]: [Int32Array, 1],
   [T.BIGINT]: [BigInt64Array, 1], [T.UBIGINT]: [BigUint64Array, 1], [T.DOUBLE]: [Float64Array, 1],
   [T.TIMESTAMP]: [BigInt64Array, 1], [T.TIMESTAMP_S]: [BigInt64Array, 1], [T.TIMESTAMP_MS]: [BigInt64Array, 1],
-  [T.TIMESTAMP_NS]: [BigInt64Array, 1], [T.TIMESTAMP_TZ]: [BigInt64Array, 1], [T.TIME]: [BigInt64Array, 1],
+  [T.TIMESTAMP_NS]: [BigInt64Array, 1], [T.TIMESTAMP_TZ]: [BigInt64Array, 1], [T.TIMESTAMP_TZ_NS]: [BigInt64Array, 1], [T.TIME]: [BigInt64Array, 1],
   [T.TIME_NS]: [BigInt64Array, 1], [T.TIME_TZ]: [BigUint64Array, 1],
   [T.HUGEINT]: [Uint8Array, 16], [T.UHUGEINT]: [Uint8Array, 16], [T.UUID]: [Uint8Array, 16], [T.INTERVAL]: [Uint8Array, 16],
 };
@@ -103,8 +103,8 @@ export function takeColumn(vector, type, from, count, withhold = false, longest 
     const bytes = new Uint8Array(total);
     for (let i = 0, at = 0; i < count; at = ends[i++]) {
       const length = ends[i] - at, row = (from + i) * 16;
-      // Up to twelve bytes stand in the row itself; more stand behind a pointer.
-      if (length) bytes.set(length <= 12 ? raw.subarray(row + 4, row + 4 + length) : ddb.get_data_from_pointer(raw.buffer, raw.byteOffset + row + 8, length), at);
+      // Up to twelve bytes stand in the row itself; more are asked for.
+      if (length) bytes.set(length <= 12 ? raw.subarray(row + 4, row + 4 + length) : ddb.vector_get_string_data(vector, from + i), at);
     }
     return { count, valid, ends, bytes, over };
   }

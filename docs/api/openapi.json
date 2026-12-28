@@ -10254,7 +10254,7 @@
                       "warnings": [],
                       "parts": {
                         "query_engine": {
-                          "version": "1.5.6",
+                          "version": "2.0.1",
                           "started": true,
                           "extensions": [
                             "spatial",
@@ -13758,7 +13758,7 @@
                       "warnings": [],
                       "parts": {
                         "query_engine": {
-                          "version": "1.5.6",
+                          "version": "2.0.1",
                           "started": true,
                           "extensions": [
                             "spatial",

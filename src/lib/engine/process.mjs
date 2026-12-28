@@ -80,8 +80,11 @@ const requests = {
 /** Requests that nobody waits for. */
 const notices = {
   interrupt({ conn }) { connections.get(conn)?.interrupt(); },
+  /** Whoever stops reading early says so. Until then the engine starts nothing
+   * else on the connection. */
+  leave({ result }) { results.get(result)?.result.closeSync(); results.delete(result); },
   disconnect({ conn }) {
-    for (const [id, held] of results) if (held.conn === conn) results.delete(id);
+    for (const [id, held] of results) if (held.conn === conn) notices.leave({ result: id });
     connections.get(conn)?.disconnectSync(); connections.delete(conn);
   },
 };
