@@ -21,8 +21,8 @@ import {
 } from "@/lib/metadata/tables";
 import { metadataDb } from "@/lib/metadata/db";
 import { fileOwnedTable } from "@/lib/metadata/owned-tables";
-import { UNREADABLE, unreadable, whyUnreadable } from "./engine-words";
-import { prepareGeojson } from "./file-reader";
+import { NOT_OPENED, UNREADABLE, unreadable, whyUnreadable } from "./engine-words";
+import { namedGeojson, prepareGeojson, type Named } from "./file-reader";
 import { RefusedFile } from "./json-system";
 import { asOneList, whereBroken } from "./json-texts";
 import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
@@ -101,25 +101,38 @@ export async function buildArtifact(
 
 async function convertJson(sourcePath: string, artifact: string, replay?: GeometryReplay): Promise<ArtifactMeta> {
   const format = "geojson";
-  try {
-    return await convertFile(format, sourcePath, artifact, replay);
-  } catch (error) {
-    if (!(error instanceof ApiError && error.code === "malformed_file")) throw error;
-    const copy = path.join(ingestScratchDir(), `${randomUUID()}.geojson`), owner = fileAccountId(sourcePath) ?? fileAccountId(path.dirname(sourcePath));
-    if (owner) registerAccountFile(owner, copy);
-    try {
-      await mkdir(ingestScratchDir(), { recursive: true });
-      const prepared = await prepareGeojson(sourcePath, copy);
-      if (!prepared) throw error;
-      const meta = await convertFile(format, copy, artifact, replay);
-      // Shapes kept where a GeoJSON has none are said to be missing, not left
-      // out, and so is a file of which nothing came.
-      if (prepared.placed && await lacksGeometry(artifact, meta.geometryColumn) || !meta.rowCount && !prepared.empty) throw error;
-      return meta;
-    } finally {
-      await removeAccountFile(copy, { force: true });
-    }
+  let refusal = unreadable(format, null);
+  const read = await convertFile(format, sourcePath, artifact, replay).catch((error: unknown) => {
+    // Only a file the reader takes for none gets another try.
+    if (!(error instanceof ApiError && error.cause instanceof Error && error.cause.message.startsWith(NOT_OPENED))) throw error;
+    refusal = error;
+    return null;
+  });
+  if (read) {
+    if (await isLacking(read, artifact, () => namedGeojson(sourcePath))) throw refusal;
+    return read;
   }
+  const copy = path.join(ingestScratchDir(), `${randomUUID()}.geojson`), owner = fileAccountId(sourcePath) ?? fileAccountId(path.dirname(sourcePath));
+  if (owner) registerAccountFile(owner, copy);
+  try {
+    await mkdir(ingestScratchDir(), { recursive: true });
+    const prepared = await prepareGeojson(sourcePath, copy);
+    if (!prepared) throw refusal;
+    const meta = await convertFile(format, copy, artifact, replay);
+    if (await isLacking(meta, artifact, async () => prepared)) throw refusal;
+    return meta;
+  } finally {
+    await removeAccountFile(copy, { force: true });
+  }
+}
+
+/** Whether something of a file did not come that a person has to be told of:
+ * shapes kept where a GeoJSON has none are said to be missing, not left out,
+ * and so is a file of which nothing came. */
+async function isLacking(meta: ArtifactMeta, artifact: string, look: () => Promise<Named | null>): Promise<boolean> {
+  const unshaped = await lacksGeometry(artifact, meta.geometryColumn);
+  const named = unshaped || !meta.rowCount ? await look() : null;
+  return !!named && (named.placed && unshaped || !meta.rowCount && !named.empty);
 }
 
 function lacksGeometry(artifact: string, column: string | null): Promise<boolean> {

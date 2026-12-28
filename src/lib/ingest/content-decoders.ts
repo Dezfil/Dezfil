@@ -52,7 +52,7 @@ export function degreeSql(geometry: string): string {
   return `CASE WHEN TRY(ST_IsValid(${geometry})) THEN
     coalesce(ST_XMin(${geometry}) >= -180 AND ST_XMax(${geometry}) <= 180
       AND ST_YMin(${geometry}) >= -90 AND ST_YMax(${geometry}) <= 90, true)
-    ELSE coalesce(list_bool_and(list_transform(ST_Dump(ST_Points(${geometry})), p ->
+    ELSE coalesce(list_bool_and(list_transform(ST_Dump(ST_Points(${geometry})), lambda p:
     isfinite(ST_X(p.geom)) AND isfinite(ST_Y(p.geom))
     AND ST_X(p.geom) BETWEEN -180 AND 180 AND ST_Y(p.geom) BETWEEN -90 AND 90)), true) END`;
 }
