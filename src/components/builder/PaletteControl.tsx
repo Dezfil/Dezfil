@@ -490,6 +490,7 @@ export function PaletteControl({
                     onChange={(e) => editStop(i, { color: e.target.value })}
                   />
                   <NumberInput
+                    tier="place"
                     className={styles.stopPos}
                     aria-label={`Stop ${i + 1} position (%)`}
                     min={0}

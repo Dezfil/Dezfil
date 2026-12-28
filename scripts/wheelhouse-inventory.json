@@ -487,12 +487,6 @@
   {
     "file": "src/components/builder/add-layer/AddLayerCatalog.module.css",
     "rule": "font-size",
-    "value": "11.5px",
-    "count": 1
-  },
-  {
-    "file": "src/components/builder/add-layer/AddLayerCatalog.module.css",
-    "rule": "font-size",
     "value": "12.5px",
     "count": 3
   },

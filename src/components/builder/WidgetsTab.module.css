@@ -211,39 +211,29 @@
 .field {
   display: grid;
   gap: 5px;
-  color: var(--fg-muted);
+}
+
+.pick,
+.typed,
+.noteText {
   font-size: 12.5px;
 }
 
-.pick {
+.pick,
+.typed {
   height: 32px;
-  font-size: inherit;
 }
 
-.field input,
-.field textarea {
-  width: 100%;
+.typed {
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
-  font: inherit;
 }
 
-.field input {
-  height: 32px;
-}
-
-.field textarea {
+/* A note's text can be drawn taller. */
+.field .noteText {
   padding: 8px 10px;
-  resize: vertical;
   min-height: 72px;
-}
-
-.field input:hover,
-.field textarea:hover {
-  border-color: var(--accent);
+  line-height: inherit;
+  resize: vertical;
 }
 
 .formActions {
@@ -311,7 +301,6 @@
   min-height: 56px;
 }
 
-:global(body[data-builder-phone]) .field input,
 :global(body[data-builder-phone]) .formActions button {
   height: 40px;
 }

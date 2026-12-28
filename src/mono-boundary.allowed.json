@@ -1185,10 +1185,10 @@
     "layer": "digits",
     "id": "src/components/builder/FilterSection.module.css :: .bound",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: TimeControl <input.bound>",
-      "src/components/builder/FilterSection.tsx :: TimeControl <input.bound> #2",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <input.bound>",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <input.bound> #2"
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field> #2",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field>",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field> #2"
     ]
   },
   {
@@ -1225,16 +1225,16 @@
     "layer": "digits",
     "id": "src/components/builder/StylePanel.module.css :: .breakInput",
     "elements": [
-      "src/components/builder/style-panel/rows.tsx :: BreakInput <input.breakInput>"
+      "src/components/builder/style-panel/rows.tsx :: BreakInput <TextInput.breakInput.field>"
     ]
   },
   {
     "layer": "digits",
     "id": "src/components/builder/StylePanel.module.css :: .num",
     "elements": [
-      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <input.num>",
-      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <input.num> #2",
-      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <input.num>"
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num>",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num> #2",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <TextInput.field.num>"
     ]
   },
   {

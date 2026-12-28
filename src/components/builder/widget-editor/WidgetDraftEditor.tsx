@@ -12,7 +12,7 @@ import {
   type WidgetType,
 } from "@/lib/widgets";
 import type { ReactNode } from "react";
-import { Select } from "../../ui/Field";
+import { FieldLabel, Select, Textarea, TextInput } from "../../ui/Field";
 import type { Draft } from "./draft";
 import { WIDGET_TYPES } from "./draft";
 import styles from "../WidgetsTab.module.css";
@@ -122,7 +122,7 @@ export function WidgetDraftEditor({
 
       {draft.type !== null && draft.type !== "note" && layers.length > 1 && (
         <label className={styles.field}>
-          Layer
+          <FieldLabel>Layer</FieldLabel>
           <Select
             tier="place"
             className={styles.pick}
@@ -140,7 +140,7 @@ export function WidgetDraftEditor({
 
       {draft.type === "formula" && (
         <label className={styles.field}>
-          Aggregate
+          <FieldLabel>Aggregate</FieldLabel>
           <Select
             tier="place"
             className={styles.pick}
@@ -160,7 +160,7 @@ export function WidgetDraftEditor({
         draft.type !== "note" &&
         !(draft.type === "formula" && draft.agg === "count") && (
           <label className={styles.field}>
-            {draft.type === "category" ? "Group by" : "Field"}
+            <FieldLabel>{draft.type === "category" ? "Group by" : "Field"}</FieldLabel>
             <Select
               tier="place"
               className={styles.pick}
@@ -181,7 +181,7 @@ export function WidgetDraftEditor({
 
       {draft.type === "category" && (
         <label className={styles.field}>
-          Rank by
+          <FieldLabel>Rank by</FieldLabel>
           <Select
             tier="place"
             className={styles.pick}
@@ -197,7 +197,7 @@ export function WidgetDraftEditor({
 
       {draft.type === "category" && draft.agg !== "count" && (
         <label className={styles.field}>
-          Over field
+          <FieldLabel>Over field</FieldLabel>
           <Select
             tier="place"
             className={styles.pick}
@@ -216,8 +216,10 @@ export function WidgetDraftEditor({
 
       {draft.type !== null && (
         <label className={styles.field}>
-          Title
-          <input
+          <FieldLabel>Title</FieldLabel>
+          <TextInput
+            tier="place"
+            className={styles.typed}
             value={draft.title}
             maxLength={WIDGET_TITLE_MAX}
             onChange={(e) =>
@@ -230,8 +232,10 @@ export function WidgetDraftEditor({
       {draft.type === "formula" && (
         <>
           <label className={styles.field}>
-            Unit
-            <input
+            <FieldLabel>Unit</FieldLabel>
+            <TextInput
+              tier="place"
+              className={styles.typed}
               value={draft.unit ?? ""}
               maxLength={WIDGET_UNIT_MAX}
               placeholder="km/h, trips, %…"
@@ -241,7 +245,7 @@ export function WidgetDraftEditor({
             />
           </label>
           <label className={styles.field}>
-            Format
+            <FieldLabel>Format</FieldLabel>
             <Select
               tier="place"
               className={styles.pick}
@@ -261,8 +265,10 @@ export function WidgetDraftEditor({
             </Select>
           </label>
           <label className={styles.field}>
-            Note
-            <input
+            <FieldLabel>Note</FieldLabel>
+            <TextInput
+              tier="place"
+              className={styles.typed}
               value={draft.note ?? ""}
               maxLength={WIDGET_NOTE_MAX}
               placeholder="Caption under the number"
@@ -274,8 +280,9 @@ export function WidgetDraftEditor({
 
       {draft.type === "note" && (
         <label className={styles.field}>
-          Text
-          <textarea
+          <FieldLabel>Text</FieldLabel>
+          <Textarea
+            className={styles.noteText}
             value={draft.note ?? ""}
             maxLength={WIDGET_NOTE_MAX}
             rows={4}

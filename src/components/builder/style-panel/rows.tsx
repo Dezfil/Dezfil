@@ -5,7 +5,7 @@ import type { RgbaColor } from "@/lib/style/style";
 import { toHex, fromHex } from "@/lib/style/color";
 import { formatBreak } from "@/lib/style/class-labels";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { Select } from "../../ui/Field";
+import { Select, TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import { UnsavedField } from "../UnsavedFields";
 import styles from "../StylePanel.module.css";
@@ -58,7 +58,8 @@ export function BreakInput({
     onCommit(v);
   };
   return (
-    <input
+    <TextInput
+      tier="place"
       className={styles.breakInput}
       value={text}
       inputMode="decimal"

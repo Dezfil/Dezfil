@@ -6,6 +6,7 @@ import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
+import { TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
@@ -513,7 +514,8 @@ function TimeControl({
         />
       )}
       <div className={styles.range}>
-        <input
+        <TextInput
+          tier="place"
           className={styles.bound}
           type="text"
           value={minText}
@@ -527,7 +529,8 @@ function TimeControl({
           onKeyDown={blurOnEnter}
         />
         <span className={styles.to}>–</span>
-        <input
+        <TextInput
+          tier="place"
           className={styles.bound}
           type="text"
           value={maxText}
@@ -590,7 +593,8 @@ function ValuesControl({
     <div className={styles.values}>
       {long && (
         <div className={styles.valuesTools}>
-          <input
+          <TextInput
+            tier="place"
             className={styles.valuesSearch}
             placeholder="Search values…"
             aria-label={`Search ${filter.field} values`}

@@ -157,14 +157,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/export/ExportImageCard.module.css :: .titleInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <input.titleInput> placeholder \"No title\""
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/FilterSection.module.css :: .searchRow",
     "kind": "non-text",
     "elements": [
@@ -224,27 +216,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/LegendTab.module.css :: .attrInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.attrInput>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/LegendTab.module.css :: .grip",
     "kind": "non-text",
     "elements": [
       "src/components/builder/LegendTab.tsx :: LegendTab <button.grip.hint>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LegendTab.module.css :: .titleInput::placeholder, .entryInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.entryInput>",
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.titleInput>"
     ]
   },
   {
@@ -849,7 +824,28 @@
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
+      "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"Company dark\"",
+      "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"https://…/style.json\"",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field> #2",
+      "src/components/builder/FilterSection.tsx :: ValuesControl <TextInput.field.valuesSearch> placeholder \"Search values…\"",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.attrInput.field>",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.entryInput.field>",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.field.titleInput>",
+      "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <TextInput.field.nameInput> placeholder \"Untitled layer\"",
+      "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <TextInput.field.nameInput> placeholder \"Layer name\"",
+      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <TextInput.field.titleInput> placeholder \"No title\"",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field>",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field> #2",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num>",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num> #2",
+      "src/components/builder/style-panel/rows.tsx :: BreakInput <TextInput.breakInput.field>",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <TextInput.field.num>",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed>",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"Caption under the number\"",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"km/h, trips, %…\"",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <Textarea.field.noteText>"
     ]
   },
   {
@@ -1217,14 +1213,6 @@
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
       "src/components/ui/Menu.tsx :: MenuItem <a> {children}",
       "src/components/ui/Menu.tsx :: MenuItem <button> {children}"
-    ]
-  },
-  {
-    "layer": "opacity",
-    "id": "src/components/builder/LegendTab.module.css :: .attrInput:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.attrInput>"
     ]
   },
   {
