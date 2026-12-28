@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.12.0]
+
 ### Changed
 
 - Compatibility: SQL runs in DuckDB 2.0, the version DuckDB supports for the
@@ -1075,7 +1077,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...v0.10.0
