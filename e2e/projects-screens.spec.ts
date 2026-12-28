@@ -21,7 +21,7 @@ import { test, expect, type Locator, type Page, type Route } from "@playwright/t
 import { expectNotFoundPage } from "./sharing-support";
 import { rename as fsRename } from "node:fs/promises";
 import path from "node:path";
-import { routeHouse, seedCsv } from "./support";
+import { routeHouse, seedCsv, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 const T1 = `pj_one_${runId}`;
@@ -275,7 +275,7 @@ test("the Projects list and the project home", async ({
   await test.step("creation through both affordances, under the name contract", async () => {
     // The one button there is, once the list has answered: on an empty
     // instance the heading's hides then and the block's stands in for it.
-    await expect(page.locator("[data-list-shows]")).toHaveAttribute("data-list-shows", /^(empty|list)$/);
+    await listAnswered(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
     // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();

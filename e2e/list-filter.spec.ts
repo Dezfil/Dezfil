@@ -18,7 +18,7 @@ import {
   type Page,
   type Route,
 } from "@playwright/test";
-import { routeHouse, seedCsv, startFixtureServer } from "./support";
+import { routeHouse, seedCsv, startFixtureServer, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 const PA = `Berlin lanes ${runId}`;
@@ -713,7 +713,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
     // The heading's, or the empty list's own while the project holds nothing:
     // known once the list has answered.
     const addData = async () => {
-      await expect(page.locator("[data-list-shows]")).toHaveAttribute("data-list-shows", /^(list|empty)$/);
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data", exact: true }).filter({ visible: true }).click();
     };
     const dialog = () => page.getByRole("dialog", { name: "Add data" });

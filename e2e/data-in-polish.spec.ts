@@ -13,7 +13,7 @@ import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { addLayer, createMap, seedFile, trackConsole } from "./support";
+import { addLayer, createMap, seedFile, trackConsole, listAnswered } from "./support";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const runId = Date.now().toString(36);
@@ -197,6 +197,7 @@ test("the zone's hover answers like the gallery ghost, both dialogs, both themes
 
     // The Data Explorer's add-data zone.
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data", exact: true }).click();
     expect(await hoverStyle(zone(page)), `add-data zone, ${theme}`).toEqual(
       reference,
@@ -277,6 +278,7 @@ test("the zone fills its pane and keeps guidance, progress and errors inside —
 
   // The Data Explorer's add-data host.
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data", exact: true }).click();
   await measureHost('[role="dialog"] [class*="pane"]');
 });

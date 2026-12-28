@@ -34,6 +34,7 @@ import {
   routeHouse,
   startFixtureServer,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -112,6 +113,7 @@ async function uploadViaDialog(
   mimeType: string,
   expectLink: string,
 ) {
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
   await page
@@ -280,6 +282,7 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
       // The third source's failure half: bytes the
       // server refuses come back as the documented format sentence in the
       // upload zone's alert — the dialog stays open, nothing lands.
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data" }).first().click();
       const dialog = page.getByRole("dialog", { name: "Add data" });
       await expect(dialog).toBeVisible();
@@ -308,6 +311,7 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
     });
 
     await test.step("URL refusals: egress guard, scheme admission, format admission — no network waits", async () => {
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data" }).first().click();
       await page.getByRole("tab", { name: "From URL" }).click();
       const url = page.getByLabel("File URL");
@@ -356,6 +360,7 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
     });
 
     await test.step("URL import of a multi-layer GeoPackage fans out identically", async () => {
+      await listAnswered(page);
       await page.getByRole("button", { name: "Add data" }).first().click();
       await page.getByRole("tab", { name: "From URL" }).click();
       const url = page.getByLabel("File URL");

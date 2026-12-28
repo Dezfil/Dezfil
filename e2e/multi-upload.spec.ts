@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { buildGpkg } from "../test-support/gpkg";
-import { consumeExpected, routeHouse, trackConsole } from "./support";
+import { consumeExpected, routeHouse, trackConsole, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 
@@ -51,6 +51,7 @@ async function tableNames(page: Page): Promise<string[]> {
 }
 
 async function openAddData(page: Page) {
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
 }

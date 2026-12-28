@@ -39,6 +39,7 @@ import {
   startFixtureServer,
   startOvertureS3Fixture,
   trackConsole,
+  listAnswered,
 } from "./support";
 
 const runId = Date.now().toString(36);
@@ -46,6 +47,7 @@ const PG_URL = process.env.DEZFIL_TEST_PG_URL;
 
 const openAddData = async (page: Page) => {
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
   // Source picks are scoped to the dialog: imported tables' gallery

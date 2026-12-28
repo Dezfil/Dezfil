@@ -86,6 +86,11 @@ export async function routeHouse(
   });
 }
 
+/** A list page once its list has answered. A heading's button for something
+ * new may be about to hide until then: an empty list's block holds it. */
+export const listAnswered = (page: Page) =>
+  expect(page.locator("[data-list-shows]")).toHaveAttribute("data-list-shows", /^(empty|list)$/);
+
 export const mapIdOf = (page: Page) =>
   new URL(page.url()).pathname.split("/").filter(Boolean).at(-1)!;
 

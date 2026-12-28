@@ -4,7 +4,7 @@
 // with the exact real-route refusal captured by the console request.
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { routeHouse } from "./support";
+import { routeHouse, listAnswered } from "./support";
 import { datasetBudgetSQL, nestedBudgetSQL } from "../test-support/result-budget-browser.mjs";
 
 const sentence = "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.";
@@ -90,6 +90,7 @@ test("Add data displays the same refusal in its existing geometry preview error 
   const created = page.waitForResponse(response => new URL(response.url()).pathname === "/api/tables" && response.request().method() === "POST");
   await page.route("**/api/tables/*/geometry/preview", route => route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify(refusal) }));
   try {
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data", exact: true }).first().click();
     await page.locator('input[type="file"]').setInputFiles({ name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("category,count\na,1\nb,2\n") });
     const upload = await created; expect(upload.status()).toBe(201); landed = (await upload.json()).name;
