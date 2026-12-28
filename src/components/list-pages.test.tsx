@@ -1,5 +1,6 @@
 import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConnectionsLedger } from "./connections/ConnectionsLedger";
 import { MapsScreen } from "./MapsScreen";
 import { TablesScreen } from "./TablesScreen";
 import { WorkflowsScreen } from "./WorkflowsScreen";
@@ -15,8 +16,8 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
  * heading's button is there, and what the block's button does.
  */
 
-const at = vi.hoisted(() => ({ scope: { kind: "all" } as unknown }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
+const at = vi.hoisted(() => ({ scope: { kind: "all" } as unknown, went: [] as string[] }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: (to: string) => at.went.push(to), replace: vi.fn() }), usePathname: () => "/" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -114,6 +115,20 @@ const PAGES = {
     failed: "Your projects didn't load",
     none: "No projects match",
   },
+  Connections: {
+    screen: () => <ConnectionsLedger />,
+    list: "/api/connections/postgis",
+    body: (items: unknown[]): unknown => items,
+    item: (name: string) => ({
+      id: name, name, host: "db.example.test", port: 5432, database: "gis", username: "reader", ssl: true, sslVerify: false,
+      status: "connected", lastCheckedAt: "2026-10-01T00:00:00.000Z", lastCheckError: null, serverVersion: null, postgisVersion: null, ...stamp,
+    }),
+    add: "Add connection",
+    adds: () => expect(at.went).toEqual(["/connections/new"]),
+    empty: "No connections yet",
+    failed: "Your connections didn't load",
+    none: "No connections match",
+  },
 };
 type Page = (typeof PAGES)[keyof typeof PAGES];
 
@@ -124,6 +139,7 @@ let posted: string[];
 let asked: string[];
 beforeEach(() => {
   at.scope = { kind: "all" };
+  at.went = [];
   says = {};
   posted = [];
   asked = [];
@@ -150,6 +166,7 @@ const answers = (page: Page, items: unknown[]) => {
   says["/api/projects"] = json([project("p", "Port traffic"), project("v", "Vistas", "viewer")]);
   says["/api/maps"] = says["/api/tables"] = json([]);
   says["/api/recipes?origin=workflow"] = json({ recipes: [] });
+  for (const item of items) says[`/api/connections/postgis/${(item as { id: string }).id}/snapshots`] = json({ snapshots: [] });
   says[page.list] = json(page.body(items));
 };
 const open = async (page: Page, scope: ProjectScope = { kind: "all" }) => {

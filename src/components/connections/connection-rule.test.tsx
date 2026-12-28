@@ -73,9 +73,8 @@ async function mount(element: ReactElement) {
   for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
 }
 const buttons = (text: string) => container.querySelectorAll("button").filter(element => element.textContent.trim() === text);
-/** The heading's Add connection and the empty page's tile, whose label is its bold line. */
-const adds = () => container.querySelectorAll("button").filter(element =>
-  element.textContent.trim() === "Add connection" || element.querySelector("b")?.textContent === "Add connection");
+/** The heading's Add connection and the empty list's own. */
+const adds = () => buttons("Add connection");
 /** The form's input under its label's own words. */
 const field = (label: string) => container.querySelectorAll("label").find(element => element.querySelector("span")?.textContent === label)?.querySelector("input");
 const ssl = () => container.querySelectorAll("label").find(element => element.textContent === "Require SSL for this connection")!.querySelector("input")!;
@@ -91,12 +90,14 @@ describe("who may add database connections", () => {
   describe("held back: a member under Admins only", () => {
     beforeEach(() => { rule = "admins"; });
 
-    it("draws the page's Add connection disabled with the sentence, the empty page's tile too", async () => {
+    it("offers none to an empty list, and the sentence stands under the title", async () => {
       await mount(<ConnectionsLedger />);
       expect(container.querySelector('a[href="/connections/new"]')).toBeNull();
-      const held = adds();
-      expect(held.length).toBe(2);
-      for (const add of held) expect(add.disabled).toBe(true);
+      const place = container.querySelector("[data-list-shows]")!;
+      expect([place.getAttribute("data-list-shows"), place.querySelectorAll("button").length]).toEqual(["empty", 0]);
+      expect(place.textContent).toContain("No connections yet");
+      // The heading's button keeps its room, out of sight.
+      expect(adds().map(add => [add.disabled, add.getAttribute("data-away")])).toEqual([[true, "true"]]);
       expect(said()).toBe(1);
     });
 
