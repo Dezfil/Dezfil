@@ -260,6 +260,25 @@ test("typing moves nothing and the count says what is left; each Clear brings th
   }
 });
 
+test("a chip for every source leaves the search and Sort where they were", async ({ page, context }) => {
+  const answers = await answerLists(context);
+  const { data } = LISTS;
+  const long = "Harbour dredging and shoreline survey, all quarters";
+  const sources = ["upload", "overture", "osm", "postgis", "url", "operation", "sketch", "template"];
+  answers.say("/api/projects", { items: [LISTS.projects.item(long)] });
+  answers.say(inProject(data, long), "hold");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${data.path}?project=${encodeURIComponent(long)}`);
+  await expect(filter(page)).toContainText(long);
+  await expect(sign(page)).toBeVisible();
+  const fixed = async () => ({ ...(await stand(page)), drop: null });
+  const before = await fixed();
+  await answers.release(inProject(data, long), { items: sources.map((source) => ({ ...(data.item(`The ${source}`) as object), source })) });
+  await shows(page, "list");
+  await expect(page.getByRole("group", { name: "Filter tables" }).getByRole("button")).toHaveCount(9);
+  expect(await fixed()).toEqual(before);
+});
+
 test("a long search is cut to one line, and no list page scrolls sideways", async ({ page, context }) => {
   const answers = await answerLists(context);
   for (const p of pages) {
@@ -306,6 +325,20 @@ test("the title has the focus once the first dataset, added from the block, stan
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
+test("the empty list's button takes the focus from the heading's, which hides", async ({ page, context }) => {
+  const answers = await answerLists(context);
+  const { projects } = LISTS;
+  answers.say(projects.list, "hold");
+  await page.goto(projects.path);
+  const own = page.locator("[data-list-heading]").getByRole("button", { name: "New project" });
+  await own.focus();
+  await expect(own).toBeFocused();
+  await answers.release(projects.list, { items: [] });
+  await shows(page, "empty");
+  await expect(own).toBeHidden();
+  await expect(block(page, "New project")).toBeFocused();
+});
+
 test("with forced colours the sign, the heading and the button are drawn; with reduced motion the mark is still", async ({ page, context }) => {
   const answers = await answerLists(context);
   const { maps } = LISTS;
@@ -313,8 +346,20 @@ test("with forced colours the sign, the heading and the button are drawn; with r
   answers.say(maps.list, "hold");
   await page.goto(maps.path);
   await expect(sign(page)).toBeVisible();
-  const running = await sign(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
-  expect(running, "the mark's animations").toBe(0);
+  // The mark is drawn anew every frame: its shapes over half a second.
+  const shapes = () =>
+    sign(page).evaluate(async (el) => {
+      const seen = new Set<string>();
+      for (const began = performance.now(); performance.now() - began < 500; ) {
+        seen.add([...el.querySelectorAll("path")].map((path) => path.getAttribute("d")).join(" "));
+        await new Promise((frame) => requestAnimationFrame(frame));
+      }
+      return seen.size;
+    });
+  expect(await shapes(), "shapes of the mark with reduced motion").toBe(1);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "no-preference" });
+  expect(await shapes(), "shapes of the mark without").toBeGreaterThan(5);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await answers.release(maps.list, { items: [] });
   await shows(page, "empty");
   const drawn = await place(page).evaluate((el) => {

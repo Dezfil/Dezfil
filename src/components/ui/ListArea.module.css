@@ -148,6 +148,22 @@
   }
 }
 
+/* In a place narrower than its words a button wraps them. */
+.controls > button[data-size] {
+  max-width: 100%;
+  height: auto;
+  padding-block: 4px;
+  white-space: normal;
+}
+
+.controls > button[data-size="chrome"] {
+  min-height: var(--control);
+}
+
+.controls > button[data-size="compact"] {
+  min-height: var(--control-compact);
+}
+
 .controls > * + .detail {
   margin-top: 10px;
 }

@@ -1915,6 +1915,22 @@ textarea.kit-field-field {
   }
 }
 
+/* In a place narrower than its words a button wraps them. */
+.kit-listarea-controls > button[data-size] {
+  max-width: 100%;
+  height: auto;
+  padding-block: 4px;
+  white-space: normal;
+}
+
+.kit-listarea-controls > button[data-size="chrome"] {
+  min-height: var(--control);
+}
+
+.kit-listarea-controls > button[data-size="compact"] {
+  min-height: var(--control-compact);
+}
+
 .kit-listarea-controls > * + .kit-listarea-detail {
   margin-top: 10px;
 }

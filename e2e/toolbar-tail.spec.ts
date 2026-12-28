@@ -172,12 +172,15 @@ test("no control leaves its row and no list page scrolls sideways, from a desk d
       if (rail === "open") await page.evaluate(() => document.documentElement.setAttribute("data-look-rail", "open"));
       for (const typed of ["", "hexbin"]) {
         await page.getByRole("textbox", { name: p.search }).fill(typed);
+        // The longest button of the block clears a filter too.
+        const chips = page.getByRole("group", { name: /^Filter / }).getByRole("button");
+        if (typed && (await chips.count())) await chips.last().click();
         for (const width of [1440, 1100, 900, 701, 700, 560, 390]) {
           await page.setViewportSize({ width, height: 844 });
           const found = await page.evaluate(() => {
             const main = document.querySelector("main")!;
             const out: string[] = [];
-            for (const row of main.querySelectorAll<HTMLElement>("[data-list-heading], [class*=toolbar]")) {
+            for (const row of main.querySelectorAll<HTMLElement>("[data-list-heading], [class*=toolbar], [data-list-shows] > [data-on]")) {
               const edge = row.getBoundingClientRect();
               for (const el of row.querySelectorAll<HTMLElement>("button, a, input, select, [data-list-count]")) {
                 const box = el.getBoundingClientRect();

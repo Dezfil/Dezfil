@@ -247,6 +247,22 @@
   height: 15px;
 }
 
+/* On a desk the chips wrap among themselves when they are many, as on Data
+   with one for every source, and Sort stays at the end of the first row. The
+   margins make a chip as high as the controls beside it, so the first row of
+   chips stands level with them. */
+@media (min-width: 1200px) {
+  .toolbar:has(> .tail) {
+    align-items: flex-start;
+  }
+
+  .toolbar:has(> .tail) > .chips {
+    flex: 1 1 300px;
+    max-width: max-content;
+    margin-block: calc((var(--control) - var(--control-compact)) / 2);
+  }
+}
+
 /* On a phone, down to the 114px that a side bar standing open leaves of the
    page: the count has a short line of its own above Sort, and what is wider
    than the row wraps its words or gives way. */
