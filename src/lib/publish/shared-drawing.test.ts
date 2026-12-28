@@ -436,12 +436,16 @@ it("a setting changed and changed back by an administrator while the map is draw
 });
 
 describe("a drawing that fails", () => {
+  // Before it the same readers wait together for the map's names, which is not
+  // the drawing: a gate opened then lets each of them come to one of their own.
+  const inOneDrawing = (readers: number) => vi.waitFor(() => { expect(sharedDrawingsForTests()).toEqual([[expect.not.stringMatching(/^names /), readers]]); }, { timeout: 10_000, interval: 5 });
+
   it("fails those who waited for it, and nobody after them", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const gate = Promise.withResolvers<void>();
     const render = vi.spyOn(layers, "renderLayer").mockImplementation(async () => { await gate.promise; throw new Error("The disk is gone."); });
     const readers = many(5);
-    await vi.waitFor(() => { expect(sharedDrawingsForTests().map(([, n]) => n)).toEqual([5]); });
+    await inOneDrawing(5);
     gate.resolve();
     expect((await Promise.all(readers)).map(({ status }) => status)).toEqual([500, 500, 500, 500, 500]);
     expect(render).toHaveBeenCalledTimes(1);
@@ -454,7 +458,7 @@ describe("a drawing that fails", () => {
     await edit({ sql: "SELECT *, 1 AS gone FROM roads" });
     run("UPDATE layers SET sql = 'SELECT nothing FROM roads' WHERE id = ?", layer.id);
     const drawing = hold(), readers = many(5);
-    await drawing.waiting(5);
+    await inOneDrawing(5);
     drawing.go();
     for (const answer of await Promise.all(readers)) {
       expect(answer).toMatchObject({ status: 200, tag: null, caching: "private, no-store" });
