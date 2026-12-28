@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { readApiError } from "../api";
-import { serverUnreachable } from "../failure-copy";
+import { asRequest, readJson } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
 import { scopeParam, type ProjectScope, type ScopeProject } from "./model";
 
@@ -28,17 +27,15 @@ export interface ScopeWorld<T> {
   scoped: T[];
 }
 
+/** The three reads of a world, as a failure names the one it was. */
+export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" } as const;
+
 export async function readProjectsDirectory(): Promise<ScopeProject[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/projects", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the projects"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  const listed = (await response.json()) as (ScopeProject & {
-    updatedAt: string;
-  })[];
+  const listed = await readJson<(ScopeProject & { updatedAt: string })[]>(
+    "load the projects",
+    "/api/projects",
+    { cache: "no-store" },
+  );
   // The popover follows the Projects screen's default order: most
   // recently updated first (the listing itself arrives by creation).
   return [...listed].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -62,9 +59,9 @@ export function useScopeWorld<T>(opts: {
 
   const load = useCallback(async (): Promise<ScopeWorld<T>> => {
     const [projects, all, scoped] = await Promise.all([
-      readProjectsDirectory(),
-      fetchUnscoped(),
-      param === null ? null : fetchScoped(param),
+      asRequest<ScopeProject[]>(SCOPE_READS.projects, readProjectsDirectory()),
+      asRequest<T[]>(SCOPE_READS.all, fetchUnscoped()),
+      param === null ? null : asRequest<T[]>(SCOPE_READS.picked, fetchScoped(param)),
     ]);
     return { projects, all, scoped: scoped ?? all };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapOverview, TableListing } from "../api";
-import { readApiError, readRecipes } from "../api";
-import { serverUnreachable } from "../failure-copy";
+import { readRecipes } from "../api";
+import { readJson } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
 import type { WorkflowListing } from "../workflow-model";
 import type { ProjectOverview } from "./model";
@@ -25,23 +25,12 @@ export interface ProjectsWorld {
   tables: TableListing[];
 }
 
-async function readJson<T>(path: string, doing: string): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable(doing));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as T;
-}
-
 export async function loadProjectsWorld(): Promise<ProjectsWorld> {
   const [projects, maps, workflows, tables] = await Promise.all([
-    readJson<ProjectOverview[]>("/api/projects", "load the projects"),
-    readJson<MapOverview[]>("/api/maps", "load the maps"),
+    readJson<ProjectOverview[]>("load the projects", "/api/projects", { cache: "no-store" }),
+    readJson<MapOverview[]>("load the maps", "/api/maps", { cache: "no-store" }),
     readRecipes("workflow"),
-    readJson<TableListing[]>("/api/tables", "load the datasets"),
+    readJson<TableListing[]>("load the datasets", "/api/tables", { cache: "no-store" }),
   ]);
   return { projects, maps, workflows, tables };
 }

@@ -5,7 +5,7 @@ import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readApiError, readRecipes } from "./api";
-import { serverUnreachable } from "./failure-copy";
+import { readJson } from "./read-failure";
 import { useOperations } from "./builder/drawer/use-operations";
 import {
   IconDuplicate,
@@ -62,17 +62,8 @@ const fetchWorkflows = () => readRecipes("workflow");
 /** The scoped listing keeps the workflow origin composed (a
  * filed builder-origin recipe must change neither counts nor results). */
 async function fetchWorkflowsScoped(param: string): Promise<WorkflowListing[]> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `/api/recipes?origin=workflow&project=${encodeURIComponent(param)}`,
-      { cache: "no-store" },
-    );
-  } catch {
-    throw new Error(serverUnreachable("load the workflows"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return ((await response.json()) as { recipes: WorkflowListing[] }).recipes;
+  const address = `/api/recipes?origin=workflow&project=${encodeURIComponent(param)}`;
+  return (await readJson<{ recipes: WorkflowListing[] }>("load the workflows", address, { cache: "no-store" })).recipes;
 }
 
 export function WorkflowsScreen() {

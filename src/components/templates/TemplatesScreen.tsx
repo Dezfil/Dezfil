@@ -4,12 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import type { TemplateList } from "@/lib/templates/card";
-import { readApiError } from "../api";
 import { useOperations } from "../builder/drawer/use-operations";
-import { serverUnreachable } from "../failure-copy";
 import { IconSearch } from "../gallery-icons";
 import gallery from "../gallery.module.css";
 import { ListHeading } from "../ListHeading";
+import { readJson } from "../read-failure";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
 import { FieldBox } from "../ui/Field";
@@ -44,27 +43,10 @@ import {
  * page shows its line alone, with neither the search box nor a chip.
  */
 
-async function readTemplates(): Promise<TemplateList> {
-  let response: Response;
-  try {
-    response = await fetch("/api/templates", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the templates"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TemplateList;
-}
+const readTemplates = () => readJson<TemplateList>("load the templates", "/api/templates", { cache: "no-store" });
 
-async function refreshTemplates(): Promise<TemplateList> {
-  let response: Response;
-  try {
-    response = await fetch("/api/templates/refresh", { method: "POST", cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("read the template catalogue"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TemplateList;
-}
+const refreshTemplates = () =>
+  readJson<TemplateList>("read the template catalogue", "/api/templates/refresh", { method: "POST", cache: "no-store" });
 
 /** The refresh's answer, with the list it refreshed: a retried list asks
  * again, and an answer never lands on a list it was not asked for. */

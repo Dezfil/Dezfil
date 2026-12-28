@@ -13,7 +13,6 @@ import type { DataTable, TableListing } from "./api";
 import {
   formatBytes,
   formatCompactCount,
-  readApiError,
   readRecipes,
 } from "./api";
 import { AddDataDialog } from "./AddDataDialog";
@@ -64,7 +63,7 @@ import { PlusIcon } from "./ui/icons";
 import { useAsyncCollection } from "./use-async-collection";
 import gallery from "./gallery.module.css";
 import styles from "./TablesScreen.module.css";
-import { serverUnreachable } from "./failure-copy";
+import { readJson } from "./read-failure";
 import { ownedByOther, type PersonLabel } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import { datasetPageHref, datasetQueryHref } from "./dataset-doors";
@@ -99,23 +98,15 @@ const FILTER_LABELS: Record<TableListing["source"], string> = {
 /** The workflows the page folds its outputs into. */
 const fetchWorkflows = () => readRecipes("workflow");
 
-/** The catalog load, as a user sentence when the network itself fails —
- * server answers already carry documented sentences. */
-async function fetchTables(scope?: string): Promise<TableListing[]> {
-  let response: Response;
+/** The catalog. */
+function fetchTables(scope?: string): Promise<TableListing[]> {
   // An empty scope value is NOT the unscoped road: it rides through and
   // the server refuses it.
   const path =
     scope !== undefined
       ? `/api/tables?project=${encodeURIComponent(scope)}`
       : "/api/tables";
-  try {
-    response = await fetch(path, { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the tables"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TableListing[];
+  return readJson("load the tables", path, { cache: "no-store" });
 }
 
 export function TablesScreen({

@@ -46,7 +46,7 @@ import { useSignedInSqlName } from "./sharing/signed-in";
 import { useLimitMark, useRuleRefusal } from "./use-instance-rules";
 import gallery from "./gallery.module.css";
 import styles from "./MapsScreen.module.css";
-import { serverUnreachable } from "./failure-copy";
+import { readJson } from "./read-failure";
 import type { PictureBasemaps } from "@/lib/picture-credit";
 
 type Filter = "all" | "published" | "drafts";
@@ -54,24 +54,15 @@ export type MapsSort = "edited" | "created" | "name";
 const MAPS_SORTS = ["edited", "created", "name"] as const;
 
 
-/** The listing load, as a user sentence when the network itself fails —
- * server answers already carry documented sentences via the API error
- * contract. */
-async function fetchMaps(scope?: string): Promise<MapOverview[]> {
-  let response: Response;
+/** The listing. */
+function fetchMaps(scope?: string): Promise<MapOverview[]> {
   // An empty scope value is NOT the unscoped road: it rides through and
   // the server refuses it.
   const path =
     scope !== undefined
       ? `/api/maps?project=${encodeURIComponent(scope)}`
       : "/api/maps";
-  try {
-    response = await fetch(path, { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the maps"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as MapOverview[];
+  return readJson("load the maps", path, { cache: "no-store" });
 }
 
 /** The passive project fact on a map's or workflow's card: the folder glyph
