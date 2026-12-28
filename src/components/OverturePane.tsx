@@ -21,7 +21,7 @@ import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
-import { Select } from "./ui/Field";
+import { FieldLabel, Select, TextInput } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import { QueryDrawer } from "./QueryDrawer";
 import drawerStyles from "./QueryDrawer.module.css";
@@ -789,12 +789,12 @@ export function OverturePane({
           ) : (
             <>
               <div className={styles.field}>
-                <label htmlFor="ovt-country" className={styles.labelRow}>
+                <FieldLabel htmlFor="ovt-country" className={styles.labelRow}>
                   Country
                   {countries === null && !countriesError && (
                     <Spinner size={11} />
                   )}
-                </label>
+                </FieldLabel>
                 <Select
                   tier="place"
                   className={styles.pick}
@@ -834,10 +834,10 @@ export function OverturePane({
               )}
               {scopeMode === "state" && country && (
                 <div className={styles.field}>
-                  <label htmlFor="ovt-state" className={styles.labelRow}>
+                  <FieldLabel htmlFor="ovt-state" className={styles.labelRow}>
                     State
                     {states === null && <Spinner size={11} />}
-                  </label>
+                  </FieldLabel>
                   <Select
                     tier="place"
                     className={styles.pick}
@@ -862,12 +862,12 @@ export function OverturePane({
               )}
               {scopeMode === "city" && country && (
                 <div className={styles.field}>
-                  <label htmlFor="ovt-city" className={styles.labelRow}>
+                  <FieldLabel htmlFor="ovt-city" className={styles.labelRow}>
                     City or municipality
                     {citySearching && cityMatches === null && (
                       <Spinner size={11} />
                     )}
-                  </label>
+                  </FieldLabel>
                   {city ? (
                     <div className={styles.cityPick}>
                       <span>{city.label}</span>
@@ -884,7 +884,8 @@ export function OverturePane({
                     </div>
                   ) : (
                     <>
-                      <input
+                      <TextInput
+                        tier="place"
                         id="ovt-city"
                         placeholder={
                           sampleCity
@@ -947,7 +948,7 @@ export function OverturePane({
 
           {theme === "divisions" && (
             <div className={styles.field}>
-              <label>Level</label>
+              <FieldLabel>Level</FieldLabel>
               {scopeParam === null ? (
                 <Select
                   tier="place"
@@ -1016,7 +1017,7 @@ export function OverturePane({
 
           {spec.categoryFilter && (
             <div className={styles.field}>
-              <label htmlFor="ovt-category">Category</label>
+              <FieldLabel htmlFor="ovt-category">Category</FieldLabel>
               <Select
                 tier="place"
                 className={styles.pick}
@@ -1036,7 +1037,7 @@ export function OverturePane({
 
           {semanticsApply && (
             <div className={styles.field}>
-              <label>Area rule</label>
+              <FieldLabel>Area rule</FieldLabel>
               <AreaSemanticsToggle
                 value={semantics}
                 onChange={setSemanticsOverride}
@@ -1059,7 +1060,7 @@ export function OverturePane({
           )}
 
           <div className={styles.field}>
-            <label htmlFor="ovt-release">Release</label>
+            <FieldLabel htmlFor="ovt-release">Release</FieldLabel>
             <Select
               tier="place"
               className={styles.pick}
@@ -1082,8 +1083,9 @@ export function OverturePane({
           {releasesRefused && <ErrorNote message={releasesRefused} />}
 
           <div className={styles.field}>
-            <label htmlFor="ovt-name">Table name</label>
-            <input
+            <FieldLabel htmlFor="ovt-name">Table name</FieldLabel>
+            <TextInput
+              tier="place"
               id="ovt-name"
               className={styles.mono}
               value={name}

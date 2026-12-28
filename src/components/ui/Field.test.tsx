@@ -38,7 +38,7 @@ describe("the dropdown", () => {
 describe("the name of a field", () => {
   it("is a label for its field, or the words inside one that wraps it, with what explains it apart", () => {
     expect(renderToStaticMarkup(<FieldLabel htmlFor="name">Name</FieldLabel>)).toMatch(/^<label for="name" class="[^"]+">Name<\/label>$/);
-    expect(renderToStaticMarkup(<FieldLabel note="optional">Note</FieldLabel>)).toMatch(/^<span class="[^"]+">Note<small>optional<\/small><\/span>$/);
+    expect(renderToStaticMarkup(<FieldLabel note="optional">Note</FieldLabel>)).toMatch(/^<span class="[^"]+">Note <small>optional<\/small><\/span>$/);
   });
 });
 

@@ -40,9 +40,7 @@
 }
 
 .labelRow {
-  display: flex;
   align-items: center;
-  gap: 6px;
 }
 
 .cityPick {
@@ -288,15 +286,8 @@
 .field input {
   height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-box);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 13px;
-}
-
-.field input:focus {
-  border-color: var(--accent);
 }
 
 .mono {

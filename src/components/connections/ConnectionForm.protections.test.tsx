@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { HookHarness } from "../workflow-canvas/hook-harness";
 vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(), useState: (await import("../workflow-canvas/hook-harness")).hookReact.useState }));
+import { FieldMessage, TextInput } from "@/components/ui/Field";
 import { ConnectionForm } from "./ConnectionForm";
 
 type Props = Record<string, unknown> & { children?: ReactNode };
@@ -38,7 +39,7 @@ for (const placement of ["add", "edit", "pane"] as const) {
         const all = () => nodes(h.render());
         const url = () => all().find((n) => n.props.placeholder === placeholder)!;
         const button = () => all().find((n) => n.type === "button" && String(n.props.children).startsWith("Test & save"))!;
-        const values = () => all().filter((n) => n.type === "input" && n.props.placeholder !== placeholder).map((n) => [n.props.value, n.props.checked]);
+        const values = () => all().filter((n) => (n.type === "input" || n.type === TextInput) && n.props.placeholder !== placeholder).map((n) => [n.props.value, n.props.checked]);
         const status = () => all().find((n) => n.props.role === "alert");
         if (placement === "edit") (all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
         change(all().find((n) => n.props.placeholder === "City geodata")!, "Entered name");
@@ -51,7 +52,7 @@ for (const placement of ["add", "edit", "pane"] as const) {
         change(url(), refused);
         expect.soft(values(), "refused paste fills no fields").toEqual(before);
         expect.soft(status(), "refused paste preserves the prior status").toEqual(priorStatus);
-        const notice = all().find((n) => n.props["data-invalid"] === true);
+        const notice = all().find((n) => n.type === FieldMessage && n.props.children);
         expect.soft(notice, "the URL error slot remains the refusal surface").toBeDefined();
         expect.soft(nodes(notice).flatMap((n) => n.props.children), "exact refusal copy").toContain(refusal);
         for (const secret of ["refused-password", "refused-option-secret", "refused.example.org", refused]) {
@@ -64,7 +65,7 @@ for (const placement of ["add", "edit", "pane"] as const) {
         expect.soft(JSON.parse(send.mock.calls[0][1].body)).toEqual({ name: "Entered name", host: "prior.example.org", port: "5432", database: "prior", username: "reader", password: "prior-password", ssl: false, sslVerify: false });
         await vi.waitFor(() => expect(status()).toBeDefined());
         change(url(), "postgres://corrected:corrected-password@corrected.example.org/corrected?sslmode=require&channel_binding=prefer");
-        expect.soft(all().some((n) => n.props["data-invalid"] === true)).toBe(false);
+        expect.soft(all().some((n) => n.type === FieldMessage && n.props.children)).toBe(false);
         expect.soft(status()).toBeUndefined();
         send.mockClear().mockResolvedValue(Response.json({ ...saved, name: "Entered name", host: "corrected.example.org" }));
         (button().props.onClick as () => void)();

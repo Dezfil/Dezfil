@@ -225,15 +225,15 @@
     "id": "src/components/connections/ConnectionForm.module.css :: .mono",
     "kind": "address",
     "elements": [
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"db.example.org\"",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"postgres://user:password@ho"
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono>",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"db.example.org\"",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"postgres://user:password@ho"
     ],
     "split": {
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2": "identifier",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3": "identifier"
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2": "identifier",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3": "identifier"
     }
   },
   {
@@ -280,20 +280,20 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/connections/PostgisPane.module.css :: .relationName, .field input",
+    "id": "src/components/connections/PostgisPane.module.css :: .relationName, .mono",
     "kind": "sql-name",
     "note": "A remote table as its schema names it, and the import box's Table name (a new dataset's name) and filter (SQL). The row estimate and the row limit beside them are in the reading face.",
     "elements": [
       "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <span.relationName>",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input>",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input> placeholder \"updated_at &gt; now() - int"
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int"
     ],
     "inherits": [
       "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <span.relationLabel> {relation.table}"
     ],
     "split": {
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input>": "new-dataset-name",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input> placeholder \"updated_at &gt; now() - int": "sql"
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>": "new-dataset-name",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int": "sql"
     }
   },
   {
@@ -409,7 +409,7 @@
     "id": "src/components/OsmPane.module.css :: .mono",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <input.mono>"
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>"
     ]
   },
   {
@@ -417,7 +417,7 @@
     "id": "src/components/OverturePane.module.css :: .mono",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <input.mono>"
+      "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>"
     ]
   },
   {
@@ -782,11 +782,11 @@
     "id": "src/components/UrlImportPane.module.css :: .mono",
     "kind": "address",
     "elements": [
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"derived from the URL\"",
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"https://… · s3://… · gs://…"
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…"
     ],
     "split": {
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"derived from the URL\"": "new-dataset-name"
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"": "new-dataset-name"
     }
   },
   {
@@ -1290,9 +1290,9 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/connections/PostgisPane.module.css :: .field input.limit",
+    "id": "src/components/connections/PostgisPane.module.css :: .limit",
     "elements": [
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input.limit> placeholder \"all rows\""
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.limit> placeholder \"all rows\""
     ]
   },
   {

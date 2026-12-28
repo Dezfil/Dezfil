@@ -153,7 +153,7 @@ export function FieldLabel({
   const words = (
     <>
       {children}
-      {note !== undefined && note !== null && note !== false && <small>{note}</small>}
+      {note !== undefined && note !== null && note !== false && <> <small>{note}</small></>}
     </>
   );
   return htmlFor ? (

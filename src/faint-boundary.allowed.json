@@ -326,20 +326,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/connections/ConnectionForm.module.css :: .field input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"db.example.org\"",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"postgres://user:password@ho",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input> placeholder \"City geodata\""
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/connections/ConnectionMenu.module.css :: .mark",
     "kind": "non-text",
     "elements": [
@@ -455,14 +441,6 @@
     "kind": "non-text",
     "elements": [],
     "unseen": "the marker's close button is built with DOM calls, not JSX"
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/OsmPane.module.css :: .chips input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\""
-    ]
   },
   {
     "layer": "ink",
@@ -825,8 +803,11 @@
     "layer": "ink",
     "id": "src/components/ui/Field.module.css :: .box > :is(input, textarea)::placeholder",
     "kind": "placeholder",
-    "elements": [],
-    "unseen": "the field inside the box is the child its place hands it"
+    "elements": [
+      "src/components/OsmPane.tsx :: OsmPane <datalist>",
+      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
+      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}"
+    ]
   },
   {
     "layer": "ink",
@@ -847,7 +828,20 @@
       "src/components/ui/Field.tsx :: TextInput <input.field>",
       "src/components/ui/Field.tsx :: Textarea <textarea.field>",
       "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
-      "src/components/NameField.tsx :: NameField <TextInput.field.input>"
+      "src/components/NameField.tsx :: NameField <TextInput.field.input>",
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono>",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"db.example.org\"",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"postgres://user:password@ho",
+      "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <TextInput.field.search> placeholder \"Search tables\"",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.limit> placeholder \"all rows\"",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int"
     ]
   },
   {
@@ -1426,14 +1420,15 @@
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Query Area\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Quick queries\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Tags\"",
-      "src/components/OsmPane.tsx :: OsmPane <input.mono>",
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <label> \"Table name\"",
       "src/components/OsmPane.tsx :: OsmPane <small> \"Lands split by geometry:\" \"_points / _l",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
       "src/components/OsmPane.tsx :: OsmPane <span> {mode === \"layer\" && shape?.kind === \"fe",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
-      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
+      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
+      "src/components/OsmPane.tsx :: OsmPane <FieldLabel> \"Table name\"",
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/ui/Field.tsx :: FieldLabel <small> {note}"
     ]
   },
   {
