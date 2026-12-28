@@ -273,8 +273,11 @@ test("the Projects list and the project home", async ({
   });
 
   await test.step("creation through both affordances, under the name contract", async () => {
-    // The heading button; a blank name is refused in place.
+    // The one button there is, once the list has answered: on an empty
+    // instance the heading's hides then and the block's stands in for it.
+    await expect(page.locator("[data-list-shows]")).toHaveAttribute("data-list-shows", /^(empty|list)$/);
     await page.getByRole("button", { name: "New project", exact: true }).click();
+    // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give it a name.")).toBeVisible();
     // Over the bound is refused; the bound itself is the input's cap.
