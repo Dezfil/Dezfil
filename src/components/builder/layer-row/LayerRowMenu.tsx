@@ -93,7 +93,7 @@ function Body({
       <MenuItem onSelect={onRename} icon={<PencilIcon />}>
         Rename
       </MenuItem>
-      <MenuItem keepOpen onSelect={() => ask("duplicate")} icon={<CopyIcon />}>
+      <MenuItem keepOpen onSelect={(row) => ask("duplicate", row)} icon={<CopyIcon />}>
         Duplicate
       </MenuItem>
       {/* A group, not loose rows — the kit's menus expect items, groups or
@@ -134,7 +134,7 @@ function Body({
         )}
       </div>}
       <MenuLine />
-      <MenuItem danger keepOpen onSelect={() => ask("delete")} icon={<TrashIcon />}>
+      <MenuItem danger keepOpen onSelect={(row) => ask("delete", row)} icon={<TrashIcon />}>
         {cascade ? "Delete layer + dataset…" : "Delete layer"}
       </MenuItem>
     </span>

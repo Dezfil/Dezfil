@@ -386,9 +386,9 @@ export function MenuRow({
 }
 
 /** For a menu that asks again before it acts, by putting other rows in the
- * place of its own. The row that had the focus goes with the swap, so the
- * focus goes on to the first of the new rows, and back to the row that asked
- * when nothing comes of it. `body` goes on the element that holds the rows. */
+ * place of its own. The row that was pressed goes with the swap, so the
+ * focus goes on to the first of the new rows, and back to that row when
+ * nothing comes of it. `body` goes on the element that holds the rows. */
 export function useAskAgain<What extends string>() {
   const [asked, setAsked] = useState<What | null>(null);
   const body = useRef<HTMLSpanElement>(null);
@@ -396,8 +396,8 @@ export function useAskAgain<What extends string>() {
   const rows = () => [
     ...(body.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
   ];
-  const ask = (what: What) => {
-    from.current = Math.max(0, rows().indexOf(document.activeElement as HTMLElement));
+  const ask = (what: What, row: HTMLElement) => {
+    from.current = rows().indexOf(row);
     setAsked(what);
   };
   const cancel = () => setAsked(null);
@@ -440,8 +440,9 @@ export function MenuItem({
   children,
 }: {
   href?: string;
-  /** Return false to refuse the action without dismissing the menu. */
-  onSelect?: () => void | boolean;
+  /** Return false to refuse the action without dismissing the menu. It is
+   * handed the row that was pressed. */
+  onSelect?: (row: HTMLElement) => void | boolean;
   /** Drawn before the words. A menu gives every row an icon, or none. */
   icon?: ReactNode;
   /** What stands at the row's start in place of an icon: a tick, or the
@@ -472,13 +473,13 @@ export function MenuItem({
   children: ReactNode;
 }) {
   const close = useContext(MenuClose);
-  const handle = (e: MouseEvent) => {
+  const handle = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     if (disabled) {
       e.preventDefault();
       return;
     }
-    const selected = onSelect?.();
+    const selected = onSelect?.(e.currentTarget);
     if (selected === false) e.preventDefault();
     if (!keepOpen && selected !== false) close();
   };

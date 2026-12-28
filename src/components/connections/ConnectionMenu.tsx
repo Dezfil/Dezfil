@@ -54,7 +54,7 @@ function Body({
         Copy server address
       </MenuItem>
       <MenuLine />
-      <MenuItem danger keepOpen onSelect={() => ask("delete")} icon={<TrashIcon />}>
+      <MenuItem danger keepOpen onSelect={(row) => ask("delete", row)} icon={<TrashIcon />}>
         Delete
       </MenuItem>
     </span>

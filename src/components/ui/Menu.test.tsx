@@ -158,14 +158,12 @@ describe("a menu that asks again", () => {
     return asked ? (
       <span ref={body}><MenuItem danger>Confirm delete</MenuItem><MenuItem keepOpen onSelect={cancel}>Cancel</MenuItem></span>
     ) : (
-      <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={() => ask("delete")}>Delete</MenuItem></span>
+      <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={(row) => ask("delete", row)}>Delete</MenuItem></span>
     );
   }
   const on = () => host.document.activeElement?.textContent;
-  const press = (words: string) => {
-    const row = menu()!.querySelectorAll('[role="menuitem"]').find((r) => r.textContent === words)!;
-    act(() => { row.focus(); row.click(); });
-  };
+  // A press does not move the focus to a button in every browser, so none is moved here.
+  const press = (words: string) => act(() => menu()!.querySelectorAll('[role="menuitem"]').find((r) => r.textContent === words)!.click());
 
   it("carries the focus to the first of its new rows, and back to the row that asked", () => {
     openWith({}, <Rows />);
@@ -186,7 +184,7 @@ describe("a key that is held down", () => {
       return asked ? (
         <span ref={body}><MenuItem danger onSelect={() => { deleted += 1; }}>Confirm delete</MenuItem><MenuItem keepOpen onSelect={cancel}>Cancel</MenuItem></span>
       ) : (
-        <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={() => ask("delete")}>Delete</MenuItem></span>
+        <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={(row) => ask("delete", row)}>Delete</MenuItem></span>
       );
     }
     act(() => root.render(<Menu label="Layer menu" trigger="⋯"><Rows /></Menu>));
