@@ -96,7 +96,7 @@ test.describe("the four recovery paths against the same run's receipt", () => {
     const approved = await sendAndIdentify(page, "Publish me");
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     await page.route("**/api/assistant/messages", async (route) => { const response = await route.fetch(); await response.body(); await route.abort("connectionreset"); }, { times: 1 });
-    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Confirm", exact: true }).click();
+    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Publish map", exact: true }).click();
     await expect(pane(page).getByText("Published after the loss.", { exact: true })).toBeVisible({ timeout: 15_000 });
     dispatches = harness.dispatches.length; captures = provider.captures.length;
     const receipt = await agreesWithReceipt(page, approved, "Publish me");

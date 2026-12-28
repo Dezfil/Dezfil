@@ -280,7 +280,7 @@ test.describe("recovery and retention", () => {
     const approved = await sendAndIdentify(page, "Delete the layer");
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     await page.route("**/api/assistant/messages", async (route) => { const response = await route.fetch(); await response.body(); await route.abort("connectionreset"); }, { times: 1 });
-    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Confirm", exact: true }).click();
+    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Delete layer", exact: true }).click();
     await settled(page, approved);
     dispatches = harness.dispatches.length; captures = provider.captures.length;
     await rebuilt(approved, /The layer is gone from the map\./);
