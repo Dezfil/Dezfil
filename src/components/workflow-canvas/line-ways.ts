@@ -119,7 +119,7 @@ function isBlocked({ start, end }: Line, tiles: Stood[]): boolean {
 }
 
 /** The lines that bend, by id; any other keeps its curve. `steps` is the
- * search's work, the same on every machine. */
+ * work of the search and of the lanes, the same on every machine. */
 export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string, Way>; steps: number } {
   const standing = new Map(tiles.map((t) => [t.id, stand(t)]));
   const all = [...standing.values()];
@@ -163,6 +163,6 @@ export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string
   }
 
   const bends = new Set(bent.map(({ line }) => line));
-  shareGaps(bent, drawn.filter((line) => !bends.has(line)));
+  steps += shareGaps(bent, drawn.filter((line) => !bends.has(line)));
   return { ways: new Map(bent.map((way) => [way.line.id, { start: way.line.start, end: way.line.end, ...drawWay(way) }])), steps };
 }

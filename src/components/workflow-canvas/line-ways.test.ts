@@ -492,6 +492,24 @@ describe("the tiles and links the ways are worked out from", () => {
   });
 });
 
+describe("lines nested over a row that rises towards both ends", () => {
+  /** Each table on the left feeds the step as far to the right of the middle,
+   * and each line hugs a tile 3 higher than the line inside it. */
+  const nested = (count: number): Canvas => ({
+    tiles: Array.from({ length: 2 * count + 1 }, (_, i) => i - count).map((i) => ({ id: `${i}`, kind: i < 0 ? "source" : "node", x: 168 * i, y: -3 * Math.abs(i) })),
+    lines: Array.from({ length: count }, (_, i) => ({ id: `${i + 1}`, from: `${-i - 1}`, to: `${i + 1}`, entry: { index: 0, count: 1 } })),
+  });
+
+  it("stand 12 apart, and 25 of them take little work", () => {
+    // Every line pushes all those outside it. Followed push by push, one more
+    // line doubled the work, and 25 stopped the canvas for seconds.
+    const { tiles, lines } = nested(25);
+    const { ways, steps } = lineWays(tiles, lines);
+    expect(lines.map((l) => ways.get(l.id)!.word.y)).toEqual(lines.map((_, i) => -13.5 - 12 * i));
+    expect(steps).toBeLessThan(60_000);
+  });
+});
+
 describe("a canvas of 100 tiles", () => {
   const { graph, at } = largeByHand();
   const { tiles, lines } = standingOn(graph.members, graph.edges, at);

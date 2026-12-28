@@ -179,25 +179,36 @@ function share(ways: Routed[], pieces: Piece[], direction: Direction) {
  * still lie closer than a lane. Of two such runs one moves away from the
  * other, and those beyond it move along, where the room of each allows it.
  */
-function spread(ways: Routed[], direction: Direction) {
+function spread(ways: Routed[], direction: Direction): number {
   const pieces = piecesOf(ways, direction);
-  const beside = (piece: Piece) => pieces.filter((other) => other.way !== piece.way && overlap(other, piece));
-  /** Where a piece and those beyond it go, so that it can stand at `at`. */
-  const moved = (piece: Piece, at: number, away: 1 | -1): Map<Piece, number> | null => {
-    if (piece.fixed || at < piece.low || at > piece.high) return null;
-    const places = new Map([[piece, at]]);
-    for (const other of beside(piece)) {
-      const beyond = (other.at - piece.at) * away;
-      if (beyond < -SAME || (other.at - at) * away >= LANE - SAME) continue;
-      const along = beyond > SAME ? moved(other, at + away * LANE, away) : null;
-      if (!along) return null;
-      for (const [p, to] of along) if (!places.has(p) || (to - places.get(p)!) * away > 0) places.set(p, to);
+  let steps = 0;
+  const beside = (piece: Piece) => {
+    steps += 1;
+    return pieces.filter((other) => other.way !== piece.way && overlap(other, piece));
+  };
+  /** The pieces from the inside out. */
+  const outward = (away: 1 | -1) => [...pieces].sort((a, b) => (a.at - b.at) * away);
+  /** Where a piece and those beyond it go, so that it can stand at `at`. One
+   * sweep outwards: where a piece goes is settled by those inside it before
+   * it pushes others, however many ways lead to it. */
+  const moved = (first: Piece, at: number, away: 1 | -1): Map<Piece, number> | null => {
+    const places = new Map([[first, at]]);
+    for (const piece of outward(away)) {
+      const to = places.get(piece);
+      if (to === undefined) continue;
+      if (piece.fixed || to < piece.low || to > piece.high) return null;
+      for (const other of beside(piece)) {
+        const beyond = (other.at - piece.at) * away;
+        if (beyond < -SAME || (other.at - to) * away >= LANE - SAME) continue;
+        if (beyond <= SAME) return null;
+        const along = to + away * LANE;
+        if (!places.has(other) || (along - places.get(other)!) * away > 0) places.set(other, along);
+      }
     }
     return places;
   };
   for (const away of [-1, 1] as const) {
-    // From the inside out.
-    for (const piece of [...pieces].sort((a, b) => (a.at - b.at) * away)) {
+    for (const piece of outward(away)) {
       // Where only their soft turns lie over each other they are not beside.
       const near = beside(piece).filter(
         (other) =>
@@ -210,6 +221,7 @@ function spread(ways: Routed[], direction: Direction) {
       if (places) for (const [p, at] of places) move(ways, p, at, direction);
     }
   }
+  return steps;
 }
 
 /** A line that keeps its curve, by its two ends. */
@@ -269,9 +281,10 @@ function besideLevel(ways: Routed[], pieces: Piece[], { side, of }: Exclude<Plac
 /**
  * Moves the pieces of the ways into lanes. Their order decides between
  * equals, so it has to come from where the lines stand. `kept` are the lines
- * beside them that keep their curves.
+ * beside them that keep their curves. The steps it returns count how often
+ * a run was looked at to move runs apart.
  */
-export function shareGaps(ways: Routed[], kept: Kept[] = []): void {
+export function shareGaps(ways: Routed[], kept: Kept[] = []): number {
   const cut = cutLastRuns(ways, kept);
   const levels = piecesOf(ways, "level");
   const beside = new Map<string, { pieces: Piece[]; place: Exclude<Place, "around"> }>();
@@ -289,7 +302,7 @@ export function shareGaps(ways: Routed[], kept: Kept[] = []): void {
   }
   for (const { pieces, place } of beside.values()) besideLevel(ways, pieces, place);
   share(ways, levels, "level");
-  spread(ways, "level");
+  const steps = spread(ways, "level");
   const uprights: Piece[] = [];
   for (const piece of piecesOf(ways, "upright")) {
     const { corners } = ways[piece.way];
@@ -311,4 +324,5 @@ export function shareGaps(ways: Routed[], kept: Kept[] = []): void {
     uprights.push(piece);
   }
   share(ways, uprights, "upright");
+  return steps;
 }
