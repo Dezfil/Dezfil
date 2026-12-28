@@ -86,10 +86,13 @@ export function memoryStorage(): Storage {
 }
 
 /** A document's editor: what goes through it waits its turn, and the document
- * is read again after each turn. */
+ * is read again after each turn. One that was halted takes nothing any more. */
 export function documentEditor() {
   const sequence = new DocumentSequence("A"), readAgain = vi.fn();
-  const editor: DocumentEditorPort = { sequence, request: fetch, turn: (work) => sequence.enqueue(async () => { await work(); readAgain(); }) };
+  const editor: DocumentEditorPort = { sequence, request: fetch, turn: (work) => sequence.enqueue(async () => {
+    if (sequence.stale) throw new Error(sequence.haltMessage);
+    await work(); readAgain();
+  }) };
   return { editor, sequence, readAgain };
 }
 

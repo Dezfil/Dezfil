@@ -203,9 +203,19 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     } finally {
       // The editor may refuse queued work before invoking it. Otherwise the
       // flight already ended; ending it twice could unlock a newer turn.
-      if (!settled) afterFlightRef.current();
+      if (!settled) {
+        const { active } = store;
+        if (fresh && active) {
+          // Never sent: the words go back to the box, before a card that waits
+          // here takes their place in the transcript, and their request's
+          // place is free again.
+          replace(emptyTurn()); store.set({ input: active.message }); store.active = null;
+          void json(runPath(active.id), { method: "DELETE" }).catch(() => {});
+        }
+        afterFlightRef.current();
+      }
     }
-  }, [editor, streamUnordered, store]);
+  }, [editor, replace, streamUnordered, store]);
   /** Send these words as the person's message; the input's are the
    * default, an entry chip's the other way in. */
   const submitText = useCallback(async (text: string) => {

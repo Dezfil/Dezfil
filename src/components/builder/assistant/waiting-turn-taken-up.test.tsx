@@ -385,4 +385,22 @@ describe("beside an editor with a queue of its own", () => {
     expect(pane.server.sent("POST", "/api/assistant/messages")).toEqual([]);
     expect(conversation.get().input).toBe("Colour the parks");
   });
+  it("gives a message back that the editor never took, also when another tab's card comes up", async () => {
+    await pane.open("A");
+    const save = held<void>();
+    const saving = document.sequence.enqueue(() => save.promise);
+    await pane.send("Colour the parks");
+    pane.server.hold(waits(TRAMS));
+    document.sequence.halt();
+    save.give();
+    await saving;
+    await pane.settle();
+    expect(pane.server.sent("POST", "/api/assistant/messages")).toEqual([]);
+    expect(pane.server.sent("DELETE", "/api/assistant/runs/sent-1"), "its place is free again").toHaveLength(1);
+    expect(pane.card()).toContain("Publish trams?");
+    expect(pane.turns()).toHaveLength(1);
+    await pane.press("Stop");
+    await pane.settle();
+    expect(pane.box().value).toBe("Colour the parks");
+  });
 });
