@@ -389,11 +389,6 @@ const KEPT: Record<string, Record<string, string>> = {
   },
 };
 
-/** The menus that still dress themselves, until the kit does. */
-const TO_GO: string[] = [
-  "Map search", "Workflow input picker",
-];
-
 /** Every problem of a menu over its states, each named once. */
 async function problemsOf(menu: string): Promise<string[]> {
   const found = new Set<string>();
@@ -405,12 +400,8 @@ async function problemsOf(menu: string): Promise<string[]> {
 }
 
 describe("one sheet and one row", () => {
-  it.each(Object.keys(MENUS).filter((menu) => !TO_GO.includes(menu)))("%s is the kit's menu, but for what is named here", async (menu) => {
+  it.each(Object.keys(MENUS))("%s is the kit's menu, but for what is named here", async (menu) => {
     expect((await problemsOf(menu)).sort()).toEqual(Object.keys(KEPT[menu] ?? {}).sort());
-  });
-
-  it.each(TO_GO)("%s still dresses itself, or leaves the list", async (menu) => {
-    expect(await problemsOf(menu)).not.toEqual([]);
   });
 
   /* A menu of a test's own: the kit's sheet, two rows with an icon, the line and Delete, each part open to a seed. */

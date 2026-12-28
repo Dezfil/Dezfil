@@ -374,9 +374,9 @@ export function MenuRow({
   );
 }
 
-/** The heading over a group of rows. */
-export function MenuHeading({ children }: { children: ReactNode }) {
-  return <span className={styles.heading}>{children}</span>;
+/** The heading over a group of rows, which can be named by it. */
+export function MenuHeading({ id, children }: { id?: string; children: ReactNode }) {
+  return <span id={id} className={styles.heading}>{children}</span>;
 }
 
 /** The line between two groups of rows, and above Delete. */

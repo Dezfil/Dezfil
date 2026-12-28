@@ -1889,7 +1889,6 @@
     "id": "src/components/workflow-canvas/InputPicker.module.css :: .fact",
     "elements": [
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact>",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> #2",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa"
     ],

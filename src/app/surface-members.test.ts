@@ -233,12 +233,9 @@ export const MEMBERS: Member[] = [
   // today; the stronger edge and the map's raised tooltip, popup and
   // failure notice read their own two parts; the hint's hover tone and the
   // export frame, whose ground is the image's, stay their own. The kit's
-  // sheet is every menu's. Of the rows after it, a menu goes as the kit
-  // draws it, and the rest are panels, hints and notices, which are none.
+  // sheet is every menu's; the rows after it are panels, hints and notices.
   ...([
     [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
-    [C + "builder/search/SearchControl.module.css", ".panel", FULL, "the search results"],
-    [C + "workflow-canvas/InputPicker.module.css", ".pop", FULL, "the input picker"],
     [C + "sharing/ShareDialog.module.css", ".results", FULL, "the share dialog's results"],
     [C + "sql/SqlConsole.module.css", ".peek", STRONG, "the SQL peek"],
     [C + "sql/SqlConsole.module.css", ".mapTip", STRONG, "the SQL map's tooltip"],

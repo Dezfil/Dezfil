@@ -1651,18 +1651,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/workflow-canvas/InputPicker.module.css :: .row[data-refused] .glyph, .row[data-refused] .name, .row[data-refused] .fact",
-    "kind": "disabled",
-    "elements": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}"
-    ],
-    "inside": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : "
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .scopeBtn:disabled",
     "kind": "disabled",
     "elements": [
@@ -1722,11 +1710,14 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <textarea.textarea>",
+      "src/components/ui/Menu.tsx :: MenuHeading <span.heading> {children}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <MenuHeading> {g.title}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.currentWhy> \"Not accepted:\" {chosen.reason}",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.eyebrow> {g.title}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> \"not set\"",
@@ -1735,8 +1726,8 @@
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> \"node\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : ",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.why> {o.reason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {disabledReason}",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {o.reason}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Inputs\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Parameters\"",
