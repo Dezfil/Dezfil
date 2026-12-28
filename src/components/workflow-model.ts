@@ -47,7 +47,10 @@ export interface WorkflowStep {
   summary?: string;
   /** A pending edit awaiting a successful run; null when there is none. */
   proposedParameters: Record<string, unknown> | null;
-  output: { id: string; name: string | null } | null;
+  output: { id: string; name: string | null; runner?: { name: string; sqlName: string } } | null;
+  /** Other people's latest outputs of the step that the reader reaches,
+   * each their own dataset. */
+  otherOutputs?: { id: string; name: string; runner: { name: string; sqlName: string } }[];
   /** The first condition — what a one-word surface would show. */
   condition: string;
   /** Every condition true of the step, in the API's precedence. */
@@ -98,6 +101,8 @@ export interface WorkflowListing {
   projectId: string | null;
   /** Its owner, and the SQL name of its SQL home. */
   owner?: { name: string; sqlName: string };
+  /** Its owner's account is deactivated: nobody can change the workflow. */
+  ownerDeactivated?: boolean;
   home?: string;
   createdAt: string;
   updatedAt: string;

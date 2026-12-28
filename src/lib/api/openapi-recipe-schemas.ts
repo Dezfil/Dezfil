@@ -91,6 +91,29 @@ export const RECIPE_SCHEMAS = {
           jobId: { type: ["string", "null"], description: "The step's attempt that produced it, when recorded." },
         },
       },
+      otherOutputs: {
+        type: "array",
+        description:
+          "Other people's latest outputs of this step, the newest first. " +
+          "A workflow's run writes to its runner's own datasets, so each " +
+          "of its people has their own copy of a result, and a run by one " +
+          "refreshes nobody else's. Only the ones the caller reaches; the " +
+          "one in `output` is not repeated. Empty when nobody else has one.",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", description: "The dataset." },
+            name: { type: "string" },
+            runner: {
+              $ref: "#/components/schemas/ResourceOwner",
+              description: "The person whose run produced it.",
+            },
+            runId: { type: ["string", "null"], description: "The workflow run that produced it, when recorded." },
+            jobId: { type: ["string", "null"], description: "The step's attempt that produced it, when recorded." },
+          },
+          required: ["id", "name", "runner"],
+        },
+      },
       condition: {
         type: "string",
         enum: ["broken", "output_missing", "output_unavailable", "stale", "never_run", "current"],
@@ -225,6 +248,13 @@ export const RECIPE_SCHEMAS = {
         $ref: "#/components/schemas/Person",
         description: "The workflow's owner.",
       },
+      ownerDeactivated: {
+        type: "boolean",
+        description:
+          "The owner's account is deactivated. Nobody can change the " +
+          "workflow until an admin turns the account back on; its Editors " +
+          "can still run it, and everyone who reaches it can copy it.",
+      },
       home: {
         type: "string",
         description:
@@ -245,7 +275,7 @@ export const RECIPE_SCHEMAS = {
         items: { $ref: "#/components/schemas/RecipeStep" },
       },
     },
-    required: ["owner", "home"],
+    required: ["owner", "ownerDeactivated", "home"],
   },
   RecipeSummary: {
     type: "object",

@@ -64,6 +64,13 @@ export function runnerOutput(stepId: string, runnerId: string, db: Database = me
   return row ?? null;
 }
 
+/** Every runner's latest recorded output of a step, the newest first. */
+export function runnersOutputs(stepId: string, db: Database = metadataDb()): (RunnerOutput & { runnerId: string })[] {
+  return db.prepare(`SELECT runner_id AS runnerId, output_table_id AS id, output_table_name AS name, job_id AS jobId,
+      run_id AS runId, succeeded_at AS succeededAt FROM step_runner_outputs WHERE step_id = ?
+      ORDER BY succeeded_at DESC, runner_id`).all(stepId) as (RunnerOutput & { runnerId: string })[];
+}
+
 /** Whether this runner's recorded output of the step is exactly this table:
  * the one question a rerun's replacement may ask, from stored state. */
 export function runnerOwnsOutput(
