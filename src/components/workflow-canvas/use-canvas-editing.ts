@@ -12,6 +12,7 @@ import type { DropPoint } from "./CanvasPane";
 import type { LayoutName } from "./canvas-history";
 import { pasteSource, writeClipboardItem, type ClipboardItem } from "./clipboard-items";
 import { effectiveParameters, type CanvasGraph, type NodeMember, type SourceMember } from "./graph";
+import { landAfter } from "./landing";
 import { acceptsClass, expectedClass, outputNameOf } from "./link-rules";
 import type { LayoutNote, LayoutRead } from "./placement";
 import { sourceKeptBecause } from "./removal-model";
@@ -383,19 +384,17 @@ export function useCanvasEditing({
       if (outcome.kind === "refused") say(outcome.message, "bad");
       if (outcome.kind !== "accepted" || !outcome.step) return;
       const id = outcome.step.id;
-      // Beside the selected member when pre-linked and not dropped, else at the drop or in view.
-      const position =
-        preset && at === null && selectedMember
-          ? (() => {
-              const anchor = nodes.find((n) => n.id === selectedMember.id);
-              return anchor
-                ? nudgeFree({ x: anchor.position.x + NODE_W + 96, y: anchor.position.y }, screenNow(), NODE_W, NODE_H)
-                : placeAt(null, NODE_W, NODE_H);
-            })()
-          : placeAt(at, NODE_W, NODE_H);
+      // In the column after the selected member when pre-linked and not
+      // dropped, else at the drop or in view. A spot a paste has reserved is
+      // taken too; the new tile's own is not, if a read brought it already.
+      const screen = screenNow(id);
+      const anchor = preset && at === null && selectedMember ? screen[selectedMember.id] : undefined;
+      const position = anchor
+        ? landAfter([anchor], Object.values({ ...reserved.current.spots, ...screen }))
+        : placeAt(at, NODE_W, NODE_H);
       placeAdded(id, position);
     },
-    [edits, graph, nodes, operations, placeAdded, placeAt, say, screenNow, selectedMember, tables],
+    [edits, graph, operations, placeAdded, placeAt, say, screenNow, selectedMember, tables],
   );
   const addSource = useCallback(
     (name: string, at: DropPoint, also: Positions = {}): Positions[string] => {
