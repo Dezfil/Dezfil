@@ -390,9 +390,9 @@ test("narrow zoom-24 framing refuses Image without blocking Data and recovers tr
   const expectRefusedImage = async () => {
     const image = imageItem();
     await expect(image).toHaveAttribute("aria-disabled", "true");
-    await expect(image.locator("small")).toHaveText(
-      IMPOSSIBLE_FRAMING_GUIDANCE,
-    );
+    await expect(
+      image.getByText(IMPOSSIBLE_FRAMING_GUIDANCE, { exact: true }),
+    ).toBeVisible();
     await expect(image).toBeFocused();
 
     // aria-disabled keeps the reason keyboard-reachable. Neither keyboard
@@ -482,9 +482,9 @@ test("narrow zoom-24 framing refuses Image without blocking Data and recovers tr
 
     await openExportWithKeyboard();
     await expect(imageItem()).not.toHaveAttribute("aria-disabled", "true");
-    await expect(imageItem().locator("small")).toHaveText(
-      "A picture of this map, as a PNG",
-    );
+    await expect(
+      imageItem().getByText("A picture of this map, as a PNG", { exact: true }),
+    ).toBeVisible();
     await imageItem().press("Enter");
     const dialog = await expectOrdinaryLegalCard("L");
     await dialog.getByRole("button", { name: "Close" }).click();

@@ -22,6 +22,7 @@ import type {
   PostgisLayerOutcome,
   UploadSoftNote,
 } from "../use-layer-source-coordinator";
+import { FieldLabel, TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
@@ -503,8 +504,10 @@ export function AddLayerCatalog({
             />
             <footer className={styles.foot}>
               <label className={styles.nameField}>
-                <span>Layer name</span>
-                <input
+                <FieldLabel>Layer name</FieldLabel>
+                <TextInput
+                  tier="place"
+                  className={styles.nameInput}
                   value={name}
                   placeholder="Untitled layer"
                   onChange={(e) => setName(e.target.value)}

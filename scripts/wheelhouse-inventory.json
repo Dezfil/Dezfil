@@ -487,12 +487,6 @@
   {
     "file": "src/components/builder/add-layer/AddLayerCatalog.module.css",
     "rule": "font-size",
-    "value": "11.5px",
-    "count": 1
-  },
-  {
-    "file": "src/components/builder/add-layer/AddLayerCatalog.module.css",
-    "rule": "font-size",
     "value": "12.5px",
     "count": 3
   },
@@ -627,7 +621,7 @@
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "font-size",
     "value": "10.5px",
-    "count": 8
+    "count": 7
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",
@@ -664,6 +658,13 @@
     "rule": "duration",
     "value": "0.25s",
     "count": 2
+  },
+  {
+    "file": "src/components/ui/Field.module.css",
+    "rule": "outline",
+    "value": "none",
+    "count": 1,
+    "exception": "Outline exception: the field inside a box, whose frame draws the ring for it"
   },
   {
     "file": "src/components/ui/Slider.module.css",

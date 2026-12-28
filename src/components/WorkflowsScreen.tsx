@@ -27,6 +27,7 @@ import { WorkflowStatusChip } from "./WorkflowStatusChip";
 import { AsyncState } from "./ui/AsyncState";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { actionLabel } from "./projects/add-model";
 import { PlusIcon } from "./ui/icons";
@@ -387,7 +388,7 @@ export function WorkflowsScreen() {
             )
           }
         />
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -397,7 +398,7 @@ export function WorkflowsScreen() {
             aria-label="Search workflows"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div
           className={gallery.chips}
           role="group"
@@ -427,7 +428,9 @@ export function WorkflowsScreen() {
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as WorkflowsSort)}
               aria-label="Sort workflows"
@@ -435,7 +438,7 @@ export function WorkflowsScreen() {
               <option value="edited">Recently edited</option>
               <option value="created">Recently created</option>
               <option value="name">Name A–Z</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button

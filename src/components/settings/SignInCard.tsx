@@ -1,6 +1,6 @@
 "use client";
 import { useId, useRef } from "react";
-import { Select, Textarea, TextInput } from "@/components/ui/Field";
+import { fieldError, Select, Textarea, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { forgotLine, LANDING_PAGES } from "@/components/auth/entry-settings";
 import { keptValues, writeInstanceSettings } from "./instance-read";
@@ -10,6 +10,7 @@ import { useSaveUnit, useUnitFocus } from "./use-save-unit";
 import { useLiveValue } from "./live-values";
 import { cardFormClass, LabelledField, Note, ResetSlot, SaveLine, SettingsCard } from "./SettingsCard";
 import { generalRow, SIGN_IN_CARD } from "./general-table";
+import cardStyles from "./SettingsCard.module.css";
 
 const MESSAGE = generalRow("signInMessage");
 const CONTACT = generalRow("lostPasswordContact");
@@ -69,22 +70,22 @@ function SignInFields({ values, disabled, saved = [], errors = {}, onText, onCho
 }) {
   const ids = useId();
   const id = (key: string) => `${ids}-${key}`;
-  const invalid = (key: string) => errors[key] ? { "aria-invalid": true, "aria-describedby": `${id(key)}-error` } : {};
+  const invalid = (key: string) => fieldError(errors[key], `${id(key)}-error`);
   const text = (key: string) => String(values[key as keyof SignInValues] ?? "");
-  const red = (key: string) => ({ saved: saved.includes(key), error: errors[key], errorId: `${id(key)}-error` });
+  const marks = (key: string) => ({ saved: saved.includes(key), error: errors[key], errorId: `${id(key)}-error` });
   return <>
-    <LabelledField id={MESSAGE.id} label={MESSAGE.label} inputId={id("message")} {...red("signInMessage")}
+    <LabelledField id={MESSAGE.id} label={MESSAGE.label} inputId={id("message")} {...marks("signInMessage")}
       rule="Anyone who opens the sign-in page can read it.">
       <Textarea id={id("message")} data-unit-key="signInMessage" rows={3} maxLength={280} value={text("signInMessage")}
         disabled={disabled} readOnly={!onText} {...invalid("signInMessage")} onChange={onText && (event => onText("signInMessage", event.target.value))} />
     </LabelledField>
-    <LabelledField id={CONTACT.id} label={CONTACT.label} inputId={id("contact")} {...red("lostPasswordContact")}
+    <LabelledField id={CONTACT.id} label={CONTACT.label} inputId={id("contact")} {...marks("lostPasswordContact")}
       rule={`Shown as “${forgotLine(text("lostPasswordContact"))}”`}>
       <TextInput id={id("contact")} data-unit-key="lostPasswordContact" placeholder="an admin" maxLength={120} value={text("lostPasswordContact")}
         disabled={disabled} readOnly={!onText} {...invalid("lostPasswordContact")} onChange={onText && (event => onText("lostPasswordContact", event.target.value))} />
     </LabelledField>
-    <LabelledField id={LANDING.id} label={LANDING.label} inputId={id("landing")} {...red("landingPage")}>
-      <Select id={id("landing")} data-unit-key="landingPage" value={text("landingPage") || "home"} disabled={disabled}
+    <LabelledField id={LANDING.id} label={LANDING.label} inputId={id("landing")} {...marks("landingPage")}>
+      <Select id={id("landing")} className={cardStyles.pick} data-unit-key="landingPage" value={text("landingPage") || "home"} disabled={disabled}
         {...invalid("landingPage")} onChange={onChoose && (event => onChoose("landingPage", event.target.value))}>
         {LANDING_PAGES.map(page => <option key={page.value} value={page.value}>{page.label}</option>)}
       </Select>

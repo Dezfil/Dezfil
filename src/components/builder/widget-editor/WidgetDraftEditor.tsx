@@ -12,6 +12,7 @@ import {
   type WidgetType,
 } from "@/lib/widgets";
 import type { ReactNode } from "react";
+import { FieldLabel, Select, Textarea, TextInput } from "../../ui/Field";
 import type { Draft } from "./draft";
 import { WIDGET_TYPES } from "./draft";
 import styles from "../WidgetsTab.module.css";
@@ -121,8 +122,10 @@ export function WidgetDraftEditor({
 
       {draft.type !== null && draft.type !== "note" && layers.length > 1 && (
         <label className={styles.field}>
-          Layer
-          <select
+          <FieldLabel>Layer</FieldLabel>
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.layerId ?? ""}
             onChange={(e) => patchDraft({ layerId: e.target.value })}
           >
@@ -131,14 +134,16 @@ export function WidgetDraftEditor({
                 {l.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {draft.type === "formula" && (
         <label className={styles.field}>
-          Aggregate
-          <select
+          <FieldLabel>Aggregate</FieldLabel>
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.agg}
             onChange={(e) => patchDraft({ agg: e.target.value as WidgetAgg })}
           >
@@ -147,7 +152,7 @@ export function WidgetDraftEditor({
                 {a}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
@@ -155,8 +160,10 @@ export function WidgetDraftEditor({
         draft.type !== "note" &&
         !(draft.type === "formula" && draft.agg === "count") && (
           <label className={styles.field}>
-            {draft.type === "category" ? "Group by" : "Field"}
-            <select
+            <FieldLabel>{draft.type === "category" ? "Group by" : "Field"}</FieldLabel>
+            <Select
+              tier="place"
+              className={styles.pick}
               value={draft.field ?? ""}
               onChange={(e) => patchDraft({ field: e.target.value || null })}
             >
@@ -168,28 +175,32 @@ export function WidgetDraftEditor({
                   </option>
                 ),
               )}
-            </select>
+            </Select>
           </label>
         )}
 
       {draft.type === "category" && (
         <label className={styles.field}>
-          Rank by
-          <select
+          <FieldLabel>Rank by</FieldLabel>
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.agg}
             onChange={(e) => patchDraft({ agg: e.target.value as WidgetAgg })}
           >
             <option value="count">count</option>
             <option value="sum">sum of…</option>
             <option value="avg">avg of…</option>
-          </select>
+          </Select>
         </label>
       )}
 
       {draft.type === "category" && draft.agg !== "count" && (
         <label className={styles.field}>
-          Over field
-          <select
+          <FieldLabel>Over field</FieldLabel>
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.aggField ?? ""}
             onChange={(e) => patchDraft({ aggField: e.target.value || null })}
           >
@@ -199,14 +210,16 @@ export function WidgetDraftEditor({
                 {f.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {draft.type !== null && (
         <label className={styles.field}>
-          Title
-          <input
+          <FieldLabel>Title</FieldLabel>
+          <TextInput
+            tier="place"
+            className={styles.typed}
             value={draft.title}
             maxLength={WIDGET_TITLE_MAX}
             onChange={(e) =>
@@ -219,8 +232,10 @@ export function WidgetDraftEditor({
       {draft.type === "formula" && (
         <>
           <label className={styles.field}>
-            Unit
-            <input
+            <FieldLabel>Unit</FieldLabel>
+            <TextInput
+              tier="place"
+              className={styles.typed}
               value={draft.unit ?? ""}
               maxLength={WIDGET_UNIT_MAX}
               placeholder="km/h, trips, %…"
@@ -230,8 +245,10 @@ export function WidgetDraftEditor({
             />
           </label>
           <label className={styles.field}>
-            Format
-            <select
+            <FieldLabel>Format</FieldLabel>
+            <Select
+              tier="place"
+              className={styles.pick}
               value={draft.format ?? ""}
               onChange={(e) =>
                 patchDraft({
@@ -245,11 +262,13 @@ export function WidgetDraftEditor({
                   {FORMAT_LABELS[f]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={styles.field}>
-            Note
-            <input
+            <FieldLabel>Note</FieldLabel>
+            <TextInput
+              tier="place"
+              className={styles.typed}
               value={draft.note ?? ""}
               maxLength={WIDGET_NOTE_MAX}
               placeholder="Caption under the number"
@@ -261,8 +280,9 @@ export function WidgetDraftEditor({
 
       {draft.type === "note" && (
         <label className={styles.field}>
-          Text
-          <textarea
+          <FieldLabel>Text</FieldLabel>
+          <Textarea
+            className={styles.noteText}
             value={draft.note ?? ""}
             maxLength={WIDGET_NOTE_MAX}
             rows={4}

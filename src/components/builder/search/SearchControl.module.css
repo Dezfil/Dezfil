@@ -1,6 +1,6 @@
 /* The header search field and its grouped dropdown. Chrome
-   surfaces match the header buttons; the panel is the house floating
-   card. */
+   surfaces match the header buttons; the dropdown and its rows are the
+   kit menu's. */
 
 /* The field gives way first: 230 px at rest, the header narrows it, down to
    150 px, by what the header card's reach needs beyond the room the row
@@ -32,11 +32,6 @@
   color: var(--fg-faint);
 }
 
-.field:focus {
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1.5px;
-}
-
 .panel {
   position: absolute;
   top: calc(var(--control) + 8px);
@@ -45,12 +40,6 @@
   width: 320px;
   max-height: min(60vh, 480px);
   overflow-y: auto;
-  border-radius: var(--radius);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge);
-  box-shadow: var(--surface-menu-shadow);
-  padding: 6px;
 }
 
 .list,
@@ -60,39 +49,15 @@
   padding: 0;
 }
 
-.groupHead {
-  padding: 7px 9px 3px;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
-}
-
-.row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 9px;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.row:hover,
-.row[data-active] {
-  background: var(--accent-dim);
-}
-
+/* A place or a value keeps to one line, and so does where it is. */
 .rowLabel {
-  font-size: 13px;
-  color: var(--fg);
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .rowContext {
-  margin-left: auto;
   flex-shrink: 0;
   max-width: 45%;
   font-size: var(--text-meta);

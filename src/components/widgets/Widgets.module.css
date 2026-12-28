@@ -141,42 +141,8 @@
   color: var(--fg);
 }
 
-/* The open menu portals out: the rail scrolls and
-   would clip an in-flow popover, so the menu positions fixed against the
-   button — above every stage surface. Dismissal is the kit's outside-
-   pointer listener; the old full-screen backdrop is gone with it. */
 .menu {
-  position: fixed;
-  z-index: 61;
   min-width: 150px;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-map-card-fill);
-  backdrop-filter: var(--surface-map-card-blur);
-  border: var(--surface-map-card-edge);
-  border-radius: var(--radius-box);
-  box-shadow: var(--surface-map-card-shadow);
-  padding: 4px;
-}
-
-.menu button {
-  border: 0;
-  background: none;
-  text-align: left;
-  font: 500 12.5px var(--font-ui);
-  color: var(--fg);
-  padding: 7px 10px;
-  border-radius: var(--radius-item);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.menu button:hover {
-  background: var(--bg-hover);
-}
-
-.menu button[data-danger] {
-  color: var(--danger);
 }
 
 /* ---- formula ---- */

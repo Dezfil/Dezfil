@@ -2,6 +2,8 @@
 
 import type { ModelKnowledge } from "@/lib/assistant/model-knowledge";
 import { CheckIcon } from "../../ui/icons";
+import { MenuHeading, MenuLine, MenuRow } from "../../ui/Menu";
+import kit from "../../ui/Menu.module.css";
 import { menuEfforts, type ModelChoice } from "./model-choice";
 import styles from "./ModelPicker.module.css";
 
@@ -20,7 +22,9 @@ import styles from "./ModelPicker.module.css";
  * the tick on the current one (a field round):
  * a horizontal segmented control cramped six of them at the pane's width.
  * The menu's ceiling is the room the picker measures inside the pane, and
- * it scrolls inside only when the list would not fit.
+ * it scrolls inside only when the list would not fit. The sheet and the rows
+ * are the kit menu's; the place inside the pane and the keys are the
+ * picker's own.
  */
 export function ModelMenu({ models, choice, onPickModel, onPickEffort, itemRef }: {
   models: ModelKnowledge[];
@@ -33,44 +37,44 @@ export function ModelMenu({ models, choice, onPickModel, onPickEffort, itemRef }
   const efforts = menuEfforts(models, choice.model);
   const at = (index: number) => (itemRef ? { ref: itemRef(index) } : {});
   return (
-    <div className={styles.menu} role="menu" aria-label="Model and effort" data-model-menu>
-      <p className={styles.head}>Model</p>
+    <div className={`${kit.sheet} ${styles.menu}`} role="menu" aria-label="Model and effort" data-model-menu>
+      <MenuHeading>Model</MenuHeading>
       {models.map((model, index) => (
         <button
           key={model.id}
           type="button"
-          className={styles.item}
+          className={kit.item}
           data-model={model.id}
           role="menuitemradio"
           aria-checked={model.id === choice.model}
           onClick={() => onPickModel(model.id)}
           {...at(index)}
         >
-          <span className={styles.words}>
-            <b>{model.name}</b>
-            {model.name !== model.id && <span className={styles.identity}>{model.id}</span>}
-          </span>
-          <span className={styles.tick}><CheckIcon /></span>
+          <MenuRow
+            description={model.name !== model.id && <span className={styles.identity}>{model.id}</span>}
+            end={<span className={styles.tick}><CheckIcon /></span>}
+          >
+            {model.name}
+          </MenuRow>
         </button>
       ))}
       {efforts.length > 0 && (
         <>
-          <div className={styles.separator} />
-          <p className={styles.head}>Effort</p>
+          <MenuLine />
+          <MenuHeading>Effort</MenuHeading>
           <div role="group" aria-label="Effort">
             {efforts.map((level, index) => (
               <button
                 key={level.value}
                 type="button"
-                className={`${styles.item} ${styles.level}`}
+                className={kit.item}
                 data-effort={level.value}
                 role="menuitemradio"
                 aria-checked={level.value === choice.effort}
                 onClick={() => onPickEffort(level.value)}
                 {...at(models.length + index)}
               >
-                <span className={styles.label}>{level.label}</span>
-                <span className={styles.tick}><CheckIcon /></span>
+                <MenuRow end={<span className={styles.tick}><CheckIcon /></span>}>{level.label}</MenuRow>
               </button>
             ))}
           </div>

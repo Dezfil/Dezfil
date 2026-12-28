@@ -88,18 +88,8 @@
 
 .number {
   width: 96px;
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
-}
-
-.number:focus {
-  border-color: var(--accent);
-}
-
-.number[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 /* a choice drawn as segments: the shipped choice group in the surface's
@@ -144,12 +134,11 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-/* the red line: under the row's control, across the row */
+/* what is wrong: under the row's control, across the row, 6 px from it
+   where the parts of a row are 8 apart */
 .rowError {
   flex-basis: 100%;
-  font-size: var(--text-label);
-  line-height: 1.5;
-  color: var(--danger);
+  margin-top: -2px;
 }
 
 .value {
@@ -201,8 +190,7 @@
   font-size: var(--text-label);
 }
 
-.lockedField textarea {
-  resize: none;
+.locked .lockedField textarea {
   line-height: 1.6;
 }
 

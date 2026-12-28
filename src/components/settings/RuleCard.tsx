@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef, useState } from "react";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { Select, Textarea } from "@/components/ui/Field";
+import { fieldError, Select, Textarea } from "@/components/ui/Field";
 import { writeInstanceSettings, type InstanceRead } from "./instance-read";
 import { useLiveValue } from "./live-values";
 import { SaveUnit, type UnitControl, type UnitSnapshot, type Value } from "./save-unit";
@@ -98,24 +98,30 @@ export function RuleCardView({ card, settings: opened }: { card: RuleCard; setti
 
 const errorId = (row: RuleRow, index: number) => row.fields.length > 1 ? `${row.id}-error-${index}` : `${row.id}-error`;
 
-/** The attributes a control takes while its row's red line names it. */
-function invalid(row: RuleRow, index: number, snapshot: UnitSnapshot) {
-  return snapshot.errors[row.fields[index].key] ? { "aria-invalid": true, "aria-describedby": errorId(row, index) } : {};
+/** The setting of the row under whose words this one's problem stands: its
+ * own, or, for a refusal of two that only hold together, the first one's.
+ * Two that are each wrong in the same way keep a message each. */
+function saidBy(row: RuleRow, index: number, snapshot: UnitSnapshot): number {
+  const words = (at: number) => ruleRefusalWords(snapshot.errors[row.fields[at].key] ?? "");
+  const { text, together } = words(index);
+  return row.fields.findIndex((_, at) => at === index || (together && words(at).text === text));
 }
 
-/** The red lines under a row, in the page's words: one per setting refused,
+/** The attributes a control takes while a message under its row names it. */
+function invalid(row: RuleRow, index: number, snapshot: UnitSnapshot) {
+  return fieldError(snapshot.errors[row.fields[index].key], errorId(row, saidBy(row, index, snapshot)));
+}
+
+/** What is wrong under a row, in the page's words: one per setting refused,
  * named by its own name where the row draws several counts, except a
- * refusal of the two that only hold together, which names both. */
+ * refusal of the two that only hold together, which names both. A count is
+ * checked as its field is left, so its words come politely. */
 function RowErrors({ row, snapshot }: { row: RuleRow; snapshot: UnitSnapshot }) {
-  const shownOnce = new Set<string>();
   return <>{row.fields.map((field, index) => {
     const error = snapshot.errors[field.key];
-    if (!error) return null;
-    const words = ruleRefusalWords(error);
-    if (shownOnce.has(words.text)) return null;
-    shownOnce.add(words.text);
-    const named = row.draw === "numbers" && field.label && !words.together;
-    return <RowError key={field.key} id={errorId(row, index)}>{named ? `${field.label}: ${words.text}` : words.text}</RowError>;
+    const words = error && saidBy(row, index, snapshot) === index ? ruleRefusalWords(error) : null;
+    const named = row.draw === "numbers" && field.label && !words?.together;
+    return <RowError key={field.key} id={errorId(row, index)} polite={row.draw === "numbers"}>{words && (named ? `${field.label}: ${words.text}` : words.text)}</RowError>;
   })}</>;
 }
 
@@ -166,7 +172,7 @@ function Count({ row, field, index, setting, unit, snapshot }: {
   const range = setting.write?.kind === "integer" ? setting.write : null;
   const error = snapshot.errors[field.key];
   return <NumberField label={field.name ?? row.label} unitKey={field.key} value={String(snapshot.values[field.key] ?? "")} unit={field.unit}
-    min={range?.min} max={range?.max} error={error ? ruleRefusalWords(error).text : null} errorId={errorId(row, index)}
+    min={range?.min} max={range?.max} error={error ? ruleRefusalWords(error).text : null} errorId={errorId(row, saidBy(row, index, snapshot))}
     onStep={text => unit.step(field.key, text)} onType={text => unit.edit(field.key, text)} onCommit={() => unit.commit(field.key)} />;
 }
 

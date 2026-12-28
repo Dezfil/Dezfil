@@ -33,7 +33,8 @@ export interface RunView {
 
 export type RunOutcome =
   | { ok: true; name: string }
-  | { ok: false; message: string };
+  /** `code` is there when the server refused, and says what about. */
+  | { ok: false; message: string; code?: string };
 
 export interface RunOptions {
   /** Poll cadence. Short enough to feel immediate, long enough not to hammer. */
@@ -49,16 +50,16 @@ export interface RunOptions {
 
 const TERMINAL: RunState[] = ["succeeded", "failed", "cancelled"];
 
-function failed(message: string): RunOutcome {
-  return { ok: false, message };
+function failed(message: string, code?: string): RunOutcome {
+  return code === undefined ? { ok: false, message } : { ok: false, message, code };
 }
 
-async function readError(response: Response, fallback: string): Promise<string> {
+async function readError(response: Response, fallback: string): Promise<{ message: string; code?: string }> {
   try {
-    const body = (await response.json()) as { error?: { message?: string } };
-    return body.error?.message ?? fallback;
+    const body = (await response.json()) as { error?: { message?: string; code?: string } };
+    return { message: body.error?.message ?? fallback, code: body.error?.code };
   } catch {
-    return isLater(response.status) ? unexplainedAnswer(response.status) : fallback;
+    return { message: isLater(response.status) ? unexplainedAnswer(response.status) : fallback };
   }
 }
 
@@ -90,7 +91,8 @@ export async function runOperationToCompletion(
   if (!accepted.ok) {
     // Everything refused at admission — a taken name, SQL the guard rejects,
     // a full queue — arrives here, already worded for a human.
-    return failed(await readError(accepted, "The dataset could not be saved."));
+    const { message, code } = await readError(accepted, "The dataset could not be saved.");
+    return failed(message, code);
   }
 
   let run: RunView;
@@ -113,7 +115,7 @@ export async function runOperationToCompletion(
       return failed("Lost contact with the run. Check the run list.");
     }
     if (!polled.ok) {
-      return failed(await readError(polled, "The run could not be read."));
+      return failed((await readError(polled, "The run could not be read.")).message);
     }
     try {
       run = ((await polled.json()) as { run: RunView }).run;
@@ -130,5 +132,5 @@ export async function runOperationToCompletion(
     return { ok: true, name: run.output.name };
   }
   if (run.state === "cancelled") return failed("This run was cancelled.");
-  return failed(run.error?.message ?? "The dataset could not be saved.");
+  return failed(run.error?.message ?? "The dataset could not be saved.", run.error?.code);
 }

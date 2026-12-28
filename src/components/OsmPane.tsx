@@ -20,6 +20,7 @@ import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { QueryDrawer } from "./QueryDrawer";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldBox, FieldLabel, TextInput } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import {
   FORM_DRIVEN,
@@ -381,7 +382,7 @@ export function OsmPane({
             </div>
 
             <div className={styles.sectT}>Tags</div>
-            <div className={styles.chips}>
+            <FieldBox className={styles.chips}>
               {entries.map((entry) => (
                 <span key={entry} className={styles.chip}>
                   {entry}
@@ -416,11 +417,12 @@ export function OsmPane({
                   <option key={t.entry} value={t.entry} />
                 ))}
               </datalist>
-            </div>
+            </FieldBox>
 
             <div className={styles.field}>
-              <label htmlFor="osm-name">Table name</label>
-              <input
+              <FieldLabel htmlFor="osm-name">Table name</FieldLabel>
+              <TextInput
+                tier="place"
                 id="osm-name"
                 className={styles.mono}
                 value={name}

@@ -49,19 +49,10 @@
 }
 
 .nameInput {
-  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--fg);
   padding: 3px 8px;
   width: 220px;
-}
-
-.nameInput:focus {
-  border-color: var(--accent);
 }
 
 /* The crumb tail is chrome, not text a user copies; the name's input keeps its own selection while it is

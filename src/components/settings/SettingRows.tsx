@@ -1,7 +1,7 @@
 "use client";
 import { useRef, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
-import { NumberInput, Textarea, TextInput } from "@/components/ui/Field";
+import { fieldError, FieldMessage, NumberInput, Textarea, TextInput } from "@/components/ui/Field";
 import { LockIcon } from "@/components/ui/icons";
 import type { ServerSetState } from "./server-set";
 import styles from "./SettingRows.module.css";
@@ -65,7 +65,7 @@ export function NumberField({ label, unitKey, value, prefix, unit, min, max, ste
   /** How far a step moves it: a whole number by default, a finer step or
    * any amount where it takes decimals. */
   step?: number | "any";
-  /** The red line under the row, when there is one. */
+  /** What is wrong with it, said under the row. */
   error?: string | null;
   errorId: string;
   onStep: (text: string) => void;
@@ -76,7 +76,7 @@ export function NumberField({ label, unitKey, value, prefix, unit, min, max, ste
   return <span className={styles.withUnit}>
     {prefix}
     <NumberInput className={styles.number} aria-label={label} data-unit-key={unitKey} value={value} min={min} max={max} step={step}
-      aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+      {...fieldError(error, errorId)}
       onKeyDown={event => {
         if (STEP_KEYS.test(event.key)) steppedAt.current = Date.now();
         if (event.key === "Enter" && !event.nativeEvent?.isComposing) { event.preventDefault(); onCommit(); }
@@ -107,9 +107,11 @@ export function SegmentChoice<T extends string>({ label, value, choices, onChang
     className={styles.segments} itemClassName={styles.segment} />;
 }
 
-/** The red line under a row: the reason its value was not kept. */
-export function RowError({ id, children }: { id: string; children: ReactNode }) {
-  return <p id={id} className={styles.rowError}>{children}</p>;
+/** What is wrong with a row, under it: the reason its value was not kept.
+ * `polite` for a number, which is checked as its field is left: it stands
+ * there before there is anything to say, so its first words are heard. */
+export function RowError({ id, polite, children }: { id: string; polite?: boolean; children: string | null | undefined }) {
+  return <FieldMessage id={id} polite={polite} className={styles.rowError}>{children}</FieldMessage>;
 }
 
 /** A read-only value in full ink with even figures; `mono` for a path or

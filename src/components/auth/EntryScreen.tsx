@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
-import { TextInput } from "@/components/ui/Field";
+import { FieldLabel, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 import { readApiError, readApiFailure } from "../api";
@@ -76,9 +76,9 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
       {(failure || missingLink) && <ErrorNote message={failure ?? "This sign-in link is unavailable. Ask an admin for a new one."} />}
       {external && linkOpened && !failure && <ErrorNote message={LINKS_UNAVAILABLE} />}
       {external ? <StartSignIn label="Continue to sign in" /> : <form className={styles.form} onSubmit={submit} noValidate>
-        {setup && <label className={styles.field}><span>Name</span><TextInput tier="chrome" autoComplete="name" value={name} onChange={event => setName(event.target.value)} required disabled={busy || !entry} /></label>}
-        {!redeem && <label className={styles.field}><span>Email</span><TextInput tier="chrome" type="email" autoComplete="email" placeholder="you@example.org" value={email} onChange={event => setEmail(event.target.value)} required disabled={busy || !entry} /></label>}
-        <div className={styles.field}><label htmlFor="entry-password">Password</label>
+        {setup && <label className={styles.field}><FieldLabel>Name</FieldLabel><TextInput tier="chrome" autoComplete="name" value={name} onChange={event => setName(event.target.value)} required disabled={busy || !entry} /></label>}
+        {!redeem && <label className={styles.field}><FieldLabel>Email</FieldLabel><TextInput tier="chrome" type="email" autoComplete="email" placeholder="you@example.org" value={email} onChange={event => setEmail(event.target.value)} required disabled={busy || !entry} /></label>}
+        <div className={styles.field}><FieldLabel htmlFor="entry-password">Password</FieldLabel>
           <div className={styles.password}><TextInput tier="chrome" id="entry-password" type={shown ? "text" : "password"} autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
             value={password} onChange={event => setPassword(event.target.value)} required disabled={busy || !entry || missingLink}
             aria-describedby={rule ? "password-rule" : undefined} />

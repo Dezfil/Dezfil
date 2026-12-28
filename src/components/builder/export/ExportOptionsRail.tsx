@@ -17,6 +17,7 @@ import {
   type ExportImageDefinition,
   type SizeStep,
 } from "@/lib/export/image-definition";
+import { TextInput } from "../../ui/Field";
 import { ChoiceGroup } from "../../ui/ChoiceGroup";
 import { CornerPicker } from "../../ui/CornerPicker";
 import { SwitchRow } from "../../ui/Switch";
@@ -185,9 +186,9 @@ export function ExportOptionsRail({
           image's own words before the overlays that decorate it. */}
       <section className={styles.sec}>
         <h5>Title</h5>
-        <input
+        <TextInput
+          tier="place"
           className={styles.titleInput}
-          type="text"
           maxLength={200}
           placeholder="No title"
           aria-label="Image title"

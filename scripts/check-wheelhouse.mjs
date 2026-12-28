@@ -8,15 +8,17 @@
  *               or reference a token; anything else is off-ramp.
  *   radius      a module stylesheet reads the closed family (4/9/12/14/20)
  *               through its tokens, so the person's Corners reaches every
- *               rounded edge; only pills (999px), rounds (50%) and 0 stay
+ *               rounded edge; only pills (999px), rounds (50%), 0 and
+ *               `inherit`, the frame's own corner, stay
  *               literal. The specimen's authored page may still write the
  *               family's values: its samples draw them.
  *   motion      duration literals must be a role beat (0.13/0.22/0.3/0.35s),
  *               easing literals a token curve or the default keywords.
  *   color       raw hex/rgb/hsl in component styles is off-token.
  *   glyphs      the banned Unicode chrome classes in JSX text.
- *   outline     focus-outline suppression outside the one recorded
- *               Dialog exception.
+ *   outline     focus-outline suppression outside the two recorded
+ *               exceptions: the Dialog, and the field inside the kit's
+ *               box, whose frame draws the ring for it.
  *   cursor      the arrow cursor (`default`, or `auto`, the arrow by
  *               another name on a button) on a selector that does not
  *               itself say disabled. The convention makes the arrow
@@ -68,8 +70,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAMP_PX = new Set(["27px", "22px", "15px", "13px", "12px", "11px"]);
-/** The literals a module stylesheet may write: pills and rounds. */
-const RADIUS_OK = new Set(["999px", "0", "50%"]);
+/** What a module stylesheet may write: pills, rounds, and the corner of the
+ * element around it, which is judged where it is set. */
+const RADIUS_OK = new Set(["999px", "0", "50%", "inherit"]);
 /** The family the specimen's samples draw by value. */
 const RADIUS_FAMILY = new Set(["4px", "9px", "12px", "14px", "20px", ...RADIUS_OK]);
 const DUR_OK = new Set(["0.13s", "0.22s", "0.3s", "0.35s", "130ms", "220ms", "300ms", "350ms", "0s", "0ms"]);
@@ -103,6 +106,8 @@ const NAMED_EXCEPTIONS = {
     "Motion exception 3 of 3 — the drag settle-and-reveal on its bespoke beat",
   "src/components/widgets/SortableCards.module.css\teasing\tcubic-bezier(0.25, 1, 0.5, 1)":
     "Motion exception 3 of 3 — the drag settle-and-reveal's bespoke curve",
+  "src/components/ui/Field.module.css\toutline\tnone":
+    "Outline exception: the field inside a box, whose frame draws the ring for it",
   /* The surface exceptions: what sets a shadow or a translucent panel
    * fill and plays no surface role, kept typed by name. The veil, the wash
    * and the published credit chip's blur read the vocabulary and need no
@@ -342,7 +347,8 @@ export function sweepGlyphs(tsx, file) {
   return found;
 }
 
-/** Focus-outline suppressions (left exactly one, in Dialog). */
+/** Focus-outline suppressions. The Dialog's is left out here; the field
+ * inside the kit's box has a named row in the inventory. */
 export function sweepOutline(css, file) {
   const found = [];
   if (file.endsWith("src/components/ui/Dialog.module.css")) return found;

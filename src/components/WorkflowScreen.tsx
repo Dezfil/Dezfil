@@ -19,6 +19,7 @@ import {
 import { createPortal } from "react-dom";
 import { readApiError, readTables } from "./api";
 import { AddDataDialog } from "./AddDataDialog";
+import { TextInput } from "./ui/Field";
 import { AsyncState, useAsync } from "./ui/AsyncState";
 import type { HistoryChrome } from "./workflow-canvas/WorkflowCanvas";
 import { useUploadQueue } from "./use-upload-queue";
@@ -107,7 +108,8 @@ export function CrumbName({
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
       {editing ? (
-        <input
+        <TextInput
+          tier="place"
           className={styles.nameInput}
           value={value}
           autoFocus

@@ -1,12 +1,13 @@
 "use client";
 import type { ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/Button";
+import { FieldLabel, FieldMessage } from "@/components/ui/Field";
 import type { SaveUnit, UnitSnapshot } from "./save-unit";
 import styles from "./SettingsCard.module.css";
 
 /**
  * The pieces every Settings card is drawn from: the card with its head,
- * the label-above field, the quiet Saved by a field, the red line under
+ * the label-above field, the quiet Saved by a field, what is wrong under
  * one, the quiet note, and the Save line that shows only while typed text
  * waits.
  */
@@ -37,7 +38,8 @@ export function CardStack({ children }: { children: ReactNode }) {
 }
 
 /** The label above its field, the Saved mark beside the label (outside it,
- * so the field's name never changes), the red line and a rule under it. */
+ * so the field's name never changes), what is wrong and a rule under it.
+ * What is wrong was found on a press, so it is announced at once. */
 export function LabelledField({ id, label, inputId, saved, error, errorId, rule, ruleId, children }: {
   id?: string;
   label: ReactNode;
@@ -51,11 +53,11 @@ export function LabelledField({ id, label, inputId, saved, error, errorId, rule,
 }) {
   return <div className={styles.field} id={id}>
     <div className={styles.fieldHead}>
-      <label htmlFor={inputId}>{label}</label>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
       {saved && <SavedMark />}
     </div>
     {children}
-    {error && <p id={errorId} className={styles.fieldError}>{error}</p>}
+    {error && <FieldMessage id={errorId ?? `${inputId}-error`} className={styles.fieldError}>{error}</FieldMessage>}
     {rule && <p id={ruleId} className={styles.note}>{rule}</p>}
   </div>;
 }

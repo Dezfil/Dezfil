@@ -5,6 +5,7 @@ import { CatalogTableBrowser } from "./CatalogTableBrowser";
 import type { CatalogListing } from "./use-catalog-tables";
 import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
+import { FieldLabel, TextInput } from "../../ui/Field";
 import { canSetGeometry } from "../../set-geometry/eligibility";
 import styles from "./AddLayerCatalog.module.css";
 
@@ -74,8 +75,10 @@ export function CatalogTablesView({
 
       <footer className={styles.foot}>
         <label className={styles.nameField}>
-          <span>Layer name</span>
-          <input
+          <FieldLabel>Layer name</FieldLabel>
+          <TextInput
+            tier="place"
+            className={styles.nameInput}
             value={name}
             placeholder="Layer name"
             onChange={(e) => onName(e.target.value)}

@@ -94,17 +94,8 @@
 }
 
 .findInput {
-  font-family: var(--font-ui);
   font-size: 13px;
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   padding: 7px 10px;
-}
-
-.findInput:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .pickList {
@@ -197,17 +188,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* It stands in the row, with room for its ring. */
 .newNameInput {
   flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
+  height: 26px;
   font-size: var(--text-body);
-  color: var(--fg);
-}
-
-.newNameInput::placeholder {
-  color: var(--fg-faint);
 }
 
 .pickEmpty {

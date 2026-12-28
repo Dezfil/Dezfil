@@ -35,9 +35,13 @@ export class EditDrafts {
     this.changed();
     return revision;
   }
+  /** A field changed by hand and not sent yet. What the server refused was
+   * the value it had, so that field's message goes; the others' stay. */
   hold(id: string, parameters: Record<string, unknown>, field: string) {
     const revision = this.offer(id, parameters, field);
-    this.records.set(id, { ...this.records.get(id)!, local: true, displayValues: parameters });
+    const draft = this.records.get(id)!;
+    const refusals = Object.fromEntries(Object.entries(draft.refusals ?? {}).filter(([name]) => name !== field));
+    this.records.set(id, { ...draft, local: true, displayValues: parameters, refusals });
     this.reject(id, { kind: "refused", code: "unsaved_draft", message: "The change has not been saved." }, () => {}, revision);
   }
   invalid(id: string, message: string | null) {

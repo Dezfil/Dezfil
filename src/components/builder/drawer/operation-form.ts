@@ -340,6 +340,13 @@ export function parameterLabel(name: string): string {
   return name.replace(/_/g, " ");
 }
 
+/** The same words as they stand above the control: a sentence's case. */
+export function parameterTitle(name: string): string {
+  if (name === "sql") return "SQL";
+  const words = parameterLabel(name);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Whether every required input and parameter has a value. The run would
  * refuse an incomplete request anyway; this is what stops the user finding
  * that out from a failed run. */

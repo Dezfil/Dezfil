@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
+import { TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { OperationGlyph } from "../../ui/operation-icons";
 import { Spinner } from "../../Spinner";
@@ -51,7 +52,8 @@ export function OperationPicker({
   return (
     <div className={styles.picker} data-operation-picker>
       <div className={styles.head}>
-        <input
+        <TextInput
+          tier="place"
           className={styles.search}
           type="search"
           autoFocus

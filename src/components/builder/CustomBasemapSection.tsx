@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldLabel, TextInput } from "../ui/Field";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { pastedStyleCopy, pastedStyleCredit } from "@/lib/basemap-pasted";
 import type { CustomBasemap } from "@/lib/metadata/maps";
@@ -180,8 +181,8 @@ export function CustomBasemapSection({
   return (
     <div className={styles.form}>
       <label className={styles.field}>
-        <span className={styles.fieldLabel}>Style URL</span>
-        <input
+        <FieldLabel>Style URL</FieldLabel>
+        <TextInput
           type="url"
           className={styles.input}
           placeholder="https://…/style.json"
@@ -200,9 +201,8 @@ export function CustomBasemapSection({
         />
       </label>
       <label className={styles.field}>
-        <span className={styles.fieldLabel}>Name (optional)</span>
-        <input
-          type="text"
+        <FieldLabel note="(optional)">Name</FieldLabel>
+        <TextInput
           className={styles.input}
           placeholder="Company dark"
           maxLength={120}

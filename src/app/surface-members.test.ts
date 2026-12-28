@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cssBlocks } from "../components/testing/css-rules";
 
 /**
  * The surfaces of each role, as data: the stylesheet rule that dresses a
@@ -228,32 +229,23 @@ export const MEMBERS: Member[] = [
   ] as const).map(([file, selector, parts, what]) => m(STEP.block, "block", file, selector, [...parts], what)),
   // Map card: a card floating over a map on the panel tone, with the hairline and no shadow today.
   m(STEP.mapCard, "map-card", C + "widgets/Widgets.module.css", ".card", FULL, "a widget's card over the map"),
-  m(STEP.mapCard, "map-card", C + "widgets/Widgets.module.css", ".menu", FULL, "a widget card's menu"),
   // Menu and pop-over: what opens over something and closes. Its ground and
   // edge are read wherever the member draws the panel tone or the hairline
   // today; the stronger edge and the map's raised tooltip, popup and
   // failure notice read their own two parts; the hint's hover tone and the
-  // export frame, whose ground is the image's, stay their own.
+  // export frame, whose ground is the image's, stay their own. The kit's
+  // sheet is every menu's; the rows after it are panels, hints and notices.
   ...([
-    [C + "ExportMenu.module.css", ".menu", FULL, "a menu"],
-    [C + "builder/LayerList.module.css", ".menu", FULL, "the layer menu"],
-    [C + "builder/assistant/ModelPicker.module.css", ".menu", STRONG, "the model picker"],
-    [C + "builder/export/ExportControl.module.css", ".menu", FULL, "the export menu"],
-    [C + "connections/ConnectionMenu.module.css", ".menu", FULL, "the connection menu"],
-    [C + "projects/ProjectHome.module.css", ".menu", FULL, "the project menu"],
-    [C + "scope/ScopeFilter.module.css", ".menu", FULL, "the scope filter"],
+    [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
     [C + "sharing/ShareDialog.module.css", ".results", FULL, "the share dialog's results"],
-    [C + "sharing/ShareDialog.module.css", ".menu", FULL, "the share dialog's menu"],
-    [C + "sql/SqlConsole.module.css", ".menu", STRONG, "the SQL page's menu"],
     [C + "sql/SqlConsole.module.css", ".peek", STRONG, "the SQL peek"],
     [C + "sql/SqlConsole.module.css", ".mapTip", STRONG, "the SQL map's tooltip"],
     [C + "map/BasemapPicker.module.css", ".panel", STRONG, "the basemap picker"],
     [C + "builder/FilterSection.module.css", ".picker", STRONG, "the filter pop-over"],
     [C + "builder/publish/PublishControl.module.css", ".pop", FULL, "the publish pop-over"],
-    [C + "builder/search/SearchControl.module.css", ".panel", FULL, "the search results"],
-    [C + "workflow-canvas/InputPicker.module.css", ".pop", FULL, "the input picker"],
     [C + "SaveResultAsDataset.module.css", ".panel", FULL, "the save result pop-over"],
     [C + "gallery.module.css", ".tip", FULL, "the gallery's tip"],
+    [C + "shell/PauseMark.module.css", ".note", FULL, "the note of the paused sign"],
     [C + "ui/HintLayer.module.css", ".bubble", ["blur", "edge-strong", "shadow"], "the kit's hint"],
     [C + "map/search-marker.module.css", ".chip", FULL, "the search marker's name chip"],
     [C + "QueryDrawer.module.css", ".drawer", FULL, "the query drawer"],
@@ -282,6 +274,12 @@ export const MEMBERS: Member[] = [
   m(STEP.pictures, "overlay-panel", C + "settings/LookPictures.module.css", ".art .pnCard", GLASS, "pictured: a panel read over a map"),
   m(STEP.pictures, "menu", C + "settings/LookPictures.module.css", ".art .smHint", ["shadow"], "pictured: the kit's hint"),
 ];
+
+/** What reads the menu's glass and is no surface of its own in the table: a
+ * style set in code. */
+const GLASS_IN_CODE: Record<string, string> = {
+  "src/components/sql-editor-extensions.ts": "the names the SQL editor offers while one types, a list the editor draws itself",
+};
 
 /** The members that keep one of their role's parts as their own, named. */
 export const OWN: Own[] = [
@@ -443,6 +441,27 @@ export function directProblems(direct: Direct, css: string): string[] {
 }
 
 const read = (file: string) => readFileSync(file, "utf8");
+
+/** Every source file under a folder that draws: stylesheets and code, tests left out. */
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const at = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return sources(at);
+    return /\.(css|tsx?)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [at] : [];
+  });
+}
+
+/** Every rule of a stylesheet that reads the menu's glass, by file and selector, and every
+ * code file that does. Declaring the role is no reading of it: the look's own sheets do that. */
+export function glassReaders(files: readonly string[], source = read): string[] {
+  const GLASS = /var\(\s*--surface-menu-/;
+  return files.flatMap(file => {
+    if (!file.endsWith(".css")) return GLASS.test(source(file).replace(/\/\*[\s\S]*?\*\//g, "")) ? [file] : [];
+    return cssBlocks(source(file))
+      .filter(({ body }) => GLASS.test(body))
+      .map(({ selector }) => `${file} ${selector}`);
+  });
+}
 
 /** A value with every reference to the block's own tokens written out: the
  * role as an image's default scope computes it, against that scope's tones. */
@@ -674,6 +693,24 @@ describe("the members of each role", () => {
     // The accent ring is drawn first, so it paints above the shadow as it did.
     expect(Object.fromEntries(declarations(read(C + "QueryDrawer.module.css"), ".drawer[data-accent]")!)["box-shadow"])
       .toBe("0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), var(--surface-menu-shadow)");
+  });
+
+  it("are all that reads the menu's glass: the kit's sheet, and the panels and hints named with it", () => {
+    const named = [...MEMBERS.filter(member => member.role === "menu").map(member => `${member.file} ${member.selector}`), ...Object.keys(GLASS_IN_CODE)];
+    expect(glassReaders(sources("src")).sort()).toEqual(named.sort());
+  });
+
+  it("fails on a second sheet: a rule that takes the menu's glass and stands in no row", () => {
+    const seeded = {
+      "x.module.css": "@media (min-width: 1px) {\n  .sheet, .own { background: var(--surface-menu-fill); }\n}\n.quiet { color: var(--fg); }",
+      "x.ts": "// --surface-menu-fill\nexport const look = { background: \"var(--surface-menu-fill)\" };",
+      "look.css": ":root { --surface-menu-fill: var(--bg-panel); }",
+    };
+    expect(glassReaders(Object.keys(seeded), file => seeded[file as keyof typeof seeded])).toEqual(["x.module.css .sheet, .own", "x.ts"]);
+    // A rule that holds another keeps its own declarations, before the other or after it.
+    for (const css of [".extra { background: var(--surface-menu-fill); .caption { display: block } }", ".extra { .caption { display: block } background: var(--surface-menu-fill) }"]) {
+      expect(glassReaders(["y.module.css"], () => css)).toEqual(["y.module.css .extra"]);
+    }
   });
 
   it("read no role at all until theirs moves, so a half-made move shows", () => {
