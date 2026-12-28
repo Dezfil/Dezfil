@@ -131,7 +131,7 @@ type Occurrence =
   | { kind: "name"; value: string; literal: Literal | null }
   | { kind: "nested"; sql: string; literal: Literal | null };
 
-const QUOTE = 0x27, DOUBLE = 0x22, DOT = 0x2e;
+const QUOTE = 0x27, DOUBLE = 0x22, BACKTICK = 0x60, DOT = 0x2e;
 /** The place of what stands nowhere that is known. It carries nothing. */
 const NOWHERE = -1;
 const placeOf = (node: unknown): number | undefined =>
@@ -168,13 +168,14 @@ function identifiersAt(text: Buffer, start: number, parts: readonly string[]): n
       while (isSpace(text[i])) i++;
     }
     let token: string;
-    if (text[i] === DOUBLE) {
+    const mark = text[i];
+    if (mark === DOUBLE || mark === BACKTICK) {
       let j = i + 1, value = "";
       let from = j;
       for (; j < text.length; j++) {
-        if (text[j] !== DOUBLE) continue;
+        if (text[j] !== mark) continue;
         value += text.subarray(from, j).toString("utf8");
-        if (text[j + 1] === DOUBLE) { value += '"'; j++; from = j + 1; continue; }
+        if (text[j + 1] === mark) { value += String.fromCharCode(mark); j++; from = j + 1; continue; }
         break;
       }
       if (j >= text.length) return null;
@@ -206,13 +207,14 @@ function nameStarts(text: Buffer): number[] {
         i++;
       }
       i++;
-    } else if (text[i] === DOUBLE) {
+    } else if (text[i] === DOUBLE || text[i] === BACKTICK) {
+      const mark = text[i];
       starts.push(i);
-      do { i = past('"', i + 1); } while (text[i] === DOUBLE);
+      do { i = past(String.fromCharCode(mark), i + 1); } while (text[i] === mark);
     } else if (text.toString("latin1", i, i + 2) === "--") i = past("\n", i);
     else if (text.toString("latin1", i, i + 2) === "/*") i = past("*/", i + 2);
     else if (text[i] === 0x24) {
-      const tag = /^\$[^\s$]*\$/.exec(text.toString("latin1", i, i + 66))?.[0];
+      const tag = /^\$(?:[a-z_\x80-\xff][\w\x80-\xff]*)?\$/i.exec(text.toString("latin1", i, i + 66))?.[0];
       i = tag ? past(tag, i + tag.length) : i + 1;
     } else if (isWord(text[i])) {
       starts.push(i);

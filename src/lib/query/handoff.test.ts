@@ -177,6 +177,14 @@ describe("carrying SQL text", () => {
     expect(await carry("DESCRIBE roads", boConsole, adaMap)).toBe("DESCRIBE bo.roads");
   });
 
+  it("reads names in backticks, and takes no text in quotes of any kind for a name", async () => {
+    expect(await carry("SELECT `roads`.name FROM `roads`", boConsole, adaMap)).toBe("SELECT `roads`.name FROM bo.roads");
+    expect(await carry("DESCRIBE `roads`", boConsole, adaMap)).toBe("DESCRIBE bo.roads");
+    // An apostrophe in a name starts no text, and `$1` starts no quoting.
+    expect(await carry("SELECT 1 AS `it's`, ' roads ' AS a FROM (DESCRIBE roads)", boConsole, adaMap)).toBe("SELECT 1 AS `it's`, ' roads ' AS a FROM (DESCRIBE bo.roads)");
+    expect(await carry("SELECT $$ roads $$ AS a, $x$ roads $x$ AS b FROM (DESCRIBE roads)", boConsole, adaMap)).toBe("SELECT $$ roads $$ AS a, $x$ roads $x$ AS b FROM (DESCRIBE bo.roads)");
+  });
+
   it("carries a departing output and keeps a home dataset external against the destination's output", async () => {
     expect(await carry("SELECT * FROM staged", adaWorkflowForBo, adaMap)).toBe("SELECT * FROM bo.staged");
     expect(await carry("SELECT * FROM roads", adaMap, declaresRoads)).toBe("SELECT * FROM ada.roads");
