@@ -1,5 +1,6 @@
 import { DuckDBStructValue, DuckDBVariantValue, JsonDuckDBValueConverter, VARIANT, type DuckDBType, type DuckDBValue, type DuckDBVector } from "@duckdb/node-api";
 import { jsonBytes, type ByteBudget } from "./result-budget";
+import { ApiError } from "@/lib/api/errors";
 import { setOwn } from "./set-own";
 
 /** One row's nodes, and where each of its lists starts. */
@@ -23,6 +24,9 @@ interface HeldVariants {
  * bytes of any length behind that length. */
 const OBJECT = 29, ARRAY = 30, OF_ANY_LENGTH = new Set([16, 17, 31, 32, 33]);
 
+/** How deep a variant's values may stand in each other. */
+const DEEPEST = 1000;
+
 /** A number in groups of seven bits, and the place after it. */
 function varint(view: DataView, at: number): [value: number, after: number] {
   let value = 0;
@@ -45,7 +49,9 @@ export function decodeVariant(vector: DuckDBVector, index: number, budget: ByteB
     childrenOffset: held.childrenList.getEntryOffset(index), childrenLength: held.childrenList.getEntryLength(index),
     keysOffset: held.keysList.getEntryOffset(index), keysLength: held.keysList.getEntryLength(index),
   };
-  function node(value: number, nested: boolean): unknown {
+  function node(value: number, depth: number): unknown {
+    if (depth > DEEPEST) throw new ApiError("sql_error", `A variant in the result is nested more than ${DEEPEST} levels deep. Take out the part that is needed, or cast it to JSON.`, 400);
+    const nested = depth > 0;
     const tag = Number(held.typeIdVec.getItem(row.valuesOffset + value)), at = Number(held.byteOffsetVec.getItem(row.valuesOffset + value));
     if (tag !== OBJECT && tag !== ARRAY) return leaf(value, nested, OF_ANY_LENGTH.has(tag) ? varint(row.view, at)[0] : 0);
     const [count, after] = varint(row.view, at), first = count ? varint(row.view, after)[0] : 0;
@@ -54,10 +60,10 @@ export function decodeVariant(vector: DuckDBVector, index: number, budget: ByteB
     const list: unknown[] = [], object: Record<string, unknown> = {};
     for (let i = 0; i < count; i++) {
       const child = row.childrenOffset + first + i, of = Number(held.valuesIdxVec.getItem(child));
-      if (tag === ARRAY) { list.push(node(of, true)); continue; }
+      if (tag === ARRAY) { list.push(node(of, depth + 1)); continue; }
       const key = String(held.keysEntry.getItem(row.keysOffset + Number(held.keysIdxVec.getItem(child))));
       budget.take(jsonBytes(key) + 1);
-      setOwn(object, key, node(of, true));
+      setOwn(object, key, node(of, depth + 1));
     }
     return tag === ARRAY ? list : object;
   }
@@ -73,5 +79,5 @@ export function decodeVariant(vector: DuckDBVector, index: number, budget: ByteB
     budget.take(Math.max(0, jsonBytes(json) - bytes));
     return json;
   }
-  return node(0, false);
+  return node(0, 0);
 }
