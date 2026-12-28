@@ -127,20 +127,32 @@ export function ResultsPane(p: Props) {
   // The preview reads the dataset by the name its reader types.
   const previewName = shown.kind === "preview" ? shown.table.qualifiedName : null;
   const features = useTableFeatures(previewName);
-  const [downloadNote, setDownloadNote] = useState<string | null>(null);
+  // The file on its way, or why there is none, under the result it was asked
+  // of: the next result's button and bar have nothing to do with it.
+  const [download, setDownload] = useState<{ of: string; failed?: string } | null>(null);
   // The saved dataset's name, for this execution: the confirmation is a
-  // note under the bar, keyed like the download note.
+  // note under the bar, gone with the result it stands under.
   const [savedAs, setSavedAs] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState<LayerExportFormat | null>(null);
   // A new thing shown clears the download note — adjusted during render
   // against the shown key, so there is no second pass to cascade.
   const shownKey = shown.kind === "result" ? `run:${shown.run.runId}` : shown.kind;
   const [noteFor, setNoteFor] = useState(shownKey);
   if (noteFor !== shownKey) {
     setNoteFor(shownKey);
-    setDownloadNote(null);
+    if (download?.failed) setDownload(null);
     setSavedAs(null);
   }
+  const ours = download?.of === shownKey ? download : null;
+  const downloading = ours !== null && ours.failed === undefined;
+  const startDownload = (format: LayerExportFormat) => {
+    const settle = (failed?: string) =>
+      setDownload((now) => (now?.of !== shownKey ? now : failed ? { of: shownKey, failed } : null));
+    setDownload({ of: shownKey });
+    void p.onDownload(format).then(
+      () => settle(),
+      (e: unknown) => settle(e instanceof Error ? e.message : "The download could not be prepared."),
+    );
+  };
 
   // What Map can show, and why not.
   let mapDisabledReason: string | null = null;
@@ -173,7 +185,7 @@ export function ResultsPane(p: Props) {
         ),
         role: "status",
       });
-    if (downloadNote) notes.push({ text: downloadNote, role: "alert" });
+    if (ours?.failed) notes.push({ text: ours.failed, role: "alert" });
   }
   if (shown.kind === "preview" && shown.table.geometryColumn === null)
     notes.push({ text: "This table has no geometry column, so there is no map.", role: "status" });
@@ -263,7 +275,7 @@ export function ResultsPane(p: Props) {
               label="Download format"
               className={styles.menuHost}
               triggerAs={Button}
-              busy={downloading !== null}
+              busy={downloading}
               triggerProps={{ title: "Every row of this result, as a file" }}
               trigger={<><IconDownload /> {downloading ? "Preparing…" : "Download"}</>}
               menuClassName={styles.formats}
@@ -279,17 +291,7 @@ export function ResultsPane(p: Props) {
                   key={format}
                   description={note}
                   disabled={format === "geojson" && !resultIsMappable(shown.run)}
-                  onSelect={() => {
-                    setDownloading(format);
-                    setDownloadNote(null);
-                    void p.onDownload(format).then(
-                      () => setDownloading(null),
-                      (e: unknown) => {
-                        setDownloading(null);
-                        setDownloadNote(e instanceof Error ? e.message : "The download could not be prepared.");
-                      },
-                    );
-                  }}
+                  onSelect={() => startDownload(format)}
                 >
                   {label}
                 </MenuItem>
