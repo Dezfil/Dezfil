@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { vi } from "vitest";
 import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { HostEvent, installDomHost } from "@/components/testing/dom-host";
+import { DocumentEditorContext, type DocumentEditorPort } from "../../../document-editor-context";
+import { DocumentSequence } from "../../../document-sequence";
 import { AssistantPanel } from "../../AssistantPanel";
 import { conversation } from "../conversation-store";
 
@@ -83,7 +85,15 @@ export function memoryStorage(): Storage {
   };
 }
 
-export function waitingPane() {
+/** A document's editor: what goes through it waits its turn, and the document
+ * is read again after each turn. */
+export function documentEditor() {
+  const sequence = new DocumentSequence("A"), readAgain = vi.fn();
+  const editor: DocumentEditorPort = { sequence, request: fetch, turn: (work) => sequence.enqueue(async () => { await work(); readAgain(); }) };
+  return { editor, sequence, readAgain };
+}
+
+export function waitingPane(editor: DocumentEditorPort | null = null) {
   const host = installDomHost(), server = new FakeServer(), mutated = vi.fn();
   vi.stubGlobal("fetch", server.fetch);
   const container = host.document.createElement("div");
@@ -110,7 +120,9 @@ export function waitingPane() {
     async open(page: string | null, wait = true) {
       const context = page === null ? { page: "sql" as const, draft: "", selection: null, lastExecution: null }
         : { page: "builder" as const, mapId: page, selectedLayerId: null };
-      await act(async () => root.render(<AssistantPanel key={page ?? "sql"} context={context} onMutate={mutated} layerDataDownloads={{} as never} />));
+      await act(async () => root.render(<DocumentEditorContext.Provider value={editor}>
+        <AssistantPanel key={page ?? "sql"} context={context} onMutate={mutated} layerDataDownloads={{} as never} />
+      </DocumentEditorContext.Provider>));
       if (wait) await settle();
     },
     async send(text: string, wait = true) {
@@ -123,7 +135,7 @@ export function waitingPane() {
       if (wait) await settle();
     },
     text: () => container.textContent ?? "",
-    card: () => container.querySelector("[data-confirmation]")?.textContent ?? null,
+    card: () => container.querySelector("[data-confirmation]")?.textContent ?? "",
     announced: () => container.querySelector("[data-turn-status]")?.textContent ?? "",
     /** The finished turns and the live one, as the pane draws them. */
     turns: () => container.querySelectorAll("[data-turn]").map((turn) => turn.textContent ?? ""),

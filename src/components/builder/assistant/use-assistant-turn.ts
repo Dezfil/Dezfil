@@ -1,17 +1,18 @@
 "use client";
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DocumentEditorContext } from "../../document-editor-context";
 import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
-import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
+import type { RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
 import type { PaneFailure } from "./assistant-words";
 import { emptyTurn, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
-import { failed, json, note, RequestError, runPath } from "./assistant-transport";
+import { failed, json, RequestError, runPath } from "./assistant-transport";
 import { useAssistantRecovery } from "./use-assistant-recovery";
+import { useWaitingTurns } from "./use-waiting-turns";
 import type { InsertOutcome } from "./ProposalBlock";
 import { turnPhase } from "./turn-phase";
 import { CONTINUING, TURN_STARTED, eventAnnouncements } from "./turn-announcements";
@@ -33,7 +34,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const refreshAfterRecovery = useCallback(() => { if (!editor) onMutate(); }, [editor, onMutate]);
   const store = conversation;
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const { turns, input, live, busy, reading, announcements, recoveryId, error, waiting } = state;
+  const { turns, input, live, busy, reading, announcements, recoveryId, error, waiting, settled } = state;
   // The map this page is. Only a map's assistant can ask before it acts.
   const here = context?.page === "builder" ? context.mapId : null;
   // The pane's phase: execution and a parked card wear the running
@@ -45,10 +46,6 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const setInput = useCallback((value: string) => store.set({ input: value }), [store]);
   const setError = useCallback((value: PaneFailure | null) => store.set({ error: value }), [store]);
   const replace = useCallback((value: LiveTurn) => store.set({ live: value }), [store]);
-  const pendingList = useCallback(async () => {
-    const result = await json<{ pending: WaitingAction[] }>("/api/assistant/pending");
-    store.set({ waiting: result.pending });
-  }, [store]);
   // Reads can come back out of order, and only the latest one asked says who pays.
   const latestStatusRead = useRef(0);
   const readStatus = useCallback((onFailure: () => void) => {
@@ -69,7 +66,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     return () => window.removeEventListener("focus", reread);
   }, [readStatus, status]);
 
-  const { applyReceipt, readOutcome, recover: recoverUnordered } = useAssistantRecovery({ recoveryId, onMutate: refreshAfterRecovery, replace, pendingList });
+  const { applyReceipt, readOutcome, recover: recoverUnordered } = useAssistantRecovery({ recoveryId, onMutate: refreshAfterRecovery, replace });
   const recover = useCallback((id?: string) => {
     const work = () => recoverUnordered(id);
     return editor ? editor.turn(work) : work();
@@ -79,12 +76,16 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const recoverRef = useRef(recover);
   recoverRef.current = recover;
 
-  // Before the page is drawn, so that no other map's card stands on it for
-  // even one picture.
-  useLayoutEffect(() => { store.arrive(here); }, [here, store]);
+  // What waits on this map: the pane finds it by itself.
+  useWaitingTurns({
+    here, settled,
+    putOnView: (receipt) => { store.active = store.turnOf(receipt.id); void applyReceipt(receipt, { silent: true }); },
+    unknown: (runId) => { store.forget(runId); },
+    // The document's own queue adopts the change before any later edit.
+    refresh: () => { if (editor) void editor.turn(async () => {}).catch(() => {}); else onMutate(); },
+  });
+
   useEffect(() => {
-    void json<{ pending: WaitingAction[] }>("/api/assistant/pending").then((result) => store.set({ waiting: result.pending }))
-      .catch(() => store.set({ error: note("Pending actions couldn't be read. Reload this page to check them.") }));
     // A reload during a run: the tab kept the locator, so the pane
     // recovers the turn once, through the documented read alone; nothing
     // is dispatched and no message is repeated.
@@ -96,7 +97,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     // closed) aborts the execution stream; the outcome read that follows
     // records in the store, so the next page shows what was departed.
     return () => { store.flight?.abort(); };
-  }, [pendingList, store]);
+  }, [store]);
 
   const streamUnordered = useCallback(async (payload: Record<string, unknown>, fresh: boolean) => {
     const current = store.active!;
@@ -106,6 +107,9 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
      * person has been told why. */
     let reported = false;
     try {
+      // The document's queue may have held this back until now, and a Stop
+      // pressed meanwhile means that it is not sent at all.
+      if (store.stopAfterFlight === current.id) throw new DOMException("The request was stopped before it was sent.", "AbortError");
       const response = await fetch("/api/assistant/messages", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload), signal: controller.signal,
@@ -228,10 +232,12 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     finally { if (store.flight === reserving) store.flight = null; if (!handedOff) afterFlightRef.current(); }
   }, [context, here, replace, status, store, stream]);
   const submit = useCallback(() => submitText(input), [input, submitText]);
-  const resolve = useCallback(async (approved: boolean) => {
+  /** A press answers the question it was made on: if another one stands there
+   * by now, nothing is sent. The action waits no longer from the press on. */
+  const resolve = useCallback(async (actionId: string, approved: boolean) => {
     const pending = store.get().live.pending;
-    if (!pending || store.locked) return;
-    store.hold(); store.set({ error: null });
+    if (pending?.id !== actionId || store.locked) return;
+    store.hold(); store.waitsNoLonger(pending.runId); store.set({ error: null });
     store.announce(CONTINUING);
     store.active = store.turnOf(pending.runId);
     await stream({ resolution: { pending: pending.id, approved } }, false);

@@ -1,3 +1,4 @@
+import { ASSISTANT_INPUT } from "./clear-control";
 import type { TurnPhase } from "./turn-phase";
 
 /**
@@ -35,10 +36,19 @@ export function focusLost(active: Element | null, body: Element): boolean {
   return active === null || active === body || active.matches(":disabled");
 }
 
+/** Whether the person is writing just now: their focus is in the box and the
+ * box holds words. Nobody's card may disable it then. */
+export function personIsWriting(input: string): boolean {
+  return input !== "" && typeof document !== "undefined" && document.activeElement?.hasAttribute(ASSISTANT_INPUT) === true;
+}
+
 const working = (phase: TurnPhase) => phase === "executing" || phase === "parked";
 
 export function focusLanding(before: TurnPhase, phase: TurnPhase, focused: FocusPlace): FocusLanding {
   if (before === phase) return null;
+  // A card that waited already is shown at rest, by no press of the person's:
+  // the next key they press must not reach a button.
+  if (phase === "parked" && before === "idle") return null;
   // Submission disabled the composer, the picker included, under the
   // person's focus: Stop takes it.
   if (working(phase) && before === "idle" && (focused === "input" || focused === "picker")) return "slot";

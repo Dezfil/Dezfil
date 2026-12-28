@@ -1,0 +1,91 @@
+"use client";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
+import { requiresRefresh } from "./assistant-event-metadata";
+import { json, note, RequestError, runPath } from "./assistant-transport";
+import { personIsWriting } from "./composer-focus";
+import { conversation } from "./conversation-store";
+import { nextRead } from "./waiting-turns";
+
+/** The record of a request, or null for one the server does not know. */
+async function record(runId: string): Promise<RunSnapshot | null> {
+  try { return await json<RunSnapshot>(runPath(runId)); }
+  catch (e) { if (e instanceof RequestError && e.status === 404) return null; throw e; }
+}
+
+/**
+ * What waits on this page's map, found by the pane itself: as it opens, after
+ * each turn and, on a map, when the window gets the focus. Which record comes
+ * next is decided in waiting-turns.ts; here it is read and put on view.
+ *
+ * It only reads. It holds nothing up while it does: the pane stays free, and
+ * whatever starts meanwhile (a message, an answer, another page, a newer look)
+ * makes this look's answers worth nothing. It stays outside the document's
+ * queue, so looking alone never loads the map or a layer again.
+ */
+export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: {
+  /** The map this page is, or null. */
+  here: string | null;
+  settled: number;
+  /** Show what a record says. */
+  putOnView: (receipt: RunSnapshot) => void;
+  /** The server does not know this request any more. */
+  unknown: (runId: string) => void;
+  /** An action that ended elsewhere changed what this page shows. */
+  refresh: () => void;
+}) {
+  const store = conversation;
+  const look = async () => {
+    if (store.locked) return;
+    const mine = store.startLook();
+    const current = () => store.isLatestLook(mine) && store.here === here;
+    // A page that has just opened has read its document itself.
+    const opening = store.opening;
+    let changed = false;
+    try {
+      const { pending } = await json<{ pending: WaitingAction[] }>("/api/assistant/pending");
+      if (!current()) return;
+      store.set({ waiting: pending });
+      for (;;) {
+        const { live, waiting, recoveryId, input } = store.get();
+        const next = nextRead({ here, shown: live.pending, running: recoveryId, waiting, remembered: [...store.remembered], writing: personIsWriting(input) });
+        if (!next) break;
+        const receipt = await record(next.runId);
+        if (!current()) return;
+        if (!receipt) {
+          store.waitsNoLonger(next.runId);
+          if (next.because === "gone") unknown(next.runId);
+          continue;
+        }
+        // Listed a moment ago and answered since, for a card this tab never showed.
+        if (next.because === "waiting" && !receipt.pending) { store.waitsNoLonger(receipt.id); continue; }
+        // The writing may have begun while the record was read.
+        if ((receipt.pending || receipt.state === "running") && personIsWriting(store.get().input)) {
+          if (receipt.pending) store.waits(receipt.pending);
+          break;
+        }
+        const seen = new Set(live.runId === receipt.id ? live.actions.filter((entry) => entry.status !== "running").map((entry) => entry.id) : []);
+        changed ||= requiresRefresh(receipt.actions.filter((action) => !seen.has(action.id)));
+        putOnView(receipt);
+        if (receipt.state === "running") break;
+      }
+      store.opening = false;
+    } catch {
+      if (current() && opening) store.set({ error: note("Pending actions couldn't be read. Reload this page to check them.") });
+    }
+    if (changed && !opening) refresh();
+  };
+  /** Read through a ref: a look starts when something happened, never because
+   * the page was drawn again. */
+  const lookRef = useRef(look);
+  useLayoutEffect(() => { lookRef.current = look; });
+  // Before the page is drawn, so that no other map's card stands on it for
+  // even one picture.
+  useLayoutEffect(() => { store.arrive(here); }, [here, store]);
+  useEffect(() => { void lookRef.current(); }, [here, settled]);
+  const onFocus = useCallback(() => { if (here !== null) void lookRef.current(); }, [here]);
+  useEffect(() => {
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [onFocus]);
+}

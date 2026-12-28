@@ -85,11 +85,15 @@ export function receiveEvent(state: LiveTurn, event: AssistantEvent, runId: stri
  * have no action of their own: the confirmations a newer message
  * superseded, and an approved or declined gate whose continuation
  * stopped before its call ran, so no action carries its call id. A gate
- * whose call did run is already among the actions with its decision. */
+ * whose call did run is already among the actions with its decision, and
+ * while the request goes on an approved call may simply not have started
+ * yet: only a finished record says that it did not run. */
 export function recoveredTurn(receipt: RunReceipt): LiveTurn {
   const ran = new Set(receipt.actions.map((action) => action.id));
+  const finished = receipt.state !== "running" && receipt.state !== "awaiting_confirmation";
   const settled = (receipt.confirmations ?? [])
     .filter((record) => record.decision === "superseded" || !(record.callId && ran.has(record.callId)))
+    .filter((record) => record.decision !== "approved" || finished)
     .flatMap((record) => { const entry = entryFromConfirmation(record, false); return entry ? [entry] : []; });
   const requested = receipt.provenance?.requested;
   return { text: receipt.text, pending: receipt.pending ?? null,

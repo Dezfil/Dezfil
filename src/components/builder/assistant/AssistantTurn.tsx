@@ -34,7 +34,7 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
   insertable: boolean;
   onInsert?: (index: number, sql: string) => void;
   /** The live turn's card controls. */
-  confirmation?: { promptId: string; busy: boolean; resolve: (approved: boolean) => void };
+  confirmation?: { promptId: string; busy: boolean; resolve: (actionId: string, approved: boolean) => void };
 }) {
   const indicators = { phase, text: view.text, entries: view.entries, pending: view.pending, streaming };
   // The observation's displayed sentence lives on the note, not in the
@@ -47,7 +47,7 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
         <AssistantRecord entries={view.entries} layerDataDownloads={layerDataDownloads} doors={view.live} failureWords={failureWords} liveText={view.live ? view.text : undefined} />
       )}
       {view.live && confirmation && (
-        <AssistantConfirmation pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} />
+        <AssistantConfirmation key={view.pending?.id} pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} />
       )}
       {answer.trim() !== "" && (
         <div className={styles.assistant}>

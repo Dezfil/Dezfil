@@ -22,7 +22,7 @@ const asking = () => { pane.server.answer = (method, url) => {
   return lines({ type: "message", text: "Shall I?" }, question);
 }; };
 const nothingOfIt = () => {
-  expect(pane.card()).toBeNull();
+  expect(pane.card()).toBe("");
   expect(pane.turns().join()).not.toContain("trams");
   expect(pane.text()).not.toContain("Please publish");
   expect(pane.button("Stop")).toBeNull();
@@ -53,7 +53,7 @@ describe("elsewhere", () => {
     await pane.open("A");
     await pane.send("Please publish it");
     await pane.open("B");
-    expect(pane.card()).toBeNull();
+    expect(pane.card()).toBe("");
     expect(pane.text()).not.toContain("Please publish");
     outcome.give(undefined);
     await pane.settle();
@@ -108,11 +108,11 @@ describe("a Stop pressed as the card arrives", () => {
     };
     await pane.open("A");
     await pane.send("Please publish it");
-    expect(pane.card()).toBeNull();
+    expect(pane.card()).toBe("");
     await pane.press("Stop");
     await pane.settle();
     expect(pane.server.sent("DELETE", "/api/assistant/runs/sent-1")).toHaveLength(1);
-    expect(pane.card()).toBeNull();
+    expect(pane.card()).toBe("");
     expect(pane.box().disabled).toBe(false);
   });
 });

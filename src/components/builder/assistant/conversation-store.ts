@@ -127,22 +127,32 @@ export class ConversationStore {
   /** The pending action the pane's Stop ended, so
    * its settled entry is worded for a stopped request. */
   stoppedPending: string | null = null;
-  /** The request a Stop was pressed for while its reply was still in flight.
-   * Should it turn out to wait for an answer, it is ended once the flight has
-   * settled, whatever page is shown by then. */
+  /** The request a Stop was pressed for while its reply was still in flight,
+   * or while its message or answer still stood in the document's queue: then
+   * nothing is sent. Should the request turn out to wait for an answer, it is
+   * ended once the flight has settled, whatever page is shown by then. */
   stopAfterFlight: string | null = null;
   /** One submission, resolution or recovery at a time. */
   locked = false;
-  hold() { this.locked = true; this.set({ busy: true }); }
+  hold() { this.locked = true; this.looks += 1; this.set({ busy: true }); }
   release() {
     this.locked = false;
     this.set((s) => ({ busy: false, reading: false, settled: s.settled + 1 }));
     this.letGo();
   }
+  /** The page has not read yet what waits on it. */
+  opening = true;
+  /** Looks at what waits are silent and hold nothing, so whatever starts
+   * later, a newer look included, outdates the ones still under way. */
+  private looks = 0;
+  startLook(): number { return this.looks += 1; }
+  isLatestLook(look: number): boolean { return look === this.looks && !this.locked; }
   /** A page's pane has mounted. The last page's stream ends with it, and what
    * waits on another map leaves the view. */
   arrive(mapId: string | null) {
     this.here = mapId;
+    this.opening = true;
+    this.looks += 1;
     this.flight?.abort();
     this.letGo();
   }

@@ -9,7 +9,7 @@ import styles from "../AssistantPanel.module.css";
  * ruling: while a card waits the input is disabled and Stop, in the Send
  * slot, is the way out, its own label the affordance. */
 export function AssistantConfirmation({ pending, promptId, busy, resolve }: {
-  pending: PendingReceipt | null; promptId: string; busy: boolean; resolve: (approved: boolean) => void;
+  pending: PendingReceipt | null; promptId: string; busy: boolean; resolve: (actionId: string, approved: boolean) => void;
 }) {
   const target = pending?.confirmation?.target ?? "Confirm this action?";
   const consequence = pending?.confirmation?.consequence ?? "The action details could not be read. Cancel and try a new message.";
@@ -20,8 +20,8 @@ export function AssistantConfirmation({ pending, promptId, busy, resolve }: {
       <p id={promptId}><strong>{target}</strong></p>
       <p>{consequence}</p>
       <div className={styles.confirmActions}>
-        <button disabled={busy || !pending.confirmation} className={styles.approve} onClick={() => resolve(true)}>Confirm</button>
-        <button disabled={busy} className={styles.deny} onClick={() => resolve(false)}>Cancel</button>
+        <button disabled={busy || !pending.confirmation} className={styles.approve} onClick={() => resolve(pending.id, true)}>Confirm</button>
+        <button disabled={busy} className={styles.deny} onClick={() => resolve(pending.id, false)}>Cancel</button>
       </div>
     </div>}
   </>;
