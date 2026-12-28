@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { json, RequestError, runPath } from "./assistant-transport";
 import { conversation } from "./conversation-store";
+import { useLimitNotePlace } from "./transcript-place";
 import styles from "./LimitNote.module.css";
 
 /**
@@ -21,6 +22,8 @@ export function LimitNote({ sentence, onDismiss }: { sentence: string; onDismiss
   const [waiting, setWaiting] = useState<WaitingAction[] | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const note = useRef<HTMLDivElement>(null);
+  useLimitNotePlace(note, waiting !== null);
   useEffect(() => {
     let left = false;
     read().then((pending) => { if (!left) setWaiting(pending); }, () => {});
@@ -49,21 +52,23 @@ export function LimitNote({ sentence, onDismiss }: { sentence: string; onDismiss
   };
   const next = waiting === null ? "" : waiting.length > 0 ? " Answer or cancel a waiting action, then send again." : " Wait for one to finish, then send again.";
   return (
-    <ErrorNote message={sentence + next} onDismiss={onDismiss}>
-      {waiting !== null && waiting.length > 0 && (
-        <ul className={styles.rows}>
-          {waiting.map((action) => (
-            <li key={action.id} className={styles.row} data-waiting-row>
-              <span className={styles.title}>{action.confirmation?.target ?? "Confirm this action?"}</span>
-              {failed === action.id && <span className={styles.failed} role="alert">Couldn&apos;t cancel it. Try again.</span>}
-              <span className={styles.ways}>
-                {action.mapId !== null && <Link className={styles.open} href={`/maps/${encodeURIComponent(action.mapId)}`} onClick={onDismiss}>Open map</Link>}
-                <Button busy={cancelling === action.id} disabled={cancelling !== null} onClick={() => void cancel(action)}>Cancel</Button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </ErrorNote>
+    <div ref={note} data-limit-note>
+      <ErrorNote message={sentence + next} onDismiss={onDismiss}>
+        {waiting !== null && waiting.length > 0 && (
+          <ul className={styles.rows}>
+            {waiting.map((action) => (
+              <li key={action.id} className={styles.row} data-waiting-row>
+                <span className={styles.title}>{action.confirmation?.target ?? "Confirm this action?"}</span>
+                {failed === action.id && <span className={styles.failed} role="alert">Couldn&apos;t cancel it. Try again.</span>}
+                <span className={styles.ways}>
+                  {action.mapId !== null && <Link className={styles.open} href={`/maps/${encodeURIComponent(action.mapId)}`} onClick={onDismiss}>Open map</Link>}
+                  <Button busy={cancelling === action.id} disabled={cancelling !== null} onClick={() => void cancel(action)}>Cancel</Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ErrorNote>
+    </div>
   );
 }

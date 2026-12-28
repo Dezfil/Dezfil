@@ -102,6 +102,7 @@ export function waitingPane(editor: DocumentEditorPort | null = null) {
   const container = host.document.createElement("div");
   // The transcript follows its end, which the host does not lay out.
   Object.getPrototypeOf(container).scrollTo ??= () => {};
+  Object.getPrototypeOf(container).getBoundingClientRect ??= () => ({ top: 0 });
   host.document.body.appendChild(container);
   const root = createRoot(container as unknown as Element);
   const settle = async () => { for (let i = 0; i < 8; i += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };

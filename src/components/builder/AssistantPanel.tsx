@@ -10,6 +10,7 @@ import { failureWords, payerWords } from "./assistant/assistant-words";
 import { PaneFailureNote } from "./assistant/PaneFailureNote";
 import { EntryChips } from "./assistant/EntryChips";
 import { composerWorking } from "./assistant/turn-phase";
+import { followEnd } from "./assistant/transcript-place";
 import { turnViews } from "./assistant/turn-views";
 import { entryChips } from "./assistant/entry-chips";
 import type { InsertOutcome } from "./assistant/ProposalBlock";
@@ -47,7 +48,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
   const empty = views.length === 0 && !busy;
   const working = composerWorking(phase);
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    followEnd(scrollRef.current);
   }, [turns, live]);
 
   if (status === null) {
