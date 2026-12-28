@@ -90,6 +90,12 @@ export function levelDistance(a: string, b: string, { over = 1, until = Infinity
   return nearest;
 }
 
+/** How near two lines come to each other left of `until`, curves included. */
+export function nearestOf(a: string, b: string, until: number): number {
+  const [p, q] = [a, b].map((path) => segmentsOf(path).flatMap((s) => s.points.filter((point) => point.x <= until)));
+  return Math.min(...p.map((one) => Math.min(...q.map((other) => Math.hypot(one.x - other.x, one.y - other.y)))));
+}
+
 /**
  * Whether two lines cross on the way. Lines that touch, start or end in one
  * point or share a stretch do not, unless they leave it on the other side.

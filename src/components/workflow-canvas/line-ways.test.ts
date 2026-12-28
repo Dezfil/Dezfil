@@ -21,7 +21,7 @@ import { lineWays, standingOn, type WayLine, type WayTile } from "./line-ways";
 import { initialPositions } from "./placement";
 import { referenceCurve } from "./ReadEdge";
 import { lineEnd, lineStart, tileParts } from "./tile-geometry";
-import { cross, judge, levelDistance, levelRuns } from "./way-checker";
+import { cross, judge, levelDistance, levelRuns, nearestOf } from "./way-checker";
 
 /**
  * Which lines bend, and that none that does comes near anything. The lines
@@ -393,6 +393,47 @@ describe("bent lines beside each other", () => {
     expect([upper.name, lower.name]).toEqual(["a to reader", "b to reader"]);
     expect(levelDistance(upper.path, lower.path, { until: 384 })).toBe(12);
     expect(cross(upper.path, lower.path)).toBe(false);
+  });
+
+  // The step is 632 to the right of the tables, which leaves a gap from 384.
+  const besideCurve: Record<string, Positions> = {
+    "a level one, from under it": { "src:kept": { x: 0, y: 0 }, "src:bent": { x: 0, y: 144 }, "src:other": { x: 240, y: 144 }, reader: { x: 720, y: 0 } },
+    "a level one, from over it": { "src:kept": { x: 0, y: 144 }, "src:bent": { x: 0, y: 0 }, "src:other": { x: 240, y: 0 }, reader: { x: 720, y: 144 } },
+    "one from above": { "src:kept": { x: 0, y: 0 }, "src:bent": { x: 0, y: 288 }, "src:other": { x: 240, y: 288 }, reader: { x: 720, y: 144 } },
+    "one from below": { "src:kept": { x: 0, y: 288 }, "src:bent": { x: 0, y: 0 }, "src:other": { x: 240, y: 0 }, reader: { x: 720, y: 144 } },
+    "one from above, from above too": { "src:kept": { x: 0, y: 0 }, "src:bent": { x: 0, y: 144 }, "src:other": { x: 240, y: 144 }, reader: { x: 720, y: 288 } },
+  };
+  it.each(Object.entries(besideCurve))("meet one that keeps its curve only before the SQL step: %s", (_, at) => {
+    const on = canvas(graphOf([sql("reader", "kept", "bent"), buffer("rest", "other")]), at);
+    const { ways } = lineWays(on.tiles, on.lines);
+    const [kept, bent] = on.lines;
+    expect([ways.has(kept.id), ways.has(bent.id)]).toEqual([false, true]);
+    const [curve, way] = [curveOf(kept, on), ways.get(bent.id)!.path];
+    expect(nearestOf(curve, way, 600)).toBeGreaterThan(11.9);
+    expect(cross(curve, way)).toBe(false);
+  });
+
+  it("find a side each beside a level one, from over and from under it", () => {
+    const on = canvas(graphOf([sql("reader", "over", "kept", "under", "lowest"), sql("rest", "a", "b", "c")]), {
+      "src:over": { x: 0, y: 0 },
+      "src:kept": { x: 0, y: 144 },
+      "src:under": { x: 0, y: 288 },
+      "src:lowest": { x: 240, y: 432 },
+      "src:a": { x: 240, y: 0 },
+      "src:b": { x: 240, y: 288 },
+      "src:c": { x: 480, y: 288 },
+      reader: { x: 720, y: 144 },
+    });
+    const { ways } = lineWays(on.tiles, on.lines);
+    expect(on.lines.filter((l) => !ways.has(l.id)).map(nameOf)).toEqual(["kept to reader"]);
+    const drawn = on.lines.map((l) => ways.get(l.id)?.path ?? curveOf(l, on));
+    for (const [i, a] of drawn.entries()) {
+      for (const b of drawn.slice(i + 1)) {
+        // Two that turn up side by side are a little nearer on the slant.
+        expect(nearestOf(a, b, 600), `${a} and ${b}`).toBeGreaterThan(10);
+        expect(cross(a, b), `${a} and ${b}`).toBe(false);
+      }
+    }
   });
 
   it("have 12 between two in one gap wherever 12 is free, from any row to any row", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WayTile } from "./line-ways";
-import { cross, judge, levelDistance } from "./way-checker";
+import { cross, judge, levelDistance, nearestOf } from "./way-checker";
 
 /** The judge of the drawn lines, on paths whose answer is plain to see. */
 
@@ -51,5 +51,11 @@ describe("what a line comes near", () => {
     expect(levelDistance(a, b, { skipFirst: true })).toBe(5);
     // From one port they are one line first.
     expect(levelDistance(a, b)).toBe(0);
+  });
+
+  it("measures a curve against a line that meets it at its end", () => {
+    const curve = "M0 0 C45 0 55 40 100 40";
+    expect(nearestOf(curve, "M0 80 L20 80 L20 40 L100 40", 100)).toBe(0);
+    expect(nearestOf(curve, "M0 80 L20 80 L20 52 L60 52 L60 40 L100 40", 50)).toBeGreaterThan(12);
   });
 });

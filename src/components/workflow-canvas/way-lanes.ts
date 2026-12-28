@@ -212,21 +212,31 @@ function spread(ways: Routed[], direction: Direction) {
   }
 }
 
+/** A line that keeps its curve, by its two ends. */
+export type Kept = { start: Point; end: Point };
+
+/** Where a cut last run belongs: around the entry's height with the others,
+ * or a side of the level line that runs there, over or under a height. */
+type Place = "around" | { side: -1 | 1; of: number };
+
 /**
  * Lines into a step's one entry end at one height, and a way that reaches it
  * early runs along it for long. Two that do would be one line past whatever
  * stands before the step. So their last runs are cut in the last gap: the
- * part before the cut can take a lane, and they come together after it.
+ * part before the cut can take a lane, and they come together after it. A
+ * line that keeps its curve is at that height all along when it is level;
+ * the others then run beside it, each on the side it comes from.
  */
-function cutLastRuns(ways: Routed[]) {
+function cutLastRuns(ways: Routed[], kept: Kept[]): Map<Point[], Place> {
   const byEntry = new Map<string, Routed[]>();
   for (const way of ways) {
     const { x, y } = way.corners[way.corners.length - 1];
     byEntry.set(`${x} ${y}`, [...(byEntry.get(`${x} ${y}`) ?? []), way]);
   }
-  const cut = new Set<Point[]>();
-  for (const together of byEntry.values()) {
-    if (together.length < 2) continue;
+  const cut = new Map<Point[], Place>();
+  for (const [entry, together] of byEntry) {
+    const level = kept.filter(({ start, end }) => `${end.x} ${end.y}` === entry && Math.abs(start.y - end.y) < LANE);
+    if (together.length + level.length < 2) continue;
     const ys = together.flatMap((way) => way.corners.map((c) => c.y));
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
     const end = together[0].corners[together[0].corners.length - 1];
@@ -235,26 +245,49 @@ function cutLastRuns(ways: Routed[]) {
     const last = Math.max(-Infinity, ...together[0].boxes.filter((b) => b.right <= edge + SAME && b.bottom > top && b.top < bottom).map((b) => b.right));
     const at = Math.max(edge - SOFT / 2, (last + edge) / 2);
     const early = together.filter(({ corners }) => corners[corners.length - 2].x < at - SOFT / 2);
-    if (early.length < 2) continue;
+    if (early.length + level.length < 2) continue;
+    const heights = level.flatMap((line) => [line.start.y, line.end.y]);
     for (const { corners } of early) {
+      const over = corners[corners.length - 3].y < end.y;
+      cut.set(corners, level.length === 0 ? "around" : over ? { side: -1, of: Math.min(...heights) } : { side: 1, of: Math.max(...heights) });
       corners.splice(corners.length - 1, 0, { x: at, y: end.y }, { x: at, y: end.y });
-      cut.add(corners);
     }
   }
   return cut;
 }
 
+/** Puts the runs beside a level line into lanes on one side of it. The one
+ * that arrives last is the outermost: it would cross the others on its way
+ * further in. */
+function besideLevel(ways: Routed[], pieces: Piece[], { side, of }: Exclude<Place, "around">) {
+  const room = Math.min(...pieces.map((p) => (side > 0 ? p.high - of : of - p.low)));
+  const step = Math.min(LANE, room / pieces.length);
+  if (step < LEAST) return;
+  [...pieces].sort((a, b) => a.from - b.from).forEach((piece, i) => move(ways, piece, of + side * step * (i + 1), "level"));
+}
+
 /**
  * Moves the pieces of the ways into lanes. Their order decides between
- * equals, so it has to come from where the lines stand.
+ * equals, so it has to come from where the lines stand. `kept` are the lines
+ * beside them that keep their curves.
  */
-export function shareGaps(ways: Routed[]): void {
-  const cut = cutLastRuns(ways);
+export function shareGaps(ways: Routed[], kept: Kept[] = []): void {
+  const cut = cutLastRuns(ways, kept);
   const levels = piecesOf(ways, "level");
+  const beside = new Map<string, { pieces: Piece[]; place: Exclude<Place, "around"> }>();
   for (const piece of levels) {
     const { corners } = ways[piece.way];
-    if (cut.has(corners) && piece.end === corners.length - 3) piece.around = true;
+    const place = piece.end === corners.length - 3 ? cut.get(corners) : undefined;
+    if (place === "around") piece.around = true;
+    else if (place) {
+      piece.fixed = true;
+      const end = corners[corners.length - 1];
+      const at = `${end.x} ${end.y} ${place.side}`;
+      const { pieces } = beside.get(at) ?? { pieces: [] };
+      beside.set(at, { pieces: [...pieces, piece], place });
+    }
   }
+  for (const { pieces, place } of beside.values()) besideLevel(ways, pieces, place);
   share(ways, levels, "level");
   spread(ways, "level");
   const uprights: Piece[] = [];

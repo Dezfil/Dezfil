@@ -123,14 +123,13 @@ function isBlocked({ start, end }: Line, tiles: Stood[]): boolean {
 export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string, Way>; steps: number } {
   const standing = new Map(tiles.map((t) => [t.id, stand(t)]));
   const all = [...standing.values()];
-  const blocked = lines
-    .flatMap(({ id, from: fromId, to: toId, entry }): Line[] => {
-      const from = standing.get(fromId);
-      const to = standing.get(toId);
-      if (!from || !to) return [];
-      const line = { id, from, to, start: lineStart(from.tile), end: lineEnd(to.tile, entry) };
-      return isBlocked(line, all) ? [line] : [];
-    })
+  const drawn = lines.flatMap(({ id, from: fromId, to: toId, entry }): Line[] => {
+    const from = standing.get(fromId);
+    const to = standing.get(toId);
+    return from && to ? [{ id, from, to, start: lineStart(from.tile), end: lineEnd(to.tile, entry) }] : [];
+  });
+  const blocked = drawn
+    .filter((line) => isBlocked(line, all))
     // Sharing a gap asks who comes first: where a line stands says so, never
     // where it is listed.
     .sort((a, b) => a.start.x - b.start.x || a.start.y - b.start.y || a.end.x - b.end.x || a.end.y - b.end.y || (a.id < b.id ? -1 : 1));
@@ -163,6 +162,7 @@ export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string
     bent.sort((a, b) => blocked.indexOf(a.line) - blocked.indexOf(b.line));
   }
 
-  shareGaps(bent);
+  const bends = new Set(bent.map(({ line }) => line));
+  shareGaps(bent, drawn.filter((line) => !bends.has(line)));
   return { ways: new Map(bent.map((way) => [way.line.id, { start: way.line.start, end: way.line.end, ...drawWay(way) }])), steps };
 }

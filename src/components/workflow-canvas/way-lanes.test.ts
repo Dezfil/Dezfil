@@ -96,6 +96,11 @@ describe("level runs in one gap", () => {
     // With a box right above them the outer one can go 3 and no more: it does,
     // and the second has no room to leave the first.
     expect(three([box(-200, -200, 700, -18)])).toEqual([0, -5, -17]);
+    // Nor has it when the one beyond runs at a port's height.
+    const two = [run(50, -50, 0, 225, 50, boxes.slice(0, 2)), run(60, -60, -5, 375, 60, boxes.slice(0, 2))];
+    const port: Routed = { corners: corners({ x: -80, y: -20 }, 600, 90, 800), boxes: boxes.slice(0, 2) };
+    shareGaps([...two, port]);
+    expect([...two.map(heightOf), port.corners[1].y]).toEqual([0, -5, -20]);
   });
 
   it("stay where they are when nothing is beside them", () => {
