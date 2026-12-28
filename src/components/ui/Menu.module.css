@@ -1,12 +1,163 @@
-/* The menu trigger's hit floor. The Menu primitive styles nothing
-   else — an adopter's trigger keeps its own look — but the 24px contract
-   is not the adopter's to opt out of. */
+/* The application's menu: its sheet, its row, its group heading and its
+   line, drawn once. A menu passes words, icons and at most a width; a list
+   under a text box, which keeps its own markup, takes the same classes. */
 
 @layer base, kit;
 
 @layer kit {
+  /* The trigger's hit floor. A trigger keeps its own look, but the 24px
+     contract is not the adopter's to opt out of. */
   .trigger {
     min-width: var(--hit-area);
     min-height: var(--hit-area);
+  }
+
+  /* Above the dialogs (120): a menu opened from inside one always stands
+     over it, and one opened from a page closes before a dialog can open. */
+  .sheet {
+    z-index: 130;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vw - 16px);
+    padding: 5px;
+    border: var(--surface-menu-edge);
+    border-radius: var(--radius-lg);
+    background: var(--surface-menu-fill);
+    backdrop-filter: var(--surface-menu-blur);
+    box-shadow: var(--surface-menu-shadow);
+  }
+
+  /* An optional icon, the words with an optional description under them, and
+     what stands at the row's end. What a row looks like lit, red or held is
+     told in its own four properties, so no state has to outrank another. */
+  .item {
+    --row-ink: var(--fg);
+    --row-mark: var(--fg-muted);
+    --row-lit: var(--accent);
+    --row-ground: var(--accent-dim);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font: 400 var(--text-body) / 1.5 var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .item[data-danger] {
+    --row-ink: var(--danger);
+    --row-mark: var(--danger);
+    --row-lit: var(--danger);
+    --row-ground: var(--danger-dim);
+  }
+
+  /* A held row keeps its place and its reason, and never looks ready. */
+  .item[aria-disabled="true"] {
+    --row-ink: var(--fg-muted);
+    --row-lit: var(--fg-muted);
+    --row-ground: var(--bg-hover);
+
+    cursor: not-allowed;
+  }
+
+  /* Lit: under the pointer, or where the keys stand. In a list whose lit
+     row follows the pointer itself, that row alone is lit. */
+  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    --row-mark: var(--row-lit);
+
+    background: var(--row-ground);
+  }
+
+  /* With a description the icon stands by the first line. */
+  .item:has(.description) {
+    align-items: flex-start;
+  }
+
+  .icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 1.5em;
+    color: var(--row-mark);
+  }
+
+  .icon svg {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
+
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .description {
+    color: var(--fg-muted);
+    font-size: var(--text-meta);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .heading {
+    display: block;
+    flex: none;
+    padding: 7px 9px 3px;
+    color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
+    font-size: var(--text-meta);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .line {
+    display: block;
+    flex: none;
+    margin: 4px;
+    border-top: 1px solid var(--divider);
+  }
+}
+
+/* A row's ink stands outside the layers, because a row can be a link and
+   the app-wide link colour stands outside them too. */
+.item {
+  color: var(--row-ink);
+}
+
+.item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+  color: var(--row-lit);
+}
+
+/* Forced colours paint every ground away: the lit row takes the system's
+   highlight with all it holds, a held one its grey, and the sheet's edge
+   shows by itself. */
+@media (forced-colors: active) {
+  .item[aria-disabled="true"],
+  .item[aria-disabled="true"] * {
+    color: GrayText;
+  }
+
+  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* What stands in the row lies on the highlight, with no ground of its own. */
+  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) * {
+    background-color: transparent;
+    color: HighlightText;
   }
 }

@@ -542,8 +542,7 @@ button:disabled {
   --surface-block-shadow: none;
 
   /* Map card: a card floating over a map on the panel tone, with the
-     hairline and no shadow (a widget card and its menu); glass, with the
-     overlay blur */
+     hairline and no shadow (a widget card); glass, with the overlay blur */
   --surface-map-card-fill: var(--fill-glass);
   --surface-map-card-blur: var(--blur-overlay);
   --surface-map-card-edge: var(--edge-hairline);

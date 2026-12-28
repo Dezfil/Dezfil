@@ -428,6 +428,8 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     await selectTile(page, w.bufName);
     await page.locator("[data-flow-area]").focus();
     await page.keyboard.press("ControlOrMeta+c");
+    // Until the notice comes, the clipboard may not be written.
+    await expect(notice(page)).toContainText("Copied Buffer");
     await page.goto(`/workflows/${w2}`);
     await settled(page);
     await page.locator("[data-flow-area]").focus();

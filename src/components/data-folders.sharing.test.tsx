@@ -62,6 +62,8 @@ vi.mock("next/link", () => ({
 vi.mock("./ui/Menu", () => ({
   Menu: ({ children, label }: { children: React.ReactNode; label: string }) => <div data-menu={label}>{children}</div>,
   MenuItem: ({ href, children }: { href?: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+  MenuHeading: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+  MenuLine: () => <span role="separator" />,
 }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };

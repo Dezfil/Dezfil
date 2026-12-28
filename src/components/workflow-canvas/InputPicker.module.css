@@ -1,6 +1,6 @@
 /* The input picker: the closed row
-   and the popover with its search and three groups, on the kit's tokens,
-   the rows as the pane draws them. */
+   and the popover with its search and three groups, whose sheet and rows
+   are the kit menu's. */
 
 /* The whole row the panel gives it, set or not;
    the popover spans the same width. */
@@ -88,7 +88,6 @@
 
 .name[data-unset] {
   font-family: var(--font-ui);
-  font-size: var(--text-label);
   color: var(--fg-muted);
   font-style: italic;
 }
@@ -117,11 +116,6 @@
   right: 0;
   top: calc(100% + 6px);
   z-index: 20;
-  border-radius: var(--radius-lg);
-  border: var(--surface-menu-edge);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  box-shadow: var(--surface-menu-shadow);
   overflow: hidden;
   animation: picker-in var(--dur-entrance) var(--ease-entrance) both;
 }
@@ -144,13 +138,13 @@
   }
 }
 
-/* The search touches the sheet's edge: its corners are the sheet's, so the
-   ring drawn inside it is not cut. */
+/* The search stands in the sheet as its rows do: in line with them, and
+   with their corners for the ring drawn inside it. */
 .search {
   gap: 8px;
-  height: 33px;
-  padding: 0 10px;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  flex: none;
+  height: 30px;
+  padding: 0 9px;
   color: var(--fg-faint);
 }
 
@@ -165,10 +159,9 @@
 }
 
 .list {
-  border-top: 1px solid var(--border);
   max-height: 320px;
   overflow: auto;
-  padding: 6px;
+  padding: 0;
   margin: 0;
   list-style: none;
 }
@@ -179,59 +172,36 @@
   list-style: none;
 }
 
-.eyebrow {
-  margin: 0;
-  padding: 8px 6px 4px;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 18px 1fr auto;
+/* A source's name, its tick and its fact share the row's first line; the
+   reason it is refused runs under them. A long name is cut short, and what
+   stands beside it is not. */
+.source {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 3px 6px;
-  border-radius: var(--radius);
-  color: var(--fg);
-  cursor: pointer;
+  gap: 6px;
 }
 
-.row[data-active] {
-  background: var(--bg-hover);
+.source .name {
+  min-width: 0;
+  font-size: inherit;
 }
 
-.row[data-on] .name::after {
-  content: " ✓";
+.source .fact {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
   color: var(--accent);
 }
 
-.row[data-refused] {
-  cursor: not-allowed;
-}
-
-.row[data-refused] .glyph,
-.row[data-refused] .name,
-.row[data-refused] .fact {
-  opacity: 0.55;
-}
-
-.why {
-  grid-column: 2 / -1;
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
-  line-height: 1.35;
-  white-space: normal;
-}
-
-.unset .name {
-  font-family: var(--font-ui);
-  font-style: italic;
-  color: var(--fg-muted);
+.tick svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
 }
 
 .none {

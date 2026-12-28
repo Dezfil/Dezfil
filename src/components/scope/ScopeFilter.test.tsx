@@ -31,14 +31,15 @@ describe("the project filter's shared group", () => {
     ]);
   });
 
-  it("draws the rule and the group's heading once, before the first shared project", () => {
+  it("draws a line and the group's heading before the first shared project, and a line before the unfiled row", () => {
     const html = renderToStaticMarkup(
       <ScopeMenuRows rows={rows} scope={{ kind: "all" }} onPick={() => {}} />,
     );
     expect(html.match(/Shared with you/g)).toHaveLength(1);
-    expect(html.match(/role="separator"/g)).toHaveLength(1);
-    const order = ["Port traffic", "Quay survey", "Shared with you", "Berlin housing study", "Ada", "Not in a project"]
+    expect(html.match(/role="separator"/g)).toHaveLength(2);
+    const order = ["Port traffic", "Quay survey", 'role="separator"', "Shared with you", "Berlin housing study", "Ada", "Not in a project"]
       .map((text) => html.indexOf(text));
+    expect(html.lastIndexOf('role="separator"')).toBeGreaterThan(html.indexOf("Ada"));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -47,7 +48,8 @@ describe("the project filter's shared group", () => {
     const own = scopeRows(items, projects.filter((p) => p.role === "owner"), (m: { p: string | null }) => (m.p ? [m.p] : []));
     const html = renderToStaticMarkup(<ScopeMenuRows rows={own} scope={{ kind: "all" }} onPick={() => {}} />);
     expect(html).not.toContain("Shared with you");
-    expect(html).not.toContain('role="separator"');
+    // The one line left stands before the unfiled row.
+    expect(html.match(/role="separator"/g)).toHaveLength(1);
   });
 });
 

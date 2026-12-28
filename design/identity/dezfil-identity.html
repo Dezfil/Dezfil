@@ -361,8 +361,7 @@
   --surface-block-shadow: none;
 
   /* Map card: a card floating over a map on the panel tone, with the
-     hairline and no shadow (a widget card and its menu); glass, with the
-     overlay blur */
+     hairline and no shadow (a widget card); glass, with the overlay blur */
   --surface-map-card-fill: var(--fill-glass);
   --surface-map-card-blur: var(--blur-overlay);
   --surface-map-card-edge: var(--edge-hairline);
@@ -917,7 +916,7 @@ code, .mono { font-family: var(--font-mono); }
   color: var(--on-accent);
 }
 
-.kit-button-btn[data-variant="primary"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accent-bright);
 }
 
@@ -927,7 +926,7 @@ code, .mono { font-family: var(--font-mono); }
   background: var(--bg-panel);
 }
 
-.kit-button-btn[data-variant="secondary"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -937,7 +936,7 @@ code, .mono { font-family: var(--font-mono); }
   font-weight: 500;
 }
 
-.kit-button-btn[data-variant="quiet"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="quiet"]:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--fg);
   background: var(--bg-hover);
 }
@@ -948,14 +947,14 @@ code, .mono { font-family: var(--font-mono); }
   background: var(--danger-dim);
 }
 
-.kit-button-btn[data-variant="danger"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 /* Disabled and busy both read without relying on colour: the label stays,
    the cursor follows the app-wide convention, and a busy button carries a
    visible spinner beside its text. */
-.kit-button-btn:disabled {
+.kit-button-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.55;
   cursor: default;
 }
@@ -1931,16 +1930,167 @@ textarea.kit-field-field {
 }
 
 /* --- Menu.module.css (fed verbatim, namespaced) --- */
-/* The menu trigger's hit floor. The Menu primitive styles nothing
-   else — an adopter's trigger keeps its own look — but the 24px contract
-   is not the adopter's to opt out of. */
+/* The application's menu: its sheet, its row, its group heading and its
+   line, drawn once. A menu passes words, icons and at most a width; a list
+   under a text box, which keeps its own markup, takes the same classes. */
 
 @layer base, kit;
 
 @layer kit {
+  /* The trigger's hit floor. A trigger keeps its own look, but the 24px
+     contract is not the adopter's to opt out of. */
   .kit-menu-trigger {
     min-width: var(--hit-area);
     min-height: var(--hit-area);
+  }
+
+  /* Above the dialogs (120): a menu opened from inside one always stands
+     over it, and one opened from a page closes before a dialog can open. */
+  .kit-menu-sheet {
+    z-index: 130;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vw - 16px);
+    padding: 5px;
+    border: var(--surface-menu-edge);
+    border-radius: var(--radius-lg);
+    background: var(--surface-menu-fill);
+    backdrop-filter: var(--surface-menu-blur);
+    box-shadow: var(--surface-menu-shadow);
+  }
+
+  /* An optional icon, the words with an optional description under them, and
+     what stands at the row's end. What a row looks like lit, red or held is
+     told in its own four properties, so no state has to outrank another. */
+  .kit-menu-item {
+    --row-ink: var(--fg);
+    --row-mark: var(--fg-muted);
+    --row-lit: var(--accent);
+    --row-ground: var(--accent-dim);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font: 400 var(--text-body) / 1.5 var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .kit-menu-item[data-danger] {
+    --row-ink: var(--danger);
+    --row-mark: var(--danger);
+    --row-lit: var(--danger);
+    --row-ground: var(--danger-dim);
+  }
+
+  /* A held row keeps its place and its reason, and never looks ready. */
+  .kit-menu-item[aria-disabled="true"] {
+    --row-ink: var(--fg-muted);
+    --row-lit: var(--fg-muted);
+    --row-ground: var(--bg-hover);
+
+    cursor: not-allowed;
+  }
+
+  /* Lit: under the pointer, or where the keys stand. In a list whose lit
+     row follows the pointer itself, that row alone is lit. */
+  .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    --row-mark: var(--row-lit);
+
+    background: var(--row-ground);
+  }
+
+  /* With a description the icon stands by the first line. */
+  .kit-menu-item:has(.kit-menu-description) {
+    align-items: flex-start;
+  }
+
+  .kit-menu-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 1.5em;
+    color: var(--row-mark);
+  }
+
+  .kit-menu-icon svg {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
+
+  .kit-menu-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .kit-menu-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-menu-description {
+    color: var(--fg-muted);
+    font-size: var(--text-meta);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-menu-heading {
+    display: block;
+    flex: none;
+    padding: 7px 9px 3px;
+    color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
+    font-size: var(--text-meta);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .kit-menu-line {
+    display: block;
+    flex: none;
+    margin: 4px;
+    border-top: 1px solid var(--divider);
+  }
+}
+
+/* A row's ink stands outside the layers, because a row can be a link and
+   the app-wide link colour stands outside them too. */
+.kit-menu-item {
+  color: var(--row-ink);
+}
+
+.kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+  color: var(--row-lit);
+}
+
+/* Forced colours paint every ground away: the lit row takes the system's
+   highlight with all it holds, a held one its grey, and the sheet's edge
+   shows by itself. */
+@media (forced-colors: active) {
+  .kit-menu-item[aria-disabled="true"],
+  .kit-menu-item[aria-disabled="true"] * {
+    color: GrayText;
+  }
+
+  .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* What stands in the row lies on the highlight, with no ground of its own. */
+  .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) * {
+    background-color: transparent;
+    color: HighlightText;
   }
 }
 
@@ -2552,14 +2702,10 @@ textarea.kit-field-field {
 .dialog-body p { font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
 .dialog-body .df { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
 
-/* Menu: the primitive contributes the contract and the trigger's 24px hit
-   floor and nothing else — the sheet's look is the adopting surface's, in
-   the app exactly as here. */
+/* Menu: the sheet, the rows and the line are the kit's own; the trigger's
+   look is the adopting surface's, in the app exactly as here. */
 .menu-trigger-look { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: var(--control-compact); padding: 0 11px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg-panel); color: var(--fg); font-size: var(--text-label); font-weight: 500; }
-.menu-sheet { display: flex; flex-direction: column; gap: 2px; padding: 5px; min-width: 172px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-panel); box-shadow: 0 14px 40px var(--shadow); }
-.menu-sheet [role="menuitem"] { text-align: left; padding: 6px 9px; border-radius: var(--radius-sm); font-size: var(--text-label); color: var(--fg); }
-.menu-sheet [role="menuitem"]:hover { background: var(--bg-hover); }
-.menu-sheet [role="menuitem"][data-danger] { color: var(--danger); }
+.menu-shown { width: 240px; }
 
 /* chips */
 .chip-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; padding: 2.5px 9px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -3048,15 +3194,17 @@ textarea.kit-field-field {
 
       <div class="spec-cell"><div class="sh">Menu — <em>Menu.module.css</em></div>
         <div class="stage col">
-          <button class="kit-menu-trigger menu-trigger-look" type="button" aria-haspopup="menu" aria-expanded="true">Export<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-          <span class="menu-sheet" role="menu" aria-label="Export">
-            <button role="menuitem" type="button">Download GeoJSON</button>
-            <button role="menuitem" type="button">Download GeoParquet</button>
-            <button role="menuitem" type="button">Copy the layer's SQL</button>
-            <button role="menuitem" type="button" data-danger>Remove from map</button>
+          <button class="kit-menu-trigger menu-trigger-look" type="button" aria-haspopup="menu" aria-expanded="true">Layer<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          <span class="kit-menu-sheet menu-shown" role="menu" aria-label="Layer">
+            <button class="kit-menu-item" role="menuitem" type="button"><span class="kit-menu-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span><span class="kit-menu-text"><span class="kit-menu-label">Rename</span></span></button>
+            <button class="kit-menu-item" role="menuitem" type="button"><span class="kit-menu-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="kit-menu-text"><span class="kit-menu-label">Duplicate</span></span></button>
+            <button class="kit-menu-item" role="menuitem" type="button"><span class="kit-menu-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></span><span class="kit-menu-text"><span class="kit-menu-label">Export data</span> <span class="kit-menu-description">Every row of this layer, as a file</span></span></button>
+            <button class="kit-menu-item" role="menuitem" type="button" aria-disabled="true"><span class="kit-menu-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></span><span class="kit-menu-text"><span class="kit-menu-label">Export image</span> <span class="kit-menu-description">Zoom out to frame the map</span></span></button>
+            <span class="kit-menu-line" role="separator"></span>
+            <button class="kit-menu-item" role="menuitem" type="button" data-danger><span class="kit-menu-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></span><span class="kit-menu-text"><span class="kit-menu-label">Delete layer</span></span></button>
           </span>
         </div>
-        <p class="note">The primitive styles one thing — the trigger's 24px hit floor, which is not an adopter's to opt out of — and owns everything else: haspopup and expanded on the trigger, focus into the menu on a keyboard opening, arrows and Home/End, Escape returning focus to the trigger, an outside click closing without stealing focus. The sheet's look is the surface's, shown open here.</p>
+        <p class="note">Every menu of the app is this one: one sheet, one row (an optional icon, the words, a short description under them), one line, and green under the pointer or the key. A menu gives every row an icon, or none. Where a menu deletes something, Delete stands last, in red, with the trash, after the line. A held row keeps its reason and can still be reached. The kit also owns the behaviour: haspopup and expanded on the trigger, focus into the menu on a keyboard opening, arrows and Home/End, Escape returning focus to the trigger, an outside click closing without stealing focus. The trigger's look is the surface's; its 24px hit floor is not. A list under a text box, the map search or an input's picker, takes the sheet and the row and leaves the typing in its box.</p>
       </div>
 
       <div class="spec-cell"><div class="sh">Tabs — <em>Tabs.module.css</em></div>
@@ -3441,7 +3589,7 @@ var SURFACE_ROLES = [
   {"key":"page-card","nm":"Page card","what":"A card on a page: the gallery cards, the Settings cards and column, the SQL editor and results, the connection cards, the set-geometry panel. Glass, with the side panels' blur; a gallery card lifts on hover.","fill":"var(--fill-glass)","blur":"var(--blur-glass)","edge":"var(--edge-hairline)","corner":"var(--radius-card)","shadow":"var(--shadow-float)","states":[{"nm":"hover","v":"var(--shadow-deep)"}]},
   {"key":"inner-card","nm":"Inner card","what":"A card inside a panel or card, and a control that carries a small shadow: the layer cards, the node tiles, the pickable cards in dialogs, a switch's knob, a slider's thumb. On the glass tone with no blur of its own, since only its panel lies behind it; corners as each has them.","fill":"var(--fill-glass)","blur":"none","edge":"var(--edge-hairline)","corner":null,"shadow":"var(--shadow-hairline)","states":[{"nm":"lifted","v":"var(--shadow-float)"},{"nm":"dragged","v":"var(--shadow-deep)"}]},
   {"key":"block","nm":"Block","what":"A block inside a panel on the raised or the panel tone, with the hairline: a visualization's tile, a filter's card, a legend entry, a widget's row, a basemap's card, a tool's result, the person's own message to the Assistant. The glass of either tone with no blur of its own, lying on its panel.","fill":"var(--fill-glass-raised)","blur":"none","edge":"var(--edge-hairline)","corner":null,"shadow":"none","states":[]},
-  {"key":"map-card","nm":"Map card","what":"A card floating over a map on the panel tone, with the hairline: a widget's card and its menu. Glass, with the overlay panel's blur.","fill":"var(--fill-glass)","blur":"var(--blur-overlay)","edge":"var(--edge-hairline)","corner":null,"shadow":"none","states":[]},
+  {"key":"map-card","nm":"Map card","what":"A card floating over a map on the panel tone, with the hairline: a widget's card. Glass, with the overlay panel's blur.","fill":"var(--fill-glass)","blur":"var(--blur-overlay)","edge":"var(--edge-hairline)","corner":null,"shadow":"none","states":[]},
   {"key":"menu","nm":"Menu and pop-over","what":"What opens over something and closes: every menu, picker and pop-over, the map's tooltip and popup, the hint, the SQL peek, the map's failure notice. Glass, with the overlay panel's blur, the tooltip and popup on the raised tone's; corners as each has them.","fill":"var(--fill-glass)","blur":"var(--blur-overlay)","edge":"var(--edge-hairline)","corner":null,"shadow":"var(--shadow-lift)","states":[]},
   {"key":"dialog","nm":"Dialog","what":"Every modal, over its veil. Glass, with the side panels' blur.","fill":"var(--fill-glass)","blur":"var(--blur-glass)","edge":"var(--edge-hairline)","corner":"var(--radius-card)","shadow":"var(--shadow-dialog)","states":[]},
   {"key":"stage","nm":"The stage","what":"The map card and the framed canvas: no fill of its own, the deep shadow; the framed canvas keeps its edge.","fill":"transparent","blur":"none","edge":"none","corner":"var(--radius-card)","shadow":"var(--shadow-deep)","states":[]}

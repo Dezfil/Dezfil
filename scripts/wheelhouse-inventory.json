@@ -621,7 +621,7 @@
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "font-size",
     "value": "10.5px",
-    "count": 8
+    "count": 7
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",

@@ -132,23 +132,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .door[aria-disabled=\"true\"]:hover .doorTile, .menu .door[aria-disabled=\"true\"]:focus-visible .doorTile",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile>",
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile> #2"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .doorChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/FilterSection.module.css :: .searchRow",
     "kind": "non-text",
     "elements": [
@@ -180,22 +163,6 @@
     "elements": [
       "src/components/builder/LayerList.tsx :: FloatingCard <span.grip>",
       "src/components/builder/LayerList.tsx :: LayerList <button.grip.hint>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuIco",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Mark <span.menuIco> {children}"
     ]
   },
   {
@@ -289,14 +256,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/builder/WidgetsTab.tsx :: WidgetsTab <button.grip.hint>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/connections/ConnectionMenu.module.css :: .mark",
-    "kind": "non-text",
-    "elements": [
-      "src/components/connections/ConnectionMenu.tsx :: Mark <span.mark> {children}"
     ]
   },
   {
@@ -1181,23 +1140,23 @@
     "id": "src/components/builder/LayerList.module.css :: .iconBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.trigger> {open && target && createPortal( <span r"
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.sheet.trigger> {open && target && createPortal( <span r"
     ],
     "inside": [
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\" #2",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Create a copy\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Duplicate\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Edit source\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Export data\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Rename\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <small> {f.hint}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Duplicate\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Edit source\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Export data\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Rename\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> {cascade ? \"Delete layer + dataset…\" : \"",
+      "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
-      "src/components/ui/Menu.tsx :: MenuItem <a> {children}",
-      "src/components/ui/Menu.tsx :: MenuItem <button> {children}"
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}"
     ]
   },
   {
@@ -1499,21 +1458,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/sql/SqlConsole.module.css :: .menuItem:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <button.menuItem>",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <button.menuItem>"
-    ],
-    "inside": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <b> {label}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {note}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <b> {s.name}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <span> {describeSnippet(s, context)}"
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/sql/SqlConsole.module.css :: .resultsCard[data-busy] .resBody",
     "kind": "transient",
     "elements": [
@@ -1589,7 +1533,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/ui/Button.module.css :: .btn:disabled",
+    "id": "src/components/ui/Button.module.css :: .btn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Sign out\"",
@@ -1669,18 +1613,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/workflow-canvas/InputPicker.module.css :: .row[data-refused] .glyph, .row[data-refused] .name, .row[data-refused] .fact",
-    "kind": "disabled",
-    "elements": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}"
-    ],
-    "inside": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : "
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .scopeBtn:disabled",
     "kind": "disabled",
     "elements": [
@@ -1710,13 +1642,22 @@
     ],
     "inside": [
       "src/components/builder/UnsavedFields.tsx :: UnsavedMark <span.mark> {children}",
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> \"Choose a column…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {aggregate}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {column.name}",
+      "src/components/builder/drawer/parameter-controls.tsx :: Checked <div.checked> {message}",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.slider>",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <div.numberList> {Array.from({ length: slots }, (_, index",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberProblem <FieldMessage> {own ?? refusal}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldMessage> {refusal}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input> #2",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> \"Choose a column…\"",
@@ -1726,9 +1667,17 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {helpLine(parameter.description)}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
+      "src/components/ui/Field.tsx :: FieldLabel <small> {note}",
+      "src/components/ui/Field.tsx :: FieldMessage <span.said> {said}",
+      "src/components/ui/Field.tsx :: FieldMessage <span> {words}",
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
+      "src/components/ui/Menu.tsx :: MenuHeading <span.heading> {children}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <MenuHeading> {g.title}",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.eyebrow> {g.title}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> \"not set\"",
@@ -1737,8 +1686,13 @@
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> \"node\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : ",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.why> {o.reason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {disabledReason}",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {o.reason}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> \"Dataset name\"",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Inputs\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Parameters\"",
@@ -1760,26 +1714,7 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {gate.message}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.chip> {r}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.cnt> {step.reads.length}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}",
-      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
-      "src/components/builder/drawer/parameter-controls.tsx :: Checked <div.checked> {message}",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberProblem <FieldMessage> {own ?? refusal}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldMessage> {refusal}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
-      "src/components/ui/Field.tsx :: FieldLabel <small> {note}",
-      "src/components/ui/Field.tsx :: FieldMessage <span.said> {said}",
-      "src/components/ui/Field.tsx :: FieldMessage <span> {words}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> \"Dataset name\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}"
     ]
   },
   {

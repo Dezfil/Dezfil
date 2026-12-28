@@ -16,6 +16,10 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & {
    * and shows a spinner beside its label — state that does not depend on
    * colour alone. */
   busy?: boolean;
+  /** Busy, and still where the focus can stand: for a button that gets the
+   * focus back from what it opened. It says it is disabled and keeps its
+   * place; its owner ignores the presses. */
+  keepsFocus?: boolean;
   /** Submit buttons are opt-in; everything else defaults to a plain button
    * so a stray one never submits a surrounding form. */
   type?: "button" | "submit" | "reset";
@@ -27,6 +31,7 @@ export function Button({
   variant = "secondary",
   size = "compact",
   busy = false,
+  keepsFocus = false,
   disabled,
   type = "button",
   className,
@@ -41,7 +46,8 @@ export function Button({
       data-variant={variant}
       data-size={size}
       aria-busy={busy || undefined}
-      disabled={disabled || busy}
+      aria-disabled={(busy && keepsFocus) || undefined}
+      disabled={disabled || (busy && !keepsFocus)}
     >
       {busy && <Spinner size={12} tone={variant === "primary" ? "current" : "accent"} />}
       {children}
