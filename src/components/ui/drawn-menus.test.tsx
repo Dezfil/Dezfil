@@ -331,10 +331,10 @@ async function open(state: State): Promise<HostElement> {
   return drawn;
 }
 
-/** The tick a row carries: said by the row itself, or drawn as the kit's check. */
+/** The tick a row carries, drawn as the kit's check. A radio row draws one
+ * always and says whether it holds; whether it is seen is the browser's to say. */
 const ticked = (row: HostElement) =>
-  row.getAttribute("role") === "menuitemradio" ? row.getAttribute("aria-checked") === "true"
-    : row.hasAttribute("data-on") || row.querySelectorAll("path").some((p) => p.getAttribute("d") === TICK);
+  row.querySelectorAll("path").some((p) => p.getAttribute("d") === TICK) && row.getAttribute("aria-checked") !== "false";
 
 /** What the open menu says, line by line. */
 function lines(drawn: HostElement): string[] {
@@ -358,7 +358,9 @@ function lines(drawn: HostElement): string[] {
 describe("the menus, drawn", () => {
   it("are thirteen", () => {
     expect(Object.keys(MENUS)).toHaveLength(13);
-    expect(Object.keys(RECORD)).toEqual(Object.keys(MENUS));
+    // Menu by menu, no state is written down that is not drawn, and none is drawn that is not written down.
+    const states = (of: Record<string, object>) => Object.entries(of).map(([menu, held]) => [menu, Object.keys(held)]);
+    expect(states(RECORD)).toEqual(states(MENUS));
   });
 
   for (const [menu, states] of Object.entries(MENUS)) {
