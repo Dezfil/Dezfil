@@ -5,10 +5,10 @@
 Dezfil is at an early stage. Security fixes are made on the latest release
 and on the default branch. Older releases are not patched.
 
-| Version | Supported |
-| ------- | --------- |
-| 0.1.x   | Yes       |
-| < 0.1   | No        |
+| Version            | Supported |
+| ------------------ | --------- |
+| The latest release | Yes       |
+| Any older release  | No        |
 
 ## What Dezfil assumes about its environment
 
