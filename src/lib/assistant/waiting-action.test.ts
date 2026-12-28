@@ -1,12 +1,15 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authenticateSession, createApiToken, issueSession, signOut } from "@/lib/auth/credentials";
 import { signEveryoneOut } from "@/lib/auth/sign-out-everyone";
 import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
+import { createLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { getAccount } from "@/lib/metadata/accounts";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
+import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import type { AssistantContext } from "./context";
 import { pendingActions } from "./pending";
@@ -46,7 +49,7 @@ function person(id: string) {
     method, signal, headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
   const call = (url: string, body?: unknown, method?: string) => request(url, body, undefined, method);
   return {
-    scope, call,
+    scope, call, request,
     async ask(message: string, script: ScriptEntry[], context?: AssistantContext) {
       factory.provider = stubProvider(script);
       const { id: runId } = await (await call("/api/assistant/runs", {})).json() as { id: string };
@@ -143,6 +146,48 @@ describe("the message goes when the request ends", () => {
     const run = await parked(), db = metadataDb();
     signOut(authenticateSession(issueSession(getAccount("ada", db)!, db, Date.now()).secret, db)!, db);
     expect(await person("ada").waiting()).toEqual([expect.objectContaining({ id: run.id, message: SECRET })]);
+  });
+});
+
+describe("an answer lands whatever became of the page it was asked on", () => {
+  /** Asked on one map, with a layer selected, about another map. */
+  async function asked() {
+    const ada = person("ada"), here = createMap(ada.scope, "Here"), other = createMap(ada.scope, "Other");
+    const csv = path.join(dir, "facts.csv"); await writeFile(csv, "city,lon,lat\nBerlin,13.4,52.5\n");
+    await ingestFile(ada.scope, csv, "facts.csv");
+    const layer = await createLayer(ada.scope, here.id, { name: "Chosen", sql: "SELECT * FROM facts" }, { expectedRevision: readDocumentRevision({ kind: "map", id: here.id })?.editRevision });
+    const runId = await ada.ask("Drop the other one", [deletes(other.id), says("Done as you said.")], { page: "builder", mapId: here.id, selectedLayerId: layer.id });
+    const [{ id }] = await ada.waiting();
+    const there = () => metadataDb().prepare("SELECT count(*) AS n FROM maps WHERE id = ?").get(other.id) as { n: number };
+    return { ada, runId, id, stands: () => there().n === 1, here, layer };
+  }
+  const forget = (table: "layers" | "maps", id: string) => { expect(metadataDb().prepare(`DELETE FROM ${table} WHERE id = ?`).run(id).changes).toBe(1); };
+
+  it.each([
+    ["the selected layer is deleted", true], ["the selected layer is deleted", false],
+    ["the map is deleted", true], ["the map is deleted", false],
+  ])("%s, approved: %s", async (what, approved) => {
+    const { ada, runId, id, stands, here, layer } = await asked();
+    if (what.includes("layer")) forget("layers", layer.id); else forget("maps", here.id);
+    await ada.answer(id, approved);
+    expect(stands()).toBe(!approved);
+    expect(await ada.record(runId)).toMatchObject({ state: "completed", text: "Done as you said." });
+  });
+
+  it("not from a connection that closed meanwhile, and not from a session that ended: the action waits on", async () => {
+    const { ada, id, stands } = await asked();
+    const real = globalThis.fetch;
+    const during = (happens: () => void) => vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => { happens(); return real(input, init); });
+    const send = (signal?: AbortSignal) => ada.request("/api/assistant/messages", { resolution: { pending: id, approved: true } }, signal);
+    const gone = new AbortController();
+    during(() => gone.abort());
+    expect((await send(gone.signal)).ok).toBe(false);
+    expect(await ada.waiting()).toEqual([expect.objectContaining({ id })]);
+    during(() => { metadataDb().prepare("UPDATE auth_tokens SET revoked_at = 1 WHERE account_id = 'ada'").run(); });
+    expect((await send()).status).toBe(401);
+    vi.stubGlobal("fetch", real);
+    expect(await person("ada").waiting()).toEqual([expect.objectContaining({ id })]);
+    expect(stands()).toBe(true);
   });
 });
 

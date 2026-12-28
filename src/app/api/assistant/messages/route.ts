@@ -99,7 +99,13 @@ export async function POST(request: Request) {
       }
       const { pending, approved } = parseResolution(body.resolution);
       const original = pendingActions.peek(scope, pending);
-      const grounding = original ? await loadGrounding(original.context, baseUrl, fetchImpl, request.signal, observeRevision) : undefined;
+      // The answer is the person's, whatever became of the page it was asked
+      // on: a layer or a map deleted meanwhile leaves the model with the facts
+      // it already has. The action itself checks the current state when it
+      // runs. Only an answer nobody waits for any more is not taken.
+      const grounding = original ? await loadGrounding(original.context, baseUrl, fetchImpl, request.signal, observeRevision)
+        .catch((error: unknown) => { if (error instanceof ApiError) return undefined; throw error; }) : undefined;
+      if (request.signal.aborted) throw new EvaluationCancelled();
       requireCurrentActor(actor);
       const parked = pendingActions.claim(scope,
         pending,
