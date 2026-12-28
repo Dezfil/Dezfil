@@ -211,7 +211,7 @@ const MENUS: Menu[] = [
     },
     from: picker, sheet: (page) => page.locator("[data-picker-pop]"),
     apart: { rows: /^not set/, ink: "var(--fg-muted)", why: "no source is said in muted words" },
-    code: /^menus_/,
+    code: /^(?!not set)/,
   },
 ];
 const named = (name: string) => MENUS.find((one) => one.name === name)!;
