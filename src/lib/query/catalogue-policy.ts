@@ -1,4 +1,5 @@
-import { isSqlNode, type SqlNode } from "./sql-tree";
+import type { DuckDBConnection } from "@duckdb/node-api";
+import { isSqlNode, parseSql, selectNode, type SqlNode } from "./sql-tree";
 
 // Definition-bearing catalogues still support explicit name/schema inspection.
 // Stars, whole rows, positional references and definition/path columns do not.
@@ -28,6 +29,26 @@ export const CATALOG_COLUMNS: Record<string, string[]> = {
 export const CATALOGUE_READERS = new Set([
   "duckdb_views", "duckdb_tables", "duckdb_columns", "duckdb_constraints", "duckdb_dependencies", "duckdb_indexes",
 ]);
+
+/** Put in the place of each catalogue a relation of the same name that has its
+ * open columns and no others. Then no way to write a column can reach a hidden
+ * one, whatever the inspection below makes of it. */
+export async function narrowCatalogues(conn: DuckDBConnection, sources: Map<SqlNode, Set<string>>, refuse: () => never): Promise<void> {
+  const quoted = (name: string) => `"${name.replace(/"/g, '""')}"`;
+  for (const [node, catalogues] of sources) {
+    const [catalogue, another] = catalogues;
+    const reader = isSqlNode(node.function) ? String(node.function.function_name).toLowerCase() : null;
+    // `query_table` reads the catalogue as it is. What another function makes
+    // of the columns of one goes by names that say nothing about them.
+    if (another !== undefined || (reader !== null && reader !== catalogue && reader !== "query_table")) refuse();
+    const name = String(node.alias || node.table_name || reader);
+    const carrier = await parseSql(conn, `SELECT * FROM (SELECT ${CATALOG_COLUMNS[catalogue].map(quoted).join(", ")} FROM placeholder) AS ${quoted(name)}`);
+    const narrowed = selectNode(carrier).from_table as SqlNode;
+    selectNode({ statements: [narrowed.subquery] }).from_table = { ...node };
+    for (const key of Object.keys(node)) delete node[key];
+    Object.assign(node, narrowed);
+  }
+}
 
 /** Track catalogue relations through each SELECT scope. A safe projection is a
  * safe derived relation; catalogue aliases never make definitions into data. */

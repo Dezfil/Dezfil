@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { readOnlySql } from "./guard";
-import { parseSql, isSqlNode, type SqlNode } from "./sql-tree";
+import { foldName, namesWithin, parseSql, isSqlNode, type SqlNode } from "./sql-tree";
 import { constantValue, constantValues, isCteReference } from "./references";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { qualifiedNameParts } from "./qualified-name";
@@ -218,11 +218,8 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
       const growing = new Set(scope);
       for (const entry of cteMap) {
         if (!isSqlNode(entry)) continue;
-        const key = typeof entry.key === "string" ? entry.key.toLowerCase() : null;
-        const definition = isSqlNode(entry.value) && isSqlNode(entry.value.query) ? entry.value.query.node : null;
-        const recursive = isSqlNode(definition) && definition.type === "RECURSIVE_CTE_NODE";
-        await walk(entry.value, recursive && key ? new Set([...growing, key]) : growing);
-        if (key) growing.add(key);
+        await walk(entry.value, growing);
+        if (typeof entry.key === "string") growing.add(foldName(entry.key));
       }
       inner = growing;
     }
@@ -270,7 +267,7 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
     }
     for (const [key, value] of Object.entries(node)) {
       if (key === "cte_map") continue;
-      await walk(value, inner);
+      await walk(value, namesWithin(node, key, inner));
     }
   }
   await walk(tree, new Set());

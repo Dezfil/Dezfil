@@ -10,6 +10,16 @@ export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<st
   const rows = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(tree)]);
   return String(rows.getRowObjects()[0].s);
 }
+/** A name as the engine compares it, which folds the letters A to Z and no
+ * others: `toLowerCase` would take two names for one that the engine tells
+ * apart, as it folds the sign for Kelvin to a `k`. */
+export const foldName = (name: string): string => name.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+/** The names of WITH clauses that one part of a node may use. A recursive
+ * definition has its own name in its second part alone. In the first one the
+ * engine looks for a table of that name, and then for a file. */
+export function namesWithin(node: SqlNode, key: string, names: ReadonlySet<string>): ReadonlySet<string> {
+  return node.type === "RECURSIVE_CTE_NODE" && key === "right" ? new Set([...names, foldName(String(node.cte_name))]) : names;
+}
 export function selectNode(tree: SqlNode): SqlNode { return ((tree.statements as SqlNode[])[0].node as SqlNode); }
 /** A table-function binder folds constants but refuses subqueries and columns. */
 export async function constantArgument(conn: DuckDBConnection, expression: unknown): Promise<unknown> {
