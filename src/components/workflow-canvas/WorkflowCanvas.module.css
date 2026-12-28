@@ -1227,6 +1227,56 @@ button.tableRow {
   gap: 8px;
 }
 
+/* One of the node panel's parts. The line before it runs across the whole
+   panel, past the body's own padding, so it is drawn beside the part's box
+   and everything in the part keeps to the content's edges. */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+:is(.part, .inert) + .part {
+  position: relative;
+  padding-top: 14px;
+}
+
+:is(.part, .inert) + .part::before {
+  content: "";
+  position: absolute;
+  inset: 0 -14px auto;
+  border-top: 1px solid var(--border);
+}
+
+/* A part's name: a step over the names of the fields in it. */
+.partName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--fg);
+}
+
+/* A name inside a part that no control wears, on the field labels' look. */
+.fieldName {
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--fg);
+}
+
+/* The panel's foot: the run buttons, in view however far the body above
+   them is scrolled. */
+.inspFoot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px 12px;
+  border-top: 1px solid var(--border);
+}
+
 .cnt {
   font-size: var(--text-meta);
   color: var(--fg-muted);
@@ -1476,34 +1526,6 @@ span.chip {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-/* The input's accepted geometry kinds as glyphs under the picker, in
-   place of the sentence. */
-.accepts {
-  display: inline-flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-
-.acceptGlyph {
-  width: 16px;
-  height: 16px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  color: var(--accent-bright);
-  background: var(--accent-wash);
-}
-
-.acceptGlyph[data-kind="none"] {
-  color: var(--fg-faint);
-  background: var(--bg-raised);
-}
-
-.acceptGlyph svg {
-  width: 10px;
-  height: 10px;
 }
 
 .nameInput {

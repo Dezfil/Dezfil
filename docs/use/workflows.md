@@ -105,7 +105,7 @@ To draw the result on a map, click **Add to a map**, then **New map** or one of 
 
    You should see **Edited. Run to apply.** at the top of the panel, with the old and the new value. The dataset keeps the last run's rows until the next run. **Discard edit** puts the old value back.
 
-3. Click **Run from here** in the panel.
+3. Click **Run from here** at the foot of the panel.
 4. In the dialog, click **Run 2 nodes**.
 
    You should see **Completed · 2 nodes**, and the results band count 5 rows for the filter's dataset.
@@ -136,8 +136,6 @@ On the **Workflows** page, each card sums up its workflow in one chip, such as *
 ## The tools
 
 **Tools** lists the tools in six groups: **Data**, **Overlay**, **Proximity**, **Geometry**, **Aggregation** and **Statistics**. Click a tool to add it in view, or drag it to the spot you want. Its search box finds a tool by its name or by what it does: type `join`, `buffer` or `summarize`, for example. [Widgets and tools](widgets-and-tools.md#the-tools) lists what each tool makes and the inputs it takes.
-
-In a panel, small icons under each input show the kinds of geometry it takes.
 
 ## Save a query with a SQL step
 
@@ -178,7 +176,7 @@ Hover a card for its buttons, and point at one to read its name. **Add to a proj
 | **Add to a project**, or **Move to another project** once it is in one | Files the workflow in a project, for the people you share it with. See [Share and publish](share-and-publish.md). |
 | **Delete workflow** | Deletes it on a second click. The datasets it made stay in **Data**. |
 
-To take one node out, click **Remove node** at the foot of its panel. The dialog says whether its dataset stays.
+To take one node out, click **Remove node** at the end of its panel. The dialog says whether its dataset stays.
 
 ## Troubleshooting
 
@@ -188,7 +186,7 @@ To take one node out, click **Remove node** at the foot of its panel. The dialog
 
 **A link is refused with "That would make a loop".** Two nodes cannot read each other, directly or through other nodes. Link the other way round, or read another dataset.
 
-**A node's run buttons are greyed out, and the line under them says "A run is in flight."** A run is going, perhaps started by someone else. Wait for it, or click **Cancel** at the top right.
+**A node's run buttons are greyed out, and the line above them says "A run is in flight."** A run is going, perhaps started by someone else. Wait for it, or click **Cancel** at the top right.
 
 **A run is refused with "Too many operations are already queued".** The instance is busy. Click **Try again** once other runs finish.
 
