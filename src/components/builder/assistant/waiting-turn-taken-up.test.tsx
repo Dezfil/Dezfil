@@ -4,7 +4,7 @@ import shipped from "@/lib/assistant/model-catalogue.json";
 import { describeModel } from "@/lib/assistant/model-knowledge";
 import type { HostElement } from "@/components/testing/dom-host";
 import { conversation } from "./conversation-store";
-import { asked, documentEditor, ended, held, lines, memoryStorage, waitingPane, waits } from "./testing/waiting-pane";
+import { asked, documentEditor, ended, held, lines, memoryStorage, refusal, waitingPane, waits } from "./testing/waiting-pane";
 
 /**
  * A map's pane finds by itself what waits there: as it opens, after each
@@ -302,6 +302,32 @@ describe("beside an editor with a queue of its own", () => {
     expect(pane.server.sent("DELETE", RECORD())).toHaveLength(1);
     expect(pane.turns()[0]).toContain("You stopped the request, so this was not done.");
     expect(pane.box().disabled).toBe(false);
+  });
+  it("ends a request that was stopped so also when its record can't be read then, or the editor takes no work any more", async () => {
+    for (const how of ["the record can't be read", "the editor refuses"]) {
+      pane.server.hold(waits(TRAMS));
+      pane.server.answer = () => undefined;
+      await pane.open("A");
+      await pane.focusWindow();
+      const save = held<void>();
+      const saving = document.sequence.enqueue(() => save.promise).catch(() => {});
+      await pane.press("Publish map");
+      expect(conversation.get().waiting, "it waits until something is sent").toHaveLength(1);
+      await pane.press("Stop");
+      if (how === "the editor refuses") document.sequence.halt();
+      else pane.server.answer = (method, url) => method === "GET" && url !== "/api/assistant" ? refusal("internal", "Out of order", 500) : undefined;
+      save.give();
+      await saving;
+      await pane.settle();
+      expect(pane.server.sent("POST", "/api/assistant/messages"), how).toEqual([]);
+      expect(pane.server.sent("DELETE", RECORD()), how).toHaveLength(1);
+      expect(pane.server.waiting(), how).toEqual([]);
+      expect(pane.turns().at(-1), how).toContain("You stopped the request, so this was not done.");
+      expect(pane.box().disabled, how).toBe(false);
+      pane.close(); conversation.resetForTests();
+      vi.stubGlobal("sessionStorage", memoryStorage());
+      document = documentEditor(); pane = waitingPane(document.editor);
+    }
   });
   it("gives a message back that was stopped while it waited behind a save", async () => {
     await pane.open("A");

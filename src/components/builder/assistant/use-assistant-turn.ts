@@ -115,6 +115,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       const approves = (payload.resolution as { approved?: boolean } | undefined)?.approved === true;
       const again = approves && store.approving(current.id, true);
       answering = payload.resolution !== undefined;
+      // From here on it waits no longer. Until then a Stop finds it, and ends it.
+      if (answering) store.waitsNoLonger(current.id);
       const response = await fetch("/api/assistant/messages", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload), signal: controller.signal,
@@ -247,11 +249,11 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   }, [context, here, replace, status, store, stream]);
   const submit = useCallback(() => submitText(input), [input, submitText]);
   /** A press answers the question it was made on: if another one stands there
-   * by now, nothing is sent. The action waits no longer from the press on. */
+   * by now, nothing is sent. */
   const resolve = useCallback(async (actionId: string, approved: boolean) => {
     const pending = store.get().live.pending;
     if (pending?.id !== actionId || store.locked) return;
-    store.hold(); store.waitsNoLonger(pending.runId); store.set({ error: null, answerRefused: null });
+    store.hold(); store.set({ error: null, answerRefused: null });
     store.announce(CONTINUING);
     store.active = store.turnOf(pending.runId);
     await stream({ resolution: { pending: pending.id, approved } }, false);
