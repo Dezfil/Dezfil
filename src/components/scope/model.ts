@@ -52,6 +52,15 @@ export interface ScopeProject {
   owner?: { name: string; sqlName: string };
 }
 
+/** The project that is picked, once the directory has it. */
+export function pickedProject(
+  scope: ProjectScope,
+  projects: readonly ScopeProject[] | null | undefined,
+): ScopeProject | null {
+  if (scope.kind !== "project") return null;
+  return projects?.find((p) => p.id === scope.id) ?? null;
+}
+
 /** The unset scope's row id. */
 export const ALL_SCOPE = "all";
 
@@ -124,30 +133,17 @@ export function activeRow(
   );
 }
 
-/** The heading's second line, the count line: it appears only when it says something the
- * title cannot. A search or filter that narrows the list says what is
- * shown of what, zero included; a scope names itself, an empty project
- * included ("0 in Berlin"); the two compose in the reference's order.
- * With no scope and no narrowing there is no line at all: took the
- * count pill off the title too, and removing the pill does not promote
- * the line to fill its place. */
-export function headingLine(opts: {
-  scopedTotal: number;
-  scope: ProjectScope;
-  scopeName: string | null;
-  shownCount: number;
-}): string | null {
-  const { scopedTotal, scope, scopeName, shownCount } = opts;
-  const where =
-    scope.kind === "project"
-      ? ` in ${scopeName ?? "this project"}`
-      : scope.kind === "none"
-        ? " not in a project"
-        : "";
-  if (shownCount !== scopedTotal) {
-    return `${shownCount} of ${scopedTotal}${where} shown`;
-  }
-  return where ? `${scopedTotal}${where}` : null;
+/** The heading's second line: a scope names itself and what it holds, an
+ * empty project included ("0 in Berlin"). With no scope there is no line,
+ * and what a search leaves of the list is the toolbar's to say, since a line
+ * that comes and goes here would move the toolbar while one types. */
+export function headingLine(
+  scope: ProjectScope,
+  scopeName: string | null,
+  total: number,
+): string | null {
+  if (scope.kind === "project") return `${total} in ${scopeName ?? "this project"}`;
+  return scope.kind === "none" ? `${total} not in a project` : null;
 }
 
 /** Projects the reader no longer reaches, said without a name: one's own

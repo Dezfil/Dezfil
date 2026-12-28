@@ -29,9 +29,9 @@ import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { actionLabel } from "./projects/add-model";
 import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
-import { ListHeading } from "./ListHeading";
+import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, pickedProject, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { AsyncState } from "./ui/AsyncState";
@@ -412,20 +412,8 @@ export function MapsScreen({
       <ListHeading
         title="Maps"
         mark={limit}
-        line={
-          world
-            ? headingLine({
-                scopedTotal: world.scoped.length,
-                scope,
-                scopeName:
-                  scope.kind === "project"
-                    ? (world.projects.find((x) => x.id === scope.id)?.name ??
-                      null)
-                    : null,
-                shownCount: shown?.length ?? world.scoped.length,
-              })
-            : null
-        }
+        line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
+        holdLine={scope.kind !== "all"}
         action={{
           label: creating ? "Creating…" : "New map",
           onClick: () => void createMap(),
@@ -517,6 +505,7 @@ export function MapsScreen({
           </button>
         </div>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={world?.scoped.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select

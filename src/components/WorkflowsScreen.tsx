@@ -19,8 +19,8 @@ import { CardDelete } from "./CardDelete";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ProjectTag } from "./MapsScreen";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { ListHeading } from "./ListHeading";
-import { headingLine, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { ListCount, ListHeading } from "./ListHeading";
+import { headingLine, pickedProject, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
@@ -271,20 +271,8 @@ export function WorkflowsScreen() {
           create unfiled: creation waits for a ready world. */}
       <ListHeading
         title="Workflows"
-        line={
-          world
-            ? headingLine({
-                scopedTotal: world.scoped.length,
-                scope,
-                scopeName:
-                  scope.kind === "project"
-                    ? (world.projects.find((x) => x.id === scope.id)?.name ??
-                      null)
-                    : null,
-                shownCount: shown?.length ?? world.scoped.length,
-              })
-            : null
-        }
+        line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
+        holdLine={scope.kind !== "all"}
         action={{
           label: "New workflow",
           onClick: () => setNaming(true),
@@ -417,6 +405,7 @@ export function WorkflowsScreen() {
           ))}
         </div>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={world?.scoped.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select

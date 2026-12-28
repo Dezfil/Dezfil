@@ -10,8 +10,7 @@ import { PlusIcon } from "@/components/ui/icons";
 import { AsyncState } from "@/components/ui/AsyncState";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { FieldBox, Select } from "@/components/ui/Field";
-import { ListHeading } from "@/components/ListHeading";
-import { headingLine } from "@/components/scope/model";
+import { ListCount, ListHeading } from "@/components/ListHeading";
 import { useAsyncCollection } from "@/components/use-async-collection";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
 import { useTransientNotice } from "@/components/use-transient-notice";
@@ -130,22 +129,10 @@ export function ConnectionsLedger() {
 
   return (
     <div className={styles.screen}>
-      {/* The one heading: Connections gains the count it never had,
-          silent until the read resolves, and loses its sentence; the
-          line appears only when the search narrows the list, in the
-          shared wording. */}
+      {/* The one heading. */}
       <ListHeading
         title="Connections"
-        line={
-          entries && shown
-            ? headingLine({
-                scopedTotal: entries.length,
-                scope: { kind: "all" },
-                scopeName: null,
-                shownCount: shown.length,
-              })
-            : null
-        }
+        line={null}
         note={refusal}
         action={
           refusal
@@ -172,6 +159,7 @@ export function ConnectionsLedger() {
           <kbd>/</kbd>
         </FieldBox>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={entries?.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select

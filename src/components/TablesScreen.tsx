@@ -39,6 +39,7 @@ import {
   datasetProjectFact,
   scopeRows,
   headingLine,
+  pickedProject,
   tileSubLine,
   unreachedProjects,
 } from "./scope/model";
@@ -58,7 +59,7 @@ import { AsyncState } from "./ui/AsyncState";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
-import { ListHeading } from "./ListHeading";
+import { ListCount, ListHeading } from "./ListHeading";
 import { PlusIcon } from "./ui/icons";
 import { useAsyncCollection } from "./use-async-collection";
 import gallery from "./gallery.module.css";
@@ -401,6 +402,10 @@ export function TablesScreen({
       sort,
     });
   }, [tables, workflows, query, effectiveFilter, sort]);
+  // What the search and the filter leave, in datasets: a folder counts what
+  // it holds that matches.
+  const leftCount =
+    items?.reduce((n, i) => n + (i.kind === "table" ? 1 : i.matching.length), 0) ?? 0;
   const shownOpen =
     openFolder && items?.some((i) => i.kind === "folder" && i.id === openFolder)
       ? openFolder
@@ -473,24 +478,8 @@ export function TablesScreen({
       {/* The one heading. */}
       <ListHeading
         title="Data"
-        line={
-          world
-            ? headingLine({
-                scopedTotal: world.scoped.length,
-                scope,
-                scopeName:
-                  scope.kind === "project"
-                    ? (projectNames.get(scope.id) ?? null)
-                    : null,
-                shownCount:
-                  items?.reduce(
-                    (n, i) =>
-                      n + (i.kind === "table" ? 1 : i.matching.length),
-                    0,
-                  ) ?? world.scoped.length,
-              })
-            : null
-        }
+        line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
+        holdLine={scope.kind !== "all"}
         action={{
           label: "Add data",
           onClick: () => {
@@ -672,6 +661,7 @@ export function TablesScreen({
           )}
         </div>
         <div className={gallery.tail}>
+          <ListCount left={leftCount} held={tables?.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select

@@ -26,12 +26,11 @@ import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select, TextInput } from "./ui/Field";
-import { ListHeading } from "./ListHeading";
+import { ListCount, ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
 import { useLimitMark } from "./use-instance-rules";
 import { PicturePoll } from "./PicturePoll";
-import { headingLine } from "./scope/model";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
 import { LeaveProjectDialog, ownsFiledWork } from "./projects/LeaveProjectDialog";
 import { useDepartureNotice } from "./projects/departure-notice";
@@ -433,22 +432,11 @@ export function ProjectsScreen({
   return (
     <PicturePoll cards={pictured} read={readProjectMaps}>
     <div className={styles.screen}>
-      {/* The one heading: Projects gains the count it never had, silent
-          until the read resolves, and loses its sentence; the line
-          appears only when a search narrows the list. */}
+      {/* The one heading. */}
       <ListHeading
         title="Projects"
         mark={limit}
-        line={
-          world && shown
-            ? headingLine({
-                scopedTotal: world.projects.length,
-                scope: { kind: "all" },
-                scopeName: null,
-                shownCount: shown.length,
-              })
-            : null
-        }
+        line={null}
         action={{
           label: "New project",
           onClick: () => {
@@ -481,6 +469,7 @@ export function ProjectsScreen({
           <kbd>/</kbd>
         </FieldBox>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={world?.projects.length ?? 0} />
           <label className={gallery.sort}>
             Sort
             <Select

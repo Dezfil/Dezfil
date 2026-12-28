@@ -20,6 +20,7 @@
 }
 
 .heading > div {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -46,11 +47,21 @@
   white-space: nowrap;
 }
 
+/* Its length never asks for room: the title alone decides where the button
+   stands. */
 .subLine {
+  width: 0;
+  min-width: 100%;
   margin-top: 4px;
   color: var(--fg-muted);
   font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
+}
+
+.oneRow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The one primary rule: the control corners, no shadow, the row's own
@@ -80,6 +91,10 @@
 .primary:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.primary[data-away] {
+  visibility: hidden;
 }
 
 /* ---- toolbar ---- */
@@ -172,6 +187,17 @@
   flex: none;
 }
 
+/* The place holds the longest usual count, so that neither Sort nor the
+   search moves when a number comes. */
+.count {
+  min-width: 92px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .sort {
   display: flex;
   align-items: center;
@@ -219,6 +245,56 @@
 .viewToggle svg {
   width: 15px;
   height: 15px;
+}
+
+/* On a phone, down to the 114px that a side bar standing open leaves of the
+   page: the count has a short line of its own above Sort, and what is wider
+   than the row wraps its words or gives way. */
+@media (max-width: 700px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+
+  .primary,
+  .filterChip {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+  }
+
+  .primary {
+    flex-shrink: 1;
+    min-height: var(--control);
+  }
+
+  .filterChip {
+    min-height: var(--control-compact);
+    text-align: left;
+  }
+
+  .search {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tail {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .count {
+    flex: 1 0 100%;
+    min-width: 0;
+    height: 18px;
+    line-height: 18px;
+  }
+
+  .sort,
+  .sortPick {
+    min-width: 0;
+  }
 }
 
 /* Viewport-fit gallery screens: the heading and toolbar stay put — only

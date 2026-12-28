@@ -162,52 +162,19 @@ describe("what a row prints (behaviors 3 to 5)", () => {
 describe("the heading's second line: only when it says something new", () => {
   const berlin = { kind: "project", id: "a" } as const;
 
-  it("is silent when nothing narrows and nothing scopes", () => {
-    expect(
-      headingLine({ scopedTotal: 12, scope: { kind: "all" }, scopeName: null, shownCount: 12 }),
-    ).toBeNull();
-    expect(
-      headingLine({ scopedTotal: 0, scope: { kind: "all" }, scopeName: null, shownCount: 0 }),
-    ).toBeNull();
-    // A refused scope renders no world; if it did, it would read as All.
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "invalid" }, scopeName: null, shownCount: 3 }),
-    ).toBeNull();
+  it("is silent with no scope, and for an address that names none", () => {
+    expect(headingLine({ kind: "all" }, null, 12)).toBeNull();
+    expect(headingLine({ kind: "all" }, null, 0)).toBeNull();
+    expect(headingLine({ kind: "invalid" }, null, 3)).toBeNull();
   });
 
-  it("says what is shown of what when a search or filter narrows, zero included", () => {
-    expect(
-      headingLine({ scopedTotal: 17, scope: { kind: "all" }, scopeName: null, shownCount: 4 }),
-    ).toBe("4 of 17 shown");
-    expect(
-      headingLine({ scopedTotal: 17, scope: { kind: "all" }, scopeName: null, shownCount: 0 }),
-    ).toBe("0 of 17 shown");
-  });
-
-  it("names the project, an empty one included", () => {
-    expect(
-      headingLine({ scopedTotal: 6, scope: berlin, scopeName: "Berlin", shownCount: 6 }),
-    ).toBe("6 in Berlin");
-    expect(
-      headingLine({ scopedTotal: 0, scope: berlin, scopeName: "Berlin", shownCount: 0 }),
-    ).toBe("0 in Berlin");
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "none" }, scopeName: null, shownCount: 3 }),
-    ).toBe("3 not in a project");
+  it("names the project and what it holds, an empty one included", () => {
+    expect(headingLine(berlin, "Berlin", 6)).toBe("6 in Berlin");
+    expect(headingLine(berlin, "Berlin", 0)).toBe("0 in Berlin");
+    expect(headingLine({ kind: "none" }, null, 3)).toBe("3 not in a project");
     // A scope whose name has not resolved still names itself the way the
     // New tile does.
-    expect(
-      headingLine({ scopedTotal: 2, scope: berlin, scopeName: null, shownCount: 2 }),
-    ).toBe("2 in this project");
-  });
-
-  it("composes a narrowing inside a scope, the reference's wording", () => {
-    expect(
-      headingLine({ scopedTotal: 6, scope: berlin, scopeName: "Berlin", shownCount: 1 }),
-    ).toBe("1 of 6 in Berlin shown");
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "none" }, scopeName: null, shownCount: 1 }),
-    ).toBe("1 of 3 not in a project shown");
+    expect(headingLine(berlin, null, 2)).toBe("2 in this project");
   });
 });
 
