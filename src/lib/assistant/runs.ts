@@ -59,6 +59,11 @@ export interface PendingReceipt {
   /** The tool-call id the gate holds: the action it runs as on approval. */
   callId?: string;
 }
+/** Where a request was asked: the map its message was sent from, or null for
+ * one that named none, and the message itself. */
+export interface Asked { mapId: string | null; message: string }
+/** A waiting action as the account that asked reads it. */
+export interface WaitingAction extends PendingReceipt, Asked {}
 /** A settled confirmation, kept when its pending representation goes
  * approval and decline through a resolution, supersession through a
  * newer message or a release. */
@@ -95,7 +100,16 @@ export interface RunReceipt {
    * reported. */
   provenance?: RunProvenance;
 }
-interface RunEntry { begun: number; invalidated?: boolean; scope: AccountScope; accountId: string; controller?: AbortController; currentText?: { id: string; start: number }; receipt: RunReceipt; fingerprint?: string; createdAt: number }
+/** A record as it is read: while its action waits, that action says where it
+ * was asked and with which message. */
+export type RunSnapshot = Omit<RunReceipt, "pending"> & { pending?: WaitingAction };
+interface RunEntry {
+  /** Kept beside the record and never in it, so that a long message counts
+   * against no bound of the record and no settled confirmation can hold it. It
+   * goes with the request's end: until then the request can ask again. */
+  asked?: Asked;
+  begun: number; invalidated?: boolean; scope: AccountScope; accountId: string; controller?: AbortController; currentText?: { id: string; start: number }; receipt: RunReceipt; fingerprint?: string; createdAt: number;
+}
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value !== null && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k,v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
@@ -116,6 +130,7 @@ export class AssistantRunStore {
   }
   private retainTerminal(id: string) {
     const entry = this.entries.get(id)!;
+    delete entry.asked;
     entry.receipt = compactReceipt(entry.receipt, RECOVERY_LIMITS.receiptBytes, true);
     if (!this.terminals.includes(id)) this.terminals.push(id);
     while (this.terminals.length > RECOVERY_LIMITS.receipts) this.entries.delete(this.terminals.shift()!);
@@ -141,11 +156,17 @@ export class AssistantRunStore {
     if (bound.length >= RECOVERY_LIMITS.slots) throw new ApiError("assistant_capacity", ERROR_CATALOGUE.assistant_capacity, 409);
   }
   requireAccount(scope: AccountScope, id: string): void { this.lookup(scope, id); }
-  read(scope: AccountScope, id: string): RunReceipt { return structuredClone(this.lookup(scope, id).receipt); }
-  pending(scope: AccountScope): PendingReceipt[] {
+  read(scope: AccountScope, id: string): RunSnapshot {
+    const entry = this.lookup(scope, id), { pending, ...record } = entry.receipt;
+    return structuredClone(pending ? { ...record, pending: this.waiting(entry, pending) } : record);
+  }
+  private waiting(entry: RunEntry, pending: PendingReceipt): WaitingAction {
+    return { ...pending, ...(entry.asked ?? { mapId: null, message: "" }) };
+  }
+  pending(scope: AccountScope): WaitingAction[] {
     const accountId = requireAccountScope(scope);
     this.expire();
-    return structuredClone([...this.entries.values()].flatMap(entry => entry.receipt.pending && entry.accountId === accountId ? [entry.receipt.pending] : []));
+    return structuredClone([...this.entries.values()].flatMap(entry => entry.receipt.pending && entry.accountId === accountId ? [this.waiting(entry, entry.receipt.pending)] : []));
   }
   release(scope: AccountScope, id: string): string | undefined {
     const receipt = this.lookup(scope, id).receipt;
@@ -176,7 +197,7 @@ export class AssistantRunStore {
   }
   beginMark(scope: AccountScope, id: string): number { return this.lookup(scope, id).begun; }
   /** Synchronous claim before the first await: two callers cannot both win. */
-  bind(scope: AccountScope, id: string, input: unknown): boolean {
+  bind(scope: AccountScope, id: string, input: unknown, asked?: Asked): boolean {
     const entry = this.lookup(scope, id);
     const fingerprint = createHash("sha256").update(canonical(input)).digest("hex");
     if (entry.fingerprint !== undefined) {
@@ -189,7 +210,7 @@ export class AssistantRunStore {
     // The turn begins here, not at its reservation: a key changed while it was
     // only reserved has nothing to end, and the turn rides the key it reads now.
     entry.begun = assistantBeginMark();
-    entry.fingerprint = fingerprint; entry.receipt.state = "running"; entry.controller = new AbortController();
+    entry.fingerprint = fingerprint; entry.asked = asked; entry.receipt.state = "running"; entry.controller = new AbortController();
     return true;
   }
   /** The choice the accepted submission bound, written

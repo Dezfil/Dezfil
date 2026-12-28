@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalSt
 import { DocumentEditorContext } from "../../document-editor-context";
 import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
-import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
+import type { PendingReceipt, RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
 import type { PaneFailure } from "./assistant-words";
 import { emptyTurn, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
@@ -206,7 +206,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const reserving = new AbortController(); store.flight = reserving;
     let handedOff = false;
     try {
-      const reservation = await json<RunReceipt>("/api/assistant/runs", { method: "POST", signal: reserving.signal });
+      const reservation = await json<RunSnapshot>("/api/assistant/runs", { method: "POST", signal: reserving.signal });
       store.active = { id: reservation.id, message, origin };
       replace({ ...store.get().live, runId: reservation.id });
       const history = store.get().turns.map(({ role, text }) => ({ role, text }));
@@ -247,7 +247,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       store.locked = true; store.set({ busy: true, error: null });
       store.stoppedPending = parked.id;
       store.active = { id: parked.runId, message: store.pendingMessage, origin: store.pendingOrigin };
-      try { await applyReceipt(await json<RunReceipt>(runPath(parked.runId), { method: "DELETE" })); }
+      try { await applyReceipt(await json<RunSnapshot>(runPath(parked.runId), { method: "DELETE" })); }
       catch (e) {
         // An ambiguous failure: the abandonment
         // may have landed with its response lost. The card leaves, the run's

@@ -104,7 +104,10 @@ describe("bounded recovery owner", () => {
     store.record(testAccountScope(), id, { type: "confirm_required", id: "open", tool: "delete_map", args });
     store.record(testAccountScope(), id, { type: "message", text: "é".repeat(600_000) });
     const receipt = store.read(testAccountScope(), id);
-    expect(jsonBytes(receipt)).toBeLessThanOrEqual(1_048_576);
+    // The bound is the record's own: where it was asked stands beside it.
+    const { mapId, message, ...pending } = receipt.pending!;
+    expect({ mapId, message }).toEqual({ mapId: null, message: "" });
+    expect(jsonBytes({ ...receipt, pending })).toBeLessThanOrEqual(1_048_576);
     expect(receipt.incomplete).toBe(true); expect(receipt.pending?.args).toEqual(args);
     const remaining = 1_048_576 - jsonBytes({ ...receipt, text: "", incomplete: false });
     const exact = { ...receipt, text: "x".repeat(remaining), incomplete: false };

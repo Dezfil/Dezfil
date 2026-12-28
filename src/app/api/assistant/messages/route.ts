@@ -167,7 +167,7 @@ export async function POST(request: Request) {
     if (!current.enabled) throw new ApiError("assistant_disabled", current.reason, 404);
     const choice = chooseForRequest(body.choice, current);
     const { runId, ...submission } = body;
-    if (!assistantRuns.bind(scope, runId, submission)) {
+    if (!assistantRuns.bind(scope, runId, submission, { mapId: context?.page === "builder" ? context.mapId : null, message: body.message })) {
       return privateResponse(Response.json(assistantRuns.read(scope, runId)));
     }
     claimedRun = runId;

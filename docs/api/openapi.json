@@ -59435,7 +59435,7 @@
     "/api/assistant/runs/{id}": {
       "get": {
         "summary": "Read assistant recovery state",
-        "description": "Requires a current cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Run receipts and parked confirmations retain their initiating account through completion, failure and deletion of any output. Deactivation interrupts unfinished execution without retaining late provider content; reactivation restores access to the same private receipts. Only the reserving account can read or control this run; another account receives 404 assistant_run_unavailable. Read reserved, running, awaiting_confirmation, completed, interrupted, failed or unavailable state, received text, attempted actions, known outcomes and the original open pending action. No replay or continuation occurs. Unknown, evicted and pre-restart identities answer 404 assistant_run_unavailable. Only the newest 256 terminal receipts are retained, each at most 64 KiB; incomplete marks omitted text or arguments. Raw tool result bodies are never retained. Live recovery is bounded to 1 MiB, with oversized proposed actions refused before execution. provenance carries the model choice the run bound and, separately, the identities its completed provider responses reported, inside those same bounds.",
+        "description": "Requires a current cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Run receipts and parked confirmations retain their initiating account through completion, failure and deletion of any output. Deactivation interrupts unfinished execution without retaining late provider content; reactivation restores access to the same private receipts. Only the reserving account can read or control this run; another account receives 404 assistant_run_unavailable. Read reserved, running, awaiting_confirmation, completed, interrupted, failed or unavailable state, received text, attempted actions, known outcomes and the original open pending action, with the map and the message it was asked with. No replay or continuation occurs. Unknown, evicted and pre-restart identities answer 404 assistant_run_unavailable. Only the newest 256 terminal receipts are retained, each at most 64 KiB; incomplete marks omitted text or arguments. Raw tool result bodies are never retained. Live recovery is bounded to 1 MiB, with oversized proposed actions refused before execution. provenance carries the model choice the run bound and, separately, the identities its completed provider responses reported, inside those same bounds.",
         "tags": [
           "Agents"
         ],
@@ -60053,7 +60053,7 @@
     "/api/assistant/pending": {
       "get": {
         "summary": "List open assistant confirmations",
-        "description": "Requires a current cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns only the caller’s open pending actions (at most eight) with runId, server-issued pending id, original tool, exact arguments and confirmation words. Includes actions whose stream event was lost; read on pane mount. Pending actions have no wall-clock expiry. This read starts no work.",
+        "description": "Requires a current cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns only the caller’s open pending actions (at most eight) with runId, server-issued pending id, original tool, exact arguments and confirmation words, the map each was asked on (null for none) and the message that asked, in the order their requests were reserved. Includes actions whose stream event was lost; read on pane mount. Pending actions have no wall-clock expiry. This read starts no work.",
         "tags": [
           "Agents"
         ],
@@ -93197,9 +93197,11 @@
           "id",
           "runId",
           "tool",
-          "args"
+          "args",
+          "mapId",
+          "message"
         ],
-        "description": "Exact open action, bound to the original run and target. A confirmation resolution uses id, while recovery uses runId. Confirmation words remain those presented when the action parked.",
+        "description": "Exact open action, bound to the original run and target. A confirmation resolution uses id, while recovery uses runId. Confirmation words remain those presented when the action parked. mapId and message say where it was asked.",
         "properties": {
           "id": {
             "type": "string"
@@ -93222,6 +93224,17 @@
           "callId": {
             "type": "string",
             "description": "The tool-call id the gate holds: the action it runs as on approval, so a settled gate can be matched with its action or seen to have run as none."
+          },
+          "mapId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The map the asking message was sent from, whatever the action changes; null for a request that named no map. The map can be gone by now."
+          },
+          "message": {
+            "type": "string",
+            "description": "The message that asked, as it was sent. Only the account that asked reads it. It is held in the server's memory until the request ends, and a settled confirmation never keeps it."
           }
         }
       },

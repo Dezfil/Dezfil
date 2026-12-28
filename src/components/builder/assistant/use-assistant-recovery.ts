@@ -1,6 +1,6 @@
 "use client";
 import { useCallback } from "react";
-import type { RunReceipt } from "@/lib/assistant/runs";
+import type { RunSnapshot } from "@/lib/assistant/runs";
 import { requiresRefresh } from "./assistant-event-metadata";
 import type { PaneFailure } from "./assistant-words";
 import { completedTurns, emptyTurn, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
@@ -25,7 +25,7 @@ export function useAssistantRecovery(
 
   /** `reported`: this submission's outcome was already reported to the
    * person by the route that refused it. */
-  const applyReceipt = useCallback(async (receipt: RunReceipt, reported = false) => {
+  const applyReceipt = useCallback(async (receipt: RunSnapshot, reported = false) => {
     const current = store.active;
     if (!current || current.id !== receipt.id) return;
     if (receipt.state === "reserved") {
@@ -79,7 +79,7 @@ export function useAssistantRecovery(
   }, [onMutate, pendingList, replace, store]);
 
   const readOutcome = useCallback(async (id: string, reported = false) => {
-    try { await applyReceipt(await json<RunReceipt>(runPath(id)), reported); }
+    try { await applyReceipt(await json<RunSnapshot>(runPath(id)), reported); }
     catch (e) {
       if (e instanceof RequestError && e.status === 404) {
         store.set({ recoveryId: null }); store.active = null;

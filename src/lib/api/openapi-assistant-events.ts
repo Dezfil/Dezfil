@@ -76,13 +76,15 @@ export const ASSISTANT_EVENT_SCHEMAS = {
     },
   },
   AssistantPendingAction: {
-    type: "object", required: ["id", "runId", "tool", "args"],
-    description: "Exact open action, bound to the original run and target. A confirmation resolution uses id, while recovery uses runId. Confirmation words remain those presented when the action parked.",
+    type: "object", required: ["id", "runId", "tool", "args", "mapId", "message"],
+    description: "Exact open action, bound to the original run and target. A confirmation resolution uses id, while recovery uses runId. Confirmation words remain those presented when the action parked. mapId and message say where it was asked.",
     properties: {
       id: { type: "string" }, runId: { type: "string" }, tool: { type: "string" }, args: { type: "object" },
       confirmation: { $ref: "#/components/schemas/AssistantConfirmation" },
       effects: { $ref: "#/components/schemas/AssistantEffects" },
       callId: { type: "string", description: "The tool-call id the gate holds: the action it runs as on approval, so a settled gate can be matched with its action or seen to have run as none." },
+      mapId: { type: ["string", "null"], description: "The map the asking message was sent from, whatever the action changes; null for a request that named no map. The map can be gone by now." },
+      message: { type: "string", description: "The message that asked, as it was sent. Only the account that asked reads it. It is held in the server's memory until the request ends, and a settled confirmation never keeps it." },
     },
   },
 };
