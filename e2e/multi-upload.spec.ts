@@ -500,7 +500,8 @@ test("the builder catalog: a file batch lands one layer per spatial table, frame
   const consoleErrors = trackConsole(page);
   await routeHouse(context, { basemapStyleStub: true });
   await page.goto("/maps");
-  await page.getByRole("button", { name: /New map/ }).click();
+  await listAnswered(page);
+  await page.getByRole("button", { name: "New map", exact: true }).click();
   await expect(page).toHaveURL(/\/maps\//, { timeout: 30_000 });
 
   const layA = `mub7a_${runId}`;
