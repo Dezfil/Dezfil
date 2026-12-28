@@ -26,6 +26,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - A card of the assistant can be answered after the layer that was selected when it
   came up is gone. Both of its buttons did nothing then.
+- The cursor stays in the field you were writing in when you come back to the window
+  or the tab.
 
 ## [0.11.1]
 
