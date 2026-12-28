@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { PendingReceipt } from "@/lib/assistant/runs";
 import { useFollowingCard } from "./second-press";
 import { useCardPlace } from "./transcript-place";
+import { useRoomForCard } from "../phone/room-for-card";
 import styles from "../AssistantPanel.module.css";
 
 /** The confirmation card: the
@@ -21,6 +22,7 @@ export function AssistantConfirmation({ pending, promptId, busy, resolve, below 
   const secondPress = useFollowingCard(pending?.id);
   const card = useRef<HTMLDivElement>(null);
   useCardPlace(card, below);
+  useRoomForCard(card);
   if (!pending) return null;
   const { confirmation } = pending;
   const answer = (approved: boolean) => { if (!secondPress()) resolve(pending.id, approved); };
