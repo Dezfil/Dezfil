@@ -30,7 +30,7 @@ export const PUBLICATION_ADMIN_PATHS = {
       effects: writes(resource("publications", "token")),
       display: { verb: "Revoked publication {subject}", subject: { resource: "publications", argument: "token" } },
       confirm: true,
-      confirmation: { target: "Revoke {target}?", consequence: "The public link will stop working.", subject: { path: null, argument: "token", name: "" } },
+      confirmation: { target: "Revoke {target}?", button: "Revoke link", consequence: "The public link will stop working.", subject: { path: null, argument: "token", name: "" } },
       parameters: [pathParam("token", "The known publication token to revoke. This operation does not discover private maps.")],
       responses: { "204": { description: "Publication revoked. No content is returned." }, "401": ERROR_RESPONSE, "403": ERROR_RESPONSE, "404": ERROR_RESPONSE },
     }), security: AUTH_SECURITY },

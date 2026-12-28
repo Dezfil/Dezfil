@@ -176,7 +176,7 @@ describe("words declared over an address argument", () => {
   const settings = () => buildTools().find(tool => tool.name === "update_instance_settings")!;
 
   it("give the address as scheme and host in the confirmation's words", async () => {
-    const tool: ToolDef = { ...settings(), confirmation: { target: "Send OpenStreetMap queries to {target}?", consequence: "Every import asks it.",
+    const tool: ToolDef = { ...settings(), confirmation: { target: "Send OpenStreetMap queries to {target}?", button: "Change settings", consequence: "Every import asks it.",
       subject: { path: null, argument: "overpassUrl", name: "" } } };
     const prepared = await prepareConfirmation(tool, { id: "call", name: tool.name, args: { overpassUrl: ADDRESS } }, { baseUrl: "http://instance.test" });
     expect(prepared?.words.target).toBe(`Send OpenStreetMap queries to ${ORIGIN}?`);

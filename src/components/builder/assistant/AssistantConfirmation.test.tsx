@@ -7,7 +7,7 @@ import { AssistantConfirmation } from "./AssistantConfirmation";
  * sending another message, which the ruling on the parked turn retired. */
 describe("the confirmation card", () => {
   const pending = { id: "p1", runId: "r1", tool: "delete_table", args: { name: "parks_raw" },
-    confirmation: { target: "Delete parks_raw?", consequence: "This deletes the dataset and its data. Layers that read it will lose their source." } };
+    confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "This deletes the dataset and its data. Layers that read it will lose their source." } };
   it("carries the target, the consequence and two buttons, no operation identifier and no sending sentence", () => {
     const html = renderToStaticMarkup(<AssistantConfirmation pending={pending} promptId="q" busy={false} resolve={() => {}} />);
     const visible = html.replace(/<[^>]+>/g, " ");

@@ -36,7 +36,7 @@ function pane(options: { status: Status; phase?: TurnPhase; showTitle: boolean; 
     streaming: false, announcements: [], live: {
       ...emptyTurn(),
       ...(options.bound ? { choice: options.bound } : {}),
-      ...(phase === "parked" ? { pending: { id: "p1", runId: "r1", tool: "delete_table", args: {}, confirmation: { target: "Delete parks_raw?", consequence: "Layers stop drawing." } } } : {}),
+      ...(phase === "parked" ? { pending: { id: "p1", runId: "r1", tool: "delete_table", args: {}, confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "Layers stop drawing." } } } : {}),
     },
     error: null, setError: () => {}, submit: () => {}, resolve: () => {}, recoveryId: null,
     recover: () => {}, stop: () => {}, availablePending: [], markInserted: () => {}, submitText: () => {},

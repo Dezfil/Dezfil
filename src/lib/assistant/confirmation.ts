@@ -44,7 +44,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       filled = { ...filled, address, host };
     }
     const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) => Object.hasOwn(filled, key) ? filled[key] : whole);
-    return { target: render(words.target), consequence: render(words.consequence) };
+    return { target: render(words.target), button: words.button, consequence: render(words.consequence) };
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
   const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));

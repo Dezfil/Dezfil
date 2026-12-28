@@ -132,7 +132,7 @@ export const PROJECT_PATHS = {
       storage: "recovery", tool: "delete_project", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the project {subject}", "subject": {"resource": "projects", "argument": "id"}},
       effects: writes(resource("projects", "id")),
-      confirmation: {"target": "Delete {target}?", "consequence": "This dissolves the project. Its maps, workflows and datasets remain.", "subject": {"path": "/api/projects/{id}", "argument": "id", "name": "name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete project", "consequence": "This dissolves the project. Its maps, workflows and datasets remain.", "subject": {"path": "/api/projects/{id}", "argument": "id", "name": "name"}},
       confirm: true,
       parameters: [pathParam("id", "Project id.")],
       responses: {

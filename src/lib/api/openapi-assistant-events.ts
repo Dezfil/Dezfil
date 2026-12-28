@@ -19,8 +19,8 @@ export const ASSISTANT_EVENT_SCHEMAS = {
     },
   },
   AssistantConfirmation: {
-    type: "object", required: ["target", "consequence"],
-    properties: { target: { type: "string" }, consequence: { type: "string" } },
+    type: "object", required: ["target", "button", "consequence"],
+    properties: { target: { type: "string", description: "The question." }, button: { type: "string", description: "The word on the button that approves it." }, consequence: { type: "string", description: "What follows from it." } },
   },
   AssistantSubject: {
     type: "object", required: ["resource"],

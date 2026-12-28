@@ -327,7 +327,7 @@ export function buildOpenApiDocument() {
           tool: "delete_palette", mcp: LOCAL_DELETE,
           display: {"verb": "Deleted the palette {subject}", "subject": {"resource": "palettes", "argument": "name"}},
           effects: writes(resource("palettes", "name")),
-          confirmation: {"target": "Delete {target}?", "consequence": "This removes the palette from the picker. Existing styled layers keep their colors.", "subject": {"path": "/api/palettes", "argument": "name", "name": "label", "collection": "custom", "identity": "name"}},
+          confirmation: {"target": "Delete {target}?", "button": "Delete palette", "consequence": "This removes the palette from the picker. Existing styled layers keep their colors.", "subject": {"path": "/api/palettes", "argument": "name", "name": "label", "collection": "custom", "identity": "name"}},
           confirm: true,
           parameters: [pathParam("name", "Custom palette name.")],
           responses: {
@@ -635,6 +635,7 @@ export function buildOpenApiDocument() {
           effects: toGivenAddress(REACHES_OUTSIDE, "web", "url"), confirm: true,
           confirmation: {
             target: "Read the basemap style at {address} to check it?",
+            button: "Check style",
             consequence: "This server sends a request to {host}, and to any address it redirects to. Nothing on the map changes.",
             subject: { path: null, argument: "url", name: "" },
           },

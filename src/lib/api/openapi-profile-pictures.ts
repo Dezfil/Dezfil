@@ -97,6 +97,7 @@ export const PROFILE_PICTURE_PATHS = {
         confirm: true,
         confirmation: {
           target: "Remove the picture of {target}?",
+          button: "Remove picture",
           consequence: "Their initials show in its place. They can set a new picture themselves.",
           subject: { path: "/api/users", argument: "id", name: "name", collection: "users", identity: "id" },
         },

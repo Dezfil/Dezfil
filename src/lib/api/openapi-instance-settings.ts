@@ -214,7 +214,7 @@ export const INSTANCE_SETTINGS_PATHS = {
       "MCP advertises that policy and adds no confirmation step.",
     tag: "System", tool: "update_instance_settings", toolInput: { closed: true }, display: { verb: "Changed instance settings" },
     effects: toGivenAddress(writes(resource("settings")), "services", ...SERVICE_ADDRESSES), mcp: REMOTE_REPLACE, confirm: true,
-    confirmation: { target: "Change instance settings?", consequence: "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
+    confirmation: { target: "Change instance settings?", button: "Change settings", consequence: "Service addresses in this change: {address}. These settings apply to the whole instance. Limits affect new work; admitted work keeps its budget. There is no Undo.",
       subject: { path: null, argument: "", name: "" } },
     requestBody: { required: true, "x-byte-limit": 65_536, content: { "application/json": { schema: { $ref: "#/components/schemas/InstanceSettingsPatch" }, example: { previewRows: 2000, queryTimeoutS: 90 } } } },
     responses: { "200": jsonOk("#/components/schemas/InstanceSettings"), "400": ERROR_RESPONSE, "401": ERROR_RESPONSE, "403": ERROR_RESPONSE,

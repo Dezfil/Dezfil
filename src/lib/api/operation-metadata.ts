@@ -58,6 +58,9 @@ export interface ConfirmationWords {
    * {address}, replaced with the address the call gives, or {host}, with
    * that address's host alone. */
   target: string;
+  /** The word on the button that approves, saying what it does ("Publish
+   * map"), so that nobody agrees to an action by a button that fits any. */
+  button: string;
   consequence: string;
   subject: {
     /** Null confirms the submitted identity without reading its content. */
