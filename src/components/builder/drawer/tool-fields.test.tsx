@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountForm } from "@/components/testing/field-host";
+import type { DataTable } from "@/lib/metadata/tables";
 import { OPERATIONS } from "@/lib/operations/catalog";
+import { validateSpatialJoin, type CarriedField } from "@/lib/operations/spatial-join";
 import type { TableListing } from "../../api";
 import { ParameterRow } from "./parameter-controls";
 import { ParameterForm } from "./ParameterForm";
@@ -130,5 +132,53 @@ describe("a setting the server refused", () => {
     await form.render(<Kept id="buffer" name="distance" start={-5} refusal="The server says no." />);
     expect(form.wrong(form.one('[data-param="distance"]'))).toBe("A distance is more than 0 metres.");
     expect(form.main.textContent).not.toContain("The server says no.");
+  });
+});
+
+describe("a setting of several fields", () => {
+  const labelOf = (words: string) => form.all("label").find((label) => label.textContent === words)!;
+
+  it("names each band by its place, and a press on the setting's name reaches the first", async () => {
+    await form.render(<Kept id="isochrone" name="bands" start={[5, 10]} />);
+    const boxes = form.all("[data-param-item]");
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual(["Bands 1", "Bands 2", "Bands 3", "Bands 4"]);
+    expect(labelOf("Bands (min)").getAttribute("for")).toBe(boxes[0].getAttribute("id"));
+  });
+
+  it.each([["spatial_join", "carry", "Carry"], ["group_summarize", "aggregates", "Aggregates"], ["group_summarize", "group_by", "Group by"]])(
+    "reads the boxes of %s's %s as one group under its name", async (id, name, title) => {
+      await form.render(<Kept id={id} name={name} start={[]} refusal="Choose at least one." />);
+      const group = form.one('[role="group"]');
+      expect(form.one(`[id="${group.getAttribute("aria-labelledby")}"]`).textContent).toBe(title);
+      // Nothing to mark: what is wrong is said of the whole.
+      expect(form.one(`[id="${group.getAttribute("aria-describedby")}"]`).textContent).toBe("Choose at least one.");
+      expect(form.all('[aria-invalid="true"]')).toHaveLength(0);
+      expect(form.all("label[for]").filter((label) => !form.document.querySelector(`[id="${label.getAttribute("for")}"]`))).toHaveLength(0);
+    });
+
+  const zones = { name: "zones", geometryColumn: "geom" } as DataTable;
+  const cafes = { name: "cafes", geometryColumn: "geom" } as DataTable;
+  /** The server's own words about these calculations. */
+  const refused = (carry: CarriedField[]) => {
+    try {
+      validateSpatialJoin({ left: "zones", right: "cafes", predicate: "intersects", carry } as unknown as Parameters<typeof validateSpatialJoin>[0],
+        { table: zones, columns: [{ name: "guests", type: "INTEGER" }, { name: "seats_sum", type: "INTEGER" }] },
+        { table: cafes, columns: [{ name: "seats", type: "INTEGER" }, { name: "kind", type: "VARCHAR" }] });
+    } catch (error) { return (error as Error).message; }
+    throw new Error("nothing is refused");
+  };
+  const count: CarriedField = { aggregate: "count" };
+  it.each<[string, CarriedField[], string]>([
+    ["a name the dataset already has", [count, { aggregate: "mean", field: "seats", as: "guests" }], '[data-carry-as="1"]'],
+    ["a name of its own making that it already has", [count, { aggregate: "sum", field: "seats" }], '[data-carry-as="1"]'],
+    ["a name given twice", [{ ...count, as: "n" }, { aggregate: "min", field: "seats", as: "n" }], '[data-carry-as="1"]'],
+    ["a column that is no number", [count, { aggregate: "sum", field: "kind" }], '[data-carry-field="1"]'],
+    ["a column that is gone", [count, { aggregate: "max", field: "stars" }], '[data-carry-field="1"]'],
+    ["a column not chosen", [count, { aggregate: "max" }], '[data-carry-field="1"]'],
+  ])("marks the control of a calculation that is refused for %s", async (_what, carry, at) => {
+    const words = refused(carry);
+    await form.render(<Kept id="spatial_join" name="carry" start={carry} refusal={words} />);
+    expect(form.all('[aria-invalid="true"]')).toHaveLength(1);
+    expect(form.wrong(form.one(at))).toBe(words);
   });
 });
