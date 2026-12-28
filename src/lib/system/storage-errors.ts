@@ -2,10 +2,25 @@ import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { ApiError } from "@/lib/api/errors";
 import { readStorageState, STORAGE_MB, storageMessage, type StorageState } from "./storage-state";
 
+const BACKGROUND_WRITE = /^IO Error: Async write failed for range \[offset=\d+, size=\d+\]: (\{[\s\S]*\})\s*$/;
+
+/** DuckDB 2 writes files in the background and hands a refused write on as JSON
+ * inside a sentence of its own. This is the sentence the file system caused. */
+function ioSentence(message: string): string {
+  const wrapped = BACKGROUND_WRITE.exec(message);
+  if (!wrapped) return message;
+  try {
+    const { exception_type: type, exception_message: text } = JSON.parse(wrapped[1]) as Record<string, unknown>;
+    return type === "IO" && typeof text === "string" ? `IO Error: ${text}` : message;
+  } catch { return message; }
+}
+
 function engineIoFailure(error: unknown, reason: RegExp): boolean {
   const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === "string" && /^(?:IO|I\/O) Error:/i.test(message) &&
-    /(?:write|writing|create|creating|open)/i.test(message) && reason.test(message);
+  if (typeof message !== "string") return false;
+  const sentence = ioSentence(message);
+  return /^(?:IO|I\/O) Error:/i.test(sentence) &&
+    /(?:write|writing|create|creating|open)/i.test(sentence) && reason.test(sentence);
 }
 
 function nothingFree(read: () => StorageState): boolean {

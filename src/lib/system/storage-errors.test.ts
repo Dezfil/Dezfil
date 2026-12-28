@@ -4,11 +4,16 @@ import { authFailure } from "@/lib/auth/http";
 import { isStorageExhausted, rethrowStorageFailure } from "./storage-errors";
 import { trustedEngineError } from "@/lib/trusted-connection";
 
+/** A write that DuckDB 2 made in the background, in its own words. */
+const inBackground = (text: string, type = "IO") =>
+  `IO Error: Async write failed for range [offset=49156104, size=24578047]: ${JSON.stringify({ exception_type: type, exception_message: text, errno: "28" })}`;
+
 afterEach(() => vi.restoreAllMocks());
 it.each([
   Object.assign(new Error("write failed"), { code: "ENOSPC" }),
   Object.assign(new Error("database or disk is full"), { code: "SQLITE_FULL" }),
   new Error('IO Error: Could not write file "private/path": No space left on device'),
+  new Error(inBackground('Could not write file "private/path": No space left on device')),
 ])("names a refused destination write through both funnels: %s", async error => {
   for (const funnel of [errorResponse, authFailure]) {
     const answer = funnel(error);
@@ -28,9 +33,14 @@ it("tells a full disk from a broken one where the store's shared memory file can
 });
 
 it.each(["Permission denied", "Operation not permitted", "Read-only file system", "Input/output error"])("maps native %s to internal before format wrappers", reason => {
-  const error = new Error(`IO Error: Cannot open file "destination": ${reason}`);
-  expect(() => rethrowStorageFailure(error)).toThrow(expect.objectContaining({ code: "internal", status: 500 }));
-  expect(trustedEngineError(error)).toMatchObject({ code: "internal", status: 500 });
+  for (const message of [
+    `IO Error: Cannot open file "destination": ${reason}`,
+    inBackground(`Could not write file "destination": ${reason}`),
+  ]) {
+    const error = new Error(message);
+    expect(() => rethrowStorageFailure(error)).toThrow(expect.objectContaining({ code: "internal", status: 500 }));
+    expect(trustedEngineError(error)).toMatchObject({ code: "internal", status: 500 });
+  }
 });
 
 it.each(["Permission denied", "Operation not permitted", "Read-only file system", "Input/output error"])("ignores %s in filenames and data", reason => {
@@ -60,6 +70,10 @@ it.each([
   'IO Error: Could not open file "no space left on device.shp": No such file or directory',
   'IO Error: Could not open file "no space left on device.shp": not recognized as a supported file format.',
   'IO Error: Could not write file "data": Invalid data: no space left on device in row 1',
+  inBackground('Could not write file "no space left on device.csv": File too large'),
+  inBackground('Could not write file "data": No space left on device', "Conversion"),
+  'IO Error: Async write failed for range [offset=1, size=2]: {"exception_type":"IO", broken}: No space left on device}',
+  `Invalid Input Error: ${inBackground('Could not write file "data": No space left on device')}`,
 ])("does not classify file names or data as exhaustion: %s", message => {
   expect(isStorageExhausted(new Error(message))).toBe(false);
 });

@@ -77,7 +77,9 @@ function refuseCopy(reason = "No space left on device") {
       const target = /\bCOPY\b[\s\S]*\bTO\s+'([^']+)'/i.exec(args[0]);
       if (target) {
         writeFileSync(target[1], "partial");
-        throw new Error(`IO Error: Could not write file "${target[1]}": ${reason}`);
+        // As DuckDB 2 says it: the refused background write, as JSON in a sentence.
+        const refused = { exception_type: "IO", exception_message: `Could not write file "${target[1]}": ${reason}` };
+        throw new Error(`IO Error: Async write failed for range [offset=0, size=7]: ${JSON.stringify(refused)}`);
       }
       return Reflect.apply(original, this, args);
     } as typeof original);
