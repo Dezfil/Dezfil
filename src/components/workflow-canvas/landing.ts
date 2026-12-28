@@ -28,16 +28,20 @@ function columnAfter(x: number, standing: Position[]): number {
   return near.length > 0 ? Math.min(...near) : x + COLUMN_STEP;
 }
 
-/** The first free row at or under `y` in the column at `x`. A step is longer
- * than the clearance by more than the grid rounds away, so every try is
- * lower than the one before and the search ends. */
+/** The first free row at or under `y` in the column at `x`. Every try leaves
+ * the tiles it met above it, so there are never more tries than tiles. A
+ * place can be any number an API caller saved: far enough out, a row more
+ * is the same number, and the search stops there. */
 function freeRow(x: number, y: number, standing: Position[]): Position {
   let at = y;
-  for (;;) {
+  for (let tries = 0; tries < standing.length; tries++) {
     const inTheWay = standing.filter((p) => Math.abs(p.x - x) < COLUMN_REACH && Math.abs(p.y - at) < ROW_CLEAR);
-    if (inTheWay.length === 0) return { x, y: at };
-    at = snap(Math.max(...inTheWay.map((p) => p.y)) + ROW_STEP);
+    if (inTheWay.length === 0) break;
+    const next = snap(Math.max(...inTheWay.map((p) => p.y)) + ROW_STEP);
+    if (!(next > at)) break;
+    at = next;
   }
+  return { x, y: at };
 }
 
 const highest = (places: Position[]) => Math.min(...places.map((p) => p.y));

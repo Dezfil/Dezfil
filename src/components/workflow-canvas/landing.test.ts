@@ -61,6 +61,13 @@ describe("a tile without a place", () => {
     expect(landTiles(graph.members.slice(1), edges, { "src:stations": { x: 48, y: 40 }, far: { x: 2000, y: 0 } })).toEqual({ a: { x: 288, y: 40 } });
   });
 
+  it("ends its search where a row more is the same number", () => {
+    // Any finite place can be saved over the API, and 1e20 + 144 is 1e20.
+    expect(landAfter([{ x: 48, y: 1e20 }], [{ x: 48, y: 1e20 }, { x: 288, y: 1e20 }])).toEqual({ x: 288, y: 1e20 });
+    expect(landAfter([{ x: 1e20, y: 40 }], [{ x: 1e20, y: 40 }])).toEqual({ x: 1e20, y: 184 });
+    expect(landAfter([{ x: 0, y: -1e20 }], [{ x: 240, y: -1e20 }]).y).toBeLessThan(0);
+  });
+
   it("ends its search on a tile that stands off the grid", () => {
     // 144 under 11 is 155, which the grid takes to 152: 141 away, and free.
     expect(landAfter([{ x: 0, y: 11 }], [{ x: 240, y: 11 }])).toEqual({ x: 240, y: 152 });

@@ -135,6 +135,20 @@ describe("new tiles on an open page", () => {
 });
 
 describe("a tile that stays", () => {
+  it("stands where it landed until a reload, also when it reads something else by then", () => {
+    // Only the table is saved. Two steps arrive that read it; then the second
+    // is changed to read the first, and a third arrives that reads the second.
+    // Nothing on screen moves, so the open page goes on from where the second
+    // landed; a fresh page knows only what each reads now.
+    const layout = layoutOf({ "src:stations": { x: 48, y: 40 } });
+    const first = graphOf([buffer("p", "stations"), buffer("q", "stations")]);
+    const then = graphOf([buffer("p", "stations"), buffer("q", "p"), buffer("r", "q")]);
+    const open = reconcileNodes(page(graphOf([], layout), layout), first, layout, {})!;
+    expect(positionsOf(open)).toMatchObject({ p: { x: 288, y: 40 }, q: { x: 288, y: 184 } });
+    expect(positionsOf(reconcileNodes(open, then, layout, {})!)).toMatchObject({ p: { x: 288, y: 40 }, q: { x: 288, y: 184 }, r: { x: 528, y: 184 } });
+    expect(initialPositions(then, layout)).toMatchObject({ p: { x: 288, y: 40 }, q: { x: 528, y: 40 }, r: { x: 768, y: 40 } });
+  });
+
   it("keeps its place, selection, size and the drag in hand", () => {
     const layout = layoutOf(RACKS_ARRANGED);
     const held = page(graphOf(RACKS), layout).map((n) =>
