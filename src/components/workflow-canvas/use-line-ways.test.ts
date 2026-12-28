@@ -87,6 +87,21 @@ describe("when the ways are worked out", () => {
     expect(open.lines()).toBe(before);
     expect(searches).toHaveBeenCalledTimes(1);
   });
+
+  it("and when that fails, every line keeps its curve and the canvas stands", () => {
+    const told = vi.spyOn(console, "error").mockImplementation(() => {});
+    const open = page(graphOf(RACKS), layoutOf(row));
+    searches.mockImplementationOnce(() => {
+      throw new Error("a fault in the search");
+    });
+    open.tile("joined", { position: { x: 768, y: 184 } });
+    expect(open.lines()).toBe(open.now.edges);
+    expect(told).toHaveBeenCalledTimes(1);
+    // The next change is worked out again.
+    open.tile("joined", { position: { x: 768, y: 40 } });
+    expect(Object.keys(bends(open.lines()))).toHaveLength(3);
+    told.mockRestore();
+  });
 });
 
 describe("a drag", () => {

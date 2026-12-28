@@ -5,6 +5,20 @@ import { lineWays, standingOn, type Way } from "./line-ways";
 import { positionsOf } from "./screen-positions";
 import { isMemberNode, type FlowNode, type ReadFlowEdge } from "./to-flow";
 
+type Standing = ReturnType<typeof standingOn>;
+const NONE: ReadonlyMap<string, Way> = new Map();
+
+/** The ways, or none when working them out fails: a line behind a tile is a
+ * small thing, a canvas that does not open is not. */
+function waysOf({ tiles, lines }: Standing): ReadonlyMap<string, Way> {
+  try {
+    return lineWays(tiles, lines).ways;
+  } catch (error) {
+    console.error("The lines' ways around the tiles could not be worked out.", error);
+    return NONE;
+  }
+}
+
 /**
  * The canvas's lines with the ways of those that bend around tiles.
  *
@@ -24,7 +38,7 @@ export function useLineWays(nodes: FlowNode[], edges: ReadFlowEdge[]): ReadFlowE
     positionsOf(members),
   );
   const at = JSON.stringify(standing);
-  const work = () => ({ at, ways: lineWays(standing.tiles, standing.lines).ways });
+  const work = () => ({ at, ways: waysOf(standing) });
   const [kept, keep] = useState(work);
   if (dragged === "[]" && kept.at !== at) keep(work());
   const { ways } = kept;

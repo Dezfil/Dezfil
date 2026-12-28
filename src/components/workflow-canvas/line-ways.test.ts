@@ -180,6 +180,20 @@ describe("which lines bend", () => {
     }
   });
 
+  it("a tile so far out that a turn's width is lost in its place keeps its line's curve", () => {
+    // An API caller may save any number: from 1e17 on, the few units a line
+    // needs before a port are no part of the number any more.
+    for (const far of [1e15, 1e16, 1e17, 1e20, 1e300]) {
+      for (const at of [{ x: far, y: 0 }, { x: 480, y: far }, { x: -far, y: 0 }, { x: far, y: far }]) {
+        const on = canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), { "src:table": { x: 0, y: 0 }, "src:between": { x: 240, y: 0 }, reader: at });
+        const { ways } = lineWays(on.tiles, on.lines);
+        for (const way of ways.values()) expect(way.path, JSON.stringify(at)).toMatch(/^M114 36 L[-+.\de ]+ (C[-+.\de ]+ (L[-+.\de ]+ )?)*L[-+.\de ]+$/);
+      }
+    }
+    const lost = canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), { "src:table": { x: 0, y: 0 }, "src:between": { x: 240, y: 0 }, reader: { x: 1e20, y: 0 } });
+    expect(lineWays(lost.tiles, lost.lines).ways.size).toBe(0);
+  });
+
   it("the badge alone is enough, and only a step wears one", () => {
     // Each curve passes just over the middle tile's square, through where a
     // badge sits on its corner.

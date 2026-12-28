@@ -118,6 +118,22 @@ export function cornersOf(points: Point[]): Point[] {
   return corners;
 }
 
+/** Whether level and upright pieces take turns from port to port. Between
+ * places so large that a few units more are the same number, a piece can
+ * have no length left, and then the corners around it are gone. */
+function isWhole(corners: Point[]): boolean {
+  return (
+    corners.length >= 4 &&
+    corners.length % 2 === 0 &&
+    corners.every((p, i) => {
+      if (i === 0) return true;
+      const before = corners[i - 1];
+      const [across, down] = [Math.abs(p.x - before.x), Math.abs(p.y - before.y)];
+      return i % 2 === 1 ? down < SAME && across >= SAME : across < SAME && down >= SAME;
+    })
+  );
+}
+
 /**
  * The corners of a way for each errand, its ports included, or why there is
  * no good one. `steps` counts the states visited, a measure of the work that
@@ -212,7 +228,8 @@ export function findWays(obstacles: Obstacle[], errands: Errand[]): { ways: (Poi
         const points: Point[] = [end];
         for (let s = state; s >= 0; s = cameFrom[s]) points.push({ x: xs[(s >> 1) % across], y: ys[((s >> 1) / across) | 0] });
         points.push(start);
-        return cornersOf(points.reverse());
+        const corners = cornersOf(points.reverse());
+        return isWhole(corners) ? corners : null;
       }
       if (!(state & 1) || isEdge[j] || j === startJ || j === endJ) {
         if (i + 1 < across && !levelShut[crossing]) level(state, i, j, i + 1);
