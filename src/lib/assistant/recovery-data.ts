@@ -2,6 +2,7 @@ import { boundedBodyText } from "@/lib/api/bounded-body";
 import { ApiError } from "@/lib/api/errors";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { RunReceipt } from "./runs";
+import { shortWords } from "./short-words";
 
 export const RECOVERY_LIMITS = { slots: 8, accountSlots: 4, accountReservations: 2, reservationMs: 5 * 60_000, receipts: 256, receiptBytes: 64 * 1024, submissionBytes: 128 * 1024, liveBytes: 1024 * 1024 } as const;
 export const jsonBytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value), "utf8");
@@ -14,9 +15,19 @@ export function parkedBytes(value: unknown): number {
 }
 export function recoveryLimit(): never { throw new ApiError("assistant_recovery_limit", ERROR_CATALOGUE.assistant_recovery_limit, 413); }
 
+/** The words of a record, a name in them included, cut to what is read of them.
+ * An action's line repeats its question, so a long one stands there twice. */
+export function withShortWords(receipt: RunReceipt): RunReceipt {
+  return { ...receipt,
+    actions: receipt.actions.map((action) => ({ ...action, ...(action.label !== undefined ? { label: shortWords(action.label) } : {}),
+      ...(action.subject?.name !== undefined ? { subject: { ...action.subject, name: shortWords(action.subject.name) } } : {}) })),
+    ...(receipt.confirmations ? { confirmations: receipt.confirmations.map((settled) => settled.confirmation
+      ? { ...settled, confirmation: { ...settled.confirmation, target: shortWords(settled.confirmation.target), consequence: shortWords(settled.confirmation.consequence) } } : settled) } : {}) };
+}
+
 /** Trim only display detail. Identities, outcomes and exact open arguments survive. */
 export function compactReceipt(input: RunReceipt, maximum: number, terminal: boolean): RunReceipt {
-  const receipt = structuredClone(input);
+  let receipt = structuredClone(input);
   if (jsonBytes(receipt) <= maximum) return receipt;
   receipt.incomplete = true;
   receipt.text = "";
@@ -44,6 +55,7 @@ export function compactReceipt(input: RunReceipt, maximum: number, terminal: boo
       }
     }
   }
+  if (jsonBytes(receipt) > maximum) receipt = withShortWords(receipt);
   if (jsonBytes(receipt) > maximum) recoveryLimit();
   // Keep the largest UTF-8 prefix that fits; surrogate pairs are never split.
   const points = Array.from(input.text);

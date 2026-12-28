@@ -384,7 +384,7 @@ async function* processCalls(
       return true;
     }
     if (ctx.signal?.aborted) { yield { type: "done", reason: "interrupted" }; return true; }
-    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
+    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call, confirmation?.words);
     if (confirmation) {
       const parked = {
         confirmation: confirmation.words,

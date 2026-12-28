@@ -3,7 +3,7 @@ import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { getAccount } from "@/lib/metadata/accounts";
 import type { ActionEffects, ResolvedConfirmation } from "./action-metadata";
 import type { RecordedSubject } from "./record-label";
-import { RECOVERY_LIMITS, compactReceipt, jsonBytes, parkedBytes, recoveryLimit } from "./recovery-data";
+import { RECOVERY_LIMITS, compactReceipt, jsonBytes, parkedBytes, recoveryLimit, withShortWords } from "./recovery-data";
 import { createHash, randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { ASSISTANT_ACCOUNT_CAPACITY, ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
@@ -131,9 +131,11 @@ export class AssistantRunStore {
   private retainTerminal(id: string) {
     const entry = this.entries.get(id)!;
     delete entry.asked;
-    entry.receipt = compactReceipt(entry.receipt, RECOVERY_LIMITS.receiptBytes, true);
+    // First its place among the ended ones, so that it leaves in its turn
+    // whatever becomes of its record.
     if (!this.terminals.includes(id)) this.terminals.push(id);
     while (this.terminals.length > RECOVERY_LIMITS.receipts) this.entries.delete(this.terminals.shift()!);
+    entry.receipt = compactReceipt(entry.receipt, RECOVERY_LIMITS.receiptBytes, true);
   }
   reserve(scope: AccountScope): RunReceipt {
     const accountId = requireAccountScope(scope);
@@ -181,15 +183,18 @@ export class AssistantRunStore {
     return pendingId;
   }
   /** Reserve space before admission, including the protected terminal receipt.
-   * Result bodies never enter recovery; 4 KiB per action remains for outcome metadata. */
-  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }) {
+   * Result bodies never enter recovery; 4 KiB per action remains for outcome metadata.
+   * An action that asks first is counted with its question, which stays in
+   * the record and is repeated in the action's line. */
+  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }, question?: ResolvedConfirmation) {
     const receipt = structuredClone(this.lookup(scope, id).receipt);
-    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, status: "attempted" });
+    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, status: "attempted", ...(question ? { label: question.target } : {}) });
+    if (question) (receipt.confirmations ??= []).push({ id: randomUUID(), runId: id, tool: call.name, args: {}, confirmation: question, callId: call.id, decision: "superseded" });
     const compact = compactReceipt(receipt, RECOVERY_LIMITS.liveBytes, false);
     // The terminal projection: no action's or settled gate's arguments
     // survive it, so an admitted gate can always settle within the bound.
-    const terminal = { ...compact, text: "", actions: compact.actions.map(({ args, ...identity }) => { void args; return identity; }),
-      ...(compact.confirmations ? { confirmations: compact.confirmations.map(({ args, ...identity }) => { void args; return identity; }) } : {}) };
+    const terminal = withShortWords({ ...compact, text: "", actions: compact.actions.map(({ args, ...identity }) => { void args; return identity; }),
+      ...(compact.confirmations ? { confirmations: compact.confirmations.map(({ args, ...identity }) => { void args; return identity; }) } : {}) });
     if (jsonBytes(terminal) + 4096 > RECOVERY_LIMITS.receiptBytes) recoveryLimit();
   }
   checkPark(scope: AccountScope, id: string, data: unknown) {
