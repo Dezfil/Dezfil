@@ -24,7 +24,7 @@ import { ShareDialog } from "../sharing/ShareDialog";
 import { SignedIn } from "../sharing/signed-in";
 import { ResultsPane } from "../sql/ResultsPane";
 import { SnippetsMenu } from "../sql/SnippetsMenu";
-import { cssRulesOf, moduleClass } from "../testing/css-rules";
+import { cssRulesOf, isRead, moduleClass } from "../testing/css-rules";
 import { HostElement, HostNode, installDomHost } from "../testing/dom-host";
 import { dressProblems, isRow, KIT, rulesOutsideTheKit, TICK, type DressExceptions } from "../testing/menu-dress";
 import { WidgetRail } from "../widgets/WidgetRail";
@@ -404,6 +404,12 @@ describe("one sheet and one row", () => {
     expect((await problemsOf(menu)).sort()).toEqual(Object.keys(KEPT[menu] ?? {}).sort());
   });
 
+  it("reads every rule it goes through: one it cannot read could dress a row unseen", () => {
+    expect(OUTSIDE.length).toBeGreaterThan(1000);
+    expect(OUTSIDE.filter((rule) => !isRead(rule)).map((rule) => `${rule.file} ${rule.selector}`)).toEqual([]);
+    expect(cssRulesOf(".menu { color: var(--fg); &:hover { background: var(--bg-hover); } }", "src/seed.module.css").filter((rule) => !isRead(rule))).not.toEqual([]);
+  });
+
   /* A menu of a test's own: the kit's sheet, two rows with an icon, the line and Delete, each part open to a seed. */
   const OWN = "src/components/seed.module.css";
   const of = (names: string) => names.split(" ").map((name) => (name.startsWith("own-") ? moduleClass(name.slice(4), OWN) : moduleClass(name, KIT))).join(" ");
@@ -437,6 +443,13 @@ describe("one sheet and one row", () => {
       "seed.module.css .menu :is(a, button):focus-visible dresses a row: background",
       'seed.module.css .menu > [role="menuitem"][data-active] dresses a row: background',
     ]);
+  });
+
+  it("fails on the two highlights the filter and the picker once drew for themselves", async () => {
+    expect(await seeded('.menu [role="menuitem"]:hover { background: var(--accent-dim); color: var(--accent); }', { sheet: "sheet own-menu" }))
+      .toEqual(['seed.module.css .menu [role="menuitem"]:hover dresses a row: background, color']);
+    expect(await seeded(".row[data-active] { background: var(--bg-hover); }", { row: "item own-row" }))
+      .toEqual(["seed.module.css .row[data-active] dresses a row: background"]);
   });
 
   it("fails on a line in the old tone, drawn as an edge or as a thin box", async () => {

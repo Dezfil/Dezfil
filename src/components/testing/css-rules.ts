@@ -23,9 +23,14 @@ export function cssRules(file: string): CssRule[] {
   return cssRulesOf(readFileSync(file, "utf8"), file);
 }
 
-/** The same of a stylesheet's text, for a rule a test writes itself. */
+/** The same of a stylesheet's text, for a rule a test writes itself. A
+ * statement such as `@layer base, kit;` and the steps of an animation are
+ * no rules. */
 export function cssRulesOf(css: string, file: string): CssRule[] {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const text = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
+    .replace(/@[\w-]+[^;{}]*;/g, "");
   const out: CssRule[] = [];
   const re = /([^{}]+)\{([^{}]*)\}/g;
   for (let m = re.exec(text); m; m = re.exec(text)) {
@@ -121,6 +126,34 @@ export function reachesInState(
  * it may take on, and a rule that names it can reach the element then. */
 const STANDING = new Set(["role", "data-danger"]);
 
+/** One part of a compound: any element, a pseudo-class or element, a class,
+ * an attribute, a tag. A pseudo-class with a list in it is read before. */
+const PART = /^(?:\*|::?[\w-]+|\.([\w-]+)|\[([\w-]+)([^\]]*)\]|([a-zA-Z][\w-]*))/;
+
+/** Whether the reader below knows every part of a rule's selector. A rule
+ * nested in another is one it does not. */
+export function isRead(rule: CssRule): boolean {
+  const reads = (selector: string): boolean => {
+    for (let rest = selector.trim(); rest;) {
+      const call = /^::?[\w-]+\(/.exec(rest);
+      if (call) {
+        let depth = 0, end = call[0].length - 1;
+        do { if (rest[end] === "(") depth += 1; if (rest[end] === ")") depth -= 1; end += 1; } while (depth > 0 && end < rest.length);
+        if (depth > 0) return false;
+        const inner = rest.slice(call[0].length, end - 1);
+        if (!/^(-?\d*n?([+-]\d+)?|odd|even)$/.test(inner.replace(/\s/g, "")) && !splitList(inner).every(reads)) return false;
+        rest = rest.slice(end);
+        continue;
+      }
+      const part = PART.exec(rest) ?? /^\s*[\s>+~]\s*/.exec(rest);
+      if (!part) return false;
+      rest = rest.slice(part[0].length);
+    }
+    return true;
+  };
+  return reads(rule.selector);
+}
+
 /** Whether one compound can match the element in some state of it and of
  * the page: classes, tags and the attributes above are read off the
  * element, a pseudo-class, a global scope and any other attribute may hold. */
@@ -136,7 +169,7 @@ function mayMatch(compound: string, file: string, el: HostElement): boolean {
       rest = rest.slice(end);
       continue;
     }
-    const part = /^(?:\*|::?[\w-]+|\.([\w-]+)|\[([\w-]+)([^\]]*)\]|([a-zA-Z][\w-]*))/.exec(rest);
+    const part = PART.exec(rest);
     if (!part) return true;
     const [whole, name, attr, value, tag] = part;
     if (name && !classes.includes(moduleClass(name, file))) return false;
