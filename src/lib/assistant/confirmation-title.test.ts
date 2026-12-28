@@ -76,6 +76,16 @@ describe("a map", () => {
     metadataDb().prepare("UPDATE maps SET name = ? WHERE name = 'x'").run(other);
     expect(await title(who, "publish_map", { id: map.id })).toBe(`Publish Trams (${map.id})?`);
   });
+  it.each(["\u200b", "\u3164\u2800", "\u034f \u0007"])("is asked about by its id when nobody can see its name (%j)", async (name) => {
+    const who = ada(), map = createMap(who.scope, "x");
+    metadataDb().prepare("UPDATE maps SET name = ? WHERE id = ?").run(name, map.id);
+    expect(await title(who, "publish_map", { id: map.id })).toBe(`Publish ${map.id}?`);
+  });
+  it("gives its beginning and its id when the name is longer than anybody reads", async () => {
+    const who = ada(), whole = createMap(who.scope, "x".repeat(200)), longer = createMap(who.scope, "y".repeat(201));
+    expect(await title(who, "publish_map", { id: whole.id })).toBe(`Publish ${"x".repeat(200)}?`);
+    expect(await title(who, "publish_map", { id: longer.id })).toBe(`Publish ${"y".repeat(200)}… (${longer.id})?`);
+  });
   it("counts another person's map only when this person can open it", async () => {
     const who = ada(), bea = askingPerson("bea", origin, () => {}), map = createMap(who.scope, "Trams"), theirs = createMap(bea.scope, "Trams");
     expect(await title(who, "publish_map", { id: map.id })).toBe("Publish Trams?");
@@ -130,6 +140,27 @@ describe("a layer", () => {
     expect(await title(who, "delete_layer", { id: roads.id }, onMap(here.id))).toBe(`Delete Roads (${roads.id}) in Tram lines?`);
     createMap(who.scope, "Tram lines");
     expect(await title(who, "delete_layer", { id: roads.id }, onMap(here.id))).toBe(`Delete Roads (${roads.id}) in Tram lines (${trams.id})?`);
+  });
+  it("never reads as another layer does: one on this map that is called like the two names together, or one of another split", async () => {
+    const who = ada(); await facts(who);
+    const here = createMap(who.scope, "Here"), trams = createMap(who.scope, "Tram lines");
+    const roads = await layerOn(who, trams.id, "Roads"), there = () => title(who, "delete_layer", { id: roads.id }, onMap(here.id));
+    expect(await there()).toBe("Delete Roads in Tram lines?");
+    const local = await layerOn(who, here.id, "Roads  in Tram lines");
+    expect(await there()).toBe(`Delete Roads (${roads.id}) in Tram lines?`);
+    expect(await title(who, "delete_layer", { id: local.id }, onMap(here.id))).toBe(`Delete Roads  in Tram lines (${local.id})?`);
+    // "A in B in C" is A on the map "B in C", and "A in B" on the map C.
+    const north = createMap(who.scope, "North"), wide = createMap(who.scope, "Rails in North");
+    const one = await layerOn(who, wide.id, "Old"), other = await layerOn(who, north.id, "Old in Rails");
+    expect(await title(who, "delete_layer", { id: one.id }, onMap(here.id))).toBe(`Delete Old (${one.id}) in Rails in North?`);
+    expect(await title(who, "delete_layer", { id: other.id }, onMap(here.id))).toBe(`Delete Old in Rails (${other.id}) in North?`);
+  });
+  it("may hold the word in its name where no map is called like the rest of it", async () => {
+    const who = ada(); await facts(who);
+    const here = createMap(who.scope, "Here"), stops = await layerOn(who, here.id, "Stops in Berlin");
+    expect(await title(who, "delete_layer", { id: stops.id }, onMap(here.id))).toBe("Delete Stops in Berlin?");
+    failing = ["/api/maps"];
+    expect(await title(who, "delete_layer", { id: stops.id }, onMap(here.id))).toBe(`Delete Stops in Berlin (${stops.id})?`);
   });
   it("keeps every id it can't prove needless", async () => {
     const who = ada(); await facts(who);
