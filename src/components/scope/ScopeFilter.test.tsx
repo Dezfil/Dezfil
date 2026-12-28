@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { scopeRows } from "./model";
-import { ScopeMenuRows } from "./ScopeFilter";
+import { ALL_SCOPE, scopeRows, type ProjectScope } from "./model";
+import { ScopeFilter, ScopeMenuRows } from "./ScopeFilter";
 
 /**
  * The project filter's shared group: one's own projects first, then the
@@ -23,7 +23,7 @@ const rows = scopeRows(items, projects, (m: { p: string | null }) => (m.p ? [m.p
 describe("the project filter's shared group", () => {
   it("lists one's own projects, then the shared ones with their owners, then unfiled", () => {
     expect(rows.map((r) => [r.id, r.count, r.shared ? r.owner : null])).toEqual([
-      ["all", 4, null],
+      [ALL_SCOPE, 4, null],
       ["port", 1, null],
       ["quay", 0, null],
       ["berlin", 2, "Ada"],
@@ -48,5 +48,37 @@ describe("the project filter's shared group", () => {
     const html = renderToStaticMarkup(<ScopeMenuRows rows={own} scope={{ kind: "all" }} onPick={() => {}} />);
     expect(html).not.toContain("Shared with you");
     expect(html).not.toContain('role="separator"');
+  });
+});
+
+describe("the filter's face", () => {
+  const face = (scope: ProjectScope, drawn = rows) =>
+    renderToStaticMarkup(<ScopeFilter rows={drawn} scope={scope} onPick={() => {}} />).replace(/<svg.*?<\/svg>/g, "");
+
+  it("keeps the count's place while the number is on its way, and says no number", () => {
+    const waiting = face({ kind: "project", id: "port" }, scopeRows(null, projects, () => []));
+    expect(waiting).toContain("Port traffic");
+    expect(waiting).toMatch(/<span class="[^"]*faceCount[^"]*"><\/span>/);
+    expect(waiting).not.toContain("data-scope-count");
+    expect(face({ kind: "project", id: "port" })).toMatch(/faceCount[^"]*" data-scope-count="true">· 1</);
+  });
+
+  it("has no place for a count under All projects, which prints none", () => {
+    expect(face({ kind: "all" })).not.toContain("faceCount");
+  });
+
+  it("says \"This project\" and looks picked for one it has no name for", () => {
+    for (const scope of [{ kind: "project", id: "gone" }, { kind: "invalid" }] as const) {
+      expect(face(scope)).toContain("This project");
+      expect(face(scope)).toContain('data-on="true"');
+    }
+  });
+
+  it("ticks the row that is picked, and none for a project it has no row for", () => {
+    const ticks = (scope: ProjectScope) =>
+      renderToStaticMarkup(<ScopeMenuRows rows={rows} scope={scope} onPick={() => {}} />).match(/activeRow/g)?.length ?? 0;
+    expect([{ kind: "all" }, { kind: "none" }, { kind: "project", id: "port" }].map((s) => ticks(s as ProjectScope))).toEqual([1, 1, 1]);
+    expect(ticks({ kind: "project", id: "gone" })).toBe(0);
+    expect(ticks({ kind: "invalid" })).toBe(0);
   });
 });

@@ -20,7 +20,7 @@ import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ProjectTag } from "./MapsScreen";
 import { ScopeFilter } from "./scope/ScopeFilter";
 import { ListCount, ListHeading } from "./ListHeading";
-import { headingLine, pickedProject, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, pickedProject, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
@@ -76,6 +76,7 @@ export function WorkflowsScreen() {
   const { scope, setScope } = useProjectScope();
   const {
     state: listState,
+    known,
     retry,
     mutate,
     refresh,
@@ -349,23 +350,9 @@ export function WorkflowsScreen() {
 
       <div className={gallery.toolbar}>
         <ScopeFilter
-          rows={
-            world
-              ? scopeRows(world.all, world.projects, (w) =>
-                  w.projectId ? [w.projectId] : [],
-                )
-              : []
-          }
+          rows={scopeRows(known.all, known.projects, (w) => (w.projectId ? [w.projectId] : []))}
           scope={scope}
-          onPick={(id) =>
-            setScope(
-              id === "all"
-                ? { kind: "all" }
-                : id === "none"
-                  ? { kind: "none" }
-                  : { kind: "project", id },
-            )
-          }
+          onPick={(id) => setScope(scopeOfRow(id))}
         />
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />

@@ -71,3 +71,98 @@ describe("a failure", () => {
     expect(world.state).toMatchObject({ status: "failed", failure: { status: 500, request: "all" } });
   });
 });
+
+describe("what the filter knows while a list loads or has failed", () => {
+  const A = { kind: "project", id: "a" } as const;
+  const B = { kind: "project", id: "b" } as const;
+  const names = [
+    { id: "a", name: "Atlas", updatedAt: "2026-02-01T00:00:00Z" },
+    { id: "b", name: "Berlin", updatedAt: "2026-01-01T00:00:00Z" },
+  ];
+  const known = () => [world.known.projects?.map((p) => p.name) ?? null, world.known.all?.map((t) => t.id) ?? null];
+
+  it("is nothing at first, then each answer as it lands", async () => {
+    await show(A);
+    expect(known()).toEqual([null, null]);
+    await answer("/api/projects", names);
+    expect(known()).toEqual([["Atlas", "Berlin"], null]);
+    await answer("/api/things", [{ id: "one" }, { id: "two" }]);
+    expect(known()).toEqual([["Atlas", "Berlin"], ["one", "two"]]);
+    expect(world.state.status).toBe("pending");
+  });
+
+  it("stays when the picked project's list fails", async () => {
+    await show(A);
+    await answer("/api/projects", names);
+    await answer("/api/things?project=a", { error: { code: "internal", message: "No." } }, 500);
+    await answer("/api/things", [{ id: "one" }]);
+    expect(world.state.status).toBe("failed");
+    expect(known()).toEqual([["Atlas", "Berlin"], ["one"]]);
+  });
+
+  it("stays from one project to the next and back, whatever order the answers come in", async () => {
+    await show(A);
+    await answer("/api/projects", names);
+    await answer("/api/things", [{ id: "one" }]);
+    await answer("/api/things?project=a", [{ id: "one" }]);
+    await show(B);
+    expect([world.state.status, ...known()]).toEqual(["pending", ["Atlas", "Berlin"], ["one"]]);
+    // Back before B has answered: A's list stands and asks again, and its
+    // answers land first.
+    const late = asked.splice(0);
+    await show(A);
+    expect([world.state.status, ...known()]).toEqual(["ready", ["Atlas", "Berlin"], ["one"]]);
+    await answer("/api/projects", names);
+    await answer("/api/things", [{ id: "one" }, { id: "new" }]);
+    await answer("/api/things?project=a", [{ id: "one" }]);
+    expect(world.state).toMatchObject({ status: "ready", value: { scoped: [{ id: "one" }] } });
+    // B's answers, older, come last and change nothing.
+    asked = late;
+    await answer("/api/things", []);
+    await answer("/api/projects", []);
+    await answer("/api/things?project=b", []);
+    expect(known()).toEqual([["Atlas", "Berlin"], ["one", "new"]]);
+    expect(world.state).toMatchObject({ status: "ready", value: { scoped: [{ id: "one" }] } });
+    await show(B);
+    expect([world.state.status, ...known()]).toEqual(["pending", ["Atlas", "Berlin"], ["one", "new"]]);
+  });
+
+  it("follows a change made on the page into the next load", async () => {
+    await show(A);
+    await answer("/api/projects", names);
+    await answer("/api/things", [{ id: "one" }, { id: "two" }]);
+    await answer("/api/things?project=a", [{ id: "one" }]);
+    await act(async () => { world.mutate((w) => ({ ...w, all: w.all.filter((t) => t.id !== "one"), scoped: [] })); });
+    world = out.world!;
+    expect(known()).toEqual([["Atlas", "Berlin"], ["two"]]);
+    await show(B);
+    expect(known()).toEqual([["Atlas", "Berlin"], ["two"]]);
+  });
+
+  it("does not let an answer from before a change bring back what the change took", async () => {
+    await show(A);
+    await answer("/api/projects", names);
+    await answer("/api/things", [{ id: "one" }, { id: "two" }]);
+    await answer("/api/things?project=a", [{ id: "one" }]);
+    const remove = world.mutate;
+    await show(B);
+    await act(async () => { remove((w) => ({ ...w, all: w.all.filter((t) => t.id !== "one"), scoped: [] })); });
+    await answer("/api/things", [{ id: "one" }, { id: "two" }]);
+    expect(known()).toEqual([["Atlas", "Berlin"], ["two"]]);
+  });
+});
+
+describe("a project whose id is \"all\"", () => {
+  it("is not everything: Show all from there reads the whole list anew", async () => {
+    await show({ kind: "project", id: "all" });
+    await answer("/api/projects", []);
+    await answer("/api/things", [{ id: "one" }]);
+    await answer("/api/things?project=all", refusal("No project with id all."), 404);
+    expect(world.state.status).toBe("failed");
+    await show({ kind: "all" });
+    expect(world.state.status).toBe("pending");
+    await answer("/api/projects", []);
+    await answer("/api/things", [{ id: "one" }]);
+    expect(world.state).toMatchObject({ status: "ready", value: { scoped: [{ id: "one" }] } });
+  });
+});

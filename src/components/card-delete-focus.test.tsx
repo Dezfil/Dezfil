@@ -45,6 +45,7 @@ vi.mock("./scope/use-scope-world", async () => {
       const [world, setWorld] = useState(server.world);
       return {
         state: { status: "ready", value: world },
+        known: world,
         retry: () => {},
         mutate: (change: (w: unknown) => unknown) => setWorld(change),
         refresh: async () => setWorld(server.world),
@@ -59,6 +60,7 @@ vi.mock("./projects/read", async () => {
       const [world, setWorld] = useState(server.world);
       return {
         state: { status: "ready", value: world },
+        known: world,
         retry: () => {},
         mutate: (change: (w: unknown) => unknown) => setWorld(change),
         refresh: async () => setWorld(server.world),

@@ -8,6 +8,8 @@
    wrapper is the toolbar's own flex child. */
 .wrap {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .trigger {
@@ -22,7 +24,8 @@
   font-size: var(--text-body);
   font-weight: 500;
   white-space: nowrap;
-  flex: none;
+  min-width: 0;
+  max-width: 100%;
   transition:
     border-color var(--dur-micro) ease,
     background var(--dur-micro) ease;
@@ -58,6 +61,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   max-width: 260px;
 }
 
@@ -92,6 +96,12 @@
      first item lands (measured at 2.5 px). */
   font-variant-numeric: tabular-nums;
   flex: none;
+}
+
+/* The toolbar's filter stands before its number does: room for three
+   digits from the start, so the search beside it stays where it is. */
+.trigger:not(.triggerCompact) .faceCount {
+  min-width: calc(3ch + 0.6em);
 }
 
 .face[data-on] .faceCount {

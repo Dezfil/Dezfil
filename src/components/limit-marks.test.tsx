@@ -30,7 +30,7 @@ vi.mock("./use-view-prefs", async (original) => ({
 }));
 vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
-  useScopeWorld: () => ({ state: { status: "ready", value: worlds.maps }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+  useScopeWorld: () => ({ state: { status: "ready", value: worlds.maps }, known: worlds.maps, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
 vi.mock("./sharing/use-project-people", async (original) => ({

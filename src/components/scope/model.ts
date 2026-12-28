@@ -33,10 +33,15 @@ export function scopeParam(scope: ProjectScope): string | null {
  * one it was: the projects' names, the whole list, the picked project's. */
 export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" } as const;
 
+/** The row of All projects. An empty value, because a project can have any
+ * other: one whose id is "all" is a project like the rest. */
+export const ALL_SCOPE = "";
+
 export interface ScopeRow {
-  id: string; // "all" | "none" | a project id
+  id: string; // ALL_SCOPE | "none" | a project id
   name: string;
-  count: number;
+  /** None until a whole list has said how many: a 0 is only ever a known 0. */
+  count: number | null;
   /** A project someone else owns and shares with the reader. */
   shared?: true;
   /** That project's owner, by first name. */
@@ -61,8 +66,11 @@ export function pickedProject(
   return projects?.find((p) => p.id === scope.id) ?? null;
 }
 
-/** The unset scope's row id. */
-export const ALL_SCOPE = "all";
+/** The scope a row of the filter stands for. */
+export function scopeOfRow(id: string): ProjectScope {
+  if (id === ALL_SCOPE) return { kind: "all" };
+  return id === "none" ? { kind: "none" } : { kind: "project", id };
+}
 
 /** What a row prints beside its name, on the control's face and in its
  * menu: All projects prints nothing, whatever its value; every other
@@ -73,7 +81,7 @@ export const ALL_SCOPE = "all";
  * the three lists and the add-layer catalog's two views inherit it
  * without a second edit. */
 export function printedCount(row: {
-  id: string;
+  id: string | null;
   count: number | null;
 }): number | null {
   return row.id === ALL_SCOPE ? null : row.count;
@@ -83,15 +91,17 @@ export function printedCount(row: {
  * shared with them (each with its owner's first name), and Not in a
  * project; zero counts included. `membershipOf` returns every project an
  * item is in; empty means unfiled. A dataset therefore counts in each of
- * its projects and as unfiled only with none. */
+ * its projects and as unfiled only with none. What has not been read yet is
+ * null: without the items the rows stand without counts, and without the
+ * projects the two rows that need no name stand alone. */
 export function scopeRows<T>(
-  items: T[],
-  projects: ScopeProject[],
+  items: T[] | null,
+  projects: ScopeProject[] | null,
   membershipOf: (item: T) => string[],
 ): ScopeRow[] {
   const perProject = new Map<string, number>();
   let unfiled = 0;
-  for (const item of items) {
+  for (const item of items ?? []) {
     const memberships = membershipOf(item);
     if (memberships.length === 0) unfiled += 1;
     for (const id of memberships) {
@@ -100,37 +110,33 @@ export function scopeRows<T>(
   }
   const sharedWithReader = (p: ScopeProject) => !!p.role && p.role !== "owner";
   const row = (p: ScopeProject): ScopeRow => {
-    const base = { id: p.id, name: p.name, count: perProject.get(p.id) ?? 0 };
+    const base = { id: p.id, name: p.name, count: items && (perProject.get(p.id) ?? 0) };
     if (!sharedWithReader(p)) return base;
     const owner = p.owner ? firstName(p.owner.name) : null;
     return owner ? { ...base, shared: true, owner } : { ...base, shared: true };
   };
+  const named = projects ?? [];
   return [
-    { id: ALL_SCOPE, name: "All projects", count: items.length },
-    ...projects.filter((p) => !sharedWithReader(p)).map(row),
-    ...projects.filter(sharedWithReader).map(row),
-    { id: "none", name: "Not in a project", count: unfiled },
+    { id: ALL_SCOPE, name: "All projects", count: items && items.length },
+    ...named.filter((p) => !sharedWithReader(p)).map(row),
+    ...named.filter(sharedWithReader).map(row),
+    { id: "none", name: "Not in a project", count: items && unfiled },
   ];
 }
 
-/** The active row for the control's face; an invalid or unknown scope
- * has no row (the world is refusing) and reads as All for display.
- * Before the world resolves there are no rows: the face then carries
- * no count at all rather than asserting one. */
+/** The active row for the control's face. A project that has no row, since
+ * its name has not arrived or it cannot be opened, reads "This project" and
+ * never "All projects": the list below is not everything. */
 export function activeRow(
   rows: ScopeRow[],
   scope: ProjectScope,
-): { id: string; name: string; count: number | null } {
-  const id =
-    scope.kind === "project"
-      ? scope.id
-      : scope.kind === "none"
-        ? "none"
-        : ALL_SCOPE;
-  return (
-    rows.find((r) => r.id === id) ??
-    rows[0] ?? { id: ALL_SCOPE, name: "All projects", count: null }
-  );
+): { id: string | null; name: string; count: number | null } {
+  if (scope.kind === "invalid") return { id: null, name: "This project", count: null };
+  const id = scope.kind === "project" ? scope.id : scope.kind === "none" ? "none" : ALL_SCOPE;
+  const row = rows.find((r) => r.id === id);
+  if (row) return row;
+  if (scope.kind === "project") return { id, name: "This project", count: null };
+  return { id, name: scope.kind === "none" ? "Not in a project" : "All projects", count: null };
 }
 
 /** The heading's second line: a scope names itself and what it holds, an

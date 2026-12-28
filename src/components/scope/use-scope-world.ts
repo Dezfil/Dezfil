@@ -16,6 +16,11 @@ import { SCOPE_READS, scopeParam, type ProjectScope, type ScopeProject } from ".
  * as the failure state — never a silent All. Mutations overlay in
  * place; the quiet refresh is generation-guarded so a read that started
  * before a newer mutation writes nothing.
+ *
+ * The projects' names and the whole list are also kept on their own, each
+ * from the newest read of it that answered: the project filter draws its
+ * name, its rows and their counts from them while a list loads or after
+ * it failed.
  */
 
 export interface ScopeWorld<T> {
@@ -25,6 +30,18 @@ export interface ScopeWorld<T> {
   all: T[];
   /** The active scope's results (=== all under All projects). */
   scoped: T[];
+}
+
+/** What the filter can say whatever the list is doing; null is not read yet. */
+export interface KnownScopes<T> {
+  projects: ScopeProject[] | null;
+  all: T[] | null;
+}
+
+/** The two kept answers, each with the turn of the read it came from. */
+interface Kept<T> {
+  projects: { turn: number; value: ScopeProject[] } | null;
+  all: { turn: number; value: T[] } | null;
 }
 
 export async function readProjectsDirectory(): Promise<ScopeProject[]> {
@@ -47,6 +64,7 @@ export function useScopeWorld<T>(opts: {
   fetchScoped: (param: string) => Promise<T[]>;
 }): {
   state: Async<ScopeWorld<T>>;
+  known: KnownScopes<T>;
   retry: () => void;
   mutate: (transform: (world: ScopeWorld<T>) => ScopeWorld<T>) => void;
   refresh: () => Promise<void>;
@@ -54,10 +72,27 @@ export function useScopeWorld<T>(opts: {
   const { kind, scope, fetchUnscoped, fetchScoped } = opts;
   const param = scope.kind === "invalid" ? "" : scopeParam(scope);
 
+  const [kept, setKept] = useState<Kept<T>>({ projects: null, all: null });
+  const turns = useRef(0);
+  const generation = useRef(0);
+
   const load = useCallback(async (): Promise<ScopeWorld<T>> => {
+    turns.current += 1;
+    const turn = turns.current;
+    const began = generation.current;
+    // An answer from before a change never undoes it, and a slower, older one
+    // never takes the place of a newer.
+    const stale = () => generation.current !== began;
+    const newer = (now: { turn: number } | null) => turn > (now?.turn ?? 0);
     const [projects, all, scoped] = await Promise.all([
-      asRequest<ScopeProject[]>(SCOPE_READS.projects, readProjectsDirectory()),
-      asRequest<T[]>(SCOPE_READS.all, fetchUnscoped()),
+      asRequest<ScopeProject[]>(SCOPE_READS.projects, readProjectsDirectory()).then((value) => {
+        if (!stale()) setKept((now) => (newer(now.projects) ? { ...now, projects: { turn, value } } : now));
+        return value;
+      }),
+      asRequest<T[]>(SCOPE_READS.all, fetchUnscoped()).then((value) => {
+        if (!stale()) setKept((now) => (newer(now.all) ? { ...now, all: { turn, value } } : now));
+        return value;
+      }),
       param === null ? null : asRequest<T[]>(SCOPE_READS.picked, fetchScoped(param)),
     ]);
     return { projects, all, scoped: scoped ?? all };
@@ -66,13 +101,14 @@ export function useScopeWorld<T>(opts: {
 
   const { state: loadState, retry } = useAsync<ScopeWorld<T>>(
     load,
-    `${kind}:${param ?? "all"}`,
+    // A project may have any id, "all" among them, so the kind of the scope
+    // is part of the key.
+    `${kind}:${scope.kind}:${param ?? ""}`,
   );
   const [edits, setEdits] = useState<{
     base: ScopeWorld<T>;
     value: ScopeWorld<T>;
   } | null>(null);
-  const generation = useRef(0);
 
   const base = loadState.status === "ready" ? loadState.value : null;
   const value = base ? (edits && edits.base === base ? edits.value : base) : null;
@@ -85,6 +121,15 @@ export function useScopeWorld<T>(opts: {
           current && base && current.base === base ? current.value : base;
         if (!from || !base) return current;
         return { base, value: transform(from) };
+      });
+      setKept((now) => {
+        if (!now.projects || !now.all) return now;
+        const all = now.all.value;
+        const next = transform({ projects: now.projects.value, all, scoped: all });
+        return {
+          projects: { ...now.projects, value: next.projects },
+          all: { ...now.all, value: next.all },
+        };
       });
     },
     [base],
@@ -99,6 +144,7 @@ export function useScopeWorld<T>(opts: {
 
   return {
     state: value ? { status: "ready", value } : loadState,
+    known: value ?? { projects: kept.projects?.value ?? null, all: kept.all?.value ?? null },
     retry,
     mutate,
     refresh,

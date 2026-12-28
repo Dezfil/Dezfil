@@ -29,7 +29,7 @@ import { CatalogWorkbench } from "./CatalogWorkbench";
 import { followName, followSeed, homeLine, impliedQuery, typedInHome } from "./catalog-state";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
-import { parseScope, type ProjectScope } from "../../scope/model";
+import { scopeOfRow, type ProjectScope } from "../../scope/model";
 import { useProjectName } from "../../shell/use-project-name";
 import {
   useCatalogTables,
@@ -243,7 +243,7 @@ export function AddLayerCatalog({
     onOffered: settleOffered,
   });
   const pickScope = useCallback((id: string) => {
-    setScope(parseScope(id === "all" ? null : id));
+    setScope(scopeOfRow(id));
   }, []);
   // Names as the map's SQL types them: on someone else's map one's own
   // datasets carry one's SQL name, and one line under the scope says so.

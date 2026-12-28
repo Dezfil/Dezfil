@@ -37,6 +37,7 @@ import {
 import { ScopeFilter } from "./scope/ScopeFilter";
 import {
   datasetProjectFact,
+  scopeOfRow,
   scopeRows,
   headingLine,
   pickedProject,
@@ -126,6 +127,7 @@ export function TablesScreen({
   const { scope, setScope } = useProjectScope();
   const {
     state: listState,
+    known,
     retry,
     mutate,
     refresh,
@@ -589,21 +591,9 @@ export function TablesScreen({
 
       <div className={gallery.toolbar}>
         <ScopeFilter
-          rows={
-            world
-              ? scopeRows(world.all, world.projects, (x) => x.projectIds)
-              : []
-          }
+          rows={scopeRows(known.all, known.projects, (x) => x.projectIds)}
           scope={scope}
-          onPick={(id) =>
-            setScope(
-              id === "all"
-                ? { kind: "all" }
-                : id === "none"
-                  ? { kind: "none" }
-                  : { kind: "project", id },
-            )
-          }
+          onPick={(id) => setScope(scopeOfRow(id))}
         />
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />

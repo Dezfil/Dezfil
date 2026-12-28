@@ -16,7 +16,9 @@ import styles from "./ScopeFilter.module.css";
  * The project filter: first in the toolbar, the active scope and its
  * count on its face, the popover listing All projects, every project
  * and Not in a project with the active row checked. The rows' counts
- * arrive derived; this control only presents and picks. What a row
+ * arrive derived; this control only presents and picks. The count's place
+ * on the face stands before the number does, so nothing beside the filter
+ * moves when it lands. What a row
  * prints is the model's printedCount — All projects prints none, on the
  * face and in the menu alike, and every other row keeps its number.
  * Both count elements carry `data-scope-count` so a check can read the
@@ -40,7 +42,7 @@ export function ScopeFilter({
 }) {
   const active = activeRow(rows, scope);
   const faceCount = printedCount(active);
-  const scoped = scope.kind === "none" || scope.kind === "project";
+  const scoped = scope.kind !== "all";
   const triggerClass = [
     styles.trigger,
     scoped ? styles.triggerOn : null,
@@ -59,9 +61,9 @@ export function ScopeFilter({
         <span className={styles.face} data-on={scoped || undefined}>
           <IconFolder />
           <span className={styles.faceName}>{active.name}</span>
-          {faceCount !== null && (
-            <span className={styles.faceCount} data-scope-count>
-              · {faceCount}
+          {scoped && (
+            <span className={styles.faceCount} data-scope-count={faceCount !== null || undefined}>
+              {faceCount !== null && <>· {faceCount}</>}
             </span>
           )}
           <span className={styles.caret}>
@@ -88,13 +90,12 @@ export function ScopeMenuRows({
   onPick: (id: string) => void;
 }) {
   const active = activeRow(rows, scope);
-  const scoped = scope.kind === "none" || scope.kind === "project";
   const firstShared = rows.find((row) => row.shared)?.id ?? null;
   return (
     <>
       {rows.map((row) => {
         const count = printedCount(row);
-        const isActive = row.id === active.id && (scoped || row.id === "all");
+        const isActive = row.id === active.id;
         return (
           <Fragment key={row.id}>
             {row.id === firstShared && (

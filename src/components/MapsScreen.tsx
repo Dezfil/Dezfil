@@ -31,7 +31,7 @@ import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, pickedProject, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, pickedProject, scopeParam, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { AsyncState } from "./ui/AsyncState";
@@ -124,6 +124,7 @@ export function MapsScreen({
   const { scope, setScope } = useProjectScope();
   const {
     state: listState,
+    known,
     retry,
     mutate,
     refresh,
@@ -435,23 +436,9 @@ export function MapsScreen({
 
       <div className={gallery.toolbar}>
         <ScopeFilter
-          rows={
-            world
-              ? scopeRows(world.all, world.projects, (m) =>
-                  m.projectId ? [m.projectId] : [],
-                )
-              : []
-          }
+          rows={scopeRows(known.all, known.projects, (m) => (m.projectId ? [m.projectId] : []))}
           scope={scope}
-          onPick={(id) =>
-            setScope(
-              id === "all"
-                ? { kind: "all" }
-                : id === "none"
-                  ? { kind: "none" }
-                  : { kind: "project", id },
-            )
-          }
+          onPick={(id) => setScope(scopeOfRow(id))}
         />
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
