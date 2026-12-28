@@ -5,8 +5,10 @@ import type { CanvasEdge, CanvasMember } from "./graph";
  * Where a tile without a place lands: a step in the column after what it
  * reads, a table in the first column, each in the next free row. Opening a
  * workflow, a read that brings new tiles to an open page and a tool added
- * beside the selected tile all land by this, so the same workflow shows the
- * same spots whichever way it was reached.
+ * beside the selected tile all land by this. From the same places, and with
+ * the same tiles arriving in the same order, the spots are the same; a tile
+ * that stands is not moved, so an open page keeps a spot that a fresh one
+ * would choose differently by then.
  *
  * Pure. Nothing that already stands is moved, and nothing is saved.
  */

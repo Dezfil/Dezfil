@@ -31,20 +31,19 @@ import { CanvasResults } from "./CanvasResults";
 import { NoteMenu } from "./NoteMenu";
 import { NOTE_TOOL_LIMIT } from "./use-canvas-notes";
 import { useCanvasEditing, type HistoryChrome } from "./use-canvas-editing";
+import { useOpeningNodes } from "./use-opening-nodes";
 import { usePageSelection } from "./use-page-selection";
 import type { WorkflowRunner } from "./use-workflow-run";
 import type { RecipeCoordinator } from "./use-recipe-edits";
 import type { CanvasGraph } from "./graph";
-import { initialPositions, type LayoutRead } from "./placement";
+import type { LayoutRead } from "./placement";
 import { reconcileNodes } from "./reconcile-nodes";
 import { unechoedPlacements } from "./screen-positions";
 import {
   flowEdges,
-  flowNodes,
   isMemberNode,
   isNoteNode,
   NOTE_A11Y_ID,
-  noteFlowNode,
   type FlowNode,
   type NoteFlowNode,
   type ReadFlowEdge,
@@ -187,13 +186,7 @@ function Canvas({
   const { zoom } = useViewport();
   const lod = zoom < FAR_ZOOM ? "far" : "near";
   const [animating, setAnimating] = useState(false);
-  // The notes are in the first nodes too, so the first fit takes them
-  // into its bounds with the members.
-  const initial = useMemo(
-    () => [...layout.notes.map((n, i) => noteFlowNode(n, false, i)), ...flowNodes(graph, initialPositions(graph, layout))],
-    [graph, layout],
-  );
-  const [nodes, setNodes] = useState<FlowNode[]>(initial);
+  const [nodes, setNodes] = useOpeningNodes(graph, layout);
   // Whether a panel is open, for the fits that run outside render.
   const hasPanel = useRef(false);
   const selectedMember = useMemo(() => {
