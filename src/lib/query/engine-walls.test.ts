@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -153,12 +154,12 @@ describe("the guard", () => {
       ...["duckdb_temporary_files", "duckdb_live_query_metrics", "duckdb_external_resources", "duckdb_external_resource_types", "duckdb_grammar_extensions", "duckdb_dialects", "duckdb_triggers", "duckdb_eviction_queues", "duckdb_available_metrics", "duckdb_secret_type_parameters",
         "pragma_metadata_info", "checkpoint", "force_checkpoint", "enable_logging", "truncate_duckdb_logs", "load_aws_credentials"].map((name) => `SELECT * FROM ${name}()`),
       ...["register_external_resource", "create_external_resource", "add_grammar_extension", "sql_tokenize"].map((name) => `SELECT * FROM ${name}('x')`),
-      "SELECT invoke(lambda x: getenv(x), 'HOME')", "SHOW ALL TABLES", "SELECT * FROM (SHOW ALL TABLES)", "SHOW VARIABLES", "SHOW DATABASES",
+      "SHOW ALL TABLES", "SELECT * FROM (SHOW ALL TABLES)", "SHOW VARIABLES", "SHOW DATABASES",
     ]) {
       const answer = await run(sql).then((result) => ({ rows: JSON.stringify(result.preview) }), (error: { status?: number }) => ({ status: error.status }));
-      // An answer is allowed where it tells nothing. None of these has one that does.
-      if ("rows" in answer) expect(`${sql} => ${answer.rows}`).not.toMatch(/=> .*(somebody-elses-row|elsewhere|\.parquet|read_parquet|\/tables\/)/);
-      else expect(answer.status, sql).toBe(400);
+      if ("status" in answer) { expect(answer.status, sql).toBe(400); continue; }
+      // An answer is allowed where it tells nothing of anybody else, and no path.
+      for (const told of ["somebody-elses-row", "elsewhere", ".parquet", "read_parquet", directory, homedir()]) expect(answer.rows.includes(told), `${sql} tells ${told}`).toBe(false);
     }
     // The trial does not refuse what a person may ask.
     for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM summary(TABLE roads)", "PIVOT roads ON name USING count(*)", "FROM (PIVOT roads ON name USING count(*))",
@@ -224,6 +225,7 @@ describe("the guard", () => {
       "SELECT * FROM duckdb_secrets()",
       "SELECT * FROM duckdb_logs()",
       "SELECT getenv('HOME')",
+      "SELECT invoke(lambda x: getenv(x), 'HOME')",
       "SELECT getvariable('x')",
       "SELECT to_aggregate_state(1, 'sum', ['INTEGER'])",
       "SELECT __internal_compress_string_uhugeint('x')",
