@@ -154,8 +154,13 @@
     background: Highlight;
   }
 
-  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]),
+  .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    color: HighlightText;
+  }
+
+  /* What stands in the row lies on the highlight, with no ground of its own. */
   .item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) * {
+    background-color: transparent;
     color: HighlightText;
   }
 }

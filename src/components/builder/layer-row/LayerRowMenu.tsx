@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Menu, MenuItem, MenuLine } from "../../ui/Menu";
+import { useState } from "react";
+import { Menu, MenuItem, MenuLine, useAskAgain } from "../../ui/Menu";
 import {
   ChevronIcon,
   CodeIcon,
@@ -48,47 +48,36 @@ function Body({
   cascadeDataset,
   layerDataDownloads,
 }: Actions) {
-  const [confirm, setConfirm] = useState<"duplicate" | "delete" | null>(null);
+  const { asked, ask, cancel, body } = useAskAgain<"duplicate" | "delete">();
   // The three formats fold behind one Export row (field round:
   // three of the menu's eight seats went to variants of one action). The
   // rail they open on is the header export menu's own gesture — Data
   // there, Export data here, the same fold both times.
   const [exportsOpen, setExportsOpen] = useState(false);
-  const bodyRef = useRef<HTMLSpanElement>(null);
   const phone = useBuilderPhone() !== null;
-
-  // Swapping the body unmounts the item that was focused, and `keepOpen`
-  // deliberately skips the close that would otherwise hand focus back to
-  // the trigger — so without this a keyboard opening loses focus to the
-  // document and the arrow keys stop reaching the confirm.
-  useEffect(() => {
-    if (confirm === null) return;
-    const first = bodyRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
-    first?.focus();
-  }, [confirm]);
 
   // Both confirms survive the move from the row into the menu, as menu
   // states rather than inline icon pairs: a destructive action still takes
   // a second, deliberate press.
-  if (confirm === "delete") {
+  if (asked === "delete") {
     return (
-      <span ref={bodyRef} role="none" className={styles.menuBody}>
+      <span ref={body} role="none" className={styles.menuBody}>
         <MenuItem danger onSelect={onDelete}>
           {cascade
             ? `Delete “${layerName}” and ${cascadeDataset ?? "its drawn dataset"}`
             : "Confirm delete"}
         </MenuItem>
-        <MenuItem keepOpen onSelect={() => setConfirm(null)}>
+        <MenuItem keepOpen onSelect={cancel}>
           Cancel
         </MenuItem>
       </span>
     );
   }
-  if (confirm === "duplicate") {
+  if (asked === "duplicate") {
     return (
-      <span ref={bodyRef} role="none" className={styles.menuBody}>
+      <span ref={body} role="none" className={styles.menuBody}>
         <MenuItem onSelect={onDuplicate}>Create a copy</MenuItem>
-        <MenuItem keepOpen onSelect={() => setConfirm(null)}>
+        <MenuItem keepOpen onSelect={cancel}>
           Cancel
         </MenuItem>
       </span>
@@ -97,14 +86,14 @@ function Body({
   // The source editor and the export want a wider window than a phone's; the
   // end of the list of layers says so.
   return (
-    <span ref={bodyRef} role="none" className={styles.menuBody}>
+    <span ref={body} role="none" className={styles.menuBody}>
       {!phone && <MenuItem onSelect={onEditSource} icon={<CodeIcon />}>
         Edit source
       </MenuItem>}
       <MenuItem onSelect={onRename} icon={<PencilIcon />}>
         Rename
       </MenuItem>
-      <MenuItem keepOpen onSelect={() => setConfirm("duplicate")} icon={<CopyIcon />}>
+      <MenuItem keepOpen onSelect={() => ask("duplicate")} icon={<CopyIcon />}>
         Duplicate
       </MenuItem>
       {/* A group, not loose rows — the kit's menus expect items, groups or
@@ -145,7 +134,7 @@ function Body({
         )}
       </div>}
       <MenuLine />
-      <MenuItem danger keepOpen onSelect={() => setConfirm("delete")} icon={<TrashIcon />}>
+      <MenuItem danger keepOpen onSelect={() => ask("delete")} icon={<TrashIcon />}>
         {cascade ? "Delete layer + dataset…" : "Delete layer"}
       </MenuItem>
     </span>

@@ -1,9 +1,9 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { Button } from "./Button";
-import { Menu, MenuItem, MenuLine } from "./Menu";
+import { Menu, MenuItem, MenuLine, useAskAgain } from "./Menu";
 
 /**
  * When an open menu lets go of its trigger. A scroll that moves the
@@ -126,6 +126,46 @@ describe("a menu under the application's button", () => {
     expect(button().getAttribute("aria-busy")).toBe("true");
     act(() => button().click());
     expect(menu()).toBeNull();
+  });
+
+  it("keeps the focus it was given back while what was chosen is on its way", () => {
+    function Download() {
+      const [busy, setBusy] = useState(false);
+      return <Menu label="Format" triggerAs={Button} trigger={busy ? "Preparing" : "Download"} busy={busy}><MenuItem onSelect={() => setBusy(true)}>CSV</MenuItem></Menu>;
+    }
+    act(() => root.render(<Download />));
+    act(() => button().click());
+    act(() => menu()!.querySelector('[role="menuitem"]')!.click());
+    expect(menu()).toBeNull();
+    expect(button().textContent).toContain("Preparing");
+    // A disabled button cannot hold the focus; this one says so and is none.
+    expect(button().disabled).toBe(false);
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    expect(host.document.activeElement).toBe(button());
+  });
+});
+
+describe("a menu that asks again", () => {
+  function Rows() {
+    const { asked, ask, cancel, body } = useAskAgain<"delete">();
+    return asked ? (
+      <span ref={body}><MenuItem danger>Confirm delete</MenuItem><MenuItem keepOpen onSelect={cancel}>Cancel</MenuItem></span>
+    ) : (
+      <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={() => ask("delete")}>Delete</MenuItem></span>
+    );
+  }
+  const on = () => host.document.activeElement?.textContent;
+  const press = (words: string) => {
+    const row = menu()!.querySelectorAll('[role="menuitem"]').find((r) => r.textContent === words)!;
+    act(() => { row.focus(); row.click(); });
+  };
+
+  it("carries the focus to the first of its new rows, and back to the row that asked", () => {
+    openWith({}, <Rows />);
+    press("Delete");
+    expect(on()).toBe("Confirm delete");
+    press("Cancel");
+    expect(on()).toBe("Delete");
   });
 });
 

@@ -913,7 +913,7 @@ code, .mono { font-family: var(--font-mono); }
   color: var(--on-accent);
 }
 
-.kit-button-btn[data-variant="primary"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accent-bright);
 }
 
@@ -923,7 +923,7 @@ code, .mono { font-family: var(--font-mono); }
   background: var(--bg-panel);
 }
 
-.kit-button-btn[data-variant="secondary"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -933,7 +933,7 @@ code, .mono { font-family: var(--font-mono); }
   font-weight: 500;
 }
 
-.kit-button-btn[data-variant="quiet"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="quiet"]:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--fg);
   background: var(--bg-hover);
 }
@@ -944,14 +944,14 @@ code, .mono { font-family: var(--font-mono); }
   background: var(--danger-dim);
 }
 
-.kit-button-btn[data-variant="danger"]:hover:not(:disabled) {
+.kit-button-btn[data-variant="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 /* Disabled and busy both read without relying on colour: the label stays,
    the cursor follows the app-wide convention, and a busy button carries a
    visible spinner beside its text. */
-.kit-button-btn:disabled {
+.kit-button-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.55;
   cursor: default;
 }
@@ -1701,8 +1701,13 @@ select.kit-field-field {
     background: Highlight;
   }
 
-  .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]),
+  .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) {
+    color: HighlightText;
+  }
+
+  /* What stands in the row lies on the highlight, with no ground of its own. */
   .kit-menu-item:is(:hover:not([data-one-lit]), :focus-visible, [data-active]) * {
+    background-color: transparent;
     color: HighlightText;
   }
 }

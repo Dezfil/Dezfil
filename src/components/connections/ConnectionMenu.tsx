@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
-import { Menu, MenuItem, MenuLine } from "@/components/ui/Menu";
+import { Menu, MenuItem, MenuLine, useAskAgain } from "@/components/ui/Menu";
 import { CopyIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import { IconDownload } from "@/components/gallery-icons";
 import { serverAddress } from "./connection-view";
@@ -21,10 +20,9 @@ function Body({
   onDelete: () => void;
   onCopied?: (address: string) => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
-  const body = useRef<HTMLSpanElement>(null);
+  const { asked, ask, cancel, body } = useAskAgain<"delete">();
 
-  if (confirming) {
+  if (asked) {
     return (
       <span ref={body} className={styles.body} role="none">
         <span className={styles.confirm} role="none">
@@ -33,7 +31,7 @@ function Body({
             : `${snapshotCount} snapshot${snapshotCount === 1 ? "" : "s"} will keep serving but can no longer refresh.`}
         </span>
         <MenuItem danger onSelect={onDelete}>Confirm delete</MenuItem>
-        <MenuItem keepOpen onSelect={() => setConfirming(false)}>Cancel</MenuItem>
+        <MenuItem keepOpen onSelect={cancel}>Cancel</MenuItem>
       </span>
     );
   }
@@ -56,7 +54,7 @@ function Body({
         Copy server address
       </MenuItem>
       <MenuLine />
-      <MenuItem danger keepOpen onSelect={() => setConfirming(true)} icon={<TrashIcon />}>
+      <MenuItem danger keepOpen onSelect={() => ask("delete")} icon={<TrashIcon />}>
         Delete
       </MenuItem>
     </span>

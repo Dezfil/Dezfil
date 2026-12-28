@@ -1571,7 +1571,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/ui/Button.module.css :: .btn:disabled",
+    "id": "src/components/ui/Button.module.css :: .btn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Sign out\"",

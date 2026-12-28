@@ -67,8 +67,9 @@ export function Menu({
   trigger: ReactNode;
   triggerProps?: { title?: string; "data-hint"?: string };
   /** The trigger as the application's button, in place of a plain one with
-   * a look of the adopter's. It is named by its own words, and opens
-   * nothing while it is busy: what the menu started is still on its way. */
+   * a look of the adopter's. It is named by its own words. While it is busy,
+   * with what the menu started still on its way, it opens nothing and keeps
+   * the focus the menu gave back to it. */
   triggerAs?: typeof Button;
   busy?: boolean;
   /** Runs for every opening gesture, immediately before the menu is
@@ -239,6 +240,7 @@ export function Menu({
 
   const onTriggerClick = (e: MouseEvent) => {
     e.stopPropagation();
+    if (busy) return;
     // Safari does not focus a button on click, and some triggers sit
     // in focus-within-gated rows: hold focus here explicitly.
     triggerRef.current?.focus();
@@ -253,7 +255,7 @@ export function Menu({
     if (open) return;
     if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
-    openMenu(true);
+    if (!busy) openMenu(true);
   };
 
   return (
@@ -267,6 +269,7 @@ export function Menu({
         <Own
           ref={triggerRef}
           busy={busy}
+          keepsFocus
           title={triggerProps?.title}
           aria-haspopup="menu"
           aria-expanded={open}
@@ -372,6 +375,29 @@ export function MenuRow({
       {end}
     </>
   );
+}
+
+/** For a menu that asks again before it acts, by putting other rows in the
+ * place of its own. The row that had the focus goes with the swap, so the
+ * focus goes on to the first of the new rows, and back to the row that asked
+ * when nothing comes of it. `body` goes on the element that holds the rows. */
+export function useAskAgain<What extends string>() {
+  const [asked, setAsked] = useState<What | null>(null);
+  const body = useRef<HTMLSpanElement>(null);
+  const from = useRef<number | null>(null);
+  const rows = () => [
+    ...(body.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+  ];
+  const ask = (what: What) => {
+    from.current = Math.max(0, rows().indexOf(document.activeElement as HTMLElement));
+    setAsked(what);
+  };
+  const cancel = () => setAsked(null);
+  useEffect(() => {
+    if (from.current === null) return;
+    rows()[asked === null ? from.current : 0]?.focus();
+  }, [asked]);
+  return { asked, ask, cancel, body };
 }
 
 /** The heading over a group of rows, which can be named by it. */
