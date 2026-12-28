@@ -3122,6 +3122,41 @@ textarea.kit-field-field {
         <p class="note">Four mutually exclusive states — pending, empty, failed, content — and empty is only ever shown <em>after</em> a request resolved. A screen that starts its collection at zero and renders empty immediately tells you there is nothing there while the request is still in flight. Failure is the note above; retry re-requests, and a late answer from a superseded attempt can never overwrite a fresh one.</p>
       </div>
 
+      <div class="spec-cell wide"><div class="sh">ListArea — <em>ListArea.module.css</em> · a list with nothing to show</div>
+        <div class="stage" style="align-items:flex-start;gap:24px;padding-bottom:20px">
+          <div class="kit-listarea-block" data-on="empty" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading">No maps yet</h4>
+              <p class="kit-listarea-sentence">A map shows your data on a basemap. Style it, then share a link.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="primary" data-size="chrome" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New map</button></div>
+          </div>
+          <div class="kit-listarea-block" data-on="failed" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="failed" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 22.2 20.4H1.8L12 3.6Z"/><path d="M12 10v4.2M12 17.4h.01"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading">Your maps didn't load</h4>
+              <p class="kit-listarea-sentence">The server is busy. Try again in a moment.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="secondary" data-size="compact" type="button">Try again</button>
+              <details class="kit-errornote-detail kit-listarea-detail">
+                <summary><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Technical detail</summary>
+                <div class="kit-errornote-detailText">Too many requests are running. Try again.</div>
+              </details>
+            </div>
+          </div>
+          <div class="kit-listarea-block" data-on="none" style="flex:1 1 200px">
+            <span class="kit-listarea-sign" data-sign="none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
+            <div class="kit-listarea-words">
+              <h4 class="kit-listarea-heading" data-typed><span class="kit-listarea-lead">No maps match </span><span class="kit-listarea-typed">“<span class="kit-listarea-cut">hexbin</span>”</span></h4>
+              <p class="kit-listarea-sentence">Check the spelling, or clear the search to see all 4 maps.</p>
+            </div>
+            <div class="kit-listarea-controls"><button class="kit-button-btn" data-variant="secondary" data-size="compact" type="button">Clear search</button></div>
+          </div>
+        </div>
+        <p class="note">One block in the list's place, hung from a line 72px under the toolbar in every state, so nothing jumps when one turns into the next. A sign, a short heading, one sentence and at most one button, the one that helps. While a list is on its way the mark shimmers here instead, and only after 300ms, so a quick answer never flashes a sign. The New tile is the grid's: with nothing beside it, it gives way.</p>
+      </div>
+
       <div class="spec-cell"><div class="sh">Status — <em>Status.module.css</em></div>
         <div class="stage col">
           <div class="kit-status-track" role="progressbar" aria-label="Uploading collisions.parquet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="62%"><div class="kit-status-bar" style="width:62%"></div></div>
