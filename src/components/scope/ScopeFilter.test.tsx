@@ -53,6 +53,27 @@ describe("the project filter's shared group", () => {
   });
 });
 
+describe("what a screen reader has of the filter", () => {
+  const drawn = (scope: ProjectScope) => renderToStaticMarkup(<ScopeFilter rows={rows} scope={scope} onPick={() => {}} />);
+  const menu = (scope: ProjectScope) => renderToStaticMarkup(<ScopeMenuRows rows={rows} scope={scope} onPick={() => {}} />);
+
+  it("is the picked project in the button's name, and none under All projects", () => {
+    expect(drawn({ kind: "project", id: "port" })).toContain('aria-label="Filter by project: Port traffic"');
+    expect(drawn({ kind: "none" })).toContain('aria-label="Filter by project: Not in a project"');
+    expect(drawn({ kind: "project", id: "gone" })).toContain('aria-label="Filter by project: This project"');
+    expect(drawn({ kind: "all" })).toContain('aria-label="Filter by project"');
+  });
+
+  it("is told which row is the current one, and only that", () => {
+    for (const [scope, name] of [[{ kind: "project", id: "port" }, "Port traffic"], [{ kind: "all" }, "All projects"], [{ kind: "none" }, "Not in a project"]] as const) {
+      const current = menu(scope).split("<button").filter((row) => row.includes('aria-current="true"'));
+      expect(current).toHaveLength(1);
+      expect(current[0]).toContain(name);
+    }
+    expect(menu({ kind: "project", id: "gone" })).not.toContain("aria-current");
+  });
+});
+
 describe("the filter's face", () => {
   const face = (scope: ProjectScope, drawn = rows) =>
     renderToStaticMarkup(<ScopeFilter rows={drawn} scope={scope} onPick={() => {}} />).replace(/<svg.*?<\/svg>/g, "");

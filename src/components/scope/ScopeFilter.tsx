@@ -53,6 +53,7 @@ export function ScopeFilter({
   return (
     <Menu
       label="Filter by project"
+      triggerLabel={scoped ? `Filter by project: ${active.name}` : undefined}
       className={styles.wrap}
       align="start"
       triggerClassName={triggerClass}
@@ -107,6 +108,7 @@ export function ScopeMenuRows({
             {row.id === "none" && <MenuLine />}
             <MenuItem
               className={isActive ? styles.activeRow : undefined}
+              current={isActive}
               onSelect={() => onPick(row.id)}
               end={
                 <>
