@@ -90,15 +90,23 @@ export function levelDistance(a: string, b: string, { over = 1, until = Infinity
   return nearest;
 }
 
-/** Whether two lines cross on the way. */
+/**
+ * Whether two lines cross on the way. Lines that touch, start or end in one
+ * point or share a stretch do not, unless they leave it on the other side.
+ * So one is moved by a hair, once to either side: what crosses both times
+ * crosses, and what only touches does so at most once.
+ */
 export function cross(a: string, b: string): boolean {
   const lineOf = (path: string) => segmentsOf(path).flatMap((s) => s.points);
   const side = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  const [p, q] = [lineOf(a), lineOf(b)];
-  for (let i = 1; i < p.length; i++)
-    for (let k = 1; k < q.length; k++) {
-      if (Math.abs(p[i].x - q[k].x) > 4 || Math.abs(p[i].y - q[k].y) > 4) continue;
-      if (side(p[i - 1], p[i], q[k - 1]) * side(p[i - 1], p[i], q[k]) < 0 && side(q[k - 1], q[k], p[i - 1]) * side(q[k - 1], q[k], p[i]) < 0) return true;
-    }
-  return false;
+  const [p, still] = [lineOf(a), lineOf(b)];
+  return [1, -1].every((by) => {
+    const q = still.map(({ x, y }) => ({ x: x + by * 0.0137, y: y + by * 0.0071 }));
+    for (let i = 1; i < p.length; i++)
+      for (let k = 1; k < q.length; k++) {
+        if (Math.abs(p[i].x - q[k].x) > 4 || Math.abs(p[i].y - q[k].y) > 4) continue;
+        if (side(p[i - 1], p[i], q[k - 1]) * side(p[i - 1], p[i], q[k]) < 0 && side(q[k - 1], q[k], p[i - 1]) * side(q[k - 1], q[k], p[i]) < 0) return true;
+      }
+    return false;
+  });
 }

@@ -445,11 +445,13 @@ describe("a canvas of 100 tiles", () => {
   const { graph, at } = largeByHand();
   const { tiles, lines } = standingOn(graph.members, graph.edges, at);
 
-  it("takes at most 400,000 steps of the search, the same on every machine", () => {
+  it("takes 200,000 to 270,000 steps of the search, the same on every machine", () => {
     expect([tiles.length, lines.length]).toEqual([100, 125]);
     const { ways, steps } = lineWays(tiles, lines);
     expect(ways.size).toBe(91);
-    expect(steps).toBeLessThanOrEqual(400_000);
+    expect(steps).toBeLessThanOrEqual(270_000);
+    // Far fewer would mean that they are not counted.
+    expect(steps).toBeGreaterThan(200_000);
   });
 
   // A shared runner's time says nothing about the search; its steps do.
