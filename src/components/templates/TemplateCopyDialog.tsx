@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TemplateDetail } from "@/lib/templates/card";
 import { formatBytes, readApiError } from "../api";
 import { serverUnreachable } from "../failure-copy";
+import { badName, NameField, namingRefusal, type NamingProblem } from "../NameField";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { FieldMessage } from "../ui/Field";
 import { comesWith } from "./template-view-model";
 import styles from "./TemplateCopyDialog.module.css";
 
@@ -46,15 +48,17 @@ interface Landed {
   members: { maps: { id: string }[]; recipes: { id: string }[] };
 }
 
-/** One POST naming the version: its answer, or why it was refused. */
-async function post(path: string, body: unknown, action: string): Promise<{ refused: string } | { answer: Response }> {
+/** One POST naming the version: its answer, or why it was refused. The
+ * copy names the project, so its refusal can be about the name; the
+ * download's cannot. */
+async function post(path: string, body: unknown, action: string): Promise<{ refused: NamingProblem } | { answer: Response }> {
   let response: Response;
   try {
     response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   } catch {
-    return { refused: serverUnreachable(action) };
+    return { refused: { words: serverUnreachable(action), name: false } };
   }
-  return response.ok ? { answer: response } : { refused: await readApiError(response) };
+  return response.ok ? { answer: response } : { refused: await namingRefusal(response) };
 }
 
 export function TemplateCopyDialog({
@@ -70,8 +74,9 @@ export function TemplateCopyDialog({
   const router = useRouter();
   const [shown, setShown] = useState<Shown>(template ? { status: "shown", template } : { status: "reading" });
   const [name, setName] = useState(template?.title ?? "");
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<NamingProblem | null>(null);
   const [copying, setCopying] = useState(false);
+  const failureId = useId();
   const read = useRef(template !== null);
 
   // The read of one, once, as the dialog opens.
@@ -92,11 +97,11 @@ export function TemplateCopyDialog({
     const described = shown.template;
     const typed = name.trim();
     if (!typed) {
-      setProblem("Give it a name.");
+      setProblem(badName("Give it a name."));
       return;
     }
     if (typed.length > NAME_MAX) {
-      setProblem(`At most ${NAME_MAX} characters.`);
+      setProblem(badName(`At most ${NAME_MAX} characters.`));
       return;
     }
     setProblem(null);
@@ -105,7 +110,7 @@ export function TemplateCopyDialog({
     if (!described.present) {
       const fetched = await post(`${at}/fetch`, { version: described.version }, "download the template");
       if ("refused" in fetched) {
-        setProblem(fetched.refused);
+        setProblem({ ...fetched.refused, name: false });
         setCopying(false);
         return;
       }
@@ -152,32 +157,28 @@ export function TemplateCopyDialog({
         </p>
       ) : (
         <>
-          <label className={styles.nameField}>
-            <span>Project name</span>
-            <input
-              autoFocus
-              value={name}
-              maxLength={NAME_MAX + 1}
-              disabled={copying}
-              onChange={(e) => {
-                setName(e.target.value);
-                setProblem(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void confirm();
-              }}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-          </label>
+          <NameField
+            label="Project name"
+            autoFocus
+            selects
+            value={name}
+            problem={problem?.name ? problem : null}
+            maxLength={NAME_MAX + 1}
+            disabled={copying}
+            onChange={(typed) => {
+              setName(typed);
+              setProblem(null);
+            }}
+            onEnter={() => void confirm()}
+          />
           <p className={styles.line} data-copy-comes>
             Comes with <b>{comesWith(shown.template)}</b>, {formatBytes(shown.template.size)}.
             {shown.template.present ? null : ` Downloads ${formatBytes(shown.template.size)} first.`} The template stays as it is.
           </p>
-          {problem ? (
-            <p className={styles.problem} role="alert">
-              {problem}
-            </p>
-          ) : null}
+          {/* A failed download or copy is not the name's. */}
+          <FieldMessage id={failureId} className={styles.failure}>
+            {problem && !problem.name ? problem.words : null}
+          </FieldMessage>
         </>
       )}
       <div className={styles.foot}>

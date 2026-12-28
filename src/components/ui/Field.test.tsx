@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
-import { act, useState } from "react";
-import { createRoot } from "react-dom/client";
+import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
+import { mountForm } from "../testing/field-host";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import { FieldBox, FieldLabel, FieldMessage, Select, TextInput, fieldError } from "./Field";
@@ -15,40 +14,9 @@ import { useRefusalFocus } from "./use-refusal-focus";
  * How they look is a browser's to say (e2e/form-fields.spec.ts).
  */
 
-let host: ReturnType<typeof installDomHost>;
-let root: ReturnType<typeof createRoot>;
-let main: HostElement;
-const hostFocus = HostElement.prototype.focus;
-/** What React wired on an element: the host has no input events of its own. */
-const props = (element: HostElement) => {
-  const key = Object.keys(element).find((name) => name.startsWith("__reactProps$"))!;
-  return (element as unknown as Record<string, { onChange: (e: unknown) => void; onKeyDown: (e: unknown) => void }>)[key];
-};
-/** React asks an old browser's way for input events when a field takes the focus here. */
-const legacy = HostElement.prototype as unknown as { attachEvent?: () => void; detachEvent?: () => void };
-beforeEach(() => {
-  host = installDomHost();
-  legacy.attachEvent = legacy.detachEvent = () => undefined;
-  // A browser's rules: what is removed or disabled takes no focus.
-  HostElement.prototype.focus = function (this: HostElement) {
-    if (!this.isConnected || this.disabled) return;
-    hostFocus.call(this);
-    this.dispatchEvent(new HostEvent("focusin", { bubbles: true }));
-  };
-  main = host.document.createElement("main");
-  host.document.body.appendChild(main);
-  root = createRoot(main as unknown as Element);
-});
-afterEach(() => {
-  act(() => root.unmount());
-  HostElement.prototype.focus = hostFocus;
-  delete legacy.attachEvent;
-  delete legacy.detachEvent;
-  host.uninstall();
-});
-const all = (selector: string) => host.document.querySelectorAll(selector);
-const one = (selector: string) => host.document.querySelector(selector)!;
-const button = (text: string) => all("button").find((b) => b.textContent === text)!;
+let form: ReturnType<typeof mountForm>;
+beforeEach(() => { form = mountForm(); });
+afterEach(() => form.unmount());
 
 describe("the dropdown", () => {
   it("is a real select in a frame that carries the place's class, with a caret nobody is told about", () => {
@@ -89,31 +57,31 @@ describe("a field in error", () => {
   });
 
   it("announces a message after a press at once, and draws nothing without one", async () => {
-    await act(async () => root.render(<FieldMessage id="why">{null}</FieldMessage>));
-    expect(main.childNodes).toHaveLength(0);
-    await act(async () => root.render(<FieldMessage id="why">Give it a name.</FieldMessage>));
-    expect(one('[id="why"]').getAttribute("role")).toBe("alert");
-    expect(main.textContent).toBe("Give it a name.");
+    await form.render(<FieldMessage id="why">{null}</FieldMessage>);
+    expect(form.main.childNodes).toHaveLength(0);
+    await form.render(<FieldMessage id="why">Give it a name.</FieldMessage>);
+    expect(form.one('[id="why"]').getAttribute("role")).toBe("alert");
+    expect(form.main.textContent).toBe("Give it a name.");
   });
 
   it("announces a message that follows typing politely, in a place that stood before it", async () => {
-    await act(async () => root.render(<FieldMessage id="why" polite>{null}</FieldMessage>));
-    const place = one('[role="status"]');
+    await form.render(<FieldMessage id="why" polite>{null}</FieldMessage>);
+    const place = form.one('[role="status"]');
     expect(place.textContent).toBe("");
-    await act(async () => root.render(<FieldMessage id="why" polite>The result needs a name.</FieldMessage>));
-    expect(one('[role="status"]')).toBe(place);
+    await form.render(<FieldMessage id="why" polite>The result needs a name.</FieldMessage>);
+    expect(form.one('[role="status"]')).toBe(place);
     expect(place.textContent).toBe("The result needs a name.");
-    expect(one('[id="why"]').getAttribute("role")).toBeNull();
-    await act(async () => root.render(<FieldMessage id="why" polite>{null}</FieldMessage>));
+    expect(form.one('[id="why"]').getAttribute("role")).toBeNull();
+    await form.render(<FieldMessage id="why" polite>{null}</FieldMessage>);
     expect(place.textContent).toBe("");
-    expect(all('[id="why"]')).toHaveLength(0);
+    expect(form.all('[id="why"]')).toHaveLength(0);
   });
 
   it("announces a name that stays taken once over ten letters, and another problem again", async () => {
     const heard: string[] = [];
     const say = async (words: string | null) => {
-      await act(async () => root.render(<FieldMessage id="why" polite>{words}</FieldMessage>));
-      const now = one('[role="status"]').textContent;
+      await form.render(<FieldMessage id="why" polite>{words}</FieldMessage>);
+      const now = form.one('[role="status"]').textContent;
       if (now !== heard.at(-1)) heard.push(now);
     };
     await say(null);
@@ -121,11 +89,15 @@ describe("a field in error", () => {
     for (const letter of "roads_2026") {
       typed += letter;
       await say(`A table named “${typed}” already exists. Choose another name.`);
-      expect(one('[id="why"]').textContent).toBe(`A table named “${typed}” already exists. Choose another name.`);
+      expect(form.one('[id="why"]').textContent).toBe(`A table named “${typed}” already exists. Choose another name.`);
     }
     expect(heard).toEqual(["", "A table named “r” already exists. Choose another name."]);
     await say("The result needs a name.");
     expect(heard).toHaveLength(3);
+    // Right again, then taken again: that is news.
+    await say(null);
+    await say("A table named “roads” already exists. Choose another name.");
+    expect(heard.slice(3)).toEqual(["", "A table named “roads” already exists. Choose another name."]);
   });
 });
 
@@ -161,41 +133,33 @@ function Naming({ answer }: { answer: () => Promise<string> }) {
 }
 
 describe("the focus after a refusal", () => {
-  const field = () => one("input");
-  const focused = () => {
-    const el = host.document.activeElement;
-    return el?.getAttribute("role") === "dialog" ? "dialog" : el?.tagName.toLowerCase();
-  };
-  const type = (value: string) => act(async () => props(field()).onChange({ target: { value } }));
+  const field = () => form.one("input");
 
   it("moves from the button into the field, and one letter clears the message", async () => {
-    await act(async () => root.render(<Naming answer={async () => "taken"} />));
-    button("Create").focus();
-    await act(async () => button("Create").click());
-    expect(focused()).toBe("input");
-    expect(field().getAttribute("aria-invalid")).toBe("true");
-    expect(field().getAttribute("aria-describedby")).toBe("why");
-    await type("B");
-    expect(all('[role="alert"]')).toHaveLength(0);
+    await form.render(<Naming answer={async () => "taken"} />);
+    await form.press(form.button("Create"));
+    expect(form.focused()).toBe("input");
+    expect(form.wrong(field())).toBe("Give it a name.");
+    await form.type(field(), "B");
+    expect(form.all('[role="alert"]')).toHaveLength(0);
     expect(field().getAttribute("aria-invalid")).toBeNull();
   });
 
   it("lands in the field after the dialog has handed the focus back, pressed with the mouse or with Enter", async () => {
     for (const press of ["mouse", "Enter"]) {
       let settle: (answer: string) => void = () => {};
-      await act(async () => root.render(<Naming key={press} answer={() => new Promise((r) => { settle = r; })} />));
-      await type("Berlin");
-      if (press === "mouse") {
-        button("Create").focus();
-        await act(async () => button("Create").click());
-      } else {
+      await form.render(<Naming key={press} answer={() => new Promise((r) => { settle = r; })} />);
+      await form.type(field(), "Berlin");
+      if (press === "mouse") await form.press(form.button("Create"));
+      else {
         field().focus();
-        await act(async () => props(field()).onKeyDown({ key: "Enter" }));
+        await form.key(field(), "Enter");
       }
-      expect(focused(), press).toBe("dialog");
-      await act(async () => settle("A project named “Berlin” exists."));
-      expect(focused(), press).toBe("input");
-      expect(one('[role="alert"]').textContent).toBe("A project named “Berlin” exists.");
+      expect(form.focused(), press).toBe("dialog");
+      settle("A project named “Berlin” exists.");
+      await form.settle();
+      expect(form.focused(), press).toBe("input");
+      expect(form.one('[role="alert"]').textContent).toBe("A project named “Berlin” exists.");
     }
   });
 });

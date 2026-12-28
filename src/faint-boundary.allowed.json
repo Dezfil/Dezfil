@@ -846,7 +846,8 @@
       "src/components/ui/Field.tsx :: NumberInput <input.field>",
       "src/components/ui/Field.tsx :: TextInput <input.field>",
       "src/components/ui/Field.tsx :: Textarea <textarea.field>",
-      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}"
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
+      "src/components/NameField.tsx :: NameField <TextInput.field.input>"
     ]
   },
   {

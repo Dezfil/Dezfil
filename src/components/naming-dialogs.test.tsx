@@ -1,0 +1,143 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TemplateDetail } from "@/lib/templates/card";
+import type { ProjectsWorld } from "./projects/read";
+import { mountForm } from "./testing/field-host";
+import { SignedIn } from "./sharing/signed-in";
+import { NewWorkflowDialog } from "./NewWorkflowDialog";
+import { ProjectsScreen } from "./ProjectsScreen";
+import { SaveResultAsDataset } from "./SaveResultAsDataset";
+import { TemplateCopyDialog } from "./templates/TemplateCopyDialog";
+
+/**
+ * The four dialogs that ask for a name and check it when a button is
+ * pressed. A refused name is said under the field, marks the field, and
+ * takes the focus back to it; one letter clears it. A request that failed
+ * for another reason is said and leaves the field alone.
+ */
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
+vi.mock("./sql/use-anchored", () => ({ useAnchored: () => ({ top: 0, left: 0 }) }));
+vi.mock("./use-view-prefs", async (original) => ({
+  ...(await original<typeof import("./use-view-prefs")>()),
+  useViewPrefs: () => ({ view: "grid", sort: "updated", settled: true, setView: vi.fn(), setSort: vi.fn() }),
+}));
+vi.mock("./projects/read", () => ({
+  useProjectsWorld: () => ({
+    state: { status: "ready", value: { projects: [], maps: [], workflows: [], tables: [] } satisfies ProjectsWorld },
+    retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn(async () => {}),
+  }),
+}));
+
+const template = {
+  id: "harbour", title: "Harbour stations", version: 2, kind: "map", present: false, size: 2_400_000, contents: null, steps: null, howMade: { datasets: [] },
+} as unknown as TemplateDetail;
+
+let form: ReturnType<typeof mountForm>;
+/** What the server answers, by path; anything else is not found. */
+let answers: Record<string, () => Response>;
+const refusal = (status: number, code: string, message: string) => () => Response.json({ error: { code, message } }, { status });
+beforeEach(() => {
+  answers = {};
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) =>
+    ((init?.method === "POST" && answers[input]) || refusal(404, "not_found", "Not found."))()));
+  form = mountForm();
+});
+afterEach(() => {
+  form.unmount();
+  vi.unstubAllGlobals();
+});
+
+const DIALOGS = [
+  {
+    what: "New project", action: "Create", path: "/api/projects",
+    open: async () => {
+      await form.render(<SignedIn account={{ name: "Bo Lindqvist", sqlName: "bo" }}><ProjectsScreen /></SignedIn>);
+      await form.press(form.all("button").find((b) => b.textContent.includes("New project"))!);
+    },
+  },
+  { what: "New workflow", action: "Create", path: "/api/recipes", open: () => form.render(<NewWorkflowDialog projectId={null} onClose={() => {}} />) },
+  {
+    what: "Make a copy", action: "Make a copy", path: "/api/templates/harbour/copy",
+    open: () => form.render(<TemplateCopyDialog id="harbour" template={{ ...template, present: true }} onClose={() => {}} />),
+  },
+];
+const field = () => form.all("input").find((input) => input.getAttribute("aria-label") === null)!;
+
+describe.each(DIALOGS)("$what", ({ action, path, open }) => {
+  it("says an empty name under the field, takes the focus there, and one letter clears it", async () => {
+    await open();
+    await form.type(field(), "  ");
+    await form.press(form.button(action));
+    expect(form.wrong(field())).toBe("Give it a name.");
+    expect(form.focused()).toBe("input");
+    expect(form.all('[role="alert"]')).toHaveLength(1);
+    await form.type(field(), "B");
+    expect(form.wrong(field())).toBeNull();
+    expect(form.all('[role="alert"]')).toHaveLength(0);
+  });
+
+  it("does the same for a name the server refuses, pressed with the mouse or with Enter", async () => {
+    answers[path] = refusal(400, "invalid_request", "That name cannot be used.");
+    await open();
+    for (const press of ["mouse", "Enter"]) {
+      await form.type(field(), `Berlin ${press}`);
+      if (press === "mouse") await form.press(form.button(action));
+      else { field().focus(); await form.key(field(), "Enter"); }
+      await form.settle();
+      expect(form.wrong(field()), press).toBe("That name cannot be used.");
+      expect(form.focused(), press).toBe("input");
+    }
+  });
+
+  it("says a failed request and leaves the field and the focus alone", async () => {
+    answers[path] = refusal(503, "internal", "The server is busy. Try again in a moment.");
+    await open();
+    await form.type(field(), "Berlin");
+    await form.press(form.button(action));
+    await form.settle();
+    expect(form.one('[role="alert"]').textContent).toBe("The server is busy. Try again in a moment.");
+    expect(form.wrong(field())).toBeNull();
+    expect(form.focused()).toBe("button");
+  });
+});
+
+describe("a template that has to be downloaded first", () => {
+  it("does not blame the name when the download fails, whatever the server calls it", async () => {
+    answers["/api/templates/harbour/fetch"] = refusal(400, "invalid_request", "The template could not be downloaded.");
+    await form.render(<TemplateCopyDialog id="harbour" template={template} onClose={() => {}} />);
+    await form.press(form.button("Make a copy"));
+    await form.settle();
+    expect(form.one('[role="alert"]').textContent).toBe("The template could not be downloaded.");
+    expect(form.wrong(field())).toBeNull();
+    expect(form.focused()).toBe("button");
+  });
+});
+
+describe("Save as dataset", () => {
+  const open = async () => {
+    await form.render(<SaveResultAsDataset sql="SELECT 1" suggestedName="Bus stops" />);
+    await form.press(form.button("Save as dataset"));
+  };
+
+  it("says a taken name under the field, takes the focus there, and one letter clears it", async () => {
+    answers["/api/operations/run"] = refusal(409, "name_taken", 'A table named "bus_stops" already exists.');
+    await open();
+    await form.press(form.button("Save"));
+    await form.settle();
+    expect(form.wrong(field())).toBe('A table named "bus_stops" already exists.');
+    expect(form.focused()).toBe("input");
+    await form.type(field(), "Bus stops 2");
+    expect(form.all('[role="alert"]')).toHaveLength(0);
+  });
+
+  it("does not blame the name for a query that failed", async () => {
+    answers["/api/operations/run"] = refusal(400, "sql_error", "The query no longer runs.");
+    await open();
+    await form.press(form.button("Save"));
+    await form.settle();
+    expect(form.one('[role="alert"]').textContent).toBe("The query no longer runs.");
+    expect(form.wrong(field())).toBeNull();
+    expect(form.focused()).toBe("button");
+  });
+});
