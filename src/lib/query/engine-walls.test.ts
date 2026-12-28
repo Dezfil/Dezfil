@@ -4,22 +4,27 @@ import path from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { closeMetadataDb } from "@/lib/metadata/db";
-import { connectQueryInstance, resetQueryInstance } from "@/lib/duckdb";
+import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
+import { connectQueryInstance, KEPT_FROM_VERSION_1, resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { tileScratchDir } from "@/lib/tiles/paths";
 import { executeQuery } from "./execute";
+import { enforceFilePolicy, READ_ONLY_REJECTION } from "./file-policy";
 import { namedSql } from "./named-sql";
-import { parseSql, readTree, sqlText } from "./sql-tree";
+import { PROJECTION_REJECTION } from "./projection-policy";
+import { isSqlNode, parseSql, readTree, sqlText, type SqlNode } from "./sql-tree";
 
 /**
- * What a person's SQL may not do, held twice: the guard refuses the text, and
- * the engine, locked as it starts, refuses the statement by itself. Each wall
- * is tried alone, so that neither hides a hole in the other.
+ * What a person's SQL may not do. The guard refuses the text, and the engine,
+ * locked as it starts, refuses most of it by itself: its own settings, other
+ * databases, extensions, the network, and every file outside its two folders.
+ * Each wall is tried alone, so that neither hides a hole in the other.
+ *
+ * Inside those two folders, where the datasets lie, the guard stands alone.
  */
 
 const initialDir = process.env.DEZFIL_DATA_DIR!;
-let directory: string, conn: DuckDBConnection;
+let directory: string, conn: DuckDBConnection, mine: string[];
 const scope = () => testAccountScope();
 const run = (sql: string) => executeQuery(scope(), sql);
 const literal = (text: string) => `'${text.replace(/'/g, "''")}'`;
@@ -33,6 +38,10 @@ beforeAll(async () => {
   const source = path.join(directory, "source.csv");
   await writeFile(source, "name,lon,lat\nowned,1,2\n");
   await ingestFile(scope(), source, "roads.csv");
+  mine = readdirSync(artifacts());
+  const other = path.join(directory, "other.csv");
+  await writeFile(other, "name,lon,lat\nsomebody-elses-row,3,4\n");
+  await ingestFile(testAccountScope(metadataDb(), "somebody-else"), other, "elsewhere.csv");
   conn = await connectQueryInstance();
 });
 afterAll(async () => {
@@ -70,7 +79,7 @@ describe("the guard", () => {
   });
 
   it("refuses a WITH clause that writes, wherever it stands", async () => {
-    const inside = path.join(artifacts(), readdirSync(artifacts())[0]), scratch = path.join(tileScratchDir(), "walls.csv");
+    const inside = path.join(artifacts(), mine[0]), scratch = path.join(tileScratchDir(), "walls.csv");
     const before = contents();
     const writing = [
       "INSERT INTO roads VALUES ('x', 1, 2, NULL) RETURNING *",
@@ -81,6 +90,8 @@ describe("the guard", () => {
     ];
     for (const statement of writing) {
       const written = `WITH w AS (${statement}) SELECT 1 AS a`;
+      // The engine reads each as a SELECT, so that it is the guard that refuses.
+      expect(await parseSql(conn, written), written).toMatchObject({ error: false });
       for (const sql of [
         written,
         `SELECT * FROM (${written})`,
@@ -91,7 +102,7 @@ describe("the guard", () => {
         `SELECT * FROM query(${literal(written)})`,
         `DESCRIBE ${written}`,
         `SELECT * FROM json_execute_serialized_sql(json_serialize_sql(${literal(written)}))`,
-      ]) await expect(run(sql), sql).rejects.toMatchObject({ code: "sql_rejected", message: expect.stringMatching(/read-only|named datasets/) });
+      ]) await expect(run(sql), sql).rejects.toMatchObject({ code: "sql_rejected", message: READ_ONLY_REJECTION });
       // The engine's own parser refuses these.
       for (const sql of [`WITH RECURSIVE w AS (${statement}) SELECT 1 AS a`, `SELECT * FROM (${statement})`]) await expect(run(sql), sql).rejects.toMatchObject({ status: 400 });
     }
@@ -100,8 +111,89 @@ describe("the guard", () => {
     expect((await run("SELECT name FROM roads")).preview).toEqual([{ name: "owned" }]);
   });
 
+  it("refuses every other statement in a WITH clause, and as a part of a SELECT", async () => {
+    for (const sql of [
+      "WITH w AS (MERGE INTO roads USING (SELECT 1 AS lon) s ON roads.lon = s.lon WHEN MATCHED THEN UPDATE SET lat = 1 RETURNING *) SELECT 1",
+      ...["CREATE TABLE x AS SELECT 1", "CREATE MACRO loud(x) AS x", "DROP VIEW roads", "ATTACH '/tmp/other.db'", "SET threads = 1", "CALL enable_logging()", "PRAGMA enable_profiling",
+        "INSTALL httpfs", "LOAD httpfs", "TRUNCATE roads", "EXPORT DATABASE '/tmp/dezfil-walls'", "VACUUM", "CHECKPOINT", "EXPLAIN ANALYZE SELECT 1", "PREPARE p AS SELECT 1", "EXECUTE p", "USE memory",
+        "COPY roads FROM '/etc/hosts'", "COPY FROM DATABASE memory TO temp", "INSERT INTO roads DEFAULT VALUES", "UPDATE roads SET lat = 1 FROM range(1)", "DELETE FROM roads USING range(1)",
+      ].map((statement) => `WITH w AS (${statement}) SELECT 1`),
+      "SELECT 1 AS a INTO copied", "SELECT 1; SELECT 2",
+    ]) await expect(run(sql), sql).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("takes only a query where a query stands, whatever it says of itself", async () => {
+    const { error, statements } = await parseSql(conn, "WITH w AS (SELECT 1 AS a) SELECT a FROM w");
+    const nestedSql = async (sql: string) => sql;
+    await expect(enforceFilePolicy(conn, { error, statements: structuredClone(statements) }, nestedSql)).resolves.toBe(false);
+    for (const said of [{}, { class: "FUNCTION" }, { expression: {} }, { type: 1 }]) {
+      const tree = structuredClone({ error, statements }) as unknown as { statements: { node: { cte_map: { map: { value: { query_node: Record<string, unknown> } }[] } } }[] };
+      tree.statements[0].node.cte_map.map[0].value.query_node = { type: "COPY_QUERY_NODE", ...said };
+      await expect(enforceFilePolicy(conn, tree as unknown as SqlNode, nestedSql), JSON.stringify(said)).rejects.toMatchObject({ message: READ_ONLY_REJECTION });
+    }
+  });
+
+  it("keeps another account's dataset out of reach, by its file and by what the engine lists", async () => {
+    const theirs = path.join(artifacts(), readdirSync(artifacts()).find((name) => !mine.includes(name))!), file = literal(theirs), folder = literal(path.join(artifacts(), "*.parquet"));
+    // What the lock alone would let through, so that what follows is a trial.
+    expect(JSON.stringify((await conn.runAndReadAll(`SELECT name FROM read_parquet(${file})`)).getRowsJson())).toContain("somebody-elses-row");
+    for (const sql of [
+      `SELECT * FROM ${file}`, `FROM ${file}`, `SELECT * FROM \`${theirs}\``, `SELECT * FROM ${folder}`, `SELECT * FROM read_parquet(${folder})`, `SELECT * FROM parquet_scan(${file})`, `SELECT * FROM read_single_parquet_file(${file})`,
+      `SELECT * FROM parquet_page_index(${file})`, `SELECT * FROM query_table('"${theirs}"')`, `SELECT * FROM query_table(['roads', ${file}])`, `SELECT * FROM query_table(by_name := true, ${file})`,
+      `SELECT * FROM query($$SELECT * FROM query('SELECT * FROM read_parquet(${file.replace(/'/g, "''")})')$$)`, `SELECT * FROM memory.main."${theirs}"`,
+      `SELECT * FROM histogram(${file}, name)`, `SELECT * FROM histogram(technique := 'roads', ${file}, name)`, `SELECT * FROM histogram(col_name := name, source := ${file})`, `SELECT * FROM histogram_values(source := ${file}, col_name := name)`,
+      `SELECT * FROM pragma_table_info(${file})`, `SELECT * FROM pragma_show(${file})`, `SELECT * FROM (TABLE ${file})`, `SELECT * FROM roads, LATERAL (SELECT * FROM ${file})`, `SELECT (SELECT count(*) FROM ${file})`,
+      `SELECT * FROM ${file} AT (VERSION => 1)`, `PIVOT ${file} ON name USING count(*)`, `UNPIVOT ${file} ON lon, lat INTO NAME n VALUE v`, "SELECT * FROM elsewhere",
+      "SELECT * FROM duckdb_views()", "SELECT v FROM duckdb_views() v", "SELECT view_name, COLUMNS('s.l') FROM duckdb_views()", "SELECT COLUMNS(lambda c: c LIKE 'sq%') FROM duckdb_views()", "SELECT COLUMNS(c -> c LIKE 'sq%') FROM duckdb_views()",
+      "SELECT view_name, #12 FROM duckdb_views()", "SELECT to_json(d) FROM duckdb_views() d", "SELECT d::VARCHAR FROM (FROM duckdb_views()) d", "SELECT view_name FROM duckdb_views() ORDER BY sql", "SELECT view_name, max(sql) OVER () FROM duckdb_views()",
+      "SELECT view_name FROM duckdb_views() NATURAL JOIN (SELECT 'x' AS sql)", "SELECT view_name FROM duckdb_views() JOIN (SELECT 'x' AS sql) USING (sql)", "WITH v AS (FROM duckdb_views()) SELECT sql FROM v", "WITH v AS MATERIALIZED (SELECT * FROM duckdb_views()) SELECT view_name FROM v",
+      "SELECT * EXCLUDE (sql) FROM duckdb_views()", "SELECT * RENAME (sql AS other) FROM duckdb_views()", "SELECT * REPLACE (sql AS view_name) FROM duckdb_views()", "SELECT view_name FROM duckdb_views() v, LATERAL (SELECT v.sql) l", "SELECT (SELECT sql) FROM duckdb_views()",
+      "SELECT sql FROM sqlite_master", "SELECT view_definition FROM information_schema.views", "SELECT definition FROM pg_catalog.pg_views", "SELECT * FROM duckdb_settings()", "SELECT name, value FROM duckdb_settings()", "SELECT extension_name, install_path FROM duckdb_extensions()",
+      "SELECT database_name, path FROM duckdb_databases()", "SELECT function_name, macro_definition FROM duckdb_functions()",
+      ...["duckdb_temporary_files", "duckdb_live_query_metrics", "duckdb_external_resources", "duckdb_external_resource_types", "duckdb_grammar_extensions", "duckdb_dialects", "duckdb_triggers", "duckdb_eviction_queues", "duckdb_available_metrics", "duckdb_secret_type_parameters",
+        "pragma_metadata_info", "checkpoint", "force_checkpoint", "enable_logging", "truncate_duckdb_logs", "load_aws_credentials"].map((name) => `SELECT * FROM ${name}()`),
+      ...["register_external_resource", "create_external_resource", "add_grammar_extension", "sql_tokenize"].map((name) => `SELECT * FROM ${name}('x')`),
+      "SELECT invoke(lambda x: getenv(x), 'HOME')", "SHOW ALL TABLES", "SELECT * FROM (SHOW ALL TABLES)", "SHOW VARIABLES", "SHOW DATABASES",
+    ]) {
+      const answer = await run(sql).then((result) => ({ rows: JSON.stringify(result.preview) }), (error: { status?: number }) => ({ status: error.status }));
+      // An answer is allowed where it tells nothing. None of these has one that does.
+      if ("rows" in answer) expect(`${sql} => ${answer.rows}`).not.toMatch(/=> .*(somebody-elses-row|elsewhere|\.parquet|read_parquet|\/tables\/)/);
+      else expect(answer.status, sql).toBe(400);
+    }
+    // The trial does not refuse what a person may ask.
+    for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM summary(TABLE roads)", "PIVOT roads ON name USING count(*)", "FROM (PIVOT roads ON name USING count(*))",
+      "SELECT * FROM roads TABLESAMPLE 100%", "SELECT view_name FROM duckdb_views() WHERE NOT internal", "WITH v AS MATERIALIZED (FROM roads) SELECT * FROM v", "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT * FROM r", "SELECT invoke(lambda x: x + 1, 1)",
+      "SELECT ST_Point(1, 2)::GEOMETRY('EPSG:4326') AS g"]) {
+      const { preview } = await run(sql);
+      expect(preview.length, sql).toBeGreaterThan(0);
+      expect(JSON.stringify(preview), sql).not.toMatch(/somebody|elsewhere/);
+    }
+  });
+
+  it("refuses a coordinate definition in a type that is not written out", async () => {
+    const conceal = (type: string) => `SELECT ST_Point(1, 2)::${type} AS g`;
+    for (const sql of [
+      conceal("GEOMETRY('+proj=longlat +nadgrids=/nowhere/x.gsb')"), conceal("GEOMETRY('+proj=longlat +nadgrids=' || '/nowhere/x.gsb')"), conceal("GEOMETRY('EPSG:' || '4326')"), conceal("GEOMETRY(concat('EPSG:', '4326'))"),
+      conceal("STRUCT(a GEOMETRY('EPSG:' || '4326'))"), conceal("GEOMETRY('EPSG:' || '4326')[]"),
+    ]) await expect(run(sql), sql).rejects.toMatchObject({ status: 400 });
+    // The same in a tree that never was a text.
+    const tree = await parseSql(conn, conceal("GEOMETRY('EPSG:4326')"));
+    const nestedSql = async (sql: string) => sql;
+    await expect(enforceFilePolicy(conn, structuredClone(tree), nestedSql)).resolves.toBe(false);
+    const computed = (((await parseSql(conn, "SELECT 'EPSG:' || '4326'")).statements as { node: { select_list: unknown[] } }[])[0]).node.select_list[0];
+    let replaced = 0;
+    (function put(value: unknown): void {
+      if (Array.isArray(value)) { value.forEach(put); return; }
+      if (!isSqlNode(value)) return;
+      if (value.class === "TYPE" && String(value.type_name).toLowerCase() === "geometry") { value.children = [computed]; replaced++; return; }
+      Object.values(value).forEach(put);
+    })(tree);
+    expect(replaced).toBe(1);
+    await expect(enforceFilePolicy(conn, tree, nestedSql)).rejects.toMatchObject({ code: "sql_rejected", message: PROJECTION_REJECTION });
+  });
+
   it("refuses to read a file by any name for it", async () => {
-    const own = path.join(artifacts(), readdirSync(artifacts())[0]);
+    const own = path.join(artifacts(), mine[0]);
     for (const file of [OUTSIDE, own, path.join(directory, "source.csv"), "https://example.com/a.csv"]) {
       for (const sql of [
         `SELECT * FROM ${literal(file)}`, `SELECT * FROM "${file}"`, `TABLE "${file}"`, `DESCRIBE "${file}"`, `SUMMARIZE "${file}"`, `SHOW "${file}"`,
@@ -171,7 +263,16 @@ describe("the guard", () => {
 
 describe("the locked engine by itself", () => {
   it.each(STATEMENTS.filter((sql) => !/MACRO|:memory:|PRAGMA/.test(sql)))("refuses %s", async (sql) => {
-    await expect(conn.run(sql)).rejects.toThrow();
+    // By its lock, and not because a file or an extension happens to be missing.
+    await expect(conn.run(sql)).rejects.toThrow(/disabled|forbidden|locked|not allowed|not permitted|permission/i);
+  });
+
+  it("does not hold the folder of the datasets against writing, which is the guard's to do", async () => {
+    // If the engine learns to, this wall can be built twice as well.
+    const written = path.join(artifacts(), "walls.parquet");
+    await conn.run(`COPY (SELECT 1 AS a) TO ${literal(written)} (FORMAT parquet)`);
+    expect(existsSync(written)).toBe(true);
+    await rm(written);
   });
 
   it("reads and writes no file outside its two folders", async () => {
@@ -192,7 +293,9 @@ describe("the locked engine by itself", () => {
       allow_extension_repositories: "forbidden", allow_unsigned_extensions: "false", allowed_configs: "[]", show_behavior: "TABLE", temp_directory: "",
     })) expect(values.get(name)?.toUpperCase(), name).toBe(value.toUpperCase());
     const loose = new Set<string>();
-    for (const name of values.keys()) for (const sql of [`SET GLOBAL ${name} = DEFAULT`, `SET ${name} = DEFAULT`, `RESET ${name}`]) await conn.run(sql).then(() => loose.add(name), () => {});
+    // Some that count are on no list the engine gives.
+    const unlisted = [...Object.keys(KEPT_FROM_VERSION_1), "extension_directory", "geometry_always_xy"];
+    for (const name of new Set([...values.keys(), ...unlisted])) for (const sql of [`SET GLOBAL ${name} = DEFAULT`, `SET ${name} = DEFAULT`, `RESET ${name}`]) await conn.run(sql).then(() => loose.add(name), () => {});
     // Where a connection looks for a plain name, and nothing more.
     expect([...loose].sort()).toEqual(["schema", "search_path"]);
   });

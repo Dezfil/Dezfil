@@ -55,8 +55,10 @@ export async function guardProjectionValues(conn: DuckDBConnection, tree: SqlNod
     if (Array.isArray(value)) { for (const child of value) await walk(child); return; }
     if (!isSqlNode(value)) return;
     if (value.class === "TYPE" && String(value.type_name).toLowerCase() === "geometry" && Array.isArray(value.children)) {
+      // A cast has no check as it runs, so its definition is written out.
       for (const modifier of value.children) {
-        if (crsReferencesFile(writtenText(modifier) ?? "")) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
+        const written = writtenText(modifier);
+        if (written === null || crsReferencesFile(written)) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
       }
     }
     for (const child of Object.values(value)) await walk(child);

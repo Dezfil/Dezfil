@@ -16,15 +16,19 @@ export const READ_ONLY_REJECTION =
 // What a statement that only reads is made of. The engine calls a statement a
 // SELECT when a WITH clause in it inserts, deletes or copies to a file.
 // Keep the list explicit: an engine upgrade cannot silently add another.
+const QUERIES = new Set(["SELECT_NODE", "SET_OPERATION_NODE", "RECURSIVE_CTE_NODE"]);
 const READING_SHAPES = new Set([
-  "SELECT_NODE", "SET_OPERATION_NODE", "RECURSIVE_CTE_NODE",
+  ...QUERIES,
   "BASE_TABLE", "SUBQUERY", "JOIN", "TABLE_FUNCTION", "EXPRESSION_LIST", "EMPTY", "PIVOT", "SHOW_REF",
   "ORDER_MODIFIER", "LIMIT_MODIFIER", "DISTINCT_MODIFIER",
 ]);
 /** Expressions have a class, and the terms of an ORDER BY what they order by;
- * every other part of a statement has its shape as its type. */
+ * every other part of a statement has its shape as its type. What stands where
+ * a query does is one that reads, whatever else it says of itself. */
 const onlyReads = (node: SqlNode): boolean =>
-  !("qualified_name" in node) && (typeof node.type !== "string" || node.class !== undefined || node.expression !== undefined || READING_SHAPES.has(node.type));
+  !("qualified_name" in node)
+  && [node.node, node.query_node].every((query) => query === undefined || query === null || (isSqlNode(query) && QUERIES.has(String(query.type))))
+  && (typeof node.type !== "string" || node.class !== undefined || node.expression !== undefined || READING_SHAPES.has(node.type));
 // These table functions cannot bind a file, execute SQL, or reveal engine paths.
 // Keep the list explicit: an engine upgrade cannot silently add a new reader.
 const SAFE_TABLE_FUNCTIONS = new Set([

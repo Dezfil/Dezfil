@@ -111,7 +111,7 @@ registerQueryStore({
  * The order of the axes belongs here too, and is set in `loadSpatial`: the
  * spatial extension brings that setting.
  */
-const KEPT_FROM_VERSION_1 = {
+export const KEPT_FROM_VERSION_1 = {
   lambda_syntax: "enable_single_arrow",
   error_on_division_by_zero: "false",
   legacy_disable_null_type: "true",
