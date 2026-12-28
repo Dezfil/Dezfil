@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { arrangeByDependency, placeBeside, NODE_W, NODE_H } from "./arrange";
+import { arrangeByDependency, NODE_W, NODE_H } from "./arrange";
 import type { CanvasEdge, CanvasMember } from "./graph";
 
 const src = (name: string): CanvasMember => ({ kind: "source", id: `src:${name}`, name, table: null, tableId: null, typedName: null, space: null, missing: false, loose: false, lineageOnly: false });
@@ -33,12 +33,5 @@ describe("arrange by dependency", () => {
     const p = arrangeByDependency(members, edges);
     expect(p.a.y).toBeLessThan(p.b.y);
     expect(p.a.x).toBe(p.b.x);
-  });
-
-  it("places an unplaced member beside the graph, or at the origin when nothing is placed", () => {
-    expect(placeBeside({})).toEqual({ x: 48, y: 40 });
-    const beside = placeBeside({ a: { x: 48, y: 200 }, b: { x: 288, y: 40 } });
-    expect(beside.x).toBeGreaterThanOrEqual(288 + NODE_W + 80 - 8);
-    expect(beside.y).toBe(40);
   });
 });

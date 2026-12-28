@@ -6,7 +6,7 @@ import { geometryGlyphType } from "../geometry-class";
 import { GeometryGlyph } from "../ui/operation-icons";
 import type { SourceFlowNode } from "./to-flow";
 import { OUT_HANDLE } from "./to-flow";
-import { NODE_W } from "./arrange";
+import { NAME_GAP, SQUARE, SQUARE_RIGHT } from "./tile-geometry";
 import { UnsavedMark } from "../builder/UnsavedFields";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -16,10 +16,6 @@ import styles from "./WorkflowCanvas.module.css";
  * with a dashed frame when the table does not exist; an output port on the
  * right. Sources are derived, never edited.
  */
-
-const BOX = { x: 36, y: 0, w: 72, h: 72 };
-/** From the node's right, for the library's right-side rule (see BadgeNode). */
-const OUT_RIGHT = NODE_W - (BOX.x + BOX.w);
 
 export function SourceNode({ data, selected, dragging, isConnectable }: NodeProps<SourceFlowNode>) {
   const m = data.member;
@@ -35,12 +31,12 @@ export function SourceNode({ data, selected, dragging, isConnectable }: NodeProp
       data-sel={selected || undefined}
       data-drag={dragging || undefined}
     >
-      <span className={`${styles.tBox} ${styles.src}`} data-v="badge" style={{ left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h }}>
+      <span className={`${styles.tBox} ${styles.src}`} data-v="badge" style={{ left: SQUARE.x, top: SQUARE.y, width: SQUARE.w, height: SQUARE.h }}>
         <span className={styles.tIcon} data-kind={m.table?.geometryColumn ? "spatial" : "none"}>
           <GeometryGlyph geometryType={geometryGlyphType(m.table)} />
         </span>
       </span>
-      <span className={styles.tLabel} style={{ top: BOX.y + BOX.h + 7 }}>
+      <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
         <span className={styles.srcName}>{m.name}</span>
         <span className={`${styles.tOut} ${styles.tOutCount}`}>{m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : ""}</span>
         {data.unsavedPosition && <UnsavedMark>unsaved position</UnsavedMark>}
@@ -53,7 +49,7 @@ export function SourceNode({ data, selected, dragging, isConnectable }: NodeProp
         className={styles.port}
         data-out
         data-off={m.missing || undefined}
-        style={{ right: OUT_RIGHT, top: BOX.y + BOX.h / 2 }}
+        style={{ right: SQUARE_RIGHT, top: SQUARE.y + SQUARE.h / 2 }}
         aria-label={`Output of ${m.name}`}
       />
     </div>

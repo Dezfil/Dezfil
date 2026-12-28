@@ -16,6 +16,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When a name or a setting is refused, the reason stands right under its field, with a
   sign, and the cursor is back in the field after a press. It goes as soon as you change
   the field. A download that failed or a lost connection no longer reads as a wrong name.
+- A step that is added to a workflow lands in the column after the datasets it reads,
+  in the next free row, and no longer to the right of everything. Tiles that stand on
+  the canvas stay where they are.
+
+### Fixed
+
+- A line on a workflow's canvas goes around the tiles that stand in its way. It ran
+  behind them, so that a dataset could look linked to a step it only passed.
+- A run that ends while you drag a tile no longer splits the drag's Undo in two.
 
 ## [0.11.1]
 
