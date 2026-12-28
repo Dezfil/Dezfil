@@ -72,6 +72,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # DuckDB 2.1 is to drop four settings that keep saved SQL working as it
+      # did with DuckDB 1 (`KEPT_FROM_VERSION_1`). Lift this with the change
+      # that brings saved SQL over.
+      - dependency-name: "@duckdb/node-api"
+        versions: [">=2.1.0"]
 
   # The actions the pipeline pins. A stale action is a supply chain risk of
   # its own.
