@@ -58,13 +58,11 @@ function daysApart(from: Date, to: Date): number {
 
 /** How long ago: "just now", "3 min ago", "2 h ago" within 24 hours, then by
  * the calendar "yesterday", "3 d ago", and from a week on the day itself. A
- * clock a little ahead of the server's makes no future: that is now. What lies
- * more than a day ahead is no such difference, and is given as its day. */
+ * clock that runs behind the server's makes no future: that is now. */
 export function formatRelativeTime(moment: Moment, now = Date.now()): string {
   const date = read(moment);
   if (!date) return "";
-  const passed = now - date.getTime();
-  if (passed < -DAY) return formatDay(moment);
+  const passed = Math.max(0, now - date.getTime());
   if (passed < MINUTE) return "just now";
   if (passed < HOUR) return `${Math.floor(passed / MINUTE)} min ago`;
   const days = daysApart(date, new Date(now));

@@ -77,8 +77,8 @@ describe("how long ago", () => {
     expect(formatRelativeTime("2026-03-07T17:00:00Z", Date.parse("2026-03-09T04:00:00Z"))).toBe("2 d ago");
   });
 
-  it("reads a clock that runs ahead as just now, and a day far ahead as that day", () => {
+  it("reads a time ahead of the reader's clock as just now", () => {
     expect(ago(-5 * MINUTE)).toBe("just now");
-    expect(ago(-30 * DAY)).toBe(formatDay(now + 30 * DAY));
+    expect(ago(-30 * DAY)).toBe("just now");
   });
 });
