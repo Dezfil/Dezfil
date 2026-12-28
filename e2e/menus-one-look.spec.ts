@@ -11,12 +11,18 @@
 //   keys stand on are green; every line is the divider tone.
 // - Where a menu deletes something, Delete is last, red, with the trash, and
 //   stands after one line; a project one can only leave shows no line.
+// - A tick stands on the chosen row alone, whole and seen, beside a name too
+//   long for its row too.
 // - The two menus of the SQL page and the assistant's are opened, walked,
-//   chosen from and closed with keys alone, and the focus comes back, and
-//   stays on Download from the choice to the file. In the map search and the
-//   workflow input picker the typing stays in the box while the list is open.
+//   chosen from and closed with keys alone, what is chosen happens, and the
+//   focus comes back, and stays on Download from the choice to the file. In
+//   the map search and the workflow input picker the typing stays in the box
+//   while the list is open, a press on a row that cannot be chosen included.
 // - A menu that asks again, or unfolds more rows, keeps the focus in it: on
-//   the first of the new rows, and back on the row that asked after Cancel.
+//   the first of the new rows, and back on the row that asked after Cancel. A
+//   key held down asks once and does not confirm.
+// - A menu closes when the focus goes elsewhere, its button hands the arrows
+//   on to its rows, and Enter on a row opens nothing behind the menu.
 // - The sheet reads the menu's surface under each look and theme; on a
 //   published map it is solid and casts its shadow; forced colours show its
 //   edge and its lit row, in a list whose focus stays in the text box too;
@@ -127,8 +133,11 @@ interface Menu {
   type?: string;
   /** Words of one row's description. */
   description?: string;
-  /** Rows whose look is their own in part, by their words, with why. */
-  apart?: { rows: RegExp; label?: true; ground?: true; why: string };
+  /** Rows whose look is their own in part, by their words: the label's size
+   * and weight, or its ink, written out, with why. */
+  apart?: { rows: RegExp; label?: string; ink?: string; why: string };
+  /** Rows whose label is in the code face, by their words. */
+  code?: RegExp;
 }
 
 const menu = (name: string | RegExp) => (page: Page) => page.getByRole("menu", { name, exact: typeof name === "string" });
@@ -166,7 +175,7 @@ const MENUS: Menu[] = [
   {
     name: "Project filter", visit: async (page) => { await page.goto("/maps"); },
     from: (page) => page.getByRole("button", { name: "Filter by project", exact: true }), sheet: menu("Filter by project"),
-    apart: { rows: /^All projects/, label: true, ground: true, why: "the picked row is bold, on green" },
+    apart: { rows: /^All projects/, label: "13px 600", why: "the picked row is bold, on green" },
   },
   {
     name: "Role in Share",
@@ -201,7 +210,8 @@ const MENUS: Menu[] = [
       await expect(picker(page)).toBeEnabled();
     },
     from: picker, sheet: (page) => page.locator("[data-picker-pop]"),
-    apart: { rows: /./, label: true, why: "a source's name is in the code face" },
+    apart: { rows: /^not set/, ink: "var(--fg-muted)", why: "no source is said in muted words" },
+    code: /^menus_/,
   },
 ];
 const named = (name: string) => MENUS.find((one) => one.name === name)!;
@@ -247,10 +257,20 @@ const rowsOf = (sheet: Locator) => sheet.locator(ROWS).evaluateAll((rows) => row
   const label = getComputedStyle(words.parentElement!);
   return {
     words: row.textContent!.replace(/\s+/g, " ").trim(), padding: s.padding, corner: s.borderTopLeftRadius, ground: s.backgroundColor,
-    label: `${label.fontSize} ${label.fontWeight}`, ink: label.color, held: row.getAttribute("aria-disabled") === "true" || (row as HTMLButtonElement).disabled === true,
+    label: `${label.fontSize} ${label.fontWeight}`, face: label.fontFamily, ink: label.color, held: row.getAttribute("aria-disabled") === "true" || (row as HTMLButtonElement).disabled === true,
     danger: row.hasAttribute("data-danger"), icon: row.querySelector("svg") !== null, height: row.getBoundingClientRect().height,
   };
 }));
+
+/** The words of every row whose tick is seen: drawn, whole inside its row, and with nothing over it or cutting it. */
+const tickedIn = (sheet: Locator) => sheet.locator(ROWS).evaluateAll((rows) => rows.filter((row) => {
+  const tick = [...row.querySelectorAll("path")].find((path) => path.getAttribute("d") === "M20 6L9 17l-5-5")?.closest("svg");
+  if (!tick || getComputedStyle(tick).visibility !== "visible") return false;
+  row.scrollIntoView({ block: "nearest" });
+  const box = tick.getBoundingClientRect(), around = row.getBoundingClientRect();
+  const over = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  return box.width >= 10 && box.left >= around.left && box.right <= around.right && over !== null && tick.parentElement!.contains(over);
+}).map((row) => row.textContent!.replace(/\s+/g, " ").trim()));
 
 /** The lines of a sheet: an edge above or below something that is no part of a row, or a box a pixel high. */
 const linesOf = (sheet: Locator) => sheet.evaluate((el, ROWS) => [...el.querySelectorAll<HTMLElement>("*")].flatMap((part) => {
@@ -271,11 +291,11 @@ const lit = (row: Locator) => row.evaluate((el) => {
 
 /** What the thirteen hold in common: 14 px corners, 5 px inside, a hairline and the lift. */
 async function expectSheet(sheet: Locator, name: string): Promise<void> {
-  const is = await drawn(sheet);
+  const { shadow, ...is } = await drawn(sheet);
   expect.soft(is, `${name}: its sheet`).toEqual({
-    fill: await tone(sheet, "var(--surface-menu-fill)"), blur: "blur(8px)", edge: `1px solid ${await tone(sheet, "var(--border)")}`, corner: "14px", inside: "5px", shadow: is.shadow,
+    fill: await tone(sheet, "var(--surface-menu-fill)"), blur: "blur(8px)", edge: `1px solid ${await tone(sheet, "var(--border)")}`, corner: "14px", inside: "5px",
   });
-  const cast = layers(is.shadow);
+  const cast = layers(shadow);
   expect.soft(cast.map(({ x, y, blur, spread, inset }) => ({ x, y, blur, spread, inset })), `${name}: its shadow`).toEqual([{ x: 0, y: 10, blur: 30, spread: 0, inset: false }]);
 }
 
@@ -297,9 +317,10 @@ test("the thirteen menus are one sheet, one row and one line", async ({ page }) 
       for (const row of rows) {
         const what = `${one.name}: ${row.words}`;
         expect.soft({ padding: row.padding, corner: row.corner }, what).toEqual({ padding: "7px 9px", corner: "9px" });
-        if (one.apart?.label && one.apart.rows.test(row.words)) continue;
-        expect.soft(row.label, `${what}, its label`).toBe("13px 400");
-        if (!row.held) expect.soft(row.ink, `${what}, its ink`).toBe(row.danger ? danger : ink);
+        const own = one.apart?.rows.test(row.words) ? one.apart : undefined;
+        expect.soft(row.label, `${what}, its label`).toBe(own?.label ?? "13px 400");
+        expect.soft(row.ink, `${what}, its ink`).toBe(own?.ink ? await tone(sheet, own.ink) : row.held ? muted : row.danger ? danger : ink);
+        expect.soft(/mono/i.test(row.face), `${what}, in the code face`).toBe(one.code?.test(row.words) ?? false);
       }
       const icons = new Set(rows.map((row) => row.icon));
       if (!["Project filter", "Role in Share", "Assistant's model"].includes(one.name)) expect.soft(icons.size, `${one.name}: icons on every row, or on none`).toBe(1);
@@ -321,7 +342,7 @@ test("the thirteen menus are one sheet, one row and one line", async ({ page }) 
       // Under the pointer, then where the keys stand.
       const ready = sheet.locator(`:is(${ROWS}):not([aria-disabled="true"]):not(:disabled):not([data-danger])`);
       await ready.last().hover();
-      await expect.soft(async () => expect(await lit(ready.last())).toEqual({ ground, ink: one.name === "Workflow input picker" ? (await lit(ready.last())).ink : accent }), `${one.name}: the row under the pointer`).toPass({ timeout: 2_000 });
+      await expect.soft(async () => expect(await lit(ready.last())).toEqual({ ground, ink: accent }), `${one.name}: the row under the pointer`).toPass({ timeout: 2_000 });
       await page.mouse.move(2, 2);
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
@@ -331,6 +352,21 @@ test("the thirteen menus are one sheet, one row and one line", async ({ page }) 
       await expect(on, `${one.name}: one row the keys stand on`).toHaveCount(1);
       await expect.soft(async () => expect((await lit(on)).ground).toBe(ground), `${one.name}: the row the keys stand on`).toPass({ timeout: 2_000 });
       await page.keyboard.press("Escape");
+    });
+  }
+});
+
+test("a tick stands on the chosen row alone, whole and seen", async ({ page }) => {
+  for (const [name, chosen] of [["Project filter", ["All projects"]], ["Role in Share", ["Editor"]], ["Assistant's model", ["One model-one", "Default"]], ["Workflow input picker", [`${points} 12 rows`]]] as const) {
+    await test.step(name, async () => {
+      const one = named(name);
+      await one.visit(page);
+      const sheet = await open(page, one);
+      expect.soft(await tickedIn(sheet), name).toEqual(chosen);
+      if (name !== "Workflow input picker") return;
+      const long = "a_source_whose_name_goes_on_for_longer_than_any_list_is_wide";
+      await sheet.getByText(points, { exact: true }).evaluate((el, long) => { el.textContent = long; }, long);
+      expect.soft(await tickedIn(sheet), "beside a name cut short").toEqual([`${long} 12 rows`]);
     });
   }
 });
@@ -390,9 +426,21 @@ test("the SQL page's menus and the assistant's are worked with keys alone", asyn
       await expect(from).toBeFocused();
       await page.keyboard.press("ArrowDown");
       await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(rows.nth(1)).toBeFocused();
+      const file = name.includes("Download") ? page.waitForEvent("download", { timeout: 30_000 }) : null;
       await page.keyboard.press("Enter");
       await expect(sheet).toHaveCount(0);
-      if (!name.includes("Download")) await expect(from).toBeFocused();
+      // The second row is what was chosen: its query, its file, its model.
+      if (name === "SQL snippets") await expect(page.locator(".cm-content")).toContainText("ST_Within(p.");
+      if (file) expect((await file).suggestedFilename()).toMatch(/\.parquet$/);
+      if (name === "Assistant's model") {
+        await expect(from).toContainText("Two");
+        await open(page, one, "keys");
+        expect(await tickedIn(sheet)).toEqual(["Two model-two", "Default"]);
+        await page.keyboard.press("Escape");
+      }
+      await expect(from).toBeFocused();
     });
   }
   await test.step("Download holds the focus from the choice to the file, and opens nothing on the way", async () => {
@@ -466,6 +514,52 @@ test("the focus stays in a menu that asks again or unfolds more rows", async ({ 
   });
 });
 
+test("a key held down on Delete asks once, and does not go on to confirm", async ({ page }) => {
+  const deleted: string[] = [];
+  page.on("request", (asked) => { if (asked.method() === "DELETE") deleted.push(asked.url()); });
+  const one = named("Connection");
+  await one.visit(page);
+  const sheet = await open(page, one, "keys");
+  await page.keyboard.press("End");
+  // Pressed again without being let go, the browser sends the key as repeated.
+  for (let i = 0; i < 5; i += 1) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(sheet.getByRole("menuitem", { name: "Confirm delete" })).toBeFocused();
+  expect(deleted).toEqual([]);
+});
+
+test("a menu goes with the focus: its button hands on the arrows, and it closes when the focus goes elsewhere", async ({ page }) => {
+  const one = named("SQL snippets");
+  await one.visit(page);
+  const sheet = await open(page, one);
+  await expect(one.from(page)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(sheet.locator(ROWS).last()).toBeFocused();
+  // The page's own shortcut to the search of the tables.
+  await page.keyboard.press("ControlOrMeta+k");
+  const search = page.getByRole("searchbox", { name: "Search tables" }).or(page.getByRole("textbox", { name: "Search tables" }));
+  await expect(search).toBeFocused();
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(one.from(page)).not.toBeFocused();
+});
+
+test("Enter on a row of a dataset's menu brings the file, and does not open the dataset behind it", async ({ page }) => {
+  const opened: string[] = [];
+  page.on("request", (asked) => { if (new URL(asked.url()).pathname.startsWith("/tables/")) opened.push(asked.url()); });
+  await page.goto("/data");
+  await page.getByRole("button", { name: "List view", exact: true }).click();
+  await expect(page.locator(`[data-table-row="${points}"]`)).toBeVisible();
+  const sheet = await open(page, named("Dataset Export"), "keys");
+  await page.keyboard.press("End");
+  const file = page.waitForEvent("download", { timeout: 30_000 });
+  await page.keyboard.press("Enter");
+  expect((await file).suggestedFilename()).toMatch(/\.csv$/);
+  await expect(sheet).toHaveCount(0);
+  await expect(named("Dataset Export").from(page)).toBeFocused();
+  expect([new URL(page.url()).pathname, opened]).toEqual(["/data", []]);
+});
+
 test("the typing stays in the box while the map search and the input picker are open", async ({ page }) => {
   await test.step("the map search", async () => {
     await builder(page);
@@ -494,6 +588,13 @@ test("the typing stays in the box while the map search and the input picker are 
     await expect(field).toHaveValue("menus_");
     await expect(sheet.locator(`[data-option="${points}"]`)).toBeVisible();
     await expect(sheet.locator('[role="option"][data-active]')).toHaveCount(1);
+    // A source that does not fit, and a heading, are pressed without taking the focus.
+    await sheet.locator(`[data-option="${flat}"]`).click({ force: true });
+    await page.keyboard.type("f");
+    await sheet.getByText("Not accepted here", { exact: true }).click();
+    await page.keyboard.type("l");
+    await expect(field).toHaveValue("menus_fl");
+    await expect(sheet).toBeVisible();
   });
 });
 
@@ -557,6 +658,15 @@ test("on a published map the widget's menu is solid, casts its shadow and holds 
     expect.soft(await linesOf(sheet)).toEqual([]);
     await sheet.locator(ROWS).hover();
     expect.soft((await lit(sheet.locator(ROWS))).ground).toBe(await tone(sheet, "var(--accent-dim)"));
+    // Choosing the one row takes the menu away with its button: the card has the focus then, and Tab goes on into it.
+    await page.keyboard.press("Escape");
+    await open(page, named("Widget"), "keys");
+    await page.keyboard.press("Enter");
+    await expect(named("Widget").from(page)).toHaveCount(0);
+    const card = page.locator('[data-widget-card="category"]');
+    await expect(card).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(card.getByRole("button").first()).toBeFocused();
   } finally { await context.close(); }
 });
 
