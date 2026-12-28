@@ -710,8 +710,12 @@ test("Data: imports under a project scope join it, said on the tile and in the d
       }[];
       return rows.find((t) => t.name === name)?.projectIds ?? null;
     };
-    const addDataButton = () =>
-      page.getByRole("button", { name: "Add data", exact: true });
+    // The heading's, or the empty list's own while the project holds nothing:
+    // known once the list has answered.
+    const addData = async () => {
+      await expect(page.locator("[data-list-shows]")).toHaveAttribute("data-list-shows", /^(list|empty)$/);
+      await page.getByRole("button", { name: "Add data", exact: true }).filter({ visible: true }).click();
+    };
     const dialog = () => page.getByRole("dialog", { name: "Add data" });
     const closeDialog = async () => {
       await dialog().getByRole("button", { name: "Close" }).click();
@@ -754,7 +758,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
 
     await test.step("the dialog says where imports land, on all five surfaces, inside the dialog", async () => {
       await page.goto(`/data?project=${pd}`);
-      await addDataButton().click();
+      await addData();
       await expect(dialog()).toBeVisible();
       const contained = async (surface: string) => {
         const note = dialog().getByText(line, { exact: true });
@@ -783,7 +787,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
 
     await test.step("the three remote roads carry the scope at their request boundary", async () => {
       await page.goto(`/data?project=${pd}`);
-      await addDataButton().click();
+      await addData();
       await expect(dialog()).toBeVisible();
       await dialog().getByRole("button", { name: "Overture Maps" }).click();
       await dialog().getByRole("button", { name: "Import as table" }).click();
@@ -805,7 +809,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
 
     await test.step("an upload through the dialog lands filed in the scope; the URL road too", async () => {
       await page.goto(`/data?project=${pd}`);
-      await addDataButton().click();
+      await addData();
       await dialog()
         .locator('input[type="file"]')
         .setInputFiles({ name: `${T_PD}.csv`, mimeType: "text/csv", buffer: csv("Buoy P") });
@@ -828,7 +832,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
       await expect
         .soft(page.getByRole("button", { name: `Add data in ${PD}` }).first())
         .toBeVisible();
-      await addDataButton().click();
+      await addData();
       await dialog().getByRole("tab", { name: "From URL" }).click();
       await dialog()
         .getByPlaceholder(/^https:/)
@@ -846,7 +850,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
         (await api(page, "POST", "/api/projects", { name: longName })) as { id: string }
       ).id;
       await page.goto(`/data?project=${pl}`);
-      await addDataButton().click();
+      await addData();
       await expect(dialog()).toBeVisible();
       const note = dialog().getByText(`Imported datasets join ${longName}.`, { exact: true });
       await expect(note).toBeVisible();
@@ -869,7 +873,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
         ["/data?project=none", T_NONE],
       ] as const) {
         await page.goto(address);
-        await addDataButton().click();
+        await addData();
         await expect(dialog()).toBeVisible();
         await expect
           .soft(dialog().getByText(/^Imported datasets join /), `${address}: no sentence`)

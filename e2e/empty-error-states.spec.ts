@@ -165,7 +165,7 @@ test("the live screens hold pending truthfully and retry their failed loads", as
       await page.goto(screen.path);
       const retry = page.getByRole("button", { name: "Try again" });
       await expect(retry).toBeVisible();
-      await expect(page.getByRole("alert")).toHaveText(
+      await expect(page.locator("main").getByRole("alert")).toHaveText(
         `${screen.failedText}The server can't be reached. Check your connection, then try again.`,
       );
       await consumeExpected(
