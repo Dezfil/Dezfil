@@ -108,8 +108,9 @@ export function completedTurns(runId: string, message: string, live: LiveTurn, o
     { role: "assistant", text: live.text || (note ? "" : "(no reply)"), runId, ...(note ? { note } : {}), ...(downloads.length ? { downloads } : {}),
       ...(live.actions.length ? { entries: live.actions } : {}), ...(origin ? { origin } : {}) }];
 }
-/** What the server no longer knows, and this tab did not approve either. */
-export const LOST_NOTE = "The server no longer holds this request. If you did not confirm it in another tab, it was not done.";
+/** What the server no longer knows, and this tab did not approve either. It
+ * speaks of the question that waited: what the request did before that stands. */
+export const LOST_NOTE = "The server no longer holds this request. The action it last asked about was not done, unless you confirmed it in another tab.";
 /** A waiting turn whose request the server has lost, by a restart or an
  * update: finished, with what this tab still holds of it. Only an approval
  * the server took and never reported on may have run. */

@@ -35,7 +35,7 @@ const note = (page: Page, words: string) => pane(page).getByText(words, { exact:
 const press = (page: Page, word: string) => card(page).getByRole("button", { name: word, exact: true }).click();
 const published = async (page: Page, mapId: string) => (await api(page, "GET", `/api/maps/${mapId}`)).publishToken !== null;
 const publish = (id: string): ScriptedReply => ({ text: "It needs your yes.", calls: [{ name: "publish_map", args: { id } }] });
-const LOST = "The server no longer holds this request. If you did not confirm it in another tab, it was not done.";
+const LOST = "The server no longer holds this request. The action it last asked about was not done, unless you confirmed it in another tab.";
 
 interface Place { id: string; name: string; layerId: string }
 /** Maps with names of their own, so that a question about one needs no id. */

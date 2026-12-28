@@ -142,9 +142,9 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 **The pane says "The assistant couldn't be reached."** The page could not ask the server whether the assistant is on. Click **Try again**.
 
-**The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Answer or cancel an action listed under it, or wait for a request to finish, then send again.
+**The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Answer or cancel an action listed under it, or wait for a request to finish.
 
-**The pane says "The server no longer holds this request."** The server restarted while a card waited. Unless you agreed in another tab, the action was not done: send your message again.
+**The pane says "The server no longer holds this request."** The server restarted while a card waited. That action was not done, unless you agreed in another tab. Check what was done before it, then ask again.
 
 **The check line says "This instance cannot take a picture of the map."** The server has no browser to draw maps with. Whoever runs it sets one up, or turns the automatic check off, as [Set up the assistant](../self-host/assistant.md#the-check-line-says-this-instance-cannot-take-a-picture-of-the-map) shows.
 

@@ -14,7 +14,7 @@ afterEach(() => { pane.close(); });
 
 const TRAMS = asked("trams", "A"), PARKS = asked("parks", "A");
 const RECORD = `/api/assistant/runs/${TRAMS.runId}`, ANSWER = "/api/assistant/messages", LIST = "/api/assistant/pending";
-const NOT_DONE = "The server no longer holds this request. If you did not confirm it in another tab, it was not done.";
+const NOT_DONE = "The server no longer holds this request. The action it last asked about was not done, unless you confirmed it in another tab.";
 const UNCERTAIN = "The outcome is uncertain. Check the affected data.";
 const UNREAD = "Waiting actions couldn't be read. Reload this page to check them.";
 const unknown = () => refusal("pending_unknown", "No such pending action.", 404);
@@ -74,7 +74,7 @@ describe("a request the server no longer knows", () => {
     await pane.focusWindow();
     over();
     expect(pane.turns()[0]).toContain(UNCERTAIN);
-    expect(pane.text()).not.toContain("it was not done");
+    expect(pane.text()).not.toContain("was not done");
     expect(JSON.parse(kept.get("dezfil.assistant.waiting")!)).toEqual([expect.objectContaining({ runId: TRAMS.runId, approved: true })]);
   });
   it("does not call a cancelled one uncertain", async () => {
