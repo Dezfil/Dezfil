@@ -141,6 +141,10 @@ interface Menu {
 }
 
 const menu = (name: string | RegExp) => (page: Page) => page.getByRole("menu", { name, exact: typeof name === "string" });
+/** The Data page at rest. The datasets are drawn before the workflows have
+ * answered; their folders then take places among the cards, and a menu that
+ * is open by then loses its button to another place, or closes. */
+const dataPage = (page: Page) => page.goto("/data", { waitUntil: "networkidle" });
 const builder = async (page: Page) => {
   await page.goto(`/maps/${world.mapId}`);
   await expect(page.locator("[data-widget-card]").first()).toBeVisible({ timeout: 30_000 });
@@ -158,7 +162,7 @@ const picker = (page: Page) => page.locator("[data-node-panel]").getByRole("comb
 const MENUS: Menu[] = [
   {
     name: "Dataset Export", description: "as stored",
-    visit: async (page) => { await page.goto("/data"); await page.getByRole("button", { name: `Export ${points}`, exact: true }).scrollIntoViewIfNeeded(); },
+    visit: async (page) => { await dataPage(page); await page.getByRole("button", { name: `Export ${points}`, exact: true }).scrollIntoViewIfNeeded(); },
     from: (page) => page.getByRole("button", { name: `Export ${points}`, exact: true }), sheet: menu(`Export ${points}`),
   },
   { name: "Builder Export", description: "A layer's result as a file", visit: builder, from: (page) => page.locator("[data-export-menu] > button"), sheet: menu("Export") },
@@ -547,7 +551,7 @@ test("a menu goes with the focus: its button hands on the arrows, and it closes 
 test("Enter on a row of a dataset's menu brings the file, and does not open the dataset behind it", async ({ page }) => {
   const opened: string[] = [];
   page.on("request", (asked) => { if (new URL(asked.url()).pathname.startsWith("/tables/")) opened.push(asked.url()); });
-  await page.goto("/data");
+  await dataPage(page);
   await page.getByRole("button", { name: "List view", exact: true }).click();
   await expect(page.locator(`[data-table-row="${points}"]`)).toBeVisible();
   const sheet = await open(page, named("Dataset Export"), "keys");
@@ -721,7 +725,7 @@ test("forced colours show the sheet's edge and the lit row, and less transparenc
 
 test("the menu of a dataset's card in the last row stands whole in the window, clear of the card's edge", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 620 });
-  await page.goto("/data");
+  await dataPage(page);
   // The file with a geometry has the longest menu.
   const buttons = page.getByRole("button", { name: /^Export menus_/ });
   await expect(buttons.first()).toBeAttached();
