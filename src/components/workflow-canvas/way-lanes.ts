@@ -175,6 +175,44 @@ function share(ways: Routed[], pieces: Piece[], direction: Direction) {
 }
 
 /**
+ * Runs that hug tiles of different heights are in no gap together, and can
+ * still lie closer than a lane. Of two such runs one moves away from the
+ * other, and those beyond it move along, where the room of each allows it.
+ */
+function spread(ways: Routed[], direction: Direction) {
+  const pieces = piecesOf(ways, direction);
+  const beside = (piece: Piece) => pieces.filter((other) => other.way !== piece.way && overlap(other, piece));
+  /** Where a piece and those beyond it go, so that it can stand at `at`. */
+  const moved = (piece: Piece, at: number, away: 1 | -1): Map<Piece, number> | null => {
+    if (piece.fixed || at < piece.low || at > piece.high) return null;
+    const places = new Map([[piece, at]]);
+    for (const other of beside(piece)) {
+      const beyond = (other.at - piece.at) * away;
+      if (beyond < -SAME || (other.at - at) * away >= LANE - SAME) continue;
+      const along = beyond > SAME ? moved(other, at + away * LANE, away) : null;
+      if (!along) return null;
+      for (const [p, to] of along) if (!places.has(p) || (to - places.get(p)!) * away > 0) places.set(p, to);
+    }
+    return places;
+  };
+  for (const away of [-1, 1] as const) {
+    // From the inside out.
+    for (const piece of [...pieces].sort((a, b) => (a.at - b.at) * away)) {
+      // Where only their soft turns lie over each other they are not beside.
+      const near = beside(piece).filter(
+        (other) =>
+          Math.min(piece.to, other.to) - Math.max(piece.from, other.from) > SOFT &&
+          (piece.at - other.at) * away > SAME &&
+          Math.abs(piece.at - other.at) < LANE - SAME,
+      );
+      if (near.length === 0) continue;
+      const places = moved(piece, away * (Math.max(...near.map((other) => other.at * away)) + LANE), away);
+      if (places) for (const [p, at] of places) move(ways, p, at, direction);
+    }
+  }
+}
+
+/**
  * Lines into a step's one entry end at one height, and a way that reaches it
  * early runs along it for long. Two that do would be one line past whatever
  * stands before the step. So their last runs are cut in the last gap: the
@@ -218,6 +256,7 @@ export function shareGaps(ways: Routed[]): void {
     if (cut.has(corners) && piece.end === corners.length - 3) piece.around = true;
   }
   share(ways, levels, "level");
+  spread(ways, "level");
   const uprights: Piece[] = [];
   for (const piece of piecesOf(ways, "upright")) {
     const { corners } = ways[piece.way];

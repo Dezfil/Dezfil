@@ -366,6 +366,16 @@ describe("bent lines beside each other", () => {
     expect(cross(left.path, right.path)).toBe(false);
   });
 
+  it("run 12 apart over tiles that end at different heights", () => {
+    // Over the table alone a line may run 5.5 lower than over the step, whose
+    // badge stands out. The one that passes over the table and a step
+    // makes room for the other, and a third beyond them moves along.
+    const row = canvas(graphOf([buffer("near", "table"), buffer("far", "table"), buffer("farther", "table"), buffer("other", "between")]), inRow(["src:table", "src:between", "near", "far", "farther"], 0));
+    const [near, far, farther] = pathsOf(row).map(({ path }) => path);
+    expect([near, far, farther].map((path) => Math.min(...levelRuns(path).map((r) => r.y)))).toEqual([-8, -20, -32]);
+    expect([cross(near, far), cross(far, farther), cross(near, farther)]).toEqual([false, false, false]);
+  });
+
   it("meet before a SQL step only after the last tile", () => {
     const row = canvas(graphOf([sql("reader", "a", "b", "c")]), inRow(["src:a", "src:b", "src:c", "reader"]));
     const [first, second] = pathsOf(row);

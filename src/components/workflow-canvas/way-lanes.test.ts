@@ -83,6 +83,21 @@ describe("level runs in one gap", () => {
     expect(heightOf(way)).toBe(-12);
   });
 
+  it("move apart over boxes that end at different heights, those beyond moving along", () => {
+    // Over one box, over a taller one too, and over a third, taller still.
+    const boxes = [box(0, 0, 200, 100), box(250, -5, 350, 100), box(400, -14, 500, 100)];
+    const three = (above: Box[]) => {
+      const all = [...boxes, ...above];
+      const ways = [run(50, -50, 0, 225, 50, all), run(60, -60, -5, 375, 60, all), run(70, -70, -14, 525, 70, all)];
+      shareGaps(ways);
+      return ways.map(heightOf);
+    };
+    expect(three([])).toEqual([0, -12, -24]);
+    // With a box right above them the outer one can go 3 and no more: it does,
+    // and the second has no room to leave the first.
+    expect(three([box(-200, -200, 700, -18)])).toEqual([0, -5, -17]);
+  });
+
   it("stay where they are when nothing is beside them", () => {
     const way = run(300, 50, -40, 350, 320, gap(-100, 0));
     const far = run(300, 50, -80, 350, 330, gap(-100, 0));
