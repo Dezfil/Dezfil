@@ -22,7 +22,9 @@ const WORDS: Record<string, string> = {
   assistant_run_state: "This request is not in a state that allows that. Check its outcome first.",
   assistant_submission_too_large: "The message and its context are too large to send. Shorten the message.",
   assistant_recovery_limit: "The request stopped before its record could outgrow what can be recovered. Send a shorter request.",
-  pending_unknown: "This confirmation is no longer available and nothing ran. Send a new message.",
+  // Another tab may have confirmed it before the server lost it: what became
+  // of the action is for the turn's own line to say, once that is known.
+  pending_unknown: "This confirmation is no longer available.",
   pending_resolved: "This action was already answered. It will not run again.",
   pending_superseded: "This request was stopped, so the action was not done.",
   assistant_reservation_limit: "Two of your messages have not started yet. Wait a few minutes, then send again.",

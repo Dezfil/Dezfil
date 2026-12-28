@@ -70,6 +70,18 @@ describe("a request the server no longer knows", () => {
     expect(pane.turns()[0]).toContain(NOT_DONE);
     expect(pane.text()).not.toContain("no longer available");
   });
+  it("promises nothing before its record was asked for", async () => {
+    pane.server.forgetAll();
+    const record = held<Response | undefined>();
+    pane.server.answer = (_method, url, body) => body?.resolution ? unknown() : url === RECORD ? record.promise : undefined;
+    await pane.press("Publish map");
+    await pane.settle();
+    expect(pane.text()).toContain("This confirmation is no longer available.");
+    expect(pane.text()).not.toMatch(/nothing ran|not done/);
+    record.give(undefined);
+    await pane.settle();
+    over();
+  });
   it("calls it uncertain when an approval was sent and never answered, after a reload too", async () => {
     const answer = held<Response | undefined>();
     let away = false;
