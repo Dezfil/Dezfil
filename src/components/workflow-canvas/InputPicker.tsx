@@ -222,7 +222,17 @@ export function InputPicker({
             />
           </div>
           <MenuLine />
-          <ul id={listId} role="listbox" aria-label={label} className={styles.list}>
+          {/* A press on what the list holds leaves the typing in the box. The
+              list itself is let be, for its scrollbar. */}
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className={styles.list}
+            onPointerDown={(e) => {
+              if (e.target !== e.currentTarget) e.preventDefault();
+            }}
+          >
             {!q ? (
               <li
                 id={rowId("unset")}

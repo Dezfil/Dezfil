@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { moduleClass } from "../testing/css-rules";
-import { HostElement, installDomHost } from "../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { TICK } from "../testing/menu-dress";
 import { InputPicker } from "./InputPicker";
 import type { PickerOption } from "./node-panel-model";
@@ -66,4 +66,17 @@ it("ticks the picked source, and no other, beside a name that may be cut short",
   expect(ticked()).toEqual([{ row: "stops", cut: false }]);
   draw(null);
   expect(ticked()).toEqual([{ row: "not set", cut: false }]);
+});
+
+it("keeps the typing in the box when a row or a heading is pressed", () => {
+  act(() => trigger().click());
+  const press = (on: HostElement) => {
+    const event = new HostEvent("pointerdown", { bubbles: true, cancelable: true });
+    act(() => { on.dispatchEvent(event); });
+    return event.defaultPrevented;
+  };
+  expect(host.document.querySelectorAll('[role="option"]').map(press)).toEqual([true, true, true, true]);
+  expect(press(host.document.querySelector("[data-picker-group]")!.previousSibling as HostElement)).toBe(true);
+  // The list itself is left alone: its scrollbar is dragged by it.
+  expect(press(host.document.querySelector('[role="listbox"]')!)).toBe(false);
 });
