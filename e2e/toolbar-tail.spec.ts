@@ -15,7 +15,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // of the five toolbars stays inside its row and no page scrolls sideways;
 // there each list is the test's own.
 import { test, expect, type Page } from "@playwright/test";
-import { answerLists, inProject, LISTS } from "./list-answers";
+import { answerLists, inProject, LISTS, sideways } from "./list-answers";
 import { routeHouse, seedCsv } from "./support";
 
 const runId = Date.now().toString(36);
@@ -176,7 +176,6 @@ test("no control leaves its row and no list page scrolls sideways, from a desk d
           await page.setViewportSize({ width, height: 844 });
           const found = await page.evaluate(() => {
             const main = document.querySelector("main")!;
-            const over = Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth);
             const out: string[] = [];
             for (const row of main.querySelectorAll<HTMLElement>("[data-list-heading], [class*=toolbar]")) {
               const edge = row.getBoundingClientRect();
@@ -187,8 +186,10 @@ test("no control leaves its row and no list page scrolls sideways, from a desk d
                 }
               }
             }
-            return [...(over > 0 ? [`the page by ${over}px`] : []), ...out];
+            return out;
           });
+          const over = await sideways(page);
+          if (over > 0) found.push(`the page scrolls sideways by ${over}px`);
           if (found.length) wrong.push(`${p.title} at ${width}, side menu ${rail}${typed ? ", no match" : ""}: ${found.join("; ")}`);
         }
       }

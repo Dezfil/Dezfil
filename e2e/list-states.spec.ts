@@ -4,7 +4,7 @@
 // answer is the test's own, so each state stands while it is measured and no
 // row is left behind; the one case that needs a real import says so.
 import { test, expect, type Page } from "@playwright/test";
-import { answerLists, inProject, LISTS, OWN, VIEWED, type ListPage } from "./list-answers";
+import { answerLists, inProject, LISTS, OWN, sideways, VIEWED, type ListPage } from "./list-answers";
 
 const pages = Object.values(LISTS);
 const scoped = pages.filter((p) => p.scoped);
@@ -175,7 +175,7 @@ test("the empty list holds the page's one button, and a project one can only vie
       answers.say(p.list, { items: four(p) });
       await page.goto(`${p.path}?project=${encodeURIComponent(project)}`);
       await expect(place(page).getByRole("heading"), p.title).toHaveText(`No ${what} in ${project} yet`);
-      await expect(place(page)).toContainText(sentence);
+      await expect(place(page).locator("p")).toHaveText(sentence);
       expect(await place(page).getByRole("button").allTextContents()).toEqual(buttons);
       await expect(filter(page)).toContainText(project);
     }
@@ -210,8 +210,8 @@ test("the project filter keeps its name and its rows while the picked list loads
     // Opened by its address: no name yet, and never All projects.
     await expect(filter(page)).toContainText("This project");
     const names = { items: [LISTS.projects.item(OWN), LISTS.projects.item(VIEWED)] };
-    answers.say(inProject(p, OWN), { status: 500 });
     await answers.release("/api/projects", names);
+    await answers.release(inProject(p, OWN), { status: 500 });
     await shows(page, "failed");
     await expect(filter(page)).toContainText(OWN);
     await filter(page).click();
@@ -272,14 +272,8 @@ test("a long search is cut to one line, and no list page scrolls sideways", asyn
     await shows(page, "none");
     for (const width of [1440, 1024, 701, 700, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      const { lines, over } = await page.evaluate(() => {
-        const heading = document.querySelector("[data-list-shows] h2")!;
-        const main = document.querySelector("main")!;
-        return {
-          lines: Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)),
-          over: Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth),
-        };
-      });
+      const lines = await place(page).getByRole("heading").evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+      const over = await sideways(page);
       expect.soft([lines, over], `${p.title} at ${width}: lines of the heading, pixels too wide`).toEqual([1, 0]);
     }
   }

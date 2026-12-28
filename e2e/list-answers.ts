@@ -1,7 +1,7 @@
 // The seven list pages with their reads answered by the test: a list can be
 // held, refused, dropped, empty or full without a row on the server, so every
 // state stands for as long as it is measured.
-import type { BrowserContext, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { routeHouse } from "./support";
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
@@ -83,7 +83,7 @@ type Say = "hold" | "drop" | { items: unknown[] } | { status: number; code?: str
  * else in it. */
 export async function answerLists(context: BrowserContext) {
   const said = new Map<string, Say>();
-  const held: Route[] = [];
+  const held: { address: string; route: Route }[] = [];
   /** The view the account saved, for the pages that have two. */
   let view: "grid" | "list" = "grid";
   const page = (address: string) => Object.values(LISTS).find((p) => p.list === address.replace(/[?&]project=[^&]*/, ""));
@@ -116,7 +116,7 @@ export async function answerLists(context: BrowserContext) {
       }
       const say = said.get(address) ?? (address === "/api/projects" ? { items: [project(OWN), project(VIEWED, "viewer")] } : page(address) ? { items: [] } : null);
       if (say === null) return false;
-      if (say === "hold") held.push(route);
+      if (say === "hold") held.push({ address, route });
       else await fulfil(route, address, say);
       return true;
     },
@@ -124,13 +124,23 @@ export async function answerLists(context: BrowserContext) {
   return {
     /** What this address answers from now on. */
     say: (address: string, say: Say) => void said.set(address, say),
-    /** Answer what is held, and hold no more. */
+    /** Answer what this address is held for, and hold it no more. */
     release: async (address: string, say: Exclude<Say, "hold">) => {
       said.set(address, say);
-      for (const route of held.splice(0)) await fulfil(route, address, say).catch(() => undefined);
+      const mine = held.filter((one) => one.address === address);
+      for (const one of mine) held.splice(held.indexOf(one), 1);
+      for (const { route } of mine) await fulfil(route, address, say).catch(() => undefined);
     },
     /** Nothing said, nothing held: the next page starts anew. */
     reset: () => { said.clear(); held.length = 0; },
     view: (next: typeof view) => { view = next; },
   };
 }
+
+/** How many pixels a list page scrolls sideways, itself or a part of it. The
+ * rows of a list are left out: too wide, they scroll inside their own frame. */
+export const sideways = (page: Page) =>
+  page.evaluate(() => {
+    const parts = [...document.querySelectorAll("main, main *")].filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && !el.matches("[class*=listCard], [class*=tableScroll]"));
+    return Math.max(document.documentElement.scrollWidth - innerWidth, ...parts.map((el) => el.scrollWidth - el.clientWidth));
+  });

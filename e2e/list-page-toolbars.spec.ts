@@ -577,7 +577,7 @@ test("Connections has a search that narrows by name and the reference's sort, fr
 }) => {
   const stub = await stubConnections(context, []);
   await page.goto("/connections");
-  await expect(page.getByText("Snapshot tables from a PostGIS database")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No connections yet" })).toBeVisible();
   const search = page.getByLabel("Search connections");
   const sort = page.getByLabel("Sort connections");
   await expect(search, "the search at zero").toBeVisible();

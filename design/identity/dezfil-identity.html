@@ -1854,26 +1854,29 @@ textarea.kit-field-field {
   }
 }
 
-/* A typed word that is long gives way first and is cut inside its quotes, so
-   the heading stays one line. */
+/* A typed word that is long is cut inside its quotes, so the heading stays
+   one line. Only where the words before it leave no room for a letter of it
+   does it take a line of its own. */
 .kit-listarea-heading[data-typed] {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  column-gap: 0.28em;
 }
 
 @layer kit {
   .kit-listarea-lead {
-    flex: 0 1 auto;
-    min-width: 0;
-    white-space: break-spaces;
+    flex: none;
+    max-width: 100%;
   }
 }
 
 @layer kit {
   .kit-listarea-typed {
     display: flex;
-    flex: 0 1000 auto;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 1.5em;
+    max-width: max-content;
     white-space: pre;
   }
 }
