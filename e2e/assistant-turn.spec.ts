@@ -268,7 +268,8 @@ test.describe("the message's representation, by turn identity", () => {
     // where the words stand now).
     await expect(pane(page).locator("[data-turn-message]")).toHaveCount(0);
     await expect(pane(page).locator("[data-turn]").getByText("Reserve me badly", { exact: true })).toHaveCount(0);
-    await page.waitForTimeout(300);
+    // Longer than Send holds back a press that was meant for the Stop before it.
+    await page.waitForTimeout(700);
     expect(provider.captures).toHaveLength(0);
     // A retry is a deliberate act: pressing Send again sends it.
     provider.replies.length = 0; provider.replies.push({ text: "Sent the second time." });
@@ -615,10 +616,11 @@ test.describe("the controls through execution, a parked card, settlement and a r
     const second = await sendAndIdentify(page, "Publish it again");
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     await expect(pane(page).locator("[data-phase]")).toHaveAttribute("data-phase", "parked");
-    let reads = 0;
+    // The pane reads it again by itself, so it stays unreadable until the door is there.
+    let unreadable = true;
     await page.route(`**/api/assistant/runs/${second}`, async (route) => {
       if (route.request().method() === "DELETE") { const response = await route.fetch(); await response.body(); await route.abort("connectionreset"); return; }
-      if (route.request().method() === "GET" && reads === 0) { reads += 1; await route.abort("connectionreset"); return; }
+      if (route.request().method() === "GET" && unreadable) { await route.abort("connectionreset"); return; }
       await route.continue();
     });
     await stopControls(page).click();
@@ -627,6 +629,7 @@ test.describe("the controls through execution, a parked card, settlement and a r
     await expect(pane(page).locator("[data-confirmation]")).toHaveCount(0);
     await expect(stopControls(page)).toHaveCount(0);
     await expect(composer(page)).toHaveAttribute("placeholder", "Ask the assistant…");
+    unreadable = false;
     await door.click();
     await expect(turnView(page, second).locator("[data-record-entry][data-tool='publish_map']").getByRole("button")).toContainText("You stopped the request, so this was not done.");
     await expect(composer(page)).toBeEnabled();
