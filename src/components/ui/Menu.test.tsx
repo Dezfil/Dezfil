@@ -236,6 +236,35 @@ describe("a menu over a page that listens", () => {
   });
 });
 
+describe("where the focus may go while a menu is open", () => {
+  const rows = <><MenuItem>Rename</MenuItem><MenuItem>Copy</MenuItem><MenuItem danger>Delete</MenuItem></>;
+  const on = () => host.document.activeElement?.textContent;
+  const focus = (el: HostElement) => act(() => { el.focus(); el.dispatchEvent(new HostEvent("focusin", { bubbles: true })); });
+
+  it("closes when it goes to something else on the page, and leaves it there", () => {
+    act(() => root.render(<><Menu label="Layer menu" trigger="⋯">{rows}</Menu><input /></>));
+    open();
+    focus(menu()!.querySelector('[role="menuitem"]')!);
+    focus(button());
+    expect(isOpen()).toBe(true);
+    const field = host.document.querySelector("input")!;
+    focus(field);
+    expect(isOpen()).toBe(false);
+    expect(host.document.activeElement).toBe(field);
+  });
+
+  it("goes on from the trigger to the rows by the arrows, Home and End, though a pointer opened it", () => {
+    act(() => root.render(<Menu label="Layer menu" trigger="⋯">{rows}</Menu>));
+    for (const [name, lands] of [["ArrowDown", "Rename"], ["ArrowUp", "Delete"], ["Home", "Rename"], ["End", "Delete"]]) {
+      open();
+      expect(host.document.activeElement).toBe(button());
+      key(name);
+      expect(on(), name).toBe(lands);
+      act(() => button().click());
+    }
+  });
+});
+
 describe("a row", () => {
   const row = (item: React.ReactElement) => {
     const drawn = openWith({}, item).querySelector('[role="menuitem"]')!;

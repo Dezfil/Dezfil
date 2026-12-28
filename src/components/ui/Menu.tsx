@@ -182,7 +182,10 @@ export function Menu({
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
+    // A press elsewhere closes the menu, and so does the focus going
+    // elsewhere, by Tab or by a shortcut: it stays where it went, and the
+    // menu does not answer the next Escape from behind it.
+    const onElsewhere = (e: Event) => {
       const node = e.target as Node;
       if (!wrapRef.current?.contains(node) && !menuRef.current?.contains(node))
         close();
@@ -218,22 +221,34 @@ export function Menu({
     // A resize closes whatever the trigger did: the menu's place and its
     // height were measured for the window as it was.
     const onResize = () => close();
-    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerdown", onElsewhere);
+    document.addEventListener("focusin", onElsewhere);
     document.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onResize);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointerdown", onElsewhere);
+      document.removeEventListener("focusin", onElsewhere);
       document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };
   }, [open, close, closeToTrigger]);
 
-  const moveFocus = (delta: number) => {
+  /** The arrows, Home and End among the rows. From the trigger, which keeps
+   * the focus when a pointer opened the menu, they go in at either end. */
+  const walk = (e: ReactKeyboardEvent) => {
     const all = items();
     const at = all.indexOf(document.activeElement as HTMLElement);
-    all[(at + delta + all.length) % all.length]?.focus();
+    const to = {
+      ArrowDown: at + 1,
+      ArrowUp: (at < 0 ? all.length : at) - 1,
+      Home: 0,
+      End: all.length - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    all[(to + all.length) % all.length]?.focus();
   };
 
   const openMenu = (withFocus: boolean) => {
@@ -255,11 +270,11 @@ export function Menu({
   };
   const onTriggerKeyDown = (e: ReactKeyboardEvent) => {
     if (isHeldPress(e)) return e.preventDefault();
+    if (open) return walk(e);
     // A keyboard opening moves focus into the menu; a pointer one
     // leaves it on the trigger. Enter and Space are handled here
     // rather than inferred from the click's detail, which is a
     // brittle way to ask how the button was pressed.
-    if (open) return;
     if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     if (!busy) openMenu(true);
@@ -332,14 +347,7 @@ export function Menu({
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") e.stopPropagation();
               if (isHeldPress(e)) e.preventDefault();
-              else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                moveFocus(e.key === "ArrowDown" ? 1 : -1);
-              } else if (e.key === "Home" || e.key === "End") {
-                e.preventDefault();
-                const all = items();
-                (e.key === "Home" ? all[0] : all[all.length - 1])?.focus();
-              }
+              else walk(e);
             }}
           >
             <MenuClose.Provider value={closeToTrigger}>
