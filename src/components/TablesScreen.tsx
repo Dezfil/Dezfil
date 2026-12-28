@@ -25,7 +25,7 @@ import { uploadSettleNotice } from "./upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "./use-upload-queue";
 import { SOURCE_COLORS, isRefreshableImport } from "./table-chips";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
-import { IconGrid, IconList, IconSearch } from "./gallery-icons";
+import { IconData, IconGrid, IconList, IconSearch } from "./gallery-icons";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
 import {
   foldTables,
@@ -56,7 +56,8 @@ import { useGridColumns } from "./use-grid-columns";
 import type { WorkflowListing } from "./workflow-model";
 import folderStyles from "./WorkflowFolder.module.css";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
-import { AsyncState } from "./ui/AsyncState";
+import { ListArea } from "./ui/ListArea";
+import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
@@ -168,6 +169,7 @@ export function TablesScreen({
     "updated",
     DATA_SORTS,
   );
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // The workflows beside the tables: their own read, so the tables show
@@ -260,6 +262,11 @@ export function TablesScreen({
   // GeoPackage lands several, so the flag is cleared when the next import
   // opens, never after the first table has been announced.
   const skipped = useRef(false);
+  const openAdd = () => {
+    skipped.current = false;
+    setPostgisDoor(null);
+    setDialogOpen(true);
+  };
 
   // Every path that closes the dialog settles the file queue the same way (a URL/OSM/PostGIS import
   // closing the host must not leave queued files running invisibly or a settled display stale):
@@ -458,6 +465,15 @@ export function TablesScreen({
     onDelete: (opener) => tableDelete.ask(t, opener),
   });
 
+  const place = listShown("data", {
+    read: untilViewSettled(listState, settled),
+    held: tables?.length ?? 0,
+    left: leftCount,
+    query,
+    chip: effectiveFilter !== "all",
+    scope: scopeAt(scope, known),
+  });
+
   return (
     <div
       className={styles.screen}
@@ -480,15 +496,13 @@ export function TablesScreen({
       {/* The one heading. */}
       <ListHeading
         title="Data"
+        titleRef={titleRef}
         line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
         holdLine={scope.kind !== "all"}
         action={{
           label: "Add data",
-          onClick: () => {
-            skipped.current = false;
-            setPostgisDoor(null);
-            setDialogOpen(true);
-          },
+          onClick: openAdd,
+          away: place.is === "empty",
         }}
       />
 
@@ -689,32 +703,31 @@ export function TablesScreen({
       </div>
 
       <div className={gallery.scroller}>
-        <AsyncState
-          state={untilViewSettled(listState, settled)}
-          onRetry={retry}
-          pendingLabel="Reading your tables…"
+        <ListArea
+          shown={place}
+          icon={<IconData />}
+          title={titleRef}
+          search={searchRef}
+          onAdd={openAdd}
+          onAll={() => setScope({ kind: "all" })}
+          onAgain={retry}
+          onClear={() => {
+            setQuery("");
+            setFilter("all");
+          }}
         >
           {() => (
             <>
-              {items &&
-                view === "grid" &&
-                (items.length > 0 || (tables?.length ?? 0) === 0) && (
+              {items && view === "grid" && (
                 <div className={gallery.dataGrid} ref={setGridEl}>
                   {/* The grid advertises its door (expressly Data
                       Explorer half): the Maps ghost pattern, scaled to
-                      a data cell, the grid's first cell at zero as well
-                      as with tables (the chosen variant: left, like the
-                      others); a search or filter that matches nothing
-                      keeps prose alone, no ghost and no grid.
+                      a data cell, the grid's first cell.
                       Render-only — never part of counts, sorting,
                       filters or the list manifest. */}
                   <button
                     className={`${gallery.ghost} ${gallery.ghostData}`}
-                    onClick={() => {
-                      skipped.current = false;
-                      setPostgisDoor(null);
-                      setDialogOpen(true);
-                    }}
+                    onClick={openAdd}
                   >
                     <span className={gallery.plus}>
                       <PlusIcon />
@@ -790,7 +803,7 @@ export function TablesScreen({
                 </div>
               )}
 
-              {items && view === "list" && items.length > 0 && (
+              {items && view === "list" && (
                 <div className={gallery.listCard}>
                   <div className={gallery.tableScroll}>
                     <table className={gallery.dataTable}>
@@ -876,39 +889,9 @@ export function TablesScreen({
                   )}
                 </div>
               )}
-
-              {items && items.length === 0 && (tables?.length ?? 0) > 0 && (
-                <p className={gallery.empty}>
-                  No tables match. Clear the search or filters.
-                </p>
-              )}
-
-              {tables && tables.length === 0 && view === "list" && (
-                // Resolved-empty in list view is the same actionable tile
-                // the Maps gallery established, top left; in grid view it
-                // is the grid's first cell above.
-                <div className={gallery.emptyAction}>
-                  <button
-                    className={gallery.ghost}
-                    onClick={() => {
-                      skipped.current = false;
-                      setPostgisDoor(null);
-                      setDialogOpen(true);
-                    }}
-                  >
-                    <span className={gallery.plus}>
-                      <PlusIcon />
-                    </span>
-                    <b>Add data</b>
-                    <small>
-                      {tileSubLine("data", scope, scopeProjectName)}
-                    </small>
-                  </button>
-                </div>
-              )}
             </>
           )}
-        </AsyncState>
+        </ListArea>
       </div>
 
       <AddDataDialog

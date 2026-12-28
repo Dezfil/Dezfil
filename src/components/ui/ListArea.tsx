@@ -64,8 +64,8 @@ export function ListArea({
   onAll?: () => void;
   onAgain: () => void;
   onClear: () => void;
-  /** The list. */
-  children: ReactNode;
+  /** The list, or what draws it when there is one. */
+  children: ReactNode | (() => ReactNode);
 }) {
   // Whoever presses Try again has asked, and sees at once that it is on its way.
   const [asked, setAsked] = useState(false);
@@ -106,7 +106,7 @@ export function ListArea({
 
   return (
     <div className={styles.area} data-list-shows={shown.is}>
-      {(shown.is === "list" || keep) && children}
+      {(shown.is === "list" || keep) && (typeof children === "function" ? children() : children)}
       <div className={styles.block} data-on={nothing?.is} data-below={(nothing && keep) || undefined}>
         {nothing && (
           <span key={nothing.is} className={styles.sign} data-sign={nothing.is} aria-hidden>

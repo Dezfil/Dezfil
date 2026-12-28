@@ -1,6 +1,7 @@
 import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapsScreen } from "./MapsScreen";
+import { TablesScreen } from "./TablesScreen";
 import type { ProjectScope } from "./scope/model";
 import { SignedIn } from "./sharing/signed-in";
 import { mountForm } from "./testing/field-host";
@@ -33,6 +34,7 @@ vi.mock("./scope/use-scope", async () => {
   };
 });
 vi.mock("./MapStrip", () => ({ MapStrip: () => null }));
+vi.mock("./use-grid-columns", () => ({ useGridColumns: () => null }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
 const stamp = { createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-02T00:00:00Z", editRevision: "r1" };
@@ -59,6 +61,26 @@ const PAGES = {
     none: "No maps match",
     all: "Show all maps",
     inside: "No maps in Port traffic yet",
+    /** A chip that leaves some of the list, or none of it. */
+    chip: "Published",
+  },
+  Data: {
+    screen: () => <TablesScreen />,
+    list: "/api/tables",
+    picked: (id: string) => `/api/tables?project=${id}`,
+    body: (items: unknown[]): unknown => items,
+    item: (name: string) => ({
+      id: `t-${name}`, name, qualifiedName: name, geometryColumn: "geom", geometryType: "POINT", rowCount: 10, sizeBytes: 100,
+      projectIds: [], source: "upload", importedAt: null, ...owned,
+    }),
+    add: "Add data",
+    adds: () => expect(form.one('[role="dialog"]').getAttribute("aria-label")).toBe("Add data"),
+    empty: "No data yet",
+    failed: "Your data didn't load",
+    none: "No data matches",
+    all: "Show all data",
+    inside: "No data in Port traffic yet",
+    chip: "Files · 2",
   },
 };
 type Page = (typeof PAGES)[keyof typeof PAGES];
@@ -157,6 +179,46 @@ describe.each(Object.entries(PAGES))("%s", (title, page) => {
     expect(form.all("[data-list-count]").map((c) => c.textContent)).toEqual(["0 of 2 shown"]);
     await press("Clear search");
     expect([shows(), focused()]).toEqual(["list", "input"]);
+  });
+});
+
+const chipped = Object.entries(PAGES).filter(([, page]) => "chip" in page);
+describe.each(chipped)("%s behind a chip", (title, page) => {
+  const chip = (text: string) => form.one('[role="group"]').querySelectorAll("button").find((b) => b.textContent.startsWith(text))!;
+
+  it("clears both when a search and a chip leave nothing", async () => {
+    answers(page, [page.item("Quays"), page.item("Roads")]);
+    await open(page);
+    await form.press(chip(page.chip));
+    await form.type(form.one(`input[aria-label="Search ${title.toLowerCase()}"]`), "hexbin");
+    expect([heading(), buttons()]).toEqual([`${page.none} “hexbin”`, ["Clear search and filters"]]);
+    await press("Clear search and filters");
+    expect([shows(), chip("All").getAttribute("data-on"), focused()]).toEqual(["list", "true", "input"]);
+  });
+});
+
+describe("Maps with a chip alone", () => {
+  it("names the filter, and Clear filter brings the list back", async () => {
+    answers(PAGES.Maps, [PAGES.Maps.item("Quays"), PAGES.Maps.item("Roads")]);
+    await open(PAGES.Maps);
+    await form.press(form.all("button").find((b) => b.textContent.startsWith("Published"))!);
+    expect([heading(), buttons()]).toEqual(["No maps match this filter", ["Clear filter"]]);
+    await press("Clear filter");
+    expect([shows(), focused()]).toEqual(["list", "input"]);
+  });
+});
+
+describe("Data's folders", () => {
+  it("hold a match of their own: a search that only finds an output shows its folder", async () => {
+    const { Data } = PAGES;
+    answers(Data, [Data.item("Quays"), { ...Data.item("Berths by hour"), source: "operation", recipeId: "w", recipeOrigin: "workflow" }]);
+    says["/api/recipes?origin=workflow"] = json({
+      recipes: [{ id: "w", name: "Port model", origin: "workflow", summary: { status: "up_to_date", count: 0, nodes: 1, sources: 1, liveOutputs: 1 }, steps: [{ id: "s", output: { id: "t-Berths by hour" } }], ...owned }],
+    });
+    await open(Data);
+    await form.type(form.one('input[aria-label="Search data"]'), "by hour");
+    expect([shows(), form.one("[data-list-count]").textContent]).toEqual(["list", "1 of 2 shown"]);
+    expect(form.one("[data-list-shows]").textContent).toContain("Port model");
   });
 });
 

@@ -15,7 +15,6 @@ const GALLERY = "src/components/gallery.module.css";
 const SCREENS = [
   "src/components/ProjectsScreen.tsx",
   "src/components/WorkflowsScreen.tsx",
-  "src/components/TablesScreen.tsx",
   "src/components/connections/ConnectionsLedger.tsx",
 ];
 
