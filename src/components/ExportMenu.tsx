@@ -27,8 +27,9 @@ export function ExportMenu({
     <MenuItem
       key={format}
       href={datasetExportHref(dataset, format)}
+      description={hint}
     >
-      {label} <small>{hint}</small>
+      {label}
     </MenuItem>
   );
 

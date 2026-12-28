@@ -20,7 +20,7 @@ vi.mock("./use-view-prefs", async (original) => ({
 }));
 vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
-  useScopeWorld: () => ({ state: { status: "ready", value: { projects: [], all: [], scoped: [] } }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+  useScopeWorld: () => ({ state: { status: "ready", value: { projects: [], all: [], scoped: [] } }, known: { projects: [], all: [], scoped: [] }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("./scope/ScopeFilter", () => ({ ScopeFilter: () => null }));
 vi.mock("./use-async-collection", () => ({

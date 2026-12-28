@@ -69,7 +69,7 @@ export function vizTile(
 ): { available: boolean; reason?: string } {
   if (type === "points") return { available: true };
   if (type === "arc" || type === "line") {
-    const what = type === "arc" ? "Arcs" : "Origin→destination lines";
+    const what = type === "arc" ? "Arcs" : "Origin to destination lines";
     if (context.tiled) {
       return {
         available: false,

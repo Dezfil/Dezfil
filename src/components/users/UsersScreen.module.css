@@ -17,9 +17,10 @@
 .rowLine:hover { background: var(--bg-hover); }
 .row[data-open] { background: var(--bg-raised); }
 .person { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.identity { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.identity { display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.3; }
 .person b { font-size: var(--text-heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.person small { font-size: var(--text-meta); font-weight: 400; color: var(--fg-muted); }
+/* The tag Share gives you in its list of people. */
+.you { display: inline-flex; align-items: center; flex: none; height: 18px; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-raised); color: var(--fg-muted); font-size: 11px; font-weight: 600; }
 .avatar { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: var(--radius-pill); background: var(--accent-dim); color: var(--accent); font-size: 11px; }
 .email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 12px; font-size: var(--text-body); color: var(--fg-muted); }
 .role, .seen { font-size: var(--text-label); color: var(--fg-muted); }
@@ -46,7 +47,7 @@
 .row[data-off] .facts b, .row[data-off] .facts .sql { color: var(--fg-muted); }
 .dangerZone { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
 .handOver { display: flex; flex-direction: column; gap: 10px; max-width: 560px; width: 100%; }
-.field { display: flex; flex-direction: column; gap: 5px; font-size: var(--text-label); color: var(--fg-muted); }
+.field { display: flex; flex-direction: column; gap: 5px; }
 .field input { font-family: var(--font-mono); }
 .invitation { background: var(--bg-raised); min-width: 820px; }
 .newRow { padding: 10px 16px 10px 12px; row-gap: 0; }
@@ -55,6 +56,5 @@
 .invitation .note { padding: 0 16px 12px 12px; }
 .invitationError { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 12px; }
 .group { padding: 8px 16px 8px 12px; background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: var(--text-meta); color: var(--fg-muted); min-width: 820px; }
-.empty { text-align: center; padding: 24px; font-size: var(--text-body); color: var(--fg-muted); }
 .passwordLink { display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: var(--text-label); font-weight: 600; }
 .passwordLink:hover { border-color: var(--accent); color: var(--accent); }

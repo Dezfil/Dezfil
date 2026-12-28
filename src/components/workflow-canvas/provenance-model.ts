@@ -36,7 +36,7 @@ export type Provenance =
   | { kind: "derived"; operation: string; ranAt: string | null; inputs: InputLine[]; assumed: boolean; body: ProvenanceBody }
   | { kind: "imported"; sentence: string; producedAt: string | null; assumed: boolean };
 
-export const ASSUMED = "Coordinates assumed WGS84: an input had no declared coordinate system.";
+export const ASSUMED = "Coordinates assumed WGS 84: an input had no declared coordinate system.";
 export const NO_SQL_PROVIDER = "No SQL is recorded for a provider node.";
 export const NO_ENDPOINT = "The endpoint is not recorded.";
 

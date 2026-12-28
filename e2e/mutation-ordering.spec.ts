@@ -7,6 +7,7 @@ import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { failSave, SAVE_FAILED } from "./save-faults";
+import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -107,6 +108,7 @@ test("mutations order, recover, and tell the truth", async ({
 
   await test.step("a map with one layer is ready", async () => {
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     await page.locator('input[type="file"]').setInputFiles({
       name: `${tableName}.csv`,
@@ -126,6 +128,7 @@ test("mutations order, recover, and tell the truth", async ({
     ).toBeVisible({ timeout: 30_000 });
 
     await page.goto("/maps");
+    await listAnswered(page);
     await page.getByRole("button", { name: "New map", exact: true }).click();
     await page.waitForURL(/\/maps\/[^/]+$/);
     await page.getByRole("button", { name: "Add layer", exact: true }).click();

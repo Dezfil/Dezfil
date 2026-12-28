@@ -1,7 +1,7 @@
 import type { PgConnection, PgConnectionStatus } from "@/lib/metadata/connections";
 import type { DataTable } from "@/lib/metadata/tables";
-import { formatRelativeTime, readApiError } from "@/components/api";
-import { serverUnreachable } from "@/components/failure-copy";
+import { asRequest, readList } from "@/components/read-failure";
+import { formatRelativeTime } from "../when";
 
 export interface ConnectionLedgerEntry {
   connection: PgConnection;
@@ -17,9 +17,9 @@ export const STATUS_LABELS: Record<PgConnectionStatus, string> = {
 };
 
 export function lastCheckLabel(connection: PgConnection): string {
-  if (!connection.lastCheckedAt) return "never";
+  if (!connection.lastCheckedAt) return "Never";
   const when = formatRelativeTime(connection.lastCheckedAt);
-  return connection.status === "failing" ? `failed ${when}` : when;
+  return connection.status === "failing" ? `Failed ${when}` : when;
 }
 
 /** How a connection is encrypted, as the ledger and its page say it. */
@@ -39,35 +39,21 @@ export function shortServerVersion(serverVersion: string | null): string {
   return serverVersion.split(" on ")[0].replace(/\s*\([^)]*\)/g, "").trim();
 }
 
-export async function fetchConnections(): Promise<PgConnection[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/connections/postgis");
-  } catch {
-    throw new Error(serverUnreachable("load the connections"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as PgConnection[];
+export function fetchConnections(): Promise<PgConnection[]> {
+  return readList("load the connections", "/api/connections/postgis");
 }
 
-export async function fetchSnapshots(connectionId: string): Promise<DataTable[]> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/connections/postgis/${connectionId}/snapshots`);
-  } catch {
-    throw new Error(serverUnreachable("load the connection's snapshots"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  const body = (await response.json()) as { snapshots: DataTable[] };
-  return body.snapshots;
+export function fetchSnapshots(connectionId: string): Promise<DataTable[]> {
+  const address = `/api/connections/postgis/${connectionId}/snapshots`;
+  return readList("load the connection's snapshots", address, "snapshots");
 }
 
 export async function fetchConnectionLedger(): Promise<ConnectionLedgerEntry[]> {
-  const connections = await fetchConnections();
+  const connections = await asRequest("connections", fetchConnections());
   return Promise.all(
     connections.map(async (connection) => ({
       connection,
-      snapshots: await fetchSnapshots(connection.id),
+      snapshots: await asRequest("snapshots", fetchSnapshots(connection.id)),
     })),
   );
 }

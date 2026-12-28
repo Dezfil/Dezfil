@@ -4,7 +4,13 @@ import type { Account } from "@/lib/metadata/accounts";
 import type { PendingDeletion, ReadablePendingDeletion } from "@/lib/auth/account-deletion-status";
 import { ListHeading } from "@/components/ListHeading";
 import { IconSearch } from "@/components/gallery-icons";
+import { FieldBox } from "../ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { ListArea } from "@/components/ui/ListArea";
+import { UsersIcon } from "@/components/ui/icons";
+import type { Async } from "@/components/ui/AsyncState";
+import { listShown } from "@/components/list-states";
+import { asRequest, failureFacts, listIn } from "@/components/read-failure";
 import { Button } from "@/components/ui/Button";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
 import { useTransientNotice } from "@/components/use-transient-notice";
@@ -23,6 +29,9 @@ import styles from "./UsersScreen.module.css";
 
 export function UsersScreen() {
   const [data, setData] = useState<{ users: Account[]; deletions: PendingDeletion[]; own: string; external: boolean } | null>(null), [attempt, setAttempt] = useState(0);
+  // The list's own failed read, apart from a change that was refused: with
+  // nothing to show it takes the list's place, else it is a note over it.
+  const [unread, setUnread] = useState<Extract<Async<never>, { status: "failed" }> | null>(null);
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const [query, setQuery] = useState(""), [inviting, setInviting] = useState(false), [open, setOpen] = useState<string | null>(null);
   const [handOver, setHandOver] = useState<HandOver | null>(null);
@@ -30,15 +39,17 @@ export function UsersScreen() {
   // Reads a pending deletion still waits on, as its last status said.
   const [waiting, setWaiting] = useState<ReadonlyMap<string, number>>(() => new Map());
   const focusSearch = useRef(false), finishing = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null); useSearchShortcut(search);
   const { notice, show } = useTransientNotice();
   const [refusedInvitations, setRefusedInvitations] = useState(0);
   const limit = useLimitMark("people", data ? `${data.users.length} ${data.deletions.length} ${refusedInvitations}` : null);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([accountRequest<{ users: Account[]; deletions: PendingDeletion[] }>("/api/users"), accountRequest<{ account: Account }>("/api/account"), readExternalMode()])
-      .then(([users, identity, external]) => { if (!cancelled) setData({ users: users.users, deletions: users.deletions, own: identity.account.id, external }); })
-      .catch(error => { if (!cancelled) setError(failureMessage(error)); });
+    const list = accountRequest<unknown>("/api/users").then(body => ({ users: listIn<Account>(body, "users"), deletions: listIn<PendingDeletion>(body, "deletions") }));
+    Promise.all([asRequest("users", list), asRequest("account", accountRequest<{ account: Account }>("/api/account")), readExternalMode()])
+      .then(([users, identity, external]) => { if (!cancelled) { setData({ ...users, own: identity.account.id, external }); setUnread(null); } })
+      .catch(cause => { if (!cancelled) setUnread({ status: "failed", error: failureMessage(cause), failure: failureFacts(cause) }); });
     return () => { cancelled = true; };
   }, [attempt]);
   useEffect(() => {
@@ -103,6 +114,13 @@ export function UsersScreen() {
       value.id === id && value.state !== "unreadable" ? { ...value, state } : value) } : null);
   });
   const active = shown.filter(user => user.status !== "deactivated"), deactivated = shown.filter(user => user.status === "deactivated");
+  const place = listShown("users", {
+    read: data ? { status: "ready", value: data } : unread ?? { status: "pending" },
+    held: data ? data.users.filter(user => !pending.some(value => value.account.id === user.id)).length + pending.length : 0,
+    left: shown.length + shownPending.length,
+    query,
+  });
+  const note = error ?? (data ? unread?.error : null);
   function row(account: Account) {
     return <UserRow key={account.id} account={account} own={account.id === data?.own} open={open === account.id} busy={busy}
       handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external}
@@ -111,19 +129,20 @@ export function UsersScreen() {
       onDone={() => setHandOver(null)} onDelete={() => setDeleting(account)} />;
   }
   return <div className={styles.screen}>
-    <ListHeading title="Users" line={null} mark={limit} action={{ label: "Invite", disabled: !data || busy || inviting,
+    <ListHeading title="Users" titleRef={title} line={null} mark={limit} action={{ label: "Invite", disabled: !data || busy || inviting,
       onClick: () => { setInviting(true); setOpen(null); setHandOver(null); } }} />
-    {error && <ErrorNote message={error} onRetry={!data ? () => { setError(null); setAttempt(value => value + 1); } : undefined} onDismiss={data ? () => setError(null) : undefined} />}
+    {note && <ErrorNote message={note} onDismiss={() => { setError(null); setUnread(null); }} />}
     {pending.filter(value => value.state === "needs-retry").map(value => <ErrorNote key={value.id}
       message={`${value.account.name}’s account could not be deleted completely. It stays closed: nobody can sign in to it or open its work.`}>
       <Button disabled={busy} onClick={() => void finish(value)}>Finish deleting</Button>
     </ErrorNote>)}
     {unreadable.map(value => <p key={value.id} className={styles.notice}>Deletion {value.id} cannot be read.</p>)}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    <div className={gallery.toolbar}><label className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
-      placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></label></div>
-    {!data && !error && <p role="status">Loading users…</p>}
-    {data && <div className={`${gallery.listCard} ${styles.ledger}`}>
+    <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
+      placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
+    <ListArea shown={place} keep={inviting} icon={<UsersIcon />} title={title} search={search}
+      onAgain={() => { setUnread(null); setAttempt(value => value + 1); }} onClear={() => setQuery("")}>
+    <div className={`${gallery.listCard} ${styles.ledger}`}>
       <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>
       {inviting && <InviteUserRow onCancel={() => setInviting(false)} onRefused={() => setRefusedInvitations(value => value + 1)} onCreated={issued => {
         update(issued.account); setQuery(""); setInviting(false); setOpen(issued.account.id); setHandOver(issued); show(`Account created for ${issued.account.name}`);
@@ -133,8 +152,8 @@ export function UsersScreen() {
       {deactivated.map(row)}
       {shownPending.map(value => <DeletingUserRow key={value.id} value={value} waiting={waiting.get(value.id) ?? 0} open={open === value.id} busy={busy}
         onToggle={() => setOpen(open === value.id ? null : value.id)} onFinish={() => void finish(value)} />)}
-      {shown.length === 0 && shownPending.length === 0 && <p className={styles.empty}>No one matches this search.</p>}
-    </div>}
+    </div>
+    </ListArea>
     {deleting && <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} onDone={status => deleted(deleting, status)} />}
   </div>;
 }

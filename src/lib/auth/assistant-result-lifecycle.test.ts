@@ -32,7 +32,7 @@ it("retains each initiator's completed receipt after its output disappears and f
     const before = store.read(scope, run.id);
     for (const other of accounts.filter(id => id !== account)) for (const id of [run.id, "missing"]) {
       for (const action of [() => store.read(scopes[other], id), () => store.bind(scopes[other], id, {}),
-        () => store.release(scopes[other], id), () => store.cancel(scopes[other], id), () => store.resume(scopes[other], id),
+        () => store.release(scopes[other], id), () => store.cancel(scopes[other], id), () => store.resume(scopes[other], id, "none"),
         () => store.record(scopes[other], id, { type: "message", text: "wrong" }), () => store.finish(scopes[other], id),
         () => store.fail(scopes[other], id, { code: "wrong", message: "wrong" }), () => store.signal(scopes[other], id),
         () => store.bindChoice(scopes[other], id, { model: "x", effort: "x", defaulted: { model: false, effort: false } }),

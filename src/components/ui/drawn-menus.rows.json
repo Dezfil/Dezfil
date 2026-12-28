@@ -1,0 +1,246 @@
+{
+  "Dataset Export": {
+    "a table with geometry": [
+      "row: GeoParquet as stored -> /api/tables/stops/export?format=geoparquet",
+      "row: GeoJSON interchange -> /api/tables/stops/export?format=geojson",
+      "row: CSV geometry as WKT -> /api/tables/stops/export?format=csv"
+    ],
+    "a table without geometry": [
+      "row: GeoParquet as stored -> /api/tables/fares/export?format=geoparquet",
+      "row: CSV geometry as WKT -> /api/tables/fares/export?format=csv"
+    ]
+  },
+  "Builder Export": {
+    "at rest": [
+      "row: Image A picture of this map, as a PNG",
+      "row: Data A layer's result as a file"
+    ],
+    "too close to frame": [
+      "row, held: Image This view is too close to frame at this map width. Zoom out slightly, widen the map, or use fullscreen, then try again.",
+      "row: Data A layer's result as a file"
+    ],
+    "its layers open, one file on its way": [
+      "row: Image A picture of this map, as a PNG",
+      "row, open: Data A layer's result as a file",
+      "words: Racks per cell",
+      "words: Hex bins",
+      "words: · 96 cells",
+      "row: GeoParquet (Racks per cell · as stored)",
+      "row: GeoJSON (Racks per cell · interchange)",
+      "row, held: CSV (Racks per cell · geometry as WKT)",
+      "words: Tram stops",
+      "words: Points",
+      "words: · 1,284 features",
+      "row: GeoParquet (Tram stops · as stored)",
+      "row: GeoJSON (Tram stops · interchange)",
+      "row: CSV (Tram stops · geometry as WKT)"
+    ]
+  },
+  "Project": {
+    "one's own": [
+      "row: Rename",
+      "row: Delete project"
+    ],
+    "shared with one": [
+      "row: Leave project"
+    ]
+  },
+  "Connection": {
+    "in the list": [
+      "row: Import tables -> /data?source=postgis&connection=city",
+      "row: Copy server address",
+      "row: Delete"
+    ],
+    "on its page": [
+      "row: Copy server address",
+      "row: Delete"
+    ],
+    "asked again, nothing depends on it": [
+      "words: No snapshots depend on this connection.",
+      "row: Confirm delete",
+      "row: Cancel"
+    ],
+    "asked again, two snapshots depend on it": [
+      "words: 2 snapshots will keep serving but can no longer refresh.",
+      "row: Confirm delete",
+      "row: Cancel"
+    ]
+  },
+  "Layer": {
+    "at rest": [
+      "row: Edit source",
+      "row: Rename",
+      "row: Duplicate",
+      "row: Export data",
+      "row: Delete layer"
+    ],
+    "its formats open, one on its way": [
+      "row: Edit source",
+      "row: Rename",
+      "row: Duplicate",
+      "row, open: Export data",
+      "row: GeoParquet as stored",
+      "row: GeoJSON interchange",
+      "row, held: CSV geometry as WKT",
+      "row: Delete layer"
+    ],
+    "asked again before a copy": [
+      "row: Create a copy",
+      "row: Cancel"
+    ],
+    "asked again before a delete": [
+      "row: Confirm delete",
+      "row: Cancel"
+    ],
+    "a drawn layer": [
+      "row: Edit source",
+      "row: Rename",
+      "row: Duplicate",
+      "row: Export data",
+      "row: Delete layer + dataset…"
+    ],
+    "a drawn layer, asked again": [
+      "row: Delete “Tram stops” and sketch_1",
+      "row: Cancel"
+    ],
+    "on a phone": [
+      "row: Rename",
+      "row: Duplicate",
+      "row: Delete layer"
+    ]
+  },
+  "Widget": {
+    "in the builder": [
+      "row: Widget options",
+      "row: Delete widget"
+    ],
+    "in the builder, with a selection": [
+      "row: Widget options",
+      "row: Clear selection",
+      "row: Delete widget"
+    ],
+    "a note in the builder": [
+      "row: Widget options",
+      "row: Delete note"
+    ],
+    "on a published map, with a selection": [
+      "row: Clear selection"
+    ]
+  },
+  "Project filter": {
+    "all projects": [
+      "row, ticked: All projects",
+      "row: Port traffic 1",
+      "words: Shared with you",
+      "row: Berlin housing study Ada 2",
+      "row: Not in a project 1"
+    ],
+    "one project": [
+      "row: All projects",
+      "row, ticked: Port traffic 1",
+      "words: Shared with you",
+      "row: Berlin housing study Ada 2",
+      "row: Not in a project 1"
+    ],
+    "not in a project": [
+      "row: All projects",
+      "row: Port traffic 1",
+      "words: Shared with you",
+      "row: Berlin housing study Ada 2",
+      "row, ticked: Not in a project 1"
+    ]
+  },
+  "Role in Share": {
+    "an editor": [
+      "row: Viewer",
+      "row, ticked: Editor",
+      "row: Make owner"
+    ],
+    "a viewer": [
+      "row, ticked: Viewer",
+      "row: Editor",
+      "row: Make owner"
+    ],
+    "the owner": [
+      "row: Transfer ownership…"
+    ]
+  },
+  "Assistant's model": {
+    "a model with levels": [
+      "words: Model",
+      "row: Terra gpt-5.6-terra",
+      "row, ticked: Astra gpt-6-astra",
+      "row: an-unlisted-model",
+      "words: Effort",
+      "row: Default",
+      "row: Low",
+      "row: Medium",
+      "row: High",
+      "row, ticked: XHigh"
+    ],
+    "a model with none": [
+      "words: Model",
+      "row: Terra gpt-5.6-terra",
+      "row: Astra gpt-6-astra",
+      "row, ticked: an-unlisted-model"
+    ]
+  },
+  "SQL snippets": {
+    "a table picked": [
+      "row: Within a distance rows of stops near a point",
+      "row: Points in polygons spatial join of stops onto an areas table",
+      "row: Count by area how many of stops per area",
+      "row: Buffer a ring around every row of stops",
+      "row: Centroids one point per shape of stops"
+    ],
+    "no table picked": [
+      "row: Within a distance rows of a table near a point",
+      "row: Points in polygons spatial join of a table onto an areas table",
+      "row: Count by area how many of a table per area",
+      "row: Buffer a ring around every row of a table",
+      "row: Centroids one point per shape of a table"
+    ]
+  },
+  "SQL results, Download": {
+    "a result with geometry": [
+      "row: CSV every column; geometry as WKT",
+      "row: GeoParquet the durable format Dezfil stores",
+      "row: GeoJSON features with the first geometry column"
+    ],
+    "a result without geometry": [
+      "row: CSV every column; geometry as WKT",
+      "row: GeoParquet the durable format Dezfil stores",
+      "row, held: GeoJSON needs a geometry column"
+    ]
+  },
+  "Map search": {
+    "a submitted search": [
+      "words: Layers on this map",
+      "row: Tram stops Points",
+      "words: Values",
+      "row: Tram Street Racks per cell",
+      "words: Places",
+      "row: Tram Museum Berlin, Germany",
+      "words: © OpenStreetMap contributors",
+      "words: Values in Parcels are too large to search."
+    ]
+  },
+  "Workflow input picker": {
+    "an input that is set": [
+      "row: not set",
+      "words: On the canvas",
+      "row, ticked: stops 1,284 rows",
+      "row: near_stops node",
+      "words: Workspace tables",
+      "row: racks 96 rows",
+      "words: Not accepted here",
+      "row, held: roads 12 rows Points takes points, and roads holds lines.",
+      "row, held: Buffer not named Buffer’s output has no name yet."
+    ],
+    "nothing matches": [
+      "words: No source matches “",
+      "words: zzz",
+      "words: ”."
+    ]
+  }
+}

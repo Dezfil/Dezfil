@@ -21,7 +21,7 @@ import { test, expect, type Locator, type Page, type Route } from "@playwright/t
 import { expectNotFoundPage } from "./sharing-support";
 import { rename as fsRename } from "node:fs/promises";
 import path from "node:path";
-import { routeHouse, seedCsv } from "./support";
+import { routeHouse, seedCsv, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 const T1 = `pj_one_${runId}`;
@@ -259,8 +259,8 @@ test("the Projects list and the project home", async ({
       });
     });
     await page.goto("/projects");
-    // The empty state is the tile alone: the line under it was struck.
-    await expect(page.getByText("A name, nothing else")).toBeVisible();
+    // The empty list says so, with no line under the title.
+    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
     await expect(
       page.getByText("Until then everything simply lives here", { exact: false }),
     ).toHaveCount(0);
@@ -273,8 +273,11 @@ test("the Projects list and the project home", async ({
   });
 
   await test.step("creation through both affordances, under the name contract", async () => {
-    // The heading button; a blank name is refused in place.
+    // The one button there is, once the list has answered: on an empty
+    // instance the heading's hides then and the block's stands in for it.
+    await listAnswered(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
+    // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give it a name.")).toBeVisible();
     // Over the bound is refused; the bound itself is the input's cap.
@@ -393,7 +396,7 @@ test("the Projects list and the project home", async ({
     await expect(cardNamed(page, P2)).toBeVisible();
     await expect(page.locator("article")).toHaveCount(1);
     await page.getByLabel("Search projects").fill("zzz-nothing");
-    await expect(page.getByText("No projects match.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^No projects match/ })).toBeVisible();
     await expect(page.getByLabel("Search projects")).toBeVisible();
     await page.getByLabel("Search projects").fill("");
     // The list view renders the columns and the same facts.
@@ -495,16 +498,16 @@ test("the Projects list and the project home", async ({
     await expect(page.getByText("2 datasets", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("1 published", { exact: false }).first()).toBeVisible();
     // The note: add, persist, clear.
-    await page.getByRole("button", { name: "add a note" }).click();
+    await page.getByRole("button", { name: "Add a note" }).click();
     await page.getByLabel("Project note").fill("Q3 field study");
     await page.keyboard.press("Enter");
     await expect(page.getByText("Q3 field study")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Q3 field study")).toBeVisible();
-    await page.getByRole("button", { name: "edit", exact: true }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page.getByLabel("Project note").fill("");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: "add a note" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a note" })).toBeVisible();
     // The sections: the map card, the workflow card, the dataset row
     // with its other membership named; the published action opens a new
     // tab (the attribute is the contract; no click leaves this page).
@@ -1192,7 +1195,7 @@ test("the project home: facts that drop zeros, only the sections with something,
         return route.fallback();
       });
       await page.getByRole("button", { name: "List view", exact: true }).click();
-      await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Last edited");
+      await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Last changed");
       // The row's picture has its own size (the 2px-sliver class, twice
       // met in side-by-side rounds).
       const pic = (await page.locator('[data-section="map"] [data-row-pic]').first().boundingBox())!;
@@ -1266,7 +1269,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       await page.goto(`/projects/${empty}`);
       await expect(page.getByRole("heading", { name: P("Fresh shelf") })).toBeVisible();
       await expect(page.locator("[data-facts] [data-fact]")).toHaveCount(1);
-      await expect(page.locator('[data-fact="created"]')).toContainText("created");
+      await expect(page.locator('[data-fact="created"]')).toContainText("Created");
       await expect(page.locator("[data-section]")).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toHaveCount(0);
       await expect(page.getByRole("group", { name: "View" })).toHaveCount(0);

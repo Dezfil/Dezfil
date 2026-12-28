@@ -1648,7 +1648,7 @@ for (const theme of THEMES) {
           await settle.poll(async () => problems(await readEl(railNav), railWant), { message: `${name}: the rail opened by key`, timeout: 8_000 }).toEqual([]);
           await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
           await visit(page, "/connections/new");
-          const wash = await readEl(page.getByLabel(/Paste a connection URL/).locator("xpath=../.."));
+          const wash = await readEl(page.getByLabel(/Paste a connection URL/).locator("xpath=../../.."));
           expect(sameColour(colour(wash.fill), thin(TONES[theme].raised, 0.7)), `${name}: the wash ${wash.fill}`).toBe(true);
           seen.wash = wash.fill;
           await page.goto("/accept");

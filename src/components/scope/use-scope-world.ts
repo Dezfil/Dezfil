@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { readApiError } from "../api";
-import { serverUnreachable } from "../failure-copy";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { asRequest, failureFacts, readList, saysNotFound } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
-import { scopeParam, type ProjectScope, type ScopeProject } from "./model";
+import { SCOPE_READS, scopeKey, scopeParam, type ProjectScope, type ScopeProject } from "./model";
 
 /**
  * One scope world per screen: the project directory, the unscoped
@@ -17,6 +16,12 @@ import { scopeParam, type ProjectScope, type ScopeProject } from "./model";
  * as the failure state — never a silent All. Mutations overlay in
  * place; the quiet refresh is generation-guarded so a read that started
  * before a newer mutation writes nothing.
+ *
+ * The projects' names and the whole list are also kept on their own, each
+ * from the newest read of it that answered: the project filter draws its
+ * name, its rows and their counts from them while a list loads or after
+ * it failed. A project whose list the server refuses as gone loses its name
+ * and its row until a newer read of the directory lists it again.
  */
 
 export interface ScopeWorld<T> {
@@ -28,17 +33,34 @@ export interface ScopeWorld<T> {
   scoped: T[];
 }
 
+/** What the filter can say whatever the list is doing; null is not read yet. */
+export interface KnownScopes<T> {
+  projects: ScopeProject[] | null;
+  all: T[] | null;
+}
+
+/** The two kept answers, each with the turn of the read it came from, and
+ * the turn each refused project was refused in. */
+interface Kept<T> {
+  projects: { turn: number; value: ScopeProject[] } | null;
+  all: { turn: number; value: T[] } | null;
+  refused: ReadonlyMap<string, number>;
+}
+
+/** What one read brought, with its turn: a slower, older one never takes the
+ * place of a newer. */
+interface Answer<T> {
+  turn: number;
+  world: ScopeWorld<T>;
+}
+
 export async function readProjectsDirectory(): Promise<ScopeProject[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/projects", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the projects"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  const listed = (await response.json()) as (ScopeProject & {
-    updatedAt: string;
-  })[];
+  const listed = await readList<ScopeProject & { updatedAt: string }>(
+    "load the projects",
+    "/api/projects",
+    undefined,
+    { cache: "no-store" },
+  );
   // The popover follows the Projects screen's default order: most
   // recently updated first (the listing itself arrives by creation).
   return [...listed].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -53,6 +75,7 @@ export function useScopeWorld<T>(opts: {
   fetchScoped: (param: string) => Promise<T[]>;
 }): {
   state: Async<ScopeWorld<T>>;
+  known: KnownScopes<T>;
   retry: () => void;
   mutate: (transform: (world: ScopeWorld<T>) => ScopeWorld<T>) => void;
   refresh: () => Promise<void>;
@@ -60,51 +83,100 @@ export function useScopeWorld<T>(opts: {
   const { kind, scope, fetchUnscoped, fetchScoped } = opts;
   const param = scope.kind === "invalid" ? "" : scopeParam(scope);
 
-  const load = useCallback(async (): Promise<ScopeWorld<T>> => {
+  const [kept, setKept] = useState<Kept<T>>({ projects: null, all: null, refused: new Map() });
+  const turns = useRef(0);
+  const generation = useRef(0);
+
+  const read = useCallback(async (): Promise<Answer<T>> => {
+    turns.current += 1;
+    const turn = turns.current;
+    const began = generation.current;
+    // An answer from before a change never undoes it, and a slower, older one
+    // never takes the place of a newer.
+    const stale = () => generation.current !== began;
+    const newer = (now: { turn: number } | null) => turn > (now?.turn ?? 0);
+    const picked = async (id: string) => {
+      try {
+        return await asRequest<T[]>(SCOPE_READS.picked, fetchScoped(id));
+      } catch (cause) {
+        if (saysNotFound(failureFacts(cause))) {
+          setKept((now) => ({ ...now, refused: new Map(now.refused).set(id, Math.max(turn, now.refused.get(id) ?? 0)) }));
+        }
+        throw cause;
+      }
+    };
     const [projects, all, scoped] = await Promise.all([
-      readProjectsDirectory(),
-      fetchUnscoped(),
-      param === null ? null : fetchScoped(param),
+      asRequest<ScopeProject[]>(SCOPE_READS.projects, readProjectsDirectory()).then((value) => {
+        if (!stale()) setKept((now) => (newer(now.projects) ? { ...now, projects: { turn, value } } : now));
+        return value;
+      }),
+      asRequest<T[]>(SCOPE_READS.all, fetchUnscoped()).then((value) => {
+        if (!stale()) setKept((now) => (newer(now.all) ? { ...now, all: { turn, value } } : now));
+        return value;
+      }),
+      param === null ? null : picked(param),
     ]);
-    return { projects, all, scoped: scoped ?? all };
+    // The whole list stands in only where no project was asked for.
+    return { turn, world: { projects, all, scoped: param === null ? all : scoped! } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [param]);
 
-  const { state: loadState, retry } = useAsync<ScopeWorld<T>>(
-    load,
-    `${kind}:${param ?? "all"}`,
-  );
-  const [edits, setEdits] = useState<{
-    base: ScopeWorld<T>;
-    value: ScopeWorld<T>;
-  } | null>(null);
-  const generation = useRef(0);
+  const key = `${kind}:${scopeKey(scope)}`;
+  const { state: loadState, retry } = useAsync<Answer<T>>(read, key);
+  const [edits, setEdits] = useState<(Answer<T> & { key: string }) | null>(null);
 
   const base = loadState.status === "ready" ? loadState.value : null;
-  const value = base ? (edits && edits.base === base ? edits.value : base) : null;
+  const current = base ? (edits && edits.key === key && edits.turn >= base.turn ? edits : base) : null;
 
   const mutate = useCallback(
     (transform: (world: ScopeWorld<T>) => ScopeWorld<T>) => {
       generation.current += 1;
-      setEdits((current) => {
-        const from =
-          current && base && current.base === base ? current.value : base;
-        if (!from || !base) return current;
-        return { base, value: transform(from) };
+      setEdits((now) => {
+        if (!base) return now;
+        const from = now && now.key === key && now.turn >= base.turn ? now : base;
+        return { key, turn: from.turn, world: transform(from.world) };
+      });
+      setKept((now) => {
+        if (!now.projects || !now.all) return now;
+        const all = now.all.value;
+        const next = transform({ projects: now.projects.value, all, scoped: all });
+        return {
+          ...now,
+          projects: { ...now.projects, value: next.projects },
+          all: { ...now.all, value: next.all },
+        };
       });
     },
-    [base],
+    [base, key],
   );
 
   const refresh = useCallback(async () => {
     const started = generation.current;
-    const fresh = await load();
+    const fresh = await read();
     if (generation.current !== started) return;
-    setEdits(base ? { base, value: fresh } : null);
-  }, [base, load]);
+    setEdits((now) => (now && now.turn > fresh.turn ? now : { key, ...fresh }));
+  }, [key, read]);
+
+  // A directory asked before the refusal, or together with it, may still
+  // list the project.
+  const reached = useCallback(
+    (projects: ScopeProject[]) => {
+      const listed = kept.projects?.turn ?? 0;
+      const gone = (p: ScopeProject) => (kept.refused.get(p.id) ?? -1) >= listed;
+      return projects.some(gone) ? projects.filter((p) => !gone(p)) : projects;
+    },
+    [kept],
+  );
+  const world = current?.world ?? null;
+  const value = useMemo(() => {
+    if (!world) return null;
+    const projects = reached(world.projects);
+    return projects === world.projects ? world : { ...world, projects };
+  }, [world, reached]);
 
   return {
-    state: value ? { status: "ready", value } : loadState,
+    state: loadState.status === "ready" ? { status: "ready", value: value ?? loadState.value.world } : loadState,
+    known: value ?? { projects: kept.projects && reached(kept.projects.value), all: kept.all?.value ?? null },
     retry,
     mutate,
     refresh,

@@ -83,11 +83,13 @@ export function useCanvasNotes({
   const [seenLayout, setSeenLayout] = useState(layout);
   if (seenLayout !== layout) {
     setSeenLayout(layout);
+    // A read that brings only places for new tiles leaves the notes alone: one
+    // whose save failed is still only on this page.
     // While our own writes are on the wire, an arriving document may be an
     // older write's echo: quick changes must never be rolled back by it
     // (found at review). Once the wire is quiet, the last echo equals the
     // local state, and a genuinely newer read reseeds as before.
-    if (!writesPending() && !same(layout.notes, notes)) setNotes(layout.notes);
+    if (layout.notes !== seenLayout.notes && !writesPending() && !same(layout.notes, notes)) setNotes(layout.notes);
   }
   // A note just made or duplicated is selected once its node exists.
   const [pendingSelect, setPendingSelect] = useState<string | null>(null);

@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { HookHarness } from "../workflow-canvas/hook-harness";
 vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(), useState: (await import("../workflow-canvas/hook-harness")).hookReact.useState }));
+import { FieldMessage, TextInput } from "@/components/ui/Field";
 import { ConnectionForm } from "./ConnectionForm";
 
 type Props = Record<string, unknown> & { children?: ReactNode };
@@ -25,11 +26,14 @@ describe("invalid-paste parity in the production form callbacks", () => {
     const name = all().find((n) => n.props.placeholder === "City geodata")!;
     change(name, "Entered name");
     change(url(), "postgres://reader:prior-secret@prior.example.org/gis?sslmode=disable");
-    const inputs = () => all().filter((n) => n.type === "input" && n.props.placeholder !== "postgres://user:password@host:5432/database?sslmode=verify-full").map((n) => [n.props.value, n.props.checked]);
+    const inputs = () => all().filter((n) => (n.type === "input" || n.type === TextInput) && n.props.placeholder !== "postgres://user:password@host:5432/database?sslmode=verify-full").map((n) => [n.props.value, n.props.checked]);
     const before = inputs();
     change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=unknown");
     expect(inputs()).toEqual(before);
-    const notice = all().find((n) => n.props["data-invalid"] === true)!;
+    const notice = all().find((n) => n.type === FieldMessage && n.props.children)!;
+    // Under its field, which says it is wrong and why; said politely, as it follows the typing.
+    expect(url().props).toMatchObject({ "aria-invalid": true, "aria-describedby": notice.props.id });
+    expect(notice.props.polite).toBe(true);
     expect(notice).toBeDefined();
     expect(nodes(notice).flatMap((n) => n.props.children)).toContain("This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.");
     expect(JSON.stringify(notice)).not.toContain("refused-secret");
@@ -43,7 +47,8 @@ describe("invalid-paste parity in the production form callbacks", () => {
     change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=verify-ca");
     expect(all().find((n) => n.props.role === "alert")).toEqual(alert);
     change(url(), "postgres://new:corrected-secret@new.example.org/new?sslmode=require");
-    expect(all().some((n) => n.props["data-invalid"] === true)).toBe(false);
+    expect(all().some((n) => n.type === FieldMessage && n.props.children)).toBe(false);
+    expect(url().props["aria-invalid"]).toBeUndefined();
     expect(all().some((n) => n.props.role === "alert")).toBe(false);
     h.unmount();
   });

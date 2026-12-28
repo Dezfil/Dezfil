@@ -6,6 +6,7 @@ import { externalFixture } from "../../../../test-support/external-sign-in";
 import { installDomHost, type HostElement } from "@/components/testing/dom-host";
 import { SystemTab } from "@/components/settings/SystemTab";
 import { storageReadFixture } from "@/components/settings/read-fixture";
+import { formatExactTime } from "@/components/when";
 import { buildOpenApiDocument } from "@/lib/api/openapi";
 import type { readInstanceSettings } from "@/lib/settings/read";
 import { GET } from "@/app/api/instance/settings/route";
@@ -67,7 +68,7 @@ it.each([true, false])("reports only the last applied reset in the real read and
     expect(JSON.stringify(answer)).not.toContain("7654321");
     expect((await schema["~standard"].validate(answer)).issues).toBeUndefined();
     const card = await render(answer);
-    expect(card.textContent).toContain(`Last door generation reset${value} · ${row.applied_at}`);
+    expect(card.textContent).toContain(`Last door generation reset${value} · ${formatExactTime(row.applied_at)}`);
     expect(container.textContent).not.toContain("7654321");
     expect(container.querySelector('[id="env-dezfil-external-sign-in-generation-reset"]')?.textContent).toContain("Set");
     const leaked = structuredClone(answer); leaked.settings.externalSignInGenerationReset.value = 7654321;

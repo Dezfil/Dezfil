@@ -58,37 +58,16 @@
 
 .pick {
   flex: 1;
-  min-width: 0;
   min-height: 34px;
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 4px;
   padding: 3px 6px 3px 8px;
   cursor: text;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  transition: border-color var(--dur-micro) ease;
 }
 
-.pick:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
-.pick input {
-  flex: 1;
+.pickInput {
   min-width: 120px;
   height: 26px;
-  border: 0;
-  background: none;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.pick input::placeholder {
-  color: var(--fg-faint);
 }
 
 .token {
@@ -469,20 +448,9 @@
   color: var(--fg);
 }
 
-.select {
-  height: 30px;
-  padding: 0 8px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-panel);
-  color: var(--fg);
-  font-family: inherit;
+.recipient {
+  width: auto;
   font-size: var(--text-body);
-  cursor: pointer;
-}
-
-.select:focus {
-  border-color: var(--accent);
 }
 
 .handOver p {
@@ -553,37 +521,10 @@
   color: var(--accent);
 }
 
-/* ---- the role menu, above the dialog ---- */
+/* ---- the role menu ---- */
 
 .menu {
-  z-index: 130;
-  display: flex;
   min-width: 200px;
-  flex-direction: column;
-  padding: 5px;
-  border: var(--surface-menu-edge);
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  box-shadow: var(--surface-menu-shadow);
-}
-
-.menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 9px;
-  border-radius: var(--radius);
-  color: var(--fg);
-  font-size: var(--text-body);
-  text-align: left;
-}
-
-.menu button:hover,
-.menu button:focus-visible {
-  background: var(--accent-dim);
-  color: var(--accent);
 }
 
 .mark {
@@ -592,10 +533,4 @@
   width: 14px;
   flex: none;
   color: var(--accent);
-}
-
-.menuRule {
-  margin: 4px 6px;
-  border: 0;
-  border-top: 1px solid var(--border);
 }

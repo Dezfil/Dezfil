@@ -5,7 +5,7 @@ import { membershipBody } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { formatRelativeTime, readApiError } from "../api";
+import { readApiError } from "../api";
 import {
   IconDownload,
   IconFolderPlus,
@@ -14,6 +14,7 @@ import {
 } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath, useInstanceName } from "../shell/path-model";
+import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
@@ -24,7 +25,7 @@ import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { Menu, MenuItem } from "../ui/Menu";
+import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Spinner } from "../Spinner";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
@@ -40,7 +41,7 @@ import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { RoleLine } from "../sharing/PeopleMarks";
 import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
-import { PeopleIcon } from "../ui/icons";
+import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { LeaveProjectDialog, ownsFiledWork } from "./LeaveProjectDialog";
 import { useDepartureNotice } from "./departure-notice";
@@ -52,6 +53,7 @@ import {
 } from "./home-read";
 import type { RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "./ProjectHome.module.css";
 
 /* The project home, head A without its picture: the heading with the editable note and
@@ -431,7 +433,8 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
         <BackLink href="/projects" label="Back to Projects" />
         <div className={styles.headLeft}>
           {nameDraft !== null ? (
-            <input
+            <TextInput
+              tier="place"
               className={styles.nameInput}
               value={nameDraft}
               autoFocus
@@ -454,7 +457,8 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
           {owns ? (
           <div className={styles.noteLine}>
             {noteDraft !== null ? (
-              <input
+              <TextInput
+                tier="place"
                 className={styles.noteInput}
                 value={noteDraft}
                 autoFocus
@@ -473,7 +477,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
                   className={styles.noteEdit}
                   onClick={() => setNoteDraft(record.note ?? "")}
                 >
-                  {record.note ? "edit" : "add a note"}
+                  {record.note ? "Edit" : "Add a note"}
                 </button>
               </>
             )}
@@ -531,8 +535,9 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
           >
             {owns ? (
               <>
-                <MenuItem onSelect={() => setNameDraft(record.name)}>Rename</MenuItem>
-                <MenuItem danger onSelect={() => setConfirmingDelete(true)}>Delete project</MenuItem>
+                <MenuItem onSelect={() => setNameDraft(record.name)} icon={<PencilIcon />}>Rename</MenuItem>
+                <MenuLine />
+                <MenuItem danger onSelect={() => setConfirmingDelete(true)} icon={<TrashIcon />}>Delete project</MenuItem>
               </>
             ) : (
               <MenuItem danger onSelect={() => setLeaving(true)}>Leave project</MenuItem>

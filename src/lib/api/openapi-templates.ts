@@ -218,6 +218,7 @@ export const TEMPLATES_PATHS = {
     confirm: true,
     confirmation: {
       target: "Remove every downloaded template from this server?",
+      button: "Remove downloads",
       consequence: "The downloads take {size}. Shipped templates and the copies people made stay as they are, and a removed template downloads " +
         "again at its next open.",
       subject: {
@@ -267,6 +268,7 @@ export const TEMPLATES_PATHS = {
     confirm: true,
     confirmation: {
       target: "Download version {version} of {target}?",
+      button: "Download template",
       consequence: "Its archive, {size}, comes from the template catalogue and is checked whole before it is installed on this server. " +
         "Nothing is downloaded if that version is installed already.",
       subject: {
@@ -321,6 +323,7 @@ export const TEMPLATES_PATHS = {
     confirm: true,
     confirmation: {
       target: "Copy version {version} of {target} into a new project?",
+      button: "Make a copy",
       consequence: "Its map, its workflow if it has one, and its datasets (an archive of {size}) become yours in a new project; " +
         "the template stays as it is.",
       subject: {

@@ -7,13 +7,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { failureFacts, type FailureFacts } from "../read-failure";
 import { Spinner } from "../Spinner";
 import { ErrorNote } from "./ErrorNote";
 import styles from "./AsyncState.module.css";
 
 export type Async<T> =
   | { status: "pending" }
-  | { status: "failed"; error: string }
+  | {
+      status: "failed";
+      error: string;
+      /** What is known of the failure, for a screen that says more than its sentence. */
+      failure?: FailureFacts;
+    }
   | { status: "ready"; value: T };
 
 /** Fetch-and-present as one contract.
@@ -79,6 +85,7 @@ export function useAsync<T>(
             status: "failed",
             error:
               cause instanceof Error ? cause.message : "Something went wrong.",
+            failure: failureFacts(cause),
           },
         });
       }

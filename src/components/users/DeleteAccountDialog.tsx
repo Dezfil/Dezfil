@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { TextInput } from "../ui/Field";
+import { FieldLabel, TextInput } from "../ui/Field";
 import { failureMessage } from "../settings/api";
 import { deleteAccount, readDeletionPreview, type DeletionPreview, type DeletionStatus } from "./deletion-client";
 import { DeletionTotals } from "./DeletionTotals";
@@ -50,7 +50,7 @@ export function DeleteAccountDialog({ account, onClose, onDone }: {
         {ownsWork && <><DeletionTotals totals={preview.totals} />
           <p><b>{preview.people} other {preview.people === 1 ? "person loses" : "people lose"} access</b> to shared work. This cannot be undone.</p>
           <p>To keep this person&apos;s work for the team, leave the account deactivated.</p></>}
-        <label className={styles.field}><span>Type <b>{preview.account.email}</b> to confirm</span>
+        <label className={styles.field}><FieldLabel><span>Type <b>{preview.account.email}</b> to confirm</span></FieldLabel>
           <TextInput aria-label="The account's email" autoComplete="off" spellCheck={false} value={email}
             disabled={busy} onChange={event => setEmail(event.target.value)} /></label>
       </>}

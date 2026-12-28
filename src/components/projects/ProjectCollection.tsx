@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { formatRelativeTime } from "../api";
 import { PublishedChip } from "../PublishChip";
 import { IconData, IconMap, IconWorkflow } from "../gallery-icons";
 import { ProjectPicture } from "./ProjectPicture";
@@ -13,6 +12,7 @@ import {
   type ProjectOverview,
 } from "./model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "../ProjectsScreen.module.css";
 
 /**
@@ -192,7 +192,7 @@ export function ProjectsListHead() {
       <span className={styles.colCounts}>Contents</span>
       <span className={styles.colPub}>Status</span>
       <span className={gallery.colMeta}>Size</span>
-      <span className={gallery.colWhen}>Updated</span>
+      <span className={gallery.colWhen}>Last changed</span>
       <span className={gallery.colActs} />
     </div>
   );

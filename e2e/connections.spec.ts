@@ -12,6 +12,9 @@ const NOW = "2026-08-31T10:00:00.000Z";
 const CHECKED_AT = "2026-08-01T10:00:00.000Z";
 const CREATED_AT = "2026-07-01T08:00:00.000Z";
 
+// The pictures hold exact times, which are the reader's own.
+test.use({ timezoneId: "Europe/Berlin" });
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(NOW);
 });

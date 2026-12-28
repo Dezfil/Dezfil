@@ -135,10 +135,12 @@ describe("while the mode cannot be read", () => {
     for (const words of ["Reset password", "New sign-in link", "Change password"]) expect(container.textContent).not.toContain(words);
   };
 
-  it("says so in the server's words, with its retry, and draws no row to act on", async () => {
+  it("says that the users did not load, with the server's words behind Technical detail, and draws no row to act on", async () => {
     config = () => Response.json({ error: { code: "internal", message: "The configuration could not be read." } }, { status: 500 });
     await mount();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The configuration could not be read.");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The users didn't load");
+    const detail = container.querySelector("details")!;
+    expect([detail.hasAttribute("open"), detail.textContent]).toEqual([false, "Technical detailThe configuration could not be read."]);
     offersNothing();
   });
 

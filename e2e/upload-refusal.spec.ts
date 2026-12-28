@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { routeHouse } from "./support";
+import { routeHouse, listAnswered } from "./support";
 
 for (const [code, status, message] of [
   ["upload_stalled", 422, "The upload sent no body bytes for 60 s. Retry the upload."],
@@ -15,6 +15,7 @@ for (const [code, status, message] of [
       await route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error: { code, message } }) });
     });
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     const name = `recovered_${code}_${Date.now()}`;
     await page.locator('input[type="file"]').setInputFiles([

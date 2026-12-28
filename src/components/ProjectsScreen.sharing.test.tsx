@@ -50,6 +50,7 @@ vi.mock("./ui/Menu", () => ({
   MenuItem: ({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) => (
     <button type="button" role="menuitem" onClick={onSelect}>{children}</button>
   ),
+  MenuLine: () => <span role="separator" />,
 }));
 const world = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("./projects/read", () => ({

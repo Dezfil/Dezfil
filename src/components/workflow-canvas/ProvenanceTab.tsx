@@ -5,9 +5,8 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { SqlExcerpt } from "../sql/SqlExcerpt";
 import { ASSUMED, NO_ENDPOINT, NO_SQL_PROVIDER, provenanceOf } from "./provenance-model";
 import type { ReadState } from "./use-dataset-reads";
+import { formatExactTime } from "../when";
 import styles from "./ResultsBand.module.css";
-
-const when = (iso: string) => new Date(iso).toLocaleString();
 
 /**
  * The Provenance tab: what the dataset's record says, never recomputed —
@@ -43,7 +42,7 @@ export function ProvenanceTab({ inspection, labelOf, retry }: { inspection: Read
             <>
               {" · "}
               <time dateTime={p.producedAt} data-produced-at={p.producedAt}>
-                {when(p.producedAt)}
+                {formatExactTime(p.producedAt)}
               </time>
             </>
           ) : null}
@@ -60,7 +59,7 @@ export function ProvenanceTab({ inspection, labelOf, retry }: { inspection: Read
           <>
             {" · ran "}
             <time dateTime={p.ranAt} data-ran-at={p.ranAt}>
-              {when(p.ranAt)}
+              {formatExactTime(p.ranAt)}
             </time>
           </>
         ) : null}

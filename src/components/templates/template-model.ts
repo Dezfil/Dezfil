@@ -14,20 +14,6 @@ import type { WorkflowStep } from "../workflow-model";
 /** Tags a card shows; the rest still count for the chips. */
 export const CARD_TAGS = 2;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** The data's date as a card says it: a year as written, a month as
- * "Oct 2026", a day as "3 Oct 2026". Anything else is shown as given. */
-export function dataDateLabel(value: string): string {
-  const parts = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value);
-  if (!parts) return value;
-  const [, year, month, day] = parts;
-  if (!month) return year;
-  const name = MONTHS[Number(month) - 1];
-  if (!name) return value;
-  return day ? `${Number(day)} ${name} ${year}` : `${name} ${year}`;
-}
-
 /** The credit line: each source's name, in the template's order, short
  * enough to read whole; the credit itself is the hint's. */
 export function creditLine(sources: readonly TemplateSource[]): string {
@@ -212,6 +198,3 @@ export function tagChips(
     })),
   ];
 }
-
-/** The one line when the search and the chip leave nothing. */
-export const NO_MATCH_LINE = "No template matches. Clear the search or pick All.";

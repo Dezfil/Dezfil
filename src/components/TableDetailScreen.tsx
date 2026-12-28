@@ -10,7 +10,6 @@ import { PlainCrumbTail } from "@/components/shell/PlainCrumbTail";
 import {
   formatBytes,
   formatCount,
-  formatRelativeTime,
   readApiError,
 } from "./api";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
@@ -53,6 +52,7 @@ import { AsyncState, useAsync } from "./ui/AsyncState";
 import { CaretIcon, ChevronIcon, GeoPinIcon } from "./ui/icons";
 import { ErrorNote } from "./ui/ErrorNote";
 import { PostgisProvenance } from "./connections/PostgisProvenance";
+import { formatExactTime, formatRelativeTime } from "./when";
 import styles from "./TableDetailScreen.module.css";
 
 type Tab = "map" | "data";
@@ -425,7 +425,7 @@ function TableDetail({
           </button>
         )}
         {table.importedAt && (
-          <> · last run {new Date(table.importedAt).toLocaleString()}</>
+          <> · last run {formatExactTime(table.importedAt)}</>
         )}
       </p>
 

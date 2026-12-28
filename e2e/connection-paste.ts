@@ -33,7 +33,9 @@ export async function exerciseRefusedConnectionPaste(
   await expect(scope.getByLabel("Connection name")).toHaveValue("Corrected connection");
   await expect(scope.getByLabel("Require SSL for this connection")).not.toBeChecked();
   await expect(scope.getByRole("alert")).toContainText("Prior source failure.");
-  const notice = scope.locator('[data-invalid="true"]');
+  // What stands under the URL, tied to it.
+  await expect(url).toHaveAttribute("aria-invalid", "true");
+  const notice = scope.page().locator(`[id="${(await url.getAttribute("aria-describedby"))!.split(" ")[0]}"]`);
   await expect(notice).toHaveText(refusal);
   for (const secret of ["browser-refused-password", "browser-refused-scope", "refused.example.org", refused]) {
     await expect(notice).not.toContainText(secret);

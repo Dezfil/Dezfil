@@ -170,15 +170,15 @@ test("assistant confirmation: prompt, approve, exactly-once execution", async ({
     // alertdialog. This locator edit is plausible until the next
     // credentialed run — the exact hazard the note above records.
     const prompt = page.getByRole("group", {
-      name: `Publish ${mapName} (${mapId})?`,
+      name: `Publish ${mapName}?`,
       exact: true,
     });
     await expect(prompt).toBeVisible({ timeout: 120_000 });
     await expect(prompt).toContainText("Anyone with the link can view its published data, unless published maps are paused.");
   });
 
-  await test.step("Confirm executes the parked action exactly once", async () => {
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await test.step("Publish map executes the parked action exactly once", async () => {
+    await page.getByRole("button", { name: "Publish map", exact: true }).click();
     // The action lands: the map publishes, exactly once.
     await expect
       .poll(

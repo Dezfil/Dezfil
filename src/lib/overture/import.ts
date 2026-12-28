@@ -193,7 +193,7 @@ export async function resolveOvertureParams(
     if (!isBbox(request.bbox)) {
       throw new ApiError(
         "invalid_request",
-        "Provide a scope, or bbox as [west, south, east, north] in WGS84 degrees.",
+        "Provide a scope, or bbox as [west, south, east, north] in WGS 84 degrees.",
         400,
       );
     }

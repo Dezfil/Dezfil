@@ -13,7 +13,7 @@ import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { addLayer, createMap, seedFile, trackConsole } from "./support";
+import { addLayer, createMap, seedFile, trackConsole, listAnswered } from "./support";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const runId = Date.now().toString(36);
@@ -197,6 +197,7 @@ test("the zone's hover answers like the gallery ghost, both dialogs, both themes
 
     // The Data Explorer's add-data zone.
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data", exact: true }).click();
     expect(await hoverStyle(zone(page)), `add-data zone, ${theme}`).toEqual(
       reference,
@@ -277,6 +278,7 @@ test("the zone fills its pane and keeps guidance, progress and errors inside —
 
   // The Data Explorer's add-data host.
   await page.goto("/data");
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data", exact: true }).click();
   await measureHost('[role="dialog"] [class*="pane"]');
 });
@@ -416,9 +418,9 @@ test("the populated grid opens with the Add-data ghost — render-only, first ce
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Zero-match keeps its non-actionable prose — no ghost, no grid.
+  // Zero-match says so in the list's place: no ghost, no grid.
   await page.getByPlaceholder(/Search data/).fill("zz-nothing-matches-zz");
-  await expect(page.getByText(/No tables match/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^No data matches/ })).toBeVisible();
   expect(await grid.count()).toBe(0);
   await page.getByPlaceholder(/Search data/).clear();
 

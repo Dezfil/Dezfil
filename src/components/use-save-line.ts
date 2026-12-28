@@ -6,6 +6,7 @@ import { SAVE_STATUS_EXIT_MS, type SaveStatusChannel } from "./ui/SaveStatusChip
 import { useLingering } from "./ui/use-lingering";
 import { useStanding } from "./ui/use-standing";
 import { useUnsavedNavigation } from "./use-unsaved-navigation";
+import { formatClock } from "./when";
 
 /** After this long the line also says since when. */
 const SINCE_AFTER_MS = 60_000;
@@ -29,7 +30,7 @@ export function useSaveLine(saves: SaveWatch): { waiting: boolean; line: SaveSta
   const on = waiting || late;
   const words = waiting
     ? long
-      ? `Not saved since ${new Date(since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Trying again…`
+      ? `Not saved since ${formatClock(since)}. Trying again…`
       : "Not saved yet. Trying again…"
     : late ? "Saved" : null;
   const [last, setLast] = useState(words);

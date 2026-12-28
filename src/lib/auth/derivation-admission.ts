@@ -8,7 +8,7 @@ const fresh = (): Admission => ({ active: 0, activeProtected: 0, ordinary: [], p
 const STATE = Symbol.for("dezfil.password-derivations");
 const owner = process as typeof process & { [STATE]?: Admission };
 const shared = owner[STATE] ??= fresh();
-const busy = () => new AuthError("authentication_busy", "Authentication is busy. Try again shortly.", 503, { retryAfter: 1 });
+const busy = () => new AuthError("authentication_busy", "Sign-in is busy right now. Try again in a few seconds.", 503, { retryAfter: 1 });
 
 function drain(state: Admission): void {
   for (const kind of ["ordinary", "protected"] as const) {

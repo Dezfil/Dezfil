@@ -170,7 +170,7 @@ export function resolveOsmRequest(request: OsmImportRequest): ResolvedOsm {
         if (!isBbox(request.bbox)) {
           throw new ApiError(
             "invalid_request",
-            "Expected bbox as [west, south, east, north] in WGS84 degrees.",
+            "Expected bbox as [west, south, east, north] in WGS 84 degrees.",
             400,
           );
         }

@@ -558,6 +558,12 @@
   color: var(--fg-muted);
 }
 
+/* On a line that goes around tiles the word sits on the line itself, which
+   keeps 8 clear on both sides: 16 high, it touches nothing. */
+.edgeWord[data-bent] {
+  line-height: 16px;
+}
+
 /* Locked: the ports are out of sight and out of reach, nothing links. They
    keep their boxes, which is where the library measures each link's ends:
    a port with no box measures at the canvas's corner, and every link drew
@@ -695,23 +701,7 @@
 }
 
 .paneSearchInput {
-  width: 100%;
-  height: var(--control-compact);
   padding: 0 10px 0 30px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-raised);
-  font-size: var(--text-label);
-  color: var(--fg);
-}
-
-.paneSearchInput:focus {
-  border-color: var(--accent);
-  background: var(--bg-panel);
-}
-
-.paneSearchInput::placeholder {
-  color: var(--fg-faint);
 }
 
 .paneBody {
@@ -1507,55 +1497,21 @@ span.chip {
   height: 10px;
 }
 
-.inputPick select {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  font: inherit;
-  font-size: 12px;
-  color: var(--fg);
-}
-
-.inputPick select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
-}
-
 .nameInput {
-  width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--fg);
 }
 
-.nameInput:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
-}
-
-.nameInput:disabled {
-  color: var(--fg-muted);
-  background: var(--bg-raised);
+/* A field's message 6 px under it, where the parts of a group are 8 apart. */
+.atField {
+  margin-top: -2px;
 }
 
 /* The name a typed dataset name is registered as, when the two differ: a
    SQL name, in mono. */
 .registered {
   font-family: var(--font-mono);
-}
-
-.nameInput[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 .previewLine {
@@ -1722,7 +1678,7 @@ span.chip {
 }
 
 .planList li[data-current] b::after {
-  content: " · current";
+  content: " · up to date";
   color: var(--fg-muted);
   font-weight: 400;
 }
@@ -1730,6 +1686,10 @@ span.chip {
 .planArrow {
   color: var(--fg-faint);
   padding: 0 6px;
+}
+
+.planArrow svg {
+  vertical-align: -3px;
 }
 
 .planList code {

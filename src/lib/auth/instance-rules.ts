@@ -5,6 +5,12 @@ import { ruleRefusal, type WhoMayRule } from "@/lib/settings/instance-rules";
 import { AuthError } from "./errors";
 import { securitySettings } from "./security-settings";
 
+/** The sentence for an account the instance's rule excludes, or null when it
+ * lets the account through: for a page that draws the action held back. */
+export function ruleSentence(accountId: string, key: WhoMayRule, db: Database = metadataDb()): string | null {
+  return ruleRefusal(key, securitySettings(db).rules[key], getAccount(accountId, db)?.isAdmin === true);
+}
+
 /**
  * Refuse the acting account when the instance's rule excludes it. The service
  * that takes the action calls this inside the transaction that writes it, so
@@ -16,6 +22,6 @@ import { securitySettings } from "./security-settings";
  * the web layer is not loaded.
  */
 export function requireRule(accountId: string, key: WhoMayRule, db: Database = metadataDb()): void {
-  const sentence = ruleRefusal(key, securitySettings(db).rules[key], getAccount(accountId, db)?.isAdmin === true);
+  const sentence = ruleSentence(accountId, key, db);
   if (sentence) throw new AuthError("rule_refused", sentence, 403, { rule: key });
 }

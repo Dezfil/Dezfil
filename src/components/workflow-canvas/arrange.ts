@@ -17,7 +17,7 @@ export const NODE_W = 144;
 export const NODE_H = 114;
 const COL_GAP = 96;
 const ROW_GAP = 28;
-const ORIGIN = { x: 48, y: 40 };
+export const ORIGIN = { x: 48, y: 40 };
 export const GRID = 8;
 
 export type Position = { x: number; y: number };
@@ -79,14 +79,4 @@ export function arrangeByDependency(members: CanvasMember[], edges: CanvasEdge[]
     for (const m of columns.get(k)!) target[m.id] = { x: snap(target[m.id].x), y: snap(target[m.id].y + offset) };
   });
   return target;
-}
-
-/** A member the written layout does not place goes beside the graph: to
- * the right of everything placed, level with its top. */
-export function placeBeside(placed: Positions): Position {
-  const values = Object.values(placed);
-  if (values.length === 0) return { x: ORIGIN.x, y: ORIGIN.y };
-  const right = Math.max(...values.map((p) => p.x + NODE_W));
-  const top = Math.min(...values.map((p) => p.y));
-  return { x: snap(right + 80), y: snap(top) };
 }

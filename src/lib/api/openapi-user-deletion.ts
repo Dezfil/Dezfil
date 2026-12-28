@@ -14,7 +14,7 @@ export const DELETE_USER_OPERATION = { ...op({ summary: "Delete a user", descrip
   "First deactivate an ever-active target separately and call preview_user_deletion. Submit confirm: true, the opaque confirmation and the exact current email for an ever-active account. A never-redeemed invitation requires explicit confirmation but no email; it is removed wholly and frees its SQL name. No private content read is granted. Missing confirmation returns invalid_request; self_change_refused takes precedence over account_not_deactivated. Acceptance rechecks eligibility and the owned inventory in the same transaction; a stale eligible preview returns deletion_changed without effects. A repeated acceptance returns the same unfinished identifier and state without restarting cleanup. After completion, this target and the completed deletion identifier return not_found.",
   tag: "Accounts", storage: "recovery", tool: "delete_user", effects, mcp: LOCAL_DELETE, confirm: true,
   display: { verb: "Requested account deletion" },
-  confirmation: { target: "Delete this account and its work?", consequence,
+  confirmation: { target: "Delete this account and its work?", button: "Delete account", consequence,
     subject: { path: "/api/users", argument: "id", name: "name", collection: "users", identity: "id" } },
   parameters: [pathParam("id", "The other account to delete.")],
   requestBody: { "x-byte-limit": 65_536, required: true, content: { "application/json": { schema: {
@@ -35,7 +35,7 @@ export const USER_DELETION_PATHS = {
   "/api/users/deletions/{id}/finish": { post: { ...op({ summary: "Finish deleting a user", description: privacy + hostLimits +
     "Resumes the accepted deletion, including after restart, without changing its identifier or repeating completed dissolution. Concurrent requests join the same work. An unreadable record returns 409 deletion_unreadable without changing any files. Completed identifiers return 404 not_found.",
     tag: "Accounts", storage: "recovery", tool: "finish_user_deletion", effects, mcp: LOCAL_DELETE, confirm: true, display: { verb: "Continued account deletion" },
-    confirmation: { target: "Finish deleting this account?", consequence, subject: { path: "/api/users", argument: "id", name: "account.name", collection: "deletions", identity: "id" } },
+    confirmation: { target: "Finish deleting this account?", button: "Finish deleting", consequence, subject: { path: "/api/users", argument: "id", name: "account.name", collection: "deletions", identity: "id" } },
     parameters: [pathParam("id", "The accepted deletion identifier, not an account id.")], responses: result }), security: AUTH_SECURITY } },
 };
 const identity = { type: "object", additionalProperties: false, properties: { id: { type: "string" }, name: { type: "string" }, email: { type: "string" } }, required: ["id", "name", "email"] };

@@ -178,7 +178,7 @@ To give an agent less than your own access, ask an admin to invite a separate
 account for it in **Users**, then share only the projects it needs. Sign in as
 that account to create the agent's token, as in Step 1.
 
-Dezfil runs each call as it arrives. Let your client ask before a tool contacts
+Dezfil runs each call at once. Let your client ask before a tool contacts
 an address:
 
 | Tool | Policy, as `dezfil/confirmation` in its `_meta` |
@@ -186,9 +186,9 @@ an address:
 | `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style`, `update_instance_settings` | `required`: ask before every call |
 | `update_map`, `update_postgis_connection` | `when_address`: ask when the call gives a `customBasemap.url`, or any of `url`, `host`, `port`, `database` and `username` |
 
-In its words, `{address}` stands for the address the call gives and `{host}` for its host.
+There, `{address}` is the address the call gives, `{host}` its host, and `button` the word on the button that agrees.
 
-The instance's rules hold for the agent: while **Who may publish** leaves
+The instance's rules hold too: while **Who may publish** leaves
 you out, `publish_map` answers `rule_refused`.
 
 An admin can let only admins create tokens, or make new tokens expire, in

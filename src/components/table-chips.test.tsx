@@ -12,7 +12,7 @@ const table: DataTable = {
 describe("the assumed-CRS chip as a door", () => {
   it("with a door it is a button with the caret and the drawn tooltip's two lines; the chip follows the assumption flag", () => {
     const html = renderToStaticMarkup(<CrsChip table={table} onOpen={() => {}} />);
-    expect(html).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS84 assumed<svg/);
+    expect(html).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS 84 assumed<svg/);
     expect(html).toContain('role="tooltip"');
     expect(html).toContain(CRS_DOOR_TIP);
     expect(html).toContain(`<small>${CRS_DOOR_TIP_ACTION}</small>`);
@@ -23,8 +23,8 @@ describe("the assumed-CRS chip as a door", () => {
     expect(html).not.toContain("<button");
     expect(html).not.toContain("<svg");
     expect(html).not.toContain("data-set-geometry-door");
-    expect(html).toContain('title="The file declared no CRS; WGS84 was assumed"');
-    expect(html).toContain(">WGS84 assumed<");
+    expect(html).toContain('title="The file declared no CRS; WGS 84 was assumed"');
+    expect(html).toContain(">WGS 84 assumed<");
   });
 });
 
@@ -62,10 +62,10 @@ describe("the chip on the Data page's cards and rows stays as shipped", () => {
     const listing = { ...table, sizeBytes: 100, projectIds: [], owner: { name: "Ada", sqlName: "ada" }, qualifiedName: "trips" };
     const actions = { table: listing, confirming: false, deleting: false, onOpen() {}, onQuery() {}, onAddToMap() {}, onFile() {}, onDeletePress() {}, onDeleteBlur() {}, onDeleteConfirm() {}, onDeleteCancel() {}, onDownload() {} } as unknown as Parameters<typeof TableCard>[0]["actions"];
     const card = renderToStaticMarkup(<TableCard table={listing} index={0} actions={actions} />);
-    expect(card).toContain(">WGS84 assumed<");
+    expect(card).toContain(">WGS 84 assumed<");
     expect(card).not.toContain("data-set-geometry-door");
     const row = renderToStaticMarkup(<table><tbody><TableRow table={listing} actions={actions} /></tbody></table>);
-    expect(row).toContain("WGS84 assumed");
+    expect(row).toContain("WGS 84 assumed");
     expect(row).not.toContain("data-set-geometry-door");
   });
 });

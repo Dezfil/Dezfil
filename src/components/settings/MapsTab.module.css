@@ -19,12 +19,18 @@
   gap: 8px 10px;
 }
 
+/* as wide as its number: a message under it wraps there */
+.viewField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min-content;
+}
+
 .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
 }
 
 /* the world locator: a picture's width at 16:10, a click picks a place */
@@ -81,17 +87,7 @@
 .select {
   width: auto;
   min-width: 160px;
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-size: var(--text-body);
-}
-
-.select:focus {
-  border-color: var(--accent);
-}
-
-.select[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 .swatches {

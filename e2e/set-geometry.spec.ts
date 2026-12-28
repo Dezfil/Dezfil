@@ -13,6 +13,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // map assertion here would be vacuous, so each first confirms a canvas.
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { lookOf } from "./form-fields-support";
 import { mintShapefileZip } from "./mint-shapefile";
 import { routeHouse, seedCsv, seedFile, trackConsole, type ConsoleError } from "./support";
 
@@ -326,7 +327,8 @@ test.describe("set geometry", () => {
     await expect(applyButton(page)).toBeEnabled();
     await applyButton(page).click();
     await expect(dock(page)).toHaveCount(0);
-    await expect(page.getByText("Lines", { exact: true })).toBeVisible();
+    // The page's chip; the preview's readout says the same word.
+    await expect(page.getByTitle("LINESTRING", { exact: true })).toHaveText("Lines");
     await expect(page.getByRole("button", { name: "Add to a map" })).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="primary"]')).toHaveCount(0);
     await expect(page.getByText("Geometry: column01 read as WKT text, WGS 84 assumed")).toBeVisible();
@@ -354,7 +356,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     const card = page.locator("article", { hasText: name }).first();
     await expect(card).toContainText("Lines");
-    await expect(card).toContainText("WGS84 assumed");
+    await expect(card).toContainText("WGS 84 assumed");
     await expect(card.locator('[data-set-geometry-door]')).toHaveCount(0);
     await card.hover();
     await expect(card.locator('[data-hint="Add to a map"]')).toBeVisible();
@@ -431,6 +433,9 @@ test.describe("set geometry", () => {
     await expect(dock(page).getByLabel("Latitude column")).toHaveValue("y");
     await expect(dock(page).locator('[data-notice="not-degrees"]')).toContainText("These numbers are not degrees. Choose the projection they are in.");
     await expect(projectionField(page)).toHaveAttribute("data-attn", "true");
+    // Its edge is amber, not red: a choice is still to be made, and nothing is wrong yet.
+    await expect.poll(async () => { const choice = await lookOf(projectionField(page)); return choice.edge === choice.tone.amber; }).toBe(true);
+    await expect(projectionField(page)).not.toHaveAttribute("aria-invalid", "true");
     await expect(dock(page)).toContainText("0 of 3 sampled rows can be read.");
     await expect(page.locator("[data-preview-refusal]")).toContainText("Nothing can be drawn until the projection is chosen.");
     await expect(applyButton(page)).toBeDisabled();
@@ -585,7 +590,7 @@ test.describe("set geometry", () => {
     // applied untouched, the dataset stays assumed and the chip is a door with the drawn tooltip.
     expect((await readTable(page, name)).crsAssumed).toBe(true);
     const chip = page.locator('[data-set-geometry-door="crs"]');
-    await expect(chip).toHaveText(/WGS84 assumed/);
+    await expect(chip).toHaveText(/WGS 84 assumed/);
     await expect(chip.locator("svg")).toBeVisible();
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeHidden();

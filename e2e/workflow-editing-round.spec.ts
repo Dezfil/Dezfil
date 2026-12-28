@@ -268,7 +268,7 @@ test("the lock: each edit path refused with the reason, navigation and runs kept
     // The fieldsets are disabled (a control inside reads so; Playwright does not read a fieldset's
     // own flag).
     await expect(panel(page).locator("fieldset[data-inert]").first()).toHaveAttribute("disabled", "");
-    await expect(panel(page).getByRole("spinbutton", { name: /^distance/i })).toBeDisabled();
+    await expect(panel(page).getByRole("spinbutton", { name: /^Distance/ })).toBeDisabled();
     await expect(picker(page)).toBeDisabled();
     await expect(panel(page).locator("[data-remove-withheld]")).toHaveText(LOCK);
     await expect(panel(page).getByRole("button", { name: "Remove node" })).toHaveCount(0);
@@ -428,6 +428,8 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     await selectTile(page, w.bufName);
     await page.locator("[data-flow-area]").focus();
     await page.keyboard.press("ControlOrMeta+c");
+    // Until the notice comes, the clipboard may not be written.
+    await expect(notice(page)).toContainText("Copied Buffer");
     await page.goto(`/workflows/${w2}`);
     await settled(page);
     await page.locator("[data-flow-area]").focus();

@@ -95,7 +95,7 @@ describe("the surfaces that show a kind as a fact", () => {
   });
 
   it("the table page's preview readout leaves the kind out when the read names none", () => {
-    expect(previewReadout({ ok: true, name: "stations", geometryType: null, featureCount: 0, sampled: false }, true)).toEqual(["0 features", "WGS84 assumed"]);
+    expect(previewReadout({ ok: true, name: "stations", geometryType: null, featureCount: 0, sampled: false }, true)).toEqual(["0 features", "WGS 84 assumed"]);
   });
 
   it("the tool drawer's chosen input and its result read the kind as a word", () => {

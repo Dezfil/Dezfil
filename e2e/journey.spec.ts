@@ -13,7 +13,7 @@ import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { MAP_SHOT_STYLE, tiltDiagnostic } from "./support";
+import { MAP_SHOT_STYLE, tiltDiagnostic, listAnswered } from "./support";
 import { failSave, SAVE_FAILED } from "./save-faults";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -288,6 +288,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await expect(
       page.getByRole("heading", { name: /^Data(\s|$)/ }),
     ).toBeVisible();
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     await page.locator('input[type="file"]').setInputFiles({
       name: `${tableName}.csv`,
@@ -361,6 +362,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
   await test.step("a new map opens the builder", async () => {
     await page.goto("/maps");
     // exact — the gallery's ghost tile also says "New map".
+    await listAnswered(page);
     await page.getByRole("button", { name: "New map", exact: true }).click();
     await page.waitForURL(/\/maps\/[^/]+$/);
     await expect(page.locator('button[title^="Rename "]')).toBeVisible();

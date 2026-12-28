@@ -17,7 +17,7 @@ export function previewReadout(result: TableFeaturesResult, crsAssumed: boolean)
   return [
     featureCountReadout(result),
     result.geometryType ? geometryKindWord(result.geometryType) : "",
-    crsAssumed ? "WGS84 assumed" : "EPSG:4326",
+    crsAssumed ? "WGS 84 assumed" : "EPSG:4326",
   ].filter(Boolean);
 }
 

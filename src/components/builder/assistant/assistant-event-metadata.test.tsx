@@ -35,7 +35,7 @@ describe("pane consumes declared metadata", () => {
     // a link, a map's own style, and adding or moving a database connection.
     expect(gates).toHaveLength(46);
     for (const tool of gates) {
-      const confirmation = { target: tool.confirmation!.target.replace("{target}", "Original (id)"), consequence: tool.confirmation!.consequence };
+      const confirmation = { target: tool.confirmation!.target.replace("{target}", "Original (id)"), button: tool.confirmation!.button, consequence: tool.confirmation!.consequence };
       const html = renderToStaticMarkup(<AssistantConfirmation pending={{ id: "pending", runId: "run", tool: tool.name, args: {}, confirmation }} promptId="prompt" busy={false} resolve={() => {}} />);
       // As the markup carries them: an apostrophe is escaped there.
       const marked = (text: string) => renderToStaticMarkup(<>{text}</>);

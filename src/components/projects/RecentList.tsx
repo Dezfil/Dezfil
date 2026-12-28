@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { LastChanged } from "../sharing/LastChanged";
-import { formatRelativeTime } from "../api";
 import { DataMotif, geometryFamilies } from "../gallery-icons";
 import { MapStrip } from "../MapStrip";
 import { Button } from "../ui/Button";
@@ -13,6 +12,7 @@ import { datasetPageHref } from "../dataset-doors";
 import { KindIcon } from "./ProjectPicture";
 import { KIND_WORD, whereLine, type RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "./RecentList.module.css";
 
 /**

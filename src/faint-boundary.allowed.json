@@ -35,14 +35,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/add-layer/AddLayerCatalog.module.css :: .search::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <input.search>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/assistant/TalkingAbout.module.css :: .entry:disabled, .entry:disabled:hover",
     "kind": "disabled",
     "elements": [
@@ -140,35 +132,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .door[aria-disabled=\"true\"]:hover .doorTile, .menu .door[aria-disabled=\"true\"]:focus-visible .doorTile",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile>",
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile> #2"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .doorChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/export/ExportImageCard.module.css :: .titleInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <input.titleInput> placeholder \"No title\""
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/FilterSection.module.css :: .searchRow",
     "kind": "non-text",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: AddFilterPicker <div.searchRow>"
+      "src/components/builder/FilterSection.tsx :: AddFilterPicker <FieldBox.box.searchRow>"
     ]
   },
   {
@@ -200,34 +167,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuIco",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Mark <span.menuIco> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/LegendTab.module.css :: .attrHide[data-off=\"true\"]",
     "kind": "non-text",
     "elements": [
       "src/components/builder/LegendTab.tsx :: LegendEditor <button.attrHide.hint>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LegendTab.module.css :: .attrInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.attrInput>"
     ]
   },
   {
@@ -240,25 +183,16 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/LegendTab.module.css :: .titleInput::placeholder, .entryInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.entryInput>",
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.titleInput>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/MapBuilder.module.css :: .chromeBtn:disabled, .chromeBtn:disabled:hover",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <AssistantDoor.chromeBtn>",
+      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <AssistantDoor.chromeBtn.onHeader>",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <ExportControl.chromeBtn.trigger> {trigger}",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <a.chromeBtn>",
       "src/components/builder/SharedHistoryControls.tsx :: SharedHistoryControls <IconButton.chromeBtn.hint.iconBtn>",
       "src/components/builder/drawer/ToolsControl.tsx :: ToolsControl <button.chromeBtn.trigger>",
-      "src/components/sql/SqlAssistantHost.tsx :: SqlAssistantHost <AssistantDoor.chromeBtn>",
-      "src/components/workflow-canvas/WorkflowAssistantHost.tsx :: WorkflowAssistantDoor <AssistantDoor.chromeBtn>"
+      "src/components/sql/SqlAssistantHost.tsx :: SqlAssistantHost <AssistantDoor.chromeBtn.onHeader>",
+      "src/components/workflow-canvas/WorkflowAssistantHost.tsx :: WorkflowAssistantDoor <AssistantDoor.chromeBtn.onHeader>"
     ],
     "inherits": [
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <span> \"Preview\"",
@@ -326,28 +260,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/connections/ConnectionForm.module.css :: .field input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"db.example.org\"",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"postgres://user:password@ho",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input> placeholder \"City geodata\""
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/connections/ConnectionMenu.module.css :: .mark",
-    "kind": "non-text",
-    "elements": [
-      "src/components/connections/ConnectionMenu.tsx :: Mark <span.mark> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/connections/PostgisPane.module.css :: .relationTile[data-attribute]",
     "kind": "non-text",
     "elements": [
@@ -384,12 +296,9 @@
     "kind": "non-text",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
-      "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <button.ghost>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <button.ghost>",
       "src/components/home/HomeStart.tsx :: HomeStart <Link.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile> #2",
@@ -409,27 +318,13 @@
     "id": "src/components/gallery.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/MapsScreen.tsx :: MapsScreen <label.search>",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <label.search>",
-      "src/components/TablesScreen.tsx :: TablesScreen <label.search>",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <label.search>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <label.search>",
-      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <label.search>",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <label.search>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/gallery.module.css :: .search input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/MapsScreen.tsx :: MapsScreen <input> placeholder \"Search maps…\"",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <input> placeholder \"Search projects…\"",
-      "src/components/TablesScreen.tsx :: TablesScreen <input> placeholder \"Search data…\"",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <input> placeholder \"Search workflows…\"",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <input> placeholder \"Search connections…\"",
-      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\""
+      "src/components/MapsScreen.tsx :: MapsScreen <FieldBox.box.search>",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <FieldBox.box.search>",
+      "src/components/TablesScreen.tsx :: TablesScreen <FieldBox.box.search>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <FieldBox.box.search>",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <FieldBox.box.search>",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <FieldBox.box.search>",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <FieldBox.box.search>"
     ]
   },
   {
@@ -458,14 +353,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/OsmPane.module.css :: .chips input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\""
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/projects/AddItemsDialog.module.css :: .text small i",
     "kind": "ornament",
     "elements": [
@@ -478,14 +365,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/projects/AddItemsDialog.tsx :: AddItemsDialog <span.tile>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/projects/AddToProjectDialog.module.css :: .newNameInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <input.newNameInput> placeholder \"Name the project\""
     ]
   },
   {
@@ -608,14 +487,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/set-geometry/SetGeometryPanel.module.css :: .select svg",
-    "kind": "non-text",
-    "elements": [
-      "src/components/ui/icons.tsx :: Svg <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/settings/LibrariesTab.module.css :: .styleArt",
     "kind": "non-text",
     "elements": [
@@ -652,15 +523,7 @@
     "id": "src/components/settings/SettingsSearch.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/settings/SettingsSearch.tsx :: SearchField <label.search>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/settings/SettingsSearch.module.css :: .search input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\""
+      "src/components/settings/SettingsSearch.tsx :: SearchField <FieldBox.box.search>"
     ]
   },
   {
@@ -701,14 +564,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/ui/icons.tsx :: Svg <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/sharing/ShareDialog.module.css :: .pick input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/sharing/ShareDialog.tsx :: ShareDialog <input>"
     ]
   },
   {
@@ -763,10 +618,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/sql/SqlConsole.module.css :: .search::placeholder",
-    "kind": "placeholder",
+    "id": "src/components/sql/SqlConsole.module.css :: .search",
+    "kind": "non-text",
     "elements": [
-      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.search>"
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <FieldBox.box.search>"
     ]
   },
   {
@@ -831,28 +686,118 @@
   },
   {
     "layer": "ink",
+    "id": "src/components/ui/Field.module.css :: .box > :is(input, textarea)::placeholder",
+    "kind": "placeholder",
+    "elements": [
+      "src/components/OsmPane.tsx :: OsmPane <datalist>",
+      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
+      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
+      "src/components/MapsScreen.tsx :: MapsScreen <input> placeholder \"Search maps…\"",
+      "src/components/MapsScreen.tsx :: MapsScreen <kbd> \"/\"",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <input> placeholder \"Search projects…\"",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <kbd> \"/\"",
+      "src/components/TablesScreen.tsx :: TablesScreen <input> placeholder \"Search data…\"",
+      "src/components/TablesScreen.tsx :: TablesScreen <kbd> \"/\"",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <input> placeholder \"Search workflows…\"",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <kbd> \"/\"",
+      "src/components/builder/FilterSection.tsx :: AddFilterPicker <input.search> placeholder \"Search fields…\"",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <input> placeholder \"Search connections…\"",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <kbd> \"/\"",
+      "src/components/gallery-icons.tsx :: IconSearch <circle>",
+      "src/components/gallery-icons.tsx :: IconSearch <path>",
+      "src/components/gallery-icons.tsx :: Stroke <svg> {children}",
+      "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
+      "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\"",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <input.pickInput>",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <span.token> {person.name}",
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.searchInput>",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <kbd> \"/\"",
+      "src/components/ui/icons.tsx :: SearchIcon <circle>",
+      "src/components/ui/icons.tsx :: SearchIcon <path>",
+      "src/components/ui/icons.tsx :: Svg <svg> {children}",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\"",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <kbd> \"/\"",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
+    ]
+  },
+  {
+    "layer": "ink",
     "id": "src/components/ui/Field.module.css :: .field::placeholder",
     "kind": "placeholder",
     "elements": [
       "src/components/builder/PaletteControl.tsx :: PaletteControl <NumberInput.field.stopPos>",
-      "src/components/builder/PaletteControl.tsx :: PaletteControl <Select.field.select>",
       "src/components/builder/PaletteControl.tsx :: PaletteControl <TextInput.field.saveName> placeholder \"Save as…\"",
       "src/components/builder/assistant/AssistantComposer.tsx :: AssistantComposer <Textarea.field.input>",
       "src/components/builder/publish/PublishPopover.tsx :: EmbedView <Textarea.field.snippet>",
-      "src/components/set-geometry/SetGeometryControls.tsx :: ColumnSelect <Select.columnPick.field>",
       "src/components/set-geometry/SetGeometryControls.tsx :: OtherCodeField <TextInput.field.mono> placeholder \"EPSG code, for example 3146",
       "src/components/settings/BasemapsCard.tsx :: AddStyleForm <TextInput.addressField.field> placeholder \"https://tiles.example.org/s",
-      "src/components/settings/LimitsTab.tsx :: LimitsRowView <Select.field.select>",
-      "src/components/settings/MapsTab.tsx :: NewLayersCard <Select.field.select>",
-      "src/components/settings/RuleCard.tsx :: RuleRowView <Select.field.select>",
       "src/components/settings/RuleCard.tsx :: SitesRow <Textarea.field.sites> placeholder \"https://www.stadtwerke.exam",
       "src/components/settings/SatelliteCard.tsx :: CreditRow <TextInput.creditField.field>",
       "src/components/settings/ServiceAddressRow.tsx :: ServiceAddressRow <TextInput.addressField.field>",
       "src/components/settings/SettingRows.tsx :: NumberField <NumberInput.field.number>",
       "src/components/ui/Field.tsx :: NumberInput <input.field>",
-      "src/components/ui/Field.tsx :: Select <select.field> {children}",
       "src/components/ui/Field.tsx :: TextInput <input.field>",
-      "src/components/ui/Field.tsx :: Textarea <textarea.field>"
+      "src/components/ui/Field.tsx :: Textarea <textarea.field>",
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
+      "src/components/NameField.tsx :: NameField <TextInput.field.input>",
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono>",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"db.example.org\"",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"postgres://user:password@ho",
+      "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <TextInput.field.search> placeholder \"Search tables\"",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.limit> placeholder \"all rows\"",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int",
+      "src/components/builder/drawer/OutputName.tsx :: OutputName <TextInput.field.outputName.text>",
+      "src/components/builder/drawer/TablePicker.tsx :: TablePicker <TextInput.field.search>",
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
+      "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"Company dark\"",
+      "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"https://…/style.json\"",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field> #2",
+      "src/components/builder/FilterSection.tsx :: ValuesControl <TextInput.field.valuesSearch> placeholder \"Search values…\"",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.attrInput.field>",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.entryInput.field>",
+      "src/components/builder/LegendTab.tsx :: LegendEditor <TextInput.field.titleInput>",
+      "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <TextInput.field.nameInput> placeholder \"Untitled layer\"",
+      "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <TextInput.field.nameInput> placeholder \"Layer name\"",
+      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <TextInput.field.titleInput> placeholder \"No title\"",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field>",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field> #2",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num>",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num> #2",
+      "src/components/builder/style-panel/rows.tsx :: BreakInput <TextInput.breakInput.field>",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <TextInput.field.num>",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed>",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"Caption under the number\"",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"km/h, trips, %…\"",
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <Textarea.field.noteText>",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <TextInput.field.renameInput>",
+      "src/components/WorkflowScreen.tsx :: CrumbName <TextInput.field.nameInput>",
+      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <TextInput.field.nameInput>",
+      "src/components/builder/LayerList.tsx :: LayerList <TextInput.field.renameInput>",
+      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <TextInput.field.search>",
+      "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <TextInput.field.search> placeholder \"Search operations…\"",
+      "src/components/map/LegendPanel.tsx :: InlineLabel <TextInput.field.labelInput>",
+      "src/components/projects/AddItemsDialog.tsx :: AddItemsDialog <TextInput.field.search> placeholder \"Search…\"",
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.findInput> placeholder \"Find a project…\"",
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.newNameInput> placeholder \"Name the project\"",
+      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.nameInput>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.noteInput>",
+      "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <TextInput.field.nameInput>",
+      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>"
     ]
   },
   {
@@ -875,6 +820,7 @@
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn> #2",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn>",
       "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
       "src/components/map/StageStack.tsx :: StageStack <StageButton.compassBtn.hint.iconBtn.stageBtn>",
       "src/components/set-geometry/SetGeometryControls.tsx :: SetGeometryControls <IconButton.hint.iconBtn.swap>",
@@ -931,7 +877,7 @@
     "id": "src/components/workflow-canvas/InputPicker.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <div.search>"
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <FieldBox.box.search>"
     ]
   },
   {
@@ -977,18 +923,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .paneSearchInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <input.paneSearchInput>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .planArrow",
-    "kind": "ornament",
+    "kind": "non-text",
     "elements": [
-      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow> \"→\""
+      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow>"
     ]
   },
   {
@@ -1037,8 +975,8 @@
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <b> \"New map\"",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <b> {m.name}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"Start a blank map with this layer\"",
-      "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"layer\" \"· edited\" {m.layerCount === 1 ?",
-      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.updatedAt)}",
+      "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"layer\" \"· changed\" {m.layerCount === 1 ",
+      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.lastChangedAt)}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {m.layerCount}",
       "src/components/ui/Status.tsx :: StatusDot <span.dotText> {state}"
     ]
@@ -1080,7 +1018,6 @@
     "kind": "disabled",
     "elements": [
       "src/components/builder/AssistantPanel.tsx :: AssistantPanel <button.send> \"Check request outcome\"",
-      "src/components/builder/AssistantPanel.tsx :: AssistantPanel <button.send> \"Recover pending action:\" {item.confirma",
       "src/components/builder/assistant/AssistantComposer.tsx :: AssistantComposer <button.send.stop> \"Stop\" {stop ? <><StopIcon />Stop</> : \""
     ]
   },
@@ -1104,14 +1041,14 @@
     ],
     "inside": [
       "src/components/map/LegendPanel.tsx :: InlineLabel <button.editable> {display}",
-      "src/components/map/LegendPanel.tsx :: InlineLabel <input.labelInput>",
       "src/components/map/LegendPanel.tsx :: LegendBlock <button.editable> {content}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[p.channel]}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[s.channel]}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span.rampCenter> \"◦\" {p.ramp.center}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {content}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[0]}",
-      "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[1]}"
+      "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[1]}",
+      "src/components/map/LegendPanel.tsx :: InlineLabel <TextInput.field.labelInput>"
     ]
   },
   {
@@ -1203,31 +1140,23 @@
     "id": "src/components/builder/LayerList.module.css :: .iconBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.trigger> {open && target && createPortal( <span r"
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.sheet.trigger> {open && target && createPortal( <span r"
     ],
     "inside": [
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\" #2",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Create a copy\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Duplicate\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Edit source\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Export data\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Rename\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <small> {f.hint}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Duplicate\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Edit source\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Export data\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Rename\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> {cascade ? \"Delete layer + dataset…\" : \"",
+      "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
-      "src/components/ui/Menu.tsx :: MenuItem <a> {children}",
-      "src/components/ui/Menu.tsx :: MenuItem <button> {children}"
-    ]
-  },
-  {
-    "layer": "opacity",
-    "id": "src/components/builder/LegendTab.module.css :: .attrInput:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/LegendTab.tsx :: LegendEditor <input.attrInput>"
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}"
     ]
   },
   {
@@ -1353,12 +1282,9 @@
     "kind": "disabled",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
-      "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <button.ghost>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <button.ghost>",
       "src/components/home/HomeStart.tsx :: HomeStart <Link.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile>",
       "src/components/home/HomeStart.tsx :: HomeStart <button.ghost.ghostData.startTile> #2",
@@ -1366,19 +1292,13 @@
     ],
     "inside": [
       "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\"",
-      "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\" #2",
       "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind =",
-      "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind = #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <b> \"New project\"",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <small> \"A name, nothing else\"",
       "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\"",
-      "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\" #2",
       "src/components/TablesScreen.tsx :: TablesScreen <small> {tileSubLine(\"data\", scope, scopeProject",
-      "src/components/TablesScreen.tsx :: TablesScreen <small> {tileSubLine(\"data\", scope, scopeProject #2",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <b> \"New workflow\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <small> {tileSubLine( \"workflow\", scope, scope.k",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <b> \"Add connection\"",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <small> \"Snapshot tables from a PostGIS database",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"Add data\"",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"New map\"",
       "src/components/home/HomeStart.tsx :: HomeStart <b> \"New workflow\"",
@@ -1431,14 +1351,15 @@
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Query Area\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Quick queries\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Tags\"",
-      "src/components/OsmPane.tsx :: OsmPane <input.mono>",
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <label> \"Table name\"",
       "src/components/OsmPane.tsx :: OsmPane <small> \"Lands split by geometry:\" \"_points / _l",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
       "src/components/OsmPane.tsx :: OsmPane <span> {mode === \"layer\" && shape?.kind === \"fe",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
-      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
+      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
+      "src/components/OsmPane.tsx :: OsmPane <FieldLabel> \"Table name\"",
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/ui/Field.tsx :: FieldLabel <small> {note}"
     ]
   },
   {
@@ -1537,21 +1458,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/sql/SqlConsole.module.css :: .menuItem:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <button.menuItem>",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <button.menuItem>"
-    ],
-    "inside": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <b> {label}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {note}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <b> {s.name}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <span> {describeSnippet(s, context)}"
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/sql/SqlConsole.module.css :: .resultsCard[data-busy] .resBody",
     "kind": "transient",
     "elements": [
@@ -1586,9 +1492,9 @@
       "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <Button> {retryLabel}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <div.detailText> {detail}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {message}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <summary> {detailLabel}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}"
     ]
   },
   {
@@ -1627,7 +1533,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/ui/Button.module.css :: .btn:disabled",
+    "id": "src/components/ui/Button.module.css :: .btn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Sign out\"",
@@ -1707,18 +1613,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/workflow-canvas/InputPicker.module.css :: .row[data-refused] .glyph, .row[data-refused] .name, .row[data-refused] .fact",
-    "kind": "disabled",
-    "elements": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}"
-    ],
-    "inside": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : "
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .scopeBtn:disabled",
     "kind": "disabled",
     "elements": [
@@ -1748,41 +1642,42 @@
     ],
     "inside": [
       "src/components/builder/UnsavedFields.tsx :: UnsavedMark <span.mark> {children}",
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\"",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <input.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> \"Choose a column…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {aggregate}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {column.name}",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <select.text>",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <select.text> #2",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.number>",
+      "src/components/builder/drawer/parameter-controls.tsx :: Checked <div.checked> {message}",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.slider>",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <p.problem> {floored ? `A ${parameter.name.replace(/",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <div.numberList> {Array.from({ length: slots }, (_, index",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <input.number> placeholder \"—\"",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <p.problem> {problem}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input.text>",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberProblem <FieldMessage> {own ?? refusal}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldMessage> {refusal}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input> #2",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <label.label> {parameter.name.replace(/_/g, \" \")}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> \"Choose a column…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {option}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> \"Choose an input first.\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {helpLine(parameter.description)}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <select.text>",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <select.text> #2",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span.unit> \"(m)\"",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span.unit> \"(min)\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <textarea.textarea>",
+      "src/components/ui/Field.tsx :: FieldLabel <small> {note}",
+      "src/components/ui/Field.tsx :: FieldMessage <span.said> {said}",
+      "src/components/ui/Field.tsx :: FieldMessage <span> {words}",
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
+      "src/components/ui/Menu.tsx :: MenuHeading <span.heading> {children}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input> placeholder \"Search sources…\"",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <MenuHeading> {g.title}",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.currentWhy> \"Not accepted:\" {chosen.reason}",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.eyebrow> {g.title}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> \"not set\"",
@@ -1791,16 +1686,18 @@
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.name> {o.label}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> \"node\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : ",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.why> {o.reason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {disabledReason}",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {o.reason}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> \"Dataset name\"",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Inputs\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Parameters\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Reads\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> {produced ? \"Would make on the next run\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <input.nameInput>",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <label.secLabel> \"Dataset name\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <label.secLabel> {input.label}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Checking what this will produce…\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Columns of\" \"come after its node runs.\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Geometry:\" \".\" {expected === \"none\" ? \"",
@@ -1815,10 +1712,6 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> {w}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {gate.message}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {nameIssue}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {refusals.name}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {refusals[input.name]}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {refusals[parameter.name]}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.chip> {r}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.cnt> {step.reads.length}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}"

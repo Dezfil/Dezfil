@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { readApiError } from "./api";
 import {
   IconDownload,
+  IconFolder,
   IconGrid,
   IconList,
   IconPeople,
@@ -20,16 +21,18 @@ import {
 } from "./projects/ProjectCollection";
 import { useOperations } from "./builder/drawer/use-operations";
 import { ExportProjectDialog } from "./projects/ExportProjectDialog";
-import { AsyncState } from "./ui/AsyncState";
+import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
+import { ListArea } from "./ui/ListArea";
+import { listShown } from "./list-states";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { ListHeading } from "./ListHeading";
+import { FieldBox, Select, TextInput } from "./ui/Field";
+import { ListCount, ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
 import { useLimitMark } from "./use-instance-rules";
 import { PicturePoll } from "./PicturePoll";
-import { headingLine } from "./scope/model";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
 import { LeaveProjectDialog, ownsFiledWork } from "./projects/LeaveProjectDialog";
 import { useDepartureNotice } from "./projects/departure-notice";
@@ -96,8 +99,8 @@ export function ProjectsScreen({
     PROJECT_SORTS,
   );
   const [draftName, setDraftName] = useState<string | null>(null);
-  const [nameProblem, setNameProblem] = useState<string | null>(null);
-  const limit = useLimitMark("projects", world ? `${world.projects.length} ${nameProblem}` : null);
+  const [nameProblem, setNameProblem] = useState<NamingProblem | null>(null);
+  const limit = useLimitMark("projects", world ? `${world.projects.length} ${nameProblem?.words}` : null);
   const [creating, setCreating] = useState(false);
   const [exporting, setExporting] = useState<{ id: string; name: string } | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(departureNotice);
@@ -109,6 +112,7 @@ export function ProjectsScreen({
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(
     null,
   );
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A departure removes the card whose action opened the confirmation, so
   // focus goes to search instead. It moves in an effect of the render that
@@ -188,11 +192,11 @@ export function ProjectsScreen({
   const createProject = useCallback(async () => {
     const name = (draftName ?? "").trim();
     if (!name) {
-      setNameProblem("Give it a name.");
+      setNameProblem(badName("Give it a name."));
       return;
     }
     if (name.length > NAME_MAX) {
-      setNameProblem(`At most ${NAME_MAX} characters.`);
+      setNameProblem(badName(`At most ${NAME_MAX} characters.`));
       return;
     }
     setCreating(true);
@@ -202,7 +206,10 @@ export function ProjectsScreen({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        setNameProblem(await namingRefusal(response));
+        return;
+      }
       const record = (await response.json()) as {
         id: string;
         name: string;
@@ -224,9 +231,10 @@ export function ProjectsScreen({
       setDraftName(null);
       setActionError(null);
     } catch (e) {
-      setNameProblem(
-        e instanceof Error ? e.message : "The project couldn't be created.",
-      );
+      setNameProblem({
+        words: e instanceof Error ? e.message : "The project couldn't be created.",
+        name: false,
+      });
     } finally {
       setCreating(false);
     }
@@ -315,7 +323,8 @@ export function ProjectsScreen({
 
   const nameCell = (p: ProjectOverview) =>
     editing?.id === p.id ? (
-      <input
+      <TextInput
+        tier="place"
         className={styles.renameInput}
         value={editing.value}
         autoFocus
@@ -405,15 +414,15 @@ export function ProjectsScreen({
     );
   };
 
-  const empty = world !== null && world.projects.length === 0;
+  const startProject = () => {
+    setNameProblem(null);
+    setDraftName("");
+  };
 
   const newTile = (
     <button
       className={gallery.ghost}
-      onClick={() => {
-        setNameProblem(null);
-        setDraftName("");
-      }}
+      onClick={startProject}
     >
       <span className={gallery.plus}>
         <PlusIcon />
@@ -423,31 +432,26 @@ export function ProjectsScreen({
     </button>
   );
 
+  const place = listShown("projects", {
+    read: untilViewSettled(state, settled),
+    held: world?.projects.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+  });
+
   return (
     <PicturePoll cards={pictured} read={readProjectMaps}>
     <div className={styles.screen}>
-      {/* The one heading: Projects gains the count it never had, silent
-          until the read resolves, and loses its sentence; the line
-          appears only when a search narrows the list. */}
+      {/* The one heading. */}
       <ListHeading
         title="Projects"
+        titleRef={titleRef}
         mark={limit}
-        line={
-          world && shown
-            ? headingLine({
-                scopedTotal: world.projects.length,
-                scope: { kind: "all" },
-                scopeName: null,
-                shownCount: shown.length,
-              })
-            : null
-        }
+        line={null}
         action={{
           label: "New project",
-          onClick: () => {
-            setNameProblem(null);
-            setDraftName("");
-          },
+          onClick: startProject,
+          away: place.is === "empty",
         }}
       />
 
@@ -462,7 +466,7 @@ export function ProjectsScreen({
           start): the row no longer waits for the first project, so the
           page never changes shape when one lands. */}
       <div className={gallery.toolbar}>
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -472,19 +476,22 @@ export function ProjectsScreen({
             aria-label="Search projects"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={world?.projects.length ?? 0} />
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as ProjectsSort)}
               aria-label="Sort projects"
             >
-              <option value="updated">Recently updated</option>
+              <option value="updated">Recently changed</option>
               <option value="name">Name A–Z</option>
               <option value="largest">Largest</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button
@@ -508,16 +515,19 @@ export function ProjectsScreen({
       </div>
 
       <div className={gallery.scroller}>
-        <AsyncState
-          state={untilViewSettled(state, settled)}
-          onRetry={retry}
-          pendingLabel="Reading your projects…"
+        <ListArea
+          shown={place}
+          icon={<IconFolder />}
+          title={titleRef}
+          search={searchRef}
+          onAdd={startProject}
+          onAgain={retry}
+          onClear={() => setQuery("")}
         >
           {() => (
             <>
-              {/* The new-item card is the grid's first cell at zero and
-                  afterwards, as on the sibling lists; in list view the
-                  resolved-empty state is the same tile, top left. */}
+              {/* The new-item card is the grid's first cell, as on the
+                  sibling lists. */}
               {shown && view === "grid" && (
                 <div className={gallery.grid}>
                   {newTile}
@@ -538,17 +548,7 @@ export function ProjectsScreen({
                 </div>
               )}
 
-              {!empty && shown && shown.length === 0 && (
-                <p className={gallery.empty}>
-                  No projects match. Clear the search.
-                </p>
-              )}
-
-              {empty && view === "list" && (
-                <div className={gallery.emptyAction}>{newTile}</div>
-              )}
-
-              {!empty && shown && view === "list" && shown.length > 0 && (
+              {shown && view === "list" && (
                 <div className={gallery.listCard}>
                   <ProjectsListHead />
                   {shown.map((p) => (
@@ -567,7 +567,7 @@ export function ProjectsScreen({
                 </div>
               )}
 
-              {!empty && unfiled?.any && (
+              {unfiled?.any && (
                 <div className={styles.unfiled}>
                   <span>
                     <b>Not in a project:</b> {count(unfiled.maps, "map")} ·{" "}
@@ -578,7 +578,7 @@ export function ProjectsScreen({
               )}
             </>
           )}
-        </AsyncState>
+        </ListArea>
       </div>
       {world && settled && <PictureRendererNotice shown={rendererNotice} />}
 
@@ -651,27 +651,19 @@ export function ProjectsScreen({
             <strong>New project</strong>
             <small>A name, nothing else.</small>
           </div>
-          <label className={styles.nameField}>
-            <span>Name</span>
-            <input
-              autoFocus
-              value={draftName}
-              maxLength={NAME_MAX + 1}
-              disabled={creating}
-              onChange={(e) => {
-                setDraftName(e.target.value);
-                setNameProblem(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void createProject();
-              }}
-            />
-          </label>
-          {nameProblem && (
-            <p className={styles.problem} role="alert">
-              {nameProblem}
-            </p>
-          )}
+          <NameField
+            label="Name"
+            autoFocus
+            value={draftName}
+            problem={nameProblem}
+            maxLength={NAME_MAX + 1}
+            disabled={creating}
+            onChange={(name) => {
+              setDraftName(name);
+              setNameProblem(null);
+            }}
+            onEnter={() => void createProject()}
+          />
           <div className={styles.foot}>
             <Button
               variant="quiet"

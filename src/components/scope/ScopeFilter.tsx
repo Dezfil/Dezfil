@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { IconCaret, IconFolder } from "../gallery-icons";
-import { Menu, MenuItem } from "../ui/Menu";
+import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { CheckIcon } from "../ui/icons";
 import {
   activeRow,
@@ -16,7 +16,9 @@ import styles from "./ScopeFilter.module.css";
  * The project filter: first in the toolbar, the active scope and its
  * count on its face, the popover listing All projects, every project
  * and Not in a project with the active row checked. The rows' counts
- * arrive derived; this control only presents and picks. What a row
+ * arrive derived; this control only presents and picks. The count's place
+ * on the face stands before the number does, so nothing beside the filter
+ * moves when it lands. What a row
  * prints is the model's printedCount — All projects prints none, on the
  * face and in the menu alike, and every other row keeps its number.
  * Both count elements carry `data-scope-count` so a check can read the
@@ -40,7 +42,7 @@ export function ScopeFilter({
 }) {
   const active = activeRow(rows, scope);
   const faceCount = printedCount(active);
-  const scoped = scope.kind === "none" || scope.kind === "project";
+  const scoped = scope.kind !== "all";
   const triggerClass = [
     styles.trigger,
     scoped ? styles.triggerOn : null,
@@ -51,6 +53,7 @@ export function ScopeFilter({
   return (
     <Menu
       label="Filter by project"
+      triggerLabel={scoped ? `Filter by project: ${active.name}` : undefined}
       className={styles.wrap}
       align="start"
       triggerClassName={triggerClass}
@@ -59,9 +62,9 @@ export function ScopeFilter({
         <span className={styles.face} data-on={scoped || undefined}>
           <IconFolder />
           <span className={styles.faceName}>{active.name}</span>
-          {faceCount !== null && (
-            <span className={styles.faceCount} data-scope-count>
-              · {faceCount}
+          {scoped && (
+            <span className={styles.faceCount} data-scope-count={faceCount !== null || undefined}>
+              {faceCount !== null && <>· {faceCount}</>}
             </span>
           )}
           <span className={styles.caret}>
@@ -76,8 +79,8 @@ export function ScopeFilter({
 }
 
 /** The popover's rows: All projects, the reader's own projects, then the
- * projects shared with them under a rule and its heading, each with its
- * owner's first name, and Not in a project last. */
+ * projects shared with them under a line and its heading, each with its
+ * owner's first name, and Not in a project last, after a line. */
 export function ScopeMenuRows({
   rows,
   scope,
@@ -88,42 +91,40 @@ export function ScopeMenuRows({
   onPick: (id: string) => void;
 }) {
   const active = activeRow(rows, scope);
-  const scoped = scope.kind === "none" || scope.kind === "project";
   const firstShared = rows.find((row) => row.shared)?.id ?? null;
   return (
     <>
       {rows.map((row) => {
         const count = printedCount(row);
-        const isActive = row.id === active.id && (scoped || row.id === "all");
+        const isActive = row.id === active.id;
         return (
           <Fragment key={row.id}>
             {row.id === firstShared && (
               <>
-                <span className={styles.rule} role="separator" />
-                <span className={styles.groupHead}>Shared with you</span>
+                <MenuLine />
+                <MenuHeading>Shared with you</MenuHeading>
               </>
             )}
+            {row.id === "none" && <MenuLine />}
             <MenuItem
-              className={
-                [
-                  row.id === "none" ? styles.unfiledRow : null,
-                  isActive ? styles.activeRow : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              className={isActive ? styles.activeRow : undefined}
+              current={isActive}
               onSelect={() => onPick(row.id)}
+              end={
+                <>
+                  {row.owner && <span className={styles.rowOwner}>{row.owner}</span>}
+                  {count !== null && (
+                    <span className={styles.rowCount} data-scope-count>
+                      {count}
+                    </span>
+                  )}
+                  <span className={styles.rowCheck}>
+                    {isActive ? <CheckIcon /> : null}
+                  </span>
+                </>
+              }
             >
               <span className={styles.rowName}>{row.name}</span>
-              {row.owner && <span className={styles.rowOwner}>{row.owner}</span>}
-              {count !== null && (
-                <span className={styles.rowCount} data-scope-count>
-                  {count}
-                </span>
-              )}
-              <span className={styles.rowCheck}>
-                {isActive ? <CheckIcon /> : null}
-              </span>
             </MenuItem>
           </Fragment>
         );

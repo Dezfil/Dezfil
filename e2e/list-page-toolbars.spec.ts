@@ -5,7 +5,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // what it holds; no persistent control vanishing or moving merely
 // because the list stopped being empty; Connections' search and sort;
 // the new-item card as the grid's first cell on the four pages that
-// draw a grid, Connections keeping its single centred card; the
+// draw a grid, and only with items beside it; the
 // Connections list in the shared list frame, outer to outer; and the
 // four corrections the design round found. One test per criterion, so a
 // red run names what is wrong rather than stopping at the first
@@ -47,13 +47,13 @@ type PageSpec = {
    * as "search", so a placeholder rename is not this list's business.
    * Chips a page derives from what it holds are not here. */
   persistent: string[];
-  /** The ghost tile's caption, the zero state's readiness anchor. */
+  /** The empty list's heading, the zero state's readiness anchor. */
   emptyMark: string;
   /** The ghost tile's accessible name: its label with its caption, so
    * the heading's primary button, which shares the label, never stands
    * in for it (the first red run resolved two). */
   ghost: RegExp;
-  /** Draws a grid: the ghost is its first cell at zero and afterwards. */
+  /** Draws a grid: the ghost is its first cell once it holds anything. */
   grid: boolean;
   /** Adds one real item through the API (Connections is stubbed). */
   seedOne: ((page: Page, n: number) => Promise<void>) | null;
@@ -84,7 +84,7 @@ const PAGES: PageSpec[] = [
     path: "/projects",
     title: "Projects",
     persistent: ["search", "Sort projects", "Grid view", "List view"],
-    emptyMark: "A name, nothing else",
+    emptyMark: "No projects yet",
     ghost: /^New project .*nothing else/i,
     grid: true,
     seedOne: async (page, n) => {
@@ -105,7 +105,7 @@ const PAGES: PageSpec[] = [
       "Grid view",
       "List view",
     ],
-    emptyMark: "Start from a blank map",
+    emptyMark: "No maps yet",
     ghost: /^New map Start from/,
     grid: true,
     seedOne: async (page, n) => {
@@ -126,7 +126,7 @@ const PAGES: PageSpec[] = [
       "Grid view",
       "List view",
     ],
-    emptyMark: "Start from a blank canvas",
+    emptyMark: "No workflows yet",
     ghost: /^New workflow Start from/,
     grid: true,
     seedOne: async (page, n) => {
@@ -148,7 +148,7 @@ const PAGES: PageSpec[] = [
       "Grid view",
       "List view",
     ],
-    emptyMark: "Upload a file or import from a source",
+    emptyMark: "No data yet",
     ghost: /^Add data Upload a file/,
     grid: true,
     // A CSV upload: the first item legitimately introduces the Files chip.
@@ -161,13 +161,22 @@ const PAGES: PageSpec[] = [
     path: "/connections",
     title: "Connections",
     persistent: ["search", "Sort connections"],
-    emptyMark: "Snapshot tables from a PostGIS database",
+    emptyMark: "No connections yet",
     ghost: /^Add connection Snapshot/,
     grid: false,
     seedOne: null,
     itemName: (n) => `Warehouse ${n}`,
   },
 ];
+
+/** What the empty list's button says. */
+const ADD: Record<string, string> = {
+  "/projects": "New project",
+  "/maps": "New map",
+  "/workflows": "New workflow",
+  "/data": "Add data",
+  "/connections": "Add connection",
+};
 
 /* Connections are tested against a live database on creation, so the
    ledger is stubbed at the list route with a count the
@@ -326,7 +335,7 @@ async function heldCounts(page: Page) {
 async function gotoZero(page: Page, spec: PageSpec) {
   await page.goto(spec.path);
   await expect(title(page)).toContainText(spec.title);
-  // The zero state has resolved once the ghost tile's caption stands
+  // The zero state has resolved once the empty list says so
   // (the pending heading and toolbar are silent too).
   await expect(page.getByText(spec.emptyMark)).toBeVisible();
 }
@@ -344,9 +353,6 @@ async function pinGridViews(page: Page) {
     viewPrefs: { maps: grid, data: grid, workflows: grid, projects: grid },
   });
 }
-
-/** The ghost's left edge at zero, kept for the with-items comparison. */
-const zeroGhostLeft: Record<string, number> = {};
 
 test("every page shows its persistent toolbar controls at zero, in the row's order", async ({
   page,
@@ -378,7 +384,7 @@ test("every page shows its persistent toolbar controls at zero, in the row's ord
   ).toEqual(expected);
 });
 
-test("the new-item card is the grid's first cell at zero; Connections keeps its single centred card (zero half)", async ({
+test("at zero no new-item card stands: the empty list holds the page's one button", async ({
   page,
   context,
 }) => {
@@ -391,35 +397,12 @@ test("the new-item card is the grid's first cell at zero; Connections keeps its 
     "the instance already holds something: the zero state wants a fresh data directory",
   );
 
-  const placements: Record<string, Awaited<ReturnType<typeof ghostPlacement>>> = {};
   for (const spec of PAGES) {
     await gotoZero(page, spec);
-    const ghost = ghostOf(page, spec);
-    await expect(ghost).toHaveCount(1);
-    placements[spec.path] = await ghostPlacement(ghost);
-  }
-  for (const spec of PAGES) {
-    const p = placements[spec.path];
-    if (spec.grid) {
-      expect.soft(p.parentDisplay, `${spec.path}: the card sits in a grid`).toBe("grid");
-      expect.soft(p.first, `${spec.path}: the card is the first cell`).toBe(true);
-      expect
-        .soft(
-          Math.abs(p.x - p.parentContentLeft),
-          `${spec.path}: the card's left edge ${p.x} against the grid's ${p.parentContentLeft}`,
-        )
-        .toBeLessThanOrEqual(1);
-      zeroGhostLeft[spec.path] = p.x;
-    } else {
-      // Connections: one card, centred in its own block, no grid cell.
-      expect.soft(p.siblings, `${spec.path}: the single empty card`).toBe(1);
-      expect
-        .soft(
-          Math.abs(p.x + p.w / 2 - p.parentCenter),
-          `${spec.path}: the card centred (${p.x + p.w / 2} against ${p.parentCenter})`,
-        )
-        .toBeLessThanOrEqual(1);
-    }
+    await expect.soft(ghostOf(page, spec), `${spec.path}: no new-item card`).toHaveCount(0);
+    const buttons = await page.locator("[data-list-shows]").getByRole("button").allTextContents();
+    expect.soft(buttons.map((b) => b.trim()), `${spec.path}: the block's button`).toEqual([ADD[spec.path]]);
+    await expect.soft(page.locator("[data-list-heading] [data-away]"), `${spec.path}: the heading's own`).toBeHidden();
   }
 });
 
@@ -540,13 +523,9 @@ test("with items the card is still the grid's first cell, the row keeps its orde
     expect.soft(p.parentDisplay, `${spec.path}: the card sits in the grid`).toBe("grid");
     expect.soft(p.first, `${spec.path}: the card is the first cell`).toBe(true);
     expect.soft(p.followedByCard, `${spec.path}: the first item follows the card`).toBe(true);
-    if (spec.path in zeroGhostLeft) {
-      expect
-        .soft(Math.abs(p.x - zeroGhostLeft[spec.path]), `${spec.path}: the card's left edge as at zero`)
-        .toBeLessThanOrEqual(1);
-    } else {
-      console.log(`${spec.path}: no zero-state left edge recorded (the zero test skipped)`);
-    }
+    expect
+      .soft(Math.abs(p.x - p.parentContentLeft), `${spec.path}: the card at the grid's left edge`)
+      .toBeLessThanOrEqual(1);
   }
 });
 
@@ -576,7 +555,7 @@ test("the Data page's source chips still follow what it holds: none at zero, Fil
       .then((t) => t.map((s) => s.replace(/\s*·\s*[\d,]+/g, "").trim()));
 
   await page.goto("/data");
-  await expect(page.getByText("Upload a file or import from a source")).toBeVisible();
+  await expect(page.getByText("No data yet")).toBeVisible();
   expect(await chips(), "at zero: the All chip alone").toEqual(["All"]);
 
   empty = false;
@@ -598,7 +577,7 @@ test("Connections has a search that narrows by name and the reference's sort, fr
 }) => {
   const stub = await stubConnections(context, []);
   await page.goto("/connections");
-  await expect(page.getByText("Snapshot tables from a PostGIS database")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No connections yet" })).toBeVisible();
   const search = page.getByLabel("Search connections");
   const sort = page.getByLabel("Sort connections");
   await expect(search, "the search at zero").toBeVisible();
@@ -638,9 +617,9 @@ test("Connections has a search that narrows by name and the reference's sort, fr
 
   await search.fill("bir");
   expect(await names(), "the search narrows by name").toEqual(["Birch"]);
-  await expect(page.locator("main h1 + p").first()).toHaveText("1 of 3 shown");
+  await expect(page.locator("main [data-list-count]")).toHaveText("1 of 3 shown");
   await search.fill("zzz-none");
-  await expect(page.getByText("No connections match. Clear the search.")).toBeVisible();
+  await expect(page.locator("main").getByRole("heading", { name: /^No connections match/ })).toBeVisible();
   await search.fill("");
   expect(await names(), "cleared").toEqual(["Cedar", "Alder", "Birch"]);
 });

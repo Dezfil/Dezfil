@@ -22,13 +22,14 @@ import type {
   PostgisLayerOutcome,
   UploadSoftNote,
 } from "../use-layer-source-coordinator";
+import { FieldLabel, TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
 import { followName, followSeed, homeLine, impliedQuery, typedInHome } from "./catalog-state";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
-import { parseScope, type ProjectScope } from "../../scope/model";
+import { scopeOfRow, type ProjectScope } from "../../scope/model";
 import { useProjectName } from "../../shell/use-project-name";
 import {
   useCatalogTables,
@@ -242,7 +243,7 @@ export function AddLayerCatalog({
     onOffered: settleOffered,
   });
   const pickScope = useCallback((id: string) => {
-    setScope(parseScope(id === "all" ? null : id));
+    setScope(scopeOfRow(id));
   }, []);
   // Names as the map's SQL types them: on someone else's map one's own
   // datasets carry one's SQL name, and one line under the scope says so.
@@ -503,8 +504,10 @@ export function AddLayerCatalog({
             />
             <footer className={styles.foot}>
               <label className={styles.nameField}>
-                <span>Layer name</span>
-                <input
+                <FieldLabel>Layer name</FieldLabel>
+                <TextInput
+                  tier="place"
+                  className={styles.nameInput}
                   value={name}
                   placeholder="Untitled layer"
                   onChange={(e) => setName(e.target.value)}

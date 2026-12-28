@@ -4,16 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import type { TemplateList } from "@/lib/templates/card";
-import { readApiError } from "../api";
 import { useOperations } from "../builder/drawer/use-operations";
-import { serverUnreachable } from "../failure-copy";
 import { IconSearch } from "../gallery-icons";
 import gallery from "../gallery.module.css";
 import { ListHeading } from "../ListHeading";
+import { listIn, readJson } from "../read-failure";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
-import { AsyncState, useAsync } from "../ui/AsyncState";
-import { InfoIcon } from "../ui/icons";
+import { FieldBox } from "../ui/Field";
+import { useAsync } from "../ui/AsyncState";
+import { InfoIcon, TemplateIcon } from "../ui/icons";
+import { ListArea } from "../ui/ListArea";
+import { listShown } from "../list-states";
 import { holdPicturesWhenIdle } from "../held-pictures";
 import { rememberedTemplates, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
@@ -22,7 +24,6 @@ import styles from "./Templates.module.css";
 import {
   carriesTag,
   matchesSearch,
-  NO_MATCH_LINE,
   refreshes,
   screenLine,
   tagChips,
@@ -43,27 +44,12 @@ import {
  * page shows its line alone, with neither the search box nor a chip.
  */
 
-async function readTemplates(): Promise<TemplateList> {
-  let response: Response;
-  try {
-    response = await fetch("/api/templates", { cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("load the templates"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TemplateList;
+async function templateList(doing: string, url: string, method = "GET"): Promise<TemplateList> {
+  const list = await readJson<TemplateList>(doing, url, { method, cache: "no-store" });
+  return { ...list, templates: listIn(list, "templates") };
 }
-
-async function refreshTemplates(): Promise<TemplateList> {
-  let response: Response;
-  try {
-    response = await fetch("/api/templates/refresh", { method: "POST", cache: "no-store" });
-  } catch {
-    throw new Error(serverUnreachable("read the template catalogue"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as TemplateList;
-}
+const readTemplates = () => templateList("load the templates", "/api/templates");
+const refreshTemplates = () => templateList("read the template catalogue", "/api/templates/refresh", "POST");
 
 /** The refresh's answer, with the list it refreshed: a retried list asks
  * again, and an answer never lands on a list it was not asked for. */
@@ -79,11 +65,12 @@ export function TemplatesScreen() {
   const { operations } = useOperations();
   const { state, retry } = useAsync(readTemplates, "templates");
   const first = state.status === "ready" ? state.value : null;
-  const [remembered] = useState(rememberedTemplates);
+  const [remembered, setRemembered] = useState(rememberedTemplates);
   const [refreshed, setRefreshed] = useState<Refreshed | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<TagPick>("all");
   const [copying, setCopying] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search, unless the person is already typing somewhere.
@@ -156,15 +143,24 @@ export function TemplatesScreen() {
     [operations],
   );
 
+  const place = listShown("templates", {
+    read: state.status === "pending" && list ? { status: "ready", value: list } : state,
+    held: list?.templates.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    chip: pick !== "all",
+  });
+
   return (
     <div className={styles.screen}>
       <ListHeading
         title="Templates"
+        titleRef={titleRef}
         line="Finished maps and workflows on open data. Open one to see how it is made, or make a copy to work on."
       />
       {narrowing && (
         <div className={gallery.toolbar}>
-          <label className={gallery.search}>
+          <FieldBox as="label" className={gallery.search}>
             <IconSearch />
             <input
               ref={searchRef}
@@ -174,7 +170,7 @@ export function TemplatesScreen() {
               aria-label="Search templates"
             />
             <kbd>/</kbd>
-          </label>
+          </FieldBox>
           <div className={gallery.chips} role="group" aria-label="Filter templates">
             {/* Counts appear once the list has answered: a chip saying 0
                 while it is read would be wrong. */}
@@ -206,7 +202,21 @@ export function TemplatesScreen() {
         </p>
       )}
       <div className={gallery.scroller}>
-        <AsyncState state={state.status === "pending" && list ? { status: "ready", value: list } : state} onRetry={retry} pendingLabel="Reading the templates…">
+        <ListArea
+          shown={place}
+          icon={<TemplateIcon />}
+          title={titleRef}
+          search={searchRef}
+          onAgain={() => {
+            // Whoever asks again sees that it loads, and not the list from before.
+            setRemembered(null);
+            retry();
+          }}
+          onClear={() => {
+            setQuery("");
+            setPicked("all");
+          }}
+        >
           {() =>
             shown && shown.length > 0 ? (
               <div className={gallery.grid}>
@@ -224,15 +234,11 @@ export function TemplatesScreen() {
                   />
                 ))}
               </div>
-            ) : list && list.templates.length > 0 ? (
-              <p className={gallery.empty} data-empty-line>
-                {NO_MATCH_LINE}
-              </p>
             ) : line ? null : (
               <p className={gallery.empty}>No templates on this server yet.</p>
             )
           }
-        </AsyncState>
+        </ListArea>
       </div>
       {/* Under the scroller, as on Maps: the cards crop the credit the
           pictures carry in their corner. */}

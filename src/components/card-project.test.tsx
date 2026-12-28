@@ -33,7 +33,7 @@ vi.mock("./use-view-prefs", async (original) => ({
 }));
 vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
-  useScopeWorld: () => ({ state: { status: "ready", value: lists.world }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+  useScopeWorld: () => ({ state: { status: "ready", value: lists.world }, known: lists.world, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("./MapStrip", () => ({ MapStrip: () => null }));
 vi.mock("./WorkflowThumb", () => ({ WorkflowThumb: () => <i data-graph="" /> }));

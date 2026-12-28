@@ -162,7 +162,7 @@ it("keeps Clear disabled through the settlement read and a parked confirmation",
   const adoption = deferred<void>();
   const adopting = deferred<void>();
   const sequence = new DocumentSequence("map");
-  const pending = { id: "pending", runId: "run", tool: "delete_table", args: {} };
+  const pending = { id: "pending", runId: "run", tool: "delete_table", args: {}, mapId: null, message: "Delete the table" };
   const editor: DocumentEditorPort = { sequence, request: fetch, turn: work => sequence.enqueue(async () => {
     await work(); adopting.resolve(); await adoption.promise;
   }) };
@@ -189,15 +189,16 @@ it("keeps Clear disabled through the settlement read and a parked confirmation",
   }
 });
 
-it("releases the flight when the editor refuses work before it starts", async () => {
+it("releases the flight, and gives the message back, when the editor refuses work before it starts", async () => {
   const sequence = new DocumentSequence("map");
   const editor: DocumentEditorPort = { sequence, request: fetch, turn: async () => { throw new Error("This editor is closed."); } };
-  const request = vi.fn(async () => Response.json(receipt("run", "reserved")));
+  const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Response.json(receipt("run", "reserved")));
   vi.stubGlobal("fetch", request);
   await paneTurn(editor).submitText("Buffer the parks");
-  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls.map(([url, init]) => [init?.method, url])).toEqual([["POST", "/api/assistant/runs"], ["DELETE", "/api/assistant/runs/run"]]);
   expect(conversation.get().busy).toBe(false);
   expect(conversation.locked).toBe(false);
-  expect(conversation.get().live.message).toBe("Buffer the parks");
+  expect(conversation.get().live.message).toBeUndefined();
+  expect(conversation.get().input).toBe("Buffer the parks");
   expect(conversation.get().error?.message).toBe("This editor is closed.");
 });

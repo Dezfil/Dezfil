@@ -74,7 +74,7 @@ describe("said before the run", () => {
     const job = await startRun(testAccountScope(), buffer("accepted_out"));
     // Accepted, not refused: G1's whole ruling.
     expect(["queued", "running"]).toContain(job.state);
-    expect(jobView(job).warnings?.join(" ")).toMatch(/WGS84 was assumed/i);
+    expect(jobView(job).warnings?.join(" ")).toMatch(/WGS 84 was assumed/i);
     await laneSettled();
     expect(getJob(job.id)!.state).toBe("succeeded");
   }, 60_000);

@@ -8,6 +8,8 @@
    wrapper is the toolbar's own flex child. */
 .wrap {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .trigger {
@@ -22,7 +24,8 @@
   font-size: var(--text-body);
   font-weight: 500;
   white-space: nowrap;
-  flex: none;
+  min-width: 0;
+  max-width: 100%;
   transition:
     border-color var(--dur-micro) ease,
     background var(--dur-micro) ease;
@@ -58,6 +61,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   max-width: 260px;
 }
 
@@ -94,6 +98,12 @@
   flex: none;
 }
 
+/* The toolbar's filter stands before its number does: room for three
+   digits from the start, so the search beside it stays where it is. */
+.trigger:not(.triggerCompact) .faceCount {
+  min-width: calc(3ch + 0.6em);
+}
+
 .face[data-on] .faceCount {
   color: var(--accent);
 }
@@ -110,49 +120,22 @@
   height: 12px;
 }
 
-/* The popover panel: the house menu dress (the kit menu leaves the
-   panel class to its consumer). */
 .menu {
-  position: fixed;
-  /* Above the dialog plane (120): the catalog hosts this filter
-     inside a modal, and a transient popover always outranks its host. */
-  z-index: 130;
   min-width: 260px;
-  max-width: 340px;
-  padding: 5px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge);
-  box-shadow: var(--surface-menu-shadow);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-.menu [role="menuitem"] {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  color: var(--fg);
-  text-align: left;
-}
-
-.menu [role="menuitem"]:hover {
-  background: var(--accent-dim);
-  color: var(--accent);
+  max-width: min(340px, calc(100vw - 16px));
 }
 
 .rowName {
-  flex: 1;
-  min-width: 0;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: left;
+}
+
+.rowOwner {
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  flex: none;
 }
 
 .rowCount {
@@ -174,46 +157,12 @@
   color: var(--accent);
 }
 
-.unfiledRow {
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-  padding-top: 8px;
-}
-
 /* The active row's band (`.mRow[data-on]` in the references): the check
-   alone does not scan in a long list — the side-by-side. */
+   alone does not scan in a long list, the side-by-side showed. */
 .activeRow {
   background: var(--accent-dim);
 }
 
 .activeRow .rowName {
   font-weight: 600;
-}
-
-/* The projects shared with the reader: under a rule, headed once, each
-   with its owner's first name before the count. */
-.rule {
-  display: block;
-  border-top: 1px solid var(--border);
-  margin: 4px 0;
-}
-
-.groupHead {
-  display: block;
-  padding: 6px 10px 3px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-
-.rowOwner {
-  color: var(--fg-muted);
-  font-size: var(--text-meta);
-  flex: none;
-}
-
-.menu [role="menuitem"]:hover .rowOwner {
-  color: inherit;
 }

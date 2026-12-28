@@ -199,7 +199,7 @@ describe("Data & services", () => {
     expect(card("Address finder").querySelectorAll("button").find(button => button.textContent === "Clear")!.disabled).toBe(false);
     expect(row("OpenStreetMap", "Cache").textContent).toContain("Empty");
     expect(card("OpenStreetMap").querySelectorAll("button").find(button => button.textContent === "Clear")!.disabled).toBe(true);
-    expect(row("Overture Maps", "Release list").textContent).toContain("5 releases, newest 2026-09-17.0 · Checked 2 hours ago");
+    expect(row("Overture Maps", "Release list").textContent).toContain("5 releases, newest 2026-09-17.0 · Checked 2 h ago");
     expect(input(card("Cloud storage"), "Read with the server’s credentials").value).toBe("Off");
     expect(row("Cloud storage", "Read with the server’s credentials").textContent).toContain("Changes with DEZFIL_OBJECT_STORE_CREDENTIALS when the server restarts.");
     const hosts = card("Private network").querySelector("textarea")!;
@@ -342,6 +342,29 @@ describe("Data & services", () => {
     expect(buttons(row("OpenStreetMap", "Address"))).toEqual([]);
   });
 
+  it("marks a refused address and takes the focus to it, and leaves the field alone when the request itself failed", async () => {
+    await open();
+    const field = () => input(card("OpenStreetMap"), "OpenStreetMap address"), scope = () => row("OpenStreetMap", "Address");
+    await type(field(), "http://10.0.0.5/api/interpreter");
+    act(() => scope().querySelectorAll("button").find(button => button.textContent === "Save")!.focus());
+    await submit(scope());
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(scope().querySelector('[role="alert"]')!.textContent).toBe(BLOCKED);
+    expect(host.document.activeElement).toBe(field());
+    await type(field(), "https://osm.example/api");
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(scope().querySelector('[role="alert"]')).toBeNull();
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    const save = scope().querySelectorAll("button").find(button => button.textContent === "Save")!;
+    act(() => save.focus());
+    await submit(scope());
+    vi.stubGlobal("fetch", before);
+    expect(scope().querySelector('[role="alert"]')!.textContent).toMatch(/server/i);
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(host.document.activeElement).not.toBe(field());
+  });
+
   it("removes a saved address only after the confirmation, OpenStreetMap's back to the public server", async () => {
     addresses.overpassUrl = { set: true, origin: "https://osm.stadtwerke.example" };
     await open();
@@ -450,7 +473,7 @@ describe("the words of Data & services", () => {
       "Who may add database connections", "Who may import from links", "Everyone", "Admins only",
       "seconds", "days", "hours", "Test", "Clear", "Check now", "Remove", "Set", "Default",
       "https://geocoder.example", "https://router.example", "https://overpass-api.de", "Amazon S3",
-      "3.1 MB of 64 MB · 1,284 addresses", "Empty", "5 releases, newest 2026-09-17.0 · Checked 2 hours ago",
+      "3.1 MB of 64 MB · 1,284 addresses", "Empty", "5 releases, newest 2026-09-17.0 · Checked 2 h ago",
       "Web addresses and cloud storage",
       // The surprises: the S3 address serves only links read without credentials, the credentials lend
       // the server's reach to every importer, and the private network note names what the check governs.

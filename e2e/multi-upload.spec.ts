@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { buildGpkg } from "../test-support/gpkg";
-import { consumeExpected, routeHouse, trackConsole } from "./support";
+import { consumeExpected, routeHouse, trackConsole, listAnswered } from "./support";
 
 const runId = Date.now().toString(36);
 
@@ -51,6 +51,7 @@ async function tableNames(page: Page): Promise<string[]> {
 }
 
 async function openAddData(page: Page) {
+  await listAnswered(page);
   await page.getByRole("button", { name: "Add data" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
 }
@@ -499,7 +500,8 @@ test("the builder catalog: a file batch lands one layer per spatial table, frame
   const consoleErrors = trackConsole(page);
   await routeHouse(context, { basemapStyleStub: true });
   await page.goto("/maps");
-  await page.getByRole("button", { name: /New map/ }).click();
+  await listAnswered(page);
+  await page.getByRole("button", { name: "New map", exact: true }).click();
   await expect(page).toHaveURL(/\/maps\//, { timeout: 30_000 });
 
   const layA = `mub7a_${runId}`;

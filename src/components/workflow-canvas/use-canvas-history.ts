@@ -171,8 +171,9 @@ export interface CanvasHistory {
   seal: () => void;
   /** A read changed what is on the canvas (a node added or removed
    * elsewhere, a source arriving): the baseline follows the screen and
-   * nothing is recorded. */
-  reseed: (snapshot: LayoutSnapshot) => void;
+   * nothing is recorded. It is given the positions it had, for a tile that
+   * is in the hand just then. */
+  reseed: (next: (before: LayoutSnapshot["positions"]) => LayoutSnapshot) => void;
   /** The name a loose source is written under, for the roads a restore
    * travels; null when this page never placed or removed it. */
   sourceName: (id: string) => string | null;
@@ -241,8 +242,8 @@ export function useCanvasHistory({
     state.current = sealRecord(state.current);
   }, []);
 
-  const reseed = useCallback((snapshot: LayoutSnapshot) => {
-    baseline.current = snapshot;
+  const reseed = useCallback((next: (before: LayoutSnapshot["positions"]) => LayoutSnapshot) => {
+    baseline.current = next(baseline.current?.positions ?? {});
   }, []);
 
   const sourceName = useCallback((id: string) => sourceNames.current.get(id) ?? null, []);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { TextInput } from "./ui/Field";
+import { FieldLabel, TextInput } from "./ui/Field";
 import styles from "./MapNameField.module.css";
 
 /** Asks for the name of a map that is about to be published without one:
@@ -15,7 +15,7 @@ export function MapNameField({ value, disabled, onChange, onEnter }: {
   const id = useId();
   return (
     <div className={styles.name}>
-      <label htmlFor={id}>Name</label>
+      <FieldLabel htmlFor={id}>Name</FieldLabel>
       <TextInput id={id} value={value} disabled={disabled} aria-describedby={`${id}-why`}
         onFocus={event => event.currentTarget.select()}
         onChange={event => onChange(event.target.value)}

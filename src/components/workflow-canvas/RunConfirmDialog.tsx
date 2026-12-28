@@ -2,7 +2,7 @@
 
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { PlayIcon } from "../ui/icons";
+import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import type { CanvasGraph } from "./graph";
 import type { RunPlan } from "./use-workflow-run";
 import styles from "./WorkflowCanvas.module.css";
@@ -10,7 +10,7 @@ import styles from "./WorkflowCanvas.module.css";
 /**
  * The wide-run confirmation: one dialog naming the run, listing the nodes
  * in the order the API plans with the dataset each writes, saying which
- * are current and will run again, and offering Run N nodes or Cancel.
+ * are up to date and will run again, and offering Run N nodes or Cancel.
  * Confirming starts exactly these, in this order. The rows arrive derived,
  * so a host without the canvas graph (the project home) shares the same
  * dialog.
@@ -61,8 +61,8 @@ export function RunConfirmDialog({
       <div className={styles.confirmHead}>
         <strong>{title}</strong>
         <small>
-          {n} node{n === 1 ? "" : "s"} run in this order.
-          {again.length ? ` ${again.map((r) => r.label).join(", ")} ${again.length === 1 ? "is" : "are"} current and ${again.length === 1 ? "runs" : "run"} again.` : ""}
+          {n === 1 ? "1 node runs." : `${n} nodes run in this order.`}
+          {again.length ? ` ${again.map((r) => r.label).join(", ")} ${again.length === 1 ? "is" : "are"} up to date and ${again.length === 1 ? "runs" : "run"} again.` : ""}
         </small>
       </div>
       {notice ? (
@@ -74,9 +74,7 @@ export function RunConfirmDialog({
         {rows.map((r) => (
           <li key={r.id} data-current={r.current || undefined}>
             <b>{r.label}</b>
-            <span className={styles.planArrow} aria-hidden="true">
-              →
-            </span>
+            <span className={styles.planArrow}><ArrowRightIcon /></span>
             <code>{r.dataset || "unnamed"}</code>
           </li>
         ))}

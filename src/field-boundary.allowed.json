@@ -1,0 +1,5 @@
+[
+  {"check":"paint","id":"src/components/builder/search/SearchControl.module.css :: .field { background, border, box-shadow }","why":"The search on the map floats on the map's own glass, not in a form."},
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit { background, border }","why":"A note is written on the note's own colour, so its text has no ground or edge."},
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit:focus-visible { outline, outline-offset }","why":"The ring of a note being written follows the note's own corners."}
+]

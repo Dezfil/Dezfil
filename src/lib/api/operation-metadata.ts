@@ -53,11 +53,25 @@ export interface GivenAddress {
   /** The arguments that can hold it, as dot paths. */
   arguments: readonly string[];
 }
+/** The list that holds a subject's others, read as the person who is asked. */
+export interface SubjectPeers {
+  /** The documented read; `{key}` is filled from the subject. */
+  path: string;
+  /** Where the list is in it; empty when the response itself is the list.
+   * Its entries carry `id` and `name`. */
+  collection: string;
+  /** The thing that holds the subject and its others: its id in the subject,
+   * its name in the read above, and the list of its own others. */
+  of?: { id: string; name: string; peers: Omit<SubjectPeers, "of"> };
+}
 export interface ConfirmationWords {
   /** Contains {target}, replaced with the resolved name and stable identity,
    * {address}, replaced with the address the call gives, or {host}, with
    * that address's host alone. */
   target: string;
+  /** The word on the button that approves, saying what it does ("Publish
+   * map"), so that nobody agrees to an action by a button that fits any. */
+  button: string;
   consequence: string;
   subject: {
     /** Null confirms the submitted identity without reading its content. */
@@ -68,6 +82,12 @@ export interface ConfirmationWords {
      * Empty collection path means the response itself is an array. */
     collection?: string;
     identity?: string;
+    /** Where the others of its kind are listed. With it, `{target}` is the
+     * name alone while no other one the person can open reads the same, and a
+     * thing inside another one names that one too when it was asked about from
+     * elsewhere. Without it, or when the list proves nothing, the id stands
+     * beside the name. */
+    peers?: SubjectPeers;
     /** An argument the call may leave out, which the confirmation binds:
      * completed from the subject read (its value at `path`) before the call
      * waits for its answer, so what the words name is what runs. `{<argument>}`

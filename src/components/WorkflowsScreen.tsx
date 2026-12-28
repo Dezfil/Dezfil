@@ -5,7 +5,7 @@ import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readApiError, readRecipes } from "./api";
-import { serverUnreachable } from "./failure-copy";
+import { readList } from "./read-failure";
 import { useOperations } from "./builder/drawer/use-operations";
 import {
   IconDuplicate,
@@ -13,20 +13,23 @@ import {
   IconGrid,
   IconList,
   IconSearch,
+  IconWorkflow,
   MapPlaceholder,
 } from "./gallery-icons";
 import { CardDelete } from "./CardDelete";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ProjectTag } from "./MapsScreen";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { ListHeading } from "./ListHeading";
-import { headingLine, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { ListCount, ListHeading } from "./ListHeading";
+import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
-import { AsyncState } from "./ui/AsyncState";
+import { ListArea } from "./ui/ListArea";
+import { listShown, scopeAt } from "./list-states";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { actionLabel } from "./projects/add-model";
 import { PlusIcon } from "./ui/icons";
@@ -60,18 +63,9 @@ const fetchWorkflows = () => readRecipes("workflow");
 
 /** The scoped listing keeps the workflow origin composed (a
  * filed builder-origin recipe must change neither counts nor results). */
-async function fetchWorkflowsScoped(param: string): Promise<WorkflowListing[]> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `/api/recipes?origin=workflow&project=${encodeURIComponent(param)}`,
-      { cache: "no-store" },
-    );
-  } catch {
-    throw new Error(serverUnreachable("load the workflows"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return ((await response.json()) as { recipes: WorkflowListing[] }).recipes;
+function fetchWorkflowsScoped(param: string): Promise<WorkflowListing[]> {
+  const address = `/api/recipes?origin=workflow&project=${encodeURIComponent(param)}`;
+  return readList("load the workflows", address, "recipes", { cache: "no-store" });
 }
 
 export function WorkflowsScreen() {
@@ -84,6 +78,7 @@ export function WorkflowsScreen() {
   const { scope, setScope } = useProjectScope();
   const {
     state: listState,
+    known,
     retry,
     mutate,
     refresh,
@@ -115,6 +110,7 @@ export function WorkflowsScreen() {
   const [filedNote, setFiledNote] = useState<string | null>(null);
   // Creation lives in the shared name dialog.
   const [naming, setNaming] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search — unless the user is already typing somewhere.
@@ -273,30 +269,29 @@ export function WorkflowsScreen() {
     </button>
   );
 
+  const place = listShown("workflows", {
+    read: untilViewSettled(listState, settled),
+    held: workflows?.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    chip: filter !== "all",
+    scope: scopeAt(scope, known),
+  });
+
   return (
     <div className={styles.screen}>
       {/* The one heading. A pending or refused scope must not quietly
           create unfiled: creation waits for a ready world. */}
       <ListHeading
         title="Workflows"
-        line={
-          world
-            ? headingLine({
-                scopedTotal: world.scoped.length,
-                scope,
-                scopeName:
-                  scope.kind === "project"
-                    ? (world.projects.find((x) => x.id === scope.id)?.name ??
-                      null)
-                    : null,
-                shownCount: shown?.length ?? world.scoped.length,
-              })
-            : null
-        }
+        titleRef={titleRef}
+        line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
+        holdLine={scope.kind !== "all"}
         action={{
           label: "New workflow",
           onClick: () => setNaming(true),
           disabled: !world,
+          away: place.is === "empty",
         }}
       />
 
@@ -369,25 +364,11 @@ export function WorkflowsScreen() {
 
       <div className={gallery.toolbar}>
         <ScopeFilter
-          rows={
-            world
-              ? scopeRows(world.all, world.projects, (w) =>
-                  w.projectId ? [w.projectId] : [],
-                )
-              : []
-          }
+          rows={scopeRows(known.all, known.projects, (w) => (w.projectId ? [w.projectId] : []))}
           scope={scope}
-          onPick={(id) =>
-            setScope(
-              id === "all"
-                ? { kind: "all" }
-                : id === "none"
-                  ? { kind: "none" }
-                  : { kind: "project", id },
-            )
-          }
+          onPick={(id) => setScope(scopeOfRow(id))}
         />
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -397,7 +378,7 @@ export function WorkflowsScreen() {
             aria-label="Search workflows"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div
           className={gallery.chips}
           role="group"
@@ -425,17 +406,20 @@ export function WorkflowsScreen() {
           ))}
         </div>
         <div className={gallery.tail}>
+          <ListCount left={shown?.length ?? 0} held={world?.scoped.length ?? 0} />
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as WorkflowsSort)}
               aria-label="Sort workflows"
             >
-              <option value="edited">Recently edited</option>
+              <option value="edited">Recently changed</option>
               <option value="created">Recently created</option>
               <option value="name">Name A–Z</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button
@@ -459,10 +443,23 @@ export function WorkflowsScreen() {
       </div>
 
       <div className={gallery.scroller}>
-        <AsyncState
-          state={untilViewSettled(listState, settled)}
-          onRetry={retry}
-          pendingLabel="Reading your workflows…"
+        <ListArea
+          shown={place}
+          of={scopeKey(scope)}
+          icon={<IconWorkflow />}
+          title={titleRef}
+          search={searchRef}
+          onAdd={() => setNaming(true)}
+          onAll={() => {
+            setQuery("");
+            setFilter("all");
+            setScope({ kind: "all" });
+          }}
+          onAgain={retry}
+          onClear={() => {
+            setQuery("");
+            setFilter("all");
+          }}
         >
           {() => (
             <>
@@ -538,14 +535,14 @@ export function WorkflowsScreen() {
                 </div>
               )}
 
-              {shown && view === "list" && shown.length > 0 && (
+              {shown && view === "list" && (
                 <div className={gallery.listCard}>
                   <div className={gallery.listHead} aria-hidden>
                     <span className={gallery.colThumb} />
                     <span className={gallery.colName}>Workflow</span>
                     <span className={gallery.colMeta}>Nodes</span>
                     <span className={gallery.colState}>Status</span>
-                    <span className={gallery.colWhen}>Last edited</span>
+                    <span className={gallery.colWhen}>Last changed</span>
                     <span className={gallery.colActs} />
                   </div>
                   {shown.map((w) => (
@@ -593,21 +590,9 @@ export function WorkflowsScreen() {
                   ))}
                 </div>
               )}
-
-              {shown && shown.length === 0 && (workflows?.length ?? 0) > 0 && (
-                <p className={gallery.empty}>
-                  No workflows match. Clear the search or filters.
-                </p>
-              )}
-
-              {workflows && workflows.length === 0 && view === "list" && (
-                // Resolved-empty in list view is the same actionable state as
-                // the grid's tile — the first action, not a prose shrug.
-                <div className={gallery.emptyAction}>{newTile}</div>
-              )}
             </>
           )}
-        </AsyncState>
+        </ListArea>
       </div>
 
       {naming && (

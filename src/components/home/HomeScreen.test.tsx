@@ -842,7 +842,7 @@ describe("the rows to run again", () => {
     expect(row("w1")).toBeNull();
     expect(recentNames()).toEqual(["table_t1"]);
     expect(leadPlace().textContent).not.toContain("Never run");
-    expect(leadPlace().textContent).toContain("ran ");
+    expect(leadPlace().textContent).toContain("Ran ");
     // One re-read after adopting the run, one after its settlement.
     expect(calls("/api/recipes?origin=workflow")).toHaveLength(3);
   });
@@ -876,7 +876,7 @@ describe("the rows to run again", () => {
     expect([calls("/api/maps").length, calls("/api/recipes?origin=workflow").length, calls("/api/tables").length]).toEqual([3, 3, 3]);
     expect(recentNames()).toEqual(["table_t1"]);
     expect(leadPlace().textContent).not.toContain("Never run");
-    expect(leadPlace().textContent).toContain("ran ");
+    expect(leadPlace().textContent).toContain("Ran ");
     // Settled and read again after it: the followed run is let go.
     expect(container.querySelector("[data-attention-area]")).toBeNull();
   });
@@ -1084,7 +1084,7 @@ describe("the leading workflow's run history", () => {
     await press(note.querySelectorAll("button").find((b) => b.textContent === "Try again")!);
     expect(runsReads()).toHaveLength(2);
     expect(leadPlace().querySelector("[data-lead-history-failure]")).toBeNull();
-    expect(leadPlace().textContent).toContain("ran ");
+    expect(leadPlace().textContent).toContain("Ran ");
   });
 });
 

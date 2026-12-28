@@ -97,19 +97,11 @@
 }
 
 .nameInput {
-  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-row);
-  color: var(--fg);
   padding: 3px 8px;
   width: 220px;
-}
-
-.nameInput:focus {
-  border-color: var(--accent);
 }
 
 /* Transient only: whispers while a write is in flight, then

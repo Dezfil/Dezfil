@@ -303,18 +303,19 @@ test("adding, sources, linking through ports and the picker, the controls, the n
 
   await test.step("a parameter edit lands; an out-of-bounds number is refused in the drawer's words and not sent", async () => {
     await selectTile(page, `${stations}_buffer`);
-    const distance = panel(page).getByRole("spinbutton", { name: /^distance/ });
+    const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
     await distance.fill("500");
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     await expect.poll(async () => (await readRecipe(page, id)).steps.find((s) => s.parameters.name === `${stations}_buffer`)?.parameters.distance).toBe(500);
     const seen = writes.length;
     await distance.fill("-5");
-    await expect(panel(page).getByText("A distance is more than 0 metres.")).toBeVisible();
+    const problem = panel(page).locator("[data-bounds-problem='distance']");
+    await expect(problem).toHaveText("A distance is more than 0 metres.");
     await page.waitForTimeout(700);
     expect(writes.slice(seen).filter((r) => /\/steps\//.test(r.url()))).toEqual([]);
     expect((await readRecipe(page, id)).steps.find((s) => s.parameters.name === `${stations}_buffer`)?.parameters.distance).toBe(500);
     await distance.fill("30000000");
-    await expect(panel(page).getByText(/A distance is at most/)).toBeVisible();
+    await expect(problem).toContainText(/A distance is at most/);
     await distance.fill("250");
     await expect.poll(async () => (await readRecipe(page, id)).steps.find((s) => s.parameters.name === `${stations}_buffer`)?.parameters.distance).toBe(250);
   });
@@ -358,12 +359,12 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     await selectTile(page, "my_buffer");
     await expect(panel(page).locator("[data-preview-line]")).toContainText("3 rows");
     await expect(panel(page).locator("[data-preview-line]")).toContainText(/polygon/i);
-    await expect(panel(page).locator("[data-preview-warning]").first()).toContainText(/WGS84 was assumed/i);
+    await expect(panel(page).locator("[data-preview-warning]").first()).toContainText(/WGS 84 was assumed/i);
     // The SQL node: a no-geometry result.
     await selectTile(page, `${stations}_named`);
     await expect(panel(page).locator("[data-preview-line]")).toContainText("No geometry: a table, not a layer");
     // Undetermined: spatial with no rows to classify.
-    const sql = panel(page).getByLabel(/^sql/);
+    const sql = panel(page).getByLabel(/^SQL/);
     await sql.fill(`SELECT * FROM ${stations} WHERE 1 = 0`);
     await expect(panel(page).locator("[data-preview-line]")).toContainText("Geometry: no geometries to classify");
     await sql.fill(`SELECT name FROM ${stations}`);
@@ -404,7 +405,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
   await test.step("an edit to a run node is a proposal with old and new in the panel; putting it back and Discard edit each clear it", async () => {
     const node = member(page, `${stations}_base`);
     await tileOf(node).click();
-    const sql = panel(page).getByLabel(/^sql/);
+    const sql = panel(page).getByLabel(/^SQL/);
     await sql.fill(`SELECT name FROM ${stations}`);
     await expect(node).toHaveAttribute("data-state", "edited");
     await expect(panel(page).locator("[data-callout='edited']")).toContainText("Edited. Run to apply.");
@@ -426,7 +427,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
   await test.step("a changed input draws the proposed read beside the lineage; unparseable SQL is saved as typed with empty reads and the preview refuses it", async () => {
     const node = member(page, `${stations}_base`);
     await tileOf(node).click();
-    const sql = panel(page).getByLabel(/^sql/);
+    const sql = panel(page).getByLabel(/^SQL/);
     await sql.fill(`SELECT name FROM ${cafes}`);
     await expect(page.locator(".react-flow__edge [data-time='proposed']")).toHaveCount(1);
     await expect(page.locator(".react-flow__edge [data-time='lineage']")).toHaveCount(1);
@@ -441,7 +442,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
   await test.step("Saving… then Saved; a dropped connection keeps the typed value and saves it once it is back; ten quick edits reload to the last", async () => {
     const node = member(page, `${stations}_count`);
     await tileOf(node).click();
-    const sql = panel(page).getByLabel(/^sql/);
+    const sql = panel(page).getByLabel(/^SQL/);
     await watchWhisper(page);
     await sql.fill(`SELECT count(*) AS total FROM ${stations}_base`);
     await expect.poll(() => whispered(page)).toContain("Saved");
@@ -459,7 +460,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await page.reload();
     await settled(page);
     await selectTile(page, `${stations}_count`);
-    await expect(panel(page).getByLabel(/^sql/)).toHaveValue(`SELECT count(*) AS n10 FROM ${stations}_base`);
+    await expect(panel(page).getByLabel(/^SQL/)).toHaveValue(`SELECT count(*) AS n10 FROM ${stations}_base`);
   });
 
   // The centroid added below takes its name from the selected node's output.
@@ -489,7 +490,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
 
   await test.step("Delete asks on a node and does nothing while a field has focus; a loose source goes without asking, a read one says why", async () => {
     await selectTile(page, centroidName);
-    await panel(page).getByLabel(/^sql|Dataset name/).first().focus();
+    await panel(page).getByLabel(/^SQL|Dataset name/).first().focus();
     await page.keyboard.press("Delete");
     await expect(page.locator("[data-removal-dialog]")).toHaveCount(0);
     await selectTile(page, centroidName);
@@ -580,7 +581,7 @@ test("from an empty workflow: a source, two nodes, a chain, a parameter and a na
   await expect(page.locator(".react-flow__edge")).toHaveCount(2);
   const buffer = member(page, `${districts}_centroid_buffer`);
   await tileOf(buffer).click();
-  await panel(page).getByRole("spinbutton", { name: /^distance/ }).fill("120");
+  await panel(page).getByRole("spinbutton", { name: /^Distance/ }).fill("120");
   await panel(page).getByRole("textbox", { name: "Dataset name" }).fill("District rings");
   await expect.poll(async () => (await readRecipe(page, id)).steps[1]?.parameters).toMatchObject({ distance: 120, name: "district_rings", input: `${districts}_centroid` });
   await page.reload();

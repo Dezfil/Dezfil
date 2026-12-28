@@ -268,7 +268,8 @@ test.describe("the message's representation, by turn identity", () => {
     // where the words stand now).
     await expect(pane(page).locator("[data-turn-message]")).toHaveCount(0);
     await expect(pane(page).locator("[data-turn]").getByText("Reserve me badly", { exact: true })).toHaveCount(0);
-    await page.waitForTimeout(300);
+    // Longer than Send holds back a press that was meant for the Stop before it.
+    await page.waitForTimeout(700);
     expect(provider.captures).toHaveLength(0);
     // A retry is a deliberate act: pressing Send again sends it.
     provider.replies.length = 0; provider.replies.push({ text: "Sent the second time." });
@@ -514,7 +515,7 @@ test.describe("the controls through execution, a parked card, settlement and a r
   const stopControls = (page: Page) => pane(page).getByRole("button", { name: "Stop", exact: true });
   const slot = (page: Page) => pane(page).locator("[data-slot-control]");
 
-  test("Stop in Send's slot during execution and while a card waits, one stop control, the input disabled with Working…; Send again at settlement; the ordinary controls during a recovery read", async ({ page }) => {
+  test("Stop in Send's slot during execution and while a card waits, one stop control, the input disabled with what it waits for; Send again at settlement; the ordinary controls during a recovery read", async ({ page }) => {
     const { mapId, layerId } = await seed(page);
     await onBuilder(page, mapId);
     // Execution, held before the first delta.
@@ -526,12 +527,12 @@ test.describe("the controls through execution, a parked card, settlement and a r
     await expect(composer(page)).toBeDisabled();
     await expect(composer(page)).toHaveAttribute("placeholder", "Working…");
     provider.release("0:first");
-    // Parked: the same.
+    // Parked: the same, and the box says that the person is waited for.
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     await expect(slot(page)).toHaveAttribute("data-slot-control", "stop");
     await expect(stopControls(page)).toHaveCount(1);
     await expect(composer(page)).toBeDisabled();
-    await expect(composer(page)).toHaveAttribute("placeholder", "Working…");
+    await expect(composer(page)).toHaveAttribute("placeholder", "Waiting for you…");
     // Cancel declines the presented action and the turn continues, wearing the running controls
     // again, then settles: Send.
     provider.replies.push({ text: "Left unpublished.", hold: { first: true } });
@@ -615,10 +616,11 @@ test.describe("the controls through execution, a parked card, settlement and a r
     const second = await sendAndIdentify(page, "Publish it again");
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     await expect(pane(page).locator("[data-phase]")).toHaveAttribute("data-phase", "parked");
-    let reads = 0;
+    // The pane reads it again by itself, so it stays unreadable until the door is there.
+    let unreadable = true;
     await page.route(`**/api/assistant/runs/${second}`, async (route) => {
       if (route.request().method() === "DELETE") { const response = await route.fetch(); await response.body(); await route.abort("connectionreset"); return; }
-      if (route.request().method() === "GET" && reads === 0) { reads += 1; await route.abort("connectionreset"); return; }
+      if (route.request().method() === "GET" && unreadable) { await route.abort("connectionreset"); return; }
       await route.continue();
     });
     await stopControls(page).click();
@@ -627,6 +629,7 @@ test.describe("the controls through execution, a parked card, settlement and a r
     await expect(pane(page).locator("[data-confirmation]")).toHaveCount(0);
     await expect(stopControls(page)).toHaveCount(0);
     await expect(composer(page)).toHaveAttribute("placeholder", "Ask the assistant…");
+    unreadable = false;
     await door.click();
     await expect(turnView(page, second).locator("[data-record-entry][data-tool='publish_map']").getByRole("button")).toContainText("You stopped the request, so this was not done.");
     await expect(composer(page)).toBeEnabled();
@@ -823,7 +826,7 @@ test.describe("focus and the keyboard", () => {
     await expect(pane(page).locator("[data-confirmation]")).toBeVisible();
     // Parking left the focus where it was: on Stop, which stays in the slot.
     expect(await activeIs(page)).toBe("slot:stop");
-    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Confirm", exact: true }).focus();
+    await pane(page).locator("[data-confirmation]").getByRole("button", { name: "Publish map", exact: true }).focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     expect(await activeIs(page)).toBe("slot:stop");
@@ -832,12 +835,12 @@ test.describe("focus and the keyboard", () => {
     await abandoned;
     await expect(composer(page)).toBeEnabled();
     expect(await activeIs(page)).toBe("composer");
-    // Resolution from the card: Confirm removes the card's control under focus and a continuation
+    // Resolution from the card: Publish map removes the card's control under focus and a continuation
     // starts, so Stop takes it.
     provider.replies.push({ calls: [{ name: "publish_map", args: { id: mapId } }] }, { text: "Published.", hold: { first: true } });
     await page.keyboard.type("Publish it");
     await page.keyboard.press("Enter");
-    const confirm = pane(page).locator("[data-confirmation]").getByRole("button", { name: "Confirm", exact: true });
+    const confirm = pane(page).locator("[data-confirmation]").getByRole("button", { name: "Publish map", exact: true });
     await expect(confirm).toBeVisible();
     await confirm.focus();
     await page.keyboard.press("Enter");

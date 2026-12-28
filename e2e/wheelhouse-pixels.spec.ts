@@ -30,6 +30,7 @@ import {
   routeHouse,
   seedCsv,
   trackConsole,
+  listAnswered,
 } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
 
@@ -176,6 +177,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await test.step("dialog: the kit shell as dressed it", async () => {
       await page.goto("/data");
+      await listAnswered(page);
       await page.getByRole("button", { name: /Add data/ }).first().click();
       const dialog = page.getByRole("dialog").first();
       await expect(dialog).toBeVisible({ timeout: 30_000 });

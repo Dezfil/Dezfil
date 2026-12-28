@@ -16,7 +16,7 @@ const alice = () => Response.json({ account: { id: "alice" } });
 const later = (status = 503, retryAfter?: number) => () => new Response("Come back later.", { status, headers: retryAfter === undefined ? {} : { "retry-after": String(retryAfter) } });
 let ask: ReturnType<typeof vi.fn<() => Response | Promise<Response>>>;
 let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn> }; fetch: typeof fetch };
-let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: (name: string, on: boolean) => void }; visibilityState: string; title: string; activeElement: { isConnected: boolean; focus: ReturnType<typeof vi.fn> } | null };
+let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: (name: string, on: boolean) => void }; visibilityState: string; title: string; body: object; activeElement: object | null };
 let dispose: (() => void) | undefined;
 const ready = vi.fn(), waiting = vi.fn();
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", memory()); vi.stubGlobal("sessionStorage", memory());
   ask = vi.fn(alice);
   win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/a", replace: vi.fn() }, fetch: (async () => ask()) as typeof fetch });
-  doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "Alice's map", activeElement: null });
+  doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "Alice's map", body: {}, activeElement: null });
   vi.stubGlobal("window", win); vi.stubGlobal("document", doc);
   openPrivateState("alice");
   ready.mockClear(); waiting.mockClear();
@@ -85,6 +85,33 @@ it("says what it waits for after a moment, and puts the focus back", async () =>
   expect(waiting.mock.calls).toEqual([[true], [false]]);
   expect(doc.documentElement.toggleAttribute).toHaveBeenLastCalledWith("data-waiting", false);
   expect(field.focus).toHaveBeenCalledOnce();
+});
+
+it("puts the focus back after a quick answer too, where the browser took it from a page it did not draw", async () => {
+  const field = { isConnected: true, focus: vi.fn() };
+  const looks = [
+    // Back in the window.
+    () => focus(),
+    // Back in the tab, which was not drawn all the time it was away.
+    async () => {
+      Object.assign(doc, { visibilityState: "hidden" }); doc.dispatchEvent(new Event("visibilitychange"));
+      doc.activeElement = doc.body;
+      Object.assign(doc, { visibilityState: "visible" }); doc.dispatchEvent(new Event("visibilitychange")); await pass(0);
+    },
+  ];
+  await watch();
+  for (const [i, look] of looks.entries()) {
+    doc.activeElement = field;
+    ask.mockImplementationOnce(() => { doc.activeElement = doc.body; return alice(); });
+    await look();
+    expect(doc.documentElement.hidden).toBe(false);
+    expect(field.focus).toHaveBeenCalledTimes(i + 1);
+  }
+  // Something else asked for it meanwhile: it stays there.
+  doc.activeElement = field;
+  ask.mockImplementationOnce(() => { doc.activeElement = { isConnected: true, focus: vi.fn() }; return alice(); });
+  await focus();
+  expect(field.focus).toHaveBeenCalledTimes(looks.length);
 });
 
 it("says nothing and moves no focus on a quick answer", async () => {

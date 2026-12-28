@@ -30,7 +30,7 @@ vi.mock("./use-view-prefs", async (original) => ({
 }));
 vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
-  useScopeWorld: () => ({ state: { status: "ready", value: doors.world }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
+  useScopeWorld: () => ({ state: { status: "ready", value: doors.world }, known: doors.world, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("./scope/ScopeFilter", () => ({ ScopeFilter: () => null }));
 vi.mock("./use-async-collection", () => ({
@@ -61,6 +61,8 @@ vi.mock("next/link", () => ({
 vi.mock("./ui/Menu", () => ({
   Menu: ({ children, label }: { children: React.ReactNode; label: string }) => <div data-menu={label}>{children}</div>,
   MenuItem: ({ href, children }: { href?: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+  MenuHeading: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+  MenuLine: () => <span role="separator" />,
 }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };

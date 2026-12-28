@@ -5,11 +5,6 @@
   text-align: left;
 }
 
-.name label {
-  font-size: var(--text-label);
-  font-weight: 500;
-}
-
 .name small {
   font-size: var(--text-meta);
   line-height: 1.5;

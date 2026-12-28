@@ -1,6 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { CanvasEdge, CanvasGraph, NodeMember, SourceMember } from "./graph";
 import type { Positions } from "./arrange";
+import type { Way } from "./line-ways";
 import type { LayoutNote } from "./placement";
 import { noteName } from "./note-text";
 
@@ -17,7 +18,8 @@ export type SourceFlowNode = Node<{ member: SourceMember; unsavedPosition?: bool
 export type NoteFlowNode = Node<{ note: LayoutNote; editing: boolean; locked: boolean; unsaved?: boolean }, "note">;
 export type MemberFlowNode = BadgeFlowNode | SourceFlowNode;
 export type FlowNode = MemberFlowNode | NoteFlowNode;
-export type ReadFlowEdge = Edge<{ edge: CanvasEdge; lifted?: boolean }, "read">;
+/** A line: the link, and its way when it bends around tiles. */
+export type ReadFlowEdge = Edge<{ edge: CanvasEdge; lifted?: boolean; way?: Way }, "read">;
 
 /** A note's canvas identity, apart from every step's and source's. */
 export const NOTE_PREFIX = "note:";

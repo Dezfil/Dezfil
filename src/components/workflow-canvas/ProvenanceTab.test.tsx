@@ -38,7 +38,7 @@ describe("the Provenance tab rendered over a supplied answer ((b), 5(c))", () =>
     expect(html).toContain("<code>parks</code> (deleted)");
     expect(html).toContain("<code>cafes</code> (deleted, another table has its name now)");
     expect(html).toContain("<code>same</code></span>");
-    expect(html).toContain("Coordinates assumed WGS84: an input had no declared coordinate system.");
+    expect(html).toContain("Coordinates assumed WGS 84: an input had no declared coordinate system.");
     expect(html).toContain("data-band-sql");
     expect(html).toContain("ST_Buffer");
   });
@@ -70,7 +70,7 @@ describe("the Provenance tab rendered over a supplied answer ((b), 5(c))", () =>
     const csv = render(inspection({ source: "upload", sourceFilename: "stations.csv", crsAssumed: true }));
     expect(csv).toContain("Uploaded as stations.csv");
     expect(csv).toContain('data-produced-at="2026-08-26T10:00:00Z"');
-    expect(csv).toContain("Coordinates assumed WGS84");
+    expect(csv).toContain("Coordinates assumed WGS 84");
     const osm = render(inspection({ source: "osm", sourceParams: { selectors: ["amenity=cafe"] } }));
     expect(osm).toContain("Overpass query: amenity=cafe");
     expect(osm).not.toContain("Refresh");

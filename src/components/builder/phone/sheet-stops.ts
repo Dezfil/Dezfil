@@ -33,6 +33,9 @@ export function sheetStops(shape: BuilderPhoneShape, frame: number): number[] {
     : [low, Math.round(frame * MIDDLE), frame - SHEET_MARGIN - TOP_ROW_CLEAR];
 }
 
+/** What a helper that comes up in the card has of its height. */
+export const underHandle = (height: number): number => height - HANDLE;
+
 /** The height the map makes room for: the card's own up to its middle stop.
  * At the highest it covers the map, and the map stays where it was. */
 export function sheetClear(shape: BuilderPhoneShape, stops: readonly number[], at: number): number {

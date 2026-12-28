@@ -279,6 +279,9 @@ describe("the recorded subject and inputs", () => {
 describe("a manual edit during the pause splits the turn's steps", () => {
   it("the record shows the turn's actions in order; undo and redo move the map through the split the boundary predicts", async () => {
     const { map, builder } = await seed();
+    // A second map of the name keeps the id in the question, so the manual
+    // edit may rename the first one while it waits.
+    createMap(testAccountScope(), "First");
     const { stream, runId } = await turn([
       { text: "", toolCalls: [
         { id: "first", name: "update_map", args: { id: map.id, name: "First" } },
@@ -297,7 +300,7 @@ describe("a manual edit during the pause splits the turn's steps", () => {
     expect(await mapName(map.id)).toBe("Second");
     const receipt = await receiptOf(runId);
     const actions = receipt.actions as { tool: string; label?: string; history?: { group: string } }[];
-    expect(actions.map((a) => a.label)).toEqual(["Updated the map First", `Published the map ${map.id}`, "Updated the map Second"]);
+    expect(actions.map((a) => a.label)).toEqual(["Updated the map First", `Publish First (${map.id})`, "Updated the map Second"]);
     const group = actions[0].history!.group;
     expect(actions[2].history!.group).toBe(group);
     // Stored history: the turn's two steps around the manual one, which carries no group.
@@ -384,7 +387,7 @@ describe("a settled gate whose continuation stopped before its call", () => {
     ], builder, "Publish the map");
     const pending = stream.find((e): e is Extract<AssistantEvent, { type: "confirm_required" }> => e.type === "confirm_required")!;
     const parked = pendingActions.claim(testAccountScope(), pending.id, "approved")!;
-    assistantRuns.resume(testAccountScope(), runId, "approved");
+    assistantRuns.resume(testAccountScope(), runId, pending.id, "approved");
     const controller = new AbortController(); controller.abort(new DOMException("departed", "AbortError"));
     const out: AssistantEvent[] = [];
     for await (const event of resumeAssistant(parked, true, { scope: testAccountScope(), baseUrl: origin, runId, pending: pendingActions, signal: controller.signal })) { assistantRuns.record(testAccountScope(), runId, event); out.push(event); }
@@ -399,7 +402,7 @@ describe("a settled gate whose continuation stopped before its call", () => {
     const recovered = recoveredTurn(receipt);
     const entry = recovered.actions.find((a) => a.tool === "publish_map");
     expect(entry).toMatchObject({ status: "refused", decision: "approved", failure: { code: "approved_not_run" } });
-    expect(entry!.label).toBe("Publish Original map (" + map.id + ")");
+    expect(entry!.label).toBe("Publish Original map");
   });
 });
 

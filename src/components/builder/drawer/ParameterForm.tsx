@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
 import { ErrorNote } from "../../ui/ErrorNote";
+import { FieldLabel } from "../../ui/Field";
 import { Spinner } from "../../Spinner";
 import { acceptsTable, geometryClass } from "./derived-tables";
 import {
@@ -21,6 +22,7 @@ import {
 } from "./operation-form";
 import { resultKindWord } from "../../geometry-class";
 import type { RecipeSummary } from "./recipe-model";
+import { OutputName } from "./OutputName";
 import { ParameterRow } from "./parameter-controls";
 import { TablePicker } from "./TablePicker";
 import { useDryRun, type DryRunGate, type DryRunPreview } from "./use-dry-run";
@@ -155,7 +157,6 @@ export function ParameterForm({
     if (!nameEdited) setName(defaultOutputName(operation, inputName, taken));
   }
   const problem = nameProblem(name, taken);
-  const registered = registeredName(name);
   /**
    * D1's derived display name: the contextual layer's name when the input
    * arrived through the door, otherwise a readable form of the primary
@@ -164,7 +165,7 @@ export function ParameterForm({
   const displayBase =
     originLayer?.name ??
     pickedLayer ??
-    (inputName ? inputName.replace(/_/g, " ") : registered.replace(/_/g, " "));
+    (inputName ? inputName.replace(/_/g, " ") : registeredName(name).replace(/_/g, " "));
   const displayName = `${displayBase} (${operation.label})`;
 
   /**
@@ -284,7 +285,7 @@ export function ParameterForm({
       <div className={styles.grid}>
         {operation.inputs.map((input) => (
           <div key={input.name} className={styles.field}>
-            <label className={styles.label}>{input.label}</label>
+            <FieldLabel>{input.label}</FieldLabel>
             <div className={styles.control}>
               <p className={styles.help}>{helpLine(input.description)}</p>
               <TablePicker
@@ -340,34 +341,15 @@ export function ParameterForm({
       {/* The Result section: the last thing read before Run. */}
       <section className={styles.result} data-result-section>
         <p className={styles.eyebrow}>Result</p>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="recipe-output-name">
-            Table name
-          </label>
-          <div className={styles.control}>
-            <input
-              id="recipe-output-name"
-              className={`${styles.text} ${styles.outputName}`}
-              data-output-name
-              value={name}
-              onChange={(e) => {
-                onDirtyChange?.(true);
-                setNameEdited(true);
-                setName(e.target.value);
-              }}
-            />
-            {registered !== name.trim() && registered !== "" && (
-              <p className={styles.help}>
-                Registered as <strong className={styles.registered}>{registered}</strong>.
-              </p>
-            )}
-            {problem && (
-              <p className={styles.problem} data-name-problem role="alert">
-                {problem}
-              </p>
-            )}
-          </div>
-        </div>
+        <OutputName
+          value={name}
+          problem={problem}
+          onChange={(typed) => {
+            onDirtyChange?.(true);
+            setNameEdited(true);
+            setName(typed);
+          }}
+        />
         {/* **What the run makes, said before Run**. The
             table-only case is known from the catalog where the verb declares
             no geometry, and from the dry run where only a probe can tell;

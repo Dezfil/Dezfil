@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, expect, type Page } from "@playwright/test";
 import { startFront, type Front, type Instead } from "./busy-front";
-import { addLayer, createMap, publishMap, routeHouse } from "./support";
+import { addLayer, createMap, publishMap, routeHouse, listAnswered } from "./support";
 
 // The tile test needs DEZFIL_RENDER_CAP_FEATURES=2000 and
 // DEZFIL_EGRESS_ALLOWLIST=127.0.0.1 on the server, like the layer matrix.
@@ -364,6 +364,7 @@ test("a form, a query and an upload say in the app's own words that the server i
 
   await test.step("a form", async () => {
     await goTo("/projects");
+    await listAnswered(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
     refuse("/api/projects");
     await page.getByLabel("Name", { exact: true }).fill(`Harbour ${runId}`);
@@ -385,6 +386,7 @@ test("a form, a query and an upload say in the app's own words that the server i
   });
   await test.step("an upload", async () => {
     await goTo("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     refuse("/api/tables");
     await page.locator('input[type="file"]').setInputFiles({ name: `berths_${runId}.csv`, mimeType: "text/csv", buffer: Buffer.from("lon,lat\n13,52\n") });

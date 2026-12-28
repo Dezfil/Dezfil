@@ -98,7 +98,7 @@ export function lastRunLabel(
   formatRelative: (iso: string) => string,
 ): string {
   if (newestRun === "unreadable") return "—";
-  return newestRun ? `ran ${formatRelative(newestRun)}` : "Never run";
+  return newestRun ? `Ran ${formatRelative(newestRun)}` : "Never run";
 }
 
 /* The facts line, the list's run cell ---- */
@@ -123,7 +123,7 @@ export function factsLine(
   formatRelative: (iso: string) => string,
 ): Fact[] {
   if (stats.maps === 0 && stats.workflows === 0 && stats.datasets === 0) {
-    return [{ key: "created", label: `created ${formatRelative(record.createdAt)}` }];
+    return [{ key: "created", label: `Created ${formatRelative(record.createdAt)}` }];
   }
   const out: Fact[] = [];
   if (stats.maps > 0) {
@@ -139,12 +139,12 @@ export function factsLine(
     out.push({ key: "published", value: String(stats.published), label: "published" });
   }
   if (stats.datasets > 0) out.push({ key: "size", label: stats.sizeLabel });
-  out.push({ key: "updated", label: `updated ${formatRelative(record.updatedAt)}` });
+  out.push({ key: "updated", label: `changed ${formatRelative(record.updatedAt)}` });
   return out;
 }
 
 /** The list row's Last run cell: the bare time,
- * "never", or the shipped glyph with its explanation when the history
+ * "Never", or the shipped glyph with its explanation when the history
  * could not be read — the glyph reused, never a second literal. */
 export function lastRunCell(
   newestRun: string | null | "unreadable",
@@ -156,5 +156,5 @@ export function lastRunCell(
       title: "The run history couldn't be read",
     };
   }
-  return { text: newestRun ? formatRelative(newestRun) : "never" };
+  return { text: newestRun ? formatRelative(newestRun) : "Never" };
 }

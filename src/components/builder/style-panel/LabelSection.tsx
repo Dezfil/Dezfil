@@ -13,6 +13,7 @@ import {
 } from "@/lib/style/style";
 import { SliderRow } from "./rows";
 import { LabelPaintRows } from "./LabelPaintRows";
+import { Select } from "../../ui/Field";
 import { SwitchRow } from "../../ui/Switch";
 import styles from "../StylePanel.module.css";
 import own from "./LabelSection.module.css";
@@ -108,7 +109,8 @@ export function LabelSection({
       ) : (
         <div className={styles.row}>
           <span className={styles.rowLabel}>Text</span>
-          <select
+          <Select
+            tier="place"
             className={styles.select}
             aria-label="Label text"
             value={label?.attribute ?? ""}
@@ -120,7 +122,7 @@ export function LabelSection({
                 by {f.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       {label && (
@@ -151,7 +153,8 @@ export function LabelSection({
             <>
               <div className={styles.row}>
                 <span className={styles.rowLabel}>Weight</span>
-                <select
+                <Select
+                  tier="place"
                   className={styles.select}
                   aria-label="Label weight"
                   value={label.weight ?? "normal"}
@@ -161,11 +164,12 @@ export function LabelSection({
                 >
                   <option value="normal">Normal</option>
                   <option value="bold">Bold</option>
-                </select>
+                </Select>
               </div>
               <div className={styles.row}>
                 <span className={styles.rowLabel}>Anchor</span>
-                <select
+                <Select
+                  tier="place"
                   className={styles.select}
                   aria-label="Label anchor"
                   value={label.anchor ?? "center"}
@@ -178,7 +182,7 @@ export function LabelSection({
                       {a}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <SliderRow
                 label="Offset x"
@@ -206,7 +210,8 @@ export function LabelSection({
               />
               <div className={styles.row}>
                 <span className={styles.rowLabel}>Case</span>
-                <select
+                <Select
+                  tier="place"
                   className={styles.select}
                   aria-label="Label case"
                   value={label.textCase ?? "as-is"}
@@ -221,7 +226,7 @@ export function LabelSection({
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {/* The off-notch sits one past the valid maximum, so 80
                   itself is authorable (overloading the
@@ -274,7 +279,8 @@ export function LabelSection({
                   />
                   <div className={styles.row}>
                     <span className={styles.rowLabel}>Priority</span>
-                    <select
+                    <Select
+                      tier="place"
                       className={styles.select}
                       aria-label="Label priority column"
                       value={label.priorityField ?? ""}
@@ -288,7 +294,7 @@ export function LabelSection({
                           by {f.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   {/* Steps of 50 anchored AT 50 (1 was unreachable-with-50
                       granularity the smoke flagged); the off-notch sits

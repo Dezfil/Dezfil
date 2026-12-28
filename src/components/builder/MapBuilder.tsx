@@ -792,7 +792,7 @@ function BuilderEditor({
       {!sheet && <SearchControl mapId={mapId} map={map} onAction={onSearchAction} />}
 
       <BuilderHelpers
-        helpers={helpers}
+        helpers={helpers} sheet={sheet}
         map={map}
         selectedLayerId={selectedId}
         onWorkspaceChange={reload}

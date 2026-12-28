@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiToken } from "@/lib/metadata/auth-credentials";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { TokensCard } from "./TokensCard";
+import { formatDay } from "../when";
 
 /**
  * The Tokens card with expiries: each token's meta line says when it
@@ -14,7 +15,7 @@ import { TokensCard } from "./TokensCard";
  */
 
 const now = Date.parse("2026-10-08T12:00:00Z");
-const day = (iso: string) => new Date(iso).toLocaleDateString();
+const day = formatDay;
 const token = (id: string, fields: Partial<ApiToken>): ApiToken =>
   ({ id, name: id, createdAt: "2026-09-01T00:00:00.000Z", lastUsedAt: null, revokedAt: null, expiresAt: null, ...fields });
 

@@ -102,7 +102,7 @@ test("Users deletes invitations without typing and empty accounts without work c
       // Users holds the accepted state until a fresh list read on reload.
       const refreshed = page.waitForResponse(value => value.request().method() === "GET" && new URL(value.url()).pathname === "/api/users");
       await page.reload(); expect((await refreshed).status()).toBe(200);
-      await expect(page.getByText("Loading users…", { exact: true })).toHaveCount(0);
+      await expect(page.locator('[data-list-shows="list"]')).toBeVisible();
     }
     await expect(emptyRow).toHaveCount(0);
   } finally { await closeAll(people); }

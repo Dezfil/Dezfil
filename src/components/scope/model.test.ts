@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  ALL_SCOPE,
   activeRow,
   datasetProjectFact,
   headingLine,
   parseScope,
   printedCount,
   scopeParam,
+  scopeOfRow,
   scopeRows,
   tileSubLine,
 } from "./model";
@@ -42,7 +44,7 @@ describe("the popover rows", () => {
       (m: { p: string | null }) => (m.p ? [m.p] : []),
     );
     expect(rows.map((r) => [r.id, r.count])).toEqual([
-      ["all", 4],
+      [ALL_SCOPE, 4],
       ["a", 2],
       ["b", 1],
       ["c", 0],
@@ -57,7 +59,7 @@ describe("the popover rows", () => {
       (t: { ids: string[] }) => t.ids,
     );
     expect(rows.map((r) => [r.id, r.count])).toEqual([
-      ["all", 2],
+      [ALL_SCOPE, 2],
       ["a", 1],
       ["b", 1],
       ["c", 0],
@@ -71,20 +73,47 @@ describe("the popover rows", () => {
     expect(forward).toEqual(reversed);
   });
 
-  it("the active row follows the scope and reads All when the world refuses", () => {
+  it("the active row follows the scope", () => {
     const rows = scopeRows([], projects, () => []);
+    expect(activeRow(rows, { kind: "all" }).id).toBe(ALL_SCOPE);
     expect(activeRow(rows, { kind: "none" }).id).toBe("none");
     expect(activeRow(rows, { kind: "project", id: "b" }).name).toBe("Atlas");
-    expect(activeRow(rows, { kind: "project", id: "ghost" }).id).toBe("all");
-    expect(activeRow(rows, { kind: "invalid" }).id).toBe("all");
   });
 
-  it("with no rows yet the face reads All with NO count", () => {
-    expect(activeRow([], { kind: "all" })).toEqual({
-      id: "all",
-      name: "All projects",
-      count: null,
-    });
+  it("a project without a name yet, a gone one and an empty address read \"This project\", never All projects", () => {
+    const early = scopeRows(null, null, () => []);
+    const rows = scopeRows([], projects, () => []);
+    expect([
+      activeRow(early, { kind: "project", id: "b" }),
+      activeRow(rows, { kind: "project", id: "ghost" }),
+      activeRow(rows, { kind: "invalid" }),
+    ]).toEqual([
+      { id: "b", name: "This project", count: null },
+      { id: "ghost", name: "This project", count: null },
+      { id: null, name: "This project", count: null },
+    ]);
+  });
+
+  it("stands without counts until a whole list has been read, and without projects until they have", () => {
+    const counts = (rows: ReturnType<typeof scopeRows>) => rows.map((r) => [r.name, r.count]);
+    expect(counts(scopeRows(null, projects, () => []))).toEqual([
+      ["All projects", null], ["Berlin", null], ["Atlas", null], ["Empty shelf", null], ["Not in a project", null],
+    ]);
+    expect(counts(scopeRows([{ ids: ["a"] }, { ids: [] }], null, (t: { ids: string[] }) => t.ids))).toEqual([
+      ["All projects", 2], ["Not in a project", 1],
+    ]);
+  });
+
+  it("a project whose id is \"all\" is a project, and All projects is not it", () => {
+    const rows = scopeRows([{ p: "all" }, { p: null }], [{ id: "all", name: "All of Berlin" }], (m: { p: string | null }) => (m.p ? [m.p] : []));
+    expect(rows.map((r) => [r.name, scopeOfRow(r.id)])).toEqual([
+      ["All projects", { kind: "all" }],
+      ["All of Berlin", { kind: "project", id: "all" }],
+      ["Not in a project", { kind: "none" }],
+    ]);
+    expect(activeRow(rows, { kind: "all" }).name).toBe("All projects");
+    expect(activeRow(rows, { kind: "project", id: "all" })).toMatchObject({ name: "All of Berlin", count: 1 });
+    expect(rows.map(printedCount)).toEqual([null, 1, 1]);
   });
 });
 
@@ -102,7 +131,7 @@ describe("what a row prints (behaviors 3 to 5)", () => {
       (m: { p: string | null }) => (m.p ? [m.p] : []),
     );
     expect(rows.map((r) => [r.id, printedCount(r)])).toEqual([
-      ["all", null],
+      [ALL_SCOPE, null],
       // A named project, a second one, and a project at zero.
       ["a", 2],
       ["b", 1],
@@ -118,7 +147,7 @@ describe("what a row prints (behaviors 3 to 5)", () => {
       projects,
       (m: { p: string | null }) => (m.p ? [m.p] : []),
     );
-    const all = rows.find((r) => r.id === "all")!;
+    const all = rows.find((r) => r.id === ALL_SCOPE)!;
     const berlin = rows.find((r) => r.id === "a")!;
     // One comparison, so a defect is proven against both halves: the two
     // counts are equal, and only the All row goes silent.
@@ -142,7 +171,7 @@ describe("what a row prints (behaviors 3 to 5)", () => {
       named: printedCount(activeRow(rows, { kind: "project", id: "a" })),
       zero: printedCount(activeRow(rows, { kind: "project", id: "c" })),
       unfiled: printedCount(activeRow(rows, { kind: "none" })),
-      // An unknown or refused scope reads as All, so it prints nothing.
+      // An unknown or refused scope has no row, so it prints nothing.
       ghost: printedCount(activeRow(rows, { kind: "project", id: "ghost" })),
       invalid: printedCount(activeRow(rows, { kind: "invalid" })),
       // Before the world answers there are no rows and no count either.
@@ -162,52 +191,19 @@ describe("what a row prints (behaviors 3 to 5)", () => {
 describe("the heading's second line: only when it says something new", () => {
   const berlin = { kind: "project", id: "a" } as const;
 
-  it("is silent when nothing narrows and nothing scopes", () => {
-    expect(
-      headingLine({ scopedTotal: 12, scope: { kind: "all" }, scopeName: null, shownCount: 12 }),
-    ).toBeNull();
-    expect(
-      headingLine({ scopedTotal: 0, scope: { kind: "all" }, scopeName: null, shownCount: 0 }),
-    ).toBeNull();
-    // A refused scope renders no world; if it did, it would read as All.
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "invalid" }, scopeName: null, shownCount: 3 }),
-    ).toBeNull();
+  it("is silent with no scope, and for an address that names none", () => {
+    expect(headingLine({ kind: "all" }, null, 12)).toBeNull();
+    expect(headingLine({ kind: "all" }, null, 0)).toBeNull();
+    expect(headingLine({ kind: "invalid" }, null, 3)).toBeNull();
   });
 
-  it("says what is shown of what when a search or filter narrows, zero included", () => {
-    expect(
-      headingLine({ scopedTotal: 17, scope: { kind: "all" }, scopeName: null, shownCount: 4 }),
-    ).toBe("4 of 17 shown");
-    expect(
-      headingLine({ scopedTotal: 17, scope: { kind: "all" }, scopeName: null, shownCount: 0 }),
-    ).toBe("0 of 17 shown");
-  });
-
-  it("names the project, an empty one included", () => {
-    expect(
-      headingLine({ scopedTotal: 6, scope: berlin, scopeName: "Berlin", shownCount: 6 }),
-    ).toBe("6 in Berlin");
-    expect(
-      headingLine({ scopedTotal: 0, scope: berlin, scopeName: "Berlin", shownCount: 0 }),
-    ).toBe("0 in Berlin");
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "none" }, scopeName: null, shownCount: 3 }),
-    ).toBe("3 not in a project");
+  it("names the project and what it holds, an empty one included", () => {
+    expect(headingLine(berlin, "Berlin", 6)).toBe("6 in Berlin");
+    expect(headingLine(berlin, "Berlin", 0)).toBe("0 in Berlin");
+    expect(headingLine({ kind: "none" }, null, 3)).toBe("3 not in a project");
     // A scope whose name has not resolved still names itself the way the
     // New tile does.
-    expect(
-      headingLine({ scopedTotal: 2, scope: berlin, scopeName: null, shownCount: 2 }),
-    ).toBe("2 in this project");
-  });
-
-  it("composes a narrowing inside a scope, the reference's wording", () => {
-    expect(
-      headingLine({ scopedTotal: 6, scope: berlin, scopeName: "Berlin", shownCount: 1 }),
-    ).toBe("1 of 6 in Berlin shown");
-    expect(
-      headingLine({ scopedTotal: 3, scope: { kind: "none" }, scopeName: null, shownCount: 1 }),
-    ).toBe("1 of 3 not in a project shown");
+    expect(headingLine(berlin, null, 2)).toBe("2 in this project");
   });
 });
 

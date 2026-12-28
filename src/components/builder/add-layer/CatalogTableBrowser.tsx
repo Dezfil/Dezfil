@@ -5,6 +5,7 @@ import type { TableListing } from "../../api";
 import { formatCount } from "../../api";
 import { GeometryBadge } from "../../GeometryBadge";
 import { Spinner } from "../../Spinner";
+import { TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { ScopeFilter } from "../../scope/ScopeFilter";
 import { scopeRows } from "../../scope/model";
@@ -128,7 +129,8 @@ export function CatalogTableBrowser({ listing, selected, onPick }: Props) {
   return (
     <>
       {filterRow}
-      <input
+      <TextInput
+        tier="place"
         className={styles.search}
         type="search"
         placeholder={`Search ${offered.length} table${offered.length === 1 ? "" : "s"}…`}

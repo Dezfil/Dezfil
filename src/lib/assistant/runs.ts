@@ -3,7 +3,7 @@ import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { getAccount } from "@/lib/metadata/accounts";
 import type { ActionEffects, ResolvedConfirmation } from "./action-metadata";
 import type { RecordedSubject } from "./record-label";
-import { RECOVERY_LIMITS, compactReceipt, jsonBytes, parkedBytes, recoveryLimit } from "./recovery-data";
+import { RECOVERY_LIMITS, compactReceipt, jsonBytes, parkedBytes, recoveryLimit, withShortWords } from "./recovery-data";
 import { createHash, randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { ASSISTANT_ACCOUNT_CAPACITY, ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
@@ -59,6 +59,11 @@ export interface PendingReceipt {
   /** The tool-call id the gate holds: the action it runs as on approval. */
   callId?: string;
 }
+/** Where a request was asked: the map its message was sent from, or null for
+ * one that named none, and the message itself. */
+export interface Asked { mapId: string | null; message: string }
+/** A waiting action as the account that asked reads it. */
+export interface WaitingAction extends PendingReceipt, Asked {}
 /** A settled confirmation, kept when its pending representation goes
  * approval and decline through a resolution, supersession through a
  * newer message or a release. */
@@ -95,7 +100,16 @@ export interface RunReceipt {
    * reported. */
   provenance?: RunProvenance;
 }
-interface RunEntry { begun: number; invalidated?: boolean; scope: AccountScope; accountId: string; controller?: AbortController; currentText?: { id: string; start: number }; receipt: RunReceipt; fingerprint?: string; createdAt: number }
+/** A record as it is read: while its action waits, that action says where it
+ * was asked and with which message. */
+export type RunSnapshot = Omit<RunReceipt, "pending"> & { pending?: WaitingAction };
+interface RunEntry {
+  /** Kept beside the record and never in it, so that a long message counts
+   * against no bound of the record and no settled confirmation can hold it. It
+   * goes with the request's end: until then the request can ask again. */
+  asked?: Asked;
+  begun: number; invalidated?: boolean; scope: AccountScope; accountId: string; controller?: AbortController; currentText?: { id: string; start: number }; receipt: RunReceipt; fingerprint?: string; createdAt: number;
+}
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value !== null && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k,v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
@@ -116,9 +130,12 @@ export class AssistantRunStore {
   }
   private retainTerminal(id: string) {
     const entry = this.entries.get(id)!;
-    entry.receipt = compactReceipt(entry.receipt, RECOVERY_LIMITS.receiptBytes, true);
+    delete entry.asked;
+    // First its place among the ended ones, so that it leaves in its turn
+    // whatever becomes of its record.
     if (!this.terminals.includes(id)) this.terminals.push(id);
     while (this.terminals.length > RECOVERY_LIMITS.receipts) this.entries.delete(this.terminals.shift()!);
+    entry.receipt = compactReceipt(entry.receipt, RECOVERY_LIMITS.receiptBytes, true);
   }
   reserve(scope: AccountScope): RunReceipt {
     const accountId = requireAccountScope(scope);
@@ -141,34 +158,42 @@ export class AssistantRunStore {
     if (bound.length >= RECOVERY_LIMITS.slots) throw new ApiError("assistant_capacity", ERROR_CATALOGUE.assistant_capacity, 409);
   }
   requireAccount(scope: AccountScope, id: string): void { this.lookup(scope, id); }
-  read(scope: AccountScope, id: string): RunReceipt { return structuredClone(this.lookup(scope, id).receipt); }
-  pending(scope: AccountScope): PendingReceipt[] {
+  read(scope: AccountScope, id: string): RunSnapshot {
+    const entry = this.lookup(scope, id), { pending, ...record } = entry.receipt;
+    return structuredClone(pending ? { ...record, pending: this.waiting(entry, pending) } : record);
+  }
+  private waiting(entry: RunEntry, pending: PendingReceipt): WaitingAction {
+    return { ...pending, ...(entry.asked ?? { mapId: null, message: "" }) };
+  }
+  pending(scope: AccountScope): WaitingAction[] {
     const accountId = requireAccountScope(scope);
     this.expire();
-    return structuredClone([...this.entries.values()].flatMap(entry => entry.receipt.pending && entry.accountId === accountId ? [entry.receipt.pending] : []));
+    return structuredClone([...this.entries.values()].flatMap(entry => entry.receipt.pending && entry.accountId === accountId ? [this.waiting(entry, entry.receipt.pending)] : []));
   }
-  release(scope: AccountScope, id: string): string | undefined {
+  release(scope: AccountScope, id: string): void {
     const receipt = this.lookup(scope, id).receipt;
     if (receipt.state !== "reserved" && receipt.state !== "awaiting_confirmation") throw new ApiError("assistant_run_state", ERROR_CATALOGUE.assistant_run_state, 409);
-    const pendingId = receipt.pending?.id;
-    receipt.state = pendingId ? "interrupted" : "unavailable";
+    receipt.state = receipt.pending ? "interrupted" : "unavailable";
     // No provider request follows a released park: a check still awaiting
     // its observation records the interruption.
     for (const action of receipt.actions) if (action.observation?.state === "awaited") action.observation = { ...action.observation, state: "interrupted", reason: "cancelled" };
     this.settle(receipt, "superseded");
     this.retainTerminal(id);
-    return pendingId;
   }
   /** Reserve space before admission, including the protected terminal receipt.
-   * Result bodies never enter recovery; 4 KiB per action remains for outcome metadata. */
-  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }) {
+   * Result bodies never enter recovery; 4 KiB per action remains for outcome metadata.
+   * An action that asks first is counted with its question, which stays in
+   * the record and is repeated in the action's line, and both with what the
+   * action changes. */
+  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }, question?: ResolvedConfirmation, effects?: ActionEffects) {
     const receipt = structuredClone(this.lookup(scope, id).receipt);
-    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, status: "attempted" });
+    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, effects, status: "attempted", ...(question ? { label: question.target } : {}) });
+    if (question) (receipt.confirmations ??= []).push({ id: randomUUID(), runId: id, tool: call.name, args: {}, effects, confirmation: question, callId: call.id, decision: "superseded" });
     const compact = compactReceipt(receipt, RECOVERY_LIMITS.liveBytes, false);
     // The terminal projection: no action's or settled gate's arguments
     // survive it, so an admitted gate can always settle within the bound.
-    const terminal = { ...compact, text: "", actions: compact.actions.map(({ args, ...identity }) => { void args; return identity; }),
-      ...(compact.confirmations ? { confirmations: compact.confirmations.map(({ args, ...identity }) => { void args; return identity; }) } : {}) };
+    const terminal = withShortWords({ ...compact, text: "", actions: compact.actions.map(({ args, ...identity }) => { void args; return identity; }),
+      ...(compact.confirmations ? { confirmations: compact.confirmations.map(({ args, ...identity }) => { void args; return identity; }) } : {}) });
     if (jsonBytes(terminal) + 4096 > RECOVERY_LIMITS.receiptBytes) recoveryLimit();
   }
   checkPark(scope: AccountScope, id: string, data: unknown) {
@@ -176,7 +201,7 @@ export class AssistantRunStore {
   }
   beginMark(scope: AccountScope, id: string): number { return this.lookup(scope, id).begun; }
   /** Synchronous claim before the first await: two callers cannot both win. */
-  bind(scope: AccountScope, id: string, input: unknown): boolean {
+  bind(scope: AccountScope, id: string, input: unknown, asked?: Asked): boolean {
     const entry = this.lookup(scope, id);
     const fingerprint = createHash("sha256").update(canonical(input)).digest("hex");
     if (entry.fingerprint !== undefined) {
@@ -189,7 +214,7 @@ export class AssistantRunStore {
     // The turn begins here, not at its reservation: a key changed while it was
     // only reserved has nothing to end, and the turn rides the key it reads now.
     entry.begun = assistantBeginMark();
-    entry.fingerprint = fingerprint; entry.receipt.state = "running"; entry.controller = new AbortController();
+    entry.fingerprint = fingerprint; entry.asked = asked; entry.receipt.state = "running"; entry.controller = new AbortController();
     return true;
   }
   /** The choice the accepted submission bound, written
@@ -213,10 +238,11 @@ export class AssistantRunStore {
     if (!seen.includes(identity)) seen.push(identity);
   }
   /** A resolution re-enters the run; the pending representation becomes a
-   * settled record carrying the decision. */
-  resume(scope: AccountScope, id: string, decision: Extract<Decision, "approved" | "declined"> = "approved") {
+   * settled record carrying the decision. Only an answer to the question the
+   * run still waits on does: one that was stopped goes on for nobody. */
+  resume(scope: AccountScope, id: string, pendingId: string, decision: Extract<Decision, "approved" | "declined"> = "approved") {
     const entry = this.lookup(scope, id);
-    if (entry.invalidated) throw new ApiError("assistant_run_unavailable", ERROR_CATALOGUE.assistant_run_unavailable, 404);
+    if (entry.invalidated || entry.receipt.pending?.id !== pendingId) throw new ApiError("assistant_run_unavailable", ERROR_CATALOGUE.assistant_run_unavailable, 404);
     entry.controller = new AbortController(); entry.receipt.state = "running";
     this.settle(entry.receipt, decision);
   }

@@ -115,7 +115,7 @@ it.each(["overflow", "deadline"])("refunds known and dummy sign-in reservations 
     const response = await promise;
     expect(response.status).toBe(503); expect(response.headers.get("retry-after")).toBe("1");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await response.json()).toEqual({ error: { code: "authentication_busy", message: "Authentication is busy. Try again shortly.", retryAfter: 1 } });
+    expect(await response.json()).toEqual({ error: { code: "authentication_busy", message: "Sign-in is busy right now. Try again in a few seconds.", retryAfter: 1 } });
   }
   expect(budgets()).toEqual(Array.from({ length: 4 }, () => ({ failures: 0, pending: 0 })));
   expect(rows()).toEqual(before);

@@ -5,11 +5,11 @@ import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { IconButton } from "../ui/IconButton";
 import { CheckIcon, PlayIcon, XIcon } from "../ui/icons";
+import { formatClock } from "../when";
 import { SqlExcerpt } from "./SqlExcerpt";
 import {
   groupByDay,
   isLong,
-  timeOf,
   titleParts,
   type HistoryEntry,
 } from "./sql-history";
@@ -111,7 +111,7 @@ export function HistoryList({
                     </span>
                   )}
                   <HistoryTitle entry={h} />
-                  <span className={styles.cardWhen}>{timeOf(h.at)}</span>
+                  <span className={styles.cardWhen}>{formatClock(h.at)}</span>
                 </div>
                 <SqlExcerpt sql={h.sql.trim()} clamped={!isOpen} />
                 <div className={styles.cardMeta}>

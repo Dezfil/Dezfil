@@ -8,7 +8,7 @@ import type { RgbaColor } from "@/lib/style/style";
 import { effectiveStyle, type LegendAttrs, type LegendChannelKey } from "@/lib/viz";
 import { rgbaCss } from "@/lib/style/color";
 import { EyeIcon, EyeOffIcon, GripIcon } from "../ui/icons";
-import { Checkbox } from "../ui/Field";
+import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
@@ -486,8 +486,9 @@ function LegendEditor({
   return (
     <div className={styles.editor}>
       <UnsavedLayer layer={layer} field="legendTitle" />
-      <input
+      <TextInput
         ref={titleRef}
+        tier="place"
         className={styles.titleInput}
         value={title}
         placeholder={layer.name}
@@ -507,10 +508,11 @@ function LegendEditor({
             <span className={styles.attrLabel}>
               {channels.length > 1 ? `${c.key} variable` : "variable"}
             </span>
-            <input
+            <TextInput
               ref={(node) => {
                 attrRefs.current[c.key] = node;
               }}
+              tier="place"
               className={styles.attrInput}
               value={hidden ? "" : (attrs[c.key] ?? "")}
               placeholder={hidden ? "hidden" : c.attribute}
@@ -551,10 +553,11 @@ function LegendEditor({
               <i className={styles.dotLarge} />
             </span>
           )}
-          <input
+          <TextInput
             ref={(node) => {
               labelRefs.current[i] = node;
             }}
+            tier="place"
             className={styles.entryInput}
             value={labels[i] ?? ""}
             placeholder={s.placeholder}

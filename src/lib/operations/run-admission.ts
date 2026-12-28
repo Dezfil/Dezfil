@@ -117,7 +117,7 @@ export async function admit(
           warnings: [
             `${assumed.map((n) => `"${n}"`).join(", ")} ${
               assumed.length === 1 ? "was" : "were"
-            } imported without a declared coordinate system, so WGS84 was ` +
+            } imported without a declared coordinate system, so WGS 84 was ` +
               // K7b: a verb with no measurement record must not call its
               // answer one — the warning is about trusting coordinates.
               `assumed. ${measurement ? "This measurement" : "The result"} is ` +

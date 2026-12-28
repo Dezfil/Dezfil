@@ -13,129 +13,32 @@
   border-color: transparent;
 }
 
-/* Fixed + portaled: positioned from the trigger, above page chrome, below
- * dialog overlays (120) — the menu treatment. */
+/* Wider than a plain list: its rows carry a name and a line of
+ * description, and the three formats of a layer fit inside it whole (in the
+ * field, at 264px the CSV pill clipped at the menu's edge). */
 .menu {
-  position: fixed;
-  z-index: 110;
-  min-width: 220px;
-  padding: 5px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge);
-  box-shadow: var(--surface-menu-shadow);
-  display: flex;
-  flex-direction: column;
+  width: 296px;
   animation: rise-in var(--dur-entrance) ease;
 }
 
-/* Design A: two doors ---- */
-
-/* The export menu is wider than a plain list: its rows carry a name, a
- * line of description, and — on the layer rows — three formats. Wide
- * enough that the drawer's three pills fit inside it whole (in the field,
- * at 264px the CSV pill clipped at the menu's edge). */
-.exportMenu {
-  width: 296px;
-}
-
-.menu .door {
+/* The chevron says the row expands rather than acts, and which way. */
+.chevron {
   display: flex;
-  align-items: center;
-  /* The generic menu-row rule below justifies space-between, which
-   * spread the Image row's icon and text to opposite ends. A door reads left, as one piece. */
-  justify-content: flex-start;
-  gap: 11px;
-  width: 100%;
-  padding: 8px 9px;
-  border-radius: var(--radius);
-  text-align: left;
-  color: var(--fg);
-  transition:
-    background var(--dur-micro) ease,
-    color var(--dur-micro) ease;
-}
-
-.menu .door:hover,
-.menu button.door:hover,
-.menu button.door:focus-visible {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-/* A refused image remains a real, focusable menu row: the reason is part
- * of the interface, not a tooltip hidden from keyboard users. It does not
- * borrow the accent hover treatment of an action that can run. */
-.menu .door[aria-disabled="true"] {
-  cursor: not-allowed;
+  align-self: center;
   color: var(--fg-muted);
-}
-
-.menu .door[aria-disabled="true"]:hover,
-.menu button.door[aria-disabled="true"]:focus-visible {
-  background: var(--bg-raised);
-  color: var(--fg-muted);
-}
-
-.menu .door[aria-disabled="true"]:hover .doorTile,
-.menu .door[aria-disabled="true"]:focus-visible .doorTile {
-  background: var(--bg-raised);
-  color: var(--fg-faint);
-}
-
-.menu .doorTile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: var(--radius);
-  background: var(--bg-raised);
-  color: var(--fg-muted);
-}
-
-.menu .door:hover .doorTile,
-.menu .door:focus-visible .doorTile {
-  background: var(--bg-panel);
-  color: var(--accent);
-}
-
-.menu .doorText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.menu .doorText b {
-  font-weight: 500;
-  font-size: 13px;
-}
-
-.menu .doorText small {
-  font-size: 11px;
-  color: var(--fg-muted);
-}
-
-/* The chevron says the row expands rather than acts — and which way. */
-.menu .doorChevron {
-  margin-left: auto;
-  display: flex;
-  color: var(--fg-faint);
   transition: transform var(--dur-micro) ease;
 }
 
-.menu .doorChevron[data-open] {
+.chevron[data-open] {
   transform: rotate(90deg);
-  color: var(--accent);
 }
 
-/* The layer list hangs under the Data door on a hairline rail — the
- * indent says "these belong to that" without a second panel. */
+/* The layer list hangs under the Data row on a hairline rail: the indent
+ * says "these belong to that" without a second panel. The rail falls from
+ * the row's icon, and the layers start where its words do. */
 .menu .layerList {
-  margin: 2px 0 2px 21px;
-  padding-left: 11px;
+  margin: 2px 0 2px 15px;
+  padding-left: 8px;
   border-left: 1px solid var(--divider);
   display: flex;
   flex-direction: column;
@@ -237,15 +140,11 @@
   opacity: 1;
 }
 
-.menu .formatsIn :is(a, button).format {
-  margin: 6px 0 2px;
-}
-
-/* Format actions used to navigate as anchors. They are managed buttons now,
- * so keep this selector element-neutral and more specific than the generic
- * menu button rule below: these are compact pills, not full-width rows. */
-.menu :is(a, button).format {
+/* The three files of a layer are compact buttons beside its name, not rows
+ * of the menu. */
+.formatsIn .format {
   display: inline-flex;
+  margin: 6px 0 2px;
   align-items: center;
   justify-content: center;
   height: 24px;
@@ -263,8 +162,8 @@
     background var(--dur-micro) ease;
 }
 
-.menu :is(a, button).format:hover,
-.menu :is(a, button).format:focus-visible {
+.formatsIn .format:hover,
+.formatsIn .format:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
   background: var(--accent-dim);
@@ -273,44 +172,17 @@
 /* A running layer-data action remains in the menu's keyboard order, but
  * must not borrow the ready action's accent treatment. Keep the pill's
  * geometry intact so the row does not move while a download is in flight. */
-.menu :is(a, button).format[aria-disabled="true"] {
+.formatsIn .format[aria-disabled="true"] {
   cursor: not-allowed;
   color: var(--fg-muted);
   text-decoration: none;
 }
 
-.menu :is(a, button).format[aria-disabled="true"]:hover,
-.menu :is(a, button).format[aria-disabled="true"]:focus-visible {
+.formatsIn .format[aria-disabled="true"]:hover,
+.formatsIn .format[aria-disabled="true"]:focus-visible {
   color: var(--fg-muted);
   border-color: var(--border);
   background: var(--bg-raised);
-}
-
-/* The per-layer door on a layer card (unchanged) ---- */
-
-.menu a,
-.menu button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 7px 10px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  color: var(--fg);
-  text-align: left;
-}
-
-.menu a:hover,
-.menu button:hover {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.menu a small,
-.menu button small {
-  color: var(--fg-muted);
-  font-size: 11px;
 }
 
 /* Local copy of the shared rise-in keyframes: CSS modules scope

@@ -8,6 +8,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import { MenuHeading, MenuRow } from "../../ui/Menu";
+import kit from "../../ui/Menu.module.css";
 import { useSearch } from "./use-search";
 import { usePlacesUnconfiguredLine } from "./places-remedy";
 import type { SearchAction } from "./rows";
@@ -189,11 +191,11 @@ export function SearchControl({
         onKeyDown={onKeyDown}
       />
       {showPanel && (
-        <div className={styles.panel}>
+        <div className={`${kit.sheet} ${styles.panel}`}>
           <ul id="search-results" role="listbox" className={styles.list}>
             {state.rows.groups.map((group) => (
               <li key={group.key} role="presentation">
-                <div className={styles.groupHead}>{group.label}</div>
+                <MenuHeading>{group.label}</MenuHeading>
                 <ul role="presentation" className={styles.groupList}>
                   {group.rows.map((row) => (
                     <li
@@ -201,15 +203,18 @@ export function SearchControl({
                       id={row.id}
                       role="option"
                       aria-selected={active?.id === row.id}
-                      className={styles.row}
+                      className={kit.item}
                       data-active={active?.id === row.id || undefined}
                       onPointerDown={(e) => e.preventDefault()}
                       onClick={() => activate(row.action)}
                     >
-                      <span className={styles.rowLabel}>{row.label}</span>
-                      {row.context && (
-                        <span className={styles.rowContext}>{row.context}</span>
-                      )}
+                      <MenuRow
+                        end={row.context && (
+                          <span className={styles.rowContext}>{row.context}</span>
+                        )}
+                      >
+                        <span className={styles.rowLabel}>{row.label}</span>
+                      </MenuRow>
                     </li>
                   ))}
                 </ul>

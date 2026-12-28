@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { OperationParameter } from "@/lib/operations/catalog";
 import type { Aggregate } from "@/lib/operations/spatial-join";
+import { fieldError, FieldLabel, FieldMessage, NumberInput, Select, Textarea, TextInput } from "../../ui/Field";
 import { Switch } from "../../ui/Switch";
 import {
   ceilingSentence,
@@ -10,7 +11,10 @@ import {
   helpLine,
   numberListProblem,
   offeredColumns,
+  parameterLabel,
+  parameterTitle,
 } from "./operation-form";
+import { refusedCalculation, type Calculation, type CalculationPart } from "./refused-calculation";
 import { useTableColumns } from "./use-operations";
 import styles from "./ParameterForm.module.css";
 
@@ -34,6 +38,7 @@ export function ParameterRow({
   value,
   ofInputTable,
   givenColumns,
+  refusal,
   onChange,
 }: {
   parameter: OperationParameter;
@@ -43,6 +48,8 @@ export function ParameterRow({
   /** The columns to offer as they are, read from no table: what a
    * template's step saved, whose input no dataset road answers. */
   givenColumns?: { name: string; type: string }[];
+  /** Why what was set here was refused, where the caller keeps it as it is typed. */
+  refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
   const { columns: held } = useTableColumns(
@@ -58,150 +65,188 @@ export function ParameterRow({
   // something the run refuses. Given columns are offered as given.
   const columns = givenColumns ?? (held === null ? null : offeredColumns(parameter, held));
 
+  const messageId = `param-${parameter.name}-problem`;
+  // The two number controls check what is typed themselves, and say one thing at a time.
+  const checksItself = parameter.type === "number" || parameter.type === "number_list";
+  // Checkboxes, or rows of calculations: no single field for the name to
+  // point at, so it names the group they are read as.
+  const several = parameter.type === "enum_list" || parameter.type === "column_list" || parameter.type === "field_list";
+  const nameId = `param-${parameter.name}-name`;
+  const refusedBy = refusal ? messageId : undefined;
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={`param-${parameter.name}`}>
-        {parameter.name.replace(/_/g, " ")}
-        {parameter.unit === "metres" && <span className={styles.unit}> (m)</span>}
-        {parameter.unit === "minutes" && (
-          <span className={styles.unit}> (min)</span>
-        )}
-      </label>
+      <FieldLabel
+        {...(several ? { id: nameId } : { htmlFor: `param-${parameter.name}` })}
+        note={parameter.unit === "metres" ? "(m)" : parameter.unit === "minutes" ? "(min)" : undefined}
+      >
+        {parameterTitle(parameter.name)}
+      </FieldLabel>
       <div className={styles.control}>
-        {parameter.type === "string" && parameter.name === "sql" ? (
-          <textarea
-            id={`param-${parameter.name}`}
-            className={styles.textarea}
-            data-param={parameter.name}
-            rows={5}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        ) : parameter.type === "string" ? (
-          <input
-            id={`param-${parameter.name}`}
-            className={styles.text}
-            data-param={parameter.name}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        ) : parameter.type === "number" ? (
-          <NumberControl parameter={parameter} value={value} onChange={onChange} />
-        ) : parameter.type === "number_list" ? (
-          <NumberListControl
-            parameter={parameter}
-            value={value}
-            onChange={onChange}
-          />
-        ) : parameter.type === "boolean" ? (
-          // The shared switch (control): the input is real — Space,
-          // focus, screen readers and the journeys' toBeChecked all keep
-          // working.
-          <Switch
-            id={`param-${parameter.name}`}
-            data-param={parameter.name}
-            checked={value === true}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-        ) : parameter.type === "enum" ? (
-          <select
-            id={`param-${parameter.name}`}
-            className={styles.text}
-            data-param={parameter.name}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            {(parameter.options ?? []).map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        ) : parameter.type === "enum_list" ? (
-          <div className={styles.checks}>
-            {(parameter.options ?? []).map((option) => {
-              const chosen = Array.isArray(value) && value.includes(option);
-              return (
-                <label key={option} className={styles.checkbox}>
-                  <input
-                    type="checkbox"
-                    data-param-option={`${parameter.name}:${option}`}
-                    checked={chosen}
-                    onChange={(e) => {
-                      const list = Array.isArray(value) ? [...value] : [];
-                      onChange(
-                        e.target.checked
-                          ? [...list, option]
-                          : list.filter((v) => v !== option),
-                      );
-                    }}
-                  />
-                  <span>{option}</span>
-                </label>
-              );
-            })}
-          </div>
-        ) : parameter.type === "column_list" ? (
-          // **A list of columns is not a list of aggregates.** The carry
-          // editor below builds `{aggregate, field}` entries; a grouping or a
-          // plain carry wants names, and rendering one as the other sends a
-          // shape the run refuses.
-          <div className={styles.checks}>
-            {(columns ?? []).length === 0 && givenColumns === undefined && (
-              <p className={styles.help}>Choose an input first.</p>
-            )}
-            {(columns ?? []).map((column) => {
-              const chosen = Array.isArray(value) && value.includes(column.name);
-              return (
-                <label key={column.name} className={styles.checkbox}>
-                  <input
-                    type="checkbox"
-                    data-param-column={`${parameter.name}:${column.name}`}
-                    checked={chosen}
-                    onChange={(e) => {
-                      const list = Array.isArray(value) ? [...value] : [];
-                      onChange(
-                        e.target.checked
-                          ? [...list, column.name]
-                          : list.filter((v) => v !== column.name),
-                      );
-                    }}
-                  />
-                  <span>{column.name}</span>
-                </label>
-              );
-            })}
-          </div>
-        ) : parameter.type === "field" ? (
-          <select
-            id={`param-${parameter.name}`}
-            className={styles.text}
-            data-param={parameter.name}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            <option value="">Choose a column…</option>
-            {(columns ?? []).map((column) => (
-              <option key={column.name} value={column.name}>
-                {column.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <CarriedValues
-            value={Array.isArray(value) ? value : []}
-            columns={columns}
-            // The aggregates **this** parameter accepts, and whether it takes
-            // a name of its own: a summary's aggregates are not the spatial
-            // join's, and offering `any` or an alias there produces a request
-            // the operation refuses or a name it ignores.
-            aggregates={(parameter.options as Aggregate[] | undefined) ?? AGGREGATES}
-            aliasable={parameter.aliasable !== false}
-            onChange={onChange}
-          />
-        )}
+        <Checked
+          message={
+            checksItself ? null : (
+              <FieldMessage id={messageId} polite data-refusal={parameter.name}>
+                {refusal}
+              </FieldMessage>
+            )
+          }
+        >
+          {parameter.type === "string" && parameter.name === "sql" ? (
+            <Textarea
+              {...fieldError(refusal, messageId)}
+              id={`param-${parameter.name}`}
+              className={styles.textarea}
+              data-param={parameter.name}
+              rows={5}
+              value={typeof value === "string" ? value : ""}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          ) : parameter.type === "string" ? (
+            <TextInput
+              {...fieldError(refusal, messageId)}
+              tier="place"
+              id={`param-${parameter.name}`}
+              className={styles.text}
+              data-param={parameter.name}
+              value={typeof value === "string" ? value : ""}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          ) : parameter.type === "number" ? (
+            <NumberControl parameter={parameter} value={value} refusal={refusal} onChange={onChange} />
+          ) : parameter.type === "number_list" ? (
+            <NumberListControl
+              parameter={parameter}
+              value={value}
+              refusal={refusal}
+              onChange={onChange}
+            />
+          ) : parameter.type === "boolean" ? (
+            // The shared switch (control): the input is real — Space,
+            // focus, screen readers and the journeys' toBeChecked all keep
+            // working.
+            <Switch
+              id={`param-${parameter.name}`}
+              data-param={parameter.name}
+              checked={value === true}
+              onChange={(e) => onChange(e.target.checked)}
+            />
+          ) : parameter.type === "enum" ? (
+            <Select
+              {...fieldError(refusal, messageId)}
+              tier="place"
+              className={styles.pick}
+              id={`param-${parameter.name}`}
+              data-param={parameter.name}
+              value={typeof value === "string" ? value : ""}
+              onChange={(e) => onChange(e.target.value)}
+            >
+              {(parameter.options ?? []).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </Select>
+          ) : parameter.type === "enum_list" ? (
+            <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
+              {(parameter.options ?? []).map((option) => {
+                const chosen = Array.isArray(value) && value.includes(option);
+                return (
+                  <label key={option} className={styles.checkbox}>
+                    <input
+                      type="checkbox"
+                      data-param-option={`${parameter.name}:${option}`}
+                      checked={chosen}
+                      onChange={(e) => {
+                        const list = Array.isArray(value) ? [...value] : [];
+                        onChange(
+                          e.target.checked
+                            ? [...list, option]
+                            : list.filter((v) => v !== option),
+                        );
+                      }}
+                    />
+                    <span>{option}</span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : parameter.type === "column_list" ? (
+            // **A list of columns is not a list of aggregates.** The carry
+            // editor below builds `{aggregate, field}` entries; a grouping or a
+            // plain carry wants names, and rendering one as the other sends a
+            // shape the run refuses.
+            <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
+              {(columns ?? []).length === 0 && givenColumns === undefined && (
+                <p className={styles.help}>Choose an input first.</p>
+              )}
+              {(columns ?? []).map((column) => {
+                const chosen = Array.isArray(value) && value.includes(column.name);
+                return (
+                  <label key={column.name} className={styles.checkbox}>
+                    <input
+                      type="checkbox"
+                      data-param-column={`${parameter.name}:${column.name}`}
+                      checked={chosen}
+                      onChange={(e) => {
+                        const list = Array.isArray(value) ? [...value] : [];
+                        onChange(
+                          e.target.checked
+                            ? [...list, column.name]
+                            : list.filter((v) => v !== column.name),
+                        );
+                      }}
+                    />
+                    <span>{column.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : parameter.type === "field" ? (
+            <Select
+              {...fieldError(refusal, messageId)}
+              tier="place"
+              className={styles.pick}
+              id={`param-${parameter.name}`}
+              data-param={parameter.name}
+              value={typeof value === "string" ? value : ""}
+              onChange={(e) => onChange(e.target.value)}
+            >
+              <option value="">Choose a column…</option>
+              {(columns ?? []).map((column) => (
+                <option key={column.name} value={column.name}>
+                  {column.name}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <CarriedValues
+              value={Array.isArray(value) ? value : []}
+              columns={columns}
+              // The aggregates **this** parameter accepts, and whether it takes
+              // a name of its own: a summary's aggregates are not the spatial
+              // join's, and offering `any` or an alias there produces a request
+              // the operation refuses or a name it ignores.
+              aggregates={(parameter.options as Aggregate[] | undefined) ?? AGGREGATES}
+              aliasable={parameter.aliasable !== false}
+              nameId={nameId}
+              refusal={refusal}
+              messageId={messageId}
+              onChange={onChange}
+            />
+          )}
+        </Checked>
         <p className={styles.help}>{helpLine(parameter.description)}</p>
       </div>
+    </div>
+  );
+}
+
+/** A control with what is wrong with it right under it. */
+function Checked({ message, children }: { message: ReactNode; children: ReactNode }) {
+  return (
+    <div className={styles.checked}>
+      {children}
+      {message}
     </div>
   );
 }
@@ -217,24 +262,38 @@ function CarriedValues({
   columns,
   aggregates,
   aliasable,
+  nameId,
+  refusal,
+  messageId,
   onChange,
 }: {
   value: unknown[];
   columns: { name: string; type: string }[] | null;
   aggregates: Aggregate[];
   aliasable: boolean;
+  /** The setting's name: the rows are read as one group under it. */
+  nameId: string;
+  /** Why the calculations were refused, said by `messageId`. */
+  refusal?: string | null;
+  messageId: string;
   onChange: (value: unknown) => void;
 }) {
-  const rows = value as { aggregate?: string; field?: string; as?: string }[];
+  const rows = value as Calculation[];
+  // The control the refusal is about; one with no name to type says it at its first.
+  const wrong = refusal ? refusedCalculation(rows, refusal) : null;
+  const wrongPart = wrong?.part === "as" && !aliasable ? "aggregate" : wrong?.part;
+  const problem = (row: number, part: CalculationPart) => fieldError(wrong?.row === row && wrongPart === part && refusal, messageId);
   const update = (index: number, patch: Record<string, unknown>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
-    <div className={styles.carry}>
+    <div className={styles.carry} role="group" aria-labelledby={nameId} aria-describedby={refusal ? messageId : undefined}>
       {rows.map((row, index) => (
         <div key={index} className={styles.carryRow}>
-          <select
-            className={styles.text}
+          <Select
+            {...problem(index, "aggregate")}
+            tier="place"
+            className={styles.pick}
             aria-label={`Aggregate ${index + 1}`}
             data-carry-aggregate={index}
             value={row.aggregate ?? "count"}
@@ -253,10 +312,12 @@ function CarriedValues({
                 {aggregate}
               </option>
             ))}
-          </select>
+          </Select>
           {row.aggregate !== "count" && row.aggregate !== undefined && (
-            <select
-              className={styles.text}
+            <Select
+              {...problem(index, "field")}
+              tier="place"
+              className={styles.pick}
               aria-label={`Column ${index + 1}`}
               data-carry-field={index}
               value={row.field ?? ""}
@@ -268,7 +329,7 @@ function CarriedValues({
                   {column.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {/* **What to call it**, where the parameter says a value may be
               named. The join refuses a carried value whose derived name
@@ -277,7 +338,9 @@ function CarriedValues({
               to choose another. A summary's aggregates take no alias, and
               offering one there would produce a name the operation ignores. */}
           {aliasable && (
-          <input
+          <TextInput
+            {...problem(index, "as")}
+            tier="place"
             className={styles.text}
             aria-label={`Call value ${index + 1}`}
             data-carry-as={index}
@@ -323,10 +386,12 @@ const METRES_MAX = 25_000;
 function NumberControl({
   parameter,
   value,
+  refusal,
   onChange,
 }: {
   parameter: OperationParameter;
   value: unknown;
+  refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
   const held = typeof value === "number" ? value : undefined;
@@ -346,22 +411,24 @@ function NumberControl({
     parameter.max !== undefined &&
     held !== undefined &&
     held > parameter.max;
-  const range =
-    floored || outside || over ? (
-      <p className={styles.problem} data-bounds-problem={parameter.name}>
-        {floored
-          ? `A ${parameter.name.replace(/_/g, " ")} is more than 0 metres.`
-          : outside
-            ? `A ${parameter.name.replace(/_/g, " ")} is ${parameter.min} to ${parameter.max}.`
-            : ceilingSentence(parameter)}
-      </p>
-    ) : null;
+  const range = floored
+    ? `A ${parameterLabel(parameter.name)} is more than 0 metres.`
+    : outside
+      ? `A ${parameterLabel(parameter.name)} is ${parameter.min} to ${parameter.max}.`
+      : over
+        ? ceilingSentence(parameter)
+        : null;
+  const messageId = `param-${parameter.name}-problem`;
+  const message = (
+    <NumberProblem id={messageId} name={parameter.name} own={range} refusal={refusal} />
+  );
   const box = (
-    <input
+    <NumberInput
+      {...fieldError(range ?? refusal, messageId)}
+      tier="place"
       id={`param-${parameter.name}`}
       className={styles.number}
       data-param={parameter.name}
-      type="number"
       min={parameter.min ?? (metric ? 0 : undefined)}
       step={metric ? "any" : undefined}
       // A metric box has no spinner and no arrow stepping:
@@ -389,7 +456,7 @@ function NumberControl({
     return (
       <>
         {box}
-        {range}
+        {message}
       </>
     );
 
@@ -416,7 +483,7 @@ function NumberControl({
         <input
           type="range"
           className={styles.slider}
-          aria-label={`${parameter.name.replace(/_/g, " ")} slider`}
+          aria-label={`${parameterLabel(parameter.name)} slider`}
           data-param-slider={parameter.name}
           min={metric ? 0 : parameter.min}
           max={metric ? 100 : parameter.max}
@@ -431,8 +498,23 @@ function NumberControl({
         />
         {box}
       </div>
-      {range}
+      {message}
     </>
+  );
+}
+
+/** What is wrong with a number: what this form checked, or else what the
+ * server refused. It follows the typing, so it is said politely. */
+function NumberProblem({ id, name, own, refusal }: { id: string; name: string; own: string | null; refusal?: string | null }) {
+  return (
+    <FieldMessage
+      id={id}
+      polite
+      data-bounds-problem={own ? name : undefined}
+      data-refusal={own ? undefined : name}
+    >
+      {own ?? refusal}
+    </FieldMessage>
   );
 }
 
@@ -446,10 +528,12 @@ function NumberControl({
 function NumberListControl({
   parameter,
   value,
+  refusal,
   onChange,
 }: {
   parameter: OperationParameter;
   value: unknown;
+  refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
   const held = Array.isArray(value) ? (value as number[]) : [];
@@ -464,8 +548,10 @@ function NumberListControl({
     (touched && parameter.required && held.length === 0
       ? emptyListSentence(parameter)
       : null);
-  // The specimen's per-box cueing (the smoke caught it dropped): the box
-  // holding the broken or repeated value is the one that says so.
+  // The box holding the broken or repeated value is the one that says so;
+  // for a list that is empty or refused as a whole, the first one does.
+  const messageId = `param-${parameter.name}-problem`;
+  const said = problem ?? refusal ?? null;
   const floor = parameter.itemMin ?? 1;
   const offending = (index: number): boolean => {
     const item = held[index];
@@ -491,16 +577,20 @@ function NumberListControl({
     }
     onChange(next.filter((item) => item !== undefined));
   };
+  const none = !held.some((_, index) => offending(index));
   return (
     <>
       <div className={styles.numberList} data-param={parameter.name}>
         {Array.from({ length: slots }, (_, index) => (
-          <input
+          <NumberInput
+            {...fieldError((offending(index) || (none && index === 0)) && said, messageId)}
             key={index}
-            type="number"
+            // The setting's name points at the first; each is read by its place.
+            id={index === 0 ? `param-${parameter.name}` : undefined}
+            aria-label={`${parameterTitle(parameter.name)} ${index + 1}`}
+            tier="place"
             className={styles.number}
             data-param-item={`${parameter.name}-${index}`}
-            data-item-problem={offending(index) || undefined}
             min={parameter.itemMin}
             step={parameter.itemInteger ? 1 : "any"}
             placeholder="—"
@@ -509,11 +599,7 @@ function NumberListControl({
           />
         ))}
       </div>
-      {problem && (
-        <p className={styles.problem} data-bounds-problem={parameter.name}>
-          {problem}
-        </p>
-      )}
+      <NumberProblem id={messageId} name={parameter.name} own={problem} refusal={refusal} />
     </>
   );
 }

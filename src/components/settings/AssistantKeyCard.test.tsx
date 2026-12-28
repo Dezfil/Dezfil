@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { AssistantKeyCard } from "./AssistantKeyCard";
+import { formatDay } from "../when";
 
 /** The card over fake routes that keep a key: every state the spec names, and each sentence. */
 
@@ -55,7 +56,7 @@ it("shows a saved key by its last four and its date, never more, with Replace an
   key = FACTS;
   await open();
   expect(text()).toContain("Anthropic · ends in 4f2a");
-  expect(text()).toContain(`Added ${new Date(FACTS.savedAt).toLocaleDateString()}`);
+  expect(text()).toContain(`Added ${formatDay(FACTS.savedAt)}`);
   expect(buttons()).toEqual(["Replace", "Remove"]);
 });
 

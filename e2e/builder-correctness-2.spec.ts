@@ -13,6 +13,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -158,6 +159,7 @@ test("builder correctness II — the browser regressions", async ({
 
   await test.step("seed: table, categorical layer, timeline, widgets, published view", async () => {
     await page.goto("/data");
+    await listAnswered(page);
     await page.getByRole("button", { name: "Add data" }).first().click();
     await page.locator('input[type="file"]').setInputFiles({
       name: `${tableName}.csv`,
@@ -169,6 +171,7 @@ test("builder correctness II — the browser regressions", async ({
     ).toBeVisible({ timeout: 30_000 });
 
     await page.goto("/maps");
+    await listAnswered(page);
     await page.getByRole("button", { name: "New map", exact: true }).click();
     await page.waitForURL(/\/maps\/[^/]+$/);
     await page.getByRole("button", { name: "Add layer", exact: true }).click();
@@ -1032,24 +1035,18 @@ test("the Data Explorer never leaves a blank result area on zero matches", async
     return route.continue();
   });
 
-  // An empty catalog shows the actionable add-data tile, never a blank
-  // area.
+  // An empty catalog says so with its one button, never a blank area.
   emptyCatalog = true;
   await page.goto("/data");
   await expect(
-    page.getByRole("button", {
-      name: /Add data Upload a file or import from a source/,
-    }),
+    page.locator('[data-list-shows="empty"]').getByRole("button", { name: "Add data", exact: true }),
   ).toBeVisible();
   emptyCatalog = false;
 
   await page.reload();
   const search = page.getByRole("textbox", { name: "Search data" });
   await expect(search).toBeVisible();
-  const noResults = page.getByText(
-    "No tables match. Clear the search or filters.",
-    { exact: true },
-  );
+  const noResults = page.locator('[data-list-shows="none"]').getByRole("heading", { name: /^No data matches/ });
   // The catalog is non-empty (the serial file seeded it): rows first.
   await expect(page.getByRole("link", { name: /bcorr2_/ }).first()).toBeVisible();
 

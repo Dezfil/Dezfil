@@ -44,6 +44,13 @@
   color: var(--fg-muted);
 }
 
+/* An arrow between two words stands on their line and adds no height to it. */
+.sourceText small svg {
+  width: 11px;
+  height: 11px;
+  vertical-align: -1.5px;
+}
+
 .logo {
   width: 30px;
   height: 30px;

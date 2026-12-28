@@ -60,53 +60,6 @@
   min-width: 0;
 }
 
-.label {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--fg);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.label small {
-  font-weight: 400;
-  font-size: var(--text-label);
-  color: var(--fg-muted);
-}
-
-.select {
-  position: relative;
-  display: block;
-}
-
-.select select {
-  width: 100%;
-  padding-right: 30px;
-  appearance: none;
-}
-
-.select select[data-attn] {
-  border-color: var(--warn);
-  box-shadow: 0 0 0 3px var(--warn-dim);
-}
-
-.select svg {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 12px;
-  height: 12px;
-  color: var(--fg-faint);
-  pointer-events: none;
-}
-
-/* The column pickers: a column offered to a reader, in the reading face. */
-.columnPick {
-  font-size: var(--text-label);
-}
-
 /* The Other EPSG code: an identifier typed as digits, in mono. */
 .mono {
   font-family: var(--font-mono);
@@ -174,16 +127,6 @@
   grid-template-columns: 1fr auto 1fr;
   gap: 6px;
   align-items: end;
-}
-
-.pair .field {
-  gap: 4px;
-}
-
-.pairLabel {
-  font-size: var(--text-meta);
-  font-weight: 500;
-  color: var(--fg-muted);
 }
 
 .swap {

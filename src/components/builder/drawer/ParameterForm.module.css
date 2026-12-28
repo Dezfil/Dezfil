@@ -32,23 +32,18 @@
   min-width: 0;
 }
 
-.label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-  text-transform: capitalize;
-}
-
-.unit {
-  color: var(--fg-muted);
-  font-weight: 400;
-}
-
 .control {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* A control with its message right under it. */
+.checked {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .help {
@@ -70,17 +65,25 @@
 .search {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 12px;
-  font-family: inherit;
 }
 
 .textarea {
   font-family: var(--font-mono);
+}
+
+/* A query keeps the size it had and can be drawn taller. */
+.checked .textarea {
+  padding: 6px 8px;
+  line-height: normal;
   resize: vertical;
+}
+
+/* A dropdown of a setting; in a calculation's row up to three share the
+   width with Remove. */
+.pick {
+  height: 31px;
 }
 
 /* The Result's Table name names a new dataset: typed as SQL will read it,
@@ -123,6 +126,12 @@
   display: flex;
   gap: 6px;
   align-items: center;
+}
+
+/* The dropdowns and the name share what Remove leaves evenly: they start
+   from one width, above the padding a field cannot go under. */
+.carryRow > :not(.dropRow) {
+  flex: 1 1 20px;
 }
 
 /* Each button keeps its word whole, on one line, at its own width. The
@@ -452,16 +461,6 @@
   text-align: right;
 }
 
-/* The specimen's two states: an unasked box is dashed, and the box holding
-   the broken or repeated value carries the refusal's own colour. */
-.numberList .number:placeholder-shown {
-  border-style: dashed;
-}
-
-.numberList .number[data-item-problem] {
-  border-color: var(--danger);
-}
-
 /* A number with a feel for it: the slider takes the row,
    the box stays exact beside it. */
 .numberRow {
@@ -496,17 +495,14 @@
 
 .number {
   padding: 6px 8px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 /* On a phone each field and button is a finger high. */
-:global(body[data-builder-phone]) :is(.text, .search, .number, .addRow, .dropRow, .modeBtn, .change) {
+:global(body[data-builder-phone]) :is(.addRow, .dropRow, .modeBtn, .change) {
   height: 40px;
 }
 

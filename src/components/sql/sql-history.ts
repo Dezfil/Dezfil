@@ -6,6 +6,8 @@
  * these functions decide.
  */
 
+import { formatDay } from "../when";
+
 export interface HistoryEntry {
   id: string;
   /** The exact text that ran — a selected fragment, not its draft. */
@@ -101,11 +103,6 @@ export function isLong(sql: string): boolean {
   return s.split("\n").length > 3 || s.length > 150;
 }
 
-function dayKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 export interface HistoryGroup {
   label: string;
   entries: HistoryEntry[];
@@ -117,23 +114,17 @@ export function groupByDay(
   list: readonly HistoryEntry[],
   now: Date = new Date(),
 ): HistoryGroup[] {
-  const today = dayKey(now.toISOString());
+  const today = formatDay(now.getTime());
   const y = new Date(now);
   y.setDate(y.getDate() - 1);
-  const yesterday = dayKey(y.toISOString());
+  const yesterday = formatDay(y.getTime());
   const groups: HistoryGroup[] = [];
   for (const e of list) {
-    const k = dayKey(e.at);
+    const k = formatDay(e.at);
     const label = k === today ? "Today" : k === yesterday ? "Yesterday" : k;
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.entries.push(e);
     else groups.push({ label, entries: [e] });
   }
   return groups;
-}
-
-/** A clock-ish time for the card (local, 24h). */
-export function timeOf(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }

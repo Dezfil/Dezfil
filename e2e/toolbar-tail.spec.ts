@@ -10,7 +10,12 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // wraps alone (the last flex member drops first, to the left).
 // Residue-proof: each screen only needs one item, seeded here and filed
 // into the long-named project.
+//
+// Down to a phone, with the side menu closed and always open, every control
+// of the five toolbars stays inside its row and no page scrolls sideways;
+// there each list is the test's own.
 import { test, expect, type Page } from "@playwright/test";
+import { answerLists, inProject, LISTS, sideways } from "./list-answers";
 import { routeHouse, seedCsv } from "./support";
 
 const runId = Date.now().toString(36);
@@ -103,7 +108,7 @@ test("the toolbar's tail wraps as one, to the right", async ({
         const select = page.getByLabel(sort);
         // The Sort control is the label around the select; the toolbar
         // is the row that holds it.
-        const sortBox = select.locator("xpath=..");
+        const sortBox = select.locator("xpath=ancestor::label[1]");
         const toolbar = select.locator(
           "xpath=ancestor::div[contains(@class,'toolbar')][1]",
         );
@@ -142,4 +147,56 @@ test("the toolbar's tail wraps as one, to the right", async ({
   } finally {
     await page.setViewportSize({ width: 1280, height: 720 });
   }
+});
+
+test("no control leaves its row and no list page scrolls sideways, from a desk down to a phone", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const answers = await answerLists(context);
+  const wrong: string[] = [];
+  for (const rail of ["closed", "open"] as const) {
+    for (const p of Object.values(LISTS).filter((list) => list.sort)) {
+      answers.reset();
+      const names = ["Quays", "Roads", "Trees", "Wells"].map(p.item);
+      answers.say(p.list, { items: names });
+      await page.setViewportSize({ width: 1440, height: 844 });
+      let address = p.path;
+      if (p.scoped) {
+        // The pressure a real name applies: a long project name on the filter.
+        answers.say("/api/projects", { items: [LISTS.projects.item(LONG)] });
+        answers.say(inProject(p, LONG), { items: names });
+        address += `?project=${encodeURIComponent(LONG)}`;
+      }
+      await page.goto(address);
+      await expect(page.locator("main").getByText("Quays").first()).toBeVisible();
+      // The side menu as the account's Always open draws it.
+      if (rail === "open") await page.evaluate(() => document.documentElement.setAttribute("data-look-rail", "open"));
+      for (const typed of ["", "hexbin"]) {
+        await page.getByRole("textbox", { name: p.search }).fill(typed);
+        // The longest button of the block clears a filter too.
+        const chips = page.getByRole("group", { name: /^Filter / }).getByRole("button");
+        if (typed && (await chips.count())) await chips.last().click();
+        for (const width of [1440, 1100, 900, 701, 700, 560, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          const found = await page.evaluate(() => {
+            const main = document.querySelector("main")!;
+            const out: string[] = [];
+            for (const row of main.querySelectorAll<HTMLElement>("[data-list-heading], [class*=toolbar], [data-list-shows] > [data-on]")) {
+              const edge = row.getBoundingClientRect();
+              for (const el of row.querySelectorAll<HTMLElement>("button, a, input, select, [data-list-count]")) {
+                const box = el.getBoundingClientRect();
+                if (box.width > 0 && (box.left < edge.left - 1 || box.right > edge.right + 1)) {
+                  out.push(`${el.getAttribute("aria-label") ?? el.textContent?.trim()} by ${Math.round(Math.max(edge.left - box.left, box.right - edge.right))}px`);
+                }
+              }
+            }
+            return out;
+          });
+          const over = await sideways(page);
+          if (over > 0) found.push(`the page scrolls sideways by ${over}px`);
+          if (found.length) wrong.push(`${p.title} at ${width}, side menu ${rail}${typed ? ", no match" : ""}: ${found.join("; ")}`);
+        }
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
 });

@@ -28,7 +28,7 @@ it("the real loop uses each accepted result and parks no write revision across r
   const base = buildTools().find((t) => t.name === "update_layer")!;
   const tool = { ...base, confirm: false, headerParams: [{ name: "X-Edit-Revision", argument: "expected_revision" }] };
   const gated = { ...tool, name: "confirmed_layer_change", confirm: true, confirmation: {
-    target: "Change {target}?", consequence: "Changes the layer.", subject: { path: null, argument: tool.pathParams[0], name: "name" },
+    target: "Change {target}?", button: "Change layer", consequence: "Changes the layer.", subject: { path: null, argument: tool.pathParams[0], name: "name" },
   } };
   const args = { [tool.pathParams[0]]: "layer", name: "changed", expected_revision: "model-stamp" };
   const provider = stubProvider([{ text: "", toolCalls: [
@@ -104,7 +104,7 @@ it("a resumed confirmation uses intervening saves even without an earlier write 
   const ledger = new AssistantRevisions();
   ledger.observe("/api/maps/m", { id: "m", editRevision: "before-wait", layers: [{ id: "l", mapId: "m" }] });
   const tool = { ...buildTools().find(t => t.name === "update_layer")!, confirm: true,
-    confirmation: { target: "Change {target}?", consequence: "Changes the layer.", subject: { path: null, argument: "id", name: "name" } } };
+    confirmation: { target: "Change {target}?", button: "Change layer", consequence: "Changes the layer.", subject: { path: null, argument: "id", name: "name" } } };
   const sent: (string | null)[] = [];
   const fetchImpl: typeof fetch = async (_input, init) => {
     if ((init?.method ?? "GET") === "GET") return Response.json({ id: "l", mapId: "m", editRevision: "intervening-save" });

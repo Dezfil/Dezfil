@@ -355,11 +355,11 @@ In the app, a message over its limit shows **The message and its context are too
 
 A reservation takes no place and stays after that refusal. A request holds a place from its message until it ends, waiting for your confirmation included.
 
-When all eight are taken, the pane says **The assistant is at capacity: eight requests are open on this instance.** Four of your own read **You have four requests open, the most one person may.** `GET /api/assistant/pending` lists your waiting requests, and `DELETE /api/assistant/runs/{id}` frees one.
+When all eight are taken, the pane says **The assistant is at capacity: eight requests are open on this instance.** Four of your own read **You have four requests open, the most one person may.** `GET /api/assistant/pending` lists your waiting requests, as the pane does then, and `DELETE /api/assistant/runs/{id}` frees one.
 
 A detail Dezfil leaves out of what it tells the model comes with the address the model reads it from. When even the names do not fit, the message is refused.
 
-To upload a bigger file, use **Add data** in the app or `POST /api/tables` over HTTP.
+For a bigger file, use **Add data** or `POST /api/tables`.
 
 ## Maps, projects and people
 

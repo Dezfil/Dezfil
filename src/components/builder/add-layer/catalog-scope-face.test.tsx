@@ -68,7 +68,7 @@ const render = (listing: Partial<Listing>) =>
 
 /** The filter's presence, and what its face prints, from the markup. */
 function face(html: string) {
-  const present = html.includes('aria-label="Filter by project"');
+  const present = html.includes('aria-label="Filter by project');
   const name = /class="[^"]*faceName[^"]*"[^>]*>([^<]*)</.exec(html)?.[1] ?? null;
   const count =
     /data-scope-count[^>]*>([^<]*)</.exec(html)?.[1]?.replace(/\s+/g, " ").trim() ??

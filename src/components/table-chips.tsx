@@ -161,9 +161,9 @@ export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => vo
     return (
       <span
         className={gallery.chipWarn}
-        title="The file declared no CRS; WGS84 was assumed"
+        title="The file declared no CRS; WGS 84 was assumed"
       >
-        WGS84 assumed
+        WGS 84 assumed
       </span>
     );
   }
@@ -176,7 +176,7 @@ export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => vo
         aria-describedby="crs-chip-tip"
         data-set-geometry-door="crs"
       >
-        WGS84 assumed
+        WGS 84 assumed
         <CaretIcon />
       </button>
       <span className={gallery.tip} role="tooltip" id="crs-chip-tip">

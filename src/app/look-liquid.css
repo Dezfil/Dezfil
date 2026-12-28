@@ -548,36 +548,44 @@
    45 %, less far at each firmer step, and the body takes them as its
    quiet inks: every Color and Contrast steps alike, and a scope that
    restates its inks (an image's default scope, a picture, a published
-   page) keeps its own. */
+   page) keeps its own. The red of an error's words steps by the same
+   rule, 80 % by day and 70 % by night, so a message under a field reads
+   where the plain red would not; its sign and the field's edge stay red. */
 
 :root[data-look-panels="liquid"] {
   --liquid-fg-muted: color-mix(in srgb, var(--fg) 85%, var(--fg-muted));
   --liquid-fg-faint: color-mix(in srgb, var(--fg) 70%, var(--fg-muted));
+  --danger-text: color-mix(in srgb, var(--fg) 80%, var(--danger));
 }
 
 :root[data-look-panels="liquid"][data-look-transparency="medium"] {
   --liquid-fg-muted: color-mix(in srgb, var(--fg) 55%, var(--fg-muted));
   --liquid-fg-faint: color-mix(in srgb, var(--fg) 40%, var(--fg-muted));
+  --danger-text: color-mix(in srgb, var(--fg) 50%, var(--danger));
 }
 
 :root[data-look-panels="liquid"][data-look-transparency="firm"] {
   --liquid-fg-muted: color-mix(in srgb, var(--fg) 25%, var(--fg-muted));
   --liquid-fg-faint: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
+  --danger-text: color-mix(in srgb, var(--fg) 20%, var(--danger));
 }
 
 :root[data-theme="dark"][data-look-panels="liquid"] {
   --liquid-fg-muted: color-mix(in srgb, var(--fg) 60%, var(--fg-muted));
   --liquid-fg-faint: color-mix(in srgb, var(--fg) 45%, var(--fg-muted));
+  --danger-text: color-mix(in srgb, var(--fg) 70%, var(--danger));
 }
 
 :root[data-theme="dark"][data-look-panels="liquid"][data-look-transparency="medium"] {
   --liquid-fg-muted: color-mix(in srgb, var(--fg) 20%, var(--fg-muted));
   --liquid-fg-faint: color-mix(in srgb, var(--fg) 5%, var(--fg-muted));
+  --danger-text: color-mix(in srgb, var(--fg) 35%, var(--danger));
 }
 
 :root[data-theme="dark"][data-look-panels="liquid"][data-look-transparency="firm"] {
   --liquid-fg-muted: var(--fg-muted);
   --liquid-fg-faint: var(--fg-faint);
+  --danger-text: color-mix(in srgb, var(--fg) 5%, var(--danger));
 }
 
 :root[data-look-panels="liquid"] body {

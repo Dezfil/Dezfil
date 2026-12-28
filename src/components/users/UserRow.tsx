@@ -7,10 +7,8 @@ import { StatusDot } from "@/components/ui/Status";
 import { ChevronIcon } from "@/components/ui/icons";
 import { Face } from "@/components/people/Face";
 import { SignInHandOver, signsInAtTheService, type HandOver } from "./SignInHandOver";
+import { formatDay } from "../when";
 import styles from "./UsersScreen.module.css";
-
-/** A day in the reader's language, the month in words: Oct 20, 2026. */
-const day = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 export function UserRow({ account, own, open, busy, handOver, external = false, onToggle, onAccess, onReset, onRemovePicture, onDone, onDelete }: {
   account: Account; own: boolean; open: boolean; busy: boolean; handOver: HandOver | null;
@@ -34,14 +32,14 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
       onClick={() => { setConfirm(null); onToggle(); }}>
       <span className={styles.person}><Face person={account} className={styles.avatar}
         letters={account.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()} />
-        <span className={styles.identity}><b>{account.name}{own && <small> · you</small>}</b></span></span>
+        <span className={styles.identity}><b>{account.name}</b>{own && <span className={styles.you}>You</span>}</span></span>
       <span className={styles.email}>{account.email}</span><span className={styles.role}>{account.isAdmin ? "Admin" : "Member"}</span>
       <StatusDot state={status} tone={account.status === "active" ? "live" : "quiet"} />
-      <span className={styles.seen}>{account.lastSignInAt ? day(account.lastSignInAt) : "Never"}</span>
+      <span className={styles.seen}>{account.lastSignInAt ? formatDay(account.lastSignInAt) : "Never"}</span>
       <span className={styles.chevron}><ChevronIcon /></span>
     </button>
     {open && <div id={id} className={styles.expanded}>
-      <p className={styles.facts}><span>Added <b>{day(account.createdAt)}</b></span><span className={styles.sep}>·</span>
+      <p className={styles.facts}><span>Added <b>{formatDay(account.createdAt)}</b></span><span className={styles.sep}>·</span>
         <span>SQL name <span className={styles.sql}>{account.sqlName}</span></span></p>
       {external && account.status === "invited" && !handOver && <p className={styles.note}>{signsInAtTheService(account.email)}</p>}
       {handOver ? <SignInHandOver value={handOver} onDone={onDone} /> : own ? !external && <div className={styles.actions}>

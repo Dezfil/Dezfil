@@ -1,7 +1,11 @@
-/* The application's field controls on one focus
-   treatment: a focused field tints its border to the accent, and the
-   global :focus-visible ring is never suppressed — the 28 local
-   `outline: none` rules are what this replaces. */
+/* The application's field controls on one look and one
+   focus treatment. White is typed in, the raised grey is held: a place
+   that uses a field sets its size, its corners and its text size, and for
+   a field that is typed in, its padding; the ground, the edge, the ring,
+   the caret and the error are drawn here alone
+   (src/field-boundary.test.ts). A focused field tints its edge to the
+   accent, and the global :focus-visible ring is never suppressed: a box
+   that holds a field wears both for it. */
 
 @layer base, kit;
 
@@ -20,12 +24,14 @@
   }
 }
 
-.field[data-size="chrome"] {
+/* Two sizes of the kit's own. The third, "place", states neither a height
+   nor a text size: a form with a height of its own keeps its rule. */
+:is(.field, .dropdown)[data-size="chrome"] {
   height: var(--control);
   font-size: var(--text-body);
 }
 
-.field[data-size="compact"] {
+:is(.field, .dropdown)[data-size="compact"] {
   height: var(--control-compact);
 }
 
@@ -35,14 +41,36 @@
   border-color: var(--accent);
 }
 
+/* Held: by a rule, a role, the server's setup, or while a form saves. */
 .field:disabled {
   color: var(--fg-muted);
   background: var(--bg-raised);
   cursor: default;
 }
 
+/* Text to copy is held too, and stays in full ink: reading it is the
+   point. `data-held` marks one that is only shown. */
+.field[readonly]:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.field[data-held] {
+  color: var(--fg-muted);
+}
+
 .field::placeholder {
   color: var(--fg-faint);
+}
+
+/* A choice still to be made: nothing is wrong yet, so amber, not red. */
+.field[data-attn] {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-dim);
+}
+
+/* In error the edge is red, focused or not; the ring stays. */
+.field[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 /* A multi-line field sizes itself; height tiers do not apply. */
@@ -53,8 +81,197 @@ textarea.field {
   resize: none;
 }
 
-select.field {
-  cursor: pointer;
+/* ── Dropdown ────────────────────────────────────────────────────────
+   The field above with the browser's arrow hidden and a caret drawn at the
+   right. The frame carries the place's class, so a place sets width,
+   height, corners and text size; the dropdown fills the frame and takes
+   the last two from it. Its padding is the kit's alone, so a long value
+   never runs under the caret. The caret is an icon beside the element
+   rather than a background picture, which forced colours would drop. The
+   list that opens is the browser's own. */
+
+@layer kit {
+  .dropdown {
+    position: relative;
+    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    border-radius: var(--radius);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+  }
+}
+
+@layer kit {
+  .choice {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 0 26px 0 9px;
+    appearance: none;
+    border-radius: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+}
+
+.dropdown .caret {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  display: block;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%);
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+.dropdown .caret svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Box ─────────────────────────────────────────────────────────────
+   A sign, a field and perhaps a key hint in one frame. The frame has the
+   ground and the edge, and it shows the focus of the field in it, and of
+   nothing else in it; the field inside draws none of its own. */
+
+@layer kit {
+  .box {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color var(--dur-micro) ease;
+  }
+}
+
+.box:has(> :is(input, textarea):focus) {
+  border-color: var(--accent);
+}
+
+.box:has(> :is(input, textarea):focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.box:has(> :is(input, textarea):disabled) {
+  background: var(--bg-raised);
+}
+
+.box:has(> [aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+@layer kit {
+  .box > :is(input, textarea) {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    color: var(--fg);
+    background: none;
+    border: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+  }
+}
+
+.box > :is(input, textarea):focus-visible {
+  outline: none;
+}
+
+.box > :is(input, textarea):disabled {
+  color: var(--fg-muted);
+}
+
+.box > :is(input, textarea)::placeholder {
+  color: var(--fg-faint);
+}
+
+/* A row at a sheet's own edge has no edge to tint: its ring is drawn inside
+   the row, where the sheet does not cut it. */
+.box[data-inner] {
+  background: none;
+  border: 0;
+}
+
+.box[data-inner]:has(> :is(input, textarea):focus-visible) {
+  outline-offset: -2px;
+}
+
+/* ── Name and message ───────────────────────────────────────────────
+   The name of a field stands above it, in sentence case and full ink;
+   "optional" and a unit after it stay quiet. */
+
+@layer kit {
+  .label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+    font-weight: 500;
+  }
+}
+
+.label small {
+  color: var(--fg-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+/* What is wrong with a field: a sign and the words, 6 px under it. The
+   words take a red that steps toward the ink over a clear panel; the sign
+   keeps the plain one, like the edge. */
+@layer kit {
+  .message {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 6px 0 0;
+    color: var(--danger-text);
+    font-family: var(--font-ui);
+    font-size: var(--text-meta);
+    font-weight: 400;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+}
+
+.message svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: calc((1.45em - 12px) / 2);
+  color: var(--danger);
+}
+
+/* What a message says to a reader who does not see it. It stands before
+   there is a message, so the first one is heard, and out of the flow, so it
+   never adds a gap. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Forced colours keep the edges and the ring by themselves; a drawn sign
+   takes the system's ink. */
+@media (forced-colors: active) {
+  .dropdown .caret,
+  .message svg {
+    color: CanvasText;
+  }
 }
 
 /* ── Checkbox ────────────────────────────────────────────────────────
@@ -159,7 +376,7 @@ select.field {
 }
 
 /* In the map builder on a phone. */
-:global(body[data-builder-phone]) .field[data-size] {
+:global(body[data-builder-phone]) :is(.field, .dropdown)[data-size] {
   height: 40px;
 }
 

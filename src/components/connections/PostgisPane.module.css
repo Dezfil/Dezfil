@@ -244,21 +244,7 @@
 }
 
 .search {
-  width: 100%;
-  height: var(--control-compact);
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-raised);
-  color: var(--fg);
-  font-size: var(--text-label);
-}
-
-.search:focus {
-  border-color: var(--accent);
-  background: var(--bg-panel);
-  outline: 2px solid color-mix(in srgb, var(--focus) 55%, transparent);
-  outline-offset: 0;
 }
 
 .segmented {
@@ -388,7 +374,7 @@
 }
 
 .relationName,
-.field input {
+.mono {
   font-family: var(--font-mono);
 }
 
@@ -745,35 +731,16 @@
   min-width: 0;
   flex-direction: column;
   gap: 5px;
-  color: var(--fg-muted);
-  font-size: var(--text-label);
-}
-
-.field span {
-  display: flex;
-  gap: 6px;
-}
-
-.field em {
-  color: var(--fg-muted);
-  font-style: normal;
 }
 
 .field input {
-  width: 100%;
-  height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: var(--text-body);
 }
 
 /* The row limit is a number field: the reading face, digits of one width.
-   The Table name and the filter beside it stay mono. */
-.field input.limit {
-  font-family: var(--font-ui);
+   The Table name and the filter beside it are mono. */
+.limit {
   font-variant-numeric: tabular-nums;
 }
 

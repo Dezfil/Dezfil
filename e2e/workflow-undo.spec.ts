@@ -875,7 +875,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
 
   await test.step("a parameter typed slowly in one focus session is one step; a name edited; an input chosen in the picker: each undone and redone", async () => {
     await selectTile(page, freeName);
-    const distance = panel(page).getByRole("spinbutton", { name: /^distance/ });
+    const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
     const before = definitionOf(stepById(await readRecipe(page, w.id), free));
     await distance.click();
     await distance.press("ControlOrMeta+a");
@@ -941,7 +941,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
     await selectTile(page, w.bufName);
     const before = definitionOf(stepById(await readRecipe(page, w.id), w.buf));
     expect(before!.proposedParameters).toBeNull();
-    await panel(page).getByRole("spinbutton", { name: /^distance/ }).fill("200");
+    await panel(page).getByRole("spinbutton", { name: /^Distance/ }).fill("200");
     await expect.poll(async () => stepById(await readRecipe(page, w.id), w.buf)?.proposedParameters?.distance).toBe(200);
     const proposed = definitionOf(stepById(await readRecipe(page, w.id), w.buf));
     expect(proposed!.parameters.distance).toBe(100);
@@ -1147,7 +1147,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
 
   await test.step("Undo with a valid value typed and unsent lands it and takes it back; with an invalid value refused with the field's reason, the value kept, the record intact", async () => {
     await selectTile(page, bufName);
-    const distance = panel(page).getByRole("spinbutton", { name: /^distance/ });
+    const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
     await distance.fill("150");
     await expect.poll(distanceOf).toBe(150);
     await distance.fill("175");
@@ -1156,7 +1156,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect.poll(distanceOf).toBe(150);
     await expect(distance).toHaveValue("150");
     await distance.fill("-5");
-    await expect(panel(page).getByText("A distance is more than 0 metres.")).toBeVisible();
+    await expect(panel(page).locator("[data-bounds-problem='distance']")).toHaveText("A distance is more than 0 metres.");
     await undo(page);
     await expect(notice(page)).toContainText("Not undone: Fix the distance first");
     await expect(distance).toHaveValue("-5");
@@ -1203,7 +1203,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await dragMember(page, `${points}_fast`, 0, 64);
     await expect.poll(async () => (await readLayout(page, id)).steps[fast]).not.toEqual(start);
     await selectTile(page, `${points}_fast`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT name AS n FROM ${points}`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT name AS n FROM ${points}`);
     await expect.poll(() => sqlOf(fast)).toBe(`SELECT name AS n FROM ${points}`);
     const runsBefore = await runCount(page, id);
     await panel(page).locator("[data-run-node]").click();
@@ -1215,7 +1215,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     expect(await sqlOf(fast)).toBe(`SELECT name AS n FROM ${points}`);
     // The failing run keeps the edit's step.
     await selectTile(page, `${points}_bad`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT CAST(name AS INTEGER) AS m FROM ${points}`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT CAST(name AS INTEGER) AS m FROM ${points}`);
     await expect.poll(() => sqlOf(bad)).toBe(`SELECT CAST(name AS INTEGER) AS m FROM ${points}`);
     const badBefore = await runCount(page, id);
     await panel(page).locator("[data-run-node]").click();
@@ -1225,7 +1225,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect.poll(() => sqlOf(bad)).toBe(`SELECT CAST(name AS INTEGER) AS n FROM ${points}`);
     // Another node's run leaves it.
     await selectTile(page, `${points}_other`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT name AS o FROM ${points}`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT name AS o FROM ${points}`);
     await expect.poll(() => sqlOf(other)).toBe(`SELECT name AS o FROM ${points}`);
     await selectTile(page, `${points}_fast`);
     const againBefore = await runCount(page, id);
@@ -1250,7 +1250,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
 
   await test.step("the step undone while its node is an unsettled member: refused with the run's reason, kept, and undone once the member settles without writing", async () => {
     await selectTile(page, `${points}_after`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT * FROM ${points}_slow WHERE 1 = 1`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT * FROM ${points}_slow WHERE 1 = 1`);
     await expect.poll(() => sqlOf(after)).toBe(`SELECT * FROM ${points}_slow WHERE 1 = 1`);
     await selectTile(page, `${points}_fast`);
     const cancelBefore = await runCount(page, id);
@@ -1314,7 +1314,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect.poll(async () => (await readLayout(page, id)).steps[buf]).toEqual(start);
     // The step route cut.
     await selectTile(page, `${points}_fast`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT name AS z FROM ${points}`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT name AS z FROM ${points}`);
     // The node has run, so the edit stands as its proposal: the effective
     // definition is the oracle here, never the active parameters alone.
     await expect.poll(() => liveSqlOf(fast)).toBe(`SELECT name AS z FROM ${points}`);
@@ -1337,7 +1337,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     // This node has run, so the edit stands as its proposal: the
     // effective definition is the oracle, never the active parameters.
     await selectTile(page, `${points}_other`);
-    await panel(page).getByLabel(/^sql/).fill(`SELECT name AS w FROM ${points}`);
+    await panel(page).getByLabel(/^SQL/).fill(`SELECT name AS w FROM ${points}`);
     await expect.poll(() => liveSqlOf(other)).toBe(`SELECT name AS w FROM ${points}`);
     const cutRead = `**/api/recipes/${id}`;
     await page.route(cutRead, (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
@@ -1403,7 +1403,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await page.keyboard.press("Escape");
     await selectTile(page, bufName);
     const before = await distanceOf();
-    await panel(page).getByRole("spinbutton", { name: /^distance/ }).fill("512");
+    await panel(page).getByRole("spinbutton", { name: /^Distance/ }).fill("512");
     await expect.poll(distanceOf).toBe(512);
     const cut = `**/api/recipes/${id}/steps/${buf}`;
     await page.route(cut, (route) => (route.request().method() === "PATCH" ? failSave(route) : route.continue()));
@@ -1479,7 +1479,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     page.on("request", request => {
       if (request.url().includes(`/api/recipes/${id}`)) requests.push(request);
     });
-    await panel(page).getByRole("spinbutton", { name: /^distance/ }).fill("300");
+    await panel(page).getByRole("spinbutton", { name: /^Distance/ }).fill("300");
     await expect.poll(distanceOf).toBe(300);
     // The watcher sees the accepted edit before it checks for silence.
     await expect.poll(() => requests.filter(r => r.method() === "PATCH" && r.url().endsWith(`/steps/${buf}`)).length).toBeGreaterThan(0);
@@ -1502,7 +1502,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect(recovery).toHaveCount(0);
     await settled(page);
     await selectTile(page, bufName);
-    await expect(panel(page).getByRole("spinbutton", { name: /^distance/ })).toHaveValue("400");
+    await expect(panel(page).getByRole("spinbutton", { name: /^Distance/ })).toHaveValue("400");
     await expect(undoBtn(page)).toBeDisabled();
     await expect(redoBtn(page)).toBeDisabled();
     expect(requests.filter(r => r.method() !== "GET").length).toBe(writesBeforeReload);
@@ -1613,7 +1613,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     await page.keyboard.press("Meta+z");
     await expect(name).not.toHaveValue(`${nameBefore}q`);
     await untouched();
-    const distance = panel(page).getByRole("spinbutton", { name: /^distance/ });
+    const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
     await distance.click();
     await page.keyboard.press("End");
     await page.keyboard.type("5");

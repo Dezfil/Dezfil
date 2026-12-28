@@ -51,8 +51,9 @@ history step. Consecutive edits in a group form a step; undo and redo address
 the latest step on a map, with availability from the history read. Publication
 has its own lifecycle outside map-edit history.
 
-The listing's confirmation metadata describes a policy, target, consequence and
-the documented read that resolves the subject. It is advisory: the client owns
+The listing's confirmation metadata describes a policy, target, consequence, the
+word for the button that agrees and the documented read that resolves the
+subject. It is advisory: the client owns
 the decision and dispatches an approved action. Destructive, read-only,
 idempotence and external-access hints describe effects independently of undo.
 The task's requested publication decision belongs to the person; a published

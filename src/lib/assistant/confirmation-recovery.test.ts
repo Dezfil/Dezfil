@@ -20,7 +20,7 @@ import { POST as reserveHandler } from "@/app/api/assistant/runs/route";
 import { POST as messageHandler } from "@/app/api/assistant/messages/route";
 import { GET as recoveryHandler } from "@/app/api/assistant/runs/[id]/route";
 import { GET as pendingHandler } from "@/app/api/assistant/pending/route";
-import { POST as mapsPost } from "@/app/api/maps/route";
+import { GET as mapsGet, POST as mapsPost } from "@/app/api/maps/route";
 import * as mapRoute from "@/app/api/maps/[id]/route";
 import { GET as dependencies } from "@/app/api/maps/[id]/dependencies/route";
 import * as publishRoute from "@/app/api/maps/[id]/publish/route";
@@ -51,7 +51,7 @@ async function dispatch(request: Request): Promise<Response> {
   calls.push({ path: url.pathname, method: request.method, body: request.method === "GET" ? null : await request.clone().json().catch(() => null) });
   if (url.pathname === "/api/catalogue/tables") return catalogue(testAccountRequest(request));
   if (url.pathname === "/api/query") return query(request);
-  if (url.pathname === "/api/maps") return mapsPost(testAccountRequest(request));
+  if (url.pathname === "/api/maps") return (request.method === "GET" ? mapsGet : mapsPost)(testAccountRequest(request));
   if (p[2] === "maps") {
     if (p.length === 4) {
       const response = await mapRoute[request.method as "GET" | "PATCH" | "DELETE"](request, params(p[3]));
@@ -98,7 +98,7 @@ for (const approved of [true, false]) it(`recovery ${approved ? "approval" : "de
   const first = await seedMap("Duplicate name"); const other = await seedMap("Duplicate name");
   const { id, provider } = await start([reply(tool("publish_map", { id: first })), reply()], { context: { page: "builder", mapId: first, selectedLayerId: null } });
   const parked = await open(id);
-  expect(parked.confirmation).toEqual({ target: `Publish Duplicate name (${first})?`, consequence: "Anyone with the link can view its published data, unless published maps are paused." });
+  expect(parked.confirmation).toEqual({ target: `Publish Duplicate name (${first})?`, button: "Publish map", consequence: "Anyone with the link can view its published data, unless published maps are paused." });
   expect(parked.args).toEqual({ id: first });
   const { response } = await resolve(id, approved, { context: { page: "builder", mapId: other, selectedLayerId: null } });
   await response.text(); // Simulated lost approval response, recovered by GET.
@@ -129,6 +129,9 @@ it("conflicting supersession cannot abandon a pending action, while a new reserv
 
 for (const interleaved of [false, true]) it(`undo and redo preserve two confirmation pauses ${interleaved ? "with" : "without"} a manual edit`, async () => {
   const mapId = await seedMap();
+  // A second map of the name keeps the id in the question, so the manual edit
+  // may rename the first one while it waits.
+  await seedMap("Before pause");
   const { id, provider } = await start([
     reply(tool("update_map", { id: mapId, name: "Before pause" }), tool("publish_map", { id: mapId })),
     reply(tool("update_map", { id: mapId, name: "Between pauses" }), tool("unpublish_map", { id: mapId })),
