@@ -163,7 +163,7 @@ export function judge(uses, allowed) {
     if (listed.has(key)) findings.push({ check: "list", key, message: `listed twice: ${key}` });
     listed.set(key, row);
     if (!uses.has(key)) findings.push({ check: "list", key, message: `nothing does this any more, take the row out: ${key}` });
-    if (!row.goes && !row.why?.trim()) findings.push({ check: "list", key, message: `an exception without a reason: ${key}` });
+    if (!row.why?.trim()) findings.push({ check: "list", key, message: `an exception without a reason: ${key}` });
   }
   for (const [key, use] of uses) if (!listed.has(key)) findings.push({ check: use.check, key, message: `${use.what}: ${use.id}` });
   return findings;

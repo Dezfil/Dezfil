@@ -2766,7 +2766,7 @@ textarea.kit-field-field {
       <div class="principle"><span class="idx">R6</span><span class="pt"><b>Four motion roles</b><span>Panel 0.3s, micro 0.13s, entrance 0.22s on the settle curve, feedback 0.35s after a readable hold — all collapsing under reduced motion. Three continuous identities are named exceptions, not a fifth role, and stay as they are in code: the compass's linear tracking, the indefinite tile-preparation pulse, and the drag settle-and-reveal on its 250ms bespoke curve.</span></span></div>
       <div class="principle"><span class="idx">R7</span><span class="pt"><b>Control tiers and the hit-area contract</b><span>Three tiers — 38px chrome (carrying R4's chrome icon), 30px compact, and icon-action, whose visual size follows the icon tiers (R4) while its hit target is the contract's floor. The contract: every interactive target offers at least 24×24px of hit area regardless of visual size.</span></span></div>
       <div class="principle"><span class="idx">R8</span><span class="pt"><b>One primary: flat accent</b><span>The flat accent button is the only primary treatment; the gradient is retired.</span></span></div>
-      <div class="principle"><span class="idx">R9</span><span class="pt"><b>One field focus</b><span>A focused field tints its border to the accent, and the global <code>:focus-visible</code> ring is never suppressed.</span></span></div>
+      <div class="principle"><span class="idx">R9</span><span class="pt"><b>One field</b><span>White to type in, grey when held, and drawn by the kit alone. A focused field tints its border to the accent, and the global <code>:focus-visible</code> ring is never suppressed. An error stands under its field, in words and with a sign.</span></span></div>
       <div class="principle"><span class="idx">R10</span><span class="pt"><b>The voice, in five lines</b><span>1 · Plain sentences in the UI face — never mono for prose. 2 · Say what happened, then what to do next. 3 · Use the user's words — the vocabulary users bring from other map tools, no spec or engine terms. 4 · Errors are dismissible, human first, engine detail behind a disclosure. 5 · One idea per sentence; no exclamation marks.</span></span></div>
     </div>
   </section>
@@ -2813,13 +2813,26 @@ textarea.kit-field-field {
         <p class="note">Four variants, two tiers, and that is the whole set, the gradient primary retired. Busy and disabled both read without color: the label stays, a spinner joins it, and the cursor follows the app-wide convention.</p>
       </div>
 
-      <div class="spec-cell"><div class="sh">Field — <em>Field.module.css</em></div>
+      <div class="spec-cell"><div class="sh">Field — <em>Field.module.css</em> · white to type in, grey when held</div>
         <div class="stage col">
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-name" style="margin-bottom:6px">Layer name <small>optional</small></label>
+            <input class="kit-field-field" data-size="compact" id="specimen-name" type="text" value="Roads in Dezful">
+          </div>
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-host" style="margin-bottom:6px">Host</label>
+            <input class="kit-field-field" data-size="compact" id="specimen-host" type="text" value="Set by your server" disabled>
+          </div>
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-table" style="margin-bottom:6px">Table name</label>
+            <input class="kit-field-field" data-size="compact" id="specimen-table" type="text" value="roads" aria-invalid="true" aria-describedby="specimen-table-problem">
+            <p class="kit-field-message" id="specimen-table-problem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 22.2 20.4H1.8L12 3.6Z"/><path d="M12 10v4.2M12 17.4h.01"/></svg><span>A table named “roads” already exists. Choose another name.</span></p>
+          </div>
           <div class="stage" style="flex-wrap:nowrap">
-            <select class="kit-field-field" data-size="compact" style="flex:1" aria-label="Bucket method"><option>Quantile</option><option>Equal interval</option></select>
+            <span class="kit-field-dropdown" data-size="compact" style="flex:1"><select class="kit-field-field kit-field-choice" aria-label="Bucket method"><option>Quantile</option><option>Equal interval</option></select><span class="kit-field-caret" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span>
             <input class="kit-field-field" data-size="compact" type="number" inputmode="decimal" value="7" style="width:64px;flex:none" aria-label="Bucket count">
           </div>
-          <input class="kit-field-field" data-size="chrome" type="text" placeholder="Layer name…" aria-label="Layer name">
+          <label class="kit-field-box" style="width:100%;height:38px;gap:8px;padding:0 12px;color:var(--fg-faint)"><svg width="15" height="15" style="flex:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Search maps…" aria-label="Search maps"></label>
           <label class="kit-field-check">
             <span class="kit-field-checkWrap">
               <input type="checkbox" class="kit-field-checkInput" checked>
@@ -2828,7 +2841,7 @@ textarea.kit-field-field {
             Show in the legend
           </label>
         </div>
-        <p class="note">One focus treatment (R9): the border tints to the accent and the global ring is never suppressed. The checkbox is a real <code>input</code> with a drawn box over it, so keyboard and form behavior are the browser's — and its hit area reaches 24px outward without moving a neighbour.</p>
+        <p class="note">One look for every form: the name above in sentence case, the panel's own tone where you can type and the raised one where you cannot, one drawn caret. One focus treatment (R9): the border tints to the accent and the global ring is never suppressed; a box around a sign and a field wears both for the field in it. What is wrong stands 6px under the field with a sign, and goes as the field changes. The checkbox is a real <code>input</code> with a drawn box over it, so keyboard and form behavior are the browser's, and its hit area reaches 24px outward without moving a neighbour.</p>
       </div>
 
       <div class="spec-cell"><div class="sh">Switch — <em>Switch.module.css</em></div>

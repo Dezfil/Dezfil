@@ -30,7 +30,7 @@ import { collect, fieldUses, judge, KIT_COMPONENT, KIT_SHEET } from "../scripts/
  * cannot read at all is named by the faint boundary's own list.
  */
 
-type Row = { check: string; id: string; why?: string; goes?: boolean };
+type Row = { check: string; id: string; why?: string };
 type Finding = { check: string; key: string; message: string };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
