@@ -97,6 +97,6 @@ export function failureKind(facts: FailureFacts | undefined): FailureKind {
   if (!facts) return "other";
   const { status, code } = facts;
   if (status === null) return "silent";
-  if (status === 408 || status === 504 || code?.endsWith("_timeout")) return "slow";
+  if (status === 504 || code?.endsWith("_timeout")) return "slow";
   return status === 429 || status === 503 ? "busy" : "other";
 }

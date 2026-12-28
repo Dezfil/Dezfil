@@ -62,7 +62,7 @@ describe("what a failure is told by", () => {
 
   it.each([
     [429, null, "busy"], [503, null, "busy"], [503, "ingress_unavailable", "busy"],
-    [504, null, "slow"], [408, null, "slow"], [422, "query_timeout", "slow"], [503, "data_processing_timeout", "slow"],
+    [504, null, "slow"], [422, "query_timeout", "slow"], [503, "data_processing_timeout", "slow"],
     [500, "internal", "other"], [502, null, "other"], [404, "not_found", "other"], [403, "forbidden", "other"],
     [null, null, "silent"],
   ] as const)("status %s with code %s is %s", (status, code, kind) => {
