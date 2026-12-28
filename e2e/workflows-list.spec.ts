@@ -75,12 +75,11 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
     await expect(page.getByRole("article").filter({ hasText: chainName })).toHaveCount(1);
     await page.getByRole("button", { name: /^All/ }).click();
     // A search with no match is a content result with its own note, not the
-    // workspace-empty state. The grid keeps its standing New tile either way
-    // (as the Maps gallery does), so the telling place is the list view: its
-    // empty-state tile appears only when there are no workflows at all.
+    // workspace-empty state: the heading keeps its button, and the block
+    // offers to clear the search.
     await page.getByRole("button", { name: "List view" }).click();
     await page.getByRole("textbox", { name: "Search workflows" }).fill(`nothing named this ${runId}`);
-    await expect(page.getByText("No workflows match. Clear the search or filters.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^No workflows match/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "New workflow" })).toHaveCount(1);
     await page.getByRole("textbox", { name: "Search workflows" }).fill("");
     await expect(page.getByRole("button", { name: `Open ${chainName}` })).toHaveCount(1);

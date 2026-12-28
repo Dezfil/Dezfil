@@ -259,8 +259,8 @@ test("the Projects list and the project home", async ({
       });
     });
     await page.goto("/projects");
-    // The empty state is the tile alone: the line under it was struck.
-    await expect(page.getByText("A name, nothing else")).toBeVisible();
+    // The empty list says so, with no line under the title.
+    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
     await expect(
       page.getByText("Until then everything simply lives here", { exact: false }),
     ).toHaveCount(0);
@@ -393,7 +393,7 @@ test("the Projects list and the project home", async ({
     await expect(cardNamed(page, P2)).toBeVisible();
     await expect(page.locator("article")).toHaveCount(1);
     await page.getByLabel("Search projects").fill("zzz-nothing");
-    await expect(page.getByText("No projects match.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^No projects match/ })).toBeVisible();
     await expect(page.getByLabel("Search projects")).toBeVisible();
     await page.getByLabel("Search projects").fill("");
     // The list view renders the columns and the same facts.

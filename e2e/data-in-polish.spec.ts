@@ -416,9 +416,9 @@ test("the populated grid opens with the Add-data ghost — render-only, first ce
   await expect(page.getByRole("dialog", { name: "Add data" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Zero-match keeps its non-actionable prose — no ghost, no grid.
+  // Zero-match says so in the list's place: no ghost, no grid.
   await page.getByPlaceholder(/Search data/).fill("zz-nothing-matches-zz");
-  await expect(page.getByText(/No tables match/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^No data matches/ })).toBeVisible();
   expect(await grid.count()).toBe(0);
   await page.getByPlaceholder(/Search data/).clear();
 

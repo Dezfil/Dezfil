@@ -109,9 +109,13 @@ const faceParts = (filter: Locator) =>
     name: (el.querySelector("[class*='faceName']")?.textContent ?? "").trim(),
     count: el.querySelector("[data-scope-count]")?.textContent?.trim() ?? null,
   }));
-/* The heading's second line: the paragraph after the title,
-   present only when the list is narrowed or scoped. */
-const subline = (page: Page) => page.locator("h1 + p");
+/* The heading's second line: the paragraph under the title, present
+   only when a project is picked. What a search leaves stands beside
+   Sort, so the line above the toolbar never comes and goes with it. */
+const subline = (page: Page) => page.locator("[data-list-heading] p");
+const left = (page: Page) => page.locator("[data-list-count]");
+/** The list's place, when it says something instead of a list. */
+const nothing = (page: Page) => page.locator("[data-list-shows]").getByRole("heading", { level: 2 });
 
 test("the list filter across Maps, Workflows and Data", async ({
   page,
@@ -267,11 +271,12 @@ test("the list filter across Maps, Workflows and Data", async ({
     await expect(page.getByText(`in ${PA}`, { exact: true })).toBeVisible();
     // A search inside the scope says what is shown of what.
     await page.getByLabel("Search maps").fill("Depot");
-    await expect(subline(page)).toHaveText(`1 of ${inPa} in ${PA} shown`);
+    await expect(left(page)).toHaveText(`1 of ${inPa} shown`);
     // A zero match says so too, beside the no-match state.
     await page.getByLabel("Search maps").fill("zzz-nothing");
-    await expect(page.getByText("No maps match", { exact: false })).toBeVisible();
-    await expect(subline(page)).toHaveText(`0 of ${inPa} in ${PA} shown`);
+    await expect(nothing(page)).toContainText("No maps match");
+    await expect(left(page)).toHaveText(`0 of ${inPa} shown`);
+    await expect(subline(page)).toHaveText(`${inPa} in ${PA}`);
     await page.getByLabel("Search maps").fill("");
   });
 
@@ -316,17 +321,17 @@ test("the list filter across Maps, Workflows and Data", async ({
     await page.reload();
     await expect(subline(page)).toContainText(`in ${PA}`);
     // An unknown project and one the caller does not reach answer alike,
-    // so the refusal does not say which.
-    const absent = page
-      .getByRole("alert")
-      .getByText("The requested resource was not found.");
+    // so the page does not say which.
+    const absent = async () => {
+      await expect(nothing(page)).toHaveText("This project can't be opened");
+      await expect(filterButton(page)).toContainText("This project");
+      await expect(page.getByRole("button", { name: "Show all maps", exact: true })).toBeVisible();
+      await expect(page.getByText(M2)).toHaveCount(0);
+    };
     await page.goto("/maps?project=ghost-id");
-    await expect(absent).toBeVisible();
-    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-    await expect(page.getByText(M2)).toHaveCount(0);
+    await absent();
     await page.goto("/maps?project=");
-    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-    await expect(page.getByText(M2)).toHaveCount(0);
+    await absent();
     const doomed = (
       (await api(page, "POST", "/api/projects", {
         name: `Doomed ${runId}`,
@@ -336,8 +341,10 @@ test("the list filter across Maps, Workflows and Data", async ({
     await expect(subline(page)).toContainText(`in Doomed ${runId}`);
     await api(page, "DELETE", `/api/projects/${doomed}`);
     await page.reload();
-    await expect(absent).toBeVisible();
-    await expect(page.getByText(M2)).toHaveCount(0);
+    await absent();
+    await page.getByRole("button", { name: "Show all maps", exact: true }).click();
+    await expect(page).toHaveURL(/\/maps$/);
+    await expect(page.getByText(M2)).toBeVisible();
   });
 
   await test.step("Workflows: counts and results stay workflow-origin, the builder filing refused; scoped New files at birth", async () => {
@@ -389,9 +396,9 @@ test("the list filter across Maps, Workflows and Data", async ({
     ).toBeVisible();
     // Search composes: what is shown of what, a zero match included.
     await page.getByLabel("Search workflows").fill("Hex");
-    await expect(subline(page)).toHaveText(`1 of ${inPa} in ${PA} shown`);
+    await expect(left(page)).toHaveText(`1 of ${inPa} shown`);
     await page.getByLabel("Search workflows").fill("zzz-none");
-    await expect(subline(page)).toHaveText(`0 of ${inPa} in ${PA} shown`);
+    await expect(left(page)).toHaveText(`0 of ${inPa} shown`);
     await page.getByLabel("Search workflows").fill("");
     // Scoped New through the dialog files at birth.
     await page.getByRole("button", { name: "New workflow", exact: true }).click();
@@ -500,7 +507,7 @@ test("the list filter across Maps, Workflows and Data", async ({
     const loose = page.locator(`[data-table-row="${T_LOOSE}"]`);
     await expect(loose).toBeVisible();
     await expect(loose).toContainText("not in a project");
-    // Data search composes with the scope and the heading follows.
+    // Data search composes with the scope and the count follows.
     await filterButton(page).click();
     await menuRow(page, PA).click();
     const scopedDatasets = ((await api(
@@ -509,13 +516,9 @@ test("the list filter across Maps, Workflows and Data", async ({
       `/api/tables?project=${pa}`,
     )) as unknown[]).length;
     await page.getByLabel("Search data").fill(T_UP);
-    await expect(subline(page)).toHaveText(
-      `1 of ${scopedDatasets} in ${PA} shown`,
-    );
+    await expect(left(page)).toHaveText(`1 of ${scopedDatasets} shown`);
     await page.getByLabel("Search data").fill("zzz-none");
-    await expect(subline(page)).toHaveText(
-      `0 of ${scopedDatasets} in ${PA} shown`,
-    );
+    await expect(left(page)).toHaveText(`0 of ${scopedDatasets} shown`);
     await page.getByLabel("Search data").fill("");
     // Unrelated address state survives a scope change.
     await page.goto("/data?zzunrelated=1");
@@ -725,10 +728,8 @@ test("Data: imports under a project scope join it, said on the tile and in the d
       const gridView = () =>
         page.getByRole("button", { name: "Grid view", exact: true }).click();
       await page.goto(`/data?project=${pd}`);
-      // Resolved-empty presentation: the project holds no dataset yet.
-      await expect
-        .soft(page.getByRole("button", { name: `Add data in ${PD}` }))
-        .toBeVisible();
+      // The project holds no dataset yet: the empty list names it.
+      await expect.soft(nothing(page)).toHaveText(`No data in ${PD} yet`);
       await page.goto("/data?project=none");
       await gridView();
       await expect

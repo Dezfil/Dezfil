@@ -12,7 +12,7 @@
 // Environment: the documented gate — production standalone,
 // DEZFIL_RENDER_CAP_FEATURES=2000, third-party hosts blocked. Run via
 // `npm run e2e:states` with DEZFIL_BASE_URL pointing at the server.
-import { test, expect, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
@@ -50,29 +50,33 @@ const LIVE_SCREENS = [
     path: "/maps",
     api: "/api/maps",
     pendingLabel: "Reading your maps…",
-    emptyName: /New map Start from a blank map/,
-    // The one unreachable-server sentence, authored here as a literal
-    // on purpose — never imported from the app.
-    failedText: "Couldn't load the maps. Is the server reachable?",
+    emptyName: "New map",
+    // Authored here as a literal on purpose, never imported from the app.
+    failedText: "Your maps didn't load",
     chip: true,
   },
   {
     path: "/data",
     api: "/api/tables",
     pendingLabel: "Reading your tables…",
-    emptyName: /Add data Upload a file or import from a source/,
-    failedText: "Couldn't load the tables. Is the server reachable?",
+    emptyName: "Add data",
+    failedText: "Your data didn't load",
     chip: true,
   },
   {
     path: "/connections",
     api: "/api/connections/postgis",
     pendingLabel: "Reading your connections…",
-    emptyName: /Add connection Snapshot tables from a PostGIS database/,
-    failedText: "Couldn't load the connections. Is the server reachable?",
+    emptyName: "Add connection",
+    failedText: "Your connections didn't load",
     chip: false,
   },
 ] as const;
+
+/** The empty list's own button; the heading's, hidden then, never stands in
+ * for it. */
+const emptyButton = (page: Page, name: string) =>
+  page.locator('[data-list-shows="empty"]').getByRole("button", { name, exact: true });
 
 test("the live screens hold pending truthfully and retry their failed loads", async ({
   page,
@@ -135,7 +139,7 @@ test("the live screens hold pending truthfully and retry their failed loads", as
         ).toBeVisible();
       }
       await expect(
-        page.getByRole("button", { name: screen.emptyName }),
+        emptyButton(page, screen.emptyName),
       ).toHaveCount(0);
       // Release the held answer: only now do the actionable empty state
       // and the zero count appear.
@@ -147,7 +151,7 @@ test("the live screens hold pending truthfully and retry their failed loads", as
         body: "[]",
       })));
       await expect(
-        page.getByRole("button", { name: screen.emptyName }),
+        emptyButton(page, screen.emptyName),
       ).toBeVisible();
       if (screen.chip) {
         await expect(
@@ -161,7 +165,9 @@ test("the live screens hold pending truthfully and retry their failed loads", as
       await page.goto(screen.path);
       const retry = page.getByRole("button", { name: "Try again" });
       await expect(retry).toBeVisible();
-      await expect(page.getByText(screen.failedText)).toBeVisible();
+      await expect(page.getByRole("alert")).toHaveText(
+        `${screen.failedText}The server can't be reached. Check your connection, then try again.`,
+      );
       await consumeExpected(
         consoleErrors,
         new RegExp(screen.api.replaceAll("/", "\\/")),
@@ -169,7 +175,7 @@ test("the live screens hold pending truthfully and retry their failed loads", as
       mode = "empty";
       await retry.click();
       await expect(
-        page.getByRole("button", { name: screen.emptyName }),
+        emptyButton(page, screen.emptyName),
       ).toBeVisible();
     });
   }
@@ -258,17 +264,13 @@ test("first-run empty Maps screen shows its guidance, never a blank gallery", as
   // state is the one under test, whatever an earlier run left behind.
   await page.getByRole("button", { name: "Grid view", exact: true }).click();
   // Grid view's designed first-run state: the counted-empty chips and
-  // the ghost tile inviting the first map.
+  // the block inviting the first map.
   await expect(page.getByRole("button", { name: /^All · 0/ })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /New map Start from a blank map/ }),
-  ).toBeVisible();
-  // List view presents the same actionable state — the tile, not a prose
-  // shrug (resolved-empty is the screen's first action in both views).
+  await expect(emptyButton(page, "New map")).toBeVisible();
+  // List view presents the same state: which view a list has makes no
+  // difference while there is none.
   await page.getByRole("button", { name: "List view", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: /New map Start from a blank map/ }),
-  ).toBeVisible();
+  await expect(emptyButton(page, "New map")).toBeVisible();
   // And with real maps behind it, a zero-match search is its own
   // designed state, never a blank gallery. The map is seeded HERE so the
   // documented standalone command holds on a fresh data directory too
@@ -285,7 +287,7 @@ test("first-run empty Maps screen shows its guidance, never a blank gallery", as
   await page.reload();
   await page.getByLabel("Search maps").fill("zz_nothing_matches_zz");
   await expect(
-    page.getByText("No maps match. Clear the search or filters."),
+    page.getByRole("heading", { name: /^No maps match/ }),
   ).toBeVisible();
   const unexpected = consoleErrors.filter(
     (e) => !isAllowedConsoleError(e.text, e.url),

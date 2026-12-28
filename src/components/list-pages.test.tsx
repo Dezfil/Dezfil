@@ -176,7 +176,8 @@ beforeEach(() => {
     const url = String(input);
     if (init?.method && init.method !== "GET") {
       posted.push(url);
-      return new Promise<Response>(() => {});
+      const made = says[`${init.method} ${url}`];
+      return made ? Promise.resolve(made()) : new Promise<Response>(() => {});
     }
     asked.push(url);
     return says[url] ? Promise.resolve(says[url]()) : new Promise<Response>(() => {});
@@ -320,6 +321,18 @@ describe("Users", () => {
 });
 
 describe("Projects", () => {
+  it("puts the focus on the title when the first project, made from the block, takes its place", async () => {
+    answers(Projects, []);
+    await open(Projects);
+    await press("New project");
+    says["POST /api/projects"] = json(Projects.item("Quays"), 201);
+    says["/api/projects"] = json([Projects.item("Quays")]);
+    await form.type(form.one('[role="dialog"]').querySelector("input")!, "Quays");
+    await form.press(form.button("Create"));
+    await form.settle();
+    expect([form.all('[role="dialog"]').length, shows(), focused()]).toEqual([0, "list", "h1"]);
+  });
+
   it("says what is in no project only under the list", async () => {
     answers(Projects, [Projects.item("Quays")]);
     says["/api/maps"] = json([Maps.item("Berths")]);
