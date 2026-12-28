@@ -56,6 +56,13 @@ const NAME_PART = /[A-Za-z0-9_$\u0080-\uffff]/;
  * asked of the engine itself, for every statement that runs (`closedSql`).
  */
 export function wrappable(sql: string): string {
+  // Behind the semicolon there may be a comment, and another one before it.
+  let body = trimmed(sql);
+  for (let i = 0, again = trimmed(body); again !== body && i < 8; i++, again = trimmed(body)) body = again;
+  return body;
+}
+
+function trimmed(sql: string): string {
   const n = sql.length;
   let lastCode = -1;
   let i = 0;
@@ -103,8 +110,14 @@ export function wrappable(sql: string): string {
             i += 2;
             continue;
           }
-          closed = true;
           i++;
+          // On the next line the same string goes on, escapes and all.
+          const more = escapes ? /^[ \t\f]*[\n\r][ \t\n\r\f]*'/.exec(sql.slice(i)) : null;
+          if (more) {
+            i += more[0].length;
+            continue;
+          }
+          closed = true;
           break;
         }
         i++;

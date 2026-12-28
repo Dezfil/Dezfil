@@ -86,6 +86,7 @@ describe("a statement put into brackets", () => {
     expect((await run("SELECT id --\r, name\n-- a comment\nFROM roads; -- the end")).preview).toEqual([{ id: "1", name: "owned" }]);
     expect((await run("SELECT id FROM roads --\f WHERE false")).rowCount).toBe(1);
     expect((await run("SELECT id AS a$$ FROM roads -- $$")).preview).toEqual([{ "a$$": "1" }]);
+    expect((await run("SELECT id AS a FROM roads /* a */ -- b\n; -- c")).preview).toEqual([{ a: "1" }]);
     expect((await run("SELECT id AS a FROM roads;\u00a0\u2028\n")).preview).toEqual([{ a: "1" }]);
   });
 

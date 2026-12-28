@@ -8,7 +8,7 @@ import { limits } from "./limits";
 import { ApiError } from "./api/errors";
 import { DatasetUnavailable, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
-import { effectiveSql, wrappable, OD_GEOMETRY } from "./query/compile";
+import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
 import { AGG_ELEV, isAggregated, isOdViz, type LayerFilter } from "./viz";
 import { publishedFieldsFor, type PublishedMapContext } from "./publish/published-fields";
@@ -120,6 +120,9 @@ export interface RenderLayerOpts {
    * engine can write it, which costs a third of building it here. The answer
    * returned then says what it is and holds no features. */
   written?: (json: Buffer<ArrayBuffer>) => void;
+  /** What a reader has selected: rows of the layer's own result, before its
+   * filters and its cells. */
+  selections?: LayerFilter[];
 }
 
 /**
@@ -169,7 +172,7 @@ export async function layerAnswer(
   scope = layerEvaluation(scope, layer);
   const caps: RenderLimits = opts.limits ?? { features: limits.renderCapFeatures, bytes: limits.renderCapBytes };
   return boundedEvaluation(async (conn, bounds) => {
-    const compiledSql = await namedSql(conn, layer.sql);
+    const compiledSql = filteredSql(await namedSql(conn, layer.sql), opts.selections ?? []);
     const aggregated = isAggregated(layer.viz);
     const rawSub = `(${wrappable(compiledSql)}) AS q`;
     const described = await conn.runAndReadAll(
