@@ -215,7 +215,7 @@ export function bundledFfmpeg() {
 }
 
 /**
- * Encode frames (PNG, all one size) as a muted WebM loop, VP8 through the
+ * Encode frames (PNG, all one size) as a muted WebM loop, VP9 through the
  * bundled ffmpeg, which reads JPEG frames alone. The settings are fixed and
  * single-threaded, and no clock, version or random identifier is written,
  * so the bytes are a function of the frames: the same frames give the same
@@ -225,7 +225,7 @@ export async function encodeWebm(frames, output) {
   const args = [
     "-hide_banner", "-loglevel", "error", "-y",
     "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(CADENCE), "-i", "pipe:0",
-    "-an", "-c:v", "libvpx", "-threads", "1", "-deadline", "good", "-cpu-used", "0",
+    "-an", "-c:v", "libvpx-vp9", "-threads", "1", "-row-mt", "0", "-deadline", "good", "-cpu-used", "2",
     "-crf", "10", "-b:v", "2M", "-auto-alt-ref", "0", "-g", String(MAX_FRAMES), "-pix_fmt", "yuv420p",
     "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact",
     "-f", "webm", output,

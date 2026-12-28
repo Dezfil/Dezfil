@@ -513,7 +513,7 @@ describe("the recording encoder", () => {
     const one = await encodeWebm(frames, join(scratch, "one.webm"));
     const two = await encodeWebm(frames, join(scratch, "two.webm"));
     expect(Buffer.compare(one, two)).toBe(0);
-    expect(webmInfo(one)).toEqual({ width: 64, height: 48, length: 13 / CADENCE, codec: "V_VP8" });
+    expect(webmInfo(one)).toEqual({ width: 64, height: 48, length: 13 / CADENCE, codec: "V_VP9" });
     expect(one.toString("latin1")).not.toMatch(/Lavf\d|Lavc\d|libvpx v/);
   });
 });

@@ -38,7 +38,7 @@ commit what changed.
 - A recording is not filmed in real time: each step is done, the page
   settles, and the frame is held for the step's number of frames at ten a
   second, so a recording lasts its frame count, eight seconds at most.
-  Playwright's own ffmpeg encodes the frames as a muted VP8 WebM,
+  Playwright's own ffmpeg encodes the frames as a muted VP9 WebM,
   single-threaded with fixed settings, so the same frames give the same
   bytes. Each take's first frame is its poster. A recording over 1,500,000
   bytes fails the run: hold fewer frames or declare a crop, never a smaller
