@@ -18,8 +18,9 @@ type Sources = Record<string, string>;
  * OGR_GPKG_STREAM_BASE_IMPL and the GDAL_ words are for the geospatial reader;
  * the app sets them itself, whatever the environment says. */
 const plumbing = new Set(["NODE_ENV", "HOSTNAME", "NEXT_RUNTIME", "TZ", "CI", "PATH", "UV_THREADPOOL_SIZE", "HTTP_PROXY", "OGR_GPKG_STREAM_BASE_IMPL", "GDAL_HTTP_PROXY", "GDAL_HTTPS_PROXY",
-  // The provider SDKs read these themselves; the code names them only to cancel them on a person's key.
-  "ANTHROPIC_CUSTOM_HEADERS", "OPENAI_CUSTOM_HEADERS"]);
+  // The provider SDKs read these themselves; the code names them only to cancel them on a person's key,
+  // and to send the instance's key with the token beside it.
+  "ANTHROPIC_CUSTOM_HEADERS", "OPENAI_CUSTOM_HEADERS", "ANTHROPIC_AUTH_TOKEN"]);
 /** The settings readers a consumer imports, by module: the numbers' and
  * switches' resolver, and the service addresses' resolver. */
 const RESOLVERS: Record<string, readonly string[]> = {

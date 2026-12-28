@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
   // An address no page answers renders src/app/global-not-found.tsx with a
   // 404 status: with several root layouts there is no top-level one to hold
   // the framework's not-found page otherwise.
-  experimental: { proxyClientMaxBodySize: 17 * 1024 * 1024, globalNotFound: true },
+  // next dev also writes upgrade advice for coding agents into AGENTS.md; off
+  // for the reason given at agentRules below.
+  experimental: { proxyClientMaxBodySize: 17 * 1024 * 1024, globalNotFound: true, agentUpgrade: false },
   outputFileTracingIncludes: {
     // The second and third lines are what the engine for people's queries
     // runs, in a process of its own that no import leads to.
