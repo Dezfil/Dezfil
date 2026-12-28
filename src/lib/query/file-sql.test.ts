@@ -91,6 +91,17 @@ const indirect = [
  "SELECT * FROM duckdb_temporary_files()",
  "SELECT * FROM duckdb_logs_parsed('QueryLog')",
  "SELECT current_query()",
+ "SELECT json_serialize_plan('SELECT * FROM roads')",
+ "SELECT main.json_serialize_plan('SELECT * FROM ' || 'read_parquet(''missing.parquet'')', optimize := true)",
+ "SELECT list_transform(['SELECT 1'], lambda x: json_serialize_plan(x))",
+ "SELECT * FROM query('SELECT json_serialize_plan(''SELECT 1'')')",
+ "SELECT view_name FROM duckdb_views() JOIN (SELECT 'x' AS sql) USING (sql)",
+ "SELECT view_name FROM duckdb_views() ASOF JOIN (SELECT 'x' AS SQL) USING (SQL)",
+ "SELECT view_name FROM duckdb_views() SEMI JOIN (SELECT 'x' AS sql) USING (sql)",
+ "SELECT view_name FROM (SELECT 'x' AS sql) LEFT JOIN duckdb_views() USING (sql)",
+ "SELECT view_name FROM duckdb_views() NATURAL JOIN (SELECT 'x' AS sql)",
+ "SELECT view_name FROM (duckdb_views() CROSS JOIN roads) JOIN (SELECT 'x' AS sql) USING (sql)",
+ "SELECT database_name FROM duckdb_databases() JOIN (SELECT 'x' AS path) USING (path)",
 ];
 it.each(indirect)("refuses indirect file or discovery SQL: %s", async sql => {
  await expect(executeQuery(scope(), sql)).rejects.toMatchObject({ code: "sql_rejected" });
@@ -153,6 +164,9 @@ it("keeps outer queries over safe catalogue projections and unrelated dataset co
  for (const sql of [
   "SELECT * FROM (SELECT view_name FROM duckdb_views() WHERE NOT internal) q",
   "SELECT r.* FROM roads r JOIN duckdb_views() v ON v.view_name = 'roads' WHERE NOT v.internal",
+  "SELECT view_name FROM duckdb_views() JOIN (SELECT 'roads' AS view_name) USING (view_name)",
+  "SELECT view_name FROM duckdb_views() JOIN duckdb_schemas() USING (schema_name)",
+  "SELECT * FROM roads JOIN (SELECT 'owned' AS sentinel) USING (sentinel)", "SELECT * FROM roads NATURAL JOIN (SELECT 'owned' AS sentinel)",
  ]) await expect(executeQuery(scope(), sql)).resolves.toBeDefined();
 
 });

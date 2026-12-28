@@ -27,6 +27,8 @@ const FORBIDDEN = new Set([
   "duckdb_secrets", "duckdb_secret_types", "which_secret", "duckdb_variables", "duckdb_prepared_statements",
   "pg_prepared_statements", "pg_proc", "duckdb_profiling_settings",
   "glob", "sniff_csv", "shapefile_meta",
+  // It plans a statement given as a text, which nothing here has checked.
+  "json_serialize_plan",
 ]);
 const SAFE_SETTINGS = new Set([
   "memory_limit", "max_memory", "threads", "worker_threads", "timezone", "calendar", "default_order", "default_null_order",

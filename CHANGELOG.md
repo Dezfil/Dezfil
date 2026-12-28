@@ -18,6 +18,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A published map with more widget cards than fit ends them above the credit line
   and scrolls them there. The last card ran behind it.
 
+### Security
+
+- Where several accounts share an instance, SQL could learn some things about a
+  dataset that nobody shared with it: the names of its columns, the number of its
+  rows and between which values they lie. It could also find out the path of the
+  file behind a dataset it may read. Both are refused now. No whole row could be
+  read that way, nothing could be changed, and published maps were not concerned.
+  All versions before this one are affected.
+
 ## [0.11.0]
 
 ### Changed
