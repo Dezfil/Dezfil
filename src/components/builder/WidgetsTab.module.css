@@ -215,7 +215,11 @@
   font-size: 12.5px;
 }
 
-.field select,
+.pick {
+  height: 32px;
+  font-size: inherit;
+}
+
 .field input,
 .field textarea {
   width: 100%;
@@ -227,7 +231,6 @@
   font: inherit;
 }
 
-.field select,
 .field input {
   height: 32px;
 }
@@ -238,7 +241,6 @@
   min-height: 72px;
 }
 
-.field select:hover,
 .field input:hover,
 .field textarea:hover {
   border-color: var(--accent);
@@ -309,7 +311,7 @@
   min-height: 56px;
 }
 
-:global(body[data-builder-phone]) .field :is(select, input),
+:global(body[data-builder-phone]) .field input,
 :global(body[data-builder-phone]) .formActions button {
   height: 40px;
 }

@@ -83,6 +83,12 @@
   resize: vertical;
 }
 
+/* A dropdown of a setting; in a calculation's row up to three share the
+   width with Remove. */
+.pick {
+  height: 31px;
+}
+
 /* The Result's Table name names a new dataset: typed as SQL will read it,
    in mono. */
 .outputName {

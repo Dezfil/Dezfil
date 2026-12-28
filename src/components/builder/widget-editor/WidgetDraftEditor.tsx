@@ -12,6 +12,7 @@ import {
   type WidgetType,
 } from "@/lib/widgets";
 import type { ReactNode } from "react";
+import { Select } from "../../ui/Field";
 import type { Draft } from "./draft";
 import { WIDGET_TYPES } from "./draft";
 import styles from "../WidgetsTab.module.css";
@@ -122,7 +123,9 @@ export function WidgetDraftEditor({
       {draft.type !== null && draft.type !== "note" && layers.length > 1 && (
         <label className={styles.field}>
           Layer
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.layerId ?? ""}
             onChange={(e) => patchDraft({ layerId: e.target.value })}
           >
@@ -131,14 +134,16 @@ export function WidgetDraftEditor({
                 {l.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {draft.type === "formula" && (
         <label className={styles.field}>
           Aggregate
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.agg}
             onChange={(e) => patchDraft({ agg: e.target.value as WidgetAgg })}
           >
@@ -147,7 +152,7 @@ export function WidgetDraftEditor({
                 {a}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
@@ -156,7 +161,9 @@ export function WidgetDraftEditor({
         !(draft.type === "formula" && draft.agg === "count") && (
           <label className={styles.field}>
             {draft.type === "category" ? "Group by" : "Field"}
-            <select
+            <Select
+              tier="place"
+              className={styles.pick}
               value={draft.field ?? ""}
               onChange={(e) => patchDraft({ field: e.target.value || null })}
             >
@@ -168,28 +175,32 @@ export function WidgetDraftEditor({
                   </option>
                 ),
               )}
-            </select>
+            </Select>
           </label>
         )}
 
       {draft.type === "category" && (
         <label className={styles.field}>
           Rank by
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.agg}
             onChange={(e) => patchDraft({ agg: e.target.value as WidgetAgg })}
           >
             <option value="count">count</option>
             <option value="sum">sum of…</option>
             <option value="avg">avg of…</option>
-          </select>
+          </Select>
         </label>
       )}
 
       {draft.type === "category" && draft.agg !== "count" && (
         <label className={styles.field}>
           Over field
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             value={draft.aggField ?? ""}
             onChange={(e) => patchDraft({ aggField: e.target.value || null })}
           >
@@ -199,7 +210,7 @@ export function WidgetDraftEditor({
                 {f.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
@@ -231,7 +242,9 @@ export function WidgetDraftEditor({
           </label>
           <label className={styles.field}>
             Format
-            <select
+            <Select
+              tier="place"
+              className={styles.pick}
               value={draft.format ?? ""}
               onChange={(e) =>
                 patchDraft({
@@ -245,7 +258,7 @@ export function WidgetDraftEditor({
                   {FORMAT_LABELS[f]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={styles.field}>
             Note

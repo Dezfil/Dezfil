@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { OperationParameter } from "@/lib/operations/catalog";
 import type { Aggregate } from "@/lib/operations/spatial-join";
+import { Select } from "../../ui/Field";
 import { Switch } from "../../ui/Switch";
 import {
   ceilingSentence,
@@ -104,9 +105,10 @@ export function ParameterRow({
             onChange={(e) => onChange(e.target.checked)}
           />
         ) : parameter.type === "enum" ? (
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             id={`param-${parameter.name}`}
-            className={styles.text}
             data-param={parameter.name}
             value={typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value)}
@@ -116,7 +118,7 @@ export function ParameterRow({
                 {option}
               </option>
             ))}
-          </select>
+          </Select>
         ) : parameter.type === "enum_list" ? (
           <div className={styles.checks}>
             {(parameter.options ?? []).map((option) => {
@@ -173,9 +175,10 @@ export function ParameterRow({
             })}
           </div>
         ) : parameter.type === "field" ? (
-          <select
+          <Select
+            tier="place"
+            className={styles.pick}
             id={`param-${parameter.name}`}
-            className={styles.text}
             data-param={parameter.name}
             value={typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value)}
@@ -186,7 +189,7 @@ export function ParameterRow({
                 {column.name}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <CarriedValues
             value={Array.isArray(value) ? value : []}
@@ -233,8 +236,9 @@ function CarriedValues({
     <div className={styles.carry}>
       {rows.map((row, index) => (
         <div key={index} className={styles.carryRow}>
-          <select
-            className={styles.text}
+          <Select
+            tier="place"
+            className={styles.pick}
             aria-label={`Aggregate ${index + 1}`}
             data-carry-aggregate={index}
             value={row.aggregate ?? "count"}
@@ -253,10 +257,11 @@ function CarriedValues({
                 {aggregate}
               </option>
             ))}
-          </select>
+          </Select>
           {row.aggregate !== "count" && row.aggregate !== undefined && (
-            <select
-              className={styles.text}
+            <Select
+              tier="place"
+              className={styles.pick}
               aria-label={`Column ${index + 1}`}
               data-carry-field={index}
               value={row.field ?? ""}
@@ -268,7 +273,7 @@ function CarriedValues({
                   {column.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {/* **What to call it**, where the parameter says a value may be
               named. The join refuses a carried value whose derived name

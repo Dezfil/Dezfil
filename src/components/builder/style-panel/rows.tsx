@@ -5,6 +5,7 @@ import type { RgbaColor } from "@/lib/style/style";
 import { toHex, fromHex } from "@/lib/style/color";
 import { formatBreak } from "@/lib/style/class-labels";
 import { useSliderInteraction } from "./use-slider-interaction";
+import { Select } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import { UnsavedField } from "../UnsavedFields";
 import styles from "../StylePanel.module.css";
@@ -96,7 +97,8 @@ export function SelectRow({
   return (
     <div className={styles.row}>
       <span className={styles.rowLabel}>{label}{typeof label === "string" && <UnsavedField label={label} />}</span>
-      <select
+      <Select
+        tier="place"
         className={styles.select}
         aria-label={name}
         value={value}
@@ -104,7 +106,7 @@ export function SelectRow({
         onChange={(e) => onChange(e.target.value)}
       >
         {children}
-      </select>
+      </Select>
     </div>
   );
 }

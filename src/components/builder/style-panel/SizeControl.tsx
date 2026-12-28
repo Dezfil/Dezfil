@@ -2,6 +2,7 @@
 
 import type { SizeScale } from "@/lib/style/style";
 import type { LayerField } from "@/lib/layer-service";
+import { Select } from "../../ui/Field";
 import { SliderRow } from "./rows";
 import { UnsavedField } from "../UnsavedFields";
 import styles from "../StylePanel.module.css";
@@ -113,7 +114,8 @@ export function SizeControl({
       )}
       <div className={styles.row}>
         <span className={styles.rowLabel}>Scale by</span>
-        <select
+        <Select
+          tier="place"
           className={styles.select}
           value={scale?.attribute ?? "none"}
           disabled={disabled}
@@ -126,7 +128,7 @@ export function SizeControl({
               {f.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </>
   );

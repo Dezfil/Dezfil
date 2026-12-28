@@ -1748,8 +1748,6 @@
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> \"Choose a column…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {aggregate}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <option> {column.name}",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <select.text>",
-      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <select.text> #2",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.number>",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.slider>",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <p.problem> {floored ? `A ${parameter.name.replace(/",
@@ -1765,8 +1763,6 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {option}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> \"Choose an input first.\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {helpLine(parameter.description)}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <select.text>",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <select.text> #2",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span.unit> \"(m)\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span.unit> \"(min)\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
@@ -1815,7 +1811,8 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {refusals[parameter.name]}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.chip> {r}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.cnt> {step.reads.length}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}",
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}"
     ]
   },
   {
