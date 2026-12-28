@@ -96,3 +96,28 @@ export function rwanda(): { written: Written[]; layout: LayoutRead } {
     layout: { ...file.layout, steps: Object.fromEntries(Object.entries(file.layout.steps).map(([id, p]) => [nameOf(id), p])) },
   };
 }
+
+/** The same numbers on every run, from a seed. */
+export function numbers(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A made-up workflow of `tables` tables and `steps` steps, each reading one
+ * of the tables or of the few steps before it. */
+export function madeUp(next: () => number, tables: number, steps: number): Written[] {
+  const written: Written[] = [];
+  for (let i = 0; i < steps; i++) {
+    const read = () => (i === 0 || next() < 0.35 ? `t${Math.floor(next() * tables)}` : `s${i - 1 - Math.floor(next() * Math.min(i, 6))}`);
+    const kind = next();
+    if (kind < 0.2) written.push(sql(`s${i}`, ...new Set(Array.from({ length: 1 + Math.floor(next() * 3) }, read))));
+    else if (kind < 0.6) written.push(buffer(`s${i}`, read()));
+    else written.push(joinByKey(`s${i}`, read(), read()));
+  }
+  return written;
+}

@@ -1,0 +1,375 @@
+import { describe, expect, it } from "vitest";
+import { arrangeByDependency, type Positions } from "./arrange";
+import {
+  BIKES,
+  DISTRICTS,
+  POPULATION,
+  RACKS,
+  RACKS_ARRANGED,
+  buffer,
+  graphOf,
+  joinByKey,
+  madeUp,
+  numbers,
+  rwanda,
+  spatialJoin,
+  sql,
+} from "./canvas-fixtures";
+import type { CanvasGraph } from "./graph";
+import { lineWays, standingOn, type WayLine, type WayTile } from "./line-ways";
+import { initialPositions } from "./placement";
+import { referenceCurve } from "./ReadEdge";
+import { lineEnd, lineStart } from "./tile-geometry";
+import { cross, judge, levelDistance, levelRuns } from "./way-checker";
+
+/**
+ * Which lines bend, and that none that does comes near anything. The lines
+ * are judged from the paths they draw, by a checker of its own.
+ */
+
+type Canvas = { tiles: WayTile[]; lines: WayLine[] };
+/** A graph's tiles where they stand. A table is only there when something
+ * reads it; a reader without a place is left off, with its lines. */
+function canvas(graph: CanvasGraph, at: Positions): Canvas {
+  const { tiles, lines } = standingOn(graph.members, graph.edges, at);
+  return { tiles, lines: lines.filter((l) => at[l.from] && at[l.to]) };
+}
+const inRow = (ids: string[], y = 40): Positions => Object.fromEntries(ids.map((id, i) => [id, { x: 48 + 240 * i, y }]));
+const nameOf = (line: WayLine) => `${line.from.replace("src:", "")} to ${line.to}`;
+
+/** The curve a line has today, as text. */
+function curveOf(line: WayLine, { tiles }: Canvas): string {
+  const from = tiles.find((t) => t.id === line.from)!;
+  const to = tiles.find((t) => t.id === line.to)!;
+  const start = lineStart(from);
+  const end = lineEnd(to, line.entry);
+  return referenceCurve(start.x, start.y, end.x, end.y).path;
+}
+
+const block = (across: number, down: number): Canvas => ({
+  tiles: Array.from({ length: 25 }, (_, i) => ({ id: `${i % 5} ${Math.floor(i / 5)}`, kind: "node" as const, x: 48 + across * (i % 5), y: 40 + down * Math.floor(i / 5) })),
+  lines: [{ id: "line", from: "0 2", to: "2 2", entry: { index: 0, count: 1 } }],
+});
+/** A table and a reader so far apart, five tables in a column between them. */
+const pastFive = (apart: number): Canvas =>
+  canvas(graphOf([buffer("reader", "table"), sql("others", "a", "b", "c", "d", "e")]), {
+    "src:table": { x: 0, y: 296 },
+    reader: { x: apart, y: 296 },
+    ...Object.fromEntries(["a", "b", "c", "d", "e"].map((name, i) => [`src:${name}`, { x: 288, y: 40 + 128 * i }])),
+  });
+
+const shipped = () => {
+  const { written, layout } = rwanda();
+  const at: Positions = { ...layout.steps, ...Object.fromEntries(Object.entries(layout.sources).map(([name, p]) => [`src:${name}`, p])) };
+  return { written, at };
+};
+const withTwo = [sql("one", "nearest_facility"), buffer("two", "nearest_facility")];
+
+/** Each canvas, and the lines on it that bend. */
+const canvases: Record<string, { on: Canvas; bend: string[]; none?: string[] }> = {
+  "three tables and two joins in one row": {
+    on: canvas(graphOf(RACKS), inRow([DISTRICTS, BIKES, POPULATION, "joined", "keyed"])),
+    bend: ["berlin_districts to joined", "bike_racks to joined", "district_population to keyed"],
+  },
+  "the same, arranged": { on: canvas(graphOf(RACKS), RACKS_ARRANGED), bend: ["district_population to keyed"] },
+  "the same, one table moved down": {
+    on: canvas(graphOf(RACKS), { ...RACKS_ARRANGED, [POPULATION]: { x: 48, y: 424 } }),
+    bend: ["district_population to keyed"],
+  },
+  "the shipped example": { on: canvas(graphOf(shipped().written), shipped().at), bend: [] },
+  "the shipped example, arranged": {
+    on: (() => {
+      const graph = graphOf(shipped().written);
+      return canvas(graph, arrangeByDependency(graph.members, graph.edges));
+    })(),
+    bend: ["health_facilities to nearest_facility", "district_people to district_access"],
+  },
+  "the shipped example with two more steps": {
+    on: canvas(graphOf([...shipped().written, ...withTwo]), { ...shipped().at, one: { x: 920, y: 320 }, two: { x: 920, y: 464 } }),
+    bend: ["districts to district_people", "cell_centres to district_people", "nearest_facility to two"],
+  },
+  "one table read by both inputs, a tile between": {
+    on: canvas(graphOf([joinByKey("both", "table", "table"), buffer("other", "between")]), {
+      ...inRow(["src:table", "src:between", "both"]),
+    }),
+    bend: ["table to both", "table to both"],
+  },
+  "a step left of what it reads, a tile between": {
+    on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), { ...inRow(["reader", "src:between", "src:table"]) }),
+    bend: ["table to reader"],
+  },
+  "a step left of what it reads, nothing between": {
+    on: canvas(graphOf([buffer("reader", "table")]), inRow(["reader", "src:table"])),
+    bend: ["table to reader"],
+  },
+  "a step put in between, linked back into a join": {
+    on: canvas(graphOf([buffer("inserted", "bike_racks"), spatialJoin("joined", "berlin_districts", "inserted"), RACKS[1]]), {
+      ...RACKS_ARRANGED,
+      inserted: { x: 288, y: 328 },
+    }),
+    bend: ["inserted to joined", "district_population to keyed"],
+  },
+  "over one tile and under the next": {
+    on: canvas(graphOf([buffer("reader", "table"), sql("others", "a", "b")]), {
+      "src:table": { x: 48, y: 40 },
+      "src:a": { x: 288, y: 72 },
+      "src:b": { x: 528, y: -20 },
+      reader: { x: 768, y: 40 },
+    }),
+    bend: ["table to reader"],
+  },
+  "a block too tight to get out of": { on: block(160, 128), bend: [], none: ["0 2 to 2 2"] },
+  "the same block with room": { on: block(176, 152), bend: ["0 2 to 2 2"] },
+  "past five tables, 600 longer than a long run": { on: pastFive(1440), bend: ["table to reader"] },
+  "past five tables, 600 longer than a shorter run": { on: pastFive(1200), bend: [], none: ["table to reader"] },
+  // Going under both columns has fewer turns but is 413 longer than the
+  // straight run; over the first and under the second is 389.
+  "past two columns, the short way with more turns": {
+    on: canvas(graphOf([buffer("reader", "table"), sql("others", "a", "b", "c", "d", "e")]), {
+      "src:table": { x: 0, y: 0 },
+      reader: { x: 720, y: 0 },
+      "src:a": { x: 240, y: -8 },
+      "src:b": { x: 240, y: 120 },
+      "src:c": { x: 480, y: -200 },
+      "src:d": { x: 480, y: -72 },
+      "src:e": { x: 480, y: 56 },
+    }),
+    bend: ["table to reader"],
+  },
+  // Names side by side, squares 72 apart: the port has a way out between them.
+  "a tile right beside the table": {
+    on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), {
+      "src:table": { x: 0, y: 0 },
+      "src:between": { x: 144, y: 0 },
+      reader: { x: 480, y: 0 },
+    }),
+    bend: ["table to reader"],
+  },
+  "a tile over the table's port": {
+    on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), {
+      "src:table": { x: 48, y: 40 },
+      "src:between": { x: 120, y: 48 },
+      reader: { x: 528, y: 40 },
+    }),
+    bend: [],
+    none: ["table to reader"],
+  },
+  // 6 between that tile's square and the port, too little to turn in.
+  "a tile against the reader's port": {
+    on: canvas(graphOf([buffer("reader", "table"), buffer("other", "between")]), {
+      "src:table": { x: 48, y: 40 },
+      "src:between": { x: 440, y: 40 },
+      reader: { x: 528, y: 40 },
+    }),
+    bend: [],
+    none: ["table to reader"],
+  },
+};
+
+describe("which lines bend", () => {
+  it.each(Object.entries(canvases))("%s", (_, { on, bend, none = [] }) => {
+    const { ways } = lineWays(on.tiles, on.lines);
+    expect(on.lines.filter((l) => ways.has(l.id)).map(nameOf)).toEqual(bend);
+    for (const line of on.lines) {
+      // Every line that bends had to, and one that keeps its curve is clear
+      // unless there is no good way.
+      const through = judge(curveOf(line, on), line, on.tiles).through;
+      if (ways.has(line.id) || none.includes(nameOf(line))) expect(through, nameOf(line)).not.toEqual([]);
+      else expect(through, nameOf(line)).toEqual([]);
+    }
+  });
+
+  it("the badge alone is enough, and only a step wears one", () => {
+    // Each curve passes just over the middle tile's square, through where a
+    // badge sits on its corner.
+    const over = (kind: "node" | "source"): Canvas => ({
+      tiles: [
+        { id: "from", kind: "source", x: 0, y: -40 },
+        { id: "between", kind, x: 240, y: 0 },
+        { id: "to", kind: "node", x: 480, y: -40 },
+      ],
+      lines: [{ id: "line", from: "from", to: "to", entry: { index: 0, count: 1 } }],
+    });
+    expect(judge(curveOf(over("node").lines[0], over("node")), over("node").lines[0], over("node").tiles).through).toEqual(["between badge"]);
+    expect([...lineWays(over("node").tiles, over("node").lines).ways.keys()]).toEqual(["line"]);
+    expect(lineWays(over("source").tiles, over("source").lines).ways.size).toBe(0);
+  });
+});
+
+/** Made-up canvases of every kind, the same on every run. */
+function madeUpCanvases(count: number): { name: string; on: Canvas }[] {
+  const snap = (v: number) => Math.round(v / 8) * 8;
+  const kinds: Record<string, (next: () => number, base: Positions) => Positions> = {
+    arranged: (_, base) => base,
+    "moved a little": (next, base) => Object.fromEntries(Object.entries(base).map(([id, p]) => [id, { x: p.x + snap((next() - 0.5) * 112), y: p.y + snap((next() - 0.5) * 80) }])),
+    "off the grid": (next, base) => Object.fromEntries(Object.entries(base).map(([id, p]) => [id, { x: p.x + (next() - 0.5) * 90.37, y: p.y + (next() - 0.5) * 61.7 }])),
+    "close together": (next, base) => {
+      const [x, y] = [(144 + 8 * Math.floor(next() * 8)) / 240, (116 + 4 * Math.floor(next() * 9)) / 144];
+      return Object.fromEntries(Object.entries(base).map(([id, p]) => [id, { x: 48 + (p.x - 48) * x, y: 40 + (p.y - 40) * y }]));
+    },
+    "dropped anywhere": (next, base) => Object.fromEntries(Object.keys(base).map((id) => [id, { x: snap(next() * 900), y: snap(next() * 700) }])),
+    "in two stacks": (next, base) => Object.fromEntries(Object.keys(base).map((id, i) => [id, { x: 48 + (next() < 0.5 ? 0 : 176 + snap(next() * 32)), y: 40 + i * (120 + snap(next() * 40)) }])),
+  };
+  return Object.entries(kinds).flatMap(([name, place], k) =>
+    Array.from({ length: count }, (_, i) => {
+      const next = numbers(7919 * (i + 1) + 131 * k);
+      const graph = graphOf(madeUp(next, 2 + Math.floor(next() * 6), 4 + Math.floor(next() * 16)));
+      return { name: `${name}, ${i + 1}`, on: canvas(graph, place(next, arrangeByDependency(graph.members, graph.edges))) };
+    }),
+  );
+}
+
+describe("a bent line", () => {
+  it("passes through nothing and stays 8 clear, its own two tiles included", () => {
+    let bent = 0;
+    const near: string[] = [];
+    for (const { name, on } of [...Object.entries(canvases).map(([name, c]) => ({ name, on: c.on })), ...madeUpCanvases(12)]) {
+      const { ways } = lineWays(on.tiles, on.lines);
+      for (const line of on.lines) {
+        const way = ways.get(line.id);
+        if (!way) continue;
+        bent += 1;
+        const judged = judge(way.path, line, on.tiles);
+        if (judged.through.length > 0 || judged.nearest < 7.98) near.push(`${name}: ${nameOf(line)}, ${judged.nearest} from ${judged.beside}, ${way.path}`);
+      }
+    }
+    expect(near).toEqual([]);
+    // Enough of them that the check means something.
+    expect(bent).toBeGreaterThan(400);
+  });
+
+  it("runs from port to port", () => {
+    for (const { on } of [...Object.values(canvases), ...madeUpCanvases(4)]) {
+      for (const [id, way] of lineWays(on.tiles, on.lines).ways) {
+        const line = on.lines.find((l) => l.id === id)!;
+        const start = lineStart(on.tiles.find((t) => t.id === line.from)!);
+        const end = lineEnd(on.tiles.find((t) => t.id === line.to)!, line.entry);
+        expect(way).toMatchObject({ start, end });
+        const [, x, y] = /^M(\S+) (\S+) /.exec(way.path)!.map(Number);
+        const [, endX, endY] = / (?:L)?(\S+) (\S+)$/.exec(way.path)!.map(Number);
+        expect([x - start.x, y - start.y, endX - end.x, endY - end.y].every((d) => Math.abs(d) < 0.01), way.path).toBe(true);
+      }
+    }
+  });
+
+  it("goes over the tiles in one row", () => {
+    const { on } = canvases["three tables and two joins in one row"];
+    for (const way of lineWays(on.tiles, on.lines).ways.values()) expect(Math.min(...levelRuns(way.path).map((r) => r.y))).toBeLessThan(40);
+  });
+
+  it("turns in the gap before the reader as one soft curve, 80 wide", () => {
+    // The moved table's line runs along its own row and turns up between 440
+    // and 520, in the middle of the gap before the last step.
+    const { on } = canvases["the same, one table moved down"];
+    const [way] = lineWays(on.tiles, on.lines).ways.values();
+    expect(way.path).toBe("M162 460 L440 460 C480 460 480 228 520 228 L554 228");
+  });
+
+  it("bends twice where it has to", () => {
+    const { on } = canvases["over one tile and under the next"];
+    const [way] = lineWays(on.tiles, on.lines).ways.values();
+    expect(levelRuns(way.path).map((r) => r.y)).toEqual([76, 64, 102.5, 76]);
+  });
+
+  it("carries its word on the longest level run that is left between the turns", () => {
+    const { on } = canvases["the same, one table moved down"];
+    const [way] = lineWays(on.tiles, on.lines).ways.values();
+    expect(way.word).toEqual({ x: (162 + 440) / 2, y: 460 });
+    // The first run is the short one here: the word sits over the tiles.
+    const row = canvases["three tables and two joins in one row"].on;
+    for (const over of lineWays(row.tiles, row.lines).ways.values()) expect(over.word.y).toBe(Math.min(...levelRuns(over.path).map((r) => r.y)));
+  });
+});
+
+describe("bent lines beside each other", () => {
+  const pathsOf = (on: Canvas) => {
+    const { ways } = lineWays(on.tiles, on.lines);
+    return on.lines.flatMap((l) => (ways.has(l.id) ? [{ name: nameOf(l), path: ways.get(l.id)!.path }] : []));
+  };
+
+  it("run 12 apart into one join and do not cross", () => {
+    const [districts, racks] = pathsOf(canvases["three tables and two joins in one row"].on);
+    expect(levelDistance(districts.path, racks.path)).toBe(12);
+    expect(cross(districts.path, racks.path)).toBe(false);
+  });
+
+  it("part after the port they share and run 12 apart", () => {
+    const [left, right] = pathsOf(canvases["one table read by both inputs, a tile between"].on);
+    expect(levelDistance(left.path, right.path, { skipFirst: true })).toBe(12);
+    expect(cross(left.path, right.path)).toBe(false);
+  });
+
+  it("meet before a SQL step only after the last tile", () => {
+    const row = canvas(graphOf([sql("reader", "a", "b", "c")]), inRow(["src:a", "src:b", "src:c", "reader"]));
+    const [first, second] = pathsOf(row);
+    // The last table ends at 672, its name's width counted.
+    expect(levelDistance(first.path, second.path, { until: 672 })).toBe(12);
+    // Two that could reach the step's height long before it stay apart too.
+    const early = canvas(graphOf([sql("reader", "a", "b"), sql("others", "c", "d")]), {
+      "src:a": { x: 0, y: -144 },
+      "src:b": { x: 0, y: 144 },
+      "src:c": { x: 240, y: -144 },
+      "src:d": { x: 240, y: 144 },
+      reader: { x: 720, y: 0 },
+    });
+    const [upper, lower] = pathsOf(early);
+    expect([upper.name, lower.name]).toEqual(["a to reader", "b to reader"]);
+    expect(levelDistance(upper.path, lower.path, { until: 384 })).toBe(12);
+    expect(cross(upper.path, lower.path)).toBe(false);
+  });
+
+  it("have 12 between two in one gap wherever 12 is free, from any row to any row", () => {
+    const close: string[] = [];
+    let pairs = 0;
+    for (const row of [136, 144, 152, 168]) {
+      // Between a name's foot and the next badge, 8 off both.
+      const room = row - 114.5 - 5.5 - 16;
+      for (let n = 0; n < 6 ** 4; n++) {
+        const [a, b, p, q] = [n % 6, Math.floor(n / 6) % 6, Math.floor(n / 36) % 6, Math.floor(n / 216)];
+        if (a >= b || p === q) continue;
+        const tile = (id: string, kind: WayTile["kind"], x: number, at: number): WayTile => ({ id, kind, x, y: 40 + row * at });
+        const tiles = [tile("a", "source", 48, a), tile("b", "source", 48, b), tile("p", "node", 528, p), tile("q", "node", 528, q), ...[0, 1, 2, 3, 4, 5].map((i) => tile(`m${i}`, "node", 288, i))];
+        const line = (id: string, from: string, to: string): WayLine => ({ id, from, to, entry: { index: 0, count: 1 } });
+        const { ways } = lineWays(tiles, [line("1", "a", "p"), line("2", "b", "q")]);
+        if (ways.size < 2) continue;
+        pairs += 1;
+        const apart = levelDistance(ways.get("1")!.path, ways.get("2")!.path, { over: 100 });
+        if (apart < Math.min(12, room < 4 ? 0 : room) - 0.05) close.push(`rows of ${row}: ${a} to ${p}, ${b} to ${q}: ${apart}`);
+      }
+    }
+    expect(close).toEqual([]);
+    expect(pairs).toBeGreaterThan(1000);
+  });
+});
+
+describe("the same workflow draws the same lines", () => {
+  it("whatever order its tiles and links are listed in", () => {
+    for (const { name, on } of [...Object.entries(canvases).map(([name, c]) => ({ name, on: c.on })), ...madeUpCanvases(4)]) {
+      const next = numbers(on.lines.length);
+      const mixed = <T,>(list: T[]) => list.map((v) => [next(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      const again = lineWays(mixed(on.tiles), mixed(on.lines)).ways;
+      expect(Object.fromEntries([...again].sort()), name).toEqual(Object.fromEntries([...lineWays(on.tiles, on.lines).ways].sort()));
+    }
+  });
+
+  it("whatever its steps' states are", () => {
+    const graph = graphOf(RACKS);
+    const at = inRow([DISTRICTS, BIKES, POPULATION, "joined", "keyed"]);
+    const running = graph.members.map((m) => (m.kind === "node" ? { ...m, state: { word: "running" as const, tone: m.state.tone, badge: "spinner" as const } } : m));
+    expect(standingOn(running, graph.edges, at)).toEqual(standingOn(graph.members, graph.edges, at));
+  });
+});
+
+describe("the tiles and links the ways are worked out from", () => {
+  it("know a port by its place on the tile, and a table from a step", () => {
+    const { tiles, lines } = canvas(graphOf([...RACKS, sql("more", "keyed")]), { ...initialPositions(graphOf(RACKS), { steps: {}, sources: {}, notes: [], updatedAt: null }), more: { x: 768, y: 184 } });
+    expect(tiles.map((t) => [t.id, t.kind])).toEqual([[DISTRICTS, "source"], [BIKES, "source"], [POPULATION, "source"], ["joined", "node"], ["keyed", "node"], ["more", "node"]]);
+    expect(lines.map((l) => [nameOf(l), l.entry])).toEqual([
+      ["berlin_districts to joined", { index: 0, count: 2 }],
+      ["bike_racks to joined", { index: 1, count: 2 }],
+      ["joined to keyed", { index: 0, count: 2 }],
+      ["district_population to keyed", { index: 1, count: 2 }],
+      ["keyed to more", "sql"],
+    ]);
+  });
+});
