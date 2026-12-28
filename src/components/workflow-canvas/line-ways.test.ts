@@ -194,6 +194,14 @@ describe("which lines bend", () => {
     expect(lineWays(lost.tiles, lost.lines).ways.size).toBe(0);
   });
 
+  it("none on a canvas too large to look for ways", () => {
+    const row = canvases["three tables and two joins in one row"].on;
+    const far = (count: number): WayTile[] => Array.from({ length: count }, (_, i) => ({ id: `far ${i}`, kind: "node", x: 3000 + 157 * i, y: 3000 + 139 * i }));
+    expect(lineWays([...row.tiles, ...far(200)], row.lines).ways.size).toBe(3);
+    const none = lineWays([...row.tiles, ...far(2000)], row.lines);
+    expect([none.ways.size, none.steps]).toEqual([0, 0]);
+  });
+
   it("the badge alone is enough, and only a step wears one", () => {
     // Each curve passes just over the middle tile's square, through where a
     // badge sits on its corner.

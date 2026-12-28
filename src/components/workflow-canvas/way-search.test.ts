@@ -89,4 +89,12 @@ describe("a line's way around the boxes", () => {
     const boxes = [...ends(700, 80), box("a", 100, -40, 300, 200), box("b", 400, -50, 600, 200)];
     expect(findWays([...boxes].reverse(), [line(700, 80)])).toEqual(findWays(boxes, [line(700, 80)]));
   });
+
+  it("is not looked for on a grid beyond a fixed size, and a covered port asks for none at all", () => {
+    // As many boxes as no canvas has, each at a place of its own.
+    const many = Array.from({ length: 60_000 }, (_, i) => box(`m${i}`, 1000 + 11 * i, 1000 + 13 * i, 1004 + 11 * i, 1005 + 13 * i));
+    const middle = box("m", 100, -40, 300, 60);
+    expect(findWays([...ends(400), middle, ...many], [line(400)])).toEqual({ ways: ["too large"], steps: 0 });
+    expect(findWays([...ends(400), box("on the port", -20, -40, 60, 60), ...many], [line(400)])).toEqual({ ways: ["covered"], steps: 0 });
+  });
 });

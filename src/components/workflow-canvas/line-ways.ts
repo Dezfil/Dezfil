@@ -142,6 +142,7 @@ export function lineWays(tiles: WayTile[], lines: WayLine[]): { ways: Map<string
     const corners = first.ways[i];
     return typeof corners === "string" ? [] : [{ line, corners, boxes: boxes as Box[] }];
   });
+  if (first.ways.includes("too large")) return { ways: new Map(), steps: 0 };
   let { steps } = first;
 
   // A tile counts as wide as its name, so a port can look covered while there

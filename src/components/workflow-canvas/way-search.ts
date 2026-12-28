@@ -17,8 +17,9 @@ export type Obstacle = Box & { id: string };
  * level from `start` to the x `out` and from the x `in` to `end`; its own
  * tiles do not stop it there, any other does. */
 export type Errand = { from: string; to: string; start: Point; end: Point; out: number; in: number };
-/** Why a line has no way: a tile covers a port, or none is short enough. */
-export type NoWay = "covered" | "none";
+/** Why a line has no way: a tile covers a port, none is short enough, or the
+ * canvas is so large that none is looked for. */
+export type NoWay = "covered" | "none" | "too large";
 
 /** What a turn costs, in length: a way with fewer turns wins over one that is
  * a little shorter. */
@@ -31,10 +32,20 @@ const TURN_IN_A_TIE = 0.01;
  * better than one that runs around half the canvas. */
 const TOO_LONG = 400;
 const TOO_LONG_SHARE = 0.5;
+/** No more crossings than this: about three hundred tiles moved by hand,
+ * whose ways take up to a second, or far more in columns and rows. A larger
+ * grid is not built. */
+const MOST_CROSSINGS = 300_000;
 /** Lower level runs cost this much more per unit and unit of height: too
  * little to choose a longer way, enough to go over when both are equal. */
 const LOWER = 1e-10;
 const SAME = 0.01;
+
+/** The length a way from port to port must not pass. */
+function longestWay(start: Point, end: Point): number {
+  const straight = Math.hypot(end.x - start.x, end.y - start.y);
+  return straight + Math.max(TOO_LONG, straight * TOO_LONG_SHARE);
+}
 
 /** The values in order, near repeats left out. */
 function ruled(values: number[]): Float64Array {
@@ -140,10 +151,15 @@ function isWhole(corners: Point[]): boolean {
  * is the same on every machine.
  */
 export function findWays(obstacles: Obstacle[], errands: Errand[]): { ways: (Point[] | NoWay)[]; steps: number } {
-  const xs = ruled([...obstacles.flatMap((o) => [o.left, o.right]), ...errands.flatMap((e) => [e.out, e.in])]);
-  const ys = ruled([...obstacles.flatMap((o) => [o.top, o.bottom]), ...errands.flatMap((e) => [e.start.y, e.end.y])]);
+  const isOpen = (left: number, right: number, y: number, own: string) =>
+    !obstacles.some((o) => o.id !== own && o.right > left + SAME && o.left < right - SAME && o.bottom > y + SAME && o.top < y - SAME);
+  const open = new Set(errands.filter((e) => isOpen(e.start.x, e.out, e.start.y, e.from) && isOpen(e.in, e.end.x, e.end.y, e.to)));
+
+  const xs = ruled([...obstacles.flatMap((o) => [o.left, o.right]), ...[...open].flatMap((e) => [e.out, e.in])]);
+  const ys = ruled([...obstacles.flatMap((o) => [o.top, o.bottom]), ...[...open].flatMap((e) => [e.start.y, e.end.y])]);
   const across = xs.length;
   const down = ys.length;
+  if (open.size === 0 || across * down > MOST_CROSSINGS) return { ways: errands.map((e) => (open.has(e) ? "too large" : "covered")), steps: 0 };
   // The heights where a level run can go along a box. Every other height is a
   // port's, of use to its own line alone, and is stepped over.
   const isEdge = new Uint8Array(down);
@@ -173,17 +189,13 @@ export function findWays(obstacles: Obstacle[], errands: Errand[]): { ways: (Poi
   let round = 0;
   let steps = 0;
 
-  const isOpen = (left: number, right: number, y: number, own: string) =>
-    !obstacles.some((o) => o.id !== own && o.right > left + SAME && o.left < right - SAME && o.bottom > y + SAME && o.top < y - SAME);
-
   const search = ({ start, end, out: outX, in: inX }: Errand, turn: number): Point[] | null => {
     round += 1;
     queue.clear();
     const startJ = indexIn(ys, start.y);
     const endI = indexIn(xs, inX);
     const endJ = indexIn(ys, end.y);
-    const straight = Math.hypot(end.x - start.x, end.y - start.y);
-    const longest = straight + Math.max(TOO_LONG, straight * TOO_LONG_SHARE) - (outX - start.x) - (end.x - inX);
+    const longest = longestWay(start, end) - (outX - start.x) - (end.x - inX);
 
     const reach = (state: number, i: number, j: number, atCost: number, atLength: number, previous: number) => {
       if (reached[state] === round && cost[state] <= atCost + 1e-9) return;
@@ -244,8 +256,7 @@ export function findWays(obstacles: Obstacle[], errands: Errand[]): { ways: (Poi
   };
 
   const find = (errand: Errand): Point[] | NoWay => {
-    const { from, to, start, end } = errand;
-    if (!isOpen(start.x, errand.out, start.y, from) || !isOpen(errand.in, end.x, end.y, to)) return "covered";
+    if (!open.has(errand)) return "covered";
     // A way with few turns can crowd out a shorter one with more, and then be
     // too long itself. So where the first search finds none, one more asks
     // for the length alone.
