@@ -8,10 +8,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import type { Button } from "./Button";
 import styles from "./Menu.module.css";
 
 /** Every item can dismiss its own menu without the caller threading a
@@ -33,7 +35,11 @@ const MenuClose = createContext<() => void>(() => {});
  * and a transform hijacks fixed descendants. `portalTarget` exists for the
  * published page, where the menu must land inside the theme-scoped wrapper
  * so the reader's theme reaches it — the document body would strand it
- * outside. */
+ * outside.
+ *
+ * The look is the kit's too: the sheet, the row, the group heading and the
+ * line are drawn here, and an adopter passes words, icons and, through
+ * `menuClassName`, at most a width. */
 export function Menu({
   className,
   label,
@@ -41,9 +47,12 @@ export function Menu({
   triggerClassName,
   trigger,
   triggerProps,
+  triggerAs: Own,
+  busy,
   onOpen,
   portalTarget,
   align = "end",
+  side = "below",
   menuClassName,
   children,
   ...data
@@ -57,6 +66,11 @@ export function Menu({
   triggerClassName?: string;
   trigger: ReactNode;
   triggerProps?: { title?: string; "data-hint"?: string };
+  /** The trigger as the application's button, in place of a plain one with
+   * a look of the adopter's. It is named by its own words, and opens
+   * nothing while it is busy: what the menu started is still on its way. */
+  triggerAs?: typeof Button;
+  busy?: boolean;
   /** Runs for every opening gesture, immediately before the menu is
    * shown. Consumers use it to refresh state that is only meaningful at
    * the moment the menu opens. */
@@ -68,6 +82,10 @@ export function Menu({
    * start of a toolbar — the project filter — opens under its own left
    * edge, as its reference draws it. */
   align?: "start" | "end";
+  /** Where the menu opens while there is room on both sides. With no room
+   * there it turns to the other. */
+  side?: "below" | "above";
+  /** The menu's width, and nothing of its look. */
   menuClassName?: string;
   children: ReactNode;
 } & Record<`data-${string}`, string | boolean | undefined>) {
@@ -120,8 +138,9 @@ export function Menu({
       below: window.innerHeight - rect.bottom - 14,
       above: rect.top - 14,
     };
-    const fitsBelow = height <= room.below;
-    const opensBelow = fitsBelow || room.below >= room.above;
+    const opensBelow = side === "below"
+      ? height <= room.below || room.below >= room.above
+      : height > room.above && room.below > room.above;
     const maxHeight = Math.max(120, opensBelow ? room.below : room.above);
     setPos({
       top: opensBelow
@@ -133,7 +152,7 @@ export function Menu({
           : Math.max(8, rect.right - width),
       maxHeight,
     });
-  }, [align]);
+  }, [align, side]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -218,6 +237,25 @@ export function Menu({
     setOpen(true);
   };
 
+  const onTriggerClick = (e: MouseEvent) => {
+    e.stopPropagation();
+    // Safari does not focus a button on click, and some triggers sit
+    // in focus-within-gated rows: hold focus here explicitly.
+    triggerRef.current?.focus();
+    if (open) close();
+    else openMenu(false);
+  };
+  const onTriggerKeyDown = (e: ReactKeyboardEvent) => {
+    // A keyboard opening moves focus into the menu; a pointer one
+    // leaves it on the trigger. Enter and Space are handled here
+    // rather than inferred from the click's detail, which is a
+    // brittle way to ask how the button was pressed.
+    if (open) return;
+    if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    openMenu(true);
+  };
+
   return (
     <span
       {...data}
@@ -225,46 +263,45 @@ export function Menu({
       className={className}
       data-open={open || undefined}
     >
-      <button
-        {...triggerProps}
-        ref={triggerRef}
-        type="button"
-        className={
-          triggerClassName
-            ? `${styles.trigger} ${triggerClassName}`
-            : styles.trigger
-        }
-        aria-label={triggerLabel ?? label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          // Safari does not focus a button on click, and some triggers sit
-          // in focus-within-gated rows: hold focus here explicitly.
-          triggerRef.current?.focus();
-          if (open) close();
-          else openMenu(false);
-        }}
-        onKeyDown={(e) => {
-          // A keyboard opening moves focus into the menu; a pointer one
-          // leaves it on the trigger. Enter and Space are handled here
-          // rather than inferred from the click's detail, which is a
-          // brittle way to ask how the button was pressed.
-          if (open) return;
-          if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ")
-            return;
-          e.preventDefault();
-          openMenu(true);
-        }}
-      >
-        {trigger}
-      </button>
+      {Own ? (
+        <Own
+          ref={triggerRef}
+          busy={busy}
+          title={triggerProps?.title}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {trigger}
+        </Own>
+      ) : (
+        <button
+          {...triggerProps}
+          ref={triggerRef}
+          type="button"
+          className={
+            triggerClassName
+              ? `${styles.trigger} ${triggerClassName}`
+              : styles.trigger
+          }
+          aria-label={triggerLabel ?? label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {trigger}
+        </button>
+      )}
       {open &&
         target &&
         createPortal(
           <span
             ref={menuRef}
-            className={menuClassName}
+            className={
+              menuClassName ? `${styles.sheet} ${menuClassName}` : styles.sheet
+            }
             role="menu"
             aria-label={label}
             style={
@@ -299,6 +336,54 @@ export function Menu({
   );
 }
 
+/** What a row holds: an icon, the words with a description under them, and
+ * what stands at either end (a tick, a count). A list that keeps its own
+ * markup draws its rows with the same. */
+export function MenuRow({
+  icon,
+  start,
+  description,
+  end,
+  children,
+}: {
+  icon?: ReactNode;
+  start?: ReactNode;
+  description?: ReactNode;
+  end?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      {start}
+      {icon && (
+        <span className={styles.icon} aria-hidden>
+          {icon}
+        </span>
+      )}
+      <span className={styles.text}>
+        <span className={styles.label}>{children}</span>
+        {description && (
+          <>
+            {" "}
+            <span className={styles.description}>{description}</span>
+          </>
+        )}
+      </span>
+      {end}
+    </>
+  );
+}
+
+/** The heading over a group of rows. */
+export function MenuHeading({ children }: { children: ReactNode }) {
+  return <span className={styles.heading}>{children}</span>;
+}
+
+/** The line between two groups of rows, and above Delete. */
+export function MenuLine() {
+  return <span className={styles.line} role="separator" />;
+}
+
 /** One row of a menu. An item that navigates renders an anchor; one that
  * acts renders a button. Either way it dismisses the menu and hands focus
  * back to the trigger after choosing. An aria-disabled item is the one
@@ -307,17 +392,31 @@ export function Menu({
 export function MenuItem({
   href,
   onSelect,
+  icon,
+  start,
+  description,
+  end,
   danger,
   className,
   title,
   disabled,
   keepOpen,
   expanded,
+  plain,
   children,
 }: {
   href?: string;
   /** Return false to refuse the action without dismissing the menu. */
   onSelect?: () => void | boolean;
+  /** Drawn before the words. A menu gives every row an icon, or none. */
+  icon?: ReactNode;
+  /** What stands at the row's start in place of an icon: a tick, or the
+   * room of one. */
+  start?: ReactNode;
+  /** A short line under the words: what the row brings, or why it is held. */
+  description?: ReactNode;
+  /** What stands at the row's end: a count, a tick, an expander's chevron. */
+  end?: ReactNode;
   danger?: boolean;
   /** An unavailable menu action remains in the arrow-key order and can
    * receive focus so its visible reason can be discovered. aria-disabled
@@ -331,7 +430,9 @@ export function MenuItem({
    * disclosure row reads as an ordinary item. Chevrons
    * are aria-hidden, so this is the only channel the state has. */
   expanded?: boolean;
-  /** For menus whose rows are not all the same shape. */
+  /** A button of the adopter's own look that stands inside the menu and
+   * walks with its keys, and is no row of it. */
+  plain?: boolean;
   className?: string;
   title?: string;
   children: ReactNode;
@@ -347,31 +448,43 @@ export function MenuItem({
     if (selected === false) e.preventDefault();
     if (!keepOpen && selected !== false) close();
   };
+  const look = plain
+    ? className
+    : className
+      ? `${styles.item} ${className}`
+      : styles.item;
+  const body = plain ? (
+    children
+  ) : (
+    <MenuRow icon={icon} start={start} description={description} end={end}>
+      {children}
+    </MenuRow>
+  );
   if (href !== undefined)
     return (
       <a
         role="menuitem"
         href={href}
-        className={className}
+        className={look}
         title={title}
         aria-disabled={disabled || undefined}
         onClick={handle}
       >
-        {children}
+        {body}
       </a>
     );
   return (
     <button
       type="button"
       role="menuitem"
-      className={className}
+      className={look}
       title={title}
       aria-expanded={expanded}
       aria-disabled={disabled || undefined}
       data-danger={danger || undefined}
       onClick={handle}
     >
-      {children}
+      {body}
     </button>
   );
 }

@@ -2,7 +2,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HostElement, installDomHost } from "../testing/dom-host";
-import { Menu, MenuItem } from "./Menu";
+import { Button } from "./Button";
+import { Menu, MenuItem, MenuLine } from "./Menu";
 
 /**
  * When an open menu lets go of its trigger. A scroll that moves the
@@ -83,5 +84,78 @@ describe("an open menu", () => {
     trigger.top -= 120;
     act(() => { host.window.dispatchEvent({ type: "scroll", target: menu() } as { type: string }); });
     expect(isOpen()).toBe(true);
+  });
+});
+
+/** The menu drawn again with other props, opened by a press. */
+function openWith(props: Partial<Parameters<typeof Menu>[0]>, items = <MenuItem onSelect={() => {}}>Delete layer</MenuItem>) {
+  act(() => root.render(<Menu label="Layer menu" trigger="⋯" {...props}>{items}</Menu>));
+  open();
+  return menu()!;
+}
+
+describe("where a menu opens", () => {
+  // The trigger is 24 high and the menu 120, with 6 between them.
+  const top = (side: "below" | "above", at: number) => {
+    trigger.top = at;
+    const drawn = openWith({ side });
+    const placed = drawn.style.top;
+    act(() => button().click());
+    return placed;
+  };
+
+  it("below its trigger, and above it where the window ends", () => {
+    expect(top("below", 200)).toBe("230px");
+    expect(top("below", 900)).toBe("774px");
+  });
+
+  it("above its trigger when asked to, and below it where the window begins", () => {
+    expect(top("above", 200)).toBe("74px");
+    expect(top("above", 900)).toBe("774px");
+    expect(top("above", 40)).toBe("70px");
+  });
+});
+
+describe("a menu under the application's button", () => {
+  it("opens from it, named by its own words, and not while it is busy", () => {
+    openWith({ triggerAs: Button, trigger: "Download" });
+    expect(button().getAttribute("data-variant")).toBe("secondary");
+    expect(button().getAttribute("aria-label")).toBeNull();
+    act(() => button().click());
+    act(() => root.render(<Menu label="Layer menu" triggerAs={Button} trigger="Preparing" busy><MenuLine /></Menu>));
+    expect(button().getAttribute("aria-busy")).toBe("true");
+    act(() => button().click());
+    expect(menu()).toBeNull();
+  });
+});
+
+describe("a row", () => {
+  const row = (item: React.ReactElement) => {
+    const drawn = openWith({}, item).querySelector('[role="menuitem"]')!;
+    act(() => button().click());
+    return drawn;
+  };
+  /** The row's parts by the kit's names for them, in the order drawn. */
+  const parts = (el: HostElement) => el.descendants().flatMap((e) => /_(icon|label|description)_/.exec(e.className)?.[1] ?? []);
+
+  it("draws its icon, its words and the description under them", () => {
+    const drawn = row(<MenuItem icon={<svg />} description="as stored">GeoParquet</MenuItem>);
+    expect(parts(drawn)).toEqual(["icon", "label", "description"]);
+    expect(drawn.textContent).toBe("GeoParquet as stored");
+    expect(parts(row(<MenuItem>Rename</MenuItem>))).toEqual(["label"]);
+  });
+
+  it("stays a plain button of the adopter's own look when asked to, in the same walk", () => {
+    const drawn = row(<MenuItem plain className="pill">CSV</MenuItem>);
+    expect(drawn.className).toBe("pill");
+    expect(parts(drawn)).toEqual([]);
+  });
+
+  it("refuses while it is held, and keeps its menu open so the reason can be read", () => {
+    let chosen = 0;
+    const drawn = openWith({}, <MenuItem disabled description="needs a geometry column" onSelect={() => { chosen += 1; }}>GeoJSON</MenuItem>);
+    const held = drawn.querySelector('[role="menuitem"]')!;
+    act(() => held.click());
+    expect([chosen, held.getAttribute("aria-disabled"), isOpen()]).toEqual([0, "true", true]);
   });
 });

@@ -1203,7 +1203,7 @@
     "id": "src/components/builder/LayerList.module.css :: .iconBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.trigger> {open && target && createPortal( <span r"
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: LayerRowMenu <Menu.iconBtn.menu.menuWrap.sheet.trigger> {open && target && createPortal( <span r"
     ],
     "inside": [
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\"",
@@ -1217,9 +1217,9 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Export data\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Rename\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> {cascade ? \"Delete layer + dataset…\" : \"",
+      "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
-      "src/components/ui/Menu.tsx :: MenuItem <a> {children}",
-      "src/components/ui/Menu.tsx :: MenuItem <button> {children}"
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}"
     ]
   },
   {

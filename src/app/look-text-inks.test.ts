@@ -160,6 +160,7 @@ const MOVED: Record<Role, string[]> = {
     "src/components/templates/TemplateView.module.css :: .count",
     "src/components/templates/TemplateView.module.css :: .steps code",
     "src/components/templates/Templates.module.css :: .credit",
+    "src/components/ui/Menu.module.css :: @layer kit { .description }",
     "src/components/users/UsersScreen.module.css :: .row[data-off] .avatar",
     "src/components/users/UsersScreen.module.css :: .row[data-off] .person b, .row[data-off] .email",
     "src/components/viewer/CursorReadout.module.css :: .readout",
@@ -200,6 +201,7 @@ const MOVED: Record<Role, string[]> = {
     "src/components/connections/PostgisPane.module.css :: .sectionTitle",
     "src/components/map/LegendPanel.module.css :: .channelHead",
     "src/components/templates/TemplateView.module.css :: .facts dt",
+    "src/components/ui/Menu.module.css :: @layer kit { .heading }",
     "src/components/workflow-canvas/InputPicker.module.css :: .eyebrow",
   ],
   full: [

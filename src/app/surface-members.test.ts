@@ -233,10 +233,11 @@ export const MEMBERS: Member[] = [
   // edge are read wherever the member draws the panel tone or the hairline
   // today; the stronger edge and the map's raised tooltip, popup and
   // failure notice read their own two parts; the hint's hover tone and the
-  // export frame, whose ground is the image's, stay their own. The first
-  // rows are menus that still dress themselves; each goes as the kit's menu
+  // export frame, whose ground is the image's, stay their own. The kit's
+  // sheet is every menu's. The rows after it are menus that still dress themselves; each goes as the kit's menu
   // draws it, and the rest are panels, hints and notices, which are none.
   ...([
+    [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
     [C + "ExportMenu.module.css", ".menu", FULL, "a menu"],
     [C + "builder/LayerList.module.css", ".menu", FULL, "the layer menu"],
     [C + "builder/assistant/ModelPicker.module.css", ".menu", STRONG, "the model picker"],
