@@ -16,7 +16,7 @@ export function readoutOf(r: TableFeaturesResult, crsAssumed: boolean): string[]
   return [
     featureCountReadout(r),
     r.geometryType ? geometryKindWord(r.geometryType) : "",
-    crsAssumed ? "WGS84 assumed" : "",
+    crsAssumed ? "WGS 84 assumed" : "",
   ].filter(Boolean);
 }
 
@@ -41,7 +41,7 @@ export function MapTab({ features, crsAssumed, retry }: { features: ReadState<Ta
         {ok && (
           <div className={styles.readout} data-band-readout data-drawn={ok.featureCount ?? 0} data-rows={ok.sampled ? (ok.totalCount ?? 0) : undefined}>
             {readoutOf(ok, crsAssumed).map((part, i) => (
-              <span key={i} data-warn={part === "WGS84 assumed" ? "" : undefined}>
+              <span key={i} data-warn={part === "WGS 84 assumed" ? "" : undefined}>
                 {part}
               </span>
             ))}

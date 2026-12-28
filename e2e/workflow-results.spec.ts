@@ -211,7 +211,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(ridersCell).toBeFocused();
   });
 
-  await test.step("Map: the features drawn, the readout equals the features read, WGS84 assumed", async () => {
+  await test.step("Map: the features drawn, the readout equals the features read, WGS 84 assumed", async () => {
     await tab(page, "Map").click();
     const f = await features(page, aName);
     const t = await inspect(page, aName);
@@ -223,7 +223,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     expect(f.geometryType).toBe("POINT");
     await expect(readout).toContainText("Points");
     expect(t.crsAssumed).toBe(true);
-    await expect(readout).toContainText("WGS84 assumed");
+    await expect(readout).toContainText("WGS 84 assumed");
   });
 
   await test.step("Provenance: the operation, the run time, the inputs and the SQL byte for byte, the assumption", async () => {
@@ -237,7 +237,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(prov.locator("[data-band-input]").first()).toHaveAttribute("data-band-input", t.inputs![0].name);
     expect(await prov.locator("[data-band-input]").first().getAttribute("data-resolution")).toBeNull();
     expect(await prov.locator("[data-band-sql]").innerText()).toBe(String(t.sourceParams!.sql));
-    await expect(prov.locator("[data-band-assumed]")).toHaveText("Coordinates assumed WGS84: an input had no declared coordinate system.");
+    await expect(prov.locator("[data-band-assumed]")).toHaveText("Coordinates assumed WGS 84: an input had no declared coordinate system.");
   });
 
   await test.step("a non-spatial node: the tab survives the selection, Map is unavailable with the reason and falls to Data, Add to a map is unavailable in both places", async () => {

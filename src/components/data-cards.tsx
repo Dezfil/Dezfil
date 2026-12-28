@@ -5,7 +5,6 @@ import {
   formatBytes,
   formatCompactCount,
   formatCount,
-  formatRelativeTime,
   type TableListing,
 } from "./api";
 import { ExportMenu } from "./ExportMenu";
@@ -31,6 +30,7 @@ import { escapeBelongsToMenu } from "./menu-escape";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import type { PersonLabel } from "./sharing/people";
 import gallery from "./gallery.module.css";
+import { formatRelativeTime } from "./when";
 import styles from "./TablesScreen.module.css";
 
 /**
@@ -252,10 +252,10 @@ export function TableRow({
         {t.crsAssumed && (
           <span
             className={gallery.warnNote}
-            title="The file declared no CRS; WGS84 was assumed"
+            title="The file declared no CRS; WGS 84 was assumed"
           >
             {" "}
-            · WGS84 assumed
+            · WGS 84 assumed
           </span>
         )}
         {t.headerSuspect && (

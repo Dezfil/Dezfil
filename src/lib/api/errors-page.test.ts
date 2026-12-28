@@ -140,7 +140,7 @@ describe("Errors", () => {
     expect(calls).toHaveLength(3);
 
     calls.length = 0;
-    answers = [new Response(JSON.stringify({ error: { code: "authentication_busy", message: "Authentication is busy." } }), { status: 503, headers: { "retry-after": "1" } }), new Response("[]", { status: 200 })];
+    answers = [new Response(JSON.stringify({ error: { code: "authentication_busy", message: "Sign-in is busy right now." } }), { status: 503, headers: { "retry-after": "1" } }), new Response("[]", { status: 200 })];
     expect(await run(script)).toBe("[]\n");
     expect(calls).toHaveLength(2);
 

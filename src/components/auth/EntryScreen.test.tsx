@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
-import { EntryScreen } from "./EntryScreen";
+import { EntryScreen, NOT_CREATED } from "./EntryScreen";
 import { RESET_PASSWORD_COMMAND } from "./LostPassword";
 
 /**
@@ -278,5 +278,51 @@ describe("the admin's way back in, under the sign-in button", () => {
     await click(reveal()!);
     await click(button("Copy"));
     expect(container.textContent).toContain("The command could not be copied. Select it and copy it manually.");
+  });
+});
+
+describe("a refusal at the door", () => {
+  let refusal: { status: number; error?: Record<string, unknown>; page?: string };
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/auth/entry" ? Response.json(entry) : refusal.page ? new Response(refusal.page, { status: refusal.status, headers: { "content-type": "text/html" } }) : Response.json({ error: refusal.error }, { status: refusal.status })));
+  });
+  const alert = () => container.querySelector('[role="alert"]')?.textContent;
+
+  it("says that the first account was not made when the server failed", async () => {
+    entry = { ...entry, setupRequired: true };
+    refusal = { status: 500, error: { code: "internal", message: "An unexpected server error occurred." } };
+    await open("setup");
+    await submit();
+    expect(alert()).toContain("The account wasn't created. Try again. If it fails again, the server's log says why.");
+    expect(replaced).toEqual([]);
+  });
+
+  it("keeps the server's own words for every other refusal", async () => {
+    entry = { ...entry, setupRequired: true };
+    refusal = { status: 400, error: { code: "weak_password", message: "Choose a longer password." } };
+    await open("setup");
+    await submit();
+    expect(alert()).toContain("Choose a longer password.");
+    entry = { ...entry, setupRequired: false };
+    refusal = { status: 500, error: { code: "internal", message: "An unexpected server error occurred." } };
+    await open("sign-in");
+    await submit();
+    expect(alert()).toContain("An unexpected server error occurred.");
+  });
+
+  it("does not say the account wasn't created when nobody knows: a proxy's page is no answer of the server's", async () => {
+    entry = { ...entry, setupRequired: true };
+    refusal = { status: 504, page: "<html>Gateway Time-out</html>" };
+    await open("setup");
+    await submit();
+    expect(alert()).toBeTruthy();
+    expect(alert()).not.toContain(NOT_CREATED);
+  });
+
+  it("never names a time to come back that is still too early", async () => {
+    refusal = { status: 429, error: { code: "rate_limited", message: "Too many attempts.", retryAt: new Date(2026, 11, 28, 17, 3, 17).toISOString() } };
+    await open("sign-in");
+    await submit();
+    expect(alert()).toContain("Too many sign-in attempts. Try again at 17:04.");
   });
 });

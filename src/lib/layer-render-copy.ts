@@ -23,7 +23,7 @@ export function renderCapRefusal(
     return `This aggregation produces ${n} cells, over the render cap of ${cap}. Choose a coarser cell size.`;
   }
   if (kind.od) {
-    return `This layer has ${n} origin→destination rows, over the render cap of ${cap}. ${kind.vizType}s render within the standard path only; filter or aggregate it down in SQL.`;
+    return `This layer has ${n} rows from an origin to a destination, over the render cap of ${cap}. ${kind.vizType}s render within the standard path only; filter or aggregate it down in SQL.`;
   }
   if (kind.vizType === "icon" || kind.vizType === "cluster") {
     return `This layer has ${n} points, over the render cap of ${cap}. ${kind.vizType}s render within the standard path only; filter it down, or switch to hex bins or grid.`;

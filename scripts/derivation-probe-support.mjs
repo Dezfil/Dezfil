@@ -4,7 +4,7 @@ export function assertAuthenticationBusy(result) {
   assert.equal(result.headers['cache-control'], 'private, no-store');
   assert.equal(result.headers['retry-after'], '1');
   assert.ok(!result.headers['set-cookie'], 'busy cannot issue or roll a credential');
-  assert.deepEqual(result.json, { error: { code: 'authentication_busy', message: 'Authentication is busy. Try again shortly.', retryAfter: 1 } });
+  assert.deepEqual(result.json, { error: { code: 'authentication_busy', message: 'Sign-in is busy right now. Try again in a few seconds.', retryAfter: 1 } });
 }
 export function assertDerivationSamples(rows) {
   const samples = rows.filter(row => row.phase === 'start' || row.phase === 'end' || row.phase === 'response' && row.admission);

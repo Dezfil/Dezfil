@@ -171,13 +171,13 @@ export function paintLegend(paint: FillPaint): LegendChannel | null {
   return paintChannel("fill", paint);
 }
 
-/** The source→target block an O→D gradient shows: two color
+/** The source and target block an O→D gradient shows: two color
  * rows a reader can decode, riding the stroke channel's override slots. */
 function odChannel(style: LayerStyle, viz: LayerViz): LegendChannel | null {
   if (!isOdViz(viz) || !viz.targetColor) return null;
   return {
     channel: "stroke",
-    attribute: "origin → destination",
+    attribute: "origin to destination",
     kind: "categorical",
     entries: [
       { label: "origin", color: style.stroke },

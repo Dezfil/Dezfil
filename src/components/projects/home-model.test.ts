@@ -139,7 +139,7 @@ describe("the attention rows", () => {
 describe("the workflow card's run fact", () => {
   it("names the newest recorded run whatever its outcome", () => {
     expect(lastRunLabel("2026-09-01T03:00:00Z", rel)).toBe(
-      "ran ~2026-09-01T03:00:00Z",
+      "Ran ~2026-09-01T03:00:00Z",
     );
   });
 
@@ -160,7 +160,7 @@ describe("the facts line drops zeros", () => {
     expect(facts.map((f) => f.key)).toEqual(["maps", "datasets", "size", "updated"]);
     expect(facts[0]).toEqual({ key: "maps", kind: "map", value: "2", label: "maps" });
     expect(facts[2]).toEqual({ key: "size", label: "3 KB" });
-    expect(facts[3].label).toBe("updated ~2026-09-02T00:00:00Z");
+    expect(facts[3].label).toBe("changed ~2026-09-02T00:00:00Z");
   });
   it("adds published when above zero, keeps the partial size", () => {
     const facts = factsLine(
@@ -176,14 +176,14 @@ describe("the facts line drops zeros", () => {
   it("an empty project says only when it was created", () => {
     expect(
       factsLine({ maps: 0, workflows: 0, datasets: 0, published: 0, sizeLabel: "0 B" }, record, rel),
-    ).toEqual([{ key: "created", label: "created ~2026-09-01T00:00:00Z" }]);
+    ).toEqual([{ key: "created", label: "Created ~2026-09-01T00:00:00Z" }]);
   });
 });
 
 describe("the list's Last run cell", () => {
   it("is the bare time, never, or the glyph with its explanation", () => {
     expect(lastRunCell("2026-09-02T00:00:00Z", rel)).toEqual({ text: "~2026-09-02T00:00:00Z" });
-    expect(lastRunCell(null, rel)).toEqual({ text: "never" });
+    expect(lastRunCell(null, rel)).toEqual({ text: "Never" });
     const unreadable = lastRunCell("unreadable", rel);
     expect(unreadable.text).toBe(lastRunLabel("unreadable", rel));
     expect(unreadable.title).toMatch(/couldn't be read/);

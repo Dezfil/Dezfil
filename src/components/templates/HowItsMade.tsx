@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { writtenDate } from "@/lib/calendar-day";
 import type { Layer } from "@/lib/metadata/maps";
 import { layerCount, layerKind, layerSwatch } from "@/lib/layer-summary";
 import type { TemplateDetail } from "@/lib/templates/card";
@@ -9,10 +10,10 @@ import { formatCount } from "../api";
 import type { LayerRenderData } from "../builder/render-data";
 import { useHeaderReach } from "../shell/use-header-reach";
 import { ErrorNote } from "../ui/ErrorNote";
-import { ChevronIcon, TemplateIcon } from "../ui/icons";
+import { ArrowRightIcon, ChevronIcon, TemplateIcon } from "../ui/icons";
 import { GeometryGlyph } from "../ui/operation-icons";
 import { WorkflowThumb } from "../WorkflowThumb";
-import { dataDateLabel, graphSteps } from "./template-model";
+import { graphSteps } from "./template-model";
 import { dataRows, stepTitle, styleWords } from "./template-view-model";
 import styles from "./TemplateView.module.css";
 
@@ -66,7 +67,7 @@ export function HowItsMade({
   // builder's inspector.
   useHeaderReach(() => ref.current);
   const rows = dataRows(template, opened);
-  const date = dataDateLabel(template.dataDate);
+  const date = writtenDate(template.dataDate);
   const steps = template.steps;
   return (
     <aside
@@ -123,7 +124,7 @@ export function HowItsMade({
               {steps.map((step, i) => (
                 <li key={step.id} data-step={step.id}>
                   <b>{stepTitle(i, step.operation, labelOf)}</b>
-                  <code>→ {step.output}</code>
+                  <code><ArrowRightIcon /> {step.output}</code>
                 </li>
               ))}
             </ol>

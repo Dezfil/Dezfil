@@ -527,7 +527,7 @@ export function monoUses(model) {
  * parameter's name is not one of these. */
 const NAME_READ = /(?:^|[^\w$.?])(?:table|tbl|t|dataset|ds|d|item|it|r|row|entry|listing|snapshot|folder|heading|map|workflow|wf|w|project|layer|member)\??\.name\b(?!\s*\()/;
 /** A count, a size, a measure or a time, as the app formats one. */
-const FACT_READ = /\b(?:formatCount|formatCompactCount|formatBytes|formatRelativeTime|formatDistance\w*|formatArea\w*|formatTimeMs|formatZoom|featureCountReadout|estimateLabel|timeOf|lastRun|day)\s*\(|\.(?:rowCount|sizeBytes|runtimeMs)\b|\bfmt\.format\(|\.toLocaleString\(/;
+const FACT_READ = /\b(?:formatCount|formatCompactCount|formatBytes|formatRelativeTime|formatDay|formatExactTime|formatClock\w*|formatDistance\w*|formatArea\w*|formatTimeMs|formatZoom|featureCountReadout|estimateLabel|timeOf|lastRun|day)\s*\(|\.(?:rowCount|sizeBytes|runtimeMs)\b|\bfmt\.format\(|\.toLocaleString\(/;
 /** A geometry kind, as the app names one. */
 const KIND_READ = /\b(?:geometryType|geometryLabel|geometryClass|geometryChipLabel|kindWord|spatialLabel|layerKind)\b|(?<![\w$.])geometry(?![\w$])/;
 /** A sentence: three words or more, closed by a full stop, a question or

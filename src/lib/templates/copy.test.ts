@@ -8,6 +8,7 @@ import { dispatchAssistantTestRoute } from "@/lib/assistant/testing/route-dispat
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { authenticateSession, createApiToken } from "@/lib/auth/credentials";
 import { gateRequest } from "@/lib/auth/gate";
+import { writtenDate } from "@/lib/calendar-day";
 import { dataDir } from "@/lib/config";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { accountFiles } from "@/lib/ingest/file-ownership";
@@ -57,7 +58,7 @@ import * as shippedIndex from "./shipped-index";
  */
 
 const ORIGIN = "http://instance.test";
-const TODAY = () => new Date().toISOString().slice(0, 10);
+const TODAY = () => writtenDate(new Date().toISOString().slice(0, 10));
 const RIDERS_TOTAL = 340 + 220 + 180 + 90 + 60 + 410;
 const LOCAL_NAME_SQL = "WITH stations_2 AS (SELECT 99 AS x) SELECT * FROM stations";
 const QUALIFIED_SQL = "SELECT stations.id, stations.name, stations.riders, stations.opened, stations.geom FROM stations WHERE stations.riders > 0";

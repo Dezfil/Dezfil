@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import type { DataTable } from "@/components/api";
-import { formatRelativeTime, readApiError } from "@/components/api";
+import { readApiError } from "@/components/api";
 import { serverUnreachable } from "@/components/failure-copy";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { ChevronIcon } from "@/components/ui/icons";
@@ -19,6 +19,7 @@ import { connectionLoadDestination } from "./postgis-pane-state";
 import type { PostgisRemoteRelation } from "./postgis-pane-types";
 import styles from "./PostgisPane.module.css";
 import type { PostgisLayerOutcome } from "@/components/builder/use-layer-source-coordinator";
+import { formatRelativeTime } from "../when";
 
 interface Props {
   context?: "adddata" | "addlayer";

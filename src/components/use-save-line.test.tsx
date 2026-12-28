@@ -34,8 +34,7 @@ it("says that an edit waits, after a minute since when, and at last that it is s
   await pass(59_999);
   expect(said()[0]).toBe("Not saved yet. Trying again…");
   await pass(1);
-  const time = new Date(2026, 0, 5, 14, 32).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  expect(said()).toEqual([`Not saved since ${time}. Trying again…`, true]);
+  expect(said()).toEqual(["Not saved since 14:32. Trying again…", true]);
   act(() => save.end(true));
   expect(said()).toEqual(["Saved", true]);
   await pass(4_000);

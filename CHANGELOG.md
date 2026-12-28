@@ -40,6 +40,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list did not load, the page says whether the server is busy, slow or out of reach.
 - What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
   page no longer moves while you type.
+- Dates read the same for everybody, whatever language the browser speaks: "28 Dec 2026"
+  and "28 Dec 2026, 16:49". What happened less than a week ago reads "2 h ago" or
+  "3 d ago" on every screen, and the day after that. The run history on the SQL page
+  and a map's timeline write their dates this way too.
+- Maps, workflows and projects say when they were **changed**, in their columns, in
+  **Sort** and in a project's facts. Datasets still say **updated**.
+- **WGS 84 assumed** is written with its space.
+- The status on a map or a workflow, such as "Saved" or "View only", is no longer in
+  capitals, and **Users** marks your own row with the tag Share uses.
+- Before a workflow runs again, the list says which nodes are up to date, the word their
+  tiles use.
+- A busy sign-in and a first account that could not be made say what happened and what
+  to do.
 
 ### Fixed
 

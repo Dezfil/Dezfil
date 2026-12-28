@@ -5,7 +5,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { FieldLabel, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
-import { readApiError, readApiFailure } from "../api";
+import { readApiError, readApiFailure, type ApiErrorBody } from "../api";
 import { readAgain } from "../read-again";
 import styles from "./EntryScreen.module.css";
 import { accountChanged } from "./private-state";
@@ -13,12 +13,15 @@ import { landingRoute } from "./entry-settings";
 import { LostPassword } from "./LostPassword";
 import { EntryStage } from "./EntryStage";
 import { StartSignIn } from "./StartSignIn";
+import { tooManyAttempts } from "./too-many-attempts";
 
 type Mode = "setup" | "sign-in" | "redeem" | "external";
 
 /** What a sign-in link opened on an instance with a sign-in service meets:
  * the server's own refusal of such a link, in its words. */
 export const LINKS_UNAVAILABLE = "This instance signs people in through its sign-in service. Passwords and sign-in links are unavailable.";
+/** The first account, when the server fails while making it. */
+export const NOT_CREATED = "The account wasn't created. Try again. If it fails again, the server's log says why.";
 interface Entry {
   instanceName: string | null; setupRequired: boolean; prefillName?: string;
   /** What an admin set for this screen: a message on the sign-in page, who
@@ -27,7 +30,7 @@ interface Entry {
   /** The fewest characters a password chosen here needs. */
   passwordMin?: number;
 }
-interface Failure { code?: string; message?: string; retryAt?: string; }
+type Failure = ApiErrorBody["error"] & { retryAt?: string };
 export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpened?: boolean }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [name, setName] = useState(""); const [email, setEmail] = useState("");
@@ -56,8 +59,10 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
       if (!response.ok) {
         const error: Failure = await readApiFailure(response);
         if (error.code === "setup_complete") { window.location.replace("/sign-in"); return; }
-        if (error.code === "rate_limited" && error.retryAt) throw new Error(`Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`);
-        throw new Error(error.message);
+        // The account and its session are one step in the database: a failure the
+        // server tells of leaves neither. Of an answer that is not its own nothing is known.
+        if (setup && error.code === "internal" && !error.unread) throw new Error(NOT_CREATED);
+        throw new Error(tooManyAttempts(response.headers, error) ?? error.message);
       }
       accountChanged();
       window.location.replace(new URL(landingRoute(entry?.landingPage), window.location.origin).href);

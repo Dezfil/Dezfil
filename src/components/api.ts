@@ -15,6 +15,9 @@ export interface ApiErrorBody {
     message: string;
     /** A sql_error's place in the submitted SQL, 1-based. */
     position?: { line: number; column: number };
+    /** The answer was not the app's own, such as a proxy's page, so nothing
+     * is known of what the server did. Set here, never by the server. */
+    unread?: true;
   };
 }
 
@@ -40,32 +43,11 @@ export async function readApiFailure(
   } catch {
     // fall through to the generic shape
   }
-  return { code: "internal", message: unexplainedAnswer(response.status) };
+  return { code: "internal", message: unexplainedAnswer(response.status), unread: true };
 }
 
 export function formatCount(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
-}
-
-/** "2 h ago"-style relative time for cards and lists. */
-export function formatRelativeTime(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (!Number.isFinite(then)) return "";
-  const s = Math.max(0, (Date.now() - then) / 1000);
-  if (s < 60) return "just now";
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return d === 1 ? "yesterday" : `${d} d ago`;
-  const w = Math.floor(d / 7);
-  if (w < 5) return `${w} w ago`;
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 /** Human size for a byte count; em dash when unknown. */

@@ -3,6 +3,7 @@ import type { InstanceRead } from "./instance-read";
 import { LIMITS_LABELS, LIMITS_ROW_IDS, withShownUnit } from "./limits-table";
 import type { ReadSetting } from "./server-set";
 import { tabAddress } from "./settings-address";
+import { formatExactTime } from "../when";
 
 /**
  * System's Server settings table: one row per setting a server variable
@@ -164,6 +165,6 @@ export function externalSignInRows(read: Pick<InstanceRead, "settings" | "extern
     { id: "sys-external-sign-out-generation", label: "Sign-out generation", keys: "sign everyone out raised", value: String(mode.signOutGeneration) },
     { id: "sys-external-door-generation", label: "Door generation", keys: "floor raised", value: String(mode.doorGeneration) },
     { id: "sys-external-last-reset", label: "Last door generation reset", keys: "reset recovery applied time date",
-      value: mode.lastReset ? `${mode.lastReset.value} · ${mode.lastReset.appliedAt}` : "None", fact: !!mode.lastReset },
+      value: mode.lastReset ? `${mode.lastReset.value} · ${formatExactTime(mode.lastReset.appliedAt)}` : "None", fact: !!mode.lastReset },
   ];
 }

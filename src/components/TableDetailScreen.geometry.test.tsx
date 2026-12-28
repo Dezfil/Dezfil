@@ -66,13 +66,13 @@ it("legacy provenance is not invented and source column text is escaped", () => 
 
 it("the assumed chip is a door on an eligible dataset page, the shipped chip elsewhere, and absent when the flag is off", () => {
   const assumed: GeometryRecord = { columns: ["column01"], format: "wkt", signal: "content", rule: "content", crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, unreadableCount: 0 };
-  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS84 assumed/);
+  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS 84 assumed/);
   expect(markup(assumed, "url")).toContain('data-set-geometry-door="crs"');
   const operation = markup(assumed, "operation");
-  expect(operation).toContain(">WGS84 assumed<");
+  expect(operation).toContain(">WGS 84 assumed<");
   expect(operation).not.toContain('data-set-geometry-door="crs"');
   const declared = markup({ ...assumed, crs: { stance: "declared", srid: 4326, label: "WGS 84" } }, "upload");
-  expect(declared).not.toContain("WGS84 assumed");
+  expect(declared).not.toContain("WGS 84 assumed");
 });
 
 it("a No geometry upload or URL import carries Set geometry in the primary slot; other sources and spatial datasets do not", () => {

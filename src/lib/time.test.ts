@@ -99,8 +99,8 @@ describe("human time labels", () => {
     expect(timeGranularity(400 * day)).toBe("date");
 
     const t = Date.UTC(2021, 2, 1, 8, 30, 15);
-    expect(formatTimeMs(t, "date")).toBe("Mar 1, 2021");
-    expect(formatTimeMs(t, "datetime")).toBe("Mar 1, 2021 08:30");
+    expect(formatTimeMs(t, "date")).toBe("1 Mar 2021");
+    expect(formatTimeMs(t, "datetime")).toBe("1 Mar 2021, 08:30");
     expect(formatTimeMs(t, "time")).toBe("08:30:15");
   });
 });

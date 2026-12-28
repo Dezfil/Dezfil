@@ -4,6 +4,7 @@ import type { ServiceTestAnswer, TestedService } from "@/lib/settings/service-te
 import type { ServiceAddressKey, StoredAddressKey } from "@/lib/settings/types";
 import type { ReadSetting } from "./server-set";
 import { tabAddress } from "./settings-address";
+import { formatRelativeTime } from "../when";
 
 /**
  * The Data & services tab's rows: one card per outside service (the
@@ -361,14 +362,10 @@ export type ReleaseListFacts = { readonly listed: false } | { readonly listed: t
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-/** When the list was taken, in its largest whole unit. */
-export function checkedWords(listedAt: string, now = Date.now()): string {
-  const minutes = Math.floor((now - Date.parse(listedAt)) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "Checked just now";
-  if (minutes < 60) return `Checked ${plural(minutes, "minute")} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Checked ${plural(hours, "hour")} ago`;
-  return `Checked ${plural(Math.floor(hours / 24), "day")} ago`;
+/** When the list was taken; null for a time that cannot be read. */
+export function checkedWords(listedAt: string, now = Date.now()): string | null {
+  const ago = formatRelativeTime(listedAt, now);
+  return ago ? `Checked ${ago}` : null;
 }
 
 /** How many releases the Overture pane offers and the newest. */
@@ -379,7 +376,7 @@ export function releasesWords(releases: number, newest: string): string {
 /** The release list as its row says it: how many, the newest, and when it was checked. */
 export function releaseListWords(facts: ReleaseListFacts | undefined, now = Date.now()): string {
   if (!facts?.listed) return "Not checked yet";
-  return `${releasesWords(facts.releases, facts.newest)} · ${checkedWords(facts.listedAt, now)}`;
+  return [releasesWords(facts.releases, facts.newest), checkedWords(facts.listedAt, now)].filter(Boolean).join(" · ");
 }
 
 /** How many templates the catalogue's index lists, and the time it took. */

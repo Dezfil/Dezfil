@@ -13,7 +13,7 @@ it.each([
   [500, "Request failed (500)"],
 ])("explains a bare %i", async (status, words) => {
   expect(await readApiError(plain(status))).toBe(words);
-  expect(await readApiFailure(plain(status))).toEqual({ code: "internal", message: words });
+  expect(await readApiFailure(plain(status))).toEqual({ code: "internal", message: words, unread: true });
 });
 
 it("keeps the app's own words, whatever the status", async () => {

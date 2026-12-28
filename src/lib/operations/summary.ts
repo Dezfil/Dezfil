@@ -158,7 +158,7 @@ export function parameterSummary(
     }
     case "nearest_join": {
       const max = named.find((n) => n.parameter.name === "max_distance");
-      return `${inputs[0] ?? "an input"} → nearest ${inputs[1] ?? "feature"}${
+      return `${inputs[0] ?? "an input"} to the nearest ${inputs[1] ?? "feature"}${
         max ? ` within ${max.said}` : ""
       }`;
     }

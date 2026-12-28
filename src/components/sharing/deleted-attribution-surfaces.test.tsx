@@ -7,6 +7,7 @@ import { LastChanged } from "./LastChanged";
 import { RunInitiator } from "./RunInitiator";
 import { SharedHistoryControls } from "../builder/SharedHistoryControls";
 import { historyControl } from "../builder/shared-history";
+import { formatExactTime } from "../when";
 const at = "2026-10-01T14:00:00Z";
 const actors: (AccountActor | null)[] = [null, { name: "Ada Person", sqlName: "ada_person" }, { deleted: true }];
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-04T14:00:00Z")); });
@@ -16,9 +17,9 @@ it.each([false, true])("distinguishes deleted, unnamed and named facts with thei
     const value = Object.freeze({ lastChangedAt: at, lastChangedBy: actor });
     const text = renderToStaticMarkup(<LastChanged value={value} head={head} />);
     expect(text).toContain("3 d ago");
-    expect(text).toContain(new Date(at).toLocaleString()); expect(value.lastChangedAt).toBe(at);
+    expect(text).toContain(formatExactTime(at)); expect(value.lastChangedAt).toBe(at);
     if (actor && "deleted" in actor) {
-      expect(text).toContain(`title="Changed ${new Date(at).toLocaleString()} by an account that was deleted"`);
+      expect(text).toContain(`title="Changed ${formatExactTime(at)} by an account that was deleted"`);
       expect(text).toContain("Deleted account · 3 d ago"); expect(text).toContain('data-deleted="true"');
       expect(text).not.toMatch(/Unknown|ada_person|Ada Person|undefined/);
     } else if (actor) { expect(text).toContain("Ada · 3 d ago"); expect(text).toContain("Ada Person (ada_person)"); }

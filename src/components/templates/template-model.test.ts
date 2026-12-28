@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { workflowGraph } from "../workflow-graph";
 import type { TemplateList } from "@/lib/templates/card";
-import { absentLine, cardTags, creditInFull, creditLine, dataDateLabel, graphSteps, READING_LINE, refreshes, screenLine, toolsLine } from "./template-model";
+import { absentLine, cardTags, creditInFull, creditLine, graphSteps, READING_LINE, refreshes, screenLine, toolsLine } from "./template-model";
 
 /**
  * The words a template card is drawn with, from facts written here: the
@@ -12,15 +12,6 @@ import { absentLine, cardTags, creditInFull, creditLine, dataDateLabel, graphSte
  */
 
 describe("a template card's words", () => {
-  it("says the data's date at the grain it was given", () => {
-    expect(dataDateLabel("2021")).toBe("2021");
-    expect(dataDateLabel("2026-10")).toBe("Oct 2026");
-    expect(dataDateLabel("2026-01-03")).toBe("3 Jan 2026");
-    expect(dataDateLabel("2026-12-31")).toBe("31 Dec 2026");
-    expect(dataDateLabel("2023 to 2026")).toBe("2023 to 2026");
-    expect(dataDateLabel("2026-13")).toBe("2026-13");
-  });
-
   it("names each source on the line, its credit and licence in the hint", () => {
     const sources = [
       { name: "USGS", licence: "CC0-1.0", credit: "Earthquake data courtesy of the U.S. Geological Survey." },

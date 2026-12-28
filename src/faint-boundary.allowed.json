@@ -924,9 +924,9 @@
   {
     "layer": "ink",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .planArrow",
-    "kind": "ornament",
+    "kind": "non-text",
     "elements": [
-      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow> \"→\""
+      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow>"
     ]
   },
   {
@@ -975,8 +975,8 @@
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <b> \"New map\"",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <b> {m.name}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"Start a blank map with this layer\"",
-      "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"layer\" \"· edited\" {m.layerCount === 1 ?",
-      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.updatedAt)}",
+      "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"layer\" \"· changed\" {m.layerCount === 1 ",
+      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.lastChangedAt)}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {m.layerCount}",
       "src/components/ui/Status.tsx :: StatusDot <span.dotText> {state}"
     ]

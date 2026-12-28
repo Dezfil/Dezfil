@@ -359,7 +359,7 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     await selectTile(page, "my_buffer");
     await expect(panel(page).locator("[data-preview-line]")).toContainText("3 rows");
     await expect(panel(page).locator("[data-preview-line]")).toContainText(/polygon/i);
-    await expect(panel(page).locator("[data-preview-warning]").first()).toContainText(/WGS84 was assumed/i);
+    await expect(panel(page).locator("[data-preview-warning]").first()).toContainText(/WGS 84 was assumed/i);
     // The SQL node: a no-geometry result.
     await selectTile(page, `${stations}_named`);
     await expect(panel(page).locator("[data-preview-line]")).toContainText("No geometry: a table, not a layer");

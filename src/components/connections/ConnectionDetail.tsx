@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PgConnection } from "@/lib/metadata/connections";
 import type { DataTable } from "@/lib/metadata/tables";
-import { formatCount, formatRelativeTime, readApiError } from "@/components/api";
+import { formatCount, readApiError } from "@/components/api";
 import { GeometryIcon, IconRefresh, geometryKind } from "@/components/gallery-icons";
 import { Spinner } from "@/components/Spinner";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
@@ -32,6 +32,7 @@ import {
   shortServerVersion,
 } from "./connection-view";
 import { refreshSequentially } from "./refresh-sequentially";
+import { formatExactTime, formatRelativeTime } from "../when";
 import styles from "./ConnectionDetail.module.css";
 
 interface PageData {
@@ -490,8 +491,8 @@ export function ConnectionDetail({ id }: { id: string }) {
             <div className={styles.cardHead}><h2>About</h2></div>
             <div className={styles.cardBody}>
               <dl className={styles.facts}>
-                <dt>Created</dt><dd>{new Date(connection.createdAt).toLocaleString()}</dd>
-                <dt>Last check</dt><dd>{connection.lastCheckedAt ? `${new Date(connection.lastCheckedAt).toLocaleString()}${connection.status === "failing" ? ", failed" : ""}` : "never"}</dd>
+                <dt>Created</dt><dd>{formatExactTime(connection.createdAt)}</dd>
+                <dt>Last check</dt><dd>{connection.lastCheckedAt ? `${formatExactTime(connection.lastCheckedAt)}${connection.status === "failing" ? ", failed" : ""}` : "Never"}</dd>
                 <dt>Server</dt><dd title={connection.serverVersion ?? undefined}>{shortServerVersion(connection.serverVersion)}</dd>
                 <dt>PostGIS</dt><dd>{connection.postgisVersion ?? (connection.status === "no_postgis" ? "not installed" : "unknown")}</dd>
                 <dt>Encryption</dt><dd>{encryptionLabel(connection)}</dd>

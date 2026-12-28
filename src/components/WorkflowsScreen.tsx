@@ -416,7 +416,7 @@ export function WorkflowsScreen() {
               onChange={(e) => setSort(e.target.value as WorkflowsSort)}
               aria-label="Sort workflows"
             >
-              <option value="edited">Recently edited</option>
+              <option value="edited">Recently changed</option>
               <option value="created">Recently created</option>
               <option value="name">Name A–Z</option>
             </Select>
@@ -542,7 +542,7 @@ export function WorkflowsScreen() {
                     <span className={gallery.colName}>Workflow</span>
                     <span className={gallery.colMeta}>Nodes</span>
                     <span className={gallery.colState}>Status</span>
-                    <span className={gallery.colWhen}>Last edited</span>
+                    <span className={gallery.colWhen}>Last changed</span>
                     <span className={gallery.colActs} />
                   </div>
                   {shown.map((w) => (

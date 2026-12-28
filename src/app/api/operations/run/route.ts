@@ -99,7 +99,7 @@ export async function POST(request: Request) {
               warnings: [
                 `${assumed.map((n) => `"${n}"`).join(", ")} ${
                   assumed.length === 1 ? "was" : "were"
-                } imported without a declared coordinate system, so WGS84 ` +
+                } imported without a declared coordinate system, so WGS 84 ` +
                   // K7b: no measurement record, no measurement language.
                   `was assumed. ${measurement ? "This measurement" : "The result"} ` +
                   `is only as trustworthy as that assumption, and the ` +

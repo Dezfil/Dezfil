@@ -39,11 +39,11 @@
       "scene": "users-list",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.2.0",
-      "date": "2026-11-07",
+      "version": "0.11.1",
+      "date": "2026-12-28",
       "width": 2736,
       "height": 1106,
-      "bytes": 50170,
+      "bytes": 50268,
       "crop": {
         "x": 72,
         "y": 62,
@@ -56,11 +56,11 @@
       "scene": "users-list",
       "kind": "picture",
       "theme": "light",
-      "version": "0.2.0",
-      "date": "2026-11-07",
+      "version": "0.11.1",
+      "date": "2026-12-28",
       "width": 2736,
       "height": 1106,
-      "bytes": 61200,
+      "bytes": 61356,
       "crop": {
         "x": 72,
         "y": 62,
@@ -107,8 +107,8 @@
       "scene": "first-map-add-layer",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.2.0",
-      "date": "2026-11-07",
+      "version": "0.11.1",
+      "date": "2026-12-28",
       "width": 1536,
       "height": 1296,
       "bytes": 49584,
@@ -128,7 +128,7 @@
       "date": "2026-12-28",
       "width": 1536,
       "height": 1296,
-      "bytes": 51812,
+      "bytes": 51826,
       "crop": {
         "x": 336,
         "y": 126,
@@ -269,7 +269,7 @@
       "date": "2026-12-28",
       "width": 2880,
       "height": 1800,
-      "bytes": 136768
+      "bytes": 136834
     },
     {
       "file": "start/what-is-dezfil-data.webp",
@@ -280,7 +280,7 @@
       "date": "2026-12-28",
       "width": 2880,
       "height": 1800,
-      "bytes": 161456
+      "bytes": 161472
     },
     {
       "file": "start/what-is-dezfil-home.dark.webp",
@@ -325,7 +325,7 @@
       "date": "2026-12-28",
       "width": 2880,
       "height": 1460,
-      "bytes": 153588,
+      "bytes": 153762,
       "crop": {
         "x": 0,
         "y": 74,
@@ -342,7 +342,7 @@
       "date": "2026-12-28",
       "width": 2880,
       "height": 1460,
-      "bytes": 189276,
+      "bytes": 189514,
       "crop": {
         "x": 0,
         "y": 74,
@@ -635,11 +635,11 @@
       "scene": "import-data-add-data",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.2.0",
-      "date": "2026-11-26",
+      "version": "0.11.1",
+      "date": "2026-12-28",
       "width": 1616,
       "height": 820,
-      "bytes": 40746,
+      "bytes": 40772,
       "crop": {
         "x": 316,
         "y": 245,
@@ -652,11 +652,11 @@
       "scene": "import-data-add-data",
       "kind": "picture",
       "theme": "light",
-      "version": "0.2.0",
-      "date": "2026-11-26",
+      "version": "0.11.1",
+      "date": "2026-12-28",
       "width": 1616,
       "height": 820,
-      "bytes": 41288,
+      "bytes": 41280,
       "crop": {
         "x": 316,
         "y": 245,
@@ -673,7 +673,7 @@
       "date": "2026-12-28",
       "width": 2736,
       "height": 1736,
-      "bytes": 134132,
+      "bytes": 134102,
       "crop": {
         "x": 36,
         "y": 16,
@@ -690,7 +690,7 @@
       "date": "2026-12-28",
       "width": 2736,
       "height": 1736,
-      "bytes": 135522,
+      "bytes": 135550,
       "crop": {
         "x": 36,
         "y": 16,
@@ -707,7 +707,7 @@
       "date": "2026-12-28",
       "width": 2736,
       "height": 1736,
-      "bytes": 83514,
+      "bytes": 83632,
       "crop": {
         "x": 36,
         "y": 16,
@@ -724,7 +724,7 @@
       "date": "2026-12-28",
       "width": 2736,
       "height": 1736,
-      "bytes": 83378,
+      "bytes": 83396,
       "crop": {
         "x": 36,
         "y": 16,
@@ -831,7 +831,7 @@
       "date": "2026-12-28",
       "width": 2704,
       "height": 832,
-      "bytes": 52686,
+      "bytes": 52858,
       "crop": {
         "x": 80,
         "y": 128,
@@ -848,7 +848,7 @@
       "date": "2026-12-28",
       "width": 2704,
       "height": 832,
-      "bytes": 58928,
+      "bytes": 58640,
       "crop": {
         "x": 80,
         "y": 128,
@@ -1307,7 +1307,7 @@
       "date": "2026-12-28",
       "width": 976,
       "height": 468,
-      "bytes": 14704,
+      "bytes": 14772,
       "crop": {
         "x": 476,
         "y": 333,
@@ -1324,7 +1324,7 @@
       "date": "2026-12-28",
       "width": 976,
       "height": 468,
-      "bytes": 14350,
+      "bytes": 14498,
       "crop": {
         "x": 476,
         "y": 333,

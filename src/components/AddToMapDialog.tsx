@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UNTITLED_MAP } from "@/lib/map-name";
 import type { MapOverview } from "./api";
-import { formatRelativeTime, readApiError } from "./api";
+import { readApiError } from "./api";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -20,6 +20,7 @@ import gallery from "./gallery.module.css";
 import styles from "./AddToMapDialog.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { tableReference } from "./sql/sql-draft";
+import { formatRelativeTime } from "./when";
 
 /** What lands as the layer when a map is picked (spec the dialog
  * is SQL-scoped — tables and query results walk through the same door). */
@@ -69,7 +70,7 @@ function readDialogMaps() {
  * "Add to a map" (SQL-scoped; a gallery): pick an existing map — or a new
  * one — and the subject lands on it as a layer; the builder opens on that
  * map. The maps are small cards in a grid, the Maps screen's card at the
- * dialog's size: snapshot or placeholder, name, layer count, edited time
+ * dialog's size: snapshot or placeholder, name, layer count, changed time
  * and state.
  */
 export function AddToMapDialog({ subject, onClose }: Props) {
@@ -256,10 +257,8 @@ export function AddToMapDialog({ subject, onClose }: Props) {
                 <b>{m.name}</b>
                 <small>
                   <span className={styles.metaVal}>{m.layerCount}</span> layer
-                  {m.layerCount === 1 ? "" : "s"} · edited{" "}
-                  <span className={styles.metaVal}>
-                    {formatRelativeTime(m.updatedAt)}
-                  </span>
+                  {m.layerCount === 1 ? "" : "s"}
+                  {m.lastChangedAt && <> · changed{" "}<span className={styles.metaVal}>{formatRelativeTime(m.lastChangedAt)}</span></>}
                 </small>
                 <StatusDot
                   className={styles.stateDot}

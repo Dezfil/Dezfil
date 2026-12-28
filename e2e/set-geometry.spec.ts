@@ -327,7 +327,8 @@ test.describe("set geometry", () => {
     await expect(applyButton(page)).toBeEnabled();
     await applyButton(page).click();
     await expect(dock(page)).toHaveCount(0);
-    await expect(page.getByText("Lines", { exact: true })).toBeVisible();
+    // The page's chip; the preview's readout says the same word.
+    await expect(page.getByTitle("LINESTRING", { exact: true })).toHaveText("Lines");
     await expect(page.getByRole("button", { name: "Add to a map" })).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="primary"]')).toHaveCount(0);
     await expect(page.getByText("Geometry: column01 read as WKT text, WGS 84 assumed")).toBeVisible();
@@ -355,7 +356,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     const card = page.locator("article", { hasText: name }).first();
     await expect(card).toContainText("Lines");
-    await expect(card).toContainText("WGS84 assumed");
+    await expect(card).toContainText("WGS 84 assumed");
     await expect(card.locator('[data-set-geometry-door]')).toHaveCount(0);
     await card.hover();
     await expect(card.locator('[data-hint="Add to a map"]')).toBeVisible();
@@ -589,7 +590,7 @@ test.describe("set geometry", () => {
     // applied untouched, the dataset stays assumed and the chip is a door with the drawn tooltip.
     expect((await readTable(page, name)).crsAssumed).toBe(true);
     const chip = page.locator('[data-set-geometry-door="crs"]');
-    await expect(chip).toHaveText(/WGS84 assumed/);
+    await expect(chip).toHaveText(/WGS 84 assumed/);
     await expect(chip.locator("svg")).toBeVisible();
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeHidden();

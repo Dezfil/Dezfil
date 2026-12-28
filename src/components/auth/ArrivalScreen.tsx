@@ -11,6 +11,7 @@ import { landingRoute } from "./entry-settings";
 import { EntryStage } from "./EntryStage";
 import { accountChanged } from "./private-state";
 import { StartSignIn } from "./StartSignIn";
+import { tooManyAttempts } from "./too-many-attempts";
 import styles from "./EntryScreen.module.css";
 
 interface Entry { instanceName: string | null; landingPage?: string | null }
@@ -20,12 +21,6 @@ const NO_TICKET = "This sign-in link is unavailable. Start sign-in again.";
 /** A sign-in link is good for a short time only. */
 const ARRIVING_MS = 60_000;
 const UNREACHABLE = "This instance could not be reached. Start sign-in again.";
-
-/** The refusal in the words the person reads. */
-function refusal(error: { code: string; message: string; retryAt?: string }): string {
-  if (error.code === "rate_limited" && error.retryAt) return `Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`;
-  return error.message;
-}
 
 const readEntry = (read: typeof readAgain) => read("/api/auth/entry", { cache: "no-store" })
   .then(response => response.ok ? response.json() as Promise<Entry> : null).catch(() => null);
@@ -62,7 +57,7 @@ export function ArrivalScreen() {
           return;
         }
         const error: { code: string; message: string; account?: Account; retryAt?: string } = await readApiFailure(response);
-        setArrival(error.code === "already_signed_in" && error.account ? { state: "signed-in", account: error.account } : { state: "refused", message: refusal(error) });
+        setArrival(error.code === "already_signed_in" && error.account ? { state: "signed-in", account: error.account } : { state: "refused", message: tooManyAttempts(response.headers, error) ?? error.message });
       } catch { setArrival({ state: "refused", message: UNREACHABLE }); }
     })();
   }, []);

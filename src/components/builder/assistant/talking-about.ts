@@ -7,6 +7,7 @@
  * They change with the page's state without a message and are never
  * controls. Pure.
  */
+import { formatRelativeTime } from "../../when";
 
 export type ChipIcon = "map" | "layer" | "draft" | "result" | "warn" | "flow" | "node" | "run";
 
@@ -55,21 +56,6 @@ export function formatElapsed(ms: number): string {
   return `${Math.round(seconds)} s`;
 }
 
-/** The age of a moment in the page's words: just now, then minutes,
- * hours, days. */
-export function formatAge(at: string, now: number): string {
-  const then = Date.parse(at);
-  if (!Number.isFinite(then)) return "";
-  const seconds = Math.max(0, Math.round((now - then) / 1000));
-  if (seconds < 45) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  return `${days} d ago`;
-}
-
 /** The run's outcome as the results band words it. */
 export function outcomeWord(outcome: string): string {
   switch (outcome) {
@@ -105,7 +91,7 @@ export function talkingAbout(facts: PageFacts, now: number = Date.now()): Talkin
     chips.push({ key: "run", label: "Last run", value: "in progress", icon: "run" });
   } else if (facts.run?.kind === "settled") {
     const bad = facts.run.outcome === "failed";
-    chips.push({ key: "run", label: "Last run", value: `${outcomeWord(facts.run.outcome)}, ${formatAge(facts.run.finishedAt, now)}`, icon: bad ? "warn" : "run", ...(bad ? { tone: "bad" as const } : {}) });
+    chips.push({ key: "run", label: "Last run", value: `${outcomeWord(facts.run.outcome)}, ${formatRelativeTime(facts.run.finishedAt, now)}`, icon: bad ? "warn" : "run", ...(bad ? { tone: "bad" as const } : {}) });
   }
   return chips;
 }

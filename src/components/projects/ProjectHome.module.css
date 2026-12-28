@@ -63,7 +63,7 @@
   font-size: var(--text-body);
 }
 
-/* "edit" or "add a note": a link-styled action, in the link's ink. */
+/* "Edit" or "Add a note": a link-styled action, in the link's ink. */
 .noteEdit {
   color: var(--accent);
   font-size: var(--text-meta);
