@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wire } from "./fetch-wire";
 import { LayoutSaveCoordinator, type LayoutSnapshot, type SaveState } from "./layout-save-coordinator";
-import type { LayoutNote, LayoutRead } from "./placement";
+import { BIKES, DISTRICTS, POPULATION, RACKS, RACKS_ARRANGED, graphOf, layoutOf } from "./canvas-fixtures";
+import { initialPositions, type LayoutNote, type LayoutRead } from "./placement";
+import { reconcileNodes } from "./reconcile-nodes";
+import { screenPositions } from "./screen-positions";
+import { flowNodes } from "./to-flow";
 import type { WorkflowListing } from "../workflow-model";
 import { WorkflowDocument } from "./workflow-document";
 
@@ -48,6 +52,26 @@ describe("the production layout save coordinator", () => {
     expect(document.revision).toBe("after");
     expect(states.at(-1)?.kind).toBe("saved");
     expect(coordinator.pending()).toBe(false);
+  });
+
+  it("saves the place a step landed on with the next move of another tile", async () => {
+    const w = wire();
+    vi.stubGlobal("fetch", w.fetch);
+    const written = layoutOf({ [DISTRICTS]: RACKS_ARRANGED[DISTRICTS], [BIKES]: RACKS_ARRANGED[BIKES], [POPULATION]: RACKS_ARRANGED[POPULATION], joined: RACKS_ARRANGED.joined });
+    const layout: LayoutRead = { ...written, editRevision: "before" };
+    const document = new WorkflowDocument(W);
+    document.accept(layout);
+    const before = graphOf(RACKS.slice(0, 1), written);
+    const after = graphOf(RACKS);
+    const coordinator = new LayoutSaveCoordinator(W, layout, { graph: after, onState: () => {}, lockReason: () => null, say: () => {} }, document);
+    const nodes = reconcileNodes(flowNodes(before, initialPositions(before, layout)), after, layout, {})!;
+    await w.settle();
+    // Landing alone sends nothing.
+    expect(w.pending("PUT", `/api/recipes/${W}/layout`)).toEqual([]);
+    const moved = nodes.map((n) => (n.id === "joined" ? { ...n, position: { x: 288, y: 240 } } : n));
+    coordinator.save({ positions: screenPositions(moved, {}), notes: [] });
+    await w.settle();
+    expect(w.pending("PUT", `/api/recipes/${W}/layout`)[0].body).toMatchObject({ steps: { joined: { x: 288, y: 240 }, keyed: { x: 528, y: 184 } } });
   });
 
   it("keeps a failed snapshot recoverable but sends no Retry while the canvas is locked", async () => {

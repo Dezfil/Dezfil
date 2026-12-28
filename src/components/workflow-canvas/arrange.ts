@@ -80,13 +80,3 @@ export function arrangeByDependency(members: CanvasMember[], edges: CanvasEdge[]
   });
   return target;
 }
-
-/** A member the written layout does not place goes beside the graph: to
- * the right of everything placed, level with its top. */
-export function placeBeside(placed: Positions): Position {
-  const values = Object.values(placed);
-  if (values.length === 0) return { x: ORIGIN.x, y: ORIGIN.y };
-  const right = Math.max(...values.map((p) => p.x + NODE_W));
-  const top = Math.min(...values.map((p) => p.y));
-  return { x: snap(right + 80), y: snap(top) };
-}
