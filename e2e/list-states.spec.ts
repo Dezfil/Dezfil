@@ -88,6 +88,36 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   });
 }
 
+test("on a phone the title and the button share the first row, and the line runs under both", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const answers = await answerLists(context);
+  const long = "Coastal survey of the northern harbour basin 2027";
+  for (const [items, state] of [[four, "list"], [() => [], "empty"]] as const) {
+    for (const p of [...scoped, LISTS.projects]) {
+      answers.reset();
+      answers.say("/api/projects", { items: [LISTS.projects.item(long)] });
+      answers.say(p.list, { items: items(p) });
+      answers.say(inProject(p, long), { items: items(p) });
+      await page.goto(p.scoped ? `${p.path}?project=${encodeURIComponent(long)}` : p.path);
+      await shows(page, state);
+      const rows = await page.locator("[data-list-heading]").evaluate((heading) => {
+        const at = (el: Element | null) => {
+          const box = el?.getBoundingClientRect();
+          return box ? { top: box.top, bottom: box.bottom, left: box.left, right: box.right } : null;
+        };
+        return { heading: at(heading)!, title: at(heading.querySelector("h1"))!, button: at(heading.querySelector("a, button"))!, line: at(heading.querySelector("p")) };
+      });
+      expect.soft(rows.button.top < rows.title.bottom && rows.button.right <= rows.heading.right + 1, `${p.title}, ${state}: beside the title`).toBe(true);
+      if (p.scoped) {
+        expect.soft([rows.line!.top >= rows.button.bottom, Math.round(rows.line!.left), Math.round(rows.line!.right)], `${p.title}, ${state}: the line`)
+          .toEqual([true, Math.round(rows.heading.left), Math.round(rows.heading.right)]);
+      }
+      // No band without anything in it.
+      expect.soft(rows.heading.bottom - (rows.line ?? rows.button).bottom, `${p.title}, ${state}: under the last row`).toBeLessThan(2);
+    }
+  }
+});
+
 test("a quick answer shows no sign, and a slow one shows it in place", async ({ page, context }) => {
   // Every sign that was ever drawn on the page.
   await page.addInitScript(() => {
