@@ -12,8 +12,10 @@ import { readJson } from "../read-failure";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
 import { FieldBox } from "../ui/Field";
-import { AsyncState, useAsync } from "../ui/AsyncState";
-import { InfoIcon } from "../ui/icons";
+import { useAsync } from "../ui/AsyncState";
+import { InfoIcon, TemplateIcon } from "../ui/icons";
+import { ListArea } from "../ui/ListArea";
+import { listShown } from "../list-states";
 import { holdPicturesWhenIdle } from "../held-pictures";
 import { rememberedTemplates, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
@@ -22,7 +24,6 @@ import styles from "./Templates.module.css";
 import {
   carriesTag,
   matchesSearch,
-  NO_MATCH_LINE,
   refreshes,
   screenLine,
   tagChips,
@@ -67,6 +68,7 @@ export function TemplatesScreen() {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<TagPick>("all");
   const [copying, setCopying] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search, unless the person is already typing somewhere.
@@ -139,10 +141,19 @@ export function TemplatesScreen() {
     [operations],
   );
 
+  const place = listShown("templates", {
+    read: state.status === "pending" && list ? { status: "ready", value: list } : state,
+    held: list?.templates.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    chip: pick !== "all",
+  });
+
   return (
     <div className={styles.screen}>
       <ListHeading
         title="Templates"
+        titleRef={titleRef}
         line="Finished maps and workflows on open data. Open one to see how it is made, or make a copy to work on."
       />
       {narrowing && (
@@ -189,7 +200,17 @@ export function TemplatesScreen() {
         </p>
       )}
       <div className={gallery.scroller}>
-        <AsyncState state={state.status === "pending" && list ? { status: "ready", value: list } : state} onRetry={retry} pendingLabel="Reading the templates…">
+        <ListArea
+          shown={place}
+          icon={<TemplateIcon />}
+          title={titleRef}
+          search={searchRef}
+          onAgain={retry}
+          onClear={() => {
+            setQuery("");
+            setPicked("all");
+          }}
+        >
           {() =>
             shown && shown.length > 0 ? (
               <div className={gallery.grid}>
@@ -207,15 +228,11 @@ export function TemplatesScreen() {
                   />
                 ))}
               </div>
-            ) : list && list.templates.length > 0 ? (
-              <p className={gallery.empty} data-empty-line>
-                {NO_MATCH_LINE}
-              </p>
             ) : line ? null : (
               <p className={gallery.empty}>No templates on this server yet.</p>
             )
           }
-        </AsyncState>
+        </ListArea>
       </div>
       {/* Under the scroller, as on Maps: the cards crop the credit the
           pictures carry in their corner. */}

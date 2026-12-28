@@ -53,13 +53,7 @@ const PAGES: Record<string, { list: string } | { why: string }> = {
 /** What a page draws of its own. A row with a reason stays; one without
  * goes when its page moves to the block. */
 const ALLOWED: { page: string; what: string; why?: string }[] = [
-  { page: "users/UsersScreen", what: "a loading line" },
-  { page: "users/UsersScreen", what: "a note that tries the list again" },
-  { page: "users/UsersScreen", what: "a loose line that nothing matches" },
-  { page: "users/UsersScreen", what: "no block" },
-  { page: "templates/TemplatesScreen", what: "the small loading line and failure note" },
-  { page: "templates/TemplatesScreen", what: "a loose line that nothing matches" },
-  { page: "templates/TemplatesScreen", what: "no block" },
+  { page: "templates/TemplatesScreen", what: "a loose line that nothing matches", why: "a server with no templates, which the app does not ship as, keeps its one line" },
 ];
 
 /** The source without its comments. */

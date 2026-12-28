@@ -212,6 +212,3 @@ export function tagChips(
     })),
   ];
 }
-
-/** The one line when the search and the chip leave nothing. */
-export const NO_MATCH_LINE = "No template matches. Clear the search or pick All.";

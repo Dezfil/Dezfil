@@ -124,7 +124,7 @@ describe("a pending deletion on the page", () => {
     expect(statusReads()).toBe(2);
     expect(calls.filter(call => call === "GET /api/users")).toHaveLength(2);
     expect(host.document.body.textContent).not.toContain("Deleting");
-    expect(host.document.body.textContent).toContain("No one matches this search.");
+    expect(q("[data-list-shows]")!.getAttribute("data-list-shows")).toBe("list");
     // Nothing pending: nothing more is read.
     await wait(9000);
     expect(statusReads()).toBe(2);

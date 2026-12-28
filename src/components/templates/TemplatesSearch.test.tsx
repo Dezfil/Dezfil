@@ -85,7 +85,11 @@ const pick = async (label: string) => {
   await act(async () => chips().find((chip) => chip.textContent.startsWith(`${label} ·`))!.click());
   await settle();
 };
-const empty = () => container.querySelector("[data-empty-line]")?.textContent ?? null;
+/** What stands in the grid's place when nothing matches: its heading and its button. */
+const none = () => {
+  const place = container.querySelector('[data-list-shows="none"]');
+  return place && [place.querySelector("h2")!.textContent, place.querySelector("button")!.textContent];
+};
 
 describe("the tag chips", () => {
   it("count every tag a template carries, the ones its card has no room for included, and list only the tags carried", async () => {
@@ -132,21 +136,25 @@ describe("the search box", () => {
     expect(counts()[0]).toBe("All · 5");
   });
 
-  it("says so in one line when nothing matches, and the chips count nothing", async () => {
+  it("says so when nothing matches, and the chips count nothing", async () => {
     await open();
-    expect(empty()).toBeNull();
+    expect(none()).toBeNull();
     await search("lighthouse");
     expect(shown()).toEqual([]);
-    expect(empty()).toBe("No template matches. Clear the search or pick All.");
+    expect(none()).toEqual(["No templates match “lighthouse”", "Clear search"]);
     expect(counts()).toEqual(["All · 0", "First map · 0", "Time · 0", "Analysis · 0", "3D · 0", "Big data · 0", "Widgets · 0"]);
   });
 
-  it("says the same when a chip and the search together match nothing", async () => {
+  it("clears both when a chip and the search together match nothing", async () => {
     await open();
     await pick("Analysis");
     await search("berlin");
     expect(shown()).toEqual([]);
-    expect(empty()).toBe("No template matches. Clear the search or pick All.");
+    expect(none()).toEqual(["No templates match “berlin”", "Clear search and filters"]);
+    await act(async () => container.querySelector("[data-list-shows]")!.querySelector("button")!.click());
+    await settle();
+    expect(shown()).toHaveLength(5);
+    expect(chips().find((chip) => chip.hasAttribute("data-on"))?.textContent).toBe("All · 5");
   });
 
   it("takes the focus on /, never while typing in a field", async () => {

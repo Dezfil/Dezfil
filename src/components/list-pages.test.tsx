@@ -5,6 +5,9 @@ import { MapsScreen } from "./MapsScreen";
 import { TablesScreen } from "./TablesScreen";
 import { WorkflowsScreen } from "./WorkflowsScreen";
 import { ProjectsScreen } from "./ProjectsScreen";
+import { TemplatesScreen } from "./templates/TemplatesScreen";
+import { forgetTemplatesForTests } from "./templates/list-memory";
+import { UsersScreen } from "./users/UsersScreen";
 import type { ProjectScope } from "./scope/model";
 import { SignedIn } from "./sharing/signed-in";
 import { mountForm } from "./testing/field-host";
@@ -129,6 +132,31 @@ const PAGES = {
     failed: "Your connections didn't load",
     none: "No connections match",
   },
+  Users: {
+    screen: () => <UsersScreen />,
+    list: "/api/users",
+    body: (items: unknown[]): unknown => ({ users: items, deletions: [] }),
+    item: (name: string) => ({
+      id: name, name, email: "a@example.test", sqlName: "a", isAdmin: false, status: "active", isOriginal: false, lastSignInAt: null, ...stamp,
+    }),
+    failed: "The users didn't load",
+    none: "No users match",
+  },
+  Templates: {
+    screen: () => <TemplatesScreen />,
+    list: "/api/templates",
+    body: (items: unknown[]): unknown => ({
+      templates: items,
+      catalogue: { state: "listed", host: null, folder: true, readAt: null, reason: null, status: null },
+      downloads: { versions: 0, bytes: 0 },
+    }),
+    item: (name: string) => ({
+      id: name, kind: "map", version: 1, title: name, question: "Where?", place: "Hamburg", tags: ["Time"], dataDate: "2025",
+      sources: [], steps: null, origin: "shipped", installed: 1, listed: null, present: true, size: 1000, picture: "kept",
+    }),
+    failed: "The templates didn't load",
+    none: "No templates match",
+  },
 };
 type Page = (typeof PAGES)[keyof typeof PAGES];
 
@@ -140,6 +168,7 @@ let asked: string[];
 beforeEach(() => {
   at.scope = { kind: "all" };
   at.went = [];
+  forgetTemplatesForTests();
   says = {};
   posted = [];
   asked = [];
@@ -166,6 +195,8 @@ const answers = (page: Page, items: unknown[]) => {
   says["/api/projects"] = json([project("p", "Port traffic"), project("v", "Vistas", "viewer")]);
   says["/api/maps"] = says["/api/tables"] = json([]);
   says["/api/recipes?origin=workflow"] = json({ recipes: [] });
+  says["/api/account"] = json({ account: { id: "me", isAdmin: true } });
+  says["/api/config"] = json({ externalSignIn: { enabled: false } });
   for (const item of items) says[`/api/connections/postgis/${(item as { id: string }).id}/snapshots`] = json({ snapshots: [] });
   says[page.list] = json(page.body(items));
 };
@@ -187,13 +218,9 @@ const press = (text: string) => act(async () => {
 });
 const focused = () => form.document.activeElement?.tagName.toLowerCase();
 
-const { Maps, Data, Workflows } = PAGES;
-describe.each(Object.entries(PAGES))("%s", (title, page) => {
-  it("has nothing of its own in the list's place while it loads, and keeps its heading's button", async () => {
-    await open(page);
-    expect([shows(), buttons(), away()]).toEqual(["loading", [], false]);
-  });
-
+const { Maps, Data, Workflows, Projects, Connections } = PAGES;
+/** Whoever reads the users is one of them, and the app ships with templates. */
+describe.each(Object.entries({ Maps, Data, Workflows, Projects, Connections }))("%s with nothing in it", (title, page) => {
   it("holds the one button when it is empty, and the heading holds none", async () => {
     answers(page, []);
     await open(page);
@@ -207,6 +234,13 @@ describe.each(Object.entries(PAGES))("%s", (title, page) => {
     await open(page);
     await form.type(form.one(`input[aria-label="Search ${title.toLowerCase()}"]`), "hexbin");
     expect(heading()).toBe(page.empty);
+  });
+});
+
+describe.each(Object.entries(PAGES))("%s", (title, page) => {
+  it("has nothing of its own in the list's place while it loads, and keeps its heading's button", async () => {
+    await open(page);
+    expect([shows(), buttons(), away()]).toEqual(["loading", [], false]);
   });
 
   it("says that it did not load, and reads the list again with the focus on the title", async () => {
@@ -229,7 +263,7 @@ describe.each(Object.entries(PAGES))("%s", (title, page) => {
     const search = form.one(`input[aria-label="Search ${title.toLowerCase()}"]`);
     await form.type(search, "hexbin");
     expect([shows(), heading(), buttons(), away()]).toEqual(["none", `${page.none} “hexbin”`, ["Clear search"], false]);
-    expect(form.all("[data-list-count]").map((c) => c.textContent)).toEqual(["0 of 2 shown"]);
+    expect(form.all("[data-list-count]").map((c) => c.textContent)).toEqual("add" in page ? ["0 of 2 shown"] : []);
     await press("Clear search");
     expect([shows(), focused()]).toEqual(["list", "input"]);
   });
@@ -260,9 +294,33 @@ describe("Maps with a chip alone", () => {
   });
 });
 
+describe("Users", () => {
+  const { Users } = PAGES;
+  const row = () => form.all('input[aria-label="Email"]').length;
+
+  it("keeps the card while an invitation is written, and says under it that nobody matches", async () => {
+    answers(Users, [Users.item("Bo")]);
+    await open(Users);
+    await form.press(form.all("button").find((b) => b.textContent.trim() === "Invite")!);
+    await form.type(form.one('input[aria-label="Search users"]'), "hexbin");
+    expect([shows(), heading(), row()]).toEqual(["none", "No users match “hexbin”", 1]);
+    await press("Clear search");
+    expect([shows(), row()]).toEqual(["list", 1]);
+  });
+
+  it("keeps the list, with a note over it, when a change is refused", async () => {
+    answers(Users, [Users.item("Bo")]);
+    await open(Users);
+    vi.stubGlobal("fetch", vi.fn(async () => refusal(500, "internal", "Not now.")()));
+    await form.press(form.all('button[aria-expanded="false"]')[0]);
+    await form.press(form.button("Make admin"));
+    await form.settle();
+    expect([shows(), form.main.textContent.includes("Not now."), form.all("[data-sign]").length]).toEqual(["list", true, 0]);
+  });
+});
+
 describe("Projects", () => {
   it("says what is in no project only under the list", async () => {
-    const { Projects } = PAGES;
     answers(Projects, [Projects.item("Quays")]);
     says["/api/maps"] = json([Maps.item("Berths")]);
     await open(Projects);
