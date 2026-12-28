@@ -37,11 +37,11 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
 }) {
   const { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput,
     busy, phase, streaming, announcements, live, error, setError, submit, resolve, recoveryId,
-    recover, stop, availablePending, markInserted, submitText } = useAssistantTurn(context, onMutate);
+    recover, stop, waiting, markInserted, submitText } = useAssistantTurn(context, onMutate);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replacingKey, setReplacingKey] = useState(false);
   const confirmPromptId = useId();
-  const words = (failure: { code: string; message: string }) => failureWords(failure, { pendingActions: availablePending.length });
+  const words = (failure: { code: string; message: string }) => failureWords(failure, { pendingActions: waiting.length });
   // One view per turn, keyed by its run: settlement moves the live
   // view's data into the settled list under the same key.
   const views = turnViews(turns, live);
@@ -127,13 +127,13 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
         })}
 
         {error && (
-          <PaneFailureNote failure={error} pendingActions={availablePending.length} onDismiss={() => setError(null)}
+          <PaneFailureNote failure={error} pendingActions={waiting.length} onDismiss={() => setError(null)}
             onReplaceKey={ownKey && !replacingKey ? () => setReplacingKey(true) : undefined} />
         )}
         {recoveryId && !busy && (
           <button className={styles.send} onClick={() => void recover()}>Check request outcome</button>
         )}
-        {!live.pending && !recoveryId && availablePending.map((item) => (
+        {!live.pending && !recoveryId && waiting.map((item) => (
           <button key={item.id} className={styles.send} onClick={() => void recover(item.runId)}>
             Recover pending action: {item.confirmation?.target ?? "Confirmation required"}
           </button>

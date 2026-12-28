@@ -162,7 +162,7 @@ it("keeps Clear disabled through the settlement read and a parked confirmation",
   const adoption = deferred<void>();
   const adopting = deferred<void>();
   const sequence = new DocumentSequence("map");
-  const pending = { id: "pending", runId: "run", tool: "delete_table", args: {} };
+  const pending = { id: "pending", runId: "run", tool: "delete_table", args: {}, mapId: null, message: "Delete the table" };
   const editor: DocumentEditorPort = { sequence, request: fetch, turn: work => sequence.enqueue(async () => {
     await work(); adopting.resolve(); await adoption.promise;
   }) };

@@ -37,6 +37,9 @@ export interface LiveTurn {
    * the settled turn carries both afterwards. */
   message?: string;
   origin?: TurnOrigin;
+  /** The map the message was sent from, or null: the only page that shows
+   * the turn while it waits for an answer. */
+  mapId?: string | null;
   runId?: string;
   /** The model and effort this run is bound to: what the
    * picker reads while the run owns it, rather than the next message's

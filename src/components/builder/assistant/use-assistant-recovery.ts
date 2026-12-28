@@ -28,6 +28,7 @@ export function useAssistantRecovery(
   const applyReceipt = useCallback(async (receipt: RunSnapshot, reported = false) => {
     const current = store.active;
     if (!current || current.id !== receipt.id) return;
+    if (receipt.pending) store.waits(receipt.pending); else store.waitsNoLonger(receipt.id);
     if (receipt.state === "reserved") {
       // Nothing was bound. Release the unused slot and restore the draft, so
       // any future submission is a deliberate action.
@@ -48,7 +49,7 @@ export function useAssistantRecovery(
     // turn: a parked or still-settling turn keeps its view. A gate this
     // pane's Stop ended is worded for a stopped request.
     const recovered = { ...read, actions: wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), runId: receipt.id,
-      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}) };
+      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId };
     store.stoppedPending = null;
     replace(recovered);
     if (requiresRefresh(receipt.actions)) onMutate();
@@ -58,9 +59,11 @@ export function useAssistantRecovery(
     }
     store.set({ recoveryId: null });
     if (receipt.pending) {
-      store.pendingMessage = current.message;
-      store.pendingOrigin = current.origin;
+      // It waits: from here the list and the tab's memory hold it, and a
+      // reload finds it there rather than as a request under way.
+      store.active = null;
     } else {
+      store.forget(receipt.id);
       store.set((s) => ({ turns: [...s.turns.filter((t) => t.runId !== receipt.id), ...completedTurns(receipt.id, current.message, recovered, current.origin)] }));
       // The settled turn holds its message and entries now; the live turn
       // empties under the same run's key.
@@ -97,12 +100,12 @@ export function useAssistantRecovery(
   const recover = useCallback(async (id = recoveryId ?? undefined) => {
     if (!id || store.locked) return;
     // An observational read: busy, but not executing.
-    store.locked = true; store.set({ busy: true, reading: true, error: null });
-    store.active ??= { id, message: "" };
+    store.hold(); store.set({ reading: true, error: null });
+    store.active = store.turnOf(id);
     store.set({ recoveryId: id });
     try { await readOutcome(id); }
     catch (e) { store.set({ error: failed(e, "The request outcome couldn't be read.") }); }
-    finally { store.locked = false; store.set({ busy: false, reading: false }); }
+    finally { store.release(); }
   }, [readOutcome, recoveryId, store]);
 
   return { applyReceipt, readOutcome, recover };
