@@ -90,7 +90,12 @@ const notices = {
 };
 
 process.on("message", async ({ id, name, ...given }) => {
-  if (!id) return notices[name](given);
+  if (!id) {
+    // Nobody waits for an answer, and one failure is no reason to end the
+    // engine under everybody else's statements.
+    try { notices[name](given); } catch (error) { console.error("The query engine could not follow a notice:", name, error instanceof Error ? error.message : error); }
+    return;
+  }
   try {
     const value = await requests[name](given);
     // The columns still stand in the engine's memory: the message copies them
