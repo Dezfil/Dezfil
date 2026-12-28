@@ -29,6 +29,17 @@ const onlyReads = (node: SqlNode): boolean =>
   !("qualified_name" in node)
   && [node.node, node.query_node].every((query) => query === undefined || query === null || (isSqlNode(query) && QUERIES.has(String(query.type))))
   && (typeof node.type !== "string" || node.class !== undefined || node.expression !== undefined || READING_SHAPES.has(node.type));
+/** How many functions, as in `lambda x: …`, may be written inside one another.
+ * The engine goes through each of them twice when it binds, so every one more
+ * doubles what the query takes, in memory that its limit does not count. */
+const FUNCTIONS_INSIDE = 12;
+function refuseDeepFunctions(value: unknown, depth = 0): void {
+  if (Array.isArray(value)) { for (const child of value) refuseDeepFunctions(child, depth); return; }
+  if (!isSqlNode(value)) return;
+  if (depth > FUNCTIONS_INSIDE) throw new ApiError("sql_rejected", `More than ${FUNCTIONS_INSIDE} functions are written inside one another. Put the inner ones in a WITH clause.`, 400);
+  // What stands before an arrow is a name, or a JSON value: `a->'b'->'c'`.
+  for (const [key, child] of Object.entries(value)) refuseDeepFunctions(child, value.class === "LAMBDA" && key === "expr" ? depth + 1 : depth);
+}
 // These table functions cannot bind a file, execute SQL, or reveal engine paths.
 // Keep the list explicit: an engine upgrade cannot silently add a new reader.
 const SAFE_TABLE_FUNCTIONS = new Set([
@@ -114,6 +125,7 @@ export async function enforceFilePolicy(
 ): Promise<boolean> {
   const sources = new Map<SqlNode, Set<string>>();
   let changed = false;
+  refuseDeepFunctions(tree);
   async function walk(value: unknown, dynamic: boolean, ctes = new Set<string>()): Promise<void> {
     if (Array.isArray(value)) { for (const child of value) await walk(child, dynamic, ctes); return; }
     if (!isSqlNode(value)) return;

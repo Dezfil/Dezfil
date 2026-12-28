@@ -193,6 +193,23 @@ describe("the guard", () => {
     await expect(enforceFilePolicy(conn, tree, nestedSql)).rejects.toMatchObject({ code: "sql_rejected", message: PROJECTION_REJECTION });
   });
 
+  it("refuses functions inside one another before their number doubles what they take", async () => {
+    const nested = (depth: number, before: string, after: string) => `SELECT ${before.repeat(depth)}1${after.repeat(depth)} AS v`;
+    for (const [before, after] of [["list_transform([1], lambda x: ", ")"], ["list_transform([1], x -> ", ")"], ["[", " for x in [1]]"], ["invoke(lambda x: ", ", 1)"]]) {
+      expect((await run(nested(12, before, after))).preview, before).toHaveLength(1);
+      for (const sql of [nested(13, before, after), nested(100, before, after), `SELECT * FROM query(${literal(nested(13, before, after))})`]) {
+        await expect(run(sql), before).rejects.toMatchObject({ code: "sql_rejected", message: expect.stringContaining("inside one another") });
+      }
+    }
+    // Beside one another, one after the other, or steps into a JSON value.
+    for (const sql of [`SELECT ${"list_transform(".repeat(40)}[1]${", lambda x: x + 1)".repeat(40)} AS v`, `SELECT '{}'::JSON${"->'a'".repeat(40)} AS v`, `SELECT ${Array.from({ length: 40 }, () => "list_transform([1], lambda x: x)").join(", ")}`]) {
+      expect((await run(sql)).preview, sql.slice(0, 60)).toHaveLength(1);
+    }
+    for (const sql of [nested(5000, "(", ")"), nested(5000, "abs(", ")"), nested(5000, "[", "]")]) {
+      await expect(run(sql), sql.slice(0, 20)).rejects.toMatchObject({ status: 400, message: "The query is nested too deeply. Put its inner parts in a WITH clause." });
+    }
+  });
+
   it("refuses to read a file by any name for it", async () => {
     const own = path.join(artifacts(), mine[0]);
     for (const file of [OUTSIDE, own, path.join(directory, "source.csv"), "https://example.com/a.csv"]) {

@@ -22,6 +22,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
     as an object that had lost all values but the last.
 - Functions in SQL written `x -> x + 1` still work. DuckDB takes that form out in
   its next version, so write new ones `lambda x: x + 1`.
+- SQL with more than 12 functions such as `lambda x: …` written inside one another
+  is refused. Each one more would double the memory the query takes.
 - Shapefiles, GeoPackages, KML and GeoJSON are read by GDAL 3.12, which was 3.8.
 - The assistant speaks to Anthropic in API version `2026-10-21`. A gateway that lets
   through only the versions it knows has to know this one. The key still arrives in
