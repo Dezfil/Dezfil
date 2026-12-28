@@ -48,7 +48,7 @@ export function InputPicker({
   disabled?: boolean;
   /** Why the picker is inert, said to assistive technology. */
   disabledReason?: string | null;
-  /** The message under the picker that says why its choice was refused. */
+  /** The message under the picker that says what is wrong with its choice. */
   problemId?: string | null;
   onPick: (value: string | null) => void;
 }) {
@@ -148,8 +148,6 @@ export function InputPicker({
   };
 
   const activeRow = open ? rows[activeIndex] : undefined;
-  const chosenRefused = chosen !== null && chosen.reason !== null;
-  const whyId = `${listId}-current-why`;
   return (
     <div className={styles.wrap} data-input-picker={name}>
       <button
@@ -164,11 +162,10 @@ export function InputPicker({
         aria-controls={listId}
         aria-activedescendant={activeRow ? rowId(activeRow.key) : undefined}
         aria-invalid={problemId ? true : undefined}
-        aria-describedby={[problemId, chosenRefused ? whyId : disabledReason && `${listId}-inert`].filter(Boolean).join(" ") || undefined}
+        aria-describedby={[problemId, disabledReason && `${listId}-inert`].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
         data-input={name}
         data-value={chosen?.name ?? ""}
-        data-refused={chosenRefused || undefined}
         onClick={() => (open ? close() : openIt())}
         onKeyDown={onTriggerKey}
       >
@@ -190,11 +187,6 @@ export function InputPicker({
         )}
         <ChevronIcon />
       </button>
-      {chosenRefused ? (
-        <p className={styles.currentWhy} id={whyId} data-current-refused>
-          Not accepted: {chosen.reason}
-        </p>
-      ) : null}
       {disabledReason ? (
         <span id={`${listId}-inert`} hidden>
           {disabledReason}

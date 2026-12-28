@@ -1740,7 +1740,6 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.currentWhy> \"Not accepted:\" {chosen.reason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.eyebrow> {g.title}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",
@@ -1790,9 +1789,9 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> \"Dataset name\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {refusals[input.name]}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\"",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}"
     ]
   },
   {

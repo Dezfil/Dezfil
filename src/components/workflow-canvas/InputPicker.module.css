@@ -27,7 +27,7 @@
   font: inherit;
 }
 
-.trigger:hover:not(:disabled) {
+.trigger:hover:not(:disabled, [aria-invalid="true"]) {
   border-color: var(--border-strong);
 }
 
@@ -37,13 +37,9 @@
 
 .trigger[aria-expanded="true"],
 .trigger:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -1px;
   border-color: var(--accent);
-}
-
-.trigger[data-refused] {
-  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
 }
 
 .trigger[aria-invalid="true"] {
@@ -113,13 +109,6 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--fg-muted);
-}
-
-.currentWhy {
-  margin: 4px 0 0;
-  font-size: var(--text-meta);
-  color: color-mix(in srgb, var(--warn) 80%, var(--fg));
-  line-height: 1.4;
 }
 
 .pop {
