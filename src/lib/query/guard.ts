@@ -30,6 +30,9 @@ export async function assertReadOnlySelect(
 
 /** The admitted SQL freezes dynamic targets without changing stored SQL. */
 export async function readOnlySql(conn: DuckDBConnection, sql: string): Promise<string> {
+  // The engine may read past this character in one place and stop there in
+  // another, and would then run less than what is checked here.
+  if (sql.includes("\0")) throw new ApiError("sql_error", "The query holds a character that SQL does not know: U+0000.", 400);
   const tree = await parseSql(conn, sql);
   const parsed = tree as unknown as SerializedSql;
 

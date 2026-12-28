@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { readOnlySql } from "./guard";
-import { parseSql, isRecursiveEntry, isSqlNode, writtenText, type SqlNode } from "./sql-tree";
+import { foldName, namesWithin, parseSql, sqlTextToRead, isSqlNode, writtenText, type SqlNode } from "./sql-tree";
 import { constantValue, constantValues, isCteReference } from "./references";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { qualifiedNameParts } from "./qualified-name";
@@ -273,9 +273,8 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
       const growing = new Set(scope);
       for (const entry of cteMap) {
         if (!isSqlNode(entry)) continue;
-        const key = typeof entry.key === "string" ? entry.key.toLowerCase() : null;
-        await walk(entry.value, isRecursiveEntry(entry) && key ? new Set([...growing, key]) : growing);
-        if (key) growing.add(key);
+        await walk(entry.value, growing);
+        if (typeof entry.key === "string") growing.add(foldName(entry.key));
       }
       inner = growing;
     }
@@ -311,15 +310,14 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
           out.push({ kind: "nested", sql: value, literal });
         } else if (value !== null) {
           // Serialized SQL is data: carried only when nothing in it moves.
-          const back = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [value]).catch(() => null);
-          const sql = back ? String(back.getRowObjects()[0].s) : null;
+          const sql = await sqlTextToRead(conn, value).catch(() => null);
           if (sql !== null) out.push({ kind: "nested", sql, literal: null });
         }
       }
     }
     for (const [key, value] of Object.entries(node)) {
       if (key === "cte_map") continue;
-      await walk(value, inner);
+      await walk(value, namesWithin(node, key, inner));
     }
   }
   await walk(tree, new Set());

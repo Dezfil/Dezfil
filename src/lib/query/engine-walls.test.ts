@@ -132,6 +132,24 @@ describe("the guard", () => {
       tree.statements[0].node.cte_map.map[0].value.query_node = { type: "COPY_QUERY_NODE", ...said };
       await expect(enforceFilePolicy(conn, tree as unknown as SqlNode, nestedSql), JSON.stringify(said)).rejects.toMatchObject({ message: READ_ONLY_REJECTION });
     }
+    // The sides of a UNION and of a recursion, and what a DESCRIBE describes.
+    for (const [sql, side] of [["SELECT 1 AS a UNION ALL SELECT 2", "children"], ["WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT 2) FROM r", "left"], ["WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT 2) FROM r", "right"], ["SELECT * FROM (DESCRIBE SELECT 1 AS a)", "query"]]) {
+      for (const said of [{}, { class: "FUNCTION" }, { expression: {} }]) for (const type of ["COPY_QUERY_NODE", "INSERT_QUERY_NODE", "delete_query_node"]) {
+        const tree = await parseSql(conn, sql);
+        let changed = 0;
+        (function change(value: unknown): void {
+          if (Array.isArray(value)) { value.forEach(change); return; }
+          if (!isSqlNode(value)) return;
+          for (const [key, child] of Object.entries(value)) {
+            if (key === side && isSqlNode(child)) { value[key] = { type, ...said }; changed++; }
+            else if (key === side && Array.isArray(child) && child.length) { child[0] = { type, ...said }; changed++; }
+            else change(child);
+          }
+        })(tree);
+        expect(changed, sql).toBe(1);
+        await expect(enforceFilePolicy(conn, tree, nestedSql), `${side} ${type} ${JSON.stringify(said)}`).rejects.toMatchObject({ message: READ_ONLY_REJECTION });
+      }
+    }
   });
 
   it("keeps another account's dataset out of reach, by its file and by what the engine lists", async () => {

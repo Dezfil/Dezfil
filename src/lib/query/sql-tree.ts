@@ -1,5 +1,7 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
+import { ApiError } from "@/lib/api/errors";
 import { parseSqlJson } from "./sql-json";
+import { sameStatement } from "./same-statement";
 export type SqlNode = Record<string, unknown>;
 export const isSqlNode = (value: unknown): value is SqlNode => typeof value === "object" && value !== null && !Array.isArray(value);
 export async function parseSql(conn: DuckDBConnection, sql: string): Promise<SqlNode> {
@@ -60,7 +62,7 @@ function sayOnce(value: unknown): void {
   }
   // A place the engine does not know is a number past what a place can be.
   if ("query_location" in value && typeof value.query_location !== "number") delete value.query_location;
-  if (value.type === "SHOW_REF" && value.show_type === "SHOW" && !isSqlNode(value.query)) describeShown(value);
+  if (value.type === "SHOW_REF" && value.show_type === "SHOW") describeShown(value);
   Object.values(value).forEach(sayOnce);
 }
 
@@ -68,7 +70,7 @@ function sayOnce(value: unknown): void {
  * SHOW itself, and falls back to a setting of the engine. It becomes the
  * description, whose table stands where every reader looks for one. */
 function describeShown(show: SqlNode): void {
-  show.query = {
+  if (!isSqlNode(show.query)) show.query = {
     type: "SELECT_NODE", modifiers: [], cte_map: { map: [] }, select_list: [{ class: "STAR", type: "STAR" }],
     from_table: { type: "BASE_TABLE", alias: "", sample: null, catalog_name: show.catalog_name, schema_name: show.schema_name, table_name: show.table_name },
     where_clause: null, group_expressions: [], group_sets: [], aggregate_handling: "STANDARD_HANDLING", having: null, sample: null, qualify: null,
@@ -81,13 +83,31 @@ export const writtenText = (expression: unknown): string | null =>
   isSqlNode(expression) && expression.class === "CONSTANT" && isSqlNode(expression.literal)
     && expression.literal.kind === "STRING" && typeof expression.literal.text === "string" ? expression.literal.text : null;
 
-/** Whether an entry of a WITH clause may name itself inside its definition. */
-export const isRecursiveEntry = (entry: SqlNode): boolean =>
-  isSqlNode(entry.value) && isSqlNode(entry.value.query_node) && entry.value.query_node.type === "RECURSIVE_CTE_NODE";
-
+/** A tree as SQL to run. The engine writes some names out without their quotes,
+ * and what stands in such a name would then run, though nothing has checked it.
+ * So the text is read again, and is refused unless it says what the tree does. */
 export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<string> {
-  const rows = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(tree)]);
+  const rows = await conn.runAndReadAll("SELECT s, json_serialize_sql(s) AS j FROM (SELECT json_deserialize_sql(?::JSON) AS s)", [JSON.stringify(tree)]);
+  const { s, j } = rows.getRowObjects()[0];
+  if (!sameStatement(tree, readTree(String(j)))) {
+    throw new ApiError("sql_rejected", "The engine would read this query differently from how it is written. Use letters, digits and underscores in the names you give.", 400);
+  }
+  return String(s);
+}
+/** A tree as SQL that is only read again, and never runs as it is. */
+export async function sqlTextToRead(conn: DuckDBConnection, tree: string): Promise<string> {
+  const rows = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [tree]);
   return String(rows.getRowObjects()[0].s);
+}
+/** A name as the engine compares it, which folds the letters A to Z and no
+ * others: `toLowerCase` would take two names for one that the engine tells
+ * apart, as it folds the sign for Kelvin to a `k`. */
+export const foldName = (name: string): string => name.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+/** The names of WITH clauses that one part of a node may use. A recursive
+ * definition has its own name in its second part alone. In the first one the
+ * engine looks for a table of that name, and then for a file. */
+export function namesWithin(node: SqlNode, key: string, names: ReadonlySet<string>): ReadonlySet<string> {
+  return node.type === "RECURSIVE_CTE_NODE" && key === "right" ? new Set([...names, foldName(String(node.cte_name))]) : names;
 }
 export function selectNode(tree: SqlNode): SqlNode { return ((tree.statements as SqlNode[])[0].node as SqlNode); }
 /** A table-function binder folds constants but refuses subqueries and columns. */
