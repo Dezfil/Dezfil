@@ -209,8 +209,9 @@ export function FieldMessage({
           <span>{words}</span>
         </p>
       )}
+      {/* No role of its own: a page's status line stays the only status. */}
       {polite && (
-        <span className={styles.said} role="status">
+        <span className={styles.said} aria-live="polite" aria-atomic>
           {said}
         </span>
       )}

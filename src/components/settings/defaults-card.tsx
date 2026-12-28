@@ -1,6 +1,7 @@
 "use client";
 import { useRef, type ReactNode } from "react";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { fieldError } from "@/components/ui/Field";
 import { choiceValues, choiceWords, DEFAULTS_LABELS, type DefaultsCard, type DefaultsRow } from "./defaults-table";
 import { keptValues, writeInstanceSettings, type InstanceRead } from "./instance-read";
 import { inLabels } from "./limits-table";
@@ -79,18 +80,19 @@ export function rowSaved(row: DefaultsRow, snapshot: UnitSnapshot): boolean {
 /** Where a row's red line is, for the field it names. */
 export const errorId = (row: DefaultsRow, index: number) => row.fields.length > 1 ? `${row.id}-error-${index}` : `${row.id}-error`;
 
-/** The red lines under a row: one per setting the card's check or the
- * server refused, named by its own label where the row holds several. */
-export function RowErrors({ row, snapshot }: { row: DefaultsRow; snapshot: UnitSnapshot }) {
+/** What is wrong under a row: one message per setting the card's check or
+ * the server refused, named by its own label where the row holds several.
+ * `numbers` for a row of numbers, each checked as its field is left. */
+export function RowErrors({ row, snapshot, numbers }: { row: DefaultsRow; snapshot: UnitSnapshot; numbers?: boolean }) {
   return <>{row.fields.map((field, index) => {
     const error = snapshot.errors[field.key];
-    return error ? <RowError key={field.key} id={errorId(row, index)}>{field.label ? `${field.label}: ${error}` : error}</RowError> : null;
+    return <RowError key={field.key} id={errorId(row, index)} polite={numbers}>{error && field.label ? `${field.label}: ${error}` : error}</RowError>;
   })}</>;
 }
 
 /** The attributes a control takes while its row's red line names it. */
 export function invalid(row: DefaultsRow, index: number, snapshot: UnitSnapshot) {
-  return snapshot.errors[row.fields[index].key] ? { "aria-invalid": true, "aria-describedby": errorId(row, index) } : {};
+  return fieldError(snapshot.errors[row.fields[index].key], errorId(row, index));
 }
 
 /** A number of the card's, within the read's range: kept at once when

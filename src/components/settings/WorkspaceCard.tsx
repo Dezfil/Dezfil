@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef } from "react";
 import { INSTANCE_NAME_EVENT } from "@/components/shell/path-model";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { keptValues, writeInstanceSettings } from "./instance-read";
 import { SaveUnit, type Value } from "./save-unit";
@@ -44,7 +44,7 @@ function AdminInstance({ setting }: { setting: ReadSetting }) {
       <LabelledField id={NAME.id} label={NAME.label} inputId={`${ids}-name`} saved={card.saved.includes("instanceName")}
         error={error} errorId={`${ids}-name-error`}>
         <TextInput id={`${ids}-name`} data-unit-key="instanceName" value={String(card.values.instanceName ?? "")} maxLength={80}
-          disabled={card.busy} aria-invalid={error ? true : undefined} aria-describedby={error ? `${ids}-name-error` : undefined}
+          disabled={card.busy} {...fieldError(error, `${ids}-name-error`)}
           onChange={event => unit.edit("instanceName", event.target.value)} />
       </LabelledField>
       {card.note && <ErrorNote message={card.note.message} onRetry={card.note.retry ? () => unit.retry() : undefined} onDismiss={() => unit.dismiss()} />}

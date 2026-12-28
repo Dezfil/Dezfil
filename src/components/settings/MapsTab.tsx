@@ -72,7 +72,7 @@ function NewMapsCard({ unit, snapshot, settings, offered }: CardProps & { settin
         <WorldLocator latitude={kept("newMap.latitude")} longitude={kept("newMap.longitude")} zoom={kept("newMap.zoom")}
           onPick={place => unit.keepTogether({ "newMap.latitude": String(place.latitude), "newMap.longitude": String(place.longitude) })} />
       </div>
-      <RowErrors row={view} snapshot={snapshot} />
+      <RowErrors row={view} snapshot={snapshot} numbers />
     </SettingRow>
   </DefaultsCardView>;
 }
@@ -113,12 +113,12 @@ function NewLayersCard({ unit, snapshot, settings, ground }: CardProps & { setti
       {opacity.fields.map((field, index) => <DefaultsNumber key={field.key} row={opacity} index={index} setting={settings[field.key]}
         unit={unit} snapshot={snapshot} name={`${field.label} ${opacity.label.toLowerCase()}`} prefix={field.label} />)}
       {rowSaved(opacity, snapshot) && <SavedMark />}
-      <RowErrors row={opacity} snapshot={snapshot} />
+      <RowErrors row={opacity} snapshot={snapshot} numbers />
     </SettingRow>
     {[width, radius].map(row => <SettingRow key={row.id} id={row.id} label={row.label}>
       <DefaultsNumber row={row} index={0} setting={settings[row.fields[0].key]} unit={unit} snapshot={snapshot} name={row.label} />
       {rowSaved(row, snapshot) && <SavedMark />}
-      <RowErrors row={row} snapshot={snapshot} />
+      <RowErrors row={row} snapshot={snapshot} numbers />
     </SettingRow>)}
   </DefaultsCardView>;
 }

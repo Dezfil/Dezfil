@@ -78,8 +78,6 @@
   flex-direction: column;
   gap: 6px;
   width: min(340px, 100%);
-  font-size: var(--text-label);
-  color: var(--fg-muted);
 }
 
 .fieldHead {
@@ -89,8 +87,6 @@
 }
 
 .field :is(input, textarea) {
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-size: var(--text-body);
 }
 
@@ -98,18 +94,9 @@
   font-size: var(--text-body);
 }
 
-.field :is(input, textarea):focus {
-  border-color: var(--accent);
-}
-
-.field :is(input, textarea)[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-
+/* The column's own gap is the space above it. */
 .fieldError {
-  font-size: var(--text-label);
-  line-height: 1.5;
-  color: var(--danger);
+  margin-top: 0;
 }
 
 .note {

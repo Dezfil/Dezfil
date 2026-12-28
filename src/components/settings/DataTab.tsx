@@ -139,7 +139,7 @@ function NumberRowView({ row, setting, unit, snapshot }: { row: NumberRow; setti
       min={range.min} max={range.max} step={row.places ? 10 ** -row.places : 1} error={error} errorId={errorId}
       onStep={text => unit.step(row.key, text)} onType={text => unit.edit(row.key, text)} onCommit={() => unit.commit(row.key)} />
     {snapshot.saved.includes(row.key) && <SavedMark />}
-    {error && <RowError id={errorId}>{inLabels(error, DATA_LABELS)}</RowError>}
+    <RowError id={errorId} polite>{error && inLabels(error, DATA_LABELS)}</RowError>
   </SettingRow>;
 }
 

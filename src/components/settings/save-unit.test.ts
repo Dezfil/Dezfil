@@ -284,6 +284,19 @@ describe("refusals", () => {
     expect(unit.snapshot.note).toBeNull();
   });
 
+  it("takes the focus to the first field a refused Save names, and leaves it alone for a choice kept as it changes", async () => {
+    const server = fakeServer(), unit = signIn(server);
+    unit.edit("signInMessage", "x".repeat(300)); unit.edit("lostPasswordContact", "y".repeat(130));
+    unit.save();
+    server.calls[0].refuse("invalid_request", "lostPasswordContact: Expected at most 120 characters. signInMessage: Expected at most 280 characters."); await flush();
+    expect(unit.snapshot.focus).toMatchObject({ to: "field", key: "signInMessage" });
+    const seq = unit.snapshot.focus!.seq;
+    unit.choose("landingPage", "sql");
+    server.calls[1].refuse("invalid_request", "landingPage: Not a page here."); await flush();
+    expect(unit.snapshot.errors.landingPage).toBe("Not a page here.");
+    expect(unit.snapshot.focus!.seq).toBe(seq);
+  });
+
   it("refuses an out-of-range number before any request", async () => {
     const server = fakeServer(), unit = limits(server);
     unit.step("queryTimeoutS", "601"); await vi.advanceTimersByTimeAsync(SETTLE_MS * 2);

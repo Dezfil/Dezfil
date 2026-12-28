@@ -2,7 +2,7 @@
 import { useId, useRef } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import { DISPLAY_NAME_EVENT } from "@/components/UserBadge";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { PasswordCard } from "./PasswordCard";
 import { PasswordField } from "./PasswordField";
@@ -70,7 +70,7 @@ export function AccountCard({ account, external = false, service = null }: { acc
   // The search finds these rows by what the fields hold now; the passwords never report.
   useLiveValue("set-display-name", text("name"));
   useLiveValue("set-email", external ? account.email : text("email"));
-  const invalid = (key: string) => card.errors[key] ? { "aria-invalid": true, "aria-describedby": `${ids}-${key}-error` } : {};
+  const invalid = (key: string) => fieldError(card.errors[key], `${ids}-${key}-error`);
   return <SettingsCard id="account" title="Account" headingId="account-heading">
     <AccountPicture account={account} />
     <form ref={form} className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
@@ -82,7 +82,7 @@ export function AccountCard({ account, external = false, service = null }: { acc
       <p id="set-sql-name" className={styles.sqlName}><span>SQL name</span><code>{account.sqlName}</code></p>
       <Note>Your SQL name stays the same when you change your name or email.</Note>
       {external ? <LabelledField id="set-email" label="Email" inputId={`${ids}-email`} rule="Your email comes from the sign-in service.">
-        <TextInput id={`${ids}-email`} type="email" value={account.email} readOnly autoComplete="email" />
+        <TextInput id={`${ids}-email`} type="email" value={account.email} readOnly data-held autoComplete="email" />
       </LabelledField> : <LabelledField id="set-email" label="Email" inputId={`${ids}-email`} saved={card.saved.includes("email")}
         error={card.errors.email} errorId={`${ids}-email-error`}>
         <TextInput id={`${ids}-email`} data-unit-key="email" type="email" value={text("email")} required autoComplete="email"

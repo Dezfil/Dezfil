@@ -77,18 +77,7 @@
 
 .addressField {
   width: min(420px, 100%);
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-family: var(--font-mono);
-  font-size: var(--text-label);
-}
-
-.addressField:focus {
-  border-color: var(--accent);
-}
-
-.addressField[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 /* a cache's use against its budget; the fill is quiet ink, never a data color */

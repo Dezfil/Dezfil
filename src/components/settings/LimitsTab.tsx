@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { Select } from "@/components/ui/Field";
+import { fieldError, Select } from "@/components/ui/Field";
 import { dataRowAddress } from "./data-table";
 import { keptValues, useInstanceRead, writeInstanceSettings, type InstanceRead } from "./instance-read";
 import { capacityText, countedText, inLabels, limitChoiceWords, LIMITS_CARDS, LIMITS_LABELS, serviceSetUp, shownUnit, withShownUnit, type LimitsCard, type LimitsRow } from "./limits-table";
@@ -109,7 +109,7 @@ function LimitsRowView({ row, now, unit, card, words }: {
     const offered = setting.write?.kind === "choice" ? setting.write.values : [];
     return <SettingRow id={row.id} label={row.label} meta={row.meta}>
       <Select className={ruleStyles.select} aria-label={row.label} data-unit-key={row.key} value={value}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onChange={event => unit.choose(row.key, event.target.value)}>
+        {...fieldError(error, errorId)} onChange={event => unit.choose(row.key, event.target.value)}>
         {offered.map(choice => <option key={choice} value={choice}>{limitChoiceWords(row, choice)}</option>)}
       </Select>
       {card.saved.includes(row.key) && <SavedMark />}
@@ -124,6 +124,6 @@ function LimitsRowView({ row, now, unit, card, words }: {
       min={range?.min} max={range?.max} error={error} errorId={errorId}
       onStep={text => unit.step(row.key, text)} onType={text => unit.edit(row.key, text)} onCommit={() => unit.commit(row.key)} />
     {card.saved.includes(row.key) && <SavedMark />}
-    {error && <RowError id={errorId}>{words(error)}</RowError>}
+    <RowError id={errorId} polite>{error && words(error)}</RowError>
   </SettingRow>;
 }

@@ -5,7 +5,7 @@ import { GradientRamp } from "@/components/GradientRamp";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, FieldLabel, TextInput } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { MinusIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { accountRequest, failureMessage } from "./api";
@@ -100,11 +100,11 @@ export function PalettesCard() {
     {adding && <form className={styles.form} noValidate onSubmit={event => void add(event)} onKeyDown={escape}>
       <LabelledField id={NEW_PALETTE_ROW.id} label="Name" inputId={nameId} error={nameError} errorId={nameErrorId}>
         <TextInput ref={nameField} id={nameId} value={name} maxLength={PALETTE_LIMITS.name} disabled={busy} autoComplete="off"
-          aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined}
+          {...fieldError(nameError, nameErrorId)}
           onChange={event => { setName(event.target.value); setNameError(null); }} />
       </LabelledField>
       <div className={styles.colorsField} role="group" aria-labelledby={`${ids}-colors`}>
-        <span id={`${ids}-colors`} className={styles.colorsLabel}>Colors</span>
+        <FieldLabel id={`${ids}-colors`}>Colors</FieldLabel>
         <div className={styles.stops}>
           <span className={styles.stopList}>{colors.map((color, index) => <input key={index} type="color" className={styles.stop} value={color}
             aria-label={`Color ${index + 1}`} disabled={busy}

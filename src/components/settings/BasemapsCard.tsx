@@ -4,7 +4,7 @@ import { BasemapThumb } from "@/components/map/BasemapThumb";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, TextInput } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { MapIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { SwitchRow } from "@/components/ui/Switch";
@@ -223,13 +223,13 @@ function AddStyleForm({ onAdded, onCancel }: { onAdded: (style: LibraryStyleRead
   return <form className={styles.form} noValidate onSubmit={event => void add(event)} onKeyDown={escape}>
     <LabelledField label="Name" inputId={fields.name} error={errors.name} errorId={`${fields.name}-error`}>
       <TextInput ref={nameField} id={fields.name} value={name} maxLength={STYLE_LIMITS.name} disabled={busy} autoComplete="off"
-        aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? `${fields.name}-error` : undefined}
+        {...fieldError(errors.name, `${fields.name}-error`)}
         onChange={event => { setName(event.target.value); setErrors(current => ({ ...current, name: undefined })); }} />
     </LabelledField>
     <LabelledField label="Style address" inputId={fields.url} error={errors.url} errorId={`${fields.url}-error`}>
       <TextInput ref={urlField} id={fields.url} className={dataStyles.addressField} type="url" inputMode="url" value={url} maxLength={STYLE_LIMITS.address}
         placeholder="https://tiles.example.org/styles/basic/style.json" disabled={busy} autoComplete="off" spellCheck={false}
-        aria-invalid={errors.url ? true : undefined} aria-describedby={errors.url ? `${fields.url}-error` : undefined}
+        {...fieldError(errors.url, `${fields.url}-error`)}
         onChange={event => { setUrl(event.target.value); setErrors(current => ({ ...current, url: undefined })); }} />
     </LabelledField>
     <Note>{STYLE_PUBLIC}</Note>

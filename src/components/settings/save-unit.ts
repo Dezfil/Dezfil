@@ -624,6 +624,9 @@ export class SaveUnit {
       const rows = rowRefusals(failure.message, keys);
       if (Object.keys(rows).length) {
         for (const [key, reason] of Object.entries(rows)) this.refuseRow(key, reason);
+        // Save was pressed for these: the first of them takes the focus. A
+        // choice or a number kept as it changes leaves the person be.
+        if (operation.how === "save") this.focusTo("field", keys.find(key => key in rows));
         return;
       }
     }

@@ -46,7 +46,7 @@
 .row[data-off] .facts b, .row[data-off] .facts .sql { color: var(--fg-muted); }
 .dangerZone { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
 .handOver { display: flex; flex-direction: column; gap: 10px; max-width: 560px; width: 100%; }
-.field { display: flex; flex-direction: column; gap: 5px; font-size: var(--text-label); color: var(--fg-muted); }
+.field { display: flex; flex-direction: column; gap: 5px; }
 .field input { font-family: var(--font-mono); }
 .invitation { background: var(--bg-raised); min-width: 820px; }
 .newRow { padding: 10px 16px 10px 12px; row-gap: 0; }

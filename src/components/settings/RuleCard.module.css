@@ -26,17 +26,8 @@
   flex-basis: 100%;
   width: min(420px, 100%);
   max-width: 420px;
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-family: var(--font-mono);
   font-size: var(--text-label);
   line-height: 1.6;
 }
 
-.sites:focus {
-  border-color: var(--accent);
-}
-
-.sites[aria-invalid="true"] {
-  border-color: var(--danger);
-}

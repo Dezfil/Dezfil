@@ -66,10 +66,10 @@ describe("a field in error", () => {
 
   it("announces a message that follows typing politely, in a place that stood before it", async () => {
     await form.render(<FieldMessage id="why" polite>{null}</FieldMessage>);
-    const place = form.one('[role="status"]');
+    const place = form.one('[aria-live="polite"]');
     expect(place.textContent).toBe("");
     await form.render(<FieldMessage id="why" polite>The result needs a name.</FieldMessage>);
-    expect(form.one('[role="status"]')).toBe(place);
+    expect(form.one('[aria-live="polite"]')).toBe(place);
     expect(place.textContent).toBe("The result needs a name.");
     expect(form.one('[id="why"]').getAttribute("role")).toBeNull();
     await form.render(<FieldMessage id="why" polite>{null}</FieldMessage>);
@@ -81,7 +81,7 @@ describe("a field in error", () => {
     const heard: string[] = [];
     const say = async (words: string | null) => {
       await form.render(<FieldMessage id="why" polite>{words}</FieldMessage>);
-      const now = form.one('[role="status"]').textContent;
+      const now = form.one('[aria-live="polite"]').textContent;
       if (now !== heard.at(-1)) heard.push(now);
     };
     await say(null);
