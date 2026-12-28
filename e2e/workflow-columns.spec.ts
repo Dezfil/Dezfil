@@ -1,9 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { browserApi, readThenWriteBrowserSetup } from "./edit-basis";
-import { FIXTURES_DIR, seedCsv, seedFile, trackConsole } from "./support";
+import { trackConsole } from "./support";
+import { addStep, layoutOf, placesOf, racks, read, select, settled, stepsOf, tile, type Places } from "./workflow-racks";
 
 /**
  * Where a new tile lands: in the column after what it reads, in the next
@@ -11,74 +9,6 @@ import { FIXTURES_DIR, seedCsv, seedFile, trackConsole } from "./support";
  * in one step; steps another client adds land on an open page as a reload
  * shows them, and are saved with that page's next move, not before.
  */
-
-const runId = Date.now().toString(36);
-type Places = Record<string, { x: number; y: number }>;
-type Step = { id: string; parameters: Record<string, unknown> };
-
-async function read<T>(page: Page, url: string): Promise<T> {
-  const answer = await browserApi(page, "GET", url);
-  expect(answer.status, url).toBe(200);
-  return answer.json as T;
-}
-const layoutOf = async (page: Page, id: string) =>
-  (await read<{ layout: { steps: Places; sources: Places; updatedAt: string | null } }>(page, `/api/recipes/${id}/layout`)).layout;
-const stepsOf = async (page: Page, id: string) => (await read<{ recipe: { steps: Step[] } }>(page, `/api/recipes/${id}`)).recipe.steps;
-/** A setup write over the API, with the revision it just read. */
-async function write(page: Page, id: string, method: string, url: string, body: unknown): Promise<Record<string, unknown>> {
-  const answer = await readThenWriteBrowserSetup(page, `/api/recipes/${id}`, () => ({ method, path: url, body }));
-  expect(answer.status, JSON.stringify(answer.json)).toBeLessThan(300);
-  return answer.json;
-}
-const addStep = async (page: Page, id: string, operation: string, parameters: Record<string, unknown>) =>
-  ((await write(page, id, "POST", `/api/recipes/${id}/steps`, { operation, parameters })).step as Step).id;
-
-/** Where the canvas has each tile, by its step or table id. */
-const placesOf = (page: Page) =>
-  page.evaluate(() =>
-    Object.fromEntries(
-      [...document.querySelectorAll<HTMLElement>(".react-flow__node")]
-        .filter((el) => el.querySelector("[data-node]"))
-        .map((el) => {
-          const [, x, y] = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(el.style.transform)!;
-          return [el.dataset.id!, { x: Number(x), y: Number(y) }];
-        }),
-    ),
-  );
-const tile = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"] [data-v]`);
-async function settled(page: Page) {
-  await expect(page.locator("[data-workflow-canvas]")).toBeVisible();
-  await page.waitForTimeout(400);
-}
-/** The panel closes and the view fits first: a tile can sit under either. */
-async function select(page: Page, id: string) {
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Fit to view" }).click();
-  await page.waitForTimeout(350);
-  await tile(page, id).click();
-}
-
-/** Districts, racks and population as tables, a Spatial join of the first
- * two and a Join by key of that with the third; arranged and saved. */
-async function racks(page: Page, tag: string) {
-  const districts = `wc_districts_${tag}_${runId}`;
-  const bikes = `wc_racks_${tag}_${runId}`;
-  const population = `wc_population_${tag}_${runId}`;
-  await page.goto("/workflows");
-  await seedFile(page, `${districts}.geojson`, fs.readFileSync(path.join(FIXTURES_DIR, "districts.geojson")), "application/geo+json");
-  await seedCsv(page, bikes, "name,lon,lat\nalex,13.4133,52.5219\nzoo,13.3327,52.5072\n");
-  await seedCsv(page, population, "name,people\nMitte,390000\nPankow,410000\n");
-  const id = ((await browserApi(page, "POST", "/api/recipes", { name: `Columns ${tag} ${runId}` })).json.recipe as { id: string }).id;
-  const joined = await addStep(page, id, "spatial_join", { left: districts, right: bikes, predicate: "contains", name: `${districts}_joined` });
-  const keyed = await addStep(page, id, "join_by_key", { left: `${districts}_joined`, right: population, left_key: "name", right_key: "name", name: `${districts}_keyed` });
-  const arranged = {
-    steps: { [joined]: { x: 288, y: 184 }, [keyed]: { x: 528, y: 184 } },
-    sources: { [districts]: { x: 48, y: 40 }, [bikes]: { x: 48, y: 184 }, [population]: { x: 48, y: 328 } },
-    notes: [],
-  };
-  await write(page, id, "PUT", `/api/recipes/${id}/layout`, arranged);
-  return { id, joined, keyed, districts, bikes, population };
-}
 
 test("a tool added with a tile selected lands in the next column's free row, and one Undo takes it back", async ({ page }) => {
   const consoleErrors = trackConsole(page);
@@ -180,4 +110,34 @@ test("steps another client adds land in columns on the open page, as a reload sh
   });
 
   expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
+});
+
+test("the place a step was pasted at is free again once the step has moved", async ({ page }) => {
+  const made = await racks(page, "paste");
+  await page.goto(`/workflows/${made.id}`);
+  await settled(page);
+  await select(page, made.joined);
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect.poll(async () => (await stepsOf(page, made.id)).length).toBe(3);
+  const pasted = (await stepsOf(page, made.id)).find((s) => s.id !== made.joined && s.id !== made.keyed)!.id;
+  await expect.poll(async () => (await layoutOf(page, made.id)).steps[pasted]).toBeDefined();
+  const at = (await placesOf(page))[pasted];
+  // The copy stands so near the join that the row under the join is taken.
+  expect(at.x).toBeLessThan(288 + 144);
+  expect(at.y).toBeLessThan(328);
+  // The join covers its middle; the lower right corner is free.
+  const box = (await tile(page, pasted).boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.9);
+  for (let i = 0; i < 48; i++) await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => (await layoutOf(page, made.id)).steps[pasted].y).toBeGreaterThan(328 + 144);
+
+  await select(page, `src:${made.bikes}`);
+  const pane = page.locator("[data-canvas-pane]");
+  await pane.getByRole("tab", { name: /^Tools/ }).click();
+  await pane.getByRole("button", { name: "Add Buffer" }).click();
+  await expect.poll(async () => (await stepsOf(page, made.id)).length).toBe(4);
+  const known = [made.joined, made.keyed, pasted];
+  const added = (await stepsOf(page, made.id)).find((s) => !known.includes(s.id))!.id;
+  await expect.poll(async () => (await layoutOf(page, made.id)).steps[added]).toEqual({ x: 288, y: 328 });
 });
