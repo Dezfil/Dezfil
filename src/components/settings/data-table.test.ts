@@ -248,6 +248,9 @@ describe("the words the tab shows", () => {
     expect(checkedWords("2026-10-09T11:59:30.000Z", now)).toBe("Checked just now");
     expect(checkedWords("2026-10-09T11:59:00.000Z", now)).toBe("Checked 1 min ago");
     expect(checkedWords("2026-10-07T11:00:00.000Z", now)).toBe("Checked 2 d ago");
+    // A time that cannot be read is left out, never said to be now.
+    expect(checkedWords("bad", now)).toBeNull();
+    expect(releaseListWords({ listed: true, releases: 5, newest: "2026-09-17.0", listedAt: "bad" }, now)).toBe("5 releases, newest 2026-09-17.0");
   });
 
   it("says a Test's answer from its closed shape and nothing else", () => {

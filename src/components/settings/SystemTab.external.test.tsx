@@ -6,6 +6,7 @@ import { instanceReadFixture, storageReadFixture } from "./read-fixture";
 import type { InstanceRead } from "./instance-read";
 import { shownValue } from "./system-table";
 import { SystemTab } from "./SystemTab";
+import { formatExactTime } from "../when";
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
@@ -87,9 +88,9 @@ it("names the keys by count in Server settings, set or not", () => {
 it("shows the last applied reset's value and exact time beside the generations, as a fact in the reading face", async () => {
   read = { ...read, externalSignIn: { ...ON, lastReset: { value: 5, appliedAt: "2026-01-01T12:00:00.000Z" } } };
   await open();
-  expect(rows()).toContain("Last door generation reset5 · 2026-01-01T12:00:00.000Z");
+  expect(rows()).toContain(`Last door generation reset5 · ${formatExactTime("2026-01-01T12:00:00.000Z")}`);
   const row = card().querySelector('[id="sys-external-last-reset"]');
   expect(row?.querySelector("[data-mono]")).toBeNull();
   const fact = [...(row?.querySelectorAll("span") ?? [])].find((el) => /\bfact\b|_fact_/.test(String(el.getAttribute("class"))));
-  expect(fact?.textContent).toBe("5 · 2026-01-01T12:00:00.000Z");
+  expect(fact?.textContent).toBe(`5 · ${formatExactTime("2026-01-01T12:00:00.000Z")}`);
 });

@@ -15,6 +15,9 @@ export interface ApiErrorBody {
     message: string;
     /** A sql_error's place in the submitted SQL, 1-based. */
     position?: { line: number; column: number };
+    /** The answer was not the app's own, such as a proxy's page, so nothing
+     * is known of what the server did. Set here, never by the server. */
+    unread?: true;
   };
 }
 
@@ -40,7 +43,7 @@ export async function readApiFailure(
   } catch {
     // fall through to the generic shape
   }
-  return { code: "internal", message: unexplainedAnswer(response.status) };
+  return { code: "internal", message: unexplainedAnswer(response.status), unread: true };
 }
 
 export function formatCount(n: number): string {

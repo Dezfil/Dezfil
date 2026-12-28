@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { writtenDate } from "@/lib/calendar-day";
 import type { TemplateCard as Card } from "@/lib/templates/card";
 import { IconDownload, IconDuplicate, MapPlaceholder } from "../gallery-icons";
 import gallery from "../gallery.module.css";
@@ -13,7 +14,6 @@ import {
   cardTags,
   creditInFull,
   creditLine,
-  dataDateLabel,
   graphSteps,
   templatePictureAddress,
   toolsLine,
@@ -51,7 +51,7 @@ export function TemplateCard({
   onOpen: () => void;
   onCopy: () => void;
 }) {
-  const date = dataDateLabel(card.dataDate);
+  const date = writtenDate(card.dataDate);
   const absent = absentLine(card);
   const tools = card.steps && labelOf ? toolsLine(card.steps, labelOf) : null;
   return (

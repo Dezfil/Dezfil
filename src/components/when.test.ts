@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatClock, formatClockFrom, formatClockSeconds, formatDay, formatExactTime, formatRelativeTime } from "./when";
 
 /** Local times, so the answers hold in every time zone the tests run in. */
 const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0, ms = 0) => new Date(y, m - 1, d, h, min, s, ms);
+afterEach(() => { vi.unstubAllEnvs(); });
 const MOMENT = at(2026, 12, 28, 16, 49, 1);
 
 describe("a day, a time and both", () => {
@@ -48,8 +49,9 @@ describe("how long ago", () => {
     [0, "just now"], [59 * SECOND, "just now"],
     [MINUTE, "1 min ago"], [59 * MINUTE + 59 * SECOND, "59 min ago"],
     [HOUR, "1 h ago"], [23 * HOUR + 59 * MINUTE, "23 h ago"],
-    [DAY, "yesterday"], [2 * DAY - SECOND, "yesterday"],
-    [2 * DAY, "2 d ago"], [7 * DAY - SECOND, "6 d ago"],
+    [DAY, "yesterday"], [DAY + 16 * HOUR, "yesterday"],
+    // 16:49 less 17 hours is the day before yesterday's evening.
+    [DAY + 17 * HOUR, "2 d ago"], [2 * DAY, "2 d ago"], [6 * DAY + 16 * HOUR, "6 d ago"],
   ])("%d ms ago reads %s", (ms, words) => {
     expect(ago(ms)).toBe(words);
   });
@@ -59,7 +61,24 @@ describe("how long ago", () => {
     expect(formatRelativeTime(at(2026, 12, 14, 16, 49, 1).toISOString(), now)).toBe("14 Dec 2026");
   });
 
-  it("reads a clock that runs ahead as just now", () => {
+  it("goes by the calendar from a day on, not by 24 hours", () => {
+    const early = at(2026, 12, 28, 0, 30).getTime();
+    expect(formatRelativeTime(at(2026, 12, 26, 23, 30).getTime(), early)).toBe("2 d ago");
+    expect(formatRelativeTime(at(2026, 12, 27, 0, 15).getTime(), early)).toBe("yesterday");
+    expect(formatRelativeTime(at(2026, 12, 21, 23, 0).getTime(), early)).toBe("21 Dec 2026");
+  });
+
+  it("knows the days on which the clocks change", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    // Sunday 1 November has 25 hours: quarter past midnight is the same day still.
+    expect(formatRelativeTime("2026-11-01T04:15:00Z", Date.parse("2026-11-02T04:45:00Z"))).toBe("24 h ago");
+    // Sunday 8 March has 23.
+    expect(formatRelativeTime("2026-03-07T17:00:00Z", Date.parse("2026-03-09T03:59:00Z"))).toBe("yesterday");
+    expect(formatRelativeTime("2026-03-07T17:00:00Z", Date.parse("2026-03-09T04:00:00Z"))).toBe("2 d ago");
+  });
+
+  it("reads a clock that runs ahead as just now, and a day far ahead as that day", () => {
     expect(ago(-5 * MINUTE)).toBe("just now");
+    expect(ago(-30 * DAY)).toBe(formatDay(now + 30 * DAY));
   });
 });

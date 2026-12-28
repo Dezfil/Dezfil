@@ -22,12 +22,17 @@ const ROOT = "src";
 const WRITER = "src/components/when.ts";
 /** The API's own documentation keeps its prose. */
 const API_PROSE = /^src\/lib\/api\/openapi[^/]*\.ts$/;
+/** What the tools tell an agent of their parameters, in the API's words. */
+const TOOL_PROSE = "src/lib/operations/catalog.ts";
 /** The names a file may give the system by: read, never shown. */
 const NAMES_READ = new Set(["src/lib/crs.ts"]);
 
 /** Not "+datum=WGS84", a projection's own writing for the engine. */
 const SYSTEM = /(?<!=)\bWGS84\b/;
 const ARROW = /[←→↔➜▸▾▶►]/;
+
+/** What only a date is asked for: a number's own form has none of these. */
+const DATE_PARTS = /^(dateStyle|timeStyle|weekday|era|year|month|day|hour|minute|second|timeZone|timeZoneName|hour12|hourCycle)$/;
 
 export type Slip = "date" | "system" | "arrow";
 
@@ -41,18 +46,30 @@ export function slips(file: string, source: string): { slip: Slip; site: string 
     const site = `${file} :: ${lines[sf.getLineAndCharacterOfPosition(at).line].trim()}`;
     found.set(`${slip} ${site}`, { slip, site });
   };
+  // What the file itself says is a date, by name: `const d = new Date(…)` and `(at: Date)`.
+  const dates = new Set<string>();
+  const isDate = (node: ts.Expression): boolean => (ts.isNewExpression(node) && node.expression.getText(sf) === "Date") || (ts.isIdentifier(node) && dates.has(node.text));
+  const learn = (node: ts.Node) => {
+    if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isIdentifier(node.name)
+      && (node.type?.getText(sf) === "Date" || (node.initializer !== undefined && isDate(node.initializer)))) dates.add(node.name.text);
+    ts.forEachChild(node, learn);
+  };
+  learn(sf);
+  const asksForDate = (node: ts.Node) => ts.isCallExpression(node) && node.arguments.some((given) => ts.isObjectLiteralExpression(given)
+    && given.properties.some((one) => one.name !== undefined && DATE_PARTS.test(one.name.getText(sf))));
   const visit = (node: ts.Node) => {
     if (ts.isPropertyAccessExpression(node)) {
       const name = node.name.text;
       if (name === "toLocaleDateString" || name === "toLocaleTimeString") record("date", node);
       if (file.startsWith("src/components/") && file !== WRITER && /^get(Hours|Minutes|Seconds|Month)$/.test(name)) record("date", node);
-      if (name === "toLocaleString" && ts.isNewExpression(node.expression) && node.expression.expression.getText(sf) === "Date") record("date", node);
+      if (name === "toLocaleString" && (isDate(node.expression) || asksForDate(node.parent))) record("date", node);
     }
-    // Asking the browser for its time zone gives it no options; writing a date does.
-    if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && /^Intl\.(DateTimeFormat|RelativeTimeFormat)$/.test(node.expression.getText(sf)) && node.arguments?.length) record("date", node);
+    // Asking the browser for its time zone is no writing.
+    if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && /^Intl\.(DateTimeFormat|RelativeTimeFormat)$/.test(node.expression.getText(sf))
+      && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name.text === "resolvedOptions")) record("date", node);
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       if (!API_PROSE.test(file) && !NAMES_READ.has(file) && SYSTEM.test(node.text)) record("system", node, SYSTEM);
-      if (file.startsWith("src/components/") && ARROW.test(node.text)) record("arrow", node, ARROW);
+      if (!API_PROSE.test(file) && file !== TOOL_PROSE && ARROW.test(node.text)) record("arrow", node, ARROW);
     }
     ts.forEachChild(node, visit);
   };
@@ -74,7 +91,7 @@ describe("one way to write it", () => {
 
   it("reads the whole tree", () => {
     expect(files.length).toBeGreaterThan(300);
-    for (const file of [...NAMES_READ, WRITER]) expect(files).toContain(file);
+    for (const file of [...NAMES_READ, WRITER, TOOL_PROSE]) expect(files).toContain(file);
     expect(files.some((file) => API_PROSE.test(file))).toBe(true);
   });
 
@@ -92,6 +109,10 @@ describe("one way to write it", () => {
     ["date", "export const a = (at: Date) => at.toLocaleTimeString();"],
     ["date", "export const a = new Intl.DateTimeFormat(undefined, { hour: \"2-digit\" });"],
     ["date", "export const a = (at: Date) => `${at.getHours()}:00`;"],
+    ["date", "export const a = (iso: string) => { const d = new Date(iso); return d.toLocaleString(); };"],
+    ["date", "export const a = (at: Date) => at.toLocaleString();"],
+    ["date", "export const a = (row: { at: Date }) => row.at.toLocaleString(undefined, { dateStyle: \"medium\" });"],
+    ["date", "export const a = (at: number) => new Intl.DateTimeFormat().format(at);"],
     ["system", "export const A = () => <span title=\"WGS84 was assumed\" />;"],
     ["system", "export const A = () => <span>WGS84 assumed</span>;"],
     ["system", "export const a = (n: string) => `${n}: WGS84 assumed`;"],
@@ -104,6 +125,7 @@ describe("one way to write it", () => {
   it.each([
     "// new Date().toLocaleString() → WGS84\nexport const a = 1;",
     "export const a = (n: number) => n.toLocaleString();",
+    "export const a = (n: number) => n.toLocaleString(\"en-US\", { maximumFractionDigits: 1 });",
     "export const a = Intl.DateTimeFormat().resolvedOptions().timeZone;",
     "export const a = \"+proj=utm +datum=WGS84 +units=m\";",
     "export const a = \"WGS 84 assumed\";",

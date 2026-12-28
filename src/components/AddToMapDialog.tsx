@@ -70,7 +70,7 @@ function readDialogMaps() {
  * "Add to a map" (SQL-scoped; a gallery): pick an existing map — or a new
  * one — and the subject lands on it as a layer; the builder opens on that
  * map. The maps are small cards in a grid, the Maps screen's card at the
- * dialog's size: snapshot or placeholder, name, layer count, edited time
+ * dialog's size: snapshot or placeholder, name, layer count, changed time
  * and state.
  */
 export function AddToMapDialog({ subject, onClose }: Props) {
@@ -257,10 +257,8 @@ export function AddToMapDialog({ subject, onClose }: Props) {
                 <b>{m.name}</b>
                 <small>
                   <span className={styles.metaVal}>{m.layerCount}</span> layer
-                  {m.layerCount === 1 ? "" : "s"} · edited{" "}
-                  <span className={styles.metaVal}>
-                    {formatRelativeTime(m.updatedAt)}
-                  </span>
+                  {m.layerCount === 1 ? "" : "s"}
+                  {m.lastChangedAt && <> · changed{" "}<span className={styles.metaVal}>{formatRelativeTime(m.lastChangedAt)}</span></>}
                 </small>
                 <StatusDot
                   className={styles.stateDot}

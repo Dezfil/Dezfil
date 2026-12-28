@@ -362,9 +362,10 @@ export type ReleaseListFacts = { readonly listed: false } | { readonly listed: t
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-/** When the list was taken; a time that cannot be read counts as now. */
-export function checkedWords(listedAt: string, now = Date.now()): string {
-  return `Checked ${formatRelativeTime(listedAt, now) || "just now"}`;
+/** When the list was taken; null for a time that cannot be read. */
+export function checkedWords(listedAt: string, now = Date.now()): string | null {
+  const ago = formatRelativeTime(listedAt, now);
+  return ago ? `Checked ${ago}` : null;
 }
 
 /** How many releases the Overture pane offers and the newest. */
@@ -375,7 +376,7 @@ export function releasesWords(releases: number, newest: string): string {
 /** The release list as its row says it: how many, the newest, and when it was checked. */
 export function releaseListWords(facts: ReleaseListFacts | undefined, now = Date.now()): string {
   if (!facts?.listed) return "Not checked yet";
-  return `${releasesWords(facts.releases, facts.newest)} · ${checkedWords(facts.listedAt, now)}`;
+  return [releasesWords(facts.releases, facts.newest), checkedWords(facts.listedAt, now)].filter(Boolean).join(" · ");
 }
 
 /** How many templates the catalogue's index lists, and the time it took. */

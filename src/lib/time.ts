@@ -7,6 +7,8 @@
  * (tile features). Both parse here.
  */
 
+import { dayInWords } from "./calendar-day";
+
 /** A time window in epoch milliseconds; null = open-ended on that side. */
 export type TimeWindowMs = [number | null, number | null];
 
@@ -79,19 +81,16 @@ export function timeGranularity(spanMs: number): TimeGranularity {
   return "datetime";
 }
 
-// Fixed English month names: labels stay deterministic across machines —
-// the same reason the values themselves stay naive/UTC.
-// prettier-ignore
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** A human label for an instant, at the given granularity, in UTC. */
+/** A human label for an instant, at the given granularity, in UTC, written
+ * as the app writes every date. Within a day it keeps the seconds: two places
+ * on a short timeline would read the same without them. */
 export function formatTimeMs(ms: number, granularity: TimeGranularity): string {
   const d = new Date(ms);
-  const date = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  const date = dayInWords(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const hm = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
   if (granularity === "date") return date;
   if (granularity === "time") return `${hm}:${pad(d.getUTCSeconds())}`;
-  return `${date} ${hm}`;
+  return `${date}, ${hm}`;
 }

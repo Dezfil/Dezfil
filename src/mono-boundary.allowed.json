@@ -1118,7 +1118,7 @@
     "layer": "digits",
     "id": "src/components/AddToMapDialog.module.css :: .metaVal",
     "elements": [
-      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.updatedAt)}",
+      "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.lastChangedAt)}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {m.layerCount}"
     ]
   },
@@ -1401,7 +1401,7 @@
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> {cell.text}",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> {formatRelativeTime(t.importedAt ?? t.cr",
       "src/components/projects/ProjectCollection.tsx :: ProjectRow <span.colWhen> {formatRelativeTime(p.updatedAt)}",
-      "src/components/projects/ProjectCollection.tsx :: ProjectsListHead <span.colWhen> \"Updated\""
+      "src/components/projects/ProjectCollection.tsx :: ProjectsListHead <span.colWhen> \"Last changed\""
     ],
     "inherits": [
       "src/components/sharing/LastChanged.tsx :: LastChanged <span.fact.head> {head ? <span className={styles.headText",

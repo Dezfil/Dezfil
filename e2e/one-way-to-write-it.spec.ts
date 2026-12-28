@@ -44,11 +44,24 @@ test("a day and an exact time read the same in every browser language", async ({
   expect(seen[2]).toEqual(seen[0]);
 });
 
-test("a saved sort by the last change keeps its place under its new name", async ({ page }) => {
-  for (const path of ["/maps", "/workflows"]) {
-    await page.goto(path);
+/** The three lists that sort by the last change, with the key each saves it
+ * under and another choice, so that what comes back is not the default. */
+for (const [path, screen, key, other] of [["/maps", "maps", "edited", "name"], ["/workflows", "workflows", "edited", "name"], ["/projects", "projects", "updated", "name"]] as const) {
+  test(`the sort by the last change is saved and comes back under its new name on ${path}`, async ({ page, request }) => {
+    const saved = async () => (await (await request.get("/api/settings")).json()).viewPrefs?.[screen]?.sort;
     const sort = page.getByLabel("Sort");
-    await expect(sort).toHaveValue("edited");
+    const choose = async (value: string) => {
+      await sort.selectOption(value);
+      await expect.poll(saved).toBe(value);
+    };
+    await page.goto(path);
+    await choose(other);
+    await page.reload();
+    await expect(sort).toHaveValue(other);
+    await sort.selectOption({ label: "Recently changed" });
+    await expect.poll(saved).toBe(key);
+    await page.reload();
+    await expect(sort).toHaveValue(key);
     await expect(sort.locator("option:checked")).toHaveText("Recently changed");
-  }
-});
+  });
+}

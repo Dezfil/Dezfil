@@ -9,6 +9,7 @@ import { admitAccountWork, type AccountWorkLease } from "@/lib/auth/account-dele
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { BUILT_IN_STYLES, type BasemapKey } from "@/lib/basemap";
 import { DEFAULT_BUILT_IN_ADDRESSES } from "@/lib/basemap-default-host";
+import { writtenDate } from "@/lib/calendar-day";
 import { checkInstanceCreationLimit } from "@/lib/instance-limit-admission";
 import { saveThemedThumbnail } from "@/lib/map-thumbnails";
 import { metadataDb } from "@/lib/metadata/db";
@@ -118,7 +119,7 @@ interface Made {
 }
 
 function provenance(facts: TemplateFacts, note: string | null, now: string): string {
-  const line = `Copied from the template ${facts.title}, version ${facts.version}, on ${now.slice(0, 10)}.`;
+  const line = `Copied from the template ${facts.title}, version ${facts.version}, on ${writtenDate(now.slice(0, 10))}.`;
   return note ? `${line}\n\n${note}` : line;
 }
 

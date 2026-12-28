@@ -1,12 +1,13 @@
 /**
  * The one way the app writes a time, whatever language the browser speaks:
  * "28 Dec 2026", "28 Dec 2026, 16:49", "16:49", "3 min ago". Built from
- * parts, because browsers do not agree on a month's short name either
- * ("Sep" and "Sept"). Everything is in the reader's own time zone. A time
- * that cannot be read is written as nothing.
+ * parts, not by the browser. Everything is in the reader's own time zone; a
+ * date that names no time is writtenDate's (calendar-day.ts). A time that
+ * cannot be read is written as nothing.
  */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { dayInWords } from "@/lib/calendar-day";
+
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 
 type Moment = string | number;
@@ -21,7 +22,7 @@ function read(moment: Moment): Date | null {
 /** "28 Dec 2026". */
 export function formatDay(moment: Moment): string {
   const date = read(moment);
-  return date ? `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}` : "";
+  return date ? dayInWords(date.getFullYear(), date.getMonth(), date.getDate()) : "";
 }
 
 /** "16:49", on the 24-hour clock. */
@@ -48,16 +49,26 @@ export function formatClockFrom(moment: Moment): string {
   return date ? formatClock(Math.ceil(date.getTime() / MINUTE) * MINUTE) : "";
 }
 
-/** How long ago: "just now", "3 min ago", "2 h ago", "yesterday",
- * "3 d ago", and from a week on the day itself. */
+/** How many midnights lie between two moments, on the reader's calendar. A
+ * day has 23 or 25 hours where the clocks change, so the days are counted. */
+function daysApart(from: Date, to: Date): number {
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((day(to) - day(from)) / DAY);
+}
+
+/** How long ago: "just now", "3 min ago", "2 h ago" within 24 hours, then by
+ * the calendar "yesterday", "3 d ago", and from a week on the day itself. A
+ * clock a little ahead of the server's makes no future: that is now. What lies
+ * more than a day ahead is no such difference, and is given as its day. */
 export function formatRelativeTime(moment: Moment, now = Date.now()): string {
   const date = read(moment);
   if (!date) return "";
-  const passed = Math.max(0, now - date.getTime());
+  const passed = now - date.getTime();
+  if (passed < -DAY) return formatDay(moment);
   if (passed < MINUTE) return "just now";
   if (passed < HOUR) return `${Math.floor(passed / MINUTE)} min ago`;
-  if (passed < DAY) return `${Math.floor(passed / HOUR)} h ago`;
-  const days = Math.floor(passed / DAY);
+  const days = daysApart(date, new Date(now));
+  if (passed < DAY || days === 0) return `${Math.floor(passed / HOUR)} h ago`;
   if (days < 7) return days === 1 ? "yesterday" : `${days} d ago`;
   return formatDay(moment);
 }

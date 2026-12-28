@@ -192,7 +192,7 @@ export function ProjectsListHead() {
       <span className={styles.colCounts}>Contents</span>
       <span className={styles.colPub}>Status</span>
       <span className={gallery.colMeta}>Size</span>
-      <span className={gallery.colWhen}>Updated</span>
+      <span className={gallery.colWhen}>Last changed</span>
       <span className={gallery.colActs} />
     </div>
   );

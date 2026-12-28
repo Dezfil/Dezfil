@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
-import { EntryScreen } from "./EntryScreen";
+import { EntryScreen, NOT_CREATED } from "./EntryScreen";
 import { RESET_PASSWORD_COMMAND } from "./LostPassword";
 
 /**
@@ -282,9 +282,9 @@ describe("the admin's way back in, under the sign-in button", () => {
 });
 
 describe("a refusal at the door", () => {
-  let refusal: { status: number; error: Record<string, unknown> };
+  let refusal: { status: number; error?: Record<string, unknown>; page?: string };
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/auth/entry" ? Response.json(entry) : Response.json({ error: refusal.error }, { status: refusal.status })));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/auth/entry" ? Response.json(entry) : refusal.page ? new Response(refusal.page, { status: refusal.status, headers: { "content-type": "text/html" } }) : Response.json({ error: refusal.error }, { status: refusal.status })));
   });
   const alert = () => container.querySelector('[role="alert"]')?.textContent;
 
@@ -308,6 +308,15 @@ describe("a refusal at the door", () => {
     await open("sign-in");
     await submit();
     expect(alert()).toContain("An unexpected server error occurred.");
+  });
+
+  it("does not say the account wasn't created when nobody knows: a proxy's page is no answer of the server's", async () => {
+    entry = { ...entry, setupRequired: true };
+    refusal = { status: 504, page: "<html>Gateway Time-out</html>" };
+    await open("setup");
+    await submit();
+    expect(alert()).toBeTruthy();
+    expect(alert()).not.toContain(NOT_CREATED);
   });
 
   it("never names a time to come back that is still too early", async () => {
