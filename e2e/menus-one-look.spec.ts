@@ -214,6 +214,8 @@ async function open(page: Page, one: Menu, by: "pointer" | "keys" = "pointer"): 
   else await from.click();
   const sheet = one.sheet(page);
   await expect(sheet).toBeVisible();
+  // The project filter can be pressed before its page has the projects.
+  await expect(sheet.locator(ROWS).first()).toBeVisible();
   // A sheet that rises into place is read at rest.
   await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   return sheet;
