@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
+import { Select } from "../ui/Field";
 import { CheckIcon, ChevronIcon, PlugIcon, XIcon } from "../ui/icons";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Face } from "../people/Face";
@@ -363,8 +364,8 @@ export function ShareDialog({
                     <div className={styles.handOver} data-hand-over>
                       <div className={styles.handOverLine}>
                         Make
-                        <select
-                          className={styles.select}
+                        <Select
+                          className={styles.recipient}
                           aria-label="New owner"
                           value={recipient.sqlName}
                           onChange={(e) => setHandOver(e.target.value)}
@@ -374,7 +375,7 @@ export function ShareDialog({
                               {p.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         the owner
                       </div>
                       <p>

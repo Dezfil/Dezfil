@@ -15,6 +15,7 @@ import { CheckIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
+import { Select } from "../ui/Field";
 import { Spinner } from "../Spinner";
 import { type WorkflowListing } from "../workflow-model";
 import { archiveBaseName } from "@/lib/export/project-archive";
@@ -463,7 +464,8 @@ export function ExportProjectDialog({
         </label>
         <label className={styles.field}>
           <span>Dataset format</span>
-          <select
+          <Select
+            tier="place"
             className={styles.formatSelect}
             value={datasetFormat}
             onChange={(e) => {
@@ -476,7 +478,7 @@ export function ExportProjectDialog({
                 {DATASET_FORMAT_LABEL[f]}
               </option>
             ))}
-          </select>
+          </Select>
           <small className={styles.formatHelp}>
             {DATASET_FORMAT_HELP[datasetFormat]}
           </small>

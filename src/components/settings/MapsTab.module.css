@@ -81,17 +81,7 @@
 .select {
   width: auto;
   min-width: 160px;
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
   font-size: var(--text-body);
-}
-
-.select:focus {
-  border-color: var(--accent);
-}
-
-.select[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 
 .swatches {

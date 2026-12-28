@@ -9,6 +9,7 @@ import { IconSearch } from "@/components/gallery-icons";
 import { PlusIcon } from "@/components/ui/icons";
 import { AsyncState } from "@/components/ui/AsyncState";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { Select } from "@/components/ui/Field";
 import { ListHeading } from "@/components/ListHeading";
 import { headingLine } from "@/components/scope/model";
 import { useAsyncCollection } from "@/components/use-async-collection";
@@ -173,14 +174,16 @@ export function ConnectionsLedger() {
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as ConnectionsSort)}
               aria-label="Sort connections"
             >
               <option value="checked">Recently checked</option>
               <option value="name">Name A–Z</option>
-            </select>
+            </Select>
           </label>
         </div>
       </div>

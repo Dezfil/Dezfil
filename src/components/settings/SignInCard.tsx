@@ -10,6 +10,7 @@ import { useSaveUnit, useUnitFocus } from "./use-save-unit";
 import { useLiveValue } from "./live-values";
 import { cardFormClass, LabelledField, Note, ResetSlot, SaveLine, SettingsCard } from "./SettingsCard";
 import { generalRow, SIGN_IN_CARD } from "./general-table";
+import cardStyles from "./SettingsCard.module.css";
 
 const MESSAGE = generalRow("signInMessage");
 const CONTACT = generalRow("lostPasswordContact");
@@ -84,7 +85,7 @@ function SignInFields({ values, disabled, saved = [], errors = {}, onText, onCho
         disabled={disabled} readOnly={!onText} {...invalid("lostPasswordContact")} onChange={onText && (event => onText("lostPasswordContact", event.target.value))} />
     </LabelledField>
     <LabelledField id={LANDING.id} label={LANDING.label} inputId={id("landing")} {...red("landingPage")}>
-      <Select id={id("landing")} data-unit-key="landingPage" value={text("landingPage") || "home"} disabled={disabled}
+      <Select id={id("landing")} className={cardStyles.pick} data-unit-key="landingPage" value={text("landingPage") || "home"} disabled={disabled}
         {...invalid("landingPage")} onChange={onChoose && (event => onChoose("landingPage", event.target.value))}>
         {LANDING_PAGES.map(page => <option key={page.value} value={page.value}>{page.label}</option>)}
       </Select>

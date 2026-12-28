@@ -57,6 +57,7 @@ import folderStyles from "./WorkflowFolder.module.css";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { AsyncState } from "./ui/AsyncState";
 import { ErrorNote } from "./ui/ErrorNote";
+import { Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { ListHeading } from "./ListHeading";
 import { PlusIcon } from "./ui/icons";
@@ -682,7 +683,9 @@ export function TablesScreen({
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as DataSort)}
               aria-label="Sort tables"
@@ -691,7 +694,7 @@ export function TablesScreen({
               <option value="name">Name A–Z</option>
               <option value="rows">Row count</option>
               <option value="size">Size</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button

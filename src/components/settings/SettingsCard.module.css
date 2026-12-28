@@ -88,22 +88,21 @@
   gap: 8px;
 }
 
-.field :is(input, textarea, select) {
+.field :is(input, textarea) {
   background: var(--bg-raised);
   border-color: var(--border-strong);
   font-size: var(--text-body);
 }
 
-.field select {
-  width: auto;
-  min-width: 160px;
+.pick {
+  font-size: var(--text-body);
 }
 
-.field :is(input, textarea, select):focus {
+.field :is(input, textarea):focus {
   border-color: var(--accent);
 }
 
-.field :is(input, textarea, select)[aria-invalid="true"] {
+.field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--danger);
 }
 

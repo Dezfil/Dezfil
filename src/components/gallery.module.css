@@ -203,18 +203,11 @@
   font-size: var(--text-label);
 }
 
-.sort select {
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
-  color: var(--fg-muted);
-  /* The control corners, like the search box and the view toggle beside
-     it (the round's small print). */
-  border-radius: var(--radius-control);
+/* As high and as round as the search and the view toggle beside it. */
+.sortPick {
+  width: auto;
   height: var(--control);
-  padding: 0 8px;
-  font-size: var(--text-label);
-  font-family: inherit;
-  cursor: pointer;
+  border-radius: var(--radius-control);
 }
 
 .viewToggle {

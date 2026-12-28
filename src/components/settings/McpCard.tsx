@@ -41,7 +41,7 @@ export function McpCard() {
     <Note>Create a token in the card above. Set <code>DEZFIL_API_TOKEN</code> to it in the environment that starts your client.</Note>
     <code className={styles.endpoint}>{endpoint || '/api/mcp'}</code>
     <LabelledField id="set-mcp-client" label="MCP client" inputId={`${ids}-client`}>
-      <Select id={`${ids}-client`} value={client} onChange={event => { setClient(event.target.value as McpClientName); setCopy(''); }}>
+      <Select id={`${ids}-client`} className={cardStyles.pick} value={client} onChange={event => { setClient(event.target.value as McpClientName); setCopy(''); }}>
         {MCP_CLIENTS.map(name => <option key={name}>{name}</option>)}
       </Select>
     </LabelledField>

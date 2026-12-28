@@ -24,6 +24,7 @@ import { AsyncState } from "./ui/AsyncState";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
+import { Select } from "./ui/Field";
 import { ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
@@ -476,7 +477,9 @@ export function ProjectsScreen({
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as ProjectsSort)}
               aria-label="Sort projects"
@@ -484,7 +487,7 @@ export function ProjectsScreen({
               <option value="updated">Recently updated</option>
               <option value="name">Name A–Z</option>
               <option value="largest">Largest</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button

@@ -279,8 +279,13 @@
   color: var(--fg-muted);
 }
 
-.field input,
-.field select {
+.pick {
+  height: 36px;
+  border-radius: var(--radius-box);
+  font-size: 13px;
+}
+
+.field input {
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
@@ -290,12 +295,7 @@
   font-size: 13px;
 }
 
-.field select {
-  cursor: pointer;
-}
-
-.field input:focus,
-.field select:focus {
+.field input:focus {
   border-color: var(--accent);
 }
 

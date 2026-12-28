@@ -123,12 +123,8 @@
   flex-shrink: 0;
 }
 
-/* Geometry only; the look and the focus treatment are the kit's. */
 .select {
   width: auto;
-  height: auto;
-  padding: 6px 9px;
-  background: var(--bg-raised);
   font-size: 12.5px;
 }
 
@@ -390,6 +386,6 @@
   min-height: 44px;
 }
 
-:global(body[data-builder-phone]) :is(.filterBtn, .select) {
+:global(body[data-builder-phone]) .filterBtn {
   min-height: 40px;
 }
