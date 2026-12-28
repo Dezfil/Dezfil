@@ -2,6 +2,7 @@
 
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { AssistantDoorProps } from "./assistant/AssistantDoor";
+import { useWaitsHere } from "./assistant/waiting-dot";
 import { BuilderAssistantPane, useBuilderAssistant } from "./assistant/BuilderAssistant";
 import type { PageFacts } from "./assistant/talking-about";
 import { RecipeDrawerHost, useBuilderStage } from "./drawer/host";
@@ -20,8 +21,10 @@ import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 export function useBuilderHelpers(mapId: string, selectedLayerId: string | null) {
   const { drawer, slot, stageEdges } = useBuilderStage();
   const assistant = useBuilderAssistant(mapId, selectedLayerId, slot);
+  const waiting = useWaitsHere(mapId);
   const door: AssistantDoorProps = {
     open: slot.assistantVisible,
+    waiting,
     triggerRef: assistant.toggleRef,
     triggerProps: assistant.triggerProps,
     onToggle: slot.toggleAssistant,
