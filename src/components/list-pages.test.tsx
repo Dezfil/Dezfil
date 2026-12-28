@@ -2,6 +2,8 @@ import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapsScreen } from "./MapsScreen";
 import { TablesScreen } from "./TablesScreen";
+import { WorkflowsScreen } from "./WorkflowsScreen";
+import { ProjectsScreen } from "./ProjectsScreen";
 import type { ProjectScope } from "./scope/model";
 import { SignedIn } from "./sharing/signed-in";
 import { mountForm } from "./testing/field-host";
@@ -82,6 +84,36 @@ const PAGES = {
     inside: "No data in Port traffic yet",
     chip: "Files · 2",
   },
+  Workflows: {
+    screen: () => <WorkflowsScreen />,
+    list: "/api/recipes?origin=workflow",
+    picked: (id: string) => `/api/recipes?origin=workflow&project=${id}`,
+    body: (items: unknown[]): unknown => ({ recipes: items }),
+    item: (name: string) => ({
+      id: name, name, origin: "workflow", steps: [], summary: { status: "never_run", count: 0, nodes: 1, sources: 0, liveOutputs: 0 }, ...owned,
+    }),
+    add: "New workflow",
+    adds: () => expect(form.one('[role="dialog"]').getAttribute("aria-label")).toBe("New workflow"),
+    empty: "No workflows yet",
+    failed: "Your workflows didn't load",
+    none: "No workflows match",
+    all: "Show all workflows",
+    inside: "No workflows in Port traffic yet",
+    chip: "Needs attention",
+  },
+  Projects: {
+    screen: () => <ProjectsScreen />,
+    list: "/api/projects",
+    body: (items: unknown[]): unknown => items,
+    item: (name: string) => ({
+      ...project(name, name), mapCount: 0, publishedMapCount: 0, recipeCount: 0, tableCount: 0, sizeBytes: 0, sizeComplete: true,
+    }),
+    add: "New project",
+    adds: () => expect(form.one('[role="dialog"]').getAttribute("aria-label")).toBe("New project"),
+    empty: "No projects yet",
+    failed: "Your projects didn't load",
+    none: "No projects match",
+  },
 };
 type Page = (typeof PAGES)[keyof typeof PAGES];
 
@@ -114,12 +146,15 @@ afterEach(() => {
 const json = (body: unknown, status = 200) => () => Response.json(body, { status });
 const refusal = (status: number, code: string, message: string) => json({ error: { code, message } }, status);
 const answers = (page: Page, items: unknown[]) => {
-  says[page.list] = json(page.body(items));
+  // What a page reads beside its own list.
   says["/api/projects"] = json([project("p", "Port traffic"), project("v", "Vistas", "viewer")]);
+  says["/api/maps"] = says["/api/tables"] = json([]);
+  says["/api/recipes?origin=workflow"] = json({ recipes: [] });
+  says[page.list] = json(page.body(items));
 };
 const open = async (page: Page, scope: ProjectScope = { kind: "all" }) => {
   at.scope = scope;
-  await form.render(<SignedIn name="Ada Okafor" sqlName="ada">{page.screen()}</SignedIn>);
+  await form.render(<SignedIn account={ada}>{page.screen()}</SignedIn>);
   await form.settle();
 };
 const shows = () => form.one("[data-list-shows]").getAttribute("data-list-shows");
@@ -135,6 +170,7 @@ const press = (text: string) => act(async () => {
 });
 const focused = () => form.document.activeElement?.tagName.toLowerCase();
 
+const { Maps, Data, Workflows } = PAGES;
 describe.each(Object.entries(PAGES))("%s", (title, page) => {
   it("has nothing of its own in the list's place while it loads, and keeps its heading's button", async () => {
     await open(page);
@@ -182,8 +218,7 @@ describe.each(Object.entries(PAGES))("%s", (title, page) => {
   });
 });
 
-const chipped = Object.entries(PAGES).filter(([, page]) => "chip" in page);
-describe.each(chipped)("%s behind a chip", (title, page) => {
+describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind a chip", (title, page) => {
   const chip = (text: string) => form.one('[role="group"]').querySelectorAll("button").find((b) => b.textContent.startsWith(text))!;
 
   it("clears both when a search and a chip leave nothing", async () => {
@@ -199,8 +234,8 @@ describe.each(chipped)("%s behind a chip", (title, page) => {
 
 describe("Maps with a chip alone", () => {
   it("names the filter, and Clear filter brings the list back", async () => {
-    answers(PAGES.Maps, [PAGES.Maps.item("Quays"), PAGES.Maps.item("Roads")]);
-    await open(PAGES.Maps);
+    answers(Maps, [Maps.item("Quays"), Maps.item("Roads")]);
+    await open(Maps);
     await form.press(form.all("button").find((b) => b.textContent.startsWith("Published"))!);
     expect([heading(), buttons()]).toEqual(["No maps match this filter", ["Clear filter"]]);
     await press("Clear filter");
@@ -208,9 +243,21 @@ describe("Maps with a chip alone", () => {
   });
 });
 
+describe("Projects", () => {
+  it("says what is in no project only under the list", async () => {
+    const { Projects } = PAGES;
+    answers(Projects, [Projects.item("Quays")]);
+    says["/api/maps"] = json([Maps.item("Berths")]);
+    await open(Projects);
+    const place = () => form.one("[data-list-shows]").textContent;
+    expect(place()).toContain("Not in a project:");
+    await form.type(form.one('input[aria-label="Search projects"]'), "hexbin");
+    expect([shows(), place().includes("Not in a project:")]).toEqual(["none", false]);
+  });
+});
+
 describe("Data's folders", () => {
   it("hold a match of their own: a search that only finds an output shows its folder", async () => {
-    const { Data } = PAGES;
     answers(Data, [Data.item("Quays"), { ...Data.item("Berths by hour"), source: "operation", recipeId: "w", recipeOrigin: "workflow" }]);
     says["/api/recipes?origin=workflow"] = json({
       recipes: [{ id: "w", name: "Port model", origin: "workflow", summary: { status: "up_to_date", count: 0, nodes: 1, sources: 1, liveOutputs: 1 }, steps: [{ id: "s", output: { id: "t-Berths by hour" } }], ...owned }],
@@ -222,8 +269,7 @@ describe("Data's folders", () => {
   });
 });
 
-const scoped = Object.entries(PAGES).filter(([, page]) => "picked" in page);
-describe.each(scoped)("%s behind the project filter", (_, page) => {
+describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project filter", (_, page) => {
   const face = () => form.one('button[aria-label="Filter by project"]').textContent;
 
   it("offers a new one in a project one can add to, and none in one that one can only view", async () => {

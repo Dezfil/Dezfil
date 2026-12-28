@@ -13,6 +13,7 @@ import {
   IconGrid,
   IconList,
   IconSearch,
+  IconWorkflow,
   MapPlaceholder,
 } from "./gallery-icons";
 import { CardDelete } from "./CardDelete";
@@ -24,7 +25,8 @@ import { headingLine, pickedProject, scopeOfRow, scopeRows, tileSubLine, unreach
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
-import { AsyncState } from "./ui/AsyncState";
+import { ListArea } from "./ui/ListArea";
+import { listShown, scopeAt } from "./list-states";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
@@ -108,6 +110,7 @@ export function WorkflowsScreen() {
   const [filedNote, setFiledNote] = useState<string | null>(null);
   // Creation lives in the shared name dialog.
   const [naming, setNaming] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search — unless the user is already typing somewhere.
@@ -266,18 +269,29 @@ export function WorkflowsScreen() {
     </button>
   );
 
+  const place = listShown("workflows", {
+    read: untilViewSettled(listState, settled),
+    held: workflows?.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    chip: filter !== "all",
+    scope: scopeAt(scope, known),
+  });
+
   return (
     <div className={styles.screen}>
       {/* The one heading. A pending or refused scope must not quietly
           create unfiled: creation waits for a ready world. */}
       <ListHeading
         title="Workflows"
+        titleRef={titleRef}
         line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
         holdLine={scope.kind !== "all"}
         action={{
           label: "New workflow",
           onClick: () => setNaming(true),
           disabled: !world,
+          away: place.is === "empty",
         }}
       />
 
@@ -429,10 +443,18 @@ export function WorkflowsScreen() {
       </div>
 
       <div className={gallery.scroller}>
-        <AsyncState
-          state={untilViewSettled(listState, settled)}
-          onRetry={retry}
-          pendingLabel="Reading your workflows…"
+        <ListArea
+          shown={place}
+          icon={<IconWorkflow />}
+          title={titleRef}
+          search={searchRef}
+          onAdd={() => setNaming(true)}
+          onAll={() => setScope({ kind: "all" })}
+          onAgain={retry}
+          onClear={() => {
+            setQuery("");
+            setFilter("all");
+          }}
         >
           {() => (
             <>
@@ -508,7 +530,7 @@ export function WorkflowsScreen() {
                 </div>
               )}
 
-              {shown && view === "list" && shown.length > 0 && (
+              {shown && view === "list" && (
                 <div className={gallery.listCard}>
                   <div className={gallery.listHead} aria-hidden>
                     <span className={gallery.colThumb} />
@@ -563,21 +585,9 @@ export function WorkflowsScreen() {
                   ))}
                 </div>
               )}
-
-              {shown && shown.length === 0 && (workflows?.length ?? 0) > 0 && (
-                <p className={gallery.empty}>
-                  No workflows match. Clear the search or filters.
-                </p>
-              )}
-
-              {workflows && workflows.length === 0 && view === "list" && (
-                // Resolved-empty in list view is the same actionable state as
-                // the grid's tile — the first action, not a prose shrug.
-                <div className={gallery.emptyAction}>{newTile}</div>
-              )}
             </>
           )}
-        </AsyncState>
+        </ListArea>
       </div>
 
       {naming && (

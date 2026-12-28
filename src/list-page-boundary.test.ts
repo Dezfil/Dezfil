@@ -53,14 +53,6 @@ const PAGES: Record<string, { list: string } | { why: string }> = {
 /** What a page draws of its own. A row with a reason stays; one without
  * goes when its page moves to the block. */
 const ALLOWED: { page: string; what: string; why?: string }[] = [
-  { page: "WorkflowsScreen", what: "the small loading line and failure note" },
-  { page: "WorkflowsScreen", what: "a loose line that nothing matches" },
-  { page: "WorkflowsScreen", what: "the New tile for an empty list" },
-  { page: "WorkflowsScreen", what: "no block" },
-  { page: "ProjectsScreen", what: "the small loading line and failure note" },
-  { page: "ProjectsScreen", what: "a loose line that nothing matches" },
-  { page: "ProjectsScreen", what: "the New tile for an empty list" },
-  { page: "ProjectsScreen", what: "no block" },
   { page: "connections/ConnectionsLedger", what: "the small loading line and failure note" },
   { page: "connections/ConnectionsLedger", what: "a loose line that nothing matches" },
   { page: "connections/ConnectionsLedger", what: "the New tile for an empty list" },

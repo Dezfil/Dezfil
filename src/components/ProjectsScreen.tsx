@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { readApiError } from "./api";
 import {
   IconDownload,
+  IconFolder,
   IconGrid,
   IconList,
   IconPeople,
@@ -21,7 +22,8 @@ import {
 import { useOperations } from "./builder/drawer/use-operations";
 import { ExportProjectDialog } from "./projects/ExportProjectDialog";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
-import { AsyncState } from "./ui/AsyncState";
+import { ListArea } from "./ui/ListArea";
+import { listShown } from "./list-states";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -110,6 +112,7 @@ export function ProjectsScreen({
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(
     null,
   );
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A departure removes the card whose action opened the confirmation, so
   // focus goes to search instead. It moves in an effect of the render that
@@ -411,15 +414,15 @@ export function ProjectsScreen({
     );
   };
 
-  const empty = world !== null && world.projects.length === 0;
+  const startProject = () => {
+    setNameProblem(null);
+    setDraftName("");
+  };
 
   const newTile = (
     <button
       className={gallery.ghost}
-      onClick={() => {
-        setNameProblem(null);
-        setDraftName("");
-      }}
+      onClick={startProject}
     >
       <span className={gallery.plus}>
         <PlusIcon />
@@ -429,20 +432,26 @@ export function ProjectsScreen({
     </button>
   );
 
+  const place = listShown("projects", {
+    read: untilViewSettled(state, settled),
+    held: world?.projects.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+  });
+
   return (
     <PicturePoll cards={pictured} read={readProjectMaps}>
     <div className={styles.screen}>
       {/* The one heading. */}
       <ListHeading
         title="Projects"
+        titleRef={titleRef}
         mark={limit}
         line={null}
         action={{
           label: "New project",
-          onClick: () => {
-            setNameProblem(null);
-            setDraftName("");
-          },
+          onClick: startProject,
+          away: place.is === "empty",
         }}
       />
 
@@ -506,16 +515,19 @@ export function ProjectsScreen({
       </div>
 
       <div className={gallery.scroller}>
-        <AsyncState
-          state={untilViewSettled(state, settled)}
-          onRetry={retry}
-          pendingLabel="Reading your projects…"
+        <ListArea
+          shown={place}
+          icon={<IconFolder />}
+          title={titleRef}
+          search={searchRef}
+          onAdd={startProject}
+          onAgain={retry}
+          onClear={() => setQuery("")}
         >
           {() => (
             <>
-              {/* The new-item card is the grid's first cell at zero and
-                  afterwards, as on the sibling lists; in list view the
-                  resolved-empty state is the same tile, top left. */}
+              {/* The new-item card is the grid's first cell, as on the
+                  sibling lists. */}
               {shown && view === "grid" && (
                 <div className={gallery.grid}>
                   {newTile}
@@ -536,17 +548,7 @@ export function ProjectsScreen({
                 </div>
               )}
 
-              {!empty && shown && shown.length === 0 && (
-                <p className={gallery.empty}>
-                  No projects match. Clear the search.
-                </p>
-              )}
-
-              {empty && view === "list" && (
-                <div className={gallery.emptyAction}>{newTile}</div>
-              )}
-
-              {!empty && shown && view === "list" && shown.length > 0 && (
+              {shown && view === "list" && (
                 <div className={gallery.listCard}>
                   <ProjectsListHead />
                   {shown.map((p) => (
@@ -565,7 +567,7 @@ export function ProjectsScreen({
                 </div>
               )}
 
-              {!empty && unfiled?.any && (
+              {unfiled?.any && (
                 <div className={styles.unfiled}>
                   <span>
                     <b>Not in a project:</b> {count(unfiled.maps, "map")} ·{" "}
@@ -576,7 +578,7 @@ export function ProjectsScreen({
               )}
             </>
           )}
-        </AsyncState>
+        </ListArea>
       </div>
       {world && settled && <PictureRendererNotice shown={rendererNotice} />}
 
