@@ -162,7 +162,7 @@ describe("the guard", () => {
       for (const told of ["somebody-elses-row", "elsewhere", ".parquet", "read_parquet", directory, homedir()]) expect(answer.rows.includes(told), `${sql} tells ${told}`).toBe(false);
     }
     // The trial does not refuse what a person may ask.
-    for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM (SUMMARIZE roads)", "PIVOT roads ON name USING count(*)", "FROM (PIVOT roads ON name USING count(*))",
+    for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM (SUMMARIZE roads)", "PIVOT roads ON name IN ('owned') USING count(*)", "FROM (PIVOT roads ON name IN ('owned') USING count(*))",
       "SELECT * FROM roads TABLESAMPLE 100%", "SELECT view_name FROM duckdb_views() WHERE NOT internal", "WITH v AS MATERIALIZED (FROM roads) SELECT * FROM v", "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT * FROM r", "SELECT invoke(lambda x: x + 1, 1)",
       "SELECT ST_Point(1, 2)::GEOMETRY('EPSG:4326') AS g"]) {
       const { preview } = await run(sql);
@@ -227,10 +227,23 @@ describe("the guard", () => {
       "SELECT getenv('HOME')",
       "SELECT invoke(lambda x: getenv(x), 'HOME')",
       "SELECT getvariable('x')",
+      "SELECT json_serialize_plan('SELECT * FROM roads', optimize := true)",
       "SELECT to_aggregate_state(1, 'sum', ['INTEGER'])",
       "SELECT __internal_compress_string_uhugeint('x')",
       "SELECT * FROM (SELECT 1) WHERE \"main\".getenv('HOME') = ''",
     ]) await expect(run(sql), sql).rejects.toMatchObject({ code: "sql_rejected" });
+  });
+
+  it("knows every function whose name says that it takes a statement, a file or a setting", async () => {
+    // Table functions are refused unless the guard knows them, all others only
+    // by name. One that is new here is looked at before it joins this list.
+    const said = await conn.runAndReadAll(`SELECT DISTINCT function_name FROM duckdb_functions() WHERE function_type NOT IN ('table', 'pragma')
+      AND regexp_matches(function_name, 'sql|plan|quer|file|path|read|write|log_|secret|env|setting|variable|extension|exec|load|attach|copy|view|import|export|install|serial') ORDER BY ALL`);
+    expect(said.getRows().map(([name]) => name)).toEqual([
+      "__internal_json_copy_to_geojson", "__internal_json_copy_to_json", "current_query", "current_query_id", "current_setting", "duckdb_format_sql", "duckdb_profiling_settings", "getvariable", "h3_grid_path_cells", "in_search_path",
+      "json_copy_strftime_if_date", "json_copy_strftime_if_timestamp", "json_deserialize_sql", "json_extract_path", "json_extract_path_text", "json_serialize_plan", "json_serialize_sql",
+      "parse_dirpath", "parse_duckdb_log_message", "parse_filename", "parse_path", "path_join", "pg_conf_load_time", "pg_get_viewdef", "write_log",
+    ]);
   });
 
   it("refuses a name of more parts than it can check", async () => {
