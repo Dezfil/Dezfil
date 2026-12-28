@@ -99,10 +99,12 @@ export function RuleCardView({ card, settings: opened }: { card: RuleCard; setti
 const errorId = (row: RuleRow, index: number) => row.fields.length > 1 ? `${row.id}-error-${index}` : `${row.id}-error`;
 
 /** The setting of the row under whose words this one's problem stands: its
- * own, or, for a refusal of two that only hold together, the first one's. */
+ * own, or, for a refusal of two that only hold together, the first one's.
+ * Two that are each wrong in the same way keep a message each. */
 function saidBy(row: RuleRow, index: number, snapshot: UnitSnapshot): number {
-  const words = (at: number) => ruleRefusalWords(snapshot.errors[row.fields[at].key] ?? "").text;
-  return row.fields.findIndex((field, at) => at === index || (!!snapshot.errors[field.key] && words(at) === words(index)));
+  const words = (at: number) => ruleRefusalWords(snapshot.errors[row.fields[at].key] ?? "");
+  const { text, together } = words(index);
+  return row.fields.findIndex((_, at) => at === index || (together && words(at).text === text));
 }
 
 /** The attributes a control takes while a message under its row names it. */
