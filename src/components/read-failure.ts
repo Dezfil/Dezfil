@@ -63,6 +63,19 @@ export async function readJson<T>(doing: string, url: string, init?: RequestInit
   }
 }
 
+/** The list out of an answer, or out of one part of it. An answer without it
+ * did not bring the list: it is never taken for an empty one. */
+export function listIn<T>(answer: unknown, part?: string): T[] {
+  const list = part === undefined ? answer : (answer as Record<string, unknown> | null)?.[part];
+  if (Array.isArray(list)) return list as T[];
+  throw new ReadFailure(unexplainedAnswer(200), { ...SILENT, status: 200 });
+}
+
+/** Read an address for its list, or throw what failed. */
+export async function readList<T>(doing: string, url: string, part?: string, init?: RequestInit): Promise<T[]> {
+  return listIn<T>(await readJson<unknown>(doing, url, init), part);
+}
+
 /** The same read, its failure marked as this one's. */
 export function asRequest<T>(request: string, read: Promise<T>): Promise<T> {
   return read.catch((cause: unknown) => {
@@ -72,6 +85,10 @@ export function asRequest<T>(request: string, read: Promise<T>): Promise<T> {
 
 /** What is known of any failure caught; nothing when it was no read's. */
 export const failureFacts = (cause: unknown): FailureFacts | undefined => (cause instanceof ReadFailure ? cause.facts : undefined);
+
+/** Whether the app itself said that what was asked for is gone, or out of
+ * reach. A proxy's 404 says nothing of the kind. */
+export const saysNotFound = (facts: FailureFacts | undefined): boolean => facts?.status === 404 && facts.code === "not_found";
 
 export type FailureKind = "silent" | "busy" | "slow" | "other";
 

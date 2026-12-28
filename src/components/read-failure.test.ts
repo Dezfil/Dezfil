@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOperations, readRecipes, readTables } from "./api";
-import { fetchConnections, fetchSnapshots } from "./connections/connection-view";
+import { fetchConnectionLedger, fetchConnections, fetchSnapshots } from "./connections/connection-view";
 import { asRequest, failureFacts, failureKind, ReadFailure, readJson } from "./read-failure";
 import { loadProjectsWorld } from "./projects/read";
 import { readProjectsDirectory } from "./scope/use-scope-world";
@@ -103,6 +103,18 @@ describe("one read of several", () => {
     const failure = await caught(() => asRequest("picked", readJson("load the maps", "/api/maps?project=p")));
     expect(failure.message).toBe("No project with id p.");
     expect(failureFacts(failure)).toEqual({ status: 404, code: "not_found", words: "No project with id p.", request: "picked" });
+  });
+
+  it.each([
+    ["projects", "/api/projects"], ["maps", "/api/maps"], ["workflows", "/api/recipes?origin=workflow"], ["tables", "/api/tables"],
+  ])("is named among the Projects page's four: %s", async (request, failing) => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === failing ? new Response(null, { status: 503 }) : Response.json(url.startsWith("/api/recipes") ? { recipes: [] } : [])));
+    expect(failureFacts(await caught(loadProjectsWorld))).toMatchObject({ status: 503, request });
+  });
+
+  it.each([["connections", "/api/connections/postgis"], ["snapshots", "/api/connections/postgis/c/snapshots"]])("is named among the Connections page's two: %s", async (request, failing) => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === failing ? new Response(null, { status: 503 }) : Response.json([{ id: "c" }])));
+    expect(failureFacts(await caught(fetchConnectionLedger))).toMatchObject({ status: 503, request });
   });
 
   it("fails the Projects page's list with its own sentence", async () => {

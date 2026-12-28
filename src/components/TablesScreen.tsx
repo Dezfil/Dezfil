@@ -66,7 +66,7 @@ import { PlusIcon } from "./ui/icons";
 import { useAsyncCollection } from "./use-async-collection";
 import gallery from "./gallery.module.css";
 import styles from "./TablesScreen.module.css";
-import { readJson } from "./read-failure";
+import { readList } from "./read-failure";
 import { ownedByOther, type PersonLabel } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import { datasetPageHref, datasetQueryHref } from "./dataset-doors";
@@ -109,7 +109,7 @@ function fetchTables(scope?: string): Promise<TableListing[]> {
     scope !== undefined
       ? `/api/tables?project=${encodeURIComponent(scope)}`
       : "/api/tables";
-  return readJson("load the tables", path, { cache: "no-store" });
+  return readList("load the tables", path, undefined, { cache: "no-store" });
 }
 
 export function TablesScreen({

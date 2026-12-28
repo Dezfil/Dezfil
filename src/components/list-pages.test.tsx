@@ -257,6 +257,13 @@ describe.each(Object.entries(PAGES))("%s", (title, page) => {
     expect([shows(), focused()]).toEqual(["list", "h1"]);
   });
 
+  it("takes an answer without its list for one that did not load, never for an empty one", async () => {
+    answers(page, [page.item("Quays")]);
+    says[page.list] = json({ error: null });
+    await open(page);
+    expect([shows(), heading(), buttons()[0]]).toEqual(["failed", page.failed, "Try again"]);
+  });
+
   it("says that nothing matches, and Clear search brings the list back with the focus in the search", async () => {
     answers(page, [page.item("Quays"), page.item("Roads")]);
     await open(page);

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapOverview, TableListing } from "../api";
 import { readRecipes } from "../api";
-import { readJson } from "../read-failure";
+import { asRequest, readList } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
 import type { WorkflowListing } from "../workflow-model";
 import type { ProjectOverview } from "./model";
@@ -27,10 +27,10 @@ export interface ProjectsWorld {
 
 export async function loadProjectsWorld(): Promise<ProjectsWorld> {
   const [projects, maps, workflows, tables] = await Promise.all([
-    readJson<ProjectOverview[]>("load the projects", "/api/projects", { cache: "no-store" }),
-    readJson<MapOverview[]>("load the maps", "/api/maps", { cache: "no-store" }),
-    readRecipes("workflow"),
-    readJson<TableListing[]>("load the datasets", "/api/tables", { cache: "no-store" }),
+    asRequest("projects", readList<ProjectOverview>("load the projects", "/api/projects", undefined, { cache: "no-store" })),
+    asRequest("maps", readList<MapOverview>("load the maps", "/api/maps", undefined, { cache: "no-store" })),
+    asRequest("workflows", readRecipes("workflow")),
+    asRequest("tables", readList<TableListing>("load the datasets", "/api/tables", undefined, { cache: "no-store" })),
   ]);
   return { projects, maps, workflows, tables };
 }

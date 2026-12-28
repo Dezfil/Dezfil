@@ -8,7 +8,7 @@ import { useOperations } from "../builder/drawer/use-operations";
 import { IconSearch } from "../gallery-icons";
 import gallery from "../gallery.module.css";
 import { ListHeading } from "../ListHeading";
-import { readJson } from "../read-failure";
+import { listIn, readJson } from "../read-failure";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
 import { FieldBox } from "../ui/Field";
@@ -44,10 +44,12 @@ import {
  * page shows its line alone, with neither the search box nor a chip.
  */
 
-const readTemplates = () => readJson<TemplateList>("load the templates", "/api/templates", { cache: "no-store" });
-
-const refreshTemplates = () =>
-  readJson<TemplateList>("read the template catalogue", "/api/templates/refresh", { method: "POST", cache: "no-store" });
+async function templateList(doing: string, url: string, method = "GET"): Promise<TemplateList> {
+  const list = await readJson<TemplateList>(doing, url, { method, cache: "no-store" });
+  return { ...list, templates: listIn(list, "templates") };
+}
+const readTemplates = () => templateList("load the templates", "/api/templates");
+const refreshTemplates = () => templateList("read the template catalogue", "/api/templates/refresh", "POST");
 
 /** The refresh's answer, with the list it refreshed: a retried list asks
  * again, and an answer never lands on a list it was not asked for. */

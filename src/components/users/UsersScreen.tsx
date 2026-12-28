@@ -10,7 +10,7 @@ import { ListArea } from "@/components/ui/ListArea";
 import { UsersIcon } from "@/components/ui/icons";
 import type { Async } from "@/components/ui/AsyncState";
 import { listShown } from "@/components/list-states";
-import { failureFacts } from "@/components/read-failure";
+import { asRequest, failureFacts, listIn } from "@/components/read-failure";
 import { Button } from "@/components/ui/Button";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
 import { useTransientNotice } from "@/components/use-transient-notice";
@@ -46,8 +46,9 @@ export function UsersScreen() {
   const limit = useLimitMark("people", data ? `${data.users.length} ${data.deletions.length} ${refusedInvitations}` : null);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([accountRequest<{ users: Account[]; deletions: PendingDeletion[] }>("/api/users"), accountRequest<{ account: Account }>("/api/account"), readExternalMode()])
-      .then(([users, identity, external]) => { if (!cancelled) { setData({ users: users.users, deletions: users.deletions, own: identity.account.id, external }); setUnread(null); } })
+    const list = accountRequest<unknown>("/api/users").then(body => ({ users: listIn<Account>(body, "users"), deletions: listIn<PendingDeletion>(body, "deletions") }));
+    Promise.all([asRequest("users", list), asRequest("account", accountRequest<{ account: Account }>("/api/account")), readExternalMode()])
+      .then(([users, identity, external]) => { if (!cancelled) { setData({ ...users, own: identity.account.id, external }); setUnread(null); } })
       .catch(cause => { if (!cancelled) setUnread({ status: "failed", error: failureMessage(cause), failure: failureFacts(cause) }); });
     return () => { cancelled = true; };
   }, [attempt]);

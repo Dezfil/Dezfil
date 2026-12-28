@@ -48,7 +48,7 @@ import { useSignedInSqlName } from "./sharing/signed-in";
 import { useLimitMark, useRuleRefusal } from "./use-instance-rules";
 import gallery from "./gallery.module.css";
 import styles from "./MapsScreen.module.css";
-import { readJson } from "./read-failure";
+import { readList } from "./read-failure";
 import type { PictureBasemaps } from "@/lib/picture-credit";
 
 type Filter = "all" | "published" | "drafts";
@@ -64,7 +64,7 @@ function fetchMaps(scope?: string): Promise<MapOverview[]> {
     scope !== undefined
       ? `/api/maps?project=${encodeURIComponent(scope)}`
       : "/api/maps";
-  return readJson("load the maps", path, { cache: "no-store" });
+  return readList("load the maps", path, undefined, { cache: "no-store" });
 }
 
 /** The passive project fact on a map's or workflow's card: the folder glyph

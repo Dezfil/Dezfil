@@ -1,7 +1,7 @@
 import type { PgConnection, PgConnectionStatus } from "@/lib/metadata/connections";
 import type { DataTable } from "@/lib/metadata/tables";
 import { formatRelativeTime } from "@/components/api";
-import { readJson } from "@/components/read-failure";
+import { asRequest, readList } from "@/components/read-failure";
 
 export interface ConnectionLedgerEntry {
   connection: PgConnection;
@@ -40,20 +40,20 @@ export function shortServerVersion(serverVersion: string | null): string {
 }
 
 export function fetchConnections(): Promise<PgConnection[]> {
-  return readJson("load the connections", "/api/connections/postgis");
+  return readList("load the connections", "/api/connections/postgis");
 }
 
-export async function fetchSnapshots(connectionId: string): Promise<DataTable[]> {
+export function fetchSnapshots(connectionId: string): Promise<DataTable[]> {
   const address = `/api/connections/postgis/${connectionId}/snapshots`;
-  return (await readJson<{ snapshots: DataTable[] }>("load the connection's snapshots", address)).snapshots;
+  return readList("load the connection's snapshots", address, "snapshots");
 }
 
 export async function fetchConnectionLedger(): Promise<ConnectionLedgerEntry[]> {
-  const connections = await fetchConnections();
+  const connections = await asRequest("connections", fetchConnections());
   return Promise.all(
     connections.map(async (connection) => ({
       connection,
-      snapshots: await fetchSnapshots(connection.id),
+      snapshots: await asRequest("snapshots", fetchSnapshots(connection.id)),
     })),
   );
 }

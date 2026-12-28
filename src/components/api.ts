@@ -5,7 +5,7 @@ import type { WorkflowListing } from "./workflow-model";
 import type { MapOverview } from "@/lib/map-service";
 import type { OperationDef } from "@/lib/operations/catalog";
 import { unexplainedAnswer } from "./failure-copy";
-import { readJson } from "./read-failure";
+import { readJson, readList } from "./read-failure";
 
 export type { DataTable, TableInspection, TableListing, MapOverview };
 
@@ -100,9 +100,9 @@ export function readTables(): Promise<TableListing[]> {
 /** The recipes listing, by origin when asked: the
  * Workflows list reads the workflows, the Data page reads them to fold
  * their outputs into folders. */
-export async function readRecipes(origin?: RecipeOrigin): Promise<WorkflowListing[]> {
+export function readRecipes(origin?: RecipeOrigin): Promise<WorkflowListing[]> {
   const address = origin ? `/api/recipes?origin=${origin}` : "/api/recipes";
-  return (await readJson<{ recipes: WorkflowListing[] }>("load the workflows", address, { cache: "no-store" })).recipes;
+  return readList("load the workflows", address, "recipes", { cache: "no-store" });
 }
 
 export async function readOperations(): Promise<OperationDef[]> {
