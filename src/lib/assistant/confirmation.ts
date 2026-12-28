@@ -9,11 +9,11 @@ import { valuesAt, type ResolvedConfirmation } from "./action-metadata";
 import { recordedArguments } from "./recorded-arguments";
 import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
-import { subjectName } from "./subject-name";
+import { subjectName, type BareName } from "./subject-name";
 
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
-export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; runPlanRevision?: string } | undefined> {
+export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string } | undefined> {
   let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args));
   let runPlanRevision: string | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
@@ -66,14 +66,14 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       refused = await readRefusal(response);
     }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
-  const target = name && name !== identity
-    ? await subjectName(words.subject, { id: shown, name, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
+  const { text: target, bare } = name && name !== identity
+    ? await subjectName(words.subject, { id: shown, name, path: pathname, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
       try { const response = await get(path); return response.ok ? await response.json() : undefined; }
       catch { return undefined; }
     })
-    : shown;
+    : { text: shown, bare: [] };
   const fill = words.subject.binds || words.subject.facts ? bindSubject(words.subject, call, read, refused) : {};
-  return { runPlanRevision, words: wordsWith({ ...fill, target }, read ?? null), subject: read };
+  return { runPlanRevision, words: wordsWith({ ...fill, target }, read ?? null), subject: read, bareNames: bare };
 }
 
 /** The subject read's own refusal, when it answered one. */

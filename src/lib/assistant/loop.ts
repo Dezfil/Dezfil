@@ -5,6 +5,7 @@ import { assistantTools, assistantCall } from "./tool-surface";
 import { streamReply } from "./provider-step";
 import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
+import { requireSameNames } from "./subject-name";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
 import { execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
@@ -190,7 +191,12 @@ async function* resumeAssistantWork(
   const call = batch.calls[batch.index];
   const tool = ctx.byName.get(call.name);
   if (approved && tool) {
-    try { await ctx.revisions.readOnResume(tool, call.args, ctx.baseUrl, ctx.fetchImpl ?? fetch, ctx.signal, parked.runPlanRevision); }
+    try {
+      await ctx.revisions.readOnResume(tool, call.args, ctx.baseUrl, ctx.fetchImpl ?? fetch, ctx.signal, parked.runPlanRevision);
+      // After the revision: a name that changes later than this also changes
+      // that, and the write is refused.
+      await requireSameNames(parked.bareNames ?? [], (path) => (ctx.fetchImpl ?? fetch)(ctx.baseUrl.replace(/\/$/, "") + path, { signal: ctx.signal }));
+    }
     catch (error) { yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error); return; }
     yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId }));
   } else {
@@ -382,6 +388,7 @@ async function* processCalls(
     if (confirmation) {
       const parked = {
         confirmation: confirmation.words,
+        bareNames: confirmation.bareNames,
         runPlanRevision: confirmation.runPlanRevision,
         historyMapId: subjectFacts(confirmation.subject)?.mapId,
         runId: ctx.runId,

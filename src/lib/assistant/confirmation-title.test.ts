@@ -148,3 +148,60 @@ it("a declined action's line reads as its question did", async () => {
   await who.answer(id, false);
   expect((await who.record(runId)).actions).toEqual([expect.objectContaining({ label: "Publish Trams", decision: "declined" })]);
 });
+
+describe("an approval of a question that named something without its id", () => {
+  const names = (kind: "maps" | "layers" | "projects" | "recipes", id: string, name: string) => metadataDb().prepare(`UPDATE ${kind} SET name = ? WHERE id = ?`).run(name, id);
+  async function approve(who: Person, tool: string, args: Record<string, unknown>, meanwhile: () => void, context?: AssistantContext) {
+    const runId = await who.ask("Do it", [callsTools([tool, args]), says("Done.")], context);
+    const [{ id }] = await who.waiting();
+    meanwhile();
+    await who.answer(id, true);
+    return who.record(runId);
+  }
+  const renamed = (name: string) => ({ code: "assistant_target_renamed", message: `“${name}” was renamed after this was asked, so nothing ran. Send a new message.` });
+  const published = (id: string) => (metadataDb().prepare("SELECT publish_token AS token FROM maps WHERE id = ?").get(id) as { token: string | null }).token !== null;
+
+  it("runs nothing once that name is another's, and ends the request saying so", async () => {
+    const who = ada(), roads = createMap(who.scope, "Roads");
+    const record = await approve(who, "publish_map", { id: roads.id }, () => { names("maps", roads.id, "Payroll"); createMap(who.scope, "Roads"); });
+    expect(record).toMatchObject({ state: "failed", error: renamed("Roads"), actions: [] });
+    expect(published(roads.id)).toBe(false);
+    expect(await who.waiting()).toEqual([]);
+  });
+  it("runs nothing either where the map a layer was said to be on has another name", async () => {
+    const who = ada(); await facts(who);
+    const here = createMap(who.scope, "Here"), trams = createMap(who.scope, "Tram lines"), roads = await layerOn(who, trams.id, "Roads");
+    const ofMap = await approve(who, "delete_layer", { id: roads.id }, () => names("maps", trams.id, "Bus lines"), onMap(here.id));
+    expect(ofMap.error).toEqual(renamed("Tram lines"));
+    const ofLayer = await approve(who, "delete_layer", { id: roads.id }, () => names("layers", roads.id, "Paths"), onMap(here.id));
+    expect(ofLayer.error).toEqual(renamed("Roads"));
+    expect(metadataDb().prepare("SELECT id FROM layers WHERE id = ?").get(roads.id)).toBeDefined();
+  });
+  it("runs nothing on a renamed project or workflow", async () => {
+    const who = ada(), project = createProject(who.scope, { name: "Field work" }), workflow = createRecipe(who.scope, "Nightly");
+    expect((await approve(who, "delete_project", { id: project.id }, () => names("projects", project.id, "Archive"))).error).toEqual(renamed("Field work"));
+    expect((await approve(who, "delete_recipe", { id: workflow.id }, () => names("recipes", workflow.id, "Hourly"))).error).toEqual(renamed("Nightly"));
+    expect(metadataDb().prepare("SELECT id FROM recipes WHERE id = ?").get(workflow.id)).toBeDefined();
+  });
+  it("runs nothing when the name can't be read again", async () => {
+    const who = ada(), roads = createMap(who.scope, "Roads");
+    const record = await approve(who, "publish_map", { id: roads.id }, () => { failing = [`/api/maps/${roads.id}`]; });
+    expect(record).toMatchObject({ state: "failed", error: { message: "What this question names could not be read, so nothing was started. Send a new message." }, actions: [] });
+    expect(published(roads.id)).toBe(false);
+  });
+  it("runs as approved while the name stands, also beside a new one of the name", async () => {
+    const who = ada(), roads = createMap(who.scope, "Roads");
+    const record = await approve(who, "publish_map", { id: roads.id }, () => { createMap(who.scope, "Roads"); });
+    expect(record.state).toBe("completed");
+    expect(published(roads.id)).toBe(true);
+  });
+  it("needs no such check where the question gave the id, or once the thing is gone", async () => {
+    const who = ada(), roads = createMap(who.scope, "Roads"); createMap(who.scope, "Roads");
+    expect((await approve(who, "publish_map", { id: roads.id }, () => names("maps", roads.id, "Payroll"))).state).toBe("completed");
+    expect(published(roads.id)).toBe(true);
+    const parks = createMap(who.scope, "Parks");
+    // The action itself finds that there is nothing to act on.
+    const gone = await approve(who, "publish_map", { id: parks.id }, () => { metadataDb().prepare("DELETE FROM maps WHERE id = ?").run(parks.id); });
+    expect(gone).toMatchObject({ state: "completed", actions: [expect.objectContaining({ status: "refused" })] });
+  });
+});

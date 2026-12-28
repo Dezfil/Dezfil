@@ -279,6 +279,9 @@ describe("the recorded subject and inputs", () => {
 describe("a manual edit during the pause splits the turn's steps", () => {
   it("the record shows the turn's actions in order; undo and redo move the map through the split the boundary predicts", async () => {
     const { map, builder } = await seed();
+    // A second map of the name keeps the id in the question, so the manual
+    // edit may rename the first one while it waits.
+    createMap(testAccountScope(), "First");
     const { stream, runId } = await turn([
       { text: "", toolCalls: [
         { id: "first", name: "update_map", args: { id: map.id, name: "First" } },

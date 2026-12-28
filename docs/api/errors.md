@@ -147,6 +147,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `assistant_disabled` | 404 | You have no usable key and the instance has none. | Save yours with `PUT /api/account/assistant-key`. |
 | `assistant_auth` | 401 or an event | The provider refused the key that paid. | The message says whose. Replace your own, or tell an admin. |
 | `assistant_key_changed` | 409 | Your key was replaced or removed after this turn began, so the turn ended. | Send a new message. |
+| `assistant_target_renamed` | an event | What the question named was renamed after it was asked, so nothing ran. The message says which name. | Send a new message. |
 | `assistant_reservation_limit` | 409 | You hold two reservations you have not sent. | Send on one, or release one with `DELETE /api/assistant/runs/{id}`. They expire after five minutes. |
 | `assistant_capacity` | 409 | All eight runs are taken, or your four are. Your reservation stays. | Abandon a waiting turn, or retry once one finishes. |
 

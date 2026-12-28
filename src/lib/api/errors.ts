@@ -100,6 +100,7 @@ export type ErrorCode =
   | "assistant_submission_too_large"
   | "assistant_recovery_limit"
   | "assistant_plan_unavailable"
+  | "assistant_target_renamed"
   | "assistant_action_uncertain"
   | "assistant_action_interrupted"
   | "assistant_action_not_admitted"
