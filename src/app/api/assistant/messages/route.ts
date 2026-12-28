@@ -136,8 +136,13 @@ export async function POST(request: Request) {
           404,
         );
       }
-      claimedRun = parked.runId;
-      if (claimedRun) { assistantRuns.resume(scope, claimedRun, approved ? "approved" : "declined"); control = executionControl(scope, claimedRun, request); }
+      if (parked.runId) {
+        // Refused here, it touches no record: a run that ended stays as it ended.
+        try { assistantRuns.resume(scope, parked.runId, pending, approved ? "approved" : "declined"); }
+        catch (error) { parked.exchange.dispose?.(); throw error; }
+        claimedRun = parked.runId;
+        control = executionControl(scope, claimedRun, request);
+      }
       return privateResponse(runStream(scope,
         resumeAssistant(parked, approved, {
           grounding, revisions,
@@ -188,8 +193,9 @@ export async function POST(request: Request) {
     // action is not an error.
     if (typeof body.supersedes === "string") {
       const abandoned = pendingActions.peek(scope, body.supersedes);
-      if (abandoned?.runId) assistantRuns.release(scope, abandoned.runId);
+      // The question first: whatever becomes of the record, nobody answers it.
       pendingActions.supersede(scope, body.supersedes);
+      if (abandoned?.runId) assistantRuns.release(scope, abandoned.runId);
     }
 
     const provider = payer.kind === "own"

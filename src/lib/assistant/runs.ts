@@ -170,26 +170,25 @@ export class AssistantRunStore {
     this.expire();
     return structuredClone([...this.entries.values()].flatMap(entry => entry.receipt.pending && entry.accountId === accountId ? [this.waiting(entry, entry.receipt.pending)] : []));
   }
-  release(scope: AccountScope, id: string): string | undefined {
+  release(scope: AccountScope, id: string): void {
     const receipt = this.lookup(scope, id).receipt;
     if (receipt.state !== "reserved" && receipt.state !== "awaiting_confirmation") throw new ApiError("assistant_run_state", ERROR_CATALOGUE.assistant_run_state, 409);
-    const pendingId = receipt.pending?.id;
-    receipt.state = pendingId ? "interrupted" : "unavailable";
+    receipt.state = receipt.pending ? "interrupted" : "unavailable";
     // No provider request follows a released park: a check still awaiting
     // its observation records the interruption.
     for (const action of receipt.actions) if (action.observation?.state === "awaited") action.observation = { ...action.observation, state: "interrupted", reason: "cancelled" };
     this.settle(receipt, "superseded");
     this.retainTerminal(id);
-    return pendingId;
   }
   /** Reserve space before admission, including the protected terminal receipt.
    * Result bodies never enter recovery; 4 KiB per action remains for outcome metadata.
    * An action that asks first is counted with its question, which stays in
-   * the record and is repeated in the action's line. */
-  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }, question?: ResolvedConfirmation) {
+   * the record and is repeated in the action's line, and both with what the
+   * action changes. */
+  admit(scope: AccountScope, id: string, call: { id: string; name: string; args: Record<string, unknown> }, question?: ResolvedConfirmation, effects?: ActionEffects) {
     const receipt = structuredClone(this.lookup(scope, id).receipt);
-    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, status: "attempted", ...(question ? { label: question.target } : {}) });
-    if (question) (receipt.confirmations ??= []).push({ id: randomUUID(), runId: id, tool: call.name, args: {}, confirmation: question, callId: call.id, decision: "superseded" });
+    receipt.actions.push({ id: call.id, tool: call.name, args: call.args, effects, status: "attempted", ...(question ? { label: question.target } : {}) });
+    if (question) (receipt.confirmations ??= []).push({ id: randomUUID(), runId: id, tool: call.name, args: {}, effects, confirmation: question, callId: call.id, decision: "superseded" });
     const compact = compactReceipt(receipt, RECOVERY_LIMITS.liveBytes, false);
     // The terminal projection: no action's or settled gate's arguments
     // survive it, so an admitted gate can always settle within the bound.
@@ -239,10 +238,11 @@ export class AssistantRunStore {
     if (!seen.includes(identity)) seen.push(identity);
   }
   /** A resolution re-enters the run; the pending representation becomes a
-   * settled record carrying the decision. */
-  resume(scope: AccountScope, id: string, decision: Extract<Decision, "approved" | "declined"> = "approved") {
+   * settled record carrying the decision. Only an answer to the question the
+   * run still waits on does: one that was stopped goes on for nobody. */
+  resume(scope: AccountScope, id: string, pendingId: string, decision: Extract<Decision, "approved" | "declined"> = "approved") {
     const entry = this.lookup(scope, id);
-    if (entry.invalidated) throw new ApiError("assistant_run_unavailable", ERROR_CATALOGUE.assistant_run_unavailable, 404);
+    if (entry.invalidated || entry.receipt.pending?.id !== pendingId) throw new ApiError("assistant_run_unavailable", ERROR_CATALOGUE.assistant_run_unavailable, 404);
     entry.controller = new AbortController(); entry.receipt.state = "running";
     this.settle(entry.receipt, decision);
   }

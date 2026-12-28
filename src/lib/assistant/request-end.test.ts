@@ -100,3 +100,50 @@ it("a request whose record can't be ended ends all the same for whoever waits fo
   expect(assistantWorkForTests("ada").work).toBe(0);
   expect(logged).toHaveBeenCalledTimes(1);
 });
+
+describe("a request that was stopped while it waited", () => {
+  const publishes = (map: { id: string }) => [callsTools(["publish_map", { id: map.id }]), says("It is public.")];
+  const token = async (who: ReturnType<typeof ada>, id: string) => (await (await who.call(`/api/maps/${id}`)).json() as { publishToken: string | null }).publishToken;
+  /** More than a finished record may hold, and nothing in it that may go. */
+  const outgrow = (scope: Parameters<typeof assistantRuns.record>[0], runId: string) => assistantRuns.record(scope, runId, { type: "tool_call", id: "c".repeat(2 * LONG), tool: "get_map", args: {} });
+  it("takes no answer any more, also when its record can't be ended", async () => {
+    const who = ada(), map = createMap(who.scope, "Trams");
+    const runId = await who.ask("Publish it", publishes(map), onMap(map.id));
+    const [{ id }] = await who.waiting();
+    outgrow(who.scope, runId);
+    expect((await who.call(`/api/assistant/runs/${runId}`, undefined, "DELETE")).status).toBe(413);
+    const late = await who.call("/api/assistant/messages", { resolution: { pending: id, approved: true } });
+    expect(late.status).toBe(409);
+    expect((await late.json() as { error: { code: string } }).error.code).toBe("pending_superseded");
+    expect(await token(who, map.id)).toBeNull();
+    expect(await who.record(runId)).toMatchObject({ state: "interrupted", confirmations: [{ id, decision: "superseded" }] });
+    expect(pendingActions.entriesForTests("ada").parked).toEqual([]);
+  });
+  it("takes none either when a newer message put it aside", async () => {
+    const who = ada(), map = createMap(who.scope, "Trams");
+    const runId = await who.ask("Publish it", publishes(map), onMap(map.id));
+    const [{ id }] = await who.waiting();
+    outgrow(who.scope, runId);
+    const next = assistantRuns.reserve(who.scope).id;
+    await (await who.call("/api/assistant/messages", { runId: next, message: "Never mind", history: [], supersedes: id })).text();
+    expect((await who.call("/api/assistant/messages", { resolution: { pending: id, approved: true } })).status).toBe(409);
+    expect(await token(who, map.id)).toBeNull();
+  });
+  it("goes on for no answer to another question than the one it waits on, and its record stays as it was", async () => {
+    const who = ada(), map = createMap(who.scope, "Trams");
+    const runId = await who.ask("Publish it", publishes(map), onMap(map.id));
+    const [{ id }] = await who.waiting();
+    assistantRuns.release(who.scope, runId);
+    const before = await who.record(runId);
+    const late = await who.call("/api/assistant/messages", { resolution: { pending: id, approved: true } });
+    expect(late.status).toBe(404);
+    expect(await token(who, map.id)).toBeNull();
+    expect(await who.record(runId)).toEqual(before);
+  });
+  it("is not asked at all where what it changes could not stay in its record", async () => {
+    const who = ada(), map = createMap(who.scope, "Trams");
+    const runId = await who.ask("Delete it", [callsTools(["delete_map", { id: "x".repeat(LONG) }]), says("Gone.")], onMap(map.id));
+    expect(await who.waiting()).toEqual([]);
+    expect(await who.record(runId)).toMatchObject({ state: "failed", error: { code: "assistant_recovery_limit" } });
+  });
+});

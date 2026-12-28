@@ -387,7 +387,7 @@ describe("a settled gate whose continuation stopped before its call", () => {
     ], builder, "Publish the map");
     const pending = stream.find((e): e is Extract<AssistantEvent, { type: "confirm_required" }> => e.type === "confirm_required")!;
     const parked = pendingActions.claim(testAccountScope(), pending.id, "approved")!;
-    assistantRuns.resume(testAccountScope(), runId, "approved");
+    assistantRuns.resume(testAccountScope(), runId, pending.id, "approved");
     const controller = new AbortController(); controller.abort(new DOMException("departed", "AbortError"));
     const out: AssistantEvent[] = [];
     for await (const event of resumeAssistant(parked, true, { scope: testAccountScope(), baseUrl: origin, runId, pending: pendingActions, signal: controller.signal })) { assistantRuns.record(testAccountScope(), runId, event); out.push(event); }

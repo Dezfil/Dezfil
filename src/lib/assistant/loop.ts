@@ -384,7 +384,8 @@ async function* processCalls(
       return true;
     }
     if (ctx.signal?.aborted) { yield { type: "done", reason: "interrupted" }; return true; }
-    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call, confirmation?.words);
+    const effects = actionEffects(tool, call.args);
+    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call, confirmation?.words, effects);
     if (confirmation) {
       const parked = {
         confirmation: confirmation.words,
@@ -411,7 +412,7 @@ async function* processCalls(
         assistantRuns.checkPark(ctx.scope, ctx.runId, { ...data, pendingArguments: call.args });
       }
       const id = ctx.store.park(ctx.scope, parked);
-      yield { type: "confirm_required", id, tool: call.name, args: recordedArguments(call.args), callId: call.id, confirmation: confirmation.words, effects: actionEffects(tool, call.args) };
+      yield { type: "confirm_required", id, tool: call.name, args: recordedArguments(call.args), callId: call.id, confirmation: confirmation.words, effects };
       yield { type: "done", reason: "end" };
       return true;
     }

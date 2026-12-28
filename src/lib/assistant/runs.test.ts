@@ -39,7 +39,7 @@ describe("bounded recovery owner", () => {
     }
     const fifth = store.reserve(testAccountScope()).id;
     expect(() => store.bind(testAccountScope(), fifth, { message: "Fifth" })).toThrow(/four/);
-    store.resume(testAccountScope(), held[0], "approved");
+    store.resume(testAccountScope(), held[0], "pending-0", "approved");
     expect(store.read(testAccountScope(), held[0]).state).toBe("running");
     expect(() => store.bind(testAccountScope(), fifth, { message: "Fifth" })).toThrow(/four/);
     store.finish(testAccountScope(), held[0]);
@@ -91,7 +91,7 @@ describe("bounded recovery owner", () => {
     expect(jsonBytes(args)).toBeGreaterThan(65_536);
     store.admit(testAccountScope(), id, { id: "gated", name: "run_recipe", args });
     store.record(testAccountScope(), id, { type: "confirm_required", id: "open", tool: "run_recipe", args });
-    store.resume(testAccountScope(), id, "approved");
+    store.resume(testAccountScope(), id, "open", "approved");
     store.finish(testAccountScope(), id);
     const receipt = store.read(testAccountScope(), id);
     expect(jsonBytes(receipt)).toBeLessThanOrEqual(65_536);

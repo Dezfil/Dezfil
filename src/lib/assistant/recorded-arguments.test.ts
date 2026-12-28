@@ -89,7 +89,7 @@ describe("an address saved through the embedded assistant", () => {
     expectNoSeed([asked, assistantRuns.pending(scope), assistantRuns.read(scope, run.id)]);
 
     const parked = pending.claim(scope, question.id, "approved")!;
-    assistantRuns.resume(scope, run.id, "approved");
+    assistantRuns.resume(scope, run.id, question.id, "approved");
     const done = await streamed(runStream(scope, resumeAssistant(parked, true, deps), run.id));
     expect(done).toContainEqual(expect.objectContaining({ type: "tool_call", tool: "update_instance_settings", args: { [key]: ORIGIN } }));
     expect(done).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: true }));
@@ -122,7 +122,7 @@ describe("a tile template carrying user information, given to the embedded assis
     if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
     expect(question.args).toEqual({ satelliteUrl: ORIGIN });
     const parked = pending.claim(scope, question.id, "approved")!;
-    assistantRuns.resume(scope, run.id, "approved");
+    assistantRuns.resume(scope, run.id, question.id, "approved");
     const done = await streamed(runStream(scope, resumeAssistant(parked, true, deps), run.id));
     expect(done).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: false }));
     expect(JSON.stringify(done)).toContain("Satellite imagery is not drawn from an address that carries a user name or password; put the key in the path or the query.");
