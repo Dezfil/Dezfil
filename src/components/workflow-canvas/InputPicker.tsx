@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { isHeldPress, MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
 import kit from "../ui/Menu.module.css";
 import { usePopoverDismiss } from "../ui/Popover";
-import { ChevronIcon, SearchIcon } from "../ui/icons";
+import { CheckIcon, ChevronIcon, SearchIcon } from "../ui/icons";
 import { GeometryGlyph } from "../ui/operation-icons";
 import { currentOption, type PickerOption } from "./node-panel-model";
 import styles from "./InputPicker.module.css";
@@ -149,6 +149,8 @@ export function InputPicker({
   };
 
   const activeRow = open ? rows[activeIndex] : undefined;
+  const tick = (on: boolean) => on && <span className={styles.tick} aria-hidden><CheckIcon /></span>;
+  const unset = current === null || current === "";
   const chosenRefused = chosen !== null && chosen.reason !== null;
   const whyId = `${listId}-current-why`;
   return (
@@ -225,11 +227,11 @@ export function InputPicker({
               <li
                 id={rowId("unset")}
                 role="option"
-                aria-selected={current === null || current === ""}
+                aria-selected={unset}
                 className={kit.item}
                 data-one-lit
                 data-active={activeRow?.key === "unset" || undefined}
-                data-on={current === null || current === "" || undefined}
+                data-on={unset || undefined}
                 onMouseEnter={() => setActive(0)}
                 onClick={() => choose({ key: "unset", option: null, refused: false })}
               >
@@ -240,8 +242,11 @@ export function InputPicker({
                     </span>
                   }
                 >
-                  <span className={styles.name} data-unset>
-                    not set
+                  <span className={styles.source}>
+                    <span className={styles.name} data-unset>
+                      not set
+                    </span>
+                    {tick(unset)}
                   </span>
                 </MenuRow>
               </li>
@@ -281,6 +286,7 @@ export function InputPicker({
                         >
                           <span className={styles.source}>
                             <span className={styles.name}>{o.label}</span>{" "}
+                            {tick(on)}
                             <span className={styles.fact}>{o.node ? <span className={styles.nodeTag}>{o.fact === "not named" ? "not named" : "node"}</span> : o.fact}</span>
                           </span>
                         </MenuRow>

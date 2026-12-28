@@ -88,7 +88,6 @@
 
 .name[data-unset] {
   font-family: var(--font-ui);
-  font-size: var(--text-label);
   color: var(--fg-muted);
   font-style: italic;
 }
@@ -192,22 +191,36 @@
   list-style: none;
 }
 
-/* A source's name and its fact share the row's first line; the reason it is
-   refused runs under both. */
+/* A source's name, its tick and its fact share the row's first line; the
+   reason it is refused runs under them. A long name is cut short, and what
+   stands beside it is not. */
 .source {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .source .name {
-  flex: 1;
   min-width: 0;
+  font-size: inherit;
 }
 
-[data-on] .name::after {
-  content: " ✓";
+.source .fact {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
   color: var(--accent);
+}
+
+.tick svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
 }
 
 .none {
