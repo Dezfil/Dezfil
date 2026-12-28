@@ -80,8 +80,8 @@ export function Menu({
   busy?: boolean;
   /** Runs for every opening gesture, immediately before the menu is
    * shown. Consumers use it to refresh state that is only meaningful at
-   * the moment the menu opens. */
-  onOpen?: () => void;
+   * the moment the menu opens. It is handed the trigger. */
+  onOpen?: (trigger: HTMLElement) => void;
   /** Resolves where the open menu mounts, from the trigger element. */
   portalTarget?: (from: HTMLElement) => Element | null;
   /** Which edge of the trigger the menu hangs from. Action menus at the
@@ -254,7 +254,7 @@ export function Menu({
   const openMenu = (withFocus: boolean) => {
     focusFirst.current = withFocus;
     const from = triggerRef.current;
-    onOpen?.();
+    if (from) onOpen?.(from);
     setTarget(from ? (portalTarget?.(from) ?? document.body) : document.body);
     setOpen(true);
   };

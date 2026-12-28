@@ -13,6 +13,7 @@ import {
   type Ref,
 } from "react";
 import { ErrorNote } from "../ui/ErrorNote";
+import { landOn } from "../ui/land-on";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { MoreIcon, PencilIcon, TrashIcon, XIcon } from "../ui/icons";
 import type { WidgetValues, WidgetValue } from "@/lib/widget-service";
@@ -66,7 +67,15 @@ function CardMenu({
   onDelete?: () => void;
   deleteLabel: string;
 }) {
-  if (!onOptions && !onClear && !onDelete) return null;
+  const empty = !onOptions && !onClear && !onDelete;
+  const card = useRef<HTMLElement | null>(null);
+  // A reader's one row, once chosen, takes the menu away with its button. The
+  // focus that was given back to the button goes on to the card, which stays.
+  useEffect(() => {
+    const on = document.activeElement;
+    if (empty && card.current && (on === null || on === document.body || !on.isConnected)) landOn(card.current);
+  }, [empty]);
+  if (empty) return null;
   // Every row has an icon or none has: a reader's one row stands bare.
   const marked = Boolean(onOptions || onDelete);
   return (
@@ -81,6 +90,7 @@ function CardMenu({
       data-no-dnd
       trigger={<MoreIcon />}
       menuClassName={styles.menu}
+      onOpen={(from) => { card.current = from.closest<HTMLElement>("[data-widget-card]"); }}
       portalTarget={(from) =>
         from.closest("[data-viewer-small]") ??
         from.closest("[data-published-view]")
