@@ -66,7 +66,8 @@ for (const [where, use] of [
       const { confirmation } = waiting(tool, map);
       const group = pane(page).getByRole("group", { name: confirmation.target, exact: true });
       await expect(group).toBeVisible();
-      await expect(pane(page).getByText(MESSAGE, { exact: true })).toBeVisible();
+      // The one before was let go by the server and stands above as a finished turn.
+      await expect(pane(page).locator("[data-live] [data-turn-message]")).toHaveText(MESSAGE);
       await expect(group.getByText(confirmation.consequence, { exact: true })).toBeVisible();
       await expect(group.getByRole("button")).toHaveText([confirmation.button, "Cancel"]);
       await expect(group).not.toContainText(tool.name);

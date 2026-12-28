@@ -87,7 +87,7 @@ async function park(page: Page, message: string, reply: ScriptedReply, mapId: st
     const answer = await fetch("/api/assistant/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(await answer.text());
     await answer.text();
-  }, { runId: run, message, ...(mapId === null ? {} : { context: { page: "builder", mapId, appearance: "light" } }) });
+  }, { runId: run, message, ...(mapId === null ? {} : { context: { page: "builder", mapId, selectedLayerId: null, appearance: "light" } }) });
   return run;
 }
 /** The window gets the focus back. Every page here counts as focused, so the
@@ -251,6 +251,29 @@ test("nothing but the press on its card runs it: not Enter, not Stop, not a relo
   await say(page, "yes", "Yes to what?");
   expect(await published(page, here.id)).toBe(false);
   expect(await waitingOf(page)).toHaveLength(1);
+});
+
+test("a card that another tab brought waits until the person has stopped writing, and leaves them their words", async ({ page }) => {
+  const [here] = await places(page, "Allotments");
+  await load(page, here);
+  await composer(page).click();
+  await page.keyboard.type("Colour them by");
+  await park(page, "Publish this map", publish(here.id), here.id);
+  await refocus(page);
+  await expect(dotted(page)).toBeVisible();
+  await page.keyboard.type(" age");
+  await expect(composer(page)).toHaveValue("Colour them by age");
+  await expect(card(page)).toHaveCount(0);
+  // Send is part of the writing: it stays Send for whoever goes there.
+  await page.keyboard.press("Tab");
+  await expect(sendButton(page)).toBeFocused();
+  await page.waitForTimeout(900);
+  await expect(card(page)).toHaveCount(0);
+  await doorOf(page).focus();
+  await expect(card(page)).toBeVisible();
+  await expect(composer(page)).toHaveValue("");
+  await stopButton(page).click();
+  await expect(composer(page)).toHaveValue("Colour them by age");
 });
 
 test("the broom on another page leaves it alone", async ({ page }) => {
@@ -573,6 +596,6 @@ for (const theme of ["light", "dark"] as const) for (const [width, height] of [[
       await expect(card(page)).toHaveCount(0);
       await expect(dotted(page)).toHaveCount(0);
       await expect.poll(() => doorOf(page).getAttribute("aria-label")).toMatch(/^(Open|Close) assistant$/);
-      expect((await api(page, "GET", `/api/assistant/runs/${run}`)).state).toBe("superseded");
+      expect(await api(page, "GET", `/api/assistant/runs/${run}`)).toMatchObject({ state: "interrupted", confirmations: [{ decision: "superseded" }] });
     });
   });
