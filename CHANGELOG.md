@@ -41,6 +41,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   came up is gone. Both of its buttons did nothing then.
 - The cursor stays in the field you were writing in when you come back to the window
   or the tab.
+- When the server does not answer, the assistant says so. It showed the browser's own
+  words for that, such as "Failed to fetch".
 - A line on a workflow's canvas goes around the tiles that stand in its way. It ran
   behind them, so that a dataset could look linked to a step it only passed.
 - A run that ends while you drag a tile no longer splits the drag's Undo in two.
