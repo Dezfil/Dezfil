@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cssBlocks } from "../components/testing/css-rules";
 
 /**
  * The surfaces of each role, as data: the stylesheet rule that dresses a
@@ -455,11 +456,10 @@ function sources(dir: string): string[] {
 export function glassReaders(files: readonly string[], source = read): string[] {
   const GLASS = /var\(\s*--surface-menu-/;
   return files.flatMap(file => {
-    const text = source(file).replace(/\/\*[\s\S]*?\*\//g, "");
-    if (!file.endsWith(".css")) return GLASS.test(text) ? [file] : [];
-    return [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter(([, , body]) => body.split(";").some(declaration => GLASS.test(declaration)))
-      .map(([, selector]) => `${file} ${selector.trim().replace(/\s+/g, " ")}`);
+    if (!file.endsWith(".css")) return GLASS.test(source(file).replace(/\/\*[\s\S]*?\*\//g, "")) ? [file] : [];
+    return cssBlocks(source(file))
+      .filter(({ body }) => GLASS.test(body))
+      .map(({ selector }) => `${file} ${selector}`);
   });
 }
 
@@ -707,6 +707,10 @@ describe("the members of each role", () => {
       "look.css": ":root { --surface-menu-fill: var(--bg-panel); }",
     };
     expect(glassReaders(Object.keys(seeded), file => seeded[file as keyof typeof seeded])).toEqual(["x.module.css .sheet, .own", "x.ts"]);
+    // A rule that holds another keeps its own declarations, before the other or after it.
+    for (const css of [".extra { background: var(--surface-menu-fill); .caption { display: block } }", ".extra { .caption { display: block } background: var(--surface-menu-fill) }"]) {
+      expect(glassReaders(["y.module.css"], () => css)).toEqual(["y.module.css .extra"]);
+    }
   });
 
   it("read no role at all until theirs moves, so a half-made move shows", () => {

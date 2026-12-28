@@ -15,7 +15,43 @@ import type { HostElement } from "./dom-host";
  * It computes no style and no cascade: a browser test holds what is drawn.
  */
 
-export type CssRule = { file: string; selector: string; body: string };
+export type CssRule = { file: string; selector: string; body: string; nested?: true };
+
+/** A style rule as it is written: its selector list, and its own
+ * declarations without those of the rules inside it. */
+export type CssBlock = Omit<CssRule, "file">;
+
+/** Every style rule of a stylesheet's text, found by its braces. A rule that
+ * stands inside another, or an at-rule that does, is marked as nested: the
+ * readers below know no such rule, and say so. The steps of an animation, a
+ * font and a statement such as `@layer base, kit;` are no rules. A value in
+ * single quotes is written in double ones, so that both read alike. */
+export function cssBlocks(css: string): CssBlock[] {
+  const out: CssBlock[] = [];
+  const open: { head: string; own: string }[] = [];
+  let run = "";
+  const isStyle = ({ head }: { head: string }) => !head.startsWith("@");
+  for (const [token] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]|[^"'{};]+/g)) {
+    if (token === "{") {
+      open.push({ head: run.trim().replace(/\s+/g, " ").replace(/'/g, '"'), own: "" });
+      run = "";
+    } else if (token === ";") {
+      const block = open.at(-1);
+      if (block) block.own += `${run};`;
+      run = "";
+    } else if (token === "}") {
+      const block = open.pop();
+      if (!block) throw new Error("a stylesheet closes a rule it never opened");
+      const body = block.own + run, around = open.findLast(isStyle);
+      run = "";
+      if (open.some(({ head }) => /^@(-\w+-)?keyframes\b/.test(head))) continue;
+      if (isStyle(block)) out.push({ selector: block.head, body, ...(around && { nested: true }) });
+      else if (around && body.trim()) out.push({ selector: around.head, body, nested: true });
+    } else run += token;
+  }
+  if (open.length || run.trim()) throw new Error("a stylesheet ends inside a rule");
+  return out;
+}
 
 /** Every plain rule of a stylesheet (a path from the repository's root),
  * one entry per selector of a list. */
@@ -23,20 +59,9 @@ export function cssRules(file: string): CssRule[] {
   return cssRulesOf(readFileSync(file, "utf8"), file);
 }
 
-/** The same of a stylesheet's text, for a rule a test writes itself. A
- * statement such as `@layer base, kit;` and the steps of an animation are
- * no rules. */
+/** The same of a stylesheet's text, for a rule a test writes itself. */
 export function cssRulesOf(css: string, file: string): CssRule[] {
-  const text = css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
-    .replace(/@[\w-]+[^;{}]*;/g, "");
-  const out: CssRule[] = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  for (let m = re.exec(text); m; m = re.exec(text)) {
-    for (const selector of splitList(m[1])) out.push({ file, selector: selector.replace(/\s+/g, " "), body: m[2] });
-  }
-  return out;
+  return cssBlocks(css).flatMap(({ selector, ...rest }) => splitList(selector).map((one) => ({ file, selector: one, ...rest })));
 }
 
 /** A selector list's members, a list inside `:is()` left whole. */
@@ -73,8 +98,10 @@ export function outranks(a: [number, number, number], b: [number, number, number
   return false;
 }
 
-/** The class the unit suite gives `name` from the stylesheet `file`. */
+/** The class the unit suite gives `name` from the stylesheet `file`: a
+ * module's is its own, any other stylesheet's is the name as it stands. */
 export function moduleClass(name: string, file: string): string {
+  if (!file.endsWith(".module.css")) return name;
   return `_${name}_${createHash("sha1").update(file).digest("hex").slice(0, 6)}`;
 }
 
@@ -133,6 +160,7 @@ const PART = /^(?:\*|::?[\w-]+|\.([\w-]+)|\[([\w-]+)([^\]]*)\]|([a-zA-Z][\w-]*))
 /** Whether the reader below knows every part of a rule's selector. A rule
  * nested in another is one it does not. */
 export function isRead(rule: CssRule): boolean {
+  if (rule.nested) return false;
   const reads = (selector: string): boolean => {
     for (let rest = selector.trim(); rest;) {
       const call = /^::?[\w-]+\(/.exec(rest);
@@ -169,6 +197,8 @@ function mayMatch(compound: string, file: string, el: HostElement): boolean {
       rest = rest.slice(end);
       continue;
     }
+    // A scrollbar, a selection, a placeholder: a part of the page's own, not the element.
+    if (/^::(?!before|after)/.test(rest)) return false;
     const part = PART.exec(rest);
     if (!part) return true;
     const [whole, name, attr, value, tag] = part;

@@ -24,9 +24,9 @@ import { ShareDialog } from "../sharing/ShareDialog";
 import { SignedIn } from "../sharing/signed-in";
 import { ResultsPane } from "../sql/ResultsPane";
 import { SnippetsMenu } from "../sql/SnippetsMenu";
-import { cssRulesOf, isRead, moduleClass } from "../testing/css-rules";
+import { cssRulesOf, isRead, mayReach, moduleClass, type CssRule } from "../testing/css-rules";
 import { HostElement, HostNode, installDomHost } from "../testing/dom-host";
-import { dressProblems, isRow, KIT, rulesOutsideTheKit, TICK, type DressExceptions } from "../testing/menu-dress";
+import { dressProblems, isRow, KIT, rowPainters, rulesOutsideTheKit, TICK, type DressExceptions } from "../testing/menu-dress";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { InputPicker } from "../workflow-canvas/InputPicker";
 import type { PickerOption } from "../workflow-canvas/node-panel-model";
@@ -370,7 +370,19 @@ describe("the menus, drawn", () => {
 
 /* ---- who draws them ---- */
 
-const OUTSIDE = rulesOutsideTheKit();
+/** The app's base, which every element stands on and the kit draws over. */
+const BASE: Record<string, string> = {
+  "src/app/globals.css *": "the reset takes the browser's room off everything",
+  "src/app/globals.css a": "a link's ink, over which a row that is a link sets its own",
+  "src/app/globals.css a:hover": "the same under the pointer",
+  "src/app/globals.css button": "takes the browser's look off a button",
+  "src/app/globals.css :focus-visible": "the one focus ring",
+  "src/app/globals.css [data-published-view]": "the published page itself, which is no menu",
+  "src/app/look.css [data-look-default]": "a picture's own scope, which is no menu",
+};
+const nameOf = (rule: CssRule) => `${rule.file} ${rule.selector}`;
+const EVERY = rulesOutsideTheKit();
+const OUTSIDE = EVERY.filter((rule) => !(nameOf(rule) in BASE));
 
 /** Where a menu's rows may break the rule of the icons and of the red row. */
 const FORMATS = /^(GeoParquet|GeoJSON|CSV)/;
@@ -405,16 +417,36 @@ describe("one sheet and one row", () => {
   });
 
   it("reads every rule it goes through: one it cannot read could dress a row unseen", () => {
-    expect(OUTSIDE.length).toBeGreaterThan(1000);
-    expect(OUTSIDE.filter((rule) => !isRead(rule)).map((rule) => `${rule.file} ${rule.selector}`)).toEqual([]);
-    expect(cssRulesOf(".menu { color: var(--fg); &:hover { background: var(--bg-hover); } }", "src/seed.module.css").filter((rule) => !isRead(rule))).not.toEqual([]);
+    expect(EVERY.length).toBeGreaterThan(1000);
+    expect(EVERY.filter((rule) => !isRead(rule)).map(nameOf)).toEqual([]);
+    const unread = (css: string) => cssRulesOf(css, "src/seed.module.css").filter((rule) => !isRead(rule)).map((rule) => rule.selector);
+    // A rule inside another, whichever stands first in it, and one that a condition inside a rule holds.
+    expect(unread(".menu { color: var(--fg); &:hover { background: var(--bg-hover); } }")).toEqual(["&:hover"]);
+    expect(unread(".menu { .row { background: var(--bg-hover); } color: var(--fg); }")).toEqual([".row"]);
+    expect(unread(".row { @media (hover: hover) { background: var(--bg-hover); } }")).toEqual([".row"]);
+    expect(unread("@media (hover: hover) { .row { background: var(--bg-hover); } }")).toEqual([]);
+  });
+
+  it("stands on the app's base, and on no more of it than is named here", async () => {
+    const reached = new Set<string>();
+    for (const [menu, state] of [["Dataset Export", "a table with geometry"], ["Layer", "at rest"]] as const) {
+      const drawn = await open(MENUS[menu][state]);
+      for (const el of [drawn, ...drawn.descendants()]) for (const rule of EVERY) if (mayReach(rule, el)) reached.add(nameOf(rule));
+      await act(async () => root.render(null));
+    }
+    expect(Object.keys(BASE).filter((name) => !reached.has(name))).toEqual([]);
+  });
+
+  it("keeps a row's inks and ground in the kit: no stylesheet sets them past the row", () => {
+    expect(rowPainters(EVERY)).toEqual([]);
+    expect(rowPainters(cssRulesOf(".menu { --row-ground: var(--bg-hover); }\n.quiet { --row-gap: 4px; }", "src/seed.module.css"))).toEqual(["src/seed.module.css .menu"]);
   });
 
   /* A menu of a test's own: the kit's sheet, two rows with an icon, the line and Delete, each part open to a seed. */
   const OWN = "src/components/seed.module.css";
   const of = (names: string) => names.split(" ").map((name) => (name.startsWith("own-") ? moduleClass(name.slice(4), OWN) : moduleClass(name, KIT))).join(" ");
   const icon = <svg><path d="M3 6h18" /></svg>;
-  async function seeded(css: string, { sheet: sheetClass = "sheet", row = "item", rule = <span role="separator" className={of("line")} />, second = icon as ReactNode } = {}) {
+  async function seeded(css: string, { file = OWN, sheet: sheetClass = "sheet", row = "item", rule = <span role="separator" className={of("line")} />, second = icon as ReactNode } = {}) {
     await act(async () => root.render(
       <span role="menu" className={of(sheetClass)}>
         <button role="menuitem" className={of(row)}>{icon}Rename</button>
@@ -423,7 +455,7 @@ describe("one sheet and one row", () => {
         <button role="menuitem" className={of(row)} data-danger>{icon}Delete</button>
       </span>,
     ));
-    return dressProblems(sheet()!, cssRulesOf(css, OWN));
+    return dressProblems(sheet()!, cssRulesOf(css, file));
   }
 
   it("passes a menu that is the kit's, and rules that reach nothing in it", async () => {
@@ -450,6 +482,18 @@ describe("one sheet and one row", () => {
       .toEqual(['seed.module.css .menu [role="menuitem"]:hover dresses a row: background, color']);
     expect(await seeded(".row[data-active] { background: var(--bg-hover); }", { row: "item own-row" }))
       .toEqual(["seed.module.css .row[data-active] dresses a row: background"]);
+  });
+
+  it("fails on a highlight by the row's role, in either kind of quotes, and in a stylesheet of the whole app", async () => {
+    expect(await seeded(".menu [role='menuitem']:hover { background: var(--bg-hover); }", { sheet: "sheet own-menu" }))
+      .toEqual(['seed.module.css .menu [role="menuitem"]:hover dresses a row: background']);
+    expect(await seeded('.menu [role="menu"] { background: var(--bg-hover); } [role="menuitem"]:hover { background: var(--bg-hover); }', { file: "src/app/globals.css" }))
+      .toEqual(['src/app/globals.css [role="menuitem"]:hover dresses a row: background']);
+  });
+
+  it("fails on the kit's own line in another tone or with another room", async () => {
+    expect(await seeded('.menu [role="separator"] { border-color: var(--border); margin: 0; }', { sheet: "sheet own-menu" }))
+      .toEqual(['seed.module.css .menu [role="separator"] dresses the line: border-color, margin']);
   });
 
   it("fails on a line in the old tone, drawn as an edge or as a thin box", async () => {
@@ -487,6 +531,9 @@ const OPENERS: Record<string, { opens: number; menu: string }> = {
   "workflow-canvas/InputPicker.tsx": { opens: 1, menu: "Workflow input picker" },
 };
 
+/** How many menus and lists a file's text opens. */
+const opensIn = (text: string) => text.match(/<Menu(?=[\s>])|role=(\{\s*)?["'`](menu|listbox)["'`]/g)?.length ?? 0;
+
 it("no menu stands outside the thirteen", () => {
   const found: Record<string, number> = {};
   const walk = (dir: string) => {
@@ -494,12 +541,14 @@ it("no menu stands outside the thirteen", () => {
       const at = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(at);
       else if (/\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) && at !== "src/components/ui/Menu.tsx") {
-        const opens = readFileSync(at, "utf8").match(/<Menu(?=[\s>])|role="(menu|listbox)"/g)?.length ?? 0;
+        const opens = opensIn(readFileSync(at, "utf8"));
         if (opens) found[at.replace("src/components/", "")] = opens;
       }
     }
   };
   walk("src");
+  // Seeded: a role is one in quotes of any kind, in braces or not.
+  expect([`<ul role="listbox">`, `<div role={'menu'}>`, "<div role={ `menu` }>", `<MenuRow role="menuitem">`].map(opensIn)).toEqual([1, 1, 1, 0]);
   // Share's second list holds the people a search finds: it answers the field above it.
   expect(found).toEqual(Object.fromEntries(Object.entries(OPENERS).map(([file, { opens }]) => [file, opens])));
   expect(Object.values(OPENERS).map(({ menu }) => menu).sort()).toEqual(Object.keys(MENUS).sort());

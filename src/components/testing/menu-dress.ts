@@ -16,14 +16,14 @@ export const KIT = "src/components/ui/Menu.module.css";
 const kit = (name: string) => moduleClass(name, KIT);
 const wears = (el: HostElement, name: string) => el.className.split(/\s+/).includes(name);
 
-/** Every rule of the interface's own stylesheets but the kit menu's. */
+/** Every rule of the app's stylesheets, the global ones too, but the kit menu's. */
 export function rulesOutsideTheKit(): CssRule[] {
   const out: CssRule[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {
       const at = path.posix.join(dir, entry);
       if (statSync(at).isDirectory()) walk(at);
-      else if (at.endsWith(".module.css") && at !== KIT) out.push(...cssRules(at));
+      else if (at.endsWith(".css") && at !== KIT) out.push(...cssRules(at));
     }
   };
   walk("src");
@@ -31,15 +31,24 @@ export function rulesOutsideTheKit(): CssRule[] {
 }
 
 /** What gives a sheet or a row its look. */
-const DRESS = /^(background|border|box-shadow|(-webkit-)?backdrop-filter|outline|padding|color|font)(-|$)/;
+const DRESS = /^(background|border|box-shadow|(-webkit-)?backdrop-filter|outline|padding|color(?!-scheme)|font)(-|$)/;
+/** What gives the kit's line its look: its edge, and the room around it. */
+const LINE_DRESS = /^(background|border|margin|padding|height|opacity)(-|$)/;
+/** The properties a row of the kit keeps its inks and its ground in. */
+const ROW_PAINT = /^--row-(ink|mark|lit|ground)$/;
 const declarations = (rule: CssRule) => [...rule.body.matchAll(/(?:^|;)\s*([\w-]+)\s*:\s*([^;]+)/g)]
   .map(([, property, value]) => [property, value.trim()] as const);
-const dress = (rule: CssRule) => [...new Set(declarations(rule).map(([property]) => property).filter((property) => DRESS.test(property)))];
+const sets = (which: RegExp) => (rule: CssRule) => [...new Set(declarations(rule).map(([property]) => property).filter((property) => which.test(property)))];
+const dress = sets(DRESS);
 /** What draws a line on anything else in the sheet: an edge above or below it, or a box one pixel high. */
 const line = (rule: CssRule) => declarations(rule)
   .filter(([property, value]) => (/^border(-(top|bottom|block)(-(start|end))?)?$/.test(property) && !/^(0(px)?|none)$/.test(value))
     || (property === "height" && value === "1px"))
   .map(([property]) => property);
+
+/** The rules that set a row's paint past the row: wherever they stand, it is the kit's to set. */
+export const rowPainters = (outside: readonly CssRule[]) =>
+  outside.filter((rule) => sets(ROW_PAINT)(rule).length > 0).map((rule) => `${rule.file} ${rule.selector}`);
 
 export const isRow = (el: HostElement) => /^(menuitem(radio|checkbox)?|option)$/.test(el.getAttribute("role") ?? "");
 /** The kit's check, which marks a choice and is no icon. */
@@ -79,9 +88,9 @@ export function dressProblems(sheet: HostElement, outside: readonly CssRule[], e
   const inside = sheet.descendants();
   const pressable = inside.filter(isRow);
   const rows = pressable.filter((row) => !except.notRows?.(row));
-  const paint = (el: HostElement, sets: (rule: CssRule) => string[], what: string) => {
+  const paint = (el: HostElement, of: (rule: CssRule) => string[], what: string) => {
     for (const rule of outside) {
-      const set = sets(rule);
+      const set = of(rule);
       if (set.length && mayReach(rule, el)) say(`${rule.file.replace("src/components/", "")} ${rule.selector} ${what}: ${set.join(", ")}`);
     }
   };
@@ -95,7 +104,10 @@ export function dressProblems(sheet: HostElement, outside: readonly CssRule[], e
   const isLine = (el: HostElement) => el.getAttribute("role") === "separator" || el.tagName === "HR";
   const beside = inside.filter((el) => !pressable.some((row) => row.contains(el)));
   if (beside.some((el) => isLine(el) && !wears(el, kit("line")))) say("it draws a line that is not the kit's");
-  for (const el of beside) if (!wears(el, kit("line"))) paint(el, line, "draws a line");
+  for (const el of beside) {
+    if (wears(el, kit("line"))) paint(el, sets(LINE_DRESS), "dresses the line");
+    else paint(el, line, "draws a line");
+  }
 
   const bare = rows.filter((row) => !hasIcon(row) && !except.bare?.(row));
   if (!except.asksAgain && bare.length && rows.some(hasIcon)) say(`icons on only some rows: none on ${bare.map(said).join(", ")}`);
