@@ -936,10 +936,18 @@ describe("the faint boundary reads the classes a props spread puts on an element
   });
 
   it("reads what a function another file exports returns, and names a spread of it as unread only where it may hold a class or a style", () => {
-    const files = { "src/fixture/attrs.ts": `export function ariaFor(open: boolean) {\n  if (!open) return {};\n  return { "aria-expanded": true, "data-hint": "Layers" };\n}\nexport const classFor = (on: boolean) => ({ className: on ? "on" : "off" });\n` };
-    const top = `\nimport { ariaFor, classFor } from "./attrs";`;
+    const files = { "src/fixture/attrs.ts": `export function ariaFor(open: boolean) {\n  if (!open) return {};\n  return { "aria-expanded": true, "data-hint": "Layers" };\n}\nexport const classFor = (on: boolean) => ({ className: on ? "on" : "off" });\n`,
+      "src/fixture/more.ts": `import { ariaFor, classFor } from "./attrs";\nexport function openFor(on: boolean) {\n  return ariaFor(on);\n}\nexport const lookFor = (on: boolean) => classFor(on);\n` };
+    const top = `\nimport { ariaFor, classFor } from "./attrs";\nimport { lookFor, openFor } from "./more";`;
     expect(unreadOf({ top, files, extra: `\n      <p {...ariaFor(busy)}>Readable hint</p>` })).toEqual([]);
     expect(unreadOf({ top, files, extra: `\n      <p {...classFor(busy)}>Readable hint</p>` })).toEqual(["spread :: classFor(busy)"]);
+    // A function of this file that hands on what it returns.
+    const own = `${top}\nconst hintFor = (on: boolean) => ariaFor(on);\nconst wornBy = (on: boolean) => classFor(on);`;
+    expect(unreadOf({ top: own, files, extra: `\n      <p {...hintFor(busy)}>Readable hint</p>` })).toEqual([]);
+    expect(unreadOf({ top: own, files, extra: `\n      <p {...wornBy(busy)}>Readable hint</p>` })).toEqual(["spread :: wornBy(busy)"]);
+    // One of another file that hands on what a third returns.
+    expect(unreadOf({ top, files, extra: `\n      <p {...openFor(busy)}>Readable hint</p>` })).toEqual([]);
+    expect(unreadOf({ top, files, extra: `\n      <p {...lookFor(busy)}>Readable hint</p>` })).toEqual(["spread :: lookFor(busy)"]);
   });
 
   it("fails on text inside a faint container, under an element that spreads its component's props and may take no colour from them", () => {

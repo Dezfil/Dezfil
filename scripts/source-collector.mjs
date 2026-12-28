@@ -1851,16 +1851,21 @@ function readSource(file, text, env) {
   };
 
   /** The objects a JSX spread can be: through what objectsOf reads, and
-   * what a function of this file returns when the spread calls one. */
-  const spreadObjects = (expr, ctx) => {
+   * what a function of this file returns when the spread calls one, a call
+   * it hands on to included. */
+  const spreadObjects = (expr, ctx, depth = 0) => {
     const n = unwrap(expr);
-    if (n && ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+    if (n && depth < VALUE_DEPTH && ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
       const name = n.expression.text;
       const f = ctx.constOf(name) ?? helpers.get(name);
       const fn = f && !Array.isArray(f) ? functionOf(f) : null;
       if (fn) {
         const out = { objects: [], none: false, opaque: false, prop: false };
-        for (const r of returnsOf(fn)) objectsOf(r, r ? ctxFor(r) : ctx, [], 0, out);
+        for (const r of returnsOf(fn)) {
+          const given = r ? spreadObjects(r, ctxFor(r), depth + 1) : { objects: [], none: true, opaque: false, prop: false };
+          out.objects.push(...given.objects);
+          for (const what of ["none", "opaque", "prop"]) out[what] ||= given[what];
+        }
         return out;
       }
       // A function another file exports: what it returns is read for its
@@ -2692,6 +2697,8 @@ export function collect({ root = process.cwd(), sources = loadSources(root), fon
         }
         return scope.lookup(name, null, depth);
       },
+      /** Where a function this file calls by name is written: here, or the file it comes from. */
+      from: (name) => imported.get(name) ?? { file, name },
       /** The function another file imports from this one under a name. */
       fn: (name, depth = 0) => {
         const own = (n) => fns.get(n) ?? (consts.has(n) ? functionOf(consts.get(n)) : null);
@@ -2716,13 +2723,16 @@ export function collect({ root = process.cwd(), sources = loadSources(root), fon
   const exportedAs = (file, name, depth = 0) => moduleScope(file)?.exported(name, depth) ?? null;
   const exported = (file, name) => exportedAs(file, name);
   /** The member names the objects a function another file exports returns
-   * may hold, or null when that cannot be read. */
-  const returnedKeys = (file, name) => {
-    const fn = moduleScope(file)?.fn(name);
+   * may hold, or null when that cannot be read. A call it hands on to is
+   * followed. */
+  const returnedKeys = (file, name, depth = 0) => {
+    const scope = moduleScope(file);
+    const fn = scope?.fn(name);
     if (!fn) return null;
     const keys = new Set();
     for (const r of returnsOf(fn)) {
-      const k = keysOf(r);
+      const call = r && ts.isCallExpression(r) && ts.isIdentifier(r.expression) && depth < 8 ? scope.from(r.expression.text) : null;
+      const k = call ? returnedKeys(call.file, call.name, depth + 1) : keysOf(r);
       if (!k) return null;
       for (const x of k) keys.add(x);
     }
