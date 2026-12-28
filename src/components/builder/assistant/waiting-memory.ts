@@ -28,5 +28,9 @@ export function writeRemembered(turns: readonly RememberedTurn[]) {
     if (typeof sessionStorage === "undefined") return;
     if (turns.length) sessionStorage.setItem(WAITING_KEY, JSON.stringify(turns));
     else sessionStorage.removeItem(WAITING_KEY);
-  } catch { /* A tab whose storage refuses keeps its memory-only state. */ }
+  } catch {
+    // A tab whose storage refuses keeps its memory-only state. What stands
+    // there from before may lack an approval sent since: better nothing.
+    try { sessionStorage.removeItem(WAITING_KEY); } catch { /* It takes nothing at all. */ }
+  }
 }

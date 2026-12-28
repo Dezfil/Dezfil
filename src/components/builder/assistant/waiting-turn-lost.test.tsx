@@ -82,6 +82,19 @@ describe("a request the server no longer knows", () => {
     await pane.settle();
     over();
   });
+  it("is not called undone after a reload when the tab could not write down that it had confirmed it", async () => {
+    const write = sessionStorage.setItem.bind(sessionStorage);
+    sessionStorage.setItem = (key, value) => { if (value.length > (sessionStorage.getItem(key)?.length ?? 0)) throw new DOMException("Full", "QuotaExceededError"); write(key, value); };
+    pane.server.answer = (_method, _url, body) => { if (body?.resolution) throw new TypeError("Failed to fetch"); return refusal("internal", "Out of order", 500); };
+    await pane.press("Publish map");
+    await pane.settle();
+    pane.server.forgetAll();
+    await reload();
+    await pane.open("A");
+    expect(pane.text()).not.toContain("not done");
+    expect(pane.card()).toBe("");
+    expect(pane.box().disabled).toBe(false);
+  });
   it("calls it uncertain when an approval was sent and never answered, after a reload too", async () => {
     const answer = held<Response | undefined>();
     let away = false;
