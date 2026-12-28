@@ -24,6 +24,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   its next version, so write new ones `lambda x: x + 1`.
 - Shapefiles, GeoPackages, KML and GeoJSON are read by GDAL 3.12, which was 3.8.
 
+### Fixed
+
+- A published map with more widget cards than fit ends them above the credit line
+  and scrolls them there. The last card ran behind it.
+
 ## [0.11.0]
 
 ### Changed

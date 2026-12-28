@@ -25,4 +25,21 @@ describe("the widget cards' sheets on every host", () => {
     const css = sheet("src/components/widgets/Widgets.module.css"), at = css.indexOf(".rail {");
     expect(css.slice(at, css.indexOf("}", at))).toMatch(/right:\s*calc\(16px \+ var\(--stage-stack-right, 0px\)\);/);
   });
+
+  /* The published page draws its credit in the cards' corner. A column as tall
+   * as the window ran under it. */
+  it("ends the cards above the published page's credit, on the timeline too", () => {
+    const viewer = `\n${sheet("src/components/viewer/PublishedView.module.css")}`;
+    const px = (selector: string, property: string) => {
+      const at = viewer.indexOf(`${selector} {`);
+      expect(at, selector).toBeGreaterThan(-1);
+      return Number(new RegExp(`${property}:\\s*(\\d+)px`).exec(viewer.slice(at, viewer.indexOf("}", at)))![1]);
+    };
+    const rail = sheet("src/components/widgets/Widgets.module.css"), at = rail.indexOf(".rail {");
+    expect(rail.slice(at, rail.indexOf("}", at))).toMatch(/max-height:\s*calc\(100% - 16px - var\(--rail-foot, 16px\)\);/);
+    const credit = 22;
+    expect(px("\n.viewer", "--rail-foot")).toBeGreaterThan(px("\n.cornerBottomRight", "bottom") + credit);
+    expect(px(".viewer:has(.timelineDock ~ .cornerBottomRight[data-lift])", "--rail-foot"))
+      .toBeGreaterThan(px(".timelineDock ~ .cornerBottomRight[data-lift]", "bottom") + credit);
+  });
 });
