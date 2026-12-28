@@ -4,7 +4,7 @@ import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { executeTool, elideAttachment } from "@/lib/tools/execute";
 import type { ToolDef } from "@/lib/tools/tools";
-import { actionEffects, actionOutcome, historyAssociation } from "./action-metadata";
+import { actionEffects, actionOutcome, historyAssociation, type ResolvedConfirmation } from "./action-metadata";
 import { composeLabel, recordedSubject, type RecordedSubject } from "./record-label";
 import type { AssistantContext } from "./context";
 import type { AssistantEvent } from "./loop";
@@ -61,7 +61,13 @@ export interface ActionBatch {
 export interface SettledGate {
   decision?: Extract<Decision, "approved">;
   historyMapId?: string;
+  /** The question the person answered: its words are the action's line, so
+   * that what they agreed to and what the record says are one. */
+  question?: ResolvedConfirmation;
 }
+/** A question's title as a line about the action, answered either way. */
+export const answeredLine = (question: ResolvedConfirmation | undefined): { label?: string } =>
+  question ? { label: question.target.replace(/\?\s*$/, "") } : {};
 
 export async function* execAndRecord(
   ctx: ActionContext,
@@ -71,7 +77,8 @@ export async function* execAndRecord(
   settled: SettledGate = {},
 ): AsyncGenerator<AssistantEvent> {
   requireAccountScope(ctx.scope);
-  yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args), effects: actionEffects(tool, call.args), ...words(tool, call.args) };
+  const line = (body?: unknown) => ({ ...words(tool, call.args, body), ...answeredLine(settled.question) });
+  yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args), effects: actionEffects(tool, call.args), ...line() };
   let result;
   let dispatched = false;
   // Measured around the dispatch alone: a gate's wait ended before this
@@ -86,7 +93,7 @@ export async function* execAndRecord(
     const uncertain = dispatched && !actionEffects(tool, call.args).readOnly;
     void error;
     const body = { error: { code: uncertain ? "assistant_action_uncertain" : "assistant_action_interrupted", message: uncertain ? "The action outcome could not be established. Its declared resources may have changed." : "The read was interrupted before completion." } };
-    yield { type: "tool_result", id: call.id, tool: call.name, ok: false, body, effects: actionEffects(tool, call.args), outcome: uncertain ? "uncertain" : "refused", elapsedMs: Math.round(performance.now() - started), ...words(tool, call.args), ...settledFacts(settled) };
+    yield { type: "tool_result", id: call.id, tool: call.name, ok: false, body, effects: actionEffects(tool, call.args), outcome: uncertain ? "uncertain" : "refused", elapsedMs: Math.round(performance.now() - started), ...line(), ...settledFacts(settled) };
     batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
     // Unknown outcomes are terminal, never a prompt for automatic re-execution.
     throw new ApiError(uncertain ? "assistant_action_uncertain" : "assistant_action_interrupted", body.error.message, 500);
@@ -113,7 +120,7 @@ export async function* execAndRecord(
     effects,
     ...outcome,
     ...(look.outcome ? { outcome: look.outcome } : {}),
-    ...words(tool, call.args, result.ok ? result.body : undefined),
+    ...line(result.ok ? result.body : undefined),
     elapsedMs,
     ...(history ? { history } : {}),
     ...settledFacts(settled),

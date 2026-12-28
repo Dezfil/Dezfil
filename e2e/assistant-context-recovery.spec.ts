@@ -4,6 +4,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { addLayer, createMap, routeHouse, seedCsv } from "./support";
 import { assistantProviderFixture } from "./assistant-provider-fixture";
+import { door, openPane } from "./assistant-turn-support";
 
 const provider = assistantProviderFixture();
 test.beforeAll(async () => { await provider.start(); });
@@ -13,23 +14,25 @@ const pane = (page: Page) => page.locator("[data-assistant-pane]");
 async function setup(page: Page) {
   await page.goto("/");
   const table = await seedCsv(page, `assistant_${Date.now()}`, "lon,lat,population\n13.4,52.5,100\n13.5,52.6,200\n");
-  const mapId = await createMap(page, "Context map");
+  // A name of its own, so that a question about the map needs no id.
+  const name = `Context map ${table.name}`;
+  const mapId = await createMap(page, name);
   const layerId = await addLayer(page, mapId, "Selected population", `SELECT * FROM "${table.name}"`);
   const otherId = await createMap(page, "Other map");
   await addLayer(page, otherId, "Other selection", `SELECT * FROM "${table.name}"`);
   await page.goto(`/maps/${mapId}?layer=${layerId}`);
-  await page.locator("header").getByRole("button", { name: "Open assistant", exact: true }).click();
+  await openPane(page);
   await expect(pane(page).getByRole("textbox", { name: "Ask the assistant" })).toBeEnabled();
-  return { mapId, layerId, table: table.name, otherId };
+  return { mapId, layerId, table: table.name, otherId, name };
 }
 async function send(page: Page, text: string) {
   await pane(page).getByRole("textbox", { name: "Ask the assistant" }).fill(text);
   await pane(page).getByRole("button", { name: "Send", exact: true }).click();
 }
 async function reopen(page: Page) {
-  await page.locator("header").getByRole("button", { name: "Close assistant", exact: true }).click();
+  await door(page).click();
   await expect(pane(page)).toHaveAttribute("data-open", "false");
-  await page.locator("header").getByRole("button", { name: "Open assistant", exact: true }).click();
+  await openPane(page);
 }
 for (const width of [1440, 1000]) test.describe(`assistant at ${width}px`, () => {
   test.use({ viewport: { width, height: 1000 } });
@@ -73,13 +76,13 @@ for (const width of [1440, 1000]) test.describe(`assistant at ${width}px`, () =>
     expect(messages).toBe(1); expect(provider.captures).toHaveLength(2);
     expect(reads.some((url) => url.endsWith(`/api/assistant/runs/${runId}`))).toBe(true);
   });
-  test("8e/3f: dismissal keeps downloads and pending action; remount recovers the pending identity", async ({ page }) => {
-    const { mapId, layerId } = await setup(page);
+  test("dismissal keeps downloads and the waiting action; a reload brings both back by itself", async ({ page }) => {
+    const { mapId, layerId, name } = await setup(page);
     provider.replies.push({ text: "Export ready. Publication needs confirmation.", calls: [
       { name: "export_layer_data", args: { id: layerId, format: "csv" } }, { name: "publish_map", args: { id: mapId } },
     ] }, { text: "Publication was declined." });
     await send(page, "Export this layer and publish the map");
-    const confirm = pane(page).getByRole("group", { name: `Publish Context map (${mapId})?`, exact: true });
+    const confirm = pane(page).getByRole("group", { name: `Publish ${name}?`, exact: true });
     await expect(confirm).toBeVisible();
     const open = await (await page.request.get("/api/assistant/pending")).json();
     const pending = open.pending.find((p: { args: { id?: string } }) => p.args.id === mapId);
@@ -89,12 +92,10 @@ for (const width of [1440, 1000]) test.describe(`assistant at ${width}px`, () =>
     await expect(confirm).toBeVisible();
     await expect(pane(page).getByRole("button", { name: /Download the CSV/ })).toBeVisible();
     await page.reload();
-    if (await pane(page).getAttribute("data-open") !== "true") await page.locator("header").getByRole("button", { name: "Open assistant", exact: true }).click();
-    // Since the tab's locator recovers the parked run across the reload on
-    // its own; the door is pressed only when the pane still offers it.
-    const door = pane(page).getByRole("button", { name: /Recover pending action: Publish Context map/ });
-    if (!(await confirm.count()) && (await door.count())) await door.click();
+    await openPane(page);
+    // The map finds what waits on it by itself, its message with it.
     await expect(confirm).toBeVisible();
+    await expect(pane(page).getByText("Export this layer and publish the map", { exact: true })).toBeVisible();
     await expect(pane(page).getByRole("button", { name: /Download the CSV/ })).toBeVisible();
     const resolution = page.waitForRequest((r) => r.url().endsWith("/api/assistant/messages") && r.method() === "POST");
     await confirm.getByRole("button", { name: "Cancel", exact: true }).click();

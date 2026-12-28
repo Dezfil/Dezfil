@@ -60,7 +60,7 @@ describe("a parked turn ended by Stop settles its gate as not done, in the pane'
   const receipt: RunReceipt = {
     id: "run-3", state: "interrupted", text: "", incomplete: false,
     actions: [{ id: "c2", tool: "update_layer", status: "succeeded", label: "Updated the layer Parks" }],
-    confirmations: [{ id: "p1", runId: "run-3", tool: "publish_map", decision: "superseded", confirmation: { target: "Publish Evening (m1)?", consequence: "Anyone with the link can view it." } }],
+    confirmations: [{ id: "p1", runId: "run-3", tool: "publish_map", decision: "superseded", confirmation: { target: "Publish Evening (m1)?", button: "Publish map", consequence: "Anyone with the link can view it." } }],
   };
   it("the abandonment's receipt projects the gate as its own not-done entry after the completed work, worded for a stopped request when this pane stopped it", () => {
     const recovered = recoveredTurn(receipt);

@@ -1,3 +1,4 @@
+import { mapSubject, projectSubject, workflowSubject } from "./confirmation-subjects";
 import { editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { DOCUMENT_FACT_PROPERTIES } from "./openapi-document-facts";
 import { projectAccess } from "./openapi-project-access";
@@ -28,7 +29,6 @@ const PEOPLE_RULES =
   "alone: a member's attempt returns forbidden and an administrator gains nothing. A person is named by their " +
   "SQL name. A change governs the person's reach on their next request, with no sign-out. ";
 const sqlNameParam = pathParam("sqlName", "The person's SQL name.");
-const projectSubject = { path: "/api/projects/{id}", argument: "id", name: "name" };
 
 const TRANSFER_RULES =
   "Transfer is the only change of ownership any operation makes, and it is always the current owner's own " +
@@ -76,7 +76,7 @@ const PEOPLE_PATHS = {
       display: { verb: "Left the project {subject}", subject: { resource: "projects", argument: "id" } },
       effects: writes(resource("projects", "id")),
       confirm: true,
-      confirmation: { target: "Leave {target}?",
+      confirmation: { target: "Leave {target}?", button: "Leave project",
         consequence: "You lose what this project gave you on your next request. What you created here stays yours and stays in the project. You still find it in your own lists.",
         subject: projectSubject },
       parameters: [pathParam("id", "Project id.")],
@@ -115,7 +115,7 @@ const PEOPLE_PATHS = {
         subject: { resource: "projects", argument: "id" } },
       effects: writes(resource("projects", "id")),
       confirm: true,
-      confirmation: { target: "Change who can reach {target}?",
+      confirmation: { target: "Change who can reach {target}?", button: "Change access",
         consequence: "The role applies on their next request: a viewer opens everything filed in the project, and an editor can also change its maps and workflows.",
         subject: projectSubject },
       parameters: [pathParam("id", "Project id."), sqlNameParam],
@@ -147,7 +147,7 @@ const PEOPLE_PATHS = {
         subject: { resource: "projects", argument: "id" } },
       effects: writes(resource("projects", "id")),
       confirm: true,
-      confirmation: { target: "Remove this person from {target}?",
+      confirmation: { target: "Remove this person from {target}?", button: "Remove person",
         consequence: "They lose what this project gave them on their next request. Nothing they own is deleted.",
         subject: projectSubject },
       parameters: [pathParam("id", "Project id."), sqlNameParam],
@@ -173,7 +173,7 @@ const TRANSFER_PATHS = {
       display: { verb: "Transferred the project {subject} to {arg.to}", subject: { resource: "projects", argument: "id" } },
       effects: writes(resource("projects", "id")),
       confirm: true,
-      confirmation: { target: "Make someone else the owner of {target}?",
+      confirmation: { target: "Make someone else the owner of {target}?", button: "Make owner",
         consequence: "They take over its people, sharing and deletion, and you stay on as an editor. Only they can give it back.",
         subject: projectSubject },
       parameters: [pathParam("id", "Project id.")],
@@ -195,9 +195,9 @@ const TRANSFER_PATHS = {
       display: { verb: "Transferred the map {subject} to {arg.to}", subject: { resource: "maps", argument: "id" } },
       effects: writes(resource("maps", "id")),
       confirm: true,
-      confirmation: { target: "Make someone else the owner of {target}?",
+      confirmation: { target: "Make someone else the owner of {target}?", button: "Make owner",
         consequence: "Its publication, deletion and transfer become theirs, and its SQL home stays as it is. Only they can give it back.",
-        subject: { path: "/api/maps/{id}", argument: "id", name: "name" } },
+        subject: mapSubject },
       parameters: [editRevisionParam, pathParam("id", "Map id.")],
       requestBody: { ...transferBody, "x-byte-limit": 16_777_216 },
       responses: { ...editRevisionResponses, ...TRANSFERRED, "200": jsonOk("#/components/schemas/DocumentTransfer") },
@@ -215,9 +215,9 @@ const TRANSFER_PATHS = {
       display: { verb: "Transferred the workflow {subject} to {arg.to}", subject: { resource: "recipes", argument: "id" } },
       effects: writes(resource("recipes", "id")),
       confirm: true,
-      confirmation: { target: "Make someone else the owner of {target}?",
+      confirmation: { target: "Make someone else the owner of {target}?", button: "Make owner",
         consequence: "Its deletion and transfer become theirs, and its SQL home and run history stay as they are. Only they can give it back.",
-        subject: { path: "/api/recipes/{id}", argument: "id", name: "recipe.name" } },
+        subject: workflowSubject },
       parameters: [editRevisionParam, pathParam("id", "Workflow id.")],
       requestBody: { ...transferBody, "x-byte-limit": 16_777_216 },
       responses: { ...editRevisionResponses, ...TRANSFERRED, "200": jsonOk("#/components/schemas/DocumentTransfer") },

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Textarea } from "../../ui/Field";
 import { StopIcon } from "../../ui/icons";
+import { useSendAfterStop } from "./second-press";
 import { composerWorking, showsStop, type TurnPhase } from "./turn-phase";
 import { focusLanding, focusLost, focusPlace, type FocusPlace } from "./composer-focus";
 import { ASSISTANT_INPUT } from "./clear-control";
@@ -10,8 +11,9 @@ import styles from "../AssistantPanel.module.css";
 
 /**
  * The composer: the input and one control in the Send slot. While the turn
- * executes or waits at a card, the input is disabled with "Working…" and
- * the slot's control reads Stop; during a recovery read and at rest it
+ * executes, the input is disabled with "Working…", and while a card waits
+ * with "Waiting for you…"; an unsent draft stays out of sight until then.
+ * The slot's control reads Stop meanwhile; during a recovery read and at rest it
  * reads Send. The control is one element whose word, type and handler
  * change with the phase, so a focus on Send simply stays on Stop. The focus
  * hand-offs the spec's table names live here for the cases where a control
@@ -63,21 +65,23 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
     if (landing === "slot") slotRef.current?.focus();
     else if (landing === "input") inputRef.current?.focus();
   }, [phase]);
+  const secondPress = useSendAfterStop(stop, input);
+  const submit = () => { if (!stop && !secondPress()) onSubmit(); };
   const field = (
     <Textarea
       ref={inputRef}
       className={styles.input}
       {...{ [ASSISTANT_INPUT]: "" }}
       aria-label="Ask the assistant"
-      value={input}
-      placeholder={working ? "Working…" : "Ask the assistant…"}
+      value={working ? "" : input}
+      placeholder={phase === "parked" ? "Waiting for you…" : working ? "Working…" : "Ask the assistant…"}
       disabled={working || blocked}
       rows={2}
       onChange={(e) => setInput(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
-          if (!stop) onSubmit();
+          submit();
         }
       }}
     />
@@ -96,7 +100,7 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
   );
   const send = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stop) onSubmit();
+    submit();
   };
   if (!picker) return <form className={styles.inputRow} onSubmit={send}>{field}{slot}</form>;
   return (

@@ -1019,7 +1019,7 @@
   },
   {
     "layer": "unread",
-    "id": "src/components/builder/assistant/AssistantDoor.tsx :: AssistantDoor <button> :: spread :: triggerProps",
+    "id": "src/components/builder/assistant/AssistantDoor.tsx :: AssistantDoor <button.onHeader> :: spread :: triggerProps",
     "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
   },
   {
@@ -1054,7 +1054,7 @@
   },
   {
     "layer": "unread",
-    "id": "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton> :: spread :: triggerProps",
+    "id": "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn> :: spread :: triggerProps",
     "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
   },
   {

@@ -8,6 +8,7 @@ import { RECOVERY_LIMITS, parkedBytes, recoveryLimit } from "./recovery-data";
 import type { AssistantContext } from "./context";
 import type { TurnFacts } from "./auto-check";
 import type { AssistantPolicy } from "./policy";
+import type { BareName } from "./subject-name";
 import { randomUUID } from "node:crypto";
 import type { ProviderExchange, ToolCall, ToolOutcome } from "./provider";
 
@@ -28,6 +29,8 @@ export interface ParkedRun {
   /** Account binding only; the resolving request supplies a fresh credential. */
   accountId: string;
   confirmation?: ResolvedConfirmation;
+  /** The names that question gave without an id. */
+  bareNames?: BareName[];
   /** The approved run plan retains its basis through the confirmation wait. */
   runPlanRevision?: string;
   /** The map the gated change belongs to, read with the subject before

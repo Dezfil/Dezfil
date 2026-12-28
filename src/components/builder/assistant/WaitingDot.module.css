@@ -1,0 +1,32 @@
+/* An action waits on this map: the kit's status dot, set on the sparkle's top
+   right. It is a mark of the button itself and no element of its own, since a
+   narrow window hides every element beside the icon. The ring keeps it apart
+   from the icon's lines on glass. */
+
+.onHeader,
+.onStage {
+  position: relative;
+}
+
+.onHeader::after,
+.onStage::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 11px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--health-ok);
+  box-shadow: 0 0 0 2px var(--bg-panel);
+  pointer-events: none;
+}
+
+/* The icon stands at the button's left, before the word. */
+.onHeader::after {
+  left: 25px;
+}
+
+/* The icon stands in the middle. */
+.onStage::after {
+  left: calc(50% + 4px);
+}

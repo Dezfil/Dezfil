@@ -9,6 +9,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- What the assistant asks you to confirm waits on the map where you asked for it, and
+  is there again by itself after you leave, after a reload and in another browser. On
+  other maps, on the SQL page and on a workflow the assistant is free meanwhile. A
+  green dot on the **Assistant** button says that an action waits on this map.
+- The button that agrees says what it does, such as **Publish map** or **Delete
+  layer**. The question names a map, project, workflow or layer without its id where no
+  other one has that name, and nothing runs if it was renamed before you answered.
+- When you have as many requests open as fit, the message lists the actions that wait
+  for you, each with a way to its map and a **Cancel**.
+- `GET /api/assistant/pending`, and a run that waits, say on which map an action was
+  asked and with which message. The confirmation words of an operation carry `button`,
+  over the API, in its description and in the tool listing.
 - Every form has one look. A field you can type in is white, and one you cannot is
   grey; before, many fields that take typing looked switched off. The name of a field
   stands above it in plain letters, every dropdown has the same arrow, and a focused
@@ -16,29 +28,35 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When a name or a setting is refused, the reason stands right under its field, with a
   sign, and the cursor is back in the field after a press. It goes as soon as you change
   the field. A download that failed or a lost connection no longer reads as a wrong name.
-- A list with nothing to show says why in one place and one way, on Maps, Data,
-  Workflows, Projects, Connections, Users and Templates: it is loading, it is empty, it
-  did not load, or nothing matches. The one button that helps stands under it. When a
-  list did not load, the page says whether the server is busy, slow or out of reach.
-- What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
-  page no longer moves while you type.
 - A step that is added to a workflow lands in the column after the datasets it reads,
   in the next free row, and no longer to the right of everything. Tiles that stand on
   the canvas stay where they are.
 - All menus look the same: one panel, one kind of row, green under the pointer or the
   key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
   page answer the arrow keys, Home, End and Escape like every other menu.
+- A list with nothing to show says why in one place and one way, on Maps, Data,
+  Workflows, Projects, Connections, Users and Templates: it is loading, it is empty, it
+  did not load, or nothing matches. The one button that helps stands under it. When a
+  list did not load, the page says whether the server is busy, slow or out of reach.
+- What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
+  page no longer moves while you type.
 
 ### Fixed
 
-- The project filter keeps the project you picked, and its other projects, while the
-  list loads or when it did not load. Before, it said **All projects** there.
+- A card of the assistant can be answered after the layer that was selected when it
+  came up is gone. Both of its buttons did nothing then.
+- The cursor stays in the field you were writing in when you come back to the window
+  or the tab.
+- When the server does not answer, the assistant says so. It showed the browser's own
+  words for that, such as "Failed to fetch".
 - A line on a workflow's canvas goes around the tiles that stand in its way. It ran
   behind them, so that a dataset could look linked to a step it only passed.
 - A run that ends while you drag a tile no longer splits the drag's Undo in two.
 - Holding Enter on **Delete** in a menu no longer confirms the deletion too. In the
   Data page's list, Enter on a file format of the **Export** menu brings the file and no
   longer opens the dataset behind it.
+- The project filter keeps the project you picked, and its other projects, while the
+  list loads or when it did not load. Before, it said **All projects** there.
 
 ## [0.11.1]
 

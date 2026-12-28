@@ -16,8 +16,10 @@ export async function DELETE(request: Request, context: Context) {
   try {
     const actor = requireRequestAuth(request), { id } = await context.params;
     requireCurrentActor(actor); const scope = accountScope(actor);
-    const pendingId = assistantRuns.release(scope, id);
-    if (pendingId) pendingActions.supersede(scope, pendingId);
+    // The question first: whatever becomes of the record, nobody answers it.
+    const { pending } = assistantRuns.read(scope, id);
+    if (pending) pendingActions.supersede(scope, pending.id);
+    assistantRuns.release(scope, id);
     return privateResponse(Response.json(assistantRuns.read(scope, id)));
   } catch (error) { return authFailure(error); }
 }

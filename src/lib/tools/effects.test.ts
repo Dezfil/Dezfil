@@ -23,6 +23,8 @@ function assertMetadata(operation: Operation) {
     const words = operation["x-confirmation"] as Record<string, unknown> | undefined;
     expect(typeof words?.target, "missing target words").toBe("string");
     expect(String(words?.target).trim().length).toBeGreaterThan(0);
+    expect(typeof words?.button, "missing the button's word").toBe("string");
+    expect(String(words?.button).trim().length).toBeGreaterThan(0);
     expect(typeof words?.consequence, "missing consequence words").toBe("string");
     expect(String(words?.consequence).trim().length).toBeGreaterThan(0);
   }
@@ -97,7 +99,7 @@ describe("effects and confirmation parity", () => {
     }
   });
 
-  for (const omission of ["effects", "target", "consequence"] as const) {
+  for (const omission of ["effects", "target", "button", "consequence"] as const) {
     it(`seeding the ${omission} omission makes the same parity assertion fail`, () => {
       const source = structuredClone(operations().find((entry) => entry.operation["x-tool"] === "publish_map")!.operation);
       assertMetadata(source); // must pass first: absent baseline metadata cannot satisfy this proof

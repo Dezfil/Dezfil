@@ -5,9 +5,10 @@ import { assistantTools, assistantCall } from "./tool-surface";
 import { streamReply } from "./provider-step";
 import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
+import { requireSameNames } from "./subject-name";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
-import { execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
+import { answeredLine, execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
 import { decideAutomaticCheck, emptyTurnFacts, noteTurnEvent, withContextualMap } from "./auto-check";
 import { runAutomaticCheck } from "./check-turn";
 import { LOOK_TOOL } from "./look-outcome";
@@ -190,9 +191,14 @@ async function* resumeAssistantWork(
   const call = batch.calls[batch.index];
   const tool = ctx.byName.get(call.name);
   if (approved && tool) {
-    try { await ctx.revisions.readOnResume(tool, call.args, ctx.baseUrl, ctx.fetchImpl ?? fetch, ctx.signal, parked.runPlanRevision); }
+    try {
+      await ctx.revisions.readOnResume(tool, call.args, ctx.baseUrl, ctx.fetchImpl ?? fetch, ctx.signal, parked.runPlanRevision);
+      // After the revision: a name that changes later than this also changes
+      // that, and the write is refused.
+      await requireSameNames(parked.bareNames ?? [], (path) => (ctx.fetchImpl ?? fetch)(ctx.baseUrl.replace(/\/$/, "") + path, { signal: ctx.signal }));
+    }
     catch (error) { yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error); return; }
-    yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId }));
+    yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId, question: parked.confirmation }));
   } else {
     const body = JSON.stringify(
       tool
@@ -207,7 +213,7 @@ async function* resumeAssistantWork(
       body: JSON.parse(body),
       args: recordedArguments(call.args), effects: tool ? actionEffects(tool, call.args) : noEffects, outcome: "refused",
       // A declined call is recorded in the gate's own words: what was not done.
-      ...(tool ? { decision: "declined" as const, ...words(tool, call.args), ...(parked.confirmation ? { label: parked.confirmation.target.replace(/\?\s*$/, "") } : {}) } : {}),
+      ...(tool ? { decision: "declined" as const, ...words(tool, call.args), ...answeredLine(parked.confirmation) } : {}),
     };
     batch.outcomes.push({ toolCallId: call.id, body, isError: !tool });
   }
@@ -378,10 +384,12 @@ async function* processCalls(
       return true;
     }
     if (ctx.signal?.aborted) { yield { type: "done", reason: "interrupted" }; return true; }
-    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
+    const effects = actionEffects(tool, call.args);
+    if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call, confirmation?.words, effects);
     if (confirmation) {
       const parked = {
         confirmation: confirmation.words,
+        bareNames: confirmation.bareNames,
         runPlanRevision: confirmation.runPlanRevision,
         historyMapId: subjectFacts(confirmation.subject)?.mapId,
         runId: ctx.runId,
@@ -404,7 +412,7 @@ async function* processCalls(
         assistantRuns.checkPark(ctx.scope, ctx.runId, { ...data, pendingArguments: call.args });
       }
       const id = ctx.store.park(ctx.scope, parked);
-      yield { type: "confirm_required", id, tool: call.name, args: recordedArguments(call.args), callId: call.id, confirmation: confirmation.words, effects: actionEffects(tool, call.args) };
+      yield { type: "confirm_required", id, tool: call.name, args: recordedArguments(call.args), callId: call.id, confirmation: confirmation.words, effects };
       yield { type: "done", reason: "end" };
       return true;
     }

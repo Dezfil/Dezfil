@@ -1,0 +1,58 @@
+/* What holds the places, one row an action: its question, then the way to its
+   map and the button that ends it. The words are the page's own ink, since the
+   note's red says only that the message was refused. */
+
+.rows {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--fg);
+}
+
+.title {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.failed {
+  flex: 1 1 100%;
+  color: var(--danger);
+}
+
+.ways {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.open {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.open:hover {
+  color: var(--accent);
+}
+
+/* In the map builder on a phone. */
+:global(body[data-builder-phone]) .open {
+  padding: 11px 0;
+}

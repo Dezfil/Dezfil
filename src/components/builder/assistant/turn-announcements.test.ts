@@ -11,7 +11,7 @@ import { CONTINUING, TURN_STARTED, confirmationWords, eventAnnouncements, settle
  * rather than from rendered snapshots,
  * nothing per token.
  */
-const pending = { id: "p1", runId: "r1", tool: "delete_table", args: {}, confirmation: { target: "Delete the table parks_raw?", consequence: "Two layers on this map use it. They will stop drawing." } };
+const pending = { id: "p1", runId: "r1", tool: "delete_table", args: {}, confirmation: { target: "Delete the table parks_raw?", button: "Delete table", consequence: "Two layers on this map use it. They will stop drawing." } };
 const events: AssistantEvent[] = [
   { type: "tool_call", id: "c1", tool: "run_sql", args: { sql: "SELECT 1" }, label: "Ran a query on parks" },
   { type: "tool_result", id: "c1", tool: "run_sql", ok: true, body: {}, outcome: "succeeded", label: "Ran a query on parks", elapsedMs: 200 },

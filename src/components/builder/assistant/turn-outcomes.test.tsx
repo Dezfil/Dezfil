@@ -185,4 +185,22 @@ describe("a refusal that arrives after the reservation", () => {
     expect(error).toEqual({ code: "pane", message: "The message wasn't started. You can send it again." });
     expect(input).toBe("Colour the parks by area");
   });
+
+  it("says that the server did not answer, not what the browser calls that", async () => {
+    // Chrome, Firefox and Safari each have words of their own for it.
+    for (const words of ["Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
+      answering(() => { throw new TypeError(words); });
+      await paneTurn().submitText("Colour the parks by area");
+      expect(conversation.get().error?.message, "before the message was taken").toBe("The server did not answer.");
+      conversation.resetForTests();
+      answering((method, url) => {
+        if (url === "/api/assistant/runs" && method === "POST") return json(receipt());
+        throw new TypeError(words);
+      });
+      await paneTurn().submitText("Colour the parks by area");
+      expect(conversation.get().error?.message, "after it").toBe("The server did not answer.");
+      expect(conversation.get().recoveryId, "the way to its outcome stays").toBe(RUN);
+      conversation.resetForTests();
+    }
+  });
 });

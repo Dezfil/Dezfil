@@ -39,7 +39,7 @@ describe("bounded recovery owner", () => {
     }
     const fifth = store.reserve(testAccountScope()).id;
     expect(() => store.bind(testAccountScope(), fifth, { message: "Fifth" })).toThrow(/four/);
-    store.resume(testAccountScope(), held[0], "approved");
+    store.resume(testAccountScope(), held[0], "pending-0", "approved");
     expect(store.read(testAccountScope(), held[0]).state).toBe("running");
     expect(() => store.bind(testAccountScope(), fifth, { message: "Fifth" })).toThrow(/four/);
     store.finish(testAccountScope(), held[0]);
@@ -91,7 +91,7 @@ describe("bounded recovery owner", () => {
     expect(jsonBytes(args)).toBeGreaterThan(65_536);
     store.admit(testAccountScope(), id, { id: "gated", name: "run_recipe", args });
     store.record(testAccountScope(), id, { type: "confirm_required", id: "open", tool: "run_recipe", args });
-    store.resume(testAccountScope(), id, "approved");
+    store.resume(testAccountScope(), id, "open", "approved");
     store.finish(testAccountScope(), id);
     const receipt = store.read(testAccountScope(), id);
     expect(jsonBytes(receipt)).toBeLessThanOrEqual(65_536);
@@ -104,7 +104,10 @@ describe("bounded recovery owner", () => {
     store.record(testAccountScope(), id, { type: "confirm_required", id: "open", tool: "delete_map", args });
     store.record(testAccountScope(), id, { type: "message", text: "é".repeat(600_000) });
     const receipt = store.read(testAccountScope(), id);
-    expect(jsonBytes(receipt)).toBeLessThanOrEqual(1_048_576);
+    // The bound is the record's own: where it was asked stands beside it.
+    const { mapId, message, ...pending } = receipt.pending!;
+    expect({ mapId, message }).toEqual({ mapId: null, message: "" });
+    expect(jsonBytes({ ...receipt, pending })).toBeLessThanOrEqual(1_048_576);
     expect(receipt.incomplete).toBe(true); expect(receipt.pending?.args).toEqual(args);
     const remaining = 1_048_576 - jsonBytes({ ...receipt, text: "", incomplete: false });
     const exact = { ...receipt, text: "x".repeat(remaining), incomplete: false };

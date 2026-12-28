@@ -35,7 +35,7 @@ it("erases populated parked native conversations, confirmations, traces and term
     const id = assistantRuns.reserve(scopes[i]).id; assistantRuns.bind(scopes[i], id, { private: "fingerprint" });
     assistantRuns.record(scopes[i], id, { type: "text_delta", messageId: "m", text: "private receipt" });
     assistantRuns.record(scopes[i], id, { type: "confirm_required", id: "p", tool: "run_sql", args: { sql: "private confirmation" } });
-    assistantRuns.resume(scopes[i], id); assistantRuns.finish(scopes[i], id);
+    assistantRuns.resume(scopes[i], id, "p"); assistantRuns.finish(scopes[i], id);
   }
   const observations: Record<string, (index: number) => string[]> = {
     "pending.ts#pendingActions": i => [...pendingActions.entriesForTests(scopes[i].accountId).parked, ...pendingActions.entriesForTests(scopes[i].accountId).trace],

@@ -612,7 +612,7 @@ describe("a service address carrying a key", () => {
     searched("the pending receipt", waiting.text, { origin });
 
     const parked = pending.claim(scope, question.id, "approved")!;
-    assistantRuns.resume(scope, receipt.id, "approved");
+    assistantRuns.resume(scope, receipt.id, question.id, "approved");
     const done = await streamed(runStream(scope, resumeAssistant(parked, true, deps), receipt.id));
     expect(done).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: true }));
     searched("the assistant's events after the decision", done, { origin });
@@ -661,7 +661,7 @@ describe("a service address carrying a key", () => {
       searched(`the pending receipt of ${what}`, waiting.text);
 
       const parked = pending.claim(scope, question.id, "approved")!;
-      assistantRuns.resume(scope, receipt.id, "approved");
+      assistantRuns.resume(scope, receipt.id, question.id, "approved");
       const done = await streamed(runStream(scope, resumeAssistant(parked, true, deps), receipt.id));
       expect(done).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "update_instance_settings", ok: false }));
       if (key === "satelliteUrl") expect(JSON.stringify(done)).toContain(USER_INFORMATION_REFUSED);

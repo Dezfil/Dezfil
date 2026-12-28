@@ -357,7 +357,7 @@ describe("the generated tool", () => {
     const { events, sent, pending, deps } = await turn(undefined);
     const question = events.find(event => event.type === "confirm_required");
     if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
-    expect(question.confirmation).toEqual({ target: "Test the data_folder part of this server?",
+    expect(question.confirmation).toEqual({ target: "Test the data_folder part of this server?", button: "Test part",
       consequence: "This server runs one small fixed check on that part. Nothing is saved and nothing is sent outside this server." });
     expect(sent.filter(call => call.includes("/api/instance/"))).toEqual([]);
     expect(probe.calls).toBe(0);

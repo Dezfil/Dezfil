@@ -5,7 +5,7 @@ import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
 import type { ActionDownload } from "./assistant-downloads";
 import type { InsertOutcome } from "./ProposalBlock";
-import { entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, type RecordEntry } from "./record-projection";
+import { UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, wordStoppedGate, type RecordEntry } from "./record-projection";
 
 export type Status = { enabled: true; provider: string; model: string; stepBudget: number; autoCheck?: boolean;
   /** Every model a request may choose on this instance;
@@ -26,6 +26,8 @@ export interface Turn {
   origin?: TurnOrigin;
   /** How each SQL proposal, by its block's index in the reply, was inserted. */
   inserted?: Record<number, InsertOutcome>;
+  /** The pane's own last word on a turn that can't be followed to its end. */
+  note?: string;
 }
 export function originOf(context: AssistantContext | undefined): TurnOrigin | undefined {
   if (!context) return undefined;
@@ -37,6 +39,9 @@ export interface LiveTurn {
    * the settled turn carries both afterwards. */
   message?: string;
   origin?: TurnOrigin;
+  /** The map the message was sent from, or null: the only page that shows
+   * the turn while it waits for an answer. */
+  mapId?: string | null;
   runId?: string;
   /** The model and effort this run is bound to: what the
    * picker reads while the run owns it, rather than the next message's
@@ -82,24 +87,45 @@ export function receiveEvent(state: LiveTurn, event: AssistantEvent, runId: stri
  * have no action of their own: the confirmations a newer message
  * superseded, and an approved or declined gate whose continuation
  * stopped before its call ran, so no action carries its call id. A gate
- * whose call did run is already among the actions with its decision. */
+ * whose call did run is already among the actions with its decision, and
+ * while the request goes on an approved call may simply not have started
+ * yet: only a finished record says that it did not run. */
 export function recoveredTurn(receipt: RunReceipt): LiveTurn {
   const ran = new Set(receipt.actions.map((action) => action.id));
+  const finished = receipt.state !== "running" && receipt.state !== "awaiting_confirmation";
   const settled = (receipt.confirmations ?? [])
     .filter((record) => record.decision === "superseded" || !(record.callId && ran.has(record.callId)))
+    .filter((record) => record.decision !== "approved" || finished)
     .flatMap((record) => { const entry = entryFromConfirmation(record, false); return entry ? [entry] : []; });
   const requested = receipt.provenance?.requested;
   return { text: receipt.text, pending: receipt.pending ?? null,
     ...(requested ? { choice: { model: requested.model, effort: requested.effort } } : {}),
     actions: [...receipt.actions.map(entryFromAction), ...settled] };
 }
-export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin): Turn[] {
+export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin, note?: string): Turn[] {
   const downloads = live.actions.flatMap((a) => a.status === "succeeded" && a.download ? [a.download] : []);
   return [...(message ? [{ role: "user" as const, text: message, runId, ...(origin ? { origin } : {}) }] : []),
-    { role: "assistant", text: live.text || "(no reply)", runId, ...(downloads.length ? { downloads } : {}),
+    { role: "assistant", text: live.text || (note ? "" : "(no reply)"), runId, ...(note ? { note } : {}), ...(downloads.length ? { downloads } : {}),
       ...(live.actions.length ? { entries: live.actions } : {}), ...(origin ? { origin } : {}) }];
 }
-
+/** The finished turn of a request that this tab ended from another place than
+ * its own page, with the question that waited then. */
+export function endedTurns(turn: { id: string; message: string; origin?: TurnOrigin }, receipt: RunReceipt, stoppedId: string): Turn[] {
+  const read = recoveredTurn(receipt);
+  return completedTurns(turn.id, turn.message, { ...read, actions: wordStoppedGate(read.actions, stoppedId) }, turn.origin);
+}
+/** What the server no longer knows, and this tab did not approve either. It
+ * speaks of the question that waited: what the request did before that stands. */
+export const LOST_NOTE = "The server no longer holds this request. The action it last asked about was not done, unless you confirmed it in another tab.";
+/** A waiting turn whose request the server has lost, by a restart or an
+ * update: finished, with what this tab still holds of it. Only an approval
+ * the server took and never reported on may have run. */
+export function lostTurns(turn: { id: string; message: string; origin?: TurnOrigin }, live: LiveTurn, approved: boolean): Turn[] {
+  const actions = live.actions.map((entry) => entry.status === "running" ? { ...entry, status: "uncertain" as const, failure: UNCERTAIN } : entry);
+  return completedTurns(turn.id, turn.message, { ...live, actions }, turn.origin, approved ? UNCERTAIN.message : LOST_NOTE);
+}
+/** The conversation so far as the model reads it, the pane's notes included. */
+export const historyOf = (turns: Turn[]) => turns.map(({ role, text, note }) => ({ role, text: [text, note].filter(Boolean).join("\n\n") }));
 
 /**
  * Where the person's words are after a submission fails: a refusal can

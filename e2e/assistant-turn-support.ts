@@ -10,13 +10,16 @@ export const H = 900;
 export const PANE = "[data-assistant-pane]";
 export const runId = Date.now().toString(36);
 
-export const door = (page: Page) => page.locator("header").getByRole("button", { name: /^(Open|Close) assistant$/ });
+/** The door says beside its name that an action waits on this map. */
+export const DOOR = /^(Open|Close) assistant(, an action is waiting)?$/;
+export const door = (page: Page) => page.locator("header").getByRole("button", { name: DOOR });
 export const pane = (page: Page) => page.locator(PANE);
 export const paneOpen = (page: Page) => expect(pane(page)).toHaveAttribute("data-open", "true");
 export const composer = (page: Page) => pane(page).getByRole("textbox", { name: "Ask the assistant" });
 export const sendButton = (page: Page) => pane(page).getByRole("button", { name: "Send", exact: true });
 export const stopButton = (page: Page) => pane(page).getByRole("button", { name: "Stop", exact: true });
 export const entries = (page: Page) => pane(page).locator("[data-record-entry]");
+export const card = (page: Page) => pane(page).locator("[data-confirmation]");
 /** One view per turn, keyed by its run. */
 export const turnView = (page: Page, run: string) => pane(page).locator(`[data-turn="${run}"]`);
 type Json = Record<string, unknown>;
