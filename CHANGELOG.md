@@ -7,59 +7,76 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.12.0]
+
 ### Changed
 
-- Compatibility: SQL runs in DuckDB 2.0, the version DuckDB supports for the
-  long term. Datasets, maps and saved queries stay as they are, and the version
-  of Dezfil you ran before reads the files this one writes. Four things in SQL
-  give another answer than they did:
+- Compatibility: SQL runs in DuckDB 2.0.1, of the line DuckDB supports for the long
+  term; it was 1.5.6. Nothing stored is changed, and Dezfil 0.11.1 reads the datasets
+  this version writes. Some SQL gives another answer than it did:
   - `name ~ 'b'` is true where a part of the text matches, and no longer only
     where all of it does. For the old answer write
     `regexp_full_match(name, 'b')`, and `NOT` before it in place of `!~`.
   - `2 * 3!` is 12, as `!` now goes before the operators around it.
   - `x'41'` is one byte and `b'01'` two bits. Both were text.
-  - `row(1, 2)`, whose values have no names, comes as the list `[1, 2]`. It came
-    as an object that had lost all values but the last.
-- Functions in SQL written `x -> x + 1` still work. DuckDB takes that form out in
-  its next version, so write new ones `lambda x: x + 1`.
-- SQL with more than 12 functions such as `lambda x: …` written inside one another
-  is refused. Each one more would double the memory the query takes.
+  - `round` and `round_even` of a `DOUBLE` go by the number as it is stored. 2.05 is stored
+    a hair lower, so `round(2.05::DOUBLE, 1)` is 2.0; it was 2.1. For the old answer
+    round a decimal, as in `round(x::DECIMAL(18, 6), 1)`.
+  - `levenshtein` and `jaccard` count a letter such as `Ä` as one; it was two.
+  - `approx_count_distinct` still estimates, and gives another estimate.
+  - A text that begins with a byte order mark (U+FEFF) keeps it.
+- Compatibility: values whose parts have no names, as `row(1, 2)` and `list_zip` make
+  them, come as a list, such as `[1, 2]`, in the answers of queries and in the
+  properties of a map's features. They came as an object that had lost all values but
+  the last.
+- Compatibility: SQL with more than 12 functions such as `lambda x: …` written inside
+  one another is refused with `sql_rejected`. Move the inner ones into a `WITH` clause.
+  A `VARIANT` nested more than 1,000 levels deep is refused with `sql_error`; select the
+  part you need.
+- Compatibility: the image brings the engine's extensions for DuckDB 2.0.1. If you run
+  Dezfil without the image and without a way to the internet, or name a folder of your
+  own in `DUCKDB_EXTENSION_DIR`, install them for 2.0.1 before you update.
+- Functions in SQL written `x -> x + 1` still work. DuckDB means to take that form out in
+  2.1, so write new ones `lambda x: x + 1`.
 - Shapefiles, GeoPackages, KML and GeoJSON are read by GDAL 3.12, which was 3.8.
 - What the assistant asks you to confirm waits on the map where you asked for it, and
-  is there again by itself after you leave, after a reload and in another browser. On
-  other maps, on the SQL page and on a workflow the assistant is free meanwhile. A
-  green dot on the **Assistant** button says that an action waits on this map.
+  is there again by itself after you leave, after a reload and in another browser where
+  you are signed in. It is gone once the server restarts. On other maps, on the SQL page
+  and on a workflow the assistant is free meanwhile. A green dot on the **Assistant**
+  button says that an action waits on this map.
 - The button that agrees says what it does, such as **Publish map** or **Delete
-  layer**. The question names a map, project, workflow or layer without its id where no
-  other one has that name, and nothing runs if it was renamed before you answered.
+  layer**. The question names a map, project, workflow or layer without its id where the
+  name alone says which one is meant. If such a name changed before you agreed, nothing
+  runs, and the answer is `assistant_target_renamed`.
 - When you have as many requests open as fit, the message lists the actions that wait
-  for you, each with a way to its map and a **Cancel**.
+  for you, each with a **Cancel** and, where it was asked on a map, a way there.
 - `GET /api/assistant/pending`, and a run that waits, say on which map an action was
-  asked and with which message. The confirmation words of an operation carry `button`,
-  over the API, in its description and in the tool listing.
-- Every form has one look. A field you can type in is white, and one you cannot is
-  grey; before, many fields that take typing looked switched off. The name of a field
-  stands above it in plain letters, every dropdown has the same arrow, and a focused
-  field or search shows one ring.
+  asked, if on any, and with which message. The confirmation words of an operation
+  carry `button`, over the API, in its description and in the tool listing.
+- Every form has one look. A field you can type in looks different from one you cannot,
+  in both themes; before, many fields that take typing looked switched off. The name of
+  a field stands above it in plain letters, every dropdown has the same arrow, and a
+  focused field or search shows one ring.
 - When a name or a setting is refused, the reason stands right under its field, with a
   sign, and the cursor is back in the field after a press. It goes as soon as you change
   the field. A download that failed or a lost connection no longer reads as a wrong name.
 - A step that is added to a workflow lands in the column after the datasets it reads,
-  in the next free row, and no longer to the right of everything. Tiles that stand on
-  the canvas stay where they are.
+  in the next free row, and no longer to the right of everything. One that you drop
+  stays where you dropped it, and so do the tiles already on the canvas.
 - All menus look the same: one panel, one kind of row, green under the pointer or the
   key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
   page answer the arrow keys, Home, End and Escape like every other menu.
 - A list with nothing to show says why in one place and one way, on Maps, Data,
   Workflows, Projects, Connections, Users and Templates: it is loading, it is empty, it
-  did not load, or nothing matches. The one button that helps stands under it. When a
-  list did not load, the page says whether the server is busy, slow or out of reach.
-- What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
-  page no longer moves while you type.
-- Dates read the same for everybody, whatever language the browser speaks: "28 Dec 2026"
-  and "28 Dec 2026, 16:49". What happened less than a week ago reads "2 h ago" or
-  "3 d ago" on every screen, and the day after that. The run history on the SQL page
-  and a map's timeline write their dates this way too.
+  did not load, or nothing matches. Where a button helps, it stands under it. When a
+  list did not load, the page says so if the server is busy, slow or out of reach.
+- What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**, and
+  the bar no longer moves when it appears.
+- Dates are written one way, whatever language the browser speaks: "28 Dec 2026" and
+  "28 Dec 2026, 16:49", in your own time zone. Where a list says when something
+  happened, the last days read "2 h ago" or "3 d ago", and from a week on you see the
+  day. The run history on the SQL page and a map's timeline, which goes by UTC, write
+  their dates this way too.
 - Maps, workflows and projects say when they were **changed**, in their columns, in
   **Sort** and in a project's facts. Datasets still say **updated**.
 - **WGS 84 assumed** is written with its space.
@@ -78,8 +95,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   or the tab.
 - When the server does not answer, the assistant says so. It showed the browser's own
   words for that, such as "Failed to fetch".
-- A line on a workflow's canvas goes around the tiles that stand in its way. It ran
-  behind them, so that a dataset could look linked to a step it only passed.
+- A line on a workflow's canvas goes around the tiles that stand in its way, where there
+  is a way. It ran behind them, so that a dataset could look linked to a step it only
+  passed.
 - A run that ends while you drag a tile no longer splits the drag's Undo in two.
 - Holding Enter on **Delete** in a menu no longer confirms the deletion too. In the
   Data page's list, Enter on a file format of the **Export** menu brings the file and no
@@ -1075,7 +1093,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...v0.10.0
