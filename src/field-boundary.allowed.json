@@ -1,6 +1,4 @@
 [
-  {"check":"capitals","id":"src/components/auth/EntryScreen.module.css :: .field > label { text-transform }","goes":true},
-  {"check":"capitals","id":"src/components/auth/EntryScreen.module.css :: .field > span { text-transform }","goes":true},
   {"check":"capitals","id":"src/components/builder/drawer/ParameterForm.module.css :: .label { text-transform }","goes":true},
   {"check":"paint","id":"src/components/OsmPane.module.css :: .chips input { background, border }","goes":true},
   {"check":"paint","id":"src/components/OsmPane.module.css :: .field input { background, border }","goes":true},
@@ -13,7 +11,6 @@
   {"check":"paint","id":"src/components/UrlImportPane.module.css :: .field input:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/WorkflowScreen.module.css :: .nameInput { background, border }","goes":true},
   {"check":"paint","id":"src/components/WorkflowScreen.module.css :: .nameInput:focus { border-color }","goes":true},
-  {"check":"paint","id":"src/components/auth/EntryScreen.module.css :: .field input { background, border-color }","goes":true},
   {"check":"paint","id":"src/components/builder/AssistantPanel.module.css :: .input { background }","goes":true},
   {"check":"paint","id":"src/components/builder/CustomBasemapSection.module.css :: .input { background, border }","goes":true},
   {"check":"paint","id":"src/components/builder/CustomBasemapSection.module.css :: .input:focus { outline, outline-offset }","goes":true},
