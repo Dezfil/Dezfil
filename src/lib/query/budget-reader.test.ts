@@ -42,9 +42,9 @@ it("answers a variant to a depth, and says so beyond it", async () => {
   const db = await DuckDBInstance.create(":memory:");
   const conn = await db.connect();
   try {
-    const nested = (open: string, close: string, depth: number) => `SELECT (repeat('${open}', ${depth}) || '1' || repeat('${close}', ${depth}))::JSON::VARIANT AS v`;
+    const nested = (open: string, close: string, depth: number) => `SELECT (repeat('${open}', ${depth}) || 'true' || repeat('${close}', ${depth}))::JSON::VARIANT AS v`;
     for (const [open, close] of [["[", "]"], ['{"a":', "}"]]) {
-      expect(JSON.stringify(await readBudgetedRows(conn, nested(open, close, 1000), new ResultBudget()))).toBe(`[{"v":${open.repeat(1000)}1${close.repeat(1000)}}]`);
+      expect(JSON.stringify(await readBudgetedRows(conn, nested(open, close, 1000), new ResultBudget()))).toBe(`[{"v":${open.repeat(1000)}true${close.repeat(1000)}}]`);
       for (const depth of [1001, 20_000]) await expect(readBudgetedRows(conn, nested(open, close, depth), new ResultBudget()), `${open} ${depth}`).rejects.toMatchObject({ code: "sql_error", message: expect.stringContaining("nested more than 1000 levels deep") });
     }
   } finally { conn.disconnectSync(); db.closeSync(); }
