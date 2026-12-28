@@ -13,7 +13,7 @@ afterEach(async () => {
 });
 
 it("sends the console's GeoJSON request as well as WKT under the small engine budget", async () => {
-  vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", "32");
+  vi.stubEnv("DEZFIL_QUERY_MEMORY_MB", "64");
   vi.stubEnv("DEZFIL_PROBE_TOKEN", "fixture");
   const encodings: string[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {

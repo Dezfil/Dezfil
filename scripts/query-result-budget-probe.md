@@ -80,7 +80,7 @@ Build and provision two instances on unused ports. Do not use an existing operat
 ```sh
 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-build-XXXXXX) npm run build
 PORT=3401 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-small-XXXXXX) \
-  DEZFIL_QUERY_MEMORY_MB=32 npm run start -- --hostname 127.0.0.1 --port 3401
+  DEZFIL_QUERY_MEMORY_MB=64 npm run start -- --hostname 127.0.0.1 --port 3401
 PORT=3402 DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-normal-XXXXXX) \
   DEZFIL_QUERY_MEMORY_MB=512 DEZFIL_EGRESS_ALLOWLIST=127.0.0.1 \
   npm run start -- --hostname 127.0.0.1 --port 3402
@@ -163,10 +163,10 @@ DEZFIL_DATA_DIR=$(mktemp -d /tmp/dezfil-image-XXXXXX) \
 ```
 
 Measured driver time was **7 seconds**, including both app starts, excluding the build.
-The workflow gives this step a three-minute timeout. It starts isolated 32 MB and
+The workflow gives this step a three-minute timeout. It starts isolated 64 MB and
 512 MB app instances, with no outside source or database image pull, and runs:
 
-- The refused forty-row case under the 32 MB engine budget.
+- The refused forty-row case under the 64 MB engine budget.
 - Non-geometry cell minus-one/exact/plus-one boundaries for SQL in both geometry
   encodings, dataset inspection and geometry-choice preview.
 - A successful SQL answer of exactly 33,554,432 bytes, fitted from measured

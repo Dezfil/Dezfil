@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
-import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, selectNode, type SqlNode } from "./sql-tree";
+import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, isRecursiveEntry, selectNode, type SqlNode } from "./sql-tree";
 import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
@@ -169,9 +169,7 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
       for (const entry of entries) {
         if (!record(entry)) continue;
         const name = String(entry.key).toLowerCase();
-        const definition = record(entry.value) && record(entry.value.query) ? entry.value.query.node : null;
-        const recursive = record(definition) && definition.type === "RECURSIVE_CTE_NODE";
-        await walk(entry.value, { ...fresh(), ctes: recursive ? new Set([...growing, name]) : new Set(growing) });
+        await walk(entry.value, { ...fresh(), ctes: isRecursiveEntry(entry) ? new Set([...growing, name]) : new Set(growing) });
         growing.add(name);
       }
       inner = { ...scope, ctes: growing };

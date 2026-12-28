@@ -1,8 +1,7 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { settledText } from "./settled-sql";
-import { parseSqlJson } from "./sql-json";
-import { constantArgument, isSqlNode, parseSql, selectNode, sqlText, type SqlNode } from "./sql-tree";
+import { constantArgument, isSqlNode, parseSql, readTree, selectNode, sqlText, type SqlNode } from "./sql-tree";
 
 /**
  * Whether a statement names the same datasets each time it runs.
@@ -49,5 +48,5 @@ async function inCall(conn: DuckDBConnection, call: SqlNode, depth: number): Pro
   if (!RUNS_SQL.has(name)) return true;
   const carried = await constantArgument(conn, argument);
   if (typeof carried !== "string") return false;
-  return inTree(conn, name === "query" ? await parseSql(conn, carried) : parseSqlJson(carried), depth + 1);
+  return inTree(conn, name === "query" ? await parseSql(conn, carried) : readTree(carried), depth + 1);
 }

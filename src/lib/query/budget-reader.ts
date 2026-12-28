@@ -1,7 +1,7 @@
 import { EvaluationCancelled } from "@/lib/api/errors";
 import { decodeVariant } from "./budget-variant";
 import { decodeGeoJSON, geojsonProjection } from "./budget-geojson";
-import { DuckDBListVector, DuckDBStructVector, JsonDuckDBValueConverter, type DuckDBConnection, type DuckDBVector } from "@duckdb/node-api";
+import { DuckDBListVector, DuckDBStructVector, JsonDuckDBValueConverter, type DuckDBConnection, type DuckDBResult, type DuckDBVector } from "@duckdb/node-api";
 import { budgetProjection, quoteIdent, type Projection } from "./budget-projection";
 import { CELL_BYTES, CellBudget, jsonBytes, RESULT_BYTES, rowWeight, type ResultBudget } from "./result-budget";
 import { streamWithin } from "@/lib/engine/remote";
@@ -27,9 +27,13 @@ function decode(vector: DuckDBVector, index: number, projection: Projection, bud
     for (let i = 0; i < count; i++) result.push(decode(list.childVector, offset + i, projection.children![0], budget));
     return result;
   }
-  if (projection.kind === "struct" || projection.kind === "union") {
+  if (projection.kind === "struct" || projection.kind === "tuple" || projection.kind === "union") {
     const fields = vector as DuckDBStructVector;
     if (!fields.isItemValid(index)) { budget.take(4); return null; }
+    if (projection.kind === "tuple") {
+      budget.take(2 + Math.max(0, projection.children!.length - 1));
+      return projection.children!.map((child, i) => decode(fields.entryVectorAt(i), index, child, budget));
+    }
     if (projection.kind === "union") {
       const member = Number(fields.entryVectorAt(0).getItem(index));
       const tag = projection.names![member];
@@ -71,8 +75,9 @@ export async function readBudgetedRows(conn: DuckDBConnection, sql: string, budg
   } finally { prepared.destroySync(); }
   const query = `WITH __dezfil_budget_values AS ${geometryJSON || shape?.geometryJSONColumns.size ? "" : "NOT "}MATERIALIZED (${sql}) SELECT ${projections.map((p, i) => `${p.sql} AS ${quoteIdent(names[i])}`).join(", ")} FROM __dezfil_budget_values`;
   const rows: Record<string, unknown>[] = [];
+  let result: DuckDBResult | undefined;
   try {
-    const result = await streamWithin(conn, query, { row: rowWeight(RESULT_BYTES), text: names.map((name) => geometryColumns.has(name) ? RESULT_BYTES : CELL_BYTES) });
+    result = await streamWithin(conn, query, { row: rowWeight(RESULT_BYTES), text: names.map((name) => geometryColumns.has(name) ? RESULT_BYTES : CELL_BYTES) });
     const keys = result.deduplicatedColumnNames();
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();
@@ -90,5 +95,5 @@ export async function readBudgetedRows(conn: DuckDBConnection, sql: string, budg
       }
     }
     return rows;
-  } catch (error) { conn.interrupt(); throw error; }
+  } catch (error) { conn.interrupt(); throw error; } finally { result?.closeSync(); }
 }

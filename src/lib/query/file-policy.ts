@@ -1,15 +1,30 @@
 import { guardProjectionValues } from "./projection-policy";
 import { CATALOG_COLUMNS, inspectCatalogues } from "./catalogue-policy";
-import { parseSqlJson } from "./sql-json";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { qualifiedNameParts } from "./qualified-name";
-import { constantArgument, constantExpression, isSqlNode, sqlText, type SqlNode } from "./sql-tree";
+import { constantArgument, constantExpression, isRecursiveEntry, isSqlNode, readTree, sqlText, type SqlNode } from "./sql-tree";
 import { mountPlanOf } from "./mount-plan";
 import { classifyReference } from "./reference-forms";
 
 const REJECTION = "Queries must use named datasets. File access and engine path discovery are not accepted.";
 function refuse(): never { throw new ApiError("sql_rejected", REJECTION, 400); }
+export const READ_ONLY_REJECTION =
+  "Only read-only SELECT queries are accepted. Statements that change data " +
+  "or schema, alter settings, load extensions, attach databases, or write " +
+  "files are rejected.";
+// What a statement that only reads is made of. The engine calls a statement a
+// SELECT when a WITH clause in it inserts, deletes or copies to a file.
+// Keep the list explicit: an engine upgrade cannot silently add another.
+const READING_SHAPES = new Set([
+  "SELECT_NODE", "SET_OPERATION_NODE", "RECURSIVE_CTE_NODE",
+  "BASE_TABLE", "SUBQUERY", "JOIN", "TABLE_FUNCTION", "EXPRESSION_LIST", "EMPTY", "PIVOT", "SHOW_REF",
+  "ORDER_MODIFIER", "LIMIT_MODIFIER", "DISTINCT_MODIFIER",
+]);
+/** Expressions have a class, and the terms of an ORDER BY what they order by;
+ * every other part of a statement has its shape as its type. */
+const onlyReads = (node: SqlNode): boolean =>
+  !("qualified_name" in node) && (typeof node.type !== "string" || node.class !== undefined || node.expression !== undefined || READING_SHAPES.has(node.type));
 // These table functions cannot bind a file, execute SQL, or reveal engine paths.
 // Keep the list explicit: an engine upgrade cannot silently add a new reader.
 const SAFE_TABLE_FUNCTIONS = new Set([
@@ -27,13 +42,15 @@ const FORBIDDEN = new Set([
   "duckdb_secrets", "duckdb_secret_types", "which_secret", "duckdb_variables", "duckdb_prepared_statements",
   "pg_prepared_statements", "pg_proc", "duckdb_profiling_settings",
   "glob", "sniff_csv", "shapefile_meta",
+  // An aggregate's inner state, made from a value the statement chose.
+  "to_aggregate_state",
 ]);
 const SAFE_SETTINGS = new Set([
   "memory_limit", "max_memory", "threads", "worker_threads", "timezone", "calendar", "default_order", "default_null_order",
   "enable_external_access", "autoload_known_extensions", "autoinstall_known_extensions", "lock_configuration",
 ]);
 function forbiddenFunction(name: string): boolean {
-  return FORBIDDEN.has(name) || /^(read_|st_read|parquet_)/.test(name);
+  return FORBIDDEN.has(name) || /^(read_|st_read|parquet_|__internal_)/.test(name);
 }
 function catalogKey(name: string, schema = ""): string {
   return schema === "information_schema" ? `${schema}.${name}` : name;
@@ -94,6 +111,7 @@ export async function enforceFilePolicy(
   async function walk(value: unknown, dynamic: boolean, ctes = new Set<string>()): Promise<void> {
     if (Array.isArray(value)) { for (const child of value) await walk(child, dynamic, ctes); return; }
     if (!isSqlNode(value)) return;
+    if (!onlyReads(value)) throw new ApiError("sql_rejected", READ_ONLY_REJECTION, 400);
     let inner = ctes;
     const entries = isSqlNode(value.cte_map) ? value.cte_map.map : null;
     if (Array.isArray(entries)) {
@@ -101,11 +119,12 @@ export async function enforceFilePolicy(
       for (const entry of entries) {
         if (!isSqlNode(entry)) continue;
         const name = String(entry.key).toLowerCase();
-        const definition = isSqlNode(entry.value) && isSqlNode(entry.value.query) ? entry.value.query.node : null;
-        if (isSqlNode(definition) && definition.type === "RECURSIVE_CTE_NODE") inner.add(name);
+        if (isRecursiveEntry(entry)) inner.add(name);
         await walk(entry.value, dynamic, inner); inner.add(name);
       }
     }
+    // The engine is given the description that was checked, not the SHOW.
+    if (value.type === "SHOW_REF" && value.show_type === "SHOW") changed = true;
     const catalogues = sources.get(value) ?? new Set<string>();
     if (value.type === "BASE_TABLE") await baseTarget(conn, String(value.table_name).toLowerCase(), String(value.schema_name ?? "").toLowerCase(), String(value.catalog_name ?? ""), inner, catalogues);
     if (typeof value.function_name === "string") {
@@ -133,7 +152,8 @@ export async function enforceFilePolicy(
       const resolved = await constantArgument(conn, args[0]);
       if (name === "json_execute_serialized_sql" && typeof resolved === "string") {
         // Deserialize as data, then admit the carried SQL under the same policy.
-        const serialized = parseSqlJson(resolved);
+        const serialized = readTree(resolved);
+        if (serialized.error !== false) refuse();
         await enforceFilePolicy(conn, serialized, nestedSql);
         const nested = await sqlText(conn, serialized);
         fn.function_name = "query"; fn.schema = ""; fn.catalog = "";

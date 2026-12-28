@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { crsReferencesFile } from "./crs-policy.mjs";
 import { CHECKED_CRS as FUNCTION, CHECKED_TRANSFORM as TYPED, REJECTED as MARKER } from "./crs-validator.mjs";
-import { isSqlNode, parseSql, selectNode, type SqlNode } from "./sql-tree";
+import { isSqlNode, parseSql, selectNode, writtenText, type SqlNode } from "./sql-tree";
 
 export const PROJECTION_REJECTION = "File-referencing or unclear coordinate definitions are not accepted. Use a CRS identifier or an inline definition without files.";
 /** The most text that the arguments given twice may come to, nested ones
@@ -12,10 +12,6 @@ export function projectionRejection(error: unknown): ApiError | null {
   return error instanceof Error && error.message.includes(MARKER)
     ? new ApiError("sql_rejected", PROJECTION_REJECTION, 400) : null;
 }
-
-/** The text of an argument that is one as it stands. */
-const constantText = (arg: unknown): string | null =>
-  isSqlNode(arg) && arg.class === "CONSTANT" && isSqlNode(arg.value) && typeof arg.value.value === "string" ? arg.value.value : null;
 
 /** Called after the syntax-only file check, before any dynamic argument can
  * be evaluated. The wrapper preserves overload selection, including the
@@ -40,7 +36,8 @@ export async function guardProjectionValues(conn: DuckDBConnection, tree: SqlNod
     value.child = arg;
     if (geometry) type.children = [geometry];
     args[1] = arg as SqlNode;
-    if (isSqlNode(arg)) wrapper.alias = arg.alias;
+    // The name an argument was given by goes to what takes its place.
+    if (isSqlNode(arg)) { wrapper.alias = arg.alias; args[1] = { ...arg, alias: "" }; }
     return wrapper;
   }
   /** Written behind its geometry, as in `geom.name(…)`, a function has the
@@ -57,9 +54,9 @@ export async function guardProjectionValues(conn: DuckDBConnection, tree: SqlNod
   async function walk(value: unknown): Promise<void> {
     if (Array.isArray(value)) { for (const child of value) await walk(child); return; }
     if (!isSqlNode(value)) return;
-    if (value.type === "UNBOUND_TYPE_INFO" && String(value.name).toLowerCase() === "geometry" && Array.isArray(value.user_type_modifiers)) {
-      for (const modifier of value.user_type_modifiers) {
-        if (isSqlNode(modifier) && typeof modifier.value === "string" && crsReferencesFile(modifier.value)) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
+    if (value.class === "TYPE" && String(value.type_name).toLowerCase() === "geometry" && Array.isArray(value.children)) {
+      for (const modifier of value.children) {
+        if (crsReferencesFile(writtenText(modifier) ?? "")) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
       }
     }
     for (const child of Object.values(value)) await walk(child);
@@ -68,10 +65,10 @@ export async function guardProjectionValues(conn: DuckDBConnection, tree: SqlNod
       // Which arguments a list of columns stands for is known only when it binds.
       if (value.children.some((arg) => isSqlNode(arg) && arg.type === "OPERATOR_UNPACK")) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
       await geometryFirst(value, value.children);
-      const args = value.children, written = args.length > 3 || constantText(args[2]) !== null;
+      const args = value.children, written = args.length > 3 || writtenText(args[2]) !== null;
       for (let i = 1; i < Math.min(args.length, name === "st_transform" ? 3 : 2); i++) {
         const arg = args[i];
-        if (crsReferencesFile(constantText(arg) ?? "")) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
+        if (crsReferencesFile(writtenText(arg) ?? "")) throw new ApiError("sql_rejected", PROJECTION_REJECTION, 400);
         args[i] = await guarded(arg, i === 1 && name === "st_transform" && !written ? args[0] : undefined);
       }
       changed = true;

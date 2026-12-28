@@ -18,13 +18,19 @@ import { isSqlNode, parseSql } from "./sql-tree";
 /** Written without parentheses these read the clock, unless a column goes by
  * the name; the parse does not say which, so either is taken for the clock. */
 const CLOCK_WORDS = new Set(["current_date", "current_time", "current_timestamp", "localtime", "localtimestamp"]);
-/** Marked consistent by the engine, though they read the clock (`age` with
- * one argument) or the engine's settings. */
+/** They read the clock (`age` with one argument) or the engine's settings,
+ * whatever the engine marks them as. */
 const MOVING = new Set(["age", "current_localtime", "current_localtimestamp", "current_setting", "getvariable"]);
 /** The engine marks no table function. These read their arguments alone. */
 const SETTLED_TABLE_FUNCTIONS = new Set(["unnest", "range", "generate_series", "json_each", "json_tree"]);
-/** A time put into this type takes the zone's offset of the day it is read. */
-const ZONED_TIME = "TIME WITH TIME ZONE";
+/** A time put into this type takes the zone's offset of the day it is read.
+ * The parse keeps the name it was written by. */
+const ZONED_TIME = new Set(["time with time zone", "timetz"]);
+/** Forms the engine marks as moving between queries only because they read its
+ * time zone, which is locked here. The ones that read the clock take no
+ * moment, but for `age`, which stands above. */
+const READS_THE_ZONE = `stability = 'CONSISTENT_WITHIN_QUERY' AND (function_name IN ('timezone', 'make_timestamptz')
+  OR list_has_any(parameter_types, ['TIMESTAMP WITH TIME ZONE', 'TIMESTAMPTZ_NS']))`;
 /** Macros name macros; none of the engine's goes near this deep. */
 const DEPTH = 8;
 
@@ -35,7 +41,7 @@ function calledFunctions(tree: unknown): Set<string> | null {
   const settled = (value: unknown): boolean => {
     if (Array.isArray(value)) return value.every(settled);
     if (!isSqlNode(value)) return true;
-    if (value.sample || value.id === ZONED_TIME) return false;
+    if (value.sample || (value.class === "TYPE" && ZONED_TIME.has(String(value.type_name).toLowerCase()))) return false;
     if (value.class === "COLUMN_REF" && Array.isArray(value.column_names) && value.column_names.length === 1
       && CLOCK_WORDS.has(String(value.column_names[0]).toLowerCase())) return false;
     if (typeof value.function_name === "string" && value.function_name) names.add(value.function_name.toLowerCase());
@@ -54,13 +60,14 @@ export async function settledText(conn: DuckDBConnection, sql: string, depth = 0
   if (names.some((name) => MOVING.has(name))) return false;
   if (!names.length) return true;
   const listed = await conn.runAndReadAll(
-    `SELECT DISTINCT lower(function_name) AS name, function_type AS kind, stability, macro_definition AS body
-      FROM duckdb_functions() WHERE function_type IN ('scalar', 'aggregate', 'macro')
+    `SELECT DISTINCT lower(function_name) AS name, function_type AS kind, macro_definition AS body,
+        coalesce(stability = 'CONSISTENT' OR (${READS_THE_ZONE}), false) AS settled
+      FROM duckdb_functions() WHERE function_type IN ('scalar', 'aggregate', 'window', 'macro')
         AND list_contains(from_json(?::JSON, '["VARCHAR"]'), lower(function_name))`, [JSON.stringify(names)]);
-  const forms = listed.getRowObjects() as { name: string; kind: string; stability: string | null; body: string | null }[];
+  const forms = listed.getRowObjects() as { name: string; kind: string; settled: boolean; body: string | null }[];
   if (names.some((name) => !forms.some((form) => form.name === name))) return false;
   for (const form of forms) {
-    if (form.kind !== "macro" ? form.stability !== "CONSISTENT" : !form.body || !await settledText(conn, `SELECT ${form.body}`, depth + 1)) return false;
+    if (form.kind !== "macro" ? !form.settled : !form.body || !await settledText(conn, `SELECT ${form.body}`, depth + 1)) return false;
   }
   return true;
 }

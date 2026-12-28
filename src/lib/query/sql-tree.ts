@@ -4,8 +4,87 @@ export type SqlNode = Record<string, unknown>;
 export const isSqlNode = (value: unknown): value is SqlNode => typeof value === "object" && value !== null && !Array.isArray(value);
 export async function parseSql(conn: DuckDBConnection, sql: string): Promise<SqlNode> {
   const rows = await conn.runAndReadAll("SELECT json_serialize_sql(?::VARCHAR) AS j", [sql]);
-  return parseSqlJson(String(rows.getRowObjects()[0].j));
+  return readTree(String(rows.getRowObjects()[0].j));
 }
+
+/** A shape of the engine's that says a name in a way nothing here can read. */
+class Unreadable extends Error {}
+
+/**
+ * A serialized statement as every reader takes it, the engine's own and one a
+ * person wrote.
+ *
+ * The engine says some things twice: a name as a path beside its catalogue,
+ * schema and name, and a call's arguments with their names beside each
+ * argument's alias. It obeys the first of each pair. Whoever checked or
+ * changed the second alone would check one name and let another run, so the
+ * first is written into the second here and taken out. The engine reads a tree
+ * without it the same way.
+ */
+export function readTree(json: string): SqlNode {
+  const tree: unknown = parseSqlJson(json);
+  try {
+    if (!isSqlNode(tree)) throw new Unreadable("The serialized statement is not an object.");
+    sayOnce(tree);
+    return tree;
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    return { error: true, error_type: "parser", error_message: error.message };
+  }
+}
+
+function sayOnce(value: unknown): void {
+  if (Array.isArray(value)) { value.forEach(sayOnce); return; }
+  if (!isSqlNode(value)) return;
+  if ("qualified_name" in value) {
+    const path = isSqlNode(value.qualified_name) ? value.qualified_name.path : null;
+    const own = ["table_name", "type_name", "function_name"].find((key) => key in value);
+    if (!Array.isArray(path) || !path.every((part) => typeof part === "string")) throw new Unreadable("The serialized statement names something in an unknown way.");
+    if (path.length > 3) throw new Unreadable(`"${path.join(".")}" has too many parts. A name is written as catalog.schema.name at most.`);
+    // What has a name nowhere else keeps the path. Only statements that write
+    // have such parts, and the guard refuses each part that still has one.
+    if (own) {
+      const parts = [...Array<string>(3 - path.length).fill(""), ...path];
+      (own === "table_name" ? ["catalog_name", "schema_name", own] : ["catalog", "schema", own]).forEach((key, i) => { value[key] = parts[i]; });
+      delete value.qualified_name;
+    }
+  }
+  if ("arguments" in value) {
+    if (!Array.isArray(value.arguments)) throw new Unreadable("The serialized statement lists arguments in an unknown way.");
+    value.children = value.arguments.map((argument: unknown) => {
+      if (!isSqlNode(argument) || !isSqlNode(argument.expression)) throw new Unreadable("The serialized statement lists arguments in an unknown way.");
+      argument.expression.alias = argument.name ?? "";
+      return argument.expression;
+    });
+    delete value.arguments;
+  }
+  // A place the engine does not know is a number past what a place can be.
+  if ("query_location" in value && typeof value.query_location !== "number") delete value.query_location;
+  if (value.type === "SHOW_REF" && value.show_type === "SHOW" && !isSqlNode(value.query)) describeShown(value);
+  Object.values(value).forEach(sayOnce);
+}
+
+/** `SHOW roads` names a table as `DESCRIBE roads` does, but in the name of the
+ * SHOW itself, and falls back to a setting of the engine. It becomes the
+ * description, whose table stands where every reader looks for one. */
+function describeShown(show: SqlNode): void {
+  show.query = {
+    type: "SELECT_NODE", modifiers: [], cte_map: { map: [] }, select_list: [{ class: "STAR", type: "STAR" }],
+    from_table: { type: "BASE_TABLE", alias: "", sample: null, catalog_name: show.catalog_name, schema_name: show.schema_name, table_name: show.table_name },
+    where_clause: null, group_expressions: [], group_sets: [], aggregate_handling: "STANDARD_HANDLING", having: null, sample: null, qualify: null,
+  };
+  show.catalog_name = show.schema_name = show.table_name = "";
+}
+
+/** The text of a string that stands written in the statement. */
+export const writtenText = (expression: unknown): string | null =>
+  isSqlNode(expression) && expression.class === "CONSTANT" && isSqlNode(expression.literal)
+    && expression.literal.kind === "STRING" && typeof expression.literal.text === "string" ? expression.literal.text : null;
+
+/** Whether an entry of a WITH clause may name itself inside its definition. */
+export const isRecursiveEntry = (entry: SqlNode): boolean =>
+  isSqlNode(entry.value) && isSqlNode(entry.value.query_node) && entry.value.query_node.type === "RECURSIVE_CTE_NODE";
+
 export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<string> {
   const rows = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(tree)]);
   return String(rows.getRowObjects()[0].s);

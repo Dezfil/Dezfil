@@ -1,4 +1,4 @@
-import type { DuckDBConnection, DuckDBListValue, DuckDBStructVector, DuckDBType, DuckDBVector } from "@duckdb/node-api";
+import type { DuckDBConnection, DuckDBListValue, DuckDBResult, DuckDBStructVector, DuckDBType, DuckDBVector } from "@duckdb/node-api";
 import { EvaluationCancelled } from "@/lib/api/errors";
 import { decodeGeoJSON, geojsonProjection } from "./budget-geojson";
 import { quoteIdent } from "./budget-projection";
@@ -162,9 +162,9 @@ async function readInlineFeatures<F>(
         ${anchored} AS __dezfil_render_anchor
       FROM __dezfil_render_rows${place && Number.isFinite(take) ? ` WHERE ${place} <= ${take + 1}` : ""})`;
   const features: F[] = [];
-  let more = false, read = 0;
+  let more = false, read = 0, result: DuckDBResult | undefined;
   try {
-    const result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
+    result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();
       const chunk = await result.fetchChunk();
@@ -190,7 +190,7 @@ async function readInlineFeatures<F>(
       }
     }
     return { features, more };
-  } catch (error) { conn.interrupt(); throw budget.refusal(error); }
+  } catch (error) { conn.interrupt(); throw budget.refusal(error); } finally { result?.closeSync(); }
 }
 
 /** A GeoJSON text whose numbers the parser may spell differently: an

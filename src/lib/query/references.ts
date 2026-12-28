@@ -1,6 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
-import { parseSqlJson } from "./sql-json";
+import { isRecursiveEntry, parseSql, sqlText, writtenText } from "./sql-tree";
 import { qualifiedNameParts } from "./qualified-name";
 
 /**
@@ -63,8 +63,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 export async function serializeSql(conn: DuckDBConnection, sql: string): Promise<Serialized> {
-  const reader = await conn.runAndReadAll("SELECT json_serialize_sql(?::VARCHAR) AS j", [sql]);
-  return parseSqlJson(String(reader.getRowObjects()[0].j)) as unknown as Serialized;
+  return await parseSql(conn, sql) as unknown as Serialized;
 }
 
 /** Round-trip an expression node back to SQL text through the engine. */
@@ -81,22 +80,14 @@ async function deserialize(conn: DuckDBConnection, expr: unknown): Promise<strin
       named_param_map: [],
     }],
   };
-  try {
-    const back = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(synthetic)]);
-    return String(back.getRowObjects()[0].s);
-  } catch {
-    return null;
-  }
+  return sqlText(conn, synthetic).catch(() => null);
 }
 
 /** A constant expression's string value. A plain constant short-circuits;
  * anything else is round-tripped through the engine and evaluated. */
 export async function constantValue(conn: DuckDBConnection, expr: unknown): Promise<string | null> {
   if (!isRecord(expr)) return null;
-  if (expr.class === "CONSTANT") {
-    const value = isRecord(expr.value) ? expr.value.value : null;
-    return typeof value === "string" ? value : null;
-  }
+  if (expr.class === "CONSTANT") return writtenText(expr);
   const text = await deserialize(conn, expr);
   if (!text) return null;
   try {
@@ -174,9 +165,7 @@ async function walk(
     for (const entry of cteMap) {
       if (!isRecord(entry)) continue;
       const key = typeof entry.key === "string" ? entry.key.toLowerCase() : null;
-      const definition = isRecord(entry.value) && isRecord(entry.value.query) ? entry.value.query.node : null;
-      const recursive = isRecord(definition) && definition.type === "RECURSIVE_CTE_NODE";
-      await walk(conn, entry.value, recursive && key ? new Set([...growing, key]) : growing, out, seen);
+      await walk(conn, entry.value, isRecursiveEntry(entry) && key ? new Set([...growing, key]) : growing, out, seen);
       if (key) growing.add(key);
     }
     inner = growing;

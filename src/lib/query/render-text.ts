@@ -1,4 +1,4 @@
-import { DuckDBTypeId, type DuckDBConnection, type DuckDBType } from "@duckdb/node-api";
+import { DuckDBTypeId, type DuckDBConnection, type DuckDBResult, type DuckDBType } from "@duckdb/node-api";
 import { EvaluationCancelled } from "@/lib/api/errors";
 import { quoteIdent } from "./budget-projection";
 import { RenderBudget } from "./render-budget";
@@ -64,6 +64,7 @@ function valueText(expression: string, type: DuckDBType): ValueText | null {
     case DuckDBTypeId.TIMESTAMP_MS:
     case DuckDBTypeId.TIMESTAMP_NS:
     case DuckDBTypeId.TIMESTAMP_TZ:
+    case DuckDBTypeId.TIMESTAMP_TZ_NS:
     case DuckDBTypeId.UUID:
       return type.alias ? null : orNull({ text: `CAST(to_json(${expression}) AS VARCHAR)`, plain: null });
     default:
@@ -116,9 +117,9 @@ export async function buildInlineText(
   const envelope = jsonBytes(compose([], 0));
   budget.take(envelope);
   const features: string[] = [];
-  let read = 0;
+  let read = 0, result: DuckDBResult | undefined;
   try {
-    const result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
+    result = await streamWithin(conn, query, { row: rowWeight(budget.limit), text: budget.limit });
     while (true) {
       if (interrupted()) throw new EvaluationCancelled();
       const chunk = await result.fetchChunk();
@@ -133,7 +134,7 @@ export async function buildInlineText(
         read += 1;
       }
     }
-  } catch (error) { conn.interrupt(); throw budget.refusal(error); }
+  } catch (error) { conn.interrupt(); throw budget.refusal(error); } finally { result?.closeSync(); }
   const around = JSON.stringify(compose([], features.length));
   budget.take(Buffer.byteLength(around) - envelope);
   const gap = around.indexOf('"features":[]') + '"features":['.length;
