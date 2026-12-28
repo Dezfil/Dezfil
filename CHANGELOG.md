@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- All menus look the same: one panel, one kind of row, green under the pointer or the
+  key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
+  page answer the arrow keys, Home, End and Escape like every other menu.
+
 ## [0.11.1]
 
 ### Security
