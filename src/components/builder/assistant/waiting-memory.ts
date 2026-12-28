@@ -5,8 +5,8 @@ import type { RememberedTurn } from "./waiting-turns";
  * The waiting turns this tab knows, in the tab's session storage beside the
  * running request's own entry and under the same rule: a change of account
  * empties it, and a closed tab loses it. A tab the browser put to sleep and
- * loaded again can so still say what became of a card it had shown. A person
- * has at most four waiting requests, each with a message of at most 128 KiB.
+ * loaded again can so still say what became of a card it had shown. The store
+ * keeps a handful, each with a message of at most 128 KiB.
  */
 export const WAITING_KEY = "dezfil.assistant.waiting";
 

@@ -1,5 +1,5 @@
-import type { WaitingAction } from "@/lib/assistant/runs";
-import { emptyTurn, type LiveTurn, type Turn, type TurnOrigin } from "./assistant-turn-state";
+import type { RunReceipt, WaitingAction } from "@/lib/assistant/runs";
+import { emptyTurn, endedTurns, type LiveTurn, type Turn, type TurnOrigin } from "./assistant-turn-state";
 import type { PaneFailure } from "./assistant-words";
 import { readRemembered, writeRemembered } from "./waiting-memory";
 import type { RememberedTurn } from "./waiting-turns";
@@ -80,6 +80,11 @@ function writeLocator(value: Locator | null) {
   } catch { /* A tab whose storage refuses keeps its memory-only state. */ }
 }
 
+/** A person has at most four waiting requests. The others are of requests that
+ * ended somewhere else, for a map this tab may never open again: the oldest
+ * goes, and with it only the line that would have said how it ended. */
+const REMEMBERED = 8;
+
 export class ConversationStore {
   private state: ConversationState = initial();
   private listeners = new Set<() => void>();
@@ -97,7 +102,7 @@ export class ConversationStore {
   /** The waiting turns this tab has shown or sent. The conversation's end
    * does not touch them; only their own does. */
   get remembered(): readonly RememberedTurn[] { return this.known; }
-  remember(turn: RememberedTurn) { this.keep([...this.known.filter((known) => known.runId !== turn.runId), turn]); }
+  remember(turn: RememberedTurn) { this.keep([...this.known.filter((known) => known.runId !== turn.runId), turn].slice(-REMEMBERED)); }
   /** An approval of this request's question is about to be sent, or its
    * refusal proves that it was never taken. The answer says whether an earlier
    * one was sent before, of which nothing is known: no later refusal speaks
@@ -123,9 +128,20 @@ export class ConversationStore {
   }
   /** It waits no longer, by what this tab just did or read. */
   waitsNoLonger(runId: string) { this.set((s) => ({ waiting: s.waiting.filter((action) => action.runId !== runId) })); }
-  /** It was ended from another page's note: its own map says so when it is
-   * next shown, and this page reads again what is left. */
-  cancelled(runId: string) { this.waitsNoLonger(runId); this.set((s) => ({ settled: s.settled + 1 })); }
+  /** It was ended from another page's note, and its record says how, or the
+   * server knows none. A turn this tab has shown is finished with that, whether
+   * or not its map is ever opened again; one still under way is its map's to
+   * read. This page reads again what is left. */
+  cancelled(action: Pick<WaitingAction, "id" | "runId">, record: RunReceipt | null) {
+    const { id, runId } = action, underWay = record?.state === "running";
+    if (!underWay && record && this.known.some((turn) => turn.runId === runId)) {
+      const over = endedTurns(this.turnOf(runId), record, id);
+      this.set((s) => ({ turns: [...s.turns.filter((turn) => turn.runId !== runId), ...over] }));
+    }
+    if (!underWay) this.forget(runId);
+    this.waitsNoLonger(runId);
+    this.set((s) => ({ settled: s.settled + 1 }));
+  }
   /** What is known here of a request that is to be read, answered or ended. */
   turnOf(runId: string): ActiveTurn {
     if (this.current?.id === runId) return this.current;

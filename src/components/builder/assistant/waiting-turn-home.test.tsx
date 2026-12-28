@@ -134,6 +134,11 @@ describe("what the tab remembers", () => {
     store.remember({ ...turn, actionId: "second" });
     expect(store.remembered).toEqual([{ ...turn, actionId: "second" }]);
   });
+  it("is a handful, whatever became of the maps it speaks of", () => {
+    const store = new ConversationStore();
+    for (let i = 0; i < 20; i += 1) store.remember({ ...turn, runId: `run-${i}` });
+    expect(new ConversationStore().remembered.map(({ runId }) => runId)).toEqual(Array.from({ length: 8 }, (_, i) => `run-${i + 12}`));
+  });
   it("is empty for the next account in the same tab, with nothing left in the browser", async () => {
     openPrivateState("first");
     asking();

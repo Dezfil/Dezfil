@@ -5,7 +5,7 @@ import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
 import type { ActionDownload } from "./assistant-downloads";
 import type { InsertOutcome } from "./ProposalBlock";
-import { UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, type RecordEntry } from "./record-projection";
+import { UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, wordStoppedGate, type RecordEntry } from "./record-projection";
 
 export type Status = { enabled: true; provider: string; model: string; stepBudget: number; autoCheck?: boolean;
   /** Every model a request may choose on this instance;
@@ -107,6 +107,12 @@ export function completedTurns(runId: string, message: string, live: LiveTurn, o
   return [...(message ? [{ role: "user" as const, text: message, runId, ...(origin ? { origin } : {}) }] : []),
     { role: "assistant", text: live.text || (note ? "" : "(no reply)"), runId, ...(note ? { note } : {}), ...(downloads.length ? { downloads } : {}),
       ...(live.actions.length ? { entries: live.actions } : {}), ...(origin ? { origin } : {}) }];
+}
+/** The finished turn of a request that this tab ended from another place than
+ * its own page, with the question that waited then. */
+export function endedTurns(turn: { id: string; message: string; origin?: TurnOrigin }, receipt: RunReceipt, stoppedId: string): Turn[] {
+  const read = recoveredTurn(receipt);
+  return completedTurns(turn.id, turn.message, { ...read, actions: wordStoppedGate(read.actions, stoppedId) }, turn.origin);
 }
 /** What the server no longer knows, and this tab did not approve either. It
  * speaks of the question that waited: what the request did before that stands. */

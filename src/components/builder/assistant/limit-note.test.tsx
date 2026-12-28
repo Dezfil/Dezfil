@@ -111,14 +111,34 @@ describe("a row's Cancel", () => {
     expect(rows().map((row) => row.textContent)).toEqual(["Publish program?Cancel"]);
     expect(pane.text()).not.toContain("Couldn't cancel it");
   });
-  it("ends a turn this tab knows, which is finished when the person is back on its map", async () => {
-    pane.server.hold(waits(BUSES));
-    await pane.open("B");
+  it("finishes a turn this tab has shown, at once and with nothing of it left to remember, though its map is gone", async () => {
+    const kept = () => sessionStorage.getItem("dezfil.assistant.waiting") ?? "";
+    pane.server.hold(waits(LOST), waits(BUSES));
+    await pane.open("deleted");
     await refused();
+    expect(kept()).toContain(LOST.message);
     await cancel(0);
-    await pane.open("B");
-    expect(pane.card()).toBe("");
-    expect(pane.turns().at(-1)).toContain("so it was not done.");
+    expect(pane.turns()).toEqual([expect.stringMatching(/^Please do poster.*You stopped the request, so this was not done\./)]);
+    expect(conversation.remembered).toEqual([]);
+    expect(kept()).toBe("");
+    // One it never showed leaves with its row.
+    await cancel(0);
+    expect(pane.turns()).toHaveLength(1);
+  });
+  it("forgets it too when the server knows nothing of it, or it had ended before", async () => {
+    pane.server.hold(waits(BUSES), waits(PARKS));
+    await pane.open("B"); await pane.open("C");
+    await refused();
+    expect(conversation.remembered).toHaveLength(2);
+    pane.server.records.delete(BUSES.runId);
+    await cancel(0);
+    expect(conversation.remembered.map((turn) => turn.runId)).toEqual([PARKS.runId]);
+    const usual = pane.server.answer;
+    pane.server.answer = (method, url, body) => method === "DELETE" ? refusal("assistant_run_state", "This operation is not available in the current run state.", 409) : usual(method, url, body);
+    pane.server.hold(ended(PARKS));
+    await cancel(0);
+    expect(conversation.remembered).toEqual([]);
+    expect(pane.turns()).toEqual([expect.stringContaining("Done with parks.")]);
   });
 });
 

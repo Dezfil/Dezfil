@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { WaitingAction } from "@/lib/assistant/runs";
+import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { json, RequestError, runPath } from "./assistant-transport";
@@ -28,18 +28,21 @@ export function LimitNote({ sentence, onDismiss }: { sentence: string; onDismiss
   }, []);
   const cancel = async (action: WaitingAction) => {
     setCancelling(action.id); setFailed(null);
-    const gone = async (): Promise<boolean> => {
-      try { await json(runPath(action.runId), { method: "DELETE" }); return true; }
+    /** How the request ended, null when the server knows none, or undefined
+     * while it goes on waiting. */
+    const end = async (): Promise<RunSnapshot | null | undefined> => {
+      try { return await json<RunSnapshot>(runPath(action.runId), { method: "DELETE" }); }
       catch (e) {
-        if (e instanceof RequestError && e.status === 404) return true;
+        if (e instanceof RequestError && e.status === 404) return null;
         // Answered somewhere else in the meantime: there is nothing to cancel.
-        return read().then((pending) => !pending.some(({ id }) => id === action.id), () => false);
+        if ((await read()).some(({ id }) => id === action.id)) return undefined;
+        return json<RunSnapshot>(runPath(action.runId));
       }
     };
-    const done = await gone();
+    const record = await end().catch(() => undefined);
     setCancelling(null);
-    if (!done) { setFailed(action.id); return; }
-    conversation.cancelled(action.runId);
+    if (record === undefined) { setFailed(action.id); return; }
+    conversation.cancelled(action, record);
     const rest = (waiting ?? []).filter(({ id }) => id !== action.id);
     if (rest.length === 0) onDismiss(); else setWaiting(rest);
   };
