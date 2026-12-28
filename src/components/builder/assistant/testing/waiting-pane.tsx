@@ -110,12 +110,16 @@ export function waitingPane(editor: DocumentEditorPort | null = null) {
     if (!found) throw new Error(`There is no "${name}" button. The pane says: ${container.textContent}`);
     await act(async () => { found.dispatchEvent(new HostEvent("click", { bubbles: true, cancelable: true })); });
   };
-  const type = async (text: string) => {
-    const element = box() as unknown as Record<string, { onChange: (event: unknown) => void }>;
-    await act(async () => { element[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!].onChange({ target: { value: text } }); });
+  const boxHandlers = () => {
+    const element = box() as unknown as Record<string, { onChange: (event: unknown) => void; onKeyDown: (event: unknown) => void }>;
+    return element[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!];
   };
+  const type = async (text: string) => { await act(async () => { boxHandlers().onChange({ target: { value: text } }); }); };
+  /** As the Send button does it. */
+  const submit = async () => { await act(async () => { box().closest("form")!.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); }); };
   return {
-    server, host, container, mutated, settle, button, press, type, box,
+    server, host, container, mutated, settle, button, press, type, box, submit,
+    enter: async () => { await act(async () => { boxHandlers().onKeyDown({ key: "Enter", shiftKey: false, preventDefault() {} }); }); },
     /** Go to a map, or to a page that is none. */
     async open(page: string | null, wait = true) {
       const context = page === null ? { page: "sql" as const, draft: "", selection: null, lastExecution: null }
@@ -127,7 +131,7 @@ export function waitingPane(editor: DocumentEditorPort | null = null) {
     },
     async send(text: string, wait = true) {
       await type(text);
-      await act(async () => { box().closest("form")!.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); });
+      await submit();
       if (wait) await settle();
     },
     async focusWindow(wait = true) {

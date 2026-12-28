@@ -53,7 +53,7 @@ describe("a request the server no longer knows", () => {
   it("says so for a press that comes too late, and nothing else", async () => {
     pane.server.forgetAll();
     pane.server.answer = (_method, _url, body) => body?.resolution ? unknown() : undefined;
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     over();
     expect(pane.turns()[0]).toContain(NOT_DONE);
@@ -63,7 +63,7 @@ describe("a request the server no longer knows", () => {
     const answer = held<Response | undefined>();
     let away = false;
     pane.server.answer = (_method, _url, body) => body?.resolution ? answer.promise : away ? refusal("internal", "Out of order", 500) : undefined;
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     expect(sessionStorage.getItem("dezfil.assistant.waiting"), "written down before anything is sent").toContain('"approved":true');
     away = true;
     answer.give(refusal("internal", "Out of order", 500));
@@ -87,7 +87,7 @@ describe("a request the server no longer knows", () => {
   it("forgets an approval that never arrived, once the server says that it still waits", async () => {
     let lost = true;
     pane.server.answer = (_method, _url, body) => { if (!body?.resolution || !lost) return undefined; lost = false; throw new TypeError("Failed to fetch"); };
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.card()).toContain("Publish trams?");
     pane.server.forgetAll();
@@ -107,7 +107,7 @@ describe("a press after somebody else was first", () => {
     ["stopped", "pending_superseded", STOPPED, () => ended(TRAMS, { state: "interrupted", confirmations: [{ ...TRAMS, decision: "superseded" }] })],
   ])("says that it was %s, and still says so once the finished turn stands", async (_how, code, sentence, record) => {
     refusing(code, () => pane.server.hold(record()));
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.card()).toBe("");
     expect(pane.turns()).toHaveLength(1);
@@ -126,7 +126,7 @@ describe("a press after somebody else was first", () => {
   });
   it("says it beside the outcome that is still to come", async () => {
     refusing("pending_resolved", () => pane.server.hold(waits(TRAMS, { state: "running", pending: undefined })));
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.text()).toContain(ANSWERED);
     expect(pane.text()).not.toContain("still settling");
@@ -135,7 +135,7 @@ describe("a press after somebody else was first", () => {
   it("says it in its own turn, never under the next card", async () => {
     pane.server.hold(waits(PARKS));
     refusing("pending_resolved", () => pane.server.hold(ended(TRAMS)));
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.turns()).toHaveLength(2);
     expect(pane.turns()[0]).toContain(ANSWERED);
@@ -144,7 +144,7 @@ describe("a press after somebody else was first", () => {
   });
   it("goes when the person closes it or clears the conversation", async () => {
     refusing("pending_resolved", () => pane.server.hold(ended(TRAMS)));
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     await pane.press("Dismiss");
     expect(pane.text()).not.toContain(ANSWERED);

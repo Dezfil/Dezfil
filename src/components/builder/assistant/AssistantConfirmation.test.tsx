@@ -14,7 +14,7 @@ describe("the confirmation card", () => {
     expect(visible).toContain("Delete parks_raw?");
     expect(visible).toContain("This deletes the dataset and its data.");
     expect(html.match(/<button/g)).toHaveLength(2);
-    expect(html).toContain(">Confirm</button>"); expect(html).toContain(">Cancel</button>");
+    expect(html).toContain(">Delete table</button>"); expect(html).toContain(">Cancel</button>");
     expect(visible).not.toContain("delete_table");
     // The card's paragraphs are the target and the consequence, nothing else; the status
     // region is the pane's one announcer's, not the card's.
@@ -22,8 +22,8 @@ describe("the confirmation card", () => {
     expect(html).not.toContain('role="status"');
     expect(visible).not.toMatch(/sending another message/i);
   });
-  it("renders nothing but the empty status with no pending action", () => {
+  it("renders nothing with no pending action", () => {
     const html = renderToStaticMarkup(<AssistantConfirmation pending={null} promptId="q" busy={false} resolve={() => {}} />);
-    expect(html).not.toContain("data-confirmation");
+    expect(html).toBe("");
   });
 });

@@ -28,7 +28,7 @@ export function turnPhase({ busy, reading, pending }: PhaseInput): TurnPhase {
 /** The control in Send's slot reads Stop while the turn executes or waits at a card. */
 export const showsStop = (phase: TurnPhase) => phase === "executing" || phase === "parked";
 
-/** The composer is disabled with "Working…" in the same two phases. */
+/** The composer is disabled in the same two phases. */
 export const composerWorking = (phase: TurnPhase) => showsStop(phase);
 
 export interface IndicatorInput {

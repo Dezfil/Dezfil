@@ -15,8 +15,8 @@ import styles from "../AssistantPanel.module.css";
 /**
  * One turn as the pane shows it, live and settled through one structure:
  * the message where it was sent, the record's lines above the answer,
- * the confirmation card inline where it arrives, the answer, and a
- * settled turn's download doors. Settlement changes the view's data,
+ * the answer, a settled turn's download doors, and last the confirmation
+ * card, below the words that explain it. Settlement changes the view's data,
  * never this structure, so an inspection opened on a line stays open and
  * the record never moves. The live turn shows the thinking indicator
  * where its answer will be, and the caret on the text still arriving
@@ -48,9 +48,6 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
       {view.entries.length > 0 && (
         <AssistantRecord entries={view.entries} layerDataDownloads={layerDataDownloads} doors={view.live} failureWords={failureWords} liveText={view.live ? view.text : undefined} />
       )}
-      {view.live && confirmation && (
-        <AssistantConfirmation key={view.pending?.id} pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} />
-      )}
       {answer.trim() !== "" && (
         <div className={styles.assistant}>
           <AssistantReply text={answer} insertable={insertable} inserted={view.inserted} onInsert={onInsert} streaming={view.live && showsCaret(indicators)} />
@@ -62,6 +59,9 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
       {!view.live && view.downloads?.map((d) => (
         <DownloadDoor key={d.kind === "layer" ? `${d.layerId}:${d.format}` : d.href} door={d} layerDataDownloads={layerDataDownloads} />
       ))}
+      {view.live && confirmation && (
+        <AssistantConfirmation key={view.pending?.id} pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} />
+      )}
     </div>
   );
 }

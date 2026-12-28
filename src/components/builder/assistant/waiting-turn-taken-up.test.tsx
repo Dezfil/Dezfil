@@ -84,7 +84,7 @@ describe("a map that is opened", () => {
     };
     await pane.open("A");
     expect(pane.card()).toContain("Publish trams?");
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.turns()[0]).toContain("Done with trams.");
     expect(pane.card()).toContain("Publish parks?");
@@ -166,7 +166,7 @@ describe("a press", () => {
   it("answers the card it was made on, and nothing once that has given way", async () => {
     pane.server.hold(waits(TRAMS));
     await pane.open("A");
-    const late = pressOf("Confirm");
+    const late = pressOf("Publish map");
     pane.server.hold(waits(asked("poster", "A", { runId: TRAMS.runId })));
     await pane.focusWindow();
     expect(pane.card()).toContain("Publish poster?");
@@ -180,8 +180,8 @@ describe("a press", () => {
     const reply = held<Response | undefined>();
     pane.server.answer = (_method, _url, body) => body?.resolution ? reply.promise : undefined;
     await pane.open("A");
-    const again = pressOf("Confirm");
-    await pane.press("Confirm");
+    const again = pressOf("Publish map");
+    await pane.press("Publish map");
     await again();
     pane.server.hold(ended(TRAMS));
     reply.give(lines({ type: "message", text: "Done with trams." }));
@@ -194,7 +194,7 @@ describe("a press", () => {
     pane.server.answer = (_method, _url, body) => body?.resolution ? reply.promise : undefined;
     await pane.open("A");
     expect(conversation.get().waiting).toHaveLength(1);
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     expect(conversation.get().waiting).toEqual([]);
     pane.server.hold(ended(TRAMS));
     reply.give(lines({ type: "message", text: "Done with trams." }));
@@ -292,7 +292,7 @@ describe("beside an editor with a queue of its own", () => {
     await pane.open("A");
     const save = held<void>();
     const saving = document.sequence.enqueue(() => save.promise);
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.press("Stop");
     expect(pane.server.sent("POST", "/api/assistant/messages")).toEqual([]);
     save.give();

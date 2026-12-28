@@ -151,6 +151,14 @@ export class ConversationStore {
     this.set((s) => ({ busy: false, reading: false, settled: s.settled + 1 }));
     this.letGo();
   }
+  /** The last card this pane drew, and whether it came after another one. */
+  private card: { id: string; follows: boolean } | null = null;
+  cardFollows(actionId: string): boolean {
+    if (this.card?.id !== actionId) this.card = { id: actionId, follows: this.card !== null };
+    return this.card.follows;
+  }
+  /** Something new begins, a page or a message: the next card is the first. */
+  noCardYet() { this.card = null; }
   /** The page has not read yet what waits on it. */
   opening = true;
   /** Looks at what waits are silent and hold nothing, so whatever starts
@@ -163,6 +171,7 @@ export class ConversationStore {
   arrive(mapId: string | null) {
     this.here = mapId;
     this.opening = true;
+    this.noCardYet();
     this.looks += 1;
     this.set({ waitingUnread: false });
     this.flight?.abort();

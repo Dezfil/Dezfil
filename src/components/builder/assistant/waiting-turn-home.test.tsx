@@ -165,7 +165,7 @@ describe("what the tab remembers", () => {
       pane.server.hold(ended(ACTION));
       return lines({ type: "message", text: "Done with trams." });
     };
-    await pane.press("Confirm");
+    await pane.press("Publish map");
     await pane.settle();
     expect(pane.turns().at(-1)).toContain("Done with trams.");
     expect(conversation.remembered).toEqual([]);

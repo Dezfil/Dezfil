@@ -201,7 +201,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const message = text.trim();
     // A parked turn takes no message (the field ruling): Stop first.
     if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
-    store.hold(); store.set({ error: null, answerRefused: null, announcements: [TURN_STARTED] });
+    store.hold(); store.noCardYet(); store.set({ error: null, answerRefused: null, announcements: [TURN_STARTED] });
     const origin = originOf(context);
     // The message enters the transcript at once, while the reservation is
     // still out; the draft clears with it. History is composed from the
