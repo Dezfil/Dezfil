@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
+import { isHeldPress, MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
 import kit from "../ui/Menu.module.css";
 import { usePopoverDismiss } from "../ui/Popover";
 import { ChevronIcon, SearchIcon } from "../ui/icons";
@@ -127,7 +127,7 @@ export function InputPicker({
     } else if (e.key === "Enter") {
       e.preventDefault();
       const row = rows[activeIndex];
-      if (row) choose(row);
+      if (row && !isHeldPress(e)) choose(row);
     } else if (e.key === "Escape") {
       // The picker's own Escape: closed here, before the canvas's document
       // listener would read the key as "clear the selection" and close the panel.
@@ -142,6 +142,7 @@ export function InputPicker({
   const onTriggerKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " " || e.key === "Enter") {
       e.preventDefault();
+      if (isHeldPress(e)) return;
       if (open) close();
       else openIt();
     }

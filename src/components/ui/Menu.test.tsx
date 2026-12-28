@@ -1,7 +1,7 @@
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HostElement, installDomHost } from "../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { Button } from "./Button";
 import { Menu, MenuItem, MenuLine, useAskAgain } from "./Menu";
 
@@ -87,6 +87,13 @@ describe("an open menu", () => {
   });
 });
 
+/** A key on what has the focus, as a browser sends it: Enter presses a button or a link unless the page prevents it. */
+function key(name: string, { held = false } = {}) {
+  const on = host.document.activeElement!;
+  const event = Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key: name, repeat: held });
+  act(() => { if (on.dispatchEvent(event) && name === "Enter") on.click(); });
+}
+
 /** The menu drawn again with other props, opened by a press. */
 function openWith(props: Partial<Parameters<typeof Menu>[0]>, items = <MenuItem onSelect={() => {}}>Delete layer</MenuItem>) {
   act(() => root.render(<Menu label="Layer menu" trigger="⋯" {...props}>{items}</Menu>));
@@ -166,6 +173,48 @@ describe("a menu that asks again", () => {
     expect(on()).toBe("Confirm delete");
     press("Cancel");
     expect(on()).toBe("Delete");
+  });
+});
+
+describe("a key that is held down", () => {
+  const on = () => host.document.activeElement?.textContent;
+
+  it("asks, and does not go on to confirm", () => {
+    let deleted = 0;
+    function Rows() {
+      const { asked, ask, cancel, body } = useAskAgain<"delete">();
+      return asked ? (
+        <span ref={body}><MenuItem danger onSelect={() => { deleted += 1; }}>Confirm delete</MenuItem><MenuItem keepOpen onSelect={cancel}>Cancel</MenuItem></span>
+      ) : (
+        <span ref={body}><MenuItem>Rename</MenuItem><MenuItem danger keepOpen onSelect={() => ask("delete")}>Delete</MenuItem></span>
+      );
+    }
+    act(() => root.render(<Menu label="Layer menu" trigger="⋯"><Rows /></Menu>));
+    act(() => button().focus());
+    key("ArrowDown");
+    // The arrows go on while they are held.
+    key("ArrowDown", { held: true });
+    expect(on()).toBe("Delete");
+    key("Enter");
+    expect(on()).toBe("Confirm delete");
+    key("Enter", { held: true });
+    key(" ", { held: true });
+    expect([deleted, on()]).toEqual([0, "Confirm delete"]);
+    key("Enter");
+    expect(deleted).toBe(1);
+  });
+
+  it("does not open the menu again once a row is chosen", () => {
+    let chosen = 0;
+    act(() => root.render(<Menu label="Layer menu" trigger="⋯"><MenuItem onSelect={() => { chosen += 1; }}>Rename</MenuItem></Menu>));
+    act(() => button().focus());
+    key("Enter");
+    expect(on()).toBe("Rename");
+    key("Enter", { held: true });
+    expect([chosen, isOpen()]).toEqual([0, true]);
+    key("Enter");
+    key("Enter", { held: true });
+    expect([chosen, isOpen()]).toEqual([1, false]);
   });
 });
 

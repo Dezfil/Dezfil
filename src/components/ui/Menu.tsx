@@ -16,6 +16,12 @@ import { createPortal } from "react-dom";
 import type { Button } from "./Button";
 import styles from "./Menu.module.css";
 
+/** Enter or Space sent again because it is held down. One press does one
+ * thing: a key still held when a menu opens, closes or asks again must not
+ * press whatever has the focus by then. */
+export const isHeldPress = (e: { key: string; repeat: boolean }) =>
+  e.repeat && (e.key === "Enter" || e.key === " ");
+
 /** Every item can dismiss its own menu without the caller threading a
  * closer through the tree. */
 const MenuClose = createContext<() => void>(() => {});
@@ -248,6 +254,7 @@ export function Menu({
     else openMenu(false);
   };
   const onTriggerKeyDown = (e: ReactKeyboardEvent) => {
+    if (isHeldPress(e)) return e.preventDefault();
     // A keyboard opening moves focus into the menu; a pointer one
     // leaves it on the trigger. Enter and Space are handled here
     // rather than inferred from the click's detail, which is a
@@ -319,7 +326,8 @@ export function Menu({
                 : { position: "fixed", top: 0, left: 0, visibility: "hidden" }
             }
             onKeyDown={(e) => {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              if (isHeldPress(e)) e.preventDefault();
+              else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 moveFocus(e.key === "ArrowDown" ? 1 : -1);
               } else if (e.key === "Home" || e.key === "End") {
