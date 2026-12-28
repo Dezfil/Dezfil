@@ -19,6 +19,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
     `regexp_full_match(name, 'b')`, and `NOT` before it in place of `!~`.
   - `2 * 3!` is 12, as `!` now goes before the operators around it.
   - `x'41'` is one byte and `b'01'` two bits. Both were text.
+  - `round` and `round_even` of a `DOUBLE` go by the number as it is stored. 2.05 is stored
+    a hair lower, so `round(2.05::DOUBLE, 1)` is 2.0; it was 2.1. For the old answer
+    round a decimal, as in `round(x::DECIMAL(18, 6), 1)`.
+  - `levenshtein` and `jaccard` count a letter such as `Ä` as one; it was two.
+  - `approx_count_distinct` still estimates, and gives another estimate.
   - A text that begins with a byte order mark (U+FEFF) keeps it.
 - Compatibility: values whose parts have no names, as `row(1, 2)` and `list_zip` make
   them, come as a list, such as `[1, 2]`, in the answers of queries and in the
