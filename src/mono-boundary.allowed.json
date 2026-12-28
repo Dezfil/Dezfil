@@ -1764,7 +1764,7 @@
     "layer": "digits",
     "id": "src/components/sql/SqlConsole.module.css :: .cardWhen",
     "elements": [
-      "src/components/sql/HistoryList.tsx :: HistoryList <span.cardWhen> {timeOf(h.at)}"
+      "src/components/sql/HistoryList.tsx :: HistoryList <span.cardWhen> {formatClock(h.at)}"
     ]
   },
   {

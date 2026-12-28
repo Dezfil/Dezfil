@@ -1269,7 +1269,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       await page.goto(`/projects/${empty}`);
       await expect(page.getByRole("heading", { name: P("Fresh shelf") })).toBeVisible();
       await expect(page.locator("[data-facts] [data-fact]")).toHaveCount(1);
-      await expect(page.locator('[data-fact="created"]')).toContainText("created");
+      await expect(page.locator('[data-fact="created"]')).toContainText("Created");
       await expect(page.locator("[data-section]")).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toHaveCount(0);
       await expect(page.getByRole("group", { name: "View" })).toHaveCount(0);

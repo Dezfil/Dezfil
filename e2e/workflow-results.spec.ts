@@ -237,7 +237,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(prov.locator("[data-band-input]").first()).toHaveAttribute("data-band-input", t.inputs![0].name);
     expect(await prov.locator("[data-band-input]").first().getAttribute("data-resolution")).toBeNull();
     expect(await prov.locator("[data-band-sql]").innerText()).toBe(String(t.sourceParams!.sql));
-    await expect(prov.locator("[data-band-assumed]")).toHaveText("Coordinates assumed WGS84: an input had no declared coordinate system.");
+    await expect(prov.locator("[data-band-assumed]")).toHaveText("Coordinates assumed WGS 84: an input had no declared coordinate system.");
   });
 
   await test.step("a non-spatial node: the tab survives the selection, Map is unavailable with the reason and falls to Data, Add to a map is unavailable in both places", async () => {

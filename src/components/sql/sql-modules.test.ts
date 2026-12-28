@@ -90,7 +90,7 @@ describe("history", () => {
     expect(groupByDay(list, now).map((g) => [g.label, g.entries.length])).toEqual([
       ["Today", 1],
       ["Yesterday", 1],
-      ["2026-08-20", 1],
+      ["20 Aug 2026", 1],
     ]);
   });
 });

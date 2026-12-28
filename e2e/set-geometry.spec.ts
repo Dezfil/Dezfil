@@ -327,7 +327,8 @@ test.describe("set geometry", () => {
     await expect(applyButton(page)).toBeEnabled();
     await applyButton(page).click();
     await expect(dock(page)).toHaveCount(0);
-    await expect(page.getByText("Lines", { exact: true })).toBeVisible();
+    // The page's chip; the preview's readout says the same word.
+    await expect(page.getByTitle("LINESTRING", { exact: true })).toHaveText("Lines");
     await expect(page.getByRole("button", { name: "Add to a map" })).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="primary"]')).toHaveCount(0);
     await expect(page.getByText("Geometry: column01 read as WKT text, WGS 84 assumed")).toBeVisible();

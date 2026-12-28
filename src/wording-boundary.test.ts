@@ -9,7 +9,7 @@ import ts from "typescript";
  * keyboard offers another:
  *
  * - a date or a time comes from src/components/when.ts, never from the
- *   browser's own form, which changes with its language;
+ *   browser's own form, which changes with its language, nor built by hand;
  * - the coordinate system is "WGS 84", with its space;
  * - an arrow on a screen is the icon, never a typed character.
  *
@@ -18,6 +18,8 @@ import ts from "typescript";
 
 const ROOT = "src";
 
+/** Where dates and times are written. */
+const WRITER = "src/components/when.ts";
 /** The API's own documentation keeps its prose. */
 const API_PROSE = /^src\/lib\/api\/openapi[^/]*\.ts$/;
 /** The names a file may give the system by: read, never shown. */
@@ -43,6 +45,7 @@ export function slips(file: string, source: string): { slip: Slip; site: string 
     if (ts.isPropertyAccessExpression(node)) {
       const name = node.name.text;
       if (name === "toLocaleDateString" || name === "toLocaleTimeString") record("date", node);
+      if (file.startsWith("src/components/") && file !== WRITER && /^get(Hours|Minutes|Seconds|Month)$/.test(name)) record("date", node);
       if (name === "toLocaleString" && ts.isNewExpression(node.expression) && node.expression.expression.getText(sf) === "Date") record("date", node);
     }
     // Asking the browser for its time zone gives it no options; writing a date does.
@@ -71,12 +74,12 @@ describe("one way to write it", () => {
 
   it("reads the whole tree", () => {
     expect(files.length).toBeGreaterThan(300);
-    for (const file of NAMES_READ) expect(files).toContain(file);
+    for (const file of [...NAMES_READ, WRITER]) expect(files).toContain(file);
     expect(files.some((file) => API_PROSE.test(file))).toBe(true);
   });
 
   it.each([
-    ["date", "a date written in the browser's own form: use src/components/when.ts"],
+    ["date", "a date written in the browser's own form or by hand: use src/components/when.ts"],
     ["system", "WGS 84 has a space"],
     ["arrow", "a typed arrow on a screen: use the icon"],
   ] as const)("finds no %s written another way", (slip, why) => {
@@ -88,6 +91,7 @@ describe("one way to write it", () => {
     ["date", "export const a = (at: Date) => at.toLocaleDateString(undefined, { dateStyle: \"medium\" });"],
     ["date", "export const a = (at: Date) => at.toLocaleTimeString();"],
     ["date", "export const a = new Intl.DateTimeFormat(undefined, { hour: \"2-digit\" });"],
+    ["date", "export const a = (at: Date) => `${at.getHours()}:00`;"],
     ["system", "export const A = () => <span title=\"WGS84 was assumed\" />;"],
     ["system", "export const A = () => <span>WGS84 assumed</span>;"],
     ["system", "export const a = (n: string) => `${n}: WGS84 assumed`;"],
