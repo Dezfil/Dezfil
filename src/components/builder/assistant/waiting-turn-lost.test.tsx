@@ -310,6 +310,16 @@ describe("a list that can't be read", () => {
     expect(pane.text()).toContain(UNREAD);
     expect(conversation.get().waiting).toEqual([]);
   });
+  it("leaves a card that is there already, and its dot, as the page opens", async () => {
+    // Loaded again while the request ran: its record brings the card, before
+    // the list was read once.
+    conversation.active = { id: TRAMS.runId, message: TRAMS.message, origin: { page: "builder" }, mapId: "A" };
+    conversation.restored = true;
+    await pane.open("A");
+    expect(pane.card()).toContain("Publish trams?");
+    expect(conversation.get().waiting.map(({ id }) => id)).toEqual(["trams"]);
+    expect(pane.text()).toContain(UNREAD);
+  });
   it("is nobody's concern on a page that is no map, nor on the next page", async () => {
     await pane.open(null);
     expect(pane.text()).not.toContain(UNREAD);

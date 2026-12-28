@@ -87,7 +87,9 @@ export function useWaitingTurns({ here, settled, input, putOnView, unknown, refr
       store.opening = false;
       store.set({ waitingUnread: false });
     } catch {
-      if (current() && opening && here !== null) store.set({ waiting: [], waitingUnread: true });
+      // Nothing is known of what waits here but the card that is on view, which
+      // a request's own record may have brought before the first look ended.
+      if (current() && opening && here !== null) store.set(({ live, waiting }) => ({ waiting: waiting.filter(({ id }) => id === live.pending?.id), waitingUnread: true }));
     }
     if (changed && !opening) refresh();
   };
