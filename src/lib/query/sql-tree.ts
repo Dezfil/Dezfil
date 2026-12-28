@@ -93,18 +93,20 @@ export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<st
   if (!sameStatement(tree, readTree(String(j)))) throw misread();
   return String(s);
 }
-const misread = () => new ApiError("sql_rejected", "The engine would read this query differently from how it is written. Use letters, digits and underscores in the names you give.", 400);
+const misread = (what = "Use letters, digits and underscores in the names you give.") => new ApiError("sql_rejected", `The engine would read this query differently from how it is written. ${what}`, 400);
+const UNCLEAR_END = "Leave out the comment at its end, and what stands between dollar signs or after a backslash.";
 /** A checked statement without the comment or semicolon at its end, so that it
  * can stand in brackets inside another. The engine reads it there as well: it
  * has to end where its bracket does and say the same as alone, or what follows
  * could become a part of it, and a part of it something else. */
 export async function closedSql(conn: DuckDBConnection, sql: string): Promise<string> {
+  sql = sql.trimEnd();
   const body = wrappable(sql);
   const rows = await conn.runAndReadAll("SELECT json_serialize_sql(?::VARCHAR) AS alone, json_serialize_sql(?::VARCHAR) AS inside, json_serialize_sql('SELECT * FROM (SELECT 1) AS q') AS around", [sql, `SELECT * FROM (${body}) AS q`]);
   const [alone, inside, around] = ["alone", "inside", "around"].map((name) => readTree(String(rows.getRowObjects()[0][name])));
-  if (alone.error !== false || (alone.statements as unknown[]).length !== 1) throw misread();
+  if (alone.error !== false || (alone.statements as unknown[]).length !== 1) throw misread(UNCLEAR_END);
   (selectNode(around).from_table as SqlNode).subquery = (alone.statements as unknown[])[0];
-  if (wrappable(body) !== body || !sameStatement(around, inside)) throw misread();
+  if (wrappable(body) !== body || !sameStatement(around, inside)) throw misread(UNCLEAR_END);
   return body;
 }
 /** A tree as SQL that is only read again, and never runs as it is. */

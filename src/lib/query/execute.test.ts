@@ -122,6 +122,8 @@ describe("executeQuery", () => {
       code: "sql_error",
       extra: { position: { line: 2, column: 6 } },
     });
+    // The end that is trimmed off, as the editor writes it, moves nothing.
+    for (const end of [";", "\n", ";\n-- a comment"]) await expect(executeQuery(testAccountScope(), `SELECT *\nFROM nope${end}`)).rejects.toMatchObject({ extra: { position: { line: 2, column: 6 } } });
     await expect(executeQuery(testAccountScope(), "SELECT name FROMM stations")).rejects.toMatchObject({
       code: "sql_error",
       message: expect.stringMatching(/syntax error at or near "stations"/),

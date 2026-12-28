@@ -117,7 +117,7 @@ export async function executeQuery(
       // Where the engine says the problem is, in the user's coordinates —
       // additional to the message, absent when it cannot be mapped.
       const position =
-        error instanceof Error && sql === submittedSql
+        error instanceof Error && submittedSql.startsWith(sql)
           ? enginePosition(error.message, probePrefix)
           : null;
       throw sqlError(error, position ? { position } : {});

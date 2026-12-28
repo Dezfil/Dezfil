@@ -25,11 +25,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - SQL with more than 12 functions such as `lambda x: …` written inside one another
   is refused. Each one more would double the memory the query takes.
 - Shapefiles, GeoPackages, KML and GeoJSON are read by GDAL 3.12, which was 3.8.
-- The assistant speaks to Anthropic in API version `2026-10-21`. A gateway that lets
-  through only the versions it knows has to know this one. The key still arrives in
+- Compatibility: The assistant speaks to Anthropic in API version `2026-10-21`. A
+  gateway that lets through only the versions it knows has to know this one. The key still arrives in
   `X-Api-Key`, with `ANTHROPIC_AUTH_TOKEN` beside it where that is set.
-- In SQL, a table's name can no longer hold a slash or a backslash, also where a
-  `WITH` clause defines it. A catalogue of the engine, such as `duckdb_views()`, is
+- Compatibility: In SQL, a table's name can no longer hold a slash or a backslash,
+  also where a `WITH` clause defines it. A catalogue of the engine, such as `duckdb_views()`, is
   read on its own by `query_table`, takes no `NATURAL JOIN`, and its columns go by
   its name or its alias, without `main.` before them.
 
