@@ -14,12 +14,14 @@ import type { FlowNode, ReadFlowEdge } from "./to-flow";
 import { MAX_ZOOM, MIN_ZOOM, fitOptions } from "./view";
 import { readRailShift } from "../rail-mode";
 import { useCanvasRecovery } from "./WorkflowRecovery";
+import { useLineWays } from "./use-line-ways";
 import { markUnsavedNodes, withOpeningPositions } from "./unsaved-layout";
 import { SavedPositionGhosts } from "./SavedPositionGhosts";
 import styles from "./WorkflowCanvas.module.css";
 
 const NODE_TYPES = { badge: BadgeNode, source: SourceNode, note: NoteNode };
 const EDGE_TYPES = { read: ReadEdge };
+const NO_EDGES: ReadFlowEdge[] = [];
 const ARIA = {
   "node.a11yDescription.default":
     "Press Enter or Space to select. The arrow keys move a selected node; Escape clears the selection.",
@@ -54,6 +56,7 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
   const accepted = recovery.stale ? recovery.document?.layout ?? null : null;
   const saved = accepted ? withOpeningPositions(accepted, opening) : null;
   const nodes = markUnsavedNodes(flowProps.nodes ?? [], saved);
+  const edges = useLineWays(nodes, flowProps.edges ?? NO_EDGES);
   return <>
     {/* The controls come first in the page's order, which is the order Tab
         walks: from the last of them, the lock, the next press reaches a
@@ -64,6 +67,7 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
         <ReactFlow<FlowNode, ReadFlowEdge>
           {...flowProps}
           nodes={nodes}
+          edges={edges}
           className={styles.flow}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
