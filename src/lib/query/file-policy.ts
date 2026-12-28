@@ -48,6 +48,8 @@ const FORBIDDEN = new Set([
   "glob", "sniff_csv", "shapefile_meta",
   // An aggregate's inner state, made from a value the statement chose.
   "to_aggregate_state",
+  // It plans a statement given as a text, which nothing here has checked.
+  "json_serialize_plan",
 ]);
 const SAFE_SETTINGS = new Set([
   "memory_limit", "max_memory", "threads", "worker_threads", "timezone", "calendar", "default_order", "default_null_order",

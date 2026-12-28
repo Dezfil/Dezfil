@@ -41,8 +41,9 @@ export function inspectCatalogues(tree: SqlNode, sources: Map<SqlNode, Set<strin
     if (value.type === "SELECT_NODE") {
       const local = new Map(scope);
       let restricted = false;
-      function relation(node: unknown): void {
-        if (!isSqlNode(node)) return;
+      /** Reads one relation, and answers the catalogues that stand in it. */
+      function relation(node: unknown): Set<string>[] {
+        if (!isSqlNode(node)) return [];
         const catalogues = sources.get(node);
         if (catalogues) inspected.add(node);
         const columns = catalogues ? new Set([...catalogues].flatMap(name => CATALOG_COLUMNS[name])) : null;
@@ -55,9 +56,16 @@ export function inspectCatalogues(tree: SqlNode, sources: Map<SqlNode, Set<strin
           if (!node.alias) for (const catalogue of catalogues!) local.set(catalogue.split(".").at(-1)!, columns);
         }
         if (name) local.set(name, columns);
-        if (node.type === "SUBQUERY") return;
-        for (const key of ["left", "right", "child", "source"]) relation(node[key]);
+        const own = columns ? [columns] : [];
+        if (node.type === "SUBQUERY") return own;
+        const held = [...own, ...["left", "right", "child", "source"].flatMap(key => relation(node[key]))];
         if (node.type !== "BASE_TABLE" && node.type !== "TABLE_FUNCTION" && node.alias && restricted) refuse();
+        // A join by name compares columns that stand nowhere as an expression.
+        if (node.type === "JOIN" && held.length) {
+          const names = Array.isArray(node.using_columns) ? node.using_columns.map(name => String(name).toLowerCase()) : [];
+          if (node.ref_type === "NATURAL" || names.some(name => !held.some(columns => columns.has(name)))) refuse();
+        }
+        return held;
       }
       relation(value.from_table);
       for (const [key, child] of Object.entries(value)) {
