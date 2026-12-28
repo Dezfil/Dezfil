@@ -1,6 +1,7 @@
 "use client";
 
 import { BaseEdge, EdgeLabelRenderer, type ConnectionLineComponentProps, type EdgeProps } from "@xyflow/react";
+import { LINE_INTO_HEAD, PORT_INSET } from "./tile-geometry";
 import type { ReadFlowEdge } from "./to-flow";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -19,6 +20,8 @@ export function referenceCurve(sx: number, sy: number, tx: number, ty: number) {
   };
 }
 
+const HEAD_LENGTH = 10;
+
 /**
  * A read edge: the reference's curve from the producer's
  * output port to the reader's port or side, with an arrowhead (10 by 11,
@@ -27,26 +30,6 @@ export function referenceCurve(sx: number, sy: number, tx: number, ty: number) {
  * lineage) and condition (broken, stale) — as reference 12's edge kinds.
  * Proposed and built-from carry their word.
  */
-/**
- * The library ends an edge at the port box's outer edge, and the box (18)
- * is wider than the circle drawn in it (9, border-box), so the line used to
- * stop short of both circles by 4.5px. It now runs from beside the source
- * circle to beside the target circle, the arrowhead's tip a hair off the
- * circle (on, -08-29: "the tip a little to the right, closer to the
- * circle"; the 3px is their own hand's setting, tried against 4.5). The SQL
- * node's silent side has no circle, so a read that lands there keeps the
- * library's point.
- *
- * The line ends inside the arrowhead, not at its tip: at the tip the head
- * has narrowed to a point while the stroke is still 1.8 wide, so the last
- * pixels of the line showed beside it: zoomed in, the straight line
- * behind the head reads longer than the tip. Four pixels in, the
- * head is wider than the stroke and its round cap alike.
- */
-const PORT_INSET = 3;
-const HEAD_LENGTH = 10;
-const LINE_INTO_HEAD = 4;
-
 export function ReadEdge({ id, sourceX, sourceY, targetX, targetY, data }: EdgeProps<ReadFlowEdge>) {
   const e = data?.edge;
   const sx = sourceX - PORT_INSET;
