@@ -87,6 +87,9 @@ for (const theme of ["light", "dark"] as const) {
       },
     });
 
+    // The mark is drawn anew every frame while a list loads. Asked for less
+    // motion it stands still, and a shot of it can be compared.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const main = page.locator("main");
     for (const screen of SCREENS) {
       armedPath = screen.api;
