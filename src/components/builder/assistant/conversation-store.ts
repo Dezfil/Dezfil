@@ -168,7 +168,7 @@ export class ConversationStore {
   /** The request a Stop was pressed for while its reply was still in flight,
    * or while its message or answer still stood in the document's queue: then
    * nothing is sent. Should the request turn out to wait for an answer, it is
-   * ended once the flight has settled, whatever page is shown by then. */
+   * ended as soon as that is read, whatever page is shown by then. */
   stopAfterFlight: string | null = null;
   /** One submission, resolution or recovery at a time. */
   locked = false;

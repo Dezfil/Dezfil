@@ -18,6 +18,17 @@ const NOT_DONE = "The server no longer holds this request. The action it last as
 const UNCERTAIN = "The outcome is uncertain. Check the affected data.";
 const UNREAD = "Waiting actions couldn't be read. Reload this page to check them.";
 const unknown = () => refusal("pending_unknown", "No such pending action.", 404);
+/** The page is loaded again: every module anew, and of all it held only the
+ * tab's storage. */
+const reload = async () => {
+  const kept = memoryStorage(), { records } = pane.server;
+  for (let i = 0; i < sessionStorage.length; i += 1) kept.setItem(sessionStorage.key(i)!, sessionStorage.getItem(sessionStorage.key(i)!)!);
+  pane.close();
+  vi.resetModules();
+  vi.stubGlobal("sessionStorage", kept);
+  pane = (await import("./testing/waiting-pane")).waitingPane();
+  pane.server.hold(...records.values());
+};
 
 describe("a request the server no longer knows", () => {
   beforeEach(async () => { pane.server.hold(waits(TRAMS)); await pane.open("A"); });
@@ -88,17 +99,6 @@ describe("a request the server no longer knows", () => {
 
 describe("an approval whose reply was lost", () => {
   const answers = () => pane.server.sent("POST", ANSWER).length;
-  /** The page is loaded again: every module anew, and of all it held only the
-   * tab's storage. */
-  const reload = async () => {
-    const kept = memoryStorage(), { records } = pane.server;
-    for (let i = 0; i < sessionStorage.length; i += 1) kept.setItem(sessionStorage.key(i)!, sessionStorage.getItem(sessionStorage.key(i)!)!);
-    pane.close();
-    vi.resetModules();
-    vi.stubGlobal("sessionStorage", kept);
-    pane = (await import("./testing/waiting-pane")).waitingPane();
-    pane.server.hold(...records.values());
-  };
   let replies: () => Response, away: boolean;
   /** The server takes nothing and answers nothing, or answers as told. */
   const serve = () => { pane.server.answer = (_method, _url, body) => body?.resolution ? replies() : away ? refusal("internal", "Out of order", 500) : undefined; };
@@ -158,6 +158,44 @@ describe("an approval whose reply was lost", () => {
     pane.server.forgetAll();
     await pane.focusWindow();
     expect(pane.turns()).toEqual([expect.stringContaining(NOT_DONE)]);
+  });
+});
+describe("a Stop pressed while an answer was on its way, and nothing could be read of it", () => {
+  let away: boolean;
+  beforeEach(async () => {
+    away = false;
+    pane.server.hold(waits(TRAMS)); await pane.open("A");
+    // Neither the answer nor any reading comes through.
+    pane.server.answer = (_method, _url, body) => body?.resolution ? new Promise(() => {}) : away ? refusal("internal", "Out of order", 500) : undefined;
+    await pane.press("Publish map");
+    away = true;
+    await pane.press("Stop");
+    await pane.settle();
+    expect(pane.card()).toBe("");
+    expect(pane.server.sent("DELETE", RECORD)).toEqual([]);
+    away = false;
+  });
+  it.each([
+    ["the person checks the outcome", () => pane.press("Check request outcome")],
+    ["they come back to the window", () => pane.focusWindow()],
+    ["they go to another map", () => pane.open("B")],
+  ])("ends the request as soon as it is found waiting: %s", async (_how, then) => {
+    await then();
+    await pane.settle();
+    expect(pane.server.sent("DELETE", RECORD)).toHaveLength(1);
+    expect(pane.card()).toBe("");
+    expect(pane.turns()).toEqual([expect.stringMatching(/^Please do trams.*You stopped the request, so this was not done\./)]);
+    expect(pane.server.sent("POST", ANSWER)).toHaveLength(1);
+    expect(pane.box().disabled).toBe(false);
+  });
+  it("ends nothing that had come to its end by itself, and nothing later", async () => {
+    pane.server.hold(ended(TRAMS));
+    await pane.focusWindow();
+    expect(pane.turns()).toEqual([expect.stringContaining("Done with trams.")]);
+    pane.server.hold(waits(PARKS));
+    await pane.focusWindow();
+    expect(pane.card()).toContain("Publish parks?");
+    expect(pane.server.calls.filter((call) => call.method === "DELETE")).toEqual([]);
   });
 });
 it("an approval the server refused without taking it leaves no doubt", async () => {

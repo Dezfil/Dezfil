@@ -284,8 +284,9 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   }, [applyReceipt, readOutcome, replace, store]);
   /** Stop. While a card waits its request is ended. While the turn executes:
    * cancellation, the flight aborted, the outcome read as always. The press is
-   * kept until then: the request may have come to its question meanwhile, and
-   * then it is ended as well. */
+   * kept until something says how the request stands: it may have come to its
+   * question meanwhile, or never have got the answer, and then it is ended as
+   * well. */
   const stop = useCallback(async () => {
     const { live, busy } = store.get();
     if (live.pending && !busy) return abandon(live.pending.runId);
@@ -294,15 +295,22 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     if (id && !live.pending) void json(`${runPath(id)}/cancel`, { method: "POST" }).catch(() => {});
     store.flight?.abort();
   }, [abandon, store]);
-  /** A flight ended: a Stop kept while it was in flight now runs. */
+  /** A Stop kept while a flight was under way runs as soon as its request is
+   * known to wait, and is over once the request is. While neither can be read
+   * it stands: a card may not come back that the person has stopped. */
   const abandonRef = useRef(abandon);
   abandonRef.current = abandon;
-  const afterFlight = useCallback(() => {
-    const kept = store.stopAfterFlight; store.stopAfterFlight = null;
-    store.release();
-    if (kept && store.get().waiting.some((action) => action.runId === kept)) void abandonRef.current(kept);
+  const endStopped = useCallback(() => {
+    const kept = store.stopAfterFlight;
+    if (!kept || store.locked) return;
+    const { waiting, recoveryId } = store.get(), waits = waiting.some((action) => action.runId === kept);
+    if (!waits && (recoveryId === kept || store.remembered.some((turn) => turn.runId === kept))) return;
+    store.stopAfterFlight = null;
+    if (waits) void abandonRef.current(kept);
   }, [store]);
-  afterFlightRef.current = afterFlight;
+  afterFlightRef.current = () => { store.release(); endStopped(); };
+  // Whatever read it: the door to the outcome, or a look at what waits.
+  useEffect(endStopped, [endStopped, settled, state.waiting]);
   /** A proposal was inserted: the turn remembers how, so the block says so. */
   const markInserted = useCallback((runId: string, index: number, outcome: InsertOutcome) => {
     store.set((s) => ({ turns: s.turns.map((t) => t.role === "assistant" && t.runId === runId ? { ...t, inserted: { ...t.inserted, [index]: outcome } } : t) }));
