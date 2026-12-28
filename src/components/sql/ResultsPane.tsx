@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { TableFeaturesResult } from "@/lib/table-service";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
 import type { TableListing } from "../api";
@@ -19,13 +18,13 @@ import { Button } from "../ui/Button";
 import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
 import { LayersIcon } from "../ui/icons";
+import { Menu, MenuItem } from "../ui/Menu";
 import { IconDownload, IconMap, IconTable } from "../gallery-icons";
 import { serverUnreachable } from "../failure-copy";
 import { featureCountReadout } from "../feature-readout";
 import { geometryKindWord } from "../geometry-class";
 import { ResultMap } from "./ResultMap";
 import { ResultTable } from "./ResultTable";
-import { useAnchored } from "./use-anchored";
 import type { SchemaEntry } from "./use-schema-inventory";
 import styles from "./SqlConsole.module.css";
 
@@ -128,41 +127,11 @@ export function ResultsPane(p: Props) {
   // The preview reads the dataset by the name its reader types.
   const previewName = shown.kind === "preview" ? shown.table.qualifiedName : null;
   const features = useTableFeatures(previewName);
-  const [downloadOpen, setDownloadOpen] = useState(false);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   // The saved dataset's name, for this execution: the confirmation is a
   // note under the bar, keyed like the download note.
   const [savedAs, setSavedAs] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<LayerExportFormat | null>(null);
-  const dlRef = useRef<HTMLDivElement>(null);
-  const dlBtnRef = useRef<HTMLButtonElement>(null);
-  const dlMenuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!downloadOpen) return;
-    const away = (e: MouseEvent) => {
-      const node = e.target as Node;
-      if (!dlRef.current?.contains(node) && !dlMenuRef.current?.contains(node)) setDownloadOpen(false);
-    };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
-  }, [downloadOpen]);
-  // The menu is placed in viewport coordinates and portalled to the body:
-  // a short results card clips its overflow, and a card that blurs what
-  // lies behind it is the containing block of its fixed descendants.
-  const dlPos = useAnchored(downloadOpen, dlBtnRef, dlMenuRef);
-  // The kit menu's keyboard contract, for a menu that sits at the end of
-  // the page: a keyboard opening moves focus to the first format, arrows,
-  // Home and End move between the formats, and Escape or a choice returns
-  // focus to the trigger.
-  const [dlByKey, setDlByKey] = useState(false);
-  const dlItems = () => Array.from(dlMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
-  useEffect(() => {
-    if (downloadOpen && dlByKey && dlPos) dlMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
-  }, [downloadOpen, dlByKey, dlPos]);
-  const closeDownload = () => {
-    setDownloadOpen(false);
-    dlBtnRef.current?.focus();
-  };
   // A new thing shown clears the download note — adjusted during render
   // against the shown key, so there is no second pass to cascade.
   const shownKey = shown.kind === "result" ? `run:${shown.run.runId}` : shown.kind;
@@ -170,7 +139,6 @@ export function ResultsPane(p: Props) {
   if (noteFor !== shownKey) {
     setNoteFor(shownKey);
     setDownloadNote(null);
-    setDownloadOpen(false);
     setSavedAs(null);
   }
 
@@ -288,84 +256,45 @@ export function ResultsPane(p: Props) {
             >
               <LayersIcon /> Add as map layer
             </Button>
-            <div ref={dlRef} className={styles.menuHost}>
-              <Button
-                ref={dlBtnRef}
-                variant="secondary"
-                aria-haspopup="menu"
-                aria-expanded={downloadOpen}
-                busy={downloading !== null}
-                title="Every row of this result, as a file"
-                onClick={() => {
-                  setDlByKey(false);
-                  setDownloadOpen((o) => !o);
-                }}
-                onKeyDown={(e) => {
-                  if (downloadOpen || (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ")) return;
-                  e.preventDefault();
-                  setDlByKey(true);
-                  setDownloadOpen(true);
-                }}
-              >
-                <IconDownload /> {downloading ? "Preparing…" : "Download"}
-              </Button>
-              {downloadOpen && createPortal(
-                <div
-                  ref={dlMenuRef}
-                  className={`${styles.menu} ${styles.menuAnchored}`}
-                  role="menu"
-                  aria-label="Download format"
-                  style={dlPos ? { top: dlPos.top, left: dlPos.left } : { top: 0, left: 0, visibility: "hidden" }}
-                  onKeyDown={(e) => {
-                    const all = dlItems();
-                    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-                    if (e.key === "Escape") {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      closeDownload();
-                    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                      e.preventDefault();
-                      all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
-                    } else if (e.key === "Home" || e.key === "End") {
-                      e.preventDefault();
-                      (e.key === "Home" ? all[0] : all[all.length - 1])?.focus();
-                    }
+            {/* Another result closes the menu: a format is picked for the
+                result it was opened on. */}
+            <Menu
+              key={`download:${shown.run.runId}`}
+              label="Download format"
+              className={styles.menuHost}
+              triggerAs={Button}
+              busy={downloading !== null}
+              triggerProps={{ title: "Every row of this result, as a file" }}
+              trigger={<><IconDownload /> {downloading ? "Preparing…" : "Download"}</>}
+              menuClassName={styles.formats}
+            >
+              {(
+                [
+                  ["csv", "CSV", "every column; geometry as WKT"],
+                  ["geoparquet", "GeoParquet", "the durable format Dezfil stores"],
+                  ["geojson", "GeoJSON", resultIsMappable(shown.run) ? "features with the first geometry column" : "needs a geometry column"],
+                ] as const
+              ).map(([format, label, note]) => (
+                <MenuItem
+                  key={format}
+                  description={note}
+                  disabled={format === "geojson" && !resultIsMappable(shown.run)}
+                  onSelect={() => {
+                    setDownloading(format);
+                    setDownloadNote(null);
+                    void p.onDownload(format).then(
+                      () => setDownloading(null),
+                      (e: unknown) => {
+                        setDownloading(null);
+                        setDownloadNote(e instanceof Error ? e.message : "The download could not be prepared.");
+                      },
+                    );
                   }}
                 >
-                  {(
-                    [
-                      ["csv", "CSV", "every column; geometry as WKT"],
-                      ["geoparquet", "GeoParquet", "the durable format Dezfil stores"],
-                      ["geojson", "GeoJSON", resultIsMappable(shown.run) ? "features with the first geometry column" : "needs a geometry column"],
-                    ] as const
-                  ).map(([format, label, note]) => (
-                    <button
-                      key={format}
-                      type="button"
-                      role="menuitem"
-                      className={styles.menuItem}
-                      disabled={format === "geojson" && !resultIsMappable(shown.run)}
-                      onClick={() => {
-                        closeDownload();
-                        setDownloading(format);
-                        setDownloadNote(null);
-                        void p.onDownload(format).then(
-                          () => setDownloading(null),
-                          (e: unknown) => {
-                            setDownloading(null);
-                            setDownloadNote(e instanceof Error ? e.message : "The download could not be prepared.");
-                          },
-                        );
-                      }}
-                    >
-                      <b>{label}</b>
-                      <span>{note}</span>
-                    </button>
-                  ))}
-                </div>,
-                document.body,
-              )}
-            </div>
+                  {label}
+                </MenuItem>
+              ))}
+            </Menu>
             <SaveResultAsDataset
               key={shown.run.runId}
               sql={shown.run.sql}

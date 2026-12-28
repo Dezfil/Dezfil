@@ -391,7 +391,7 @@ const KEPT: Record<string, Record<string, string>> = {
 
 /** The menus that still dress themselves, until the kit does. */
 const TO_GO: string[] = [
-  "Assistant's model", "SQL snippets", "SQL results, Download", "Map search", "Workflow input picker",
+  "Map search", "Workflow input picker",
 ];
 
 /** Every problem of a menu over its states, each named once. */

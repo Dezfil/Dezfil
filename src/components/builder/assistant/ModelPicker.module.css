@@ -71,12 +71,6 @@
   left: 0;
   min-width: 208px;
   max-width: 100%;
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--surface-menu-shadow);
-  padding: 4px;
   /* Bound to the pane it opens in: the picker measures the room above the
      chip and writes it to the wrap (menu-room.ts); the fallback is for a
      picker no pane holds. The list scrolls inside only when it would not
@@ -92,58 +86,17 @@
   to { opacity: 1; transform: none; }
 }
 
-.head {
-  margin: 0;
-  padding: 6px 8px 3px;
-  font-size: var(--text-meta);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.item:hover {
-  background: var(--bg-hover);
-}
-
-.words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.item b {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--fg);
-}
-
+/* An identity is a name to be typed: the code face, on one line. */
 .identity {
+  display: block;
   font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tick {
+  align-self: center;
   width: 14px;
   color: var(--accent);
   display: inline-flex;
@@ -157,34 +110,8 @@
   stroke-width: 2.6;
 }
 
-.item[aria-checked="false"] .tick {
+[aria-checked="false"] > .tick {
   visibility: hidden;
-}
-
-.separator {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--border);
-}
-
-/* An effort level is a row of the same list, one per level with the tick
-   on the current one, a little shorter than a model row since it carries
-   no identity line. */
-.level {
-  padding: 5px 8px;
-}
-
-.label {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: var(--fg);
-  white-space: nowrap;
-}
-
-.level[aria-checked="true"] .label {
-  font-weight: 600;
 }
 
 /* On a phone. */

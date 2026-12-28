@@ -1177,7 +1177,8 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
       "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
-      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}"
+      "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
+      "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}"
     ]
   },
   {
@@ -1491,21 +1492,6 @@
       "src/components/SourceNav.tsx :: SourceNavButton <small> {spec.desc}",
       "src/components/SourceNav.tsx :: SourceNavButton <span.logo> {spec.logo}",
       "src/components/SourceNav.tsx :: SourceNavButton <strong> {spec.title}"
-    ]
-  },
-  {
-    "layer": "opacity",
-    "id": "src/components/sql/SqlConsole.module.css :: .menuItem:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <button.menuItem>",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <button.menuItem>"
-    ],
-    "inside": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <b> {label}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {note}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <b> {s.name}",
-      "src/components/sql/SnippetsMenu.tsx :: SnippetsMenu <span> {describeSnippet(s, context)}"
     ]
   },
   {

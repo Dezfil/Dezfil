@@ -237,8 +237,6 @@ export const MEMBERS: Member[] = [
   // draws it, and the rest are panels, hints and notices, which are none.
   ...([
     [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
-    [C + "builder/assistant/ModelPicker.module.css", ".menu", STRONG, "the model picker"],
-    [C + "sql/SqlConsole.module.css", ".menu", STRONG, "the SQL page's menu"],
     [C + "builder/search/SearchControl.module.css", ".panel", FULL, "the search results"],
     [C + "workflow-canvas/InputPicker.module.css", ".pop", FULL, "the input picker"],
     [C + "sharing/ShareDialog.module.css", ".results", FULL, "the share dialog's results"],

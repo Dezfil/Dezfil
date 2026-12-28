@@ -74,7 +74,7 @@
     background: var(--row-ground);
   }
 
-  /* With a description the icon and a tick stand by the first line. */
+  /* With a description the icon stands by the first line. */
   .item:has(.description) {
     align-items: flex-start;
   }
