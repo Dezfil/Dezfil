@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "../testing/dom-host";
+import fieldStyles from "../ui/Field.module.css";
 import { MapsTab } from "./MapsTab";
 import { instanceReadFixture } from "./read-fixture";
 
@@ -188,8 +189,21 @@ describe("Maps", () => {
     expect(saved("Starting view")).toEqual(["Saved"]);
     await typeAndLeave("Zoom", "23");
     expect(writes()).toHaveLength(1);
-    expect(row("Starting view").textContent).toContain("Zoom: Enter a number from 0 to 22.");
+    expect(row("Starting view").textContent).toContain("Enter a number from 0 to 22.");
     expect(field("Zoom").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("names the starting view's numbers as every form does, each with its own message under it", async () => {
+    await open();
+    for (const name of ["Latitude", "Longitude", "Zoom"]) {
+      const label = field(name).closest("label")!;
+      expect(label.querySelectorAll("span").find(span => span.className === fieldStyles.label)?.textContent, name).toBe(name);
+      await typeAndLeave(name, "900");
+      const id = field(name).getAttribute("aria-describedby")!;
+      // Outside the label, so the field's name does not grow by it, and in the field's own column.
+      expect(label.querySelector(`[id="${id}"]`), name).toBeNull();
+      expect(label.parentElement!.querySelector(`[id="${id}"]`)?.textContent, name).toMatch(/^Enter a number from -?\d+ to \d+\.$/);
+    }
   });
 
   it("sets latitude and longitude in one write from a click on the world locator, leaving the zoom, and moves its mark", async () => {
@@ -218,7 +232,7 @@ describe("Maps", () => {
     await type("Zoom", "30");
     expect(saved("Starting view")).toEqual([]);
     await enter("Zoom");
-    expect(row("Starting view").textContent).toContain("Zoom: Enter a number from 0 to 22.");
+    expect(row("Starting view").textContent).toContain("Enter a number from 0 to 22.");
     expect(saved("Starting view")).toEqual([]);
     await leave("Zoom");
     await settle();
@@ -230,7 +244,7 @@ describe("Maps", () => {
     await act(async () => props(locator).onClick({ clientX: box.left + 0.75 * box.width, clientY: y, currentTarget: { getBoundingClientRect: () => box } }));
     await settle();
     expect(writes().at(-1)).toEqual({ "newMap.latitude": 51.5, "newMap.longitude": 90 });
-    expect(row("Starting view").textContent).toContain("Zoom: Enter a number from 0 to 22.");
+    expect(row("Starting view").textContent).toContain("Enter a number from 0 to 22.");
     expect(saved("Starting view")).toEqual([]);
     // The zoom corrected and kept: the row's Saved returns.
     await typeAndLeave("Zoom", "3");

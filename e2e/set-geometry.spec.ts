@@ -13,6 +13,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 // map assertion here would be vacuous, so each first confirms a canvas.
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { lookOf } from "./form-fields-support";
 import { mintShapefileZip } from "./mint-shapefile";
 import { routeHouse, seedCsv, seedFile, trackConsole, type ConsoleError } from "./support";
 
@@ -431,6 +432,9 @@ test.describe("set geometry", () => {
     await expect(dock(page).getByLabel("Latitude column")).toHaveValue("y");
     await expect(dock(page).locator('[data-notice="not-degrees"]')).toContainText("These numbers are not degrees. Choose the projection they are in.");
     await expect(projectionField(page)).toHaveAttribute("data-attn", "true");
+    // Its edge is amber, not red: a choice is still to be made, and nothing is wrong yet.
+    await expect.poll(async () => { const choice = await lookOf(projectionField(page)); return choice.edge === choice.tone.amber; }).toBe(true);
+    await expect(projectionField(page)).not.toHaveAttribute("aria-invalid", "true");
     await expect(dock(page)).toContainText("0 of 3 sampled rows can be read.");
     await expect(page.locator("[data-preview-refusal]")).toContainText("Nothing can be drawn until the projection is chosen.");
     await expect(applyButton(page)).toBeDisabled();

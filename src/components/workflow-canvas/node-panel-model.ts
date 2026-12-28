@@ -177,8 +177,8 @@ export interface PickerOption {
  * that the link rules accept first, then the ones they refuse with each
  * reason (a node whose output has no name yet among them, identified by
  * its label), then the workspace tables not on the canvas. A current
- * value none of the groups hold is the control's to show, marked not
- * accepted (`currentOption`).
+ * value none of the groups hold is the control's to show, and the panel says
+ * under it why it is not accepted (`currentOption`).
  */
 export function pickerOptions(args: {
   to: NodeMember;

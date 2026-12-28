@@ -1,15 +1,17 @@
 import type { LayoutNote } from "@/lib/metadata/recipe-layouts";
 import { readKey } from "../workflow-producers";
-import { arrangeByDependency, placeBeside, type Positions } from "./arrange";
+import { arrangeByDependency, type Positions } from "./arrange";
 import type { CanvasGraph } from "./graph";
+import { landTiles } from "./landing";
 
 export type { LayoutNote };
 
 /**
  * Where the members open: a written layout places every member it names,
- * and one it does not name goes beside the graph; an unwritten layout (no
- * write time) gets the dependency arrangement, in memory. Nothing here
- * writes; the coordinator does, on a completed move or Arrange.
+ * and one it does not name lands in the column after what it reads. A
+ * layout that places none of them, unwritten or holding notes alone, gets
+ * the dependency arrangement, in memory. Nothing here writes; the
+ * coordinator does, on a completed move or Arrange.
  */
 
 export interface LayoutRead {
@@ -21,16 +23,20 @@ export interface LayoutRead {
   updatedAt: string | null;
 }
 
-export function initialPositions(graph: CanvasGraph, layout: LayoutRead): Positions {
-  if (layout.updatedAt === null) return arrangeByDependency(graph.members, graph.edges);
+/** The places a written layout holds for the graph's members, by member. */
+export function savedPlaces(graph: CanvasGraph, layout: LayoutRead): Positions {
+  if (layout.updatedAt === null) return {};
   const sourceAt = new Map(Object.entries(layout.sources).map(([name, p]) => [readKey(name), p]));
-  const placed: Positions = {};
-  const unplaced: string[] = [];
+  const places: Positions = {};
   for (const m of graph.members) {
     const at = m.kind === "node" ? layout.steps[m.id] : sourceAt.get(readKey(m.name));
-    if (at) placed[m.id] = { x: at.x, y: at.y };
-    else unplaced.push(m.id);
+    if (at) places[m.id] = { x: at.x, y: at.y };
   }
-  for (const id of unplaced) placed[id] = placeBeside(placed);
-  return placed;
+  return places;
+}
+
+export function initialPositions(graph: CanvasGraph, layout: LayoutRead): Positions {
+  const saved = savedPlaces(graph, layout);
+  if (Object.keys(saved).length === 0) return arrangeByDependency(graph.members, graph.edges);
+  return { ...saved, ...landTiles(graph.members.filter((m) => !saved[m.id]), graph.edges, saved) };
 }

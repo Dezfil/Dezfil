@@ -46,6 +46,15 @@ export function unechoedPlacements(placements: Positions, held: (id: string) => 
   return rest;
 }
 
+/** What the record measures the next step from once a read has landed: the
+ * screen, except a tile in the hand. That one counts from where it was
+ * picked up, or a read in the middle of a drag would leave its Undo only
+ * the way since the read. */
+export function baselineAfterRead(nodes: FlowNode[], screen: Positions, before: Positions): Positions {
+  const inHand = nodes.filter((n) => isMemberNode(n) && n.dragging && before[n.id]);
+  return { ...screen, ...Object.fromEntries(inHand.map((n) => [n.id, before[n.id]])) };
+}
+
 /** The first free spot at or right of `spot`: one that overlaps no
  * member's box, stepping by a member's width plus a gutter. */
 export function nudgeFree(spot: Positions[string], taken: Positions, w: number, h: number): Positions[string] {

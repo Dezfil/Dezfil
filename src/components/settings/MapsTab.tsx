@@ -3,10 +3,10 @@ import { BasemapThumb, type ThumbStyle } from "@/components/map/BasemapThumb";
 import { useTheme } from "@/components/theme";
 import { CornerPicker } from "@/components/ui/CornerPicker";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { Select } from "@/components/ui/Field";
+import { FieldLabel, Select } from "@/components/ui/Field";
 import type { BasemapKey } from "@/lib/basemap";
 import { isCorner } from "@/lib/corners";
-import { DefaultsCardView, DefaultsNumber, invalid, keptNumber, RowErrors, rowSaved, useDefaultsUnit } from "./defaults-card";
+import { DefaultsCardView, DefaultsNumber, invalid, keptNumber, NumberError, RowErrors, rowSaved, useDefaultsUnit } from "./defaults-card";
 import { choiceValues, choiceWords, DEFAULTS_TABS, offeredBasemaps, startsOn } from "./defaults-table";
 import { useInstanceRead, type InstanceRead } from "./instance-read";
 import { CycleSwatches, LayerSample } from "./LayerSample";
@@ -64,15 +64,17 @@ function NewMapsCard({ unit, snapshot, settings, offered }: CardProps & { settin
     <SettingRow id={view.id} label={view.label} stack mark={rowSaved(view, snapshot) ? <SavedMark /> : null}>
       <div className={styles.startingView}>
         <div className={styles.viewFields}>
-          {view.fields.map((field, index) => <label key={field.key} className={styles.field}>
-            <span>{field.label}</span>
-            <DefaultsNumber row={view} index={index} setting={settings[field.key]} unit={unit} snapshot={snapshot} name={field.label ?? view.label} />
-          </label>)}
+          {view.fields.map((field, index) => <div key={field.key} className={styles.viewField}>
+            <label className={styles.field}>
+              <FieldLabel>{field.label}</FieldLabel>
+              <DefaultsNumber row={view} index={index} setting={settings[field.key]} unit={unit} snapshot={snapshot} name={field.label ?? view.label} />
+            </label>
+            <NumberError row={view} index={index} snapshot={snapshot} />
+          </div>)}
         </div>
         <WorldLocator latitude={kept("newMap.latitude")} longitude={kept("newMap.longitude")} zoom={kept("newMap.zoom")}
           onPick={place => unit.keepTogether({ "newMap.latitude": String(place.latitude), "newMap.longitude": String(place.longitude) })} />
       </div>
-      <RowErrors row={view} snapshot={snapshot} numbers />
     </SettingRow>
   </DefaultsCardView>;
 }

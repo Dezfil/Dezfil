@@ -23,7 +23,7 @@ import { normalName } from "../workflow-producers";
 import { effectiveParameters, type CanvasGraph, type NodeMember } from "./graph";
 import { outputNameTaken, readerAddressOf } from "./home-names";
 import { expectedClass } from "./link-rules";
-import { callouts, pickerOptions, savedColumns, unproducedOutput } from "./node-panel-model";
+import { callouts, currentOption, pickerOptions, savedColumns, unproducedOutput } from "./node-panel-model";
 import { InputPicker } from "./InputPicker";
 import { usePanelDraft, type Draft } from "./use-panel-draft";
 import { GeometryGlyph } from "../ui/operation-icons";
@@ -212,6 +212,9 @@ export function NodePanel({
             {operation.inputs.map((input) => {
               const current = typeof values[input.name] === "string" ? (values[input.name] as string) : "";
               const options = pickerOptions({ to: member, port: input.name, graph, operations, tables });
+              // What stands under the input: the link rules' own word on what it reads, else the server's.
+              const unfit = currentOption(current, options)?.reason;
+              const inputWrong = unfit ? `Not accepted: ${unfit}` : (refusals[input.name] ?? null);
               // The accepted kinds as glyphs: `any` reads as the three and
               // a table without geometry.
               const kinds = input.accepts.includes("any") ? ["point", "line", "polygon", "none"] : [...input.accepts];
@@ -229,7 +232,7 @@ export function NodePanel({
                       options={options}
                       disabled={inert}
                       disabledReason={inertReason}
-                      problemId={refusals[input.name] ? `input-${input.name}-problem` : null}
+                      problemId={inputWrong && `input-${input.name}-problem`}
                       onPick={(value) => set(input.name, value ?? undefined, true)}
                     />
                     {current ? (
@@ -242,7 +245,7 @@ export function NodePanel({
                     ) : null}
                   </div>
                   <FieldMessage id={`input-${input.name}-problem`} polite className={styles.atField} data-refusal={input.name}>
-                    {refusals[input.name]}
+                    {inputWrong}
                   </FieldMessage>
                   <div className={styles.accepts} aria-label={`Accepts ${kinds.map(kindWord).join(", ")}`} data-accepts={kinds.join(" ")}>
                     {kinds.map((k) => (

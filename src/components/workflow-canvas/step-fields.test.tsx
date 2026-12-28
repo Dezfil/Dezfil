@@ -66,6 +66,16 @@ describe("a workflow step's fields", () => {
     expect(spoken()).toEqual(["There is no dataset named stops.", "That distance is too far here.", "That name is reserved."]);
   });
 
+  it("say why the input it reads is not accepted in the same place, before what the server says", async () => {
+    await open({ input: "gone", distance: 500, name: "ring" }, { input: "The server says no." });
+    const picker = form.one('[data-input="input"]');
+    expect(form.wrong(picker)).toBe("Not accepted: “gone” is not on the canvas or in the workspace.");
+    expect(form.main.textContent).not.toContain("The server says no.");
+    expect(spoken()).toEqual(["Not accepted: “gone” is not on the canvas or in the workspace."]);
+    await open({ input: "stops", distance: 500, name: "ring" });
+    expect(form.wrong(form.one('[data-input="input"]'))).toBeNull();
+  });
+
   it("say nothing about a name that is settled", async () => {
     await open({ input: "stops", distance: 500, name: "ring" });
     expect(form.all("[data-name-problem]")).toHaveLength(0);

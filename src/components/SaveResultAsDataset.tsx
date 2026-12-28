@@ -8,7 +8,8 @@ import {
   runOperationToCompletion,
   type RunState,
 } from "./operation-run-client";
-import { NameField, type NamingProblem } from "./NameField";
+import { nameProblem } from "./builder/drawer/operation-form";
+import { badName, NameField, type NamingProblem } from "./NameField";
 import { Button } from "./ui/Button";
 import { popoverTriggerProps, usePopoverDismiss } from "./ui/Popover";
 import { useAnchored } from "./sql/use-anchored";
@@ -89,6 +90,13 @@ export function SaveResultAsDataset({
 
   async function save() {
     if (inFlight.current) return; // a second press while one is in flight is inert
+    // A name that is none is said before anything is sent: what comes back
+    // after that is about the name only where it says so.
+    const unusable = nameProblem(name, () => false);
+    if (unusable) {
+      setError(badName(unusable));
+      return;
+    }
     inFlight.current = true;
     // Busy from the press, not from the acceptance: no dead interval.
     setBusy(true);
@@ -106,7 +114,7 @@ export function SaveResultAsDataset({
         setOpen(false);
         onSaved?.(outcome.name);
       } else {
-        setError({ words: outcome.message, name: outcome.code === "name_taken" || name.trim() === "" });
+        setError({ words: outcome.message, name: outcome.code === "name_taken" });
       }
     } finally {
       inFlight.current = false;

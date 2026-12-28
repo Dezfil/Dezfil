@@ -223,7 +223,7 @@ test("Run all: the confirmation, the run across the tiles and the dock, the outc
 
   await test.step("Run again on a produced node is its own run with one member; a change typed just before is saved first and runs", async () => {
     await selectTile(page, `${stations}_c`);
-    const sql = panel(page).getByLabel(/^sql/);
+    const sql = panel(page).getByLabel(/^SQL/);
     await sql.fill(`SELECT name, 1 AS marked FROM ${stations}_b`);
     await panel(page).locator("[data-run-node]").click();
     await expect.poll(async () => (await listRuns(page, id)).length).toBe(2);
@@ -321,7 +321,7 @@ test("the diamond: a failed member says why, its dependent is not run, the indep
   await expect(entries.first()).toContainText("Partly completed · 2 of 4 succeeded");
   // A proposal on the produced base: a run applies it when it succeeds.
   await selectTile(page, `${stations}_base`);
-  await panel(page).getByLabel(/^sql/).fill(`SELECT name, riders FROM ${stations}`);
+  await panel(page).getByLabel(/^SQL/).fill(`SELECT name, riders FROM ${stations}`);
   await expect(member(page, `${stations}_base`)).toHaveAttribute("data-state", "edited");
   await panel(page).locator("[data-run-node]").click();
   await expect(dock(page)).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
@@ -369,7 +369,7 @@ test("a slow statement: waiting and running across the tiles, the unsettled memb
     // The definition's inert parts: the inputs and parameters, the name, the
     // preview.
     await expect(panel(page).locator("fieldset[data-inert]")).toHaveCount(3);
-    await expect(panel(page).getByLabel(/^sql/)).toBeDisabled();
+    await expect(panel(page).getByLabel(/^SQL/)).toBeDisabled();
     await expect(panel(page).getByLabel("Dataset name")).toBeDisabled();
     await expect(panel(page).locator("[data-remove-withheld]")).toBeVisible();
     await expect(panel(page).locator("[data-remove-node]")).toHaveCount(0);
@@ -502,7 +502,7 @@ for (const mode of ["node", "all"] as const) {
         answered++;
       });
       await page.goto(`/workflows/${id}`); await settled(page); await selectTile(page, name);
-      const sql = panel(page).getByLabel(/^sql/);
+      const sql = panel(page).getByLabel(/^SQL/);
       const unsaved = `SELECT name, 99 AS marked FROM ${stations}`;
       await sql.fill(unsaved);
       const pressRun = async () => {
@@ -519,7 +519,7 @@ for (const mode of ["node", "all"] as const) {
           await pressRun(); release!();
         } else {
           await expect.poll(() => answered).toBe(1);
-          if (seedKind === "refused") await expect(panel(page).getByText("This SQL edit was refused.", { exact: true })).toBeVisible();
+          if (seedKind === "refused") await expect(panel(page).locator("[data-refusal='sql']")).toHaveText("This SQL edit was refused.");
           else await expect(whisper).toBeVisible();
           await pressRun();
         }
@@ -530,13 +530,13 @@ for (const mode of ["node", "all"] as const) {
       });
       await test.step("another node saves; close and reopen preserve the value and its recovery", async () => {
         await selectTile(page, otherName);
-        await panel(page).getByLabel(/^sql/).fill(`SELECT name, riders FROM ${stations}`);
+        await panel(page).getByLabel(/^SQL/).fill(`SELECT name, riders FROM ${stations}`);
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === b)?.parameters as Json)?.sql).toBe(`SELECT name, riders FROM ${stations}`);
         if (seedKind !== "refused") await expect(whisper.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
         await selectTile(page, name); await panel(page).getByRole("button", { name: "Close panel", exact: true }).click();
         await expect(panel(page)).toHaveCount(0); await selectTile(page, name);
-        await expect(panel(page).getByLabel(/^sql/)).toHaveValue(unsaved);
-        if (seedKind === "refused") await expect(panel(page).getByText("This SQL edit was refused.", { exact: true })).toBeVisible();
+        await expect(panel(page).getByLabel(/^SQL/)).toHaveValue(unsaved);
+        if (seedKind === "refused") await expect(panel(page).locator("[data-refusal='sql']")).toHaveText("This SQL edit was refused.");
         else await expect(whisper.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
         await pressRun(); await expect(notice()).toContainText("Couldn't save the change, so nothing started.");
         expect(starts).toBe(0); expect(await listRuns(page, id)).toEqual([]);
@@ -545,10 +545,10 @@ for (const mode of ["node", "all"] as const) {
         blocked = false;
         const expected = seedKind === "refused" ? 100 : 99;
         const acceptedSql = `SELECT name, ${expected} AS marked FROM ${stations}`;
-        if (seedKind === "refused") await panel(page).getByLabel(/^sql/).fill(acceptedSql);
+        if (seedKind === "refused") await panel(page).getByLabel(/^SQL/).fill(acceptedSql);
         else await whisper.getByRole("button", { name: "Retry", exact: true }).click();
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === a)?.parameters as Json)?.sql).toBe(acceptedSql);
-        await expect(panel(page).getByLabel(/^sql/)).toHaveValue(acceptedSql);
+        await expect(panel(page).getByLabel(/^SQL/)).toHaveValue(acceptedSql);
         await expect(panel(page).getByText("This SQL edit was refused.", { exact: true })).toHaveCount(0);
         await pressRun(); await expect(dock(page)).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
         expect(starts).toBe(1); expect(await listRuns(page, id)).toHaveLength(1);

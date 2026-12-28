@@ -146,7 +146,7 @@ describe.each([
     await leave("Zoom");
     await settleSteps();
     expect(writes().map(request => [request.body, request.status, request.refusal])).toEqual([[{ "newMap.latitude": 51.5074 }, 200, null]]);
-    expect(row("Starting view").textContent).toContain("Zoom: Enter a number from 0 to 22.");
+    expect(row("Starting view").textContent).toContain("Enter a number from 0 to 22.");
     expect(field("Zoom").value).toBe("30");
     expect(field("Zoom").getAttribute("aria-invalid")).toBe("true");
     expect(saved("Starting view")).toEqual([]);
@@ -157,7 +157,7 @@ describe.each([
     await answered();
     expect(writes().map(request => request.body).slice(1)).toEqual([{ "newMap.latitude": 51.5, "newMap.longitude": 90 }]);
     expect(field("Zoom").value).toBe("30");
-    expect(row("Starting view").textContent).toContain("Zoom: Enter a number from 0 to 22.");
+    expect(row("Starting view").textContent).toContain("Enter a number from 0 to 22.");
 
     // The card's Reset, then its Undo.
     await press(card("New maps"), "Reset to defaults");

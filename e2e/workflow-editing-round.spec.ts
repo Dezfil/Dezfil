@@ -268,7 +268,7 @@ test("the lock: each edit path refused with the reason, navigation and runs kept
     // The fieldsets are disabled (a control inside reads so; Playwright does not read a fieldset's
     // own flag).
     await expect(panel(page).locator("fieldset[data-inert]").first()).toHaveAttribute("disabled", "");
-    await expect(panel(page).getByRole("spinbutton", { name: /^distance/i })).toBeDisabled();
+    await expect(panel(page).getByRole("spinbutton", { name: /^Distance/ })).toBeDisabled();
     await expect(picker(page)).toBeDisabled();
     await expect(panel(page).locator("[data-remove-withheld]")).toHaveText(LOCK);
     await expect(panel(page).getByRole("button", { name: "Remove node" })).toHaveCount(0);

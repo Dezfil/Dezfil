@@ -22,11 +22,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list did not load, the page says whether the server is busy, slow or out of reach.
 - What a search leaves of a list, such as "2 of 14 shown", stands beside **Sort**. The
   page no longer moves while you type.
+- A step that is added to a workflow lands in the column after the datasets it reads,
+  in the next free row, and no longer to the right of everything. Tiles that stand on
+  the canvas stay where they are.
 
 ### Fixed
 
 - The project filter keeps the project you picked, and its other projects, while the
   list loads or when it did not load. Before, it said **All projects** there.
+- A line on a workflow's canvas goes around the tiles that stand in its way. It ran
+  behind them, so that a dataset could look linked to a step it only passed.
+- A run that ends while you drag a tile no longer splits the drag's Undo in two.
 
 ## [0.11.1]
 

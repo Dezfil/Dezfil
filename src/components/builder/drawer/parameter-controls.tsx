@@ -14,6 +14,7 @@ import {
   parameterLabel,
   parameterTitle,
 } from "./operation-form";
+import { refusedCalculation, type Calculation, type CalculationPart } from "./refused-calculation";
 import { useTableColumns } from "./use-operations";
 import styles from "./ParameterForm.module.css";
 
@@ -67,10 +68,15 @@ export function ParameterRow({
   const messageId = `param-${parameter.name}-problem`;
   // The two number controls check what is typed themselves, and say one thing at a time.
   const checksItself = parameter.type === "number" || parameter.type === "number_list";
+  // Checkboxes, or rows of calculations: no single field for the name to
+  // point at, so it names the group they are read as.
+  const several = parameter.type === "enum_list" || parameter.type === "column_list" || parameter.type === "field_list";
+  const nameId = `param-${parameter.name}-name`;
+  const refusedBy = refusal ? messageId : undefined;
   return (
     <div className={styles.field}>
       <FieldLabel
-        htmlFor={`param-${parameter.name}`}
+        {...(several ? { id: nameId } : { htmlFor: `param-${parameter.name}` })}
         note={parameter.unit === "metres" ? "(m)" : parameter.unit === "minutes" ? "(min)" : undefined}
       >
         {parameterTitle(parameter.name)}
@@ -141,7 +147,7 @@ export function ParameterRow({
               ))}
             </Select>
           ) : parameter.type === "enum_list" ? (
-            <div className={styles.checks}>
+            <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
               {(parameter.options ?? []).map((option) => {
                 const chosen = Array.isArray(value) && value.includes(option);
                 return (
@@ -169,7 +175,7 @@ export function ParameterRow({
             // editor below builds `{aggregate, field}` entries; a grouping or a
             // plain carry wants names, and rendering one as the other sends a
             // shape the run refuses.
-            <div className={styles.checks}>
+            <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
               {(columns ?? []).length === 0 && givenColumns === undefined && (
                 <p className={styles.help}>Choose an input first.</p>
               )}
@@ -222,6 +228,9 @@ export function ParameterRow({
               // the operation refuses or a name it ignores.
               aggregates={(parameter.options as Aggregate[] | undefined) ?? AGGREGATES}
               aliasable={parameter.aliasable !== false}
+              nameId={nameId}
+              refusal={refusal}
+              messageId={messageId}
               onChange={onChange}
             />
           )}
@@ -253,23 +262,36 @@ function CarriedValues({
   columns,
   aggregates,
   aliasable,
+  nameId,
+  refusal,
+  messageId,
   onChange,
 }: {
   value: unknown[];
   columns: { name: string; type: string }[] | null;
   aggregates: Aggregate[];
   aliasable: boolean;
+  /** The setting's name: the rows are read as one group under it. */
+  nameId: string;
+  /** Why the calculations were refused, said by `messageId`. */
+  refusal?: string | null;
+  messageId: string;
   onChange: (value: unknown) => void;
 }) {
-  const rows = value as { aggregate?: string; field?: string; as?: string }[];
+  const rows = value as Calculation[];
+  // The control the refusal is about; one with no name to type says it at its first.
+  const wrong = refusal ? refusedCalculation(rows, refusal) : null;
+  const wrongPart = wrong?.part === "as" && !aliasable ? "aggregate" : wrong?.part;
+  const problem = (row: number, part: CalculationPart) => fieldError(wrong?.row === row && wrongPart === part && refusal, messageId);
   const update = (index: number, patch: Record<string, unknown>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
-    <div className={styles.carry}>
+    <div className={styles.carry} role="group" aria-labelledby={nameId} aria-describedby={refusal ? messageId : undefined}>
       {rows.map((row, index) => (
         <div key={index} className={styles.carryRow}>
           <Select
+            {...problem(index, "aggregate")}
             tier="place"
             className={styles.pick}
             aria-label={`Aggregate ${index + 1}`}
@@ -293,6 +315,7 @@ function CarriedValues({
           </Select>
           {row.aggregate !== "count" && row.aggregate !== undefined && (
             <Select
+              {...problem(index, "field")}
               tier="place"
               className={styles.pick}
               aria-label={`Column ${index + 1}`}
@@ -316,6 +339,7 @@ function CarriedValues({
               offering one there would produce a name the operation ignores. */}
           {aliasable && (
           <TextInput
+            {...problem(index, "as")}
             tier="place"
             className={styles.text}
             aria-label={`Call value ${index + 1}`}
@@ -561,6 +585,9 @@ function NumberListControl({
           <NumberInput
             {...fieldError((offending(index) || (none && index === 0)) && said, messageId)}
             key={index}
+            // The setting's name points at the first; each is read by its place.
+            id={index === 0 ? `param-${parameter.name}` : undefined}
+            aria-label={`${parameterTitle(parameter.name)} ${index + 1}`}
             tier="place"
             className={styles.number}
             data-param-item={`${parameter.name}-${index}`}

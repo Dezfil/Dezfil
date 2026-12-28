@@ -190,8 +190,7 @@
   font-size: var(--text-label);
 }
 
-.lockedField textarea {
-  resize: none;
+.locked .lockedField textarea {
   line-height: 1.6;
 }
 

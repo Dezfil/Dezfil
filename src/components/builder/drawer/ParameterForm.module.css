@@ -128,6 +128,12 @@
   align-items: center;
 }
 
+/* The dropdowns and the name share what Remove leaves evenly: they start
+   from one width, above the padding a field cannot go under. */
+.carryRow > :not(.dropRow) {
+  flex: 1 1 20px;
+}
+
 /* Each button keeps its word whole, on one line, at its own width. The
    workflow canvas's node panel composes these controls in a column 28px
    narrower than the drawer's that inherits anywhere-wrapping: there a

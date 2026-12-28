@@ -34,8 +34,10 @@ const CATALOGUE_KEYS = ["templatesCatalogueUrl", "templates.catalogue"];
 const TAG = runTag();
 const MAP_ID = `journey-harbour-${TAG}`;
 const WORKFLOW_ID = `journey-busy-${TAG}`;
+const AROUND_ID = `journey-around-${TAG}`;
 const MAP_TITLE = `Harbour stations ${TAG}`;
 const WORKFLOW_TITLE = `Busy stations ${TAG}`;
+const AROUND_TITLE = `Stations in a row ${TAG}`;
 /** The workflow example's buffer step's output, drawn as a node. */
 const RINGS = "station_rings";
 
@@ -43,6 +45,9 @@ let scratch = "";
 let catalogue: LoopbackCatalogue | null = null;
 let mapTemplate: BuiltTemplate;
 let workflowTemplate: BuiltTemplate;
+/** The same workflow example, its second step between the table and the
+ * first step, which reads that table. */
+let aroundTemplate: BuiltTemplate;
 let environmentNamesCatalogue = false;
 /** Whether setup passed the isolation check: teardown touches no instance
  * setup refused. */
@@ -246,12 +251,20 @@ test.beforeAll(async ({ request }) => {
   try {
     mapTemplate = await buildTemplate(path.join(scratch, "map"), { kind: "map", id: MAP_ID, title: MAP_TITLE });
     workflowTemplate = await buildTemplate(path.join(scratch, "workflow"), { kind: "workflow", id: WORKFLOW_ID, title: WORKFLOW_TITLE });
+    aroundTemplate = await buildTemplate(path.join(scratch, "around"), {
+      kind: "workflow", id: AROUND_ID, title: AROUND_TITLE,
+      edit: ({ documents }) => {
+        const { layout } = documents.get("workflows/workflow.json") as unknown as { layout: { steps: unknown; sources: unknown } };
+        layout.steps = { "step-busy": { x: 528, y: 40 }, "step-rings": { x: 288, y: 40 } };
+        layout.sources = { stations: { x: 48, y: 40 } };
+      },
+    });
   } finally {
     if (previous === undefined) delete process.env.DEZFIL_DATA_DIR;
     else process.env.DEZFIL_DATA_DIR = previous;
   }
   catalogue = await startLoopbackCatalogue();
-  await catalogue.publish([mapTemplate, workflowTemplate]);
+  await catalogue.publish([mapTemplate, workflowTemplate, aroundTemplate]);
   // The literal loopback address, which the allowlist names; a new port
   // each run, so the server's kept list goes with the address it replaces.
   const address = new URL(catalogue.indexUrl);
@@ -369,6 +382,18 @@ test.describe("Templates", () => {
     expect(new URL(page.url()).pathname).toBe(`/workflows/${landed.members.recipes[0].id}`);
     await selectNode(page, RINGS);
     await expect(page.locator("[data-node-panel] [data-last-run]")).toHaveText("copied from the template");
+    expectQuiet(errors);
+  });
+
+  test("a workflow example draws a line around the tile in its way", async ({ page }) => {
+    const errors = trackConsole(page);
+    await page.goto(`/templates/${AROUND_ID}`);
+    await expect(page.locator("[data-workflow-canvas]")).toBeVisible({ timeout: 30_000 });
+    // From the table's port at 162, over the step in between, to the SQL
+    // step's side at 559.5: level runs joined by curves.
+    const line = page.locator('.react-flow__edge[data-id^="src:stations->step-busy"] .react-flow__edge-path');
+    await expect(line).toHaveAttribute("d", /^M162 76 L.* L559\.5 76$/);
+    await expect(page.locator("[data-workflow-canvas] .react-flow__handle:visible")).toHaveCount(0);
     expectQuiet(errors);
   });
 });

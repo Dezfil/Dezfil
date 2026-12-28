@@ -90,6 +90,12 @@ export function RowErrors({ row, snapshot, numbers }: { row: DefaultsRow; snapsh
   })}</>;
 }
 
+/** What is wrong with one number of a row whose numbers each stand under
+ * their own name: under the number itself, so its words need no name. */
+export function NumberError({ row, index, snapshot }: { row: DefaultsRow; index: number; snapshot: UnitSnapshot }) {
+  return <RowError id={errorId(row, index)} polite>{snapshot.errors[row.fields[index].key]}</RowError>;
+}
+
 /** The attributes a control takes while its row's red line names it. */
 export function invalid(row: DefaultsRow, index: number, snapshot: UnitSnapshot) {
   return fieldError(snapshot.errors[row.fields[index].key], errorId(row, index));
