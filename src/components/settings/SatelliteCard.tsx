@@ -2,7 +2,7 @@
 import { useId, useRef } from "react";
 import type { ServiceTestAnswer } from "@/lib/settings/service-test-answer";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, TextInput } from "@/components/ui/Field";
 import { keptValues, writeInstanceSettings, type InstanceRead } from "./instance-read";
 import { imageryState, LIBRARIES_LABELS, SATELLITE_ADDRESS_ROW, SATELLITE_CARD, SATELLITE_CREDIT_ROW, satelliteTestWords } from "./libraries-table";
 import { inLabels } from "./limits-table";
@@ -83,7 +83,7 @@ function CreditRow({ settings, root, onAnswer }: { settings: Settings; root: { r
     <form className={styles.credit} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <span className={styles.creditLine}>
         <TextInput className={styles.creditField} aria-label={SATELLITE_CREDIT_ROW.label} data-unit-key={SATELLITE_CREDIT_ROW.key} value={text}
-          maxLength={SATELLITE_CREDIT_ROW.maxLength} disabled={snapshot.busy} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+          maxLength={SATELLITE_CREDIT_ROW.maxLength} disabled={snapshot.busy} {...fieldError(error, errorId)}
           onChange={event => unit.edit(SATELLITE_CREDIT_ROW.key, event.target.value)} />
         {snapshot.saved.includes(SATELLITE_CREDIT_ROW.key) && <SavedMark />}
       </span>

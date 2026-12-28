@@ -67,6 +67,12 @@ const buttons = () => container.querySelectorAll("button").map(button => button.
 const button = (label: string) => container.querySelectorAll("button").find(element => element.textContent === label)!;
 const statuses = () => container.querySelectorAll('[role="status"]').map(element => element.textContent);
 const reds = () => container.querySelectorAll("p").filter(p => /\bfieldError\b/.test(p.className) || p.getAttribute("id")?.endsWith("-error")).map(p => p.textContent);
+const alerts = () => container.querySelectorAll('[role="alert"]').map(element => element.textContent);
+/** What stands under a field that is wrong, tied to it, or null. */
+const under = (label: string) => {
+  const input = field(label)!, id = input.getAttribute("aria-invalid") === "true" ? input.getAttribute("aria-describedby")?.split(" ")[0] : null;
+  return id ? container.querySelector(`[id="${id}"]`)?.textContent ?? "says nothing" : null;
+};
 async function save() {
   const form = container.querySelector("form")!;
   await act(async () => { form.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); });
@@ -172,15 +178,33 @@ describe("the Account card", () => {
     expect(calls).toEqual([]);
   });
 
-  it("keeps a refusal as the card's note in the server's words, the text still unsaved", async () => {
+  it("says a wrong password and a taken email under their fields, the text still unsaved, until they are typed over", async () => {
     await type("Email", "ada@lovelace.test");
     await type("Current password to change email", "wrong");
     await save();
     await calls[0].answer(403, { error: { code: "current_password_required", message: "Enter your current password." } });
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Enter your current password.");
+    expect(under("Current password to change email")).toBe("Enter your current password.");
+    expect(under("Email")).toBeNull();
+    expect(alerts()).toEqual(["Enter your current password."]);
+    expect(host.document.activeElement).toBe(field("Current password to change email"));
     expect(statuses()).toEqual([]);
     expect(buttons()).toContain("Save");
     expect(field("Email")!.value).toBe("ada@lovelace.test");
+    await type("Current password to change email", "right");
+    expect(alerts()).toEqual([]);
+    await save();
+    await calls[1].answer(409, { error: { code: "email_taken", message: "An account already uses this email address." } });
+    expect(under("Email")).toBe("An account already uses this email address.");
+    expect(under("Current password to change email")).toBeNull();
+    expect(host.document.activeElement).toBe(field("Email"));
+  });
+
+  it("keeps what is about no field as the card's note", async () => {
+    await type("Display name", "Ada Lovelace");
+    await save();
+    await calls[0].answer(503, { error: { code: "unavailable", message: "Too many password checks. Try again in a minute." } });
+    expect(alerts()[0]).toContain("Too many password checks.");
+    expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
   });
 
   it("names the shortest password the runtime read gives under New password, and only there", async () => {
@@ -219,5 +243,28 @@ describe("the Account card", () => {
     await calls[0].answer(200, { changed: true });
     expect(statuses()).toEqual(["Password changed"]);
     expect(container.textContent).toContain("Your other browser sessions will end. API tokens stay valid.");
+  });
+
+  it("says a wrong current password and a weak new one under their fields, and another failure in the form", async () => {
+    const form = container.querySelector("details")!.querySelector("form")!;
+    const submit = () => act(async () => { form.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); });
+    await type("Current password", "wrong");
+    await type("New password", "12345678");
+    await submit();
+    await calls[0].answer(403, { error: { code: "current_password_required", message: "Enter your current password." } });
+    expect([under("Current password"), under("New password")]).toEqual(["Enter your current password.", null]);
+    expect(host.document.activeElement).toBe(field("Current password"));
+    await type("Current password", "right");
+    expect(alerts()).toEqual([]);
+    await submit();
+    await calls[1].answer(400, { error: { code: "weak_password", message: "This password is too common. Choose a different one." } });
+    expect([under("Current password"), under("New password")]).toEqual([null, "This password is too common. Choose a different one."]);
+    expect(host.document.activeElement).toBe(field("New password"));
+    await type("New password", "a different field notebook");
+    expect(alerts()).toEqual([]);
+    await submit();
+    await calls[2].answer(500, { error: { code: "internal", message: "Something went wrong." } });
+    expect([under("Current password"), under("New password")]).toEqual([null, null]);
+    expect(alerts()[0]).toContain("Something went wrong.");
   });
 });

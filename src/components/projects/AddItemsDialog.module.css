@@ -58,17 +58,7 @@
   flex: none;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-raised);
   font-size: var(--text-body);
-  color: var(--fg);
-}
-
-/* The global focus-visible ring stays; the field only tints. */
-.search:focus {
-  border-color: var(--accent);
-  background: var(--bg-panel);
 }
 
 .rows {

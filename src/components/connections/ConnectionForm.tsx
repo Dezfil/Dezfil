@@ -15,6 +15,7 @@ import { readApiError } from "@/components/api";
 import { shortServerVersion } from "./connection-view";
 import { serverUnreachable } from "@/components/failure-copy";
 import { CheckIcon, WarnIcon } from "@/components/ui/icons";
+import { fieldError, FieldLabel, FieldMessage, TextInput } from "@/components/ui/Field";
 import styles from "./ConnectionForm.module.css";
 
 export interface ConnectionFormFields {
@@ -167,8 +168,9 @@ export function ConnectionForm({
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [urlOpen, setUrlOpen] = useState(mode === "add");
   const [url, setUrl] = useState("");
-  const [urlMessage, setUrlMessage] = useState("");
-  const [urlInvalid, setUrlInvalid] = useState(false);
+  /** What a pasted URL filled in, or why it could not be read. */
+  const [urlFilled, setUrlFilled] = useState<string | null>(null);
+  const [urlProblem, setUrlProblem] = useState<string | null>(null);
 
   const dirty = JSON.stringify(fields) !== JSON.stringify(initial);
   const busy = phase.kind === "testing";
@@ -176,6 +178,7 @@ export function ConnectionForm({
   const held = refusal !== null;
   const heldNew = held && mode === "add";
   const checkNote = `connection-check-${connection?.id ?? "new"}`;
+  const urlProblemId = `connection-url-problem-${connection?.id ?? "new"}`;
 
   const change = <K extends keyof ConnectionFormFields>(field: K, value: ConnectionFormFields[K]) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -193,11 +196,9 @@ export function ConnectionForm({
 
   const fillUrl = (value: string) => {
     setUrl(value);
-    if (!value.trim()) {
-      setUrlMessage("");
-      setUrlInvalid(false);
-      return;
-    }
+    setUrlFilled(null);
+    setUrlProblem(null);
+    if (!value.trim()) return;
     try {
       const parsed = parseConnectionUrl(value);
       // A string that says nothing of SSL starts from the defaults, or from
@@ -220,19 +221,17 @@ export function ConnectionForm({
         }
         return next;
       });
-      setUrlInvalid(false);
       const sslMessage = keeps
         ? "SSL and the certificate check stay on"
         : !ssl
           ? "SSL not required"
           : sslVerify ? "SSL, certificate checked" : "SSL, certificate not checked";
-      setUrlMessage(
+      setUrlFilled(
         `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL; ${sslMessage}. Check them, then test.`,
       );
       setPhase({ kind: "idle" });
     } catch (error) {
-      setUrlInvalid(true);
-      setUrlMessage(
+      setUrlProblem(
         error instanceof ConnectionInputError
           ? error.message
           : "That does not look like a Postgres URL.",
@@ -289,24 +288,27 @@ export function ConnectionForm({
 
       {urlOpen ? (
         <div className={styles.urlBox}>
-          <label className={styles.field}>
-            <span>
-              Paste a connection URL <em>optional</em>
-            </span>
-            <input
-              className={styles.mono}
-              value={url}
-              disabled={held}
-              onChange={(event) => fillUrl(event.target.value)}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder="postgres://user:password@host:5432/database?sslmode=verify-full"
-            />
-          </label>
-          {urlMessage ? (
-            <div className={styles.urlMessage} data-invalid={urlInvalid || undefined}>
-              {!urlInvalid ? <CheckIcon /> : null}
-              {urlMessage}
+          <div>
+            <label className={styles.field}>
+              <FieldLabel note="optional">Paste a connection URL</FieldLabel>
+              <TextInput
+                tier="place"
+                className={styles.mono}
+                value={url}
+                disabled={held}
+                {...fieldError(urlProblem, urlProblemId)}
+                onChange={(event) => fillUrl(event.target.value)}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="postgres://user:password@host:5432/database?sslmode=verify-full"
+              />
+            </label>
+            <FieldMessage id={urlProblemId} polite>{urlProblem}</FieldMessage>
+          </div>
+          {urlFilled ? (
+            <div className={styles.urlFilled}>
+              <CheckIcon />
+              {urlFilled}
             </div>
           ) : null}
         </div>
@@ -318,22 +320,22 @@ export function ConnectionForm({
 
       <div className={styles.grid}>
         <Field label="Connection name" wide>
-          <input value={fields.name} disabled={heldNew} onChange={(event) => change("name", event.target.value)} placeholder="City geodata" />
+          <TextInput tier="place" value={fields.name} disabled={heldNew} onChange={(event) => change("name", event.target.value)} placeholder="City geodata" />
         </Field>
         <Field label="Host" wide>
-          <input className={styles.mono} value={fields.host} disabled={held} onChange={(event) => change("host", event.target.value)} spellCheck={false} placeholder="db.example.org" />
+          <TextInput tier="place" className={styles.mono} value={fields.host} disabled={held} onChange={(event) => change("host", event.target.value)} spellCheck={false} placeholder="db.example.org" />
         </Field>
         <Field label="Port">
-          <input className={styles.mono} value={fields.port} disabled={held} onChange={(event) => change("port", event.target.value)} inputMode="numeric" />
+          <TextInput tier="place" className={styles.mono} value={fields.port} disabled={held} onChange={(event) => change("port", event.target.value)} inputMode="numeric" />
         </Field>
         <Field label="Database">
-          <input className={styles.mono} value={fields.database} disabled={held} onChange={(event) => change("database", event.target.value)} spellCheck={false} />
+          <TextInput tier="place" className={styles.mono} value={fields.database} disabled={held} onChange={(event) => change("database", event.target.value)} spellCheck={false} />
         </Field>
         <Field label="Username">
-          <input className={styles.mono} value={fields.username} disabled={heldNew} onChange={(event) => change("username", event.target.value)} spellCheck={false} />
+          <TextInput tier="place" className={styles.mono} value={fields.username} disabled={heldNew} onChange={(event) => change("username", event.target.value)} spellCheck={false} />
         </Field>
         <Field label="Password">
-          <input type="password" value={fields.password} disabled={heldNew} onChange={(event) => change("password", event.target.value)} placeholder={passwordRequirement.placeholder} required={passwordRequirement.required} autoComplete="new-password" />
+          <TextInput tier="place" type="password" value={fields.password} disabled={heldNew} onChange={(event) => change("password", event.target.value)} placeholder={passwordRequirement.placeholder} required={passwordRequirement.required} autoComplete="new-password" />
         </Field>
       </div>
 
@@ -377,7 +379,7 @@ export function ConnectionForm({
 function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <label className={styles.field} data-wide={wide || undefined}>
-      <span>{label}</span>
+      <FieldLabel>{label}</FieldLabel>
       {children}
     </label>
   );

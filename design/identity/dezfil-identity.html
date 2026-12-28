@@ -92,6 +92,7 @@
   --warn: #975a19;
   --warn-dim: rgba(151, 90, 25, 0.12);
   --danger: #bb4434;
+  --danger-text: var(--danger);
   --danger-dim: rgba(187, 68, 52, 0.1);
   --focus: #0d7d5c;
   --health-ok: #0d7d5c;
@@ -180,6 +181,7 @@
   --warn: #e0b34c;
   --warn-dim: rgba(224, 179, 76, 0.12);
   --danger: #e06e5a;
+  --danger-text: var(--danger);
   --danger-dim: rgba(224, 110, 90, 0.12);
   --focus: #74a6ff;
   --health-ok: #45c58f;
@@ -227,6 +229,7 @@
     --warn: #e0b34c;
     --warn-dim: rgba(224, 179, 76, 0.12);
     --danger: #e06e5a;
+    --danger-text: var(--danger);
     --danger-dim: rgba(224, 110, 90, 0.12);
     --focus: #74a6ff;
     --health-ok: #45c58f;
@@ -1222,10 +1225,14 @@ code, .mono { font-family: var(--font-mono); }
 }
 
 /* --- Field.module.css (fed verbatim, namespaced) --- */
-/* The application's field controls on one focus
-   treatment: a focused field tints its border to the accent, and the
-   global :focus-visible ring is never suppressed — the 28 local
-   `outline: none` rules are what this replaces. */
+/* The application's field controls on one look and one
+   focus treatment. White is typed in, the raised grey is held: a place
+   that uses a field sets its size, its corners and its text size, and for
+   a field that is typed in, its padding; the ground, the edge, the ring,
+   the caret and the error are drawn here alone
+   (src/field-boundary.test.ts). A focused field tints its edge to the
+   accent, and the global :focus-visible ring is never suppressed: a box
+   that holds a field wears both for it. */
 
 @layer base, kit;
 
@@ -1244,12 +1251,14 @@ code, .mono { font-family: var(--font-mono); }
   }
 }
 
-.kit-field-field[data-size="chrome"] {
+/* Two sizes of the kit's own. The third, "place", states neither a height
+   nor a text size: a form with a height of its own keeps its rule. */
+:is(.kit-field-field, .kit-field-dropdown)[data-size="chrome"] {
   height: var(--control);
   font-size: var(--text-body);
 }
 
-.kit-field-field[data-size="compact"] {
+:is(.kit-field-field, .kit-field-dropdown)[data-size="compact"] {
   height: var(--control-compact);
 }
 
@@ -1259,14 +1268,36 @@ code, .mono { font-family: var(--font-mono); }
   border-color: var(--accent);
 }
 
+/* Held: by a rule, a role, the server's setup, or while a form saves. */
 .kit-field-field:disabled {
   color: var(--fg-muted);
   background: var(--bg-raised);
   cursor: default;
 }
 
+/* Text to copy is held too, and stays in full ink: reading it is the
+   point. `data-held` marks one that is only shown. */
+.kit-field-field[readonly]:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.kit-field-field[data-held] {
+  color: var(--fg-muted);
+}
+
 .kit-field-field::placeholder {
   color: var(--fg-faint);
+}
+
+/* A choice still to be made: nothing is wrong yet, so amber, not red. */
+.kit-field-field[data-attn] {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-dim);
+}
+
+/* In error the edge is red, focused or not; the ring stays. */
+.kit-field-field[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 /* A multi-line field sizes itself; height tiers do not apply. */
@@ -1277,8 +1308,197 @@ textarea.kit-field-field {
   resize: none;
 }
 
-select.kit-field-field {
-  cursor: pointer;
+/* ── Dropdown ────────────────────────────────────────────────────────
+   The field above with the browser's arrow hidden and a caret drawn at the
+   right. The frame carries the place's class, so a place sets width,
+   height, corners and text size; the dropdown fills the frame and takes
+   the last two from it. Its padding is the kit's alone, so a long value
+   never runs under the caret. The caret is an icon beside the element
+   rather than a background picture, which forced colours would drop. The
+   list that opens is the browser's own. */
+
+@layer kit {
+  .kit-field-dropdown {
+    position: relative;
+    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    border-radius: var(--radius);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+  }
+}
+
+@layer kit {
+  .kit-field-choice {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 0 26px 0 9px;
+    appearance: none;
+    border-radius: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+}
+
+.kit-field-dropdown .kit-field-caret {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  display: block;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%);
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+.kit-field-dropdown .kit-field-caret svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Box ─────────────────────────────────────────────────────────────
+   A sign, a field and perhaps a key hint in one frame. The frame has the
+   ground and the edge, and it shows the focus of the field in it, and of
+   nothing else in it; the field inside draws none of its own. */
+
+@layer kit {
+  .kit-field-box {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color var(--dur-micro) ease;
+  }
+}
+
+.kit-field-box:has(> :is(input, textarea):focus) {
+  border-color: var(--accent);
+}
+
+.kit-field-box:has(> :is(input, textarea):focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.kit-field-box:has(> :is(input, textarea):disabled) {
+  background: var(--bg-raised);
+}
+
+.kit-field-box:has(> [aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+@layer kit {
+  .kit-field-box > :is(input, textarea) {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    color: var(--fg);
+    background: none;
+    border: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+  }
+}
+
+.kit-field-box > :is(input, textarea):focus-visible {
+  outline: none;
+}
+
+.kit-field-box > :is(input, textarea):disabled {
+  color: var(--fg-muted);
+}
+
+.kit-field-box > :is(input, textarea)::placeholder {
+  color: var(--fg-faint);
+}
+
+/* A row at a sheet's own edge has no edge to tint: its ring is drawn inside
+   the row, where the sheet does not cut it. */
+.kit-field-box[data-inner] {
+  background: none;
+  border: 0;
+}
+
+.kit-field-box[data-inner]:has(> :is(input, textarea):focus-visible) {
+  outline-offset: -2px;
+}
+
+/* ── Name and message ───────────────────────────────────────────────
+   The name of a field stands above it, in sentence case and full ink;
+   "optional" and a unit after it stay quiet. */
+
+@layer kit {
+  .kit-field-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+    font-weight: 500;
+  }
+}
+
+.kit-field-label small {
+  color: var(--fg-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+/* What is wrong with a field: a sign and the words, 6 px under it. The
+   words take a red that steps toward the ink over a clear panel; the sign
+   keeps the plain one, like the edge. */
+@layer kit {
+  .kit-field-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 6px 0 0;
+    color: var(--danger-text);
+    font-family: var(--font-ui);
+    font-size: var(--text-meta);
+    font-weight: 400;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+}
+
+.kit-field-message svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: calc((1.45em - 12px) / 2);
+  color: var(--danger);
+}
+
+/* What a message says to a reader who does not see it. It stands before
+   there is a message, so the first one is heard, and out of the flow, so it
+   never adds a gap. */
+.kit-field-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Forced colours keep the edges and the ring by themselves; a drawn sign
+   takes the system's ink. */
+@media (forced-colors: active) {
+  .kit-field-dropdown .kit-field-caret,
+  .kit-field-message svg {
+    color: CanvasText;
+  }
 }
 
 /* ── Checkbox ────────────────────────────────────────────────────────
@@ -1383,7 +1603,7 @@ select.kit-field-field {
 }
 
 /* In the map builder on a phone. */
-:global(body[data-builder-phone]) .kit-field-field[data-size] {
+:global(body[data-builder-phone]) :is(.kit-field-field, .kit-field-dropdown)[data-size] {
   height: 40px;
 }
 
@@ -2546,7 +2766,7 @@ select.kit-field-field {
       <div class="principle"><span class="idx">R6</span><span class="pt"><b>Four motion roles</b><span>Panel 0.3s, micro 0.13s, entrance 0.22s on the settle curve, feedback 0.35s after a readable hold — all collapsing under reduced motion. Three continuous identities are named exceptions, not a fifth role, and stay as they are in code: the compass's linear tracking, the indefinite tile-preparation pulse, and the drag settle-and-reveal on its 250ms bespoke curve.</span></span></div>
       <div class="principle"><span class="idx">R7</span><span class="pt"><b>Control tiers and the hit-area contract</b><span>Three tiers — 38px chrome (carrying R4's chrome icon), 30px compact, and icon-action, whose visual size follows the icon tiers (R4) while its hit target is the contract's floor. The contract: every interactive target offers at least 24×24px of hit area regardless of visual size.</span></span></div>
       <div class="principle"><span class="idx">R8</span><span class="pt"><b>One primary: flat accent</b><span>The flat accent button is the only primary treatment; the gradient is retired.</span></span></div>
-      <div class="principle"><span class="idx">R9</span><span class="pt"><b>One field focus</b><span>A focused field tints its border to the accent, and the global <code>:focus-visible</code> ring is never suppressed.</span></span></div>
+      <div class="principle"><span class="idx">R9</span><span class="pt"><b>One field</b><span>White to type in, grey when held, and drawn by the kit alone. A focused field tints its border to the accent, and the global <code>:focus-visible</code> ring is never suppressed. An error stands under its field, in words and with a sign.</span></span></div>
       <div class="principle"><span class="idx">R10</span><span class="pt"><b>The voice, in five lines</b><span>1 · Plain sentences in the UI face — never mono for prose. 2 · Say what happened, then what to do next. 3 · Use the user's words — the vocabulary users bring from other map tools, no spec or engine terms. 4 · Errors are dismissible, human first, engine detail behind a disclosure. 5 · One idea per sentence; no exclamation marks.</span></span></div>
     </div>
   </section>
@@ -2593,13 +2813,26 @@ select.kit-field-field {
         <p class="note">Four variants, two tiers, and that is the whole set, the gradient primary retired. Busy and disabled both read without color: the label stays, a spinner joins it, and the cursor follows the app-wide convention.</p>
       </div>
 
-      <div class="spec-cell"><div class="sh">Field — <em>Field.module.css</em></div>
+      <div class="spec-cell"><div class="sh">Field — <em>Field.module.css</em> · white to type in, grey when held</div>
         <div class="stage col">
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-name" style="margin-bottom:6px">Layer name <small>optional</small></label>
+            <input class="kit-field-field" data-size="compact" id="specimen-name" type="text" value="Roads in Dezful">
+          </div>
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-host" style="margin-bottom:6px">Host</label>
+            <input class="kit-field-field" data-size="compact" id="specimen-host" type="text" value="Set by your server" disabled>
+          </div>
+          <div style="width:100%">
+            <label class="kit-field-label" for="specimen-table" style="margin-bottom:6px">Table name</label>
+            <input class="kit-field-field" data-size="compact" id="specimen-table" type="text" value="roads" aria-invalid="true" aria-describedby="specimen-table-problem">
+            <p class="kit-field-message" id="specimen-table-problem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6 22.2 20.4H1.8L12 3.6Z"/><path d="M12 10v4.2M12 17.4h.01"/></svg><span>A table named “roads” already exists. Choose another name.</span></p>
+          </div>
           <div class="stage" style="flex-wrap:nowrap">
-            <select class="kit-field-field" data-size="compact" style="flex:1" aria-label="Bucket method"><option>Quantile</option><option>Equal interval</option></select>
+            <span class="kit-field-dropdown" data-size="compact" style="flex:1"><select class="kit-field-field kit-field-choice" aria-label="Bucket method"><option>Quantile</option><option>Equal interval</option></select><span class="kit-field-caret" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span>
             <input class="kit-field-field" data-size="compact" type="number" inputmode="decimal" value="7" style="width:64px;flex:none" aria-label="Bucket count">
           </div>
-          <input class="kit-field-field" data-size="chrome" type="text" placeholder="Layer name…" aria-label="Layer name">
+          <label class="kit-field-box" style="width:100%;height:38px;gap:8px;padding:0 12px;color:var(--fg-faint)"><svg width="15" height="15" style="flex:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Search maps…" aria-label="Search maps"></label>
           <label class="kit-field-check">
             <span class="kit-field-checkWrap">
               <input type="checkbox" class="kit-field-checkInput" checked>
@@ -2608,7 +2841,7 @@ select.kit-field-field {
             Show in the legend
           </label>
         </div>
-        <p class="note">One focus treatment (R9): the border tints to the accent and the global ring is never suppressed. The checkbox is a real <code>input</code> with a drawn box over it, so keyboard and form behavior are the browser's — and its hit area reaches 24px outward without moving a neighbour.</p>
+        <p class="note">One look for every form: the name above in sentence case, the panel's own tone where you can type and the raised one where you cannot, one drawn caret. One focus treatment (R9): the border tints to the accent and the global ring is never suppressed; a box around a sign and a field wears both for the field in it. What is wrong stands 6px under the field with a sign, and goes as the field changes. The checkbox is a real <code>input</code> with a drawn box over it, so keyboard and form behavior are the browser's, and its hit area reaches 24px outward without moving a neighbour.</p>
       </div>
 
       <div class="spec-cell"><div class="sh">Switch — <em>Switch.module.css</em></div>

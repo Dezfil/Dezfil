@@ -55,12 +55,12 @@ describe("sweepStyles", () => {
     expect(sweepStyles(css, "x.module.css")).toEqual([]);
   });
 
-  it("flags a literal radius the family's tokens carry, so the person's Corners reach it; pills and rounds stay literal", () => {
+  it("flags a literal radius the family's tokens carry, so the person's Corners reach it; pills, rounds and the frame's own corner stay", () => {
     for (const literal of ["4px", "9px", "12px", "14px", "20px", "9px 9px 0 0", "0 12px"]) {
       expect(rules(sweepStyles(`.a { border-radius: ${literal}; }`, "x.module.css")), literal).toEqual(["radius"]);
     }
     expect(rules(sweepStyles(".a { border-top-left-radius: 14px; }", "x.module.css"))).toEqual(["radius"]);
-    for (const kept of ["999px", "50%", "0", "999px 999px 0 0"]) {
+    for (const kept of ["999px", "50%", "0", "999px 999px 0 0", "inherit"]) {
       expect(sweepStyles(`.a { border-radius: ${kept}; }`, "x.module.css"), kept).toEqual([]);
     }
   });

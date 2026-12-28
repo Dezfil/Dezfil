@@ -71,6 +71,30 @@ describe("the key form", () => {
     expect(field().getAttribute("value")).toBe("too short");
   });
 
+  it("takes the focus to a refused key, and clears the message as the key is typed again", async () => {
+    answer = () => Response.json({ error: { code: "invalid_request", message: "Enter a key of 16 to 512 characters with no spaces." } }, { status: 400 });
+    await act(async () => root.render(<KeyForm onSaved={() => {}} />));
+    await type("too short");
+    await click("Save");
+    await submit();
+    expect(host.document.activeElement).toBe(field());
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe("Enter a key of 16 to 512 characters with no spaces.");
+    await type("too short, still");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(field().getAttribute("aria-describedby")).toMatch(/-rule$/);
+  });
+
+  it("says that a save failed without calling the key wrong", async () => {
+    answer = () => Response.json({ error: { code: "storage_full", message: "There is no room to save this." } }, { status: 507 });
+    await act(async () => root.render(<KeyForm onSaved={() => {}} />));
+    await type("sk-a-real-looking-value-wxyz");
+    await submit();
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe("There is no room to save this.");
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(host.document.activeElement).not.toBe(field());
+  });
+
   it("holds the page while something is typed, and lets go after the save", async () => {
     const holding: boolean[] = [];
     const onHolding = (value: boolean) => { holding.push(value); };

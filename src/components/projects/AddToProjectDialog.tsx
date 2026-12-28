@@ -7,6 +7,7 @@ import { serverUnreachable } from "../failure-copy";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { unreachedProjects } from "../scope/model";
 import { invalidateProjects } from "../shell/use-project-name";
+import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -389,9 +390,9 @@ export function AddToProjectDialog({
             </div>
           )}
           <div className={styles.selHead}>Project</div>
-          <input
+          <TextInput
+            tier="place"
             className={styles.findInput}
-            type="text"
             placeholder="Find a project…"
             aria-label="Find a project"
             autoFocus
@@ -457,9 +458,9 @@ export function AddToProjectDialog({
                   onChange={() => pickNew(query.trim())}
                 />
                 {destination?.kind === "new" ? (
-                  <input
+                  <TextInput
+                    tier="place"
                     className={styles.newNameInput}
-                    type="text"
                     placeholder="Name the project"
                     aria-label="New project name"
                     autoFocus

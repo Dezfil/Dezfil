@@ -162,6 +162,24 @@ describe("Limits", () => {
     expect(field("Time limit per image").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("says it politely as the field is left, takes no focus, and never talks over the person", async () => {
+    await open();
+    const status = () => row("Time limit per image").querySelector('[aria-live="polite"]')!;
+    expect(status().textContent).toBe("");
+    await type("Time limit per image", "301");
+    expect(status().textContent).toBe("");
+    const next = field("Images at once");
+    act(() => next.focus());
+    await leave("Time limit per image");
+    await settle();
+    expect(status().textContent).toBe("Enter a number from 10 to 300.");
+    expect(row("Time limit per image").querySelector('[role="alert"]')).toBeNull();
+    expect(host.document.activeElement).toBe(next);
+    const message = container.querySelector(`[id="${field("Time limit per image").getAttribute("aria-describedby")}"]`)!;
+    expect(message.textContent).toBe("Enter a number from 10 to 300.");
+    expect(message.querySelector("svg")).not.toBeNull();
+  });
+
   it("names the storage threshold as a fixed row of This instance, with nothing to change and no second read", async () => {
     await open();
     expect(field("Storage full at").disabled).toBe(true);

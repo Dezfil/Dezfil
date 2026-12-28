@@ -5,6 +5,7 @@ import type { DataTable } from "./api";
 import { readApiError } from "./api";
 import type { SkippedMember } from "./skipped-members";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldLabel, TextInput } from "./ui/Field";
 import styles from "./UrlImportPane.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { useRuleRefusal } from "./use-instance-rules";
@@ -106,8 +107,9 @@ export function UrlImportPane({
   return (
     <div className={styles.pane}>
       <label className={styles.field}>
-        <span>File URL</span>
-        <input
+        <FieldLabel>File URL</FieldLabel>
+        <TextInput
+          tier="place"
           className={styles.mono}
           placeholder="https://… · s3://… · gs://… · az://…"
           value={url}
@@ -123,8 +125,9 @@ export function UrlImportPane({
         />
       </label>
       <label className={styles.field}>
-        <span>Table name</span>
-        <input
+        <FieldLabel>Table name</FieldLabel>
+        <TextInput
+          tier="place"
           className={styles.mono}
           placeholder="derived from the URL"
           value={name}

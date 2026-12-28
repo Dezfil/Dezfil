@@ -14,6 +14,7 @@ import {
 } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath, useInstanceName } from "../shell/path-model";
+import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
@@ -431,7 +432,8 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
         <BackLink href="/projects" label="Back to Projects" />
         <div className={styles.headLeft}>
           {nameDraft !== null ? (
-            <input
+            <TextInput
+              tier="place"
               className={styles.nameInput}
               value={nameDraft}
               autoFocus
@@ -454,7 +456,8 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
           {owns ? (
           <div className={styles.noteLine}>
             {noteDraft !== null ? (
-              <input
+              <TextInput
+                tier="place"
                 className={styles.noteInput}
                 value={noteDraft}
                 autoFocus

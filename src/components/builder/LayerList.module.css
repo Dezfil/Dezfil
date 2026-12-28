@@ -156,12 +156,7 @@
 
 .renameInput {
   flex: 1;
-  min-width: 0;
   font-size: 13px;
-  background: var(--bg-panel);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  color: var(--fg);
   padding: 3px 7px;
 }
 
@@ -426,6 +421,3 @@
   min-height: 44px;
 }
 
-:global(body[data-builder-phone]) .renameInput {
-  height: 40px;
-}

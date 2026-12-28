@@ -11,7 +11,9 @@ import { lookChoices } from "@/lib/look";
  * from the fills the looks' stylesheets declare and the tones the page
  * declares, the backdrop unblurred, as a person's eye would meet it at the
  * worst spot, in the quiet ink the page's body takes under that look (Liquid
- * steps it toward the ink). The numbers are printed for the record.
+ * steps it toward the ink). The numbers are printed for the record. The red
+ * of an error's words, which stand under a field at the same small size, is
+ * read the same way.
  *
  * Liquid's fill is clear by choice, so it is not held over a map that runs
  * against the theme: a uniform black area by day (a dark basemap, satellite
@@ -214,8 +216,12 @@ const stepsOf = (look: Look): Step[] => (look === "liquid" ? STEPS : ["clear"]);
 
 type Reading = { look: Look; color: string; theme: Theme; contrast: string; step: Step; surface: string; ratio: number; alpha: number };
 
-/** Every reading for the three looks; the stylesheets' text can be seeded. */
-function readings(liquidCss = LIQUID_CSS, paperCss = PAPER_CSS, globals = GLOBALS): Reading[] {
+/** The map's tooltip, its popup and its failure notice: no field stands there. */
+const NO_FIELD = "menu fill-raised";
+
+/** Every reading for the three looks, in the quiet ink or in the red of an
+ * error's words; the stylesheets' text can be seeded. */
+function readings(liquidCss = LIQUID_CSS, paperCss = PAPER_CSS, globals = GLOBALS, words: "quiet" | "error" = "quiet"): Reading[] {
   const block = globals.find(rule => rule.tokens.has("--surface-menu-shadow"))!.tokens;
   const out: Reading[] = [];
   for (const look of LOOKS) for (const color of COLORS) for (const theme of ["light", "dark"] as Theme[])
@@ -236,8 +242,9 @@ function readings(liquidCss = LIQUID_CSS, paperCss = PAPER_CSS, globals = GLOBAL
     // Glass and Paper by day at the Standard contrast: the body's darker day ink, made from the palette's.
     const day = look !== "liquid" && theme === "light" && level === "standard";
     const dayInk = tokensOf(GLOBALS, DAY_BODY).get("--fg-muted");
-    const ink = at(body.get("--fg-muted") ?? (day && dayInk ? dayInk : "var(--fg-muted)"));
+    const ink = at(words === "error" ? "var(--danger-text)" : body.get("--fg-muted") ?? (day && dayInk ? dayInk : "var(--fg-muted)"));
     for (const surface of SURFACES) {
+      if (words === "error" && `${surface.role} ${surface.part}` === NO_FIELD) continue;
       const ground = fill(surface.role, surface.part);
       const ratio = Math.min(...surface.over.flatMap(name => backdrops[name]).map(backdrop => contrast(ink, over(ground, backdrop))));
       out.push({ look, color, theme, contrast: level, step, surface: `${surface.role} ${surface.part}`, ratio, alpha: ground[3] });
@@ -347,6 +354,52 @@ describe("readability under the Panels looks", () => {
       "--surface-overlay-panel-fill: color-mix(in srgb, var(--bg-panel) 30%, transparent);");
     expect(paperThin).not.toBe(PAPER_CSS);
     expect(below(readings(LIQUID_CSS, paperThin)).some(line => line.startsWith("paper kelp light standard clear overlay-panel fill"))).toBe(true);
+  });
+});
+
+/** The sheet with the red of an error's words stepped otherwise at one step. */
+const redAt = (theme: Theme, step: Step, value: string) => {
+  const at = LIQUID_CSS.indexOf(`\n:root${theme === "dark" ? '[data-theme="dark"]' : ""}[data-look-panels="liquid"]${step === "clear" ? "" : `[data-look-transparency="${step}"]`} {\n  --liquid-fg-muted: `);
+  const line = LIQUID_CSS.indexOf("  --danger-text: ", at), end = LIQUID_CSS.indexOf("\n", line);
+  return `${LIQUID_CSS.slice(0, line)}  --danger-text: ${value};${LIQUID_CSS.slice(end)}`;
+};
+const plainRed = (theme: Theme, step: Step) => redAt(theme, step, "var(--danger)");
+/** How far the words step toward the ink, as the sheet states it. */
+const RED_SHARE: Record<Theme, Record<Step, number>> = { light: { clear: 80, medium: 50, firm: 20 }, dark: { clear: 70, medium: 35, firm: 5 } };
+const errors = (liquidCss = LIQUID_CSS) => readings(liquidCss, PAPER_CSS, GLOBALS, "error");
+const lowest = (all: Reading[], theme: Theme, step: Step) => Math.min(...all.filter(reading => reading.look === "liquid"
+  && reading.color === "kelp" && reading.contrast === "standard" && reading.theme === theme && reading.step === step).map(reading => reading.ratio));
+
+describe("the red of an error's words", () => {
+  it("reads at 4.5:1 or better wherever a field can stand, in every Color, theme and Contrast, under each look", () => {
+    const all = errors();
+    expect(all).toHaveLength(COLORS.length * 2 * CONTRASTS.length * (STEPS.length + 2) * (SURFACES.length - 1));
+    console.log(LOOKS.flatMap(look => (["light", "dark"] as Theme[]).flatMap(theme => stepsOf(look).map(step => {
+      const row = all.filter(reading => reading.look === look && reading.theme === theme && reading.step === step);
+      const least = row.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+      return `${look.padEnd(7)} ${theme.padEnd(6)} ${step.padEnd(6)} least ${least.ratio.toFixed(2)} (${least.color} ${least.contrast} ${least.surface})`;
+    }))).join("\n"));
+    expect(below(all)).toEqual([]);
+  });
+
+  it("fails with Liquid's step taken out, at Clear by day furthest", () => {
+    for (const theme of ["light", "dark"] as Theme[]) for (const step of STEPS) {
+      const plain = plainRed(theme, step);
+      expect(plain).not.toBe(LIQUID_CSS);
+      expect(lowest(errors(), theme, step), `${theme} ${step}`).toBeGreaterThanOrEqual(FLOOR);
+      if (theme === "dark" && step === "firm") continue; // the plain red holds there in Kelp; another Color needs the step
+      expect(lowest(errors(plain), theme, step), `${theme} ${step} plain`).toBeLessThan(FLOOR);
+    }
+    expect(below(errors(plainRed("dark", "firm"))).length).toBeGreaterThan(0);
+    expect(lowest(errors(plainRed("light", "clear")), "light", "clear")).toBeCloseTo(2.06, 2);
+  });
+
+  it("steps no further than it must: five points less would not read", () => {
+    for (const theme of ["light", "dark"] as Theme[]) for (const step of STEPS) {
+      const less = redAt(theme, step, `color-mix(in srgb, var(--fg) ${RED_SHARE[theme][step] - 5}%, var(--danger))`);
+      expect(less).not.toBe(LIQUID_CSS);
+      expect(below(errors(less)).length, `${theme} ${step}`).toBeGreaterThan(0);
+    }
   });
 });
 

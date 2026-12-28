@@ -1,0 +1,17 @@
+/* The one field of a dialog that asks for a name. The look is the kit's
+   (ui/Field.module.css); this sets the place and the size. */
+
+.place {
+  padding: 14px 18px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.input {
+  padding: 7px 10px;
+  font-size: var(--text-body);
+}

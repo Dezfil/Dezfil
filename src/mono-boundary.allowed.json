@@ -144,7 +144,7 @@
     "kind": "new-dataset-name",
     "note": "The tool drawer's Table name: the field that names the dataset a run makes.",
     "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <input.outputName.text>"
+      "src/components/builder/drawer/OutputName.tsx :: OutputName <TextInput.field.outputName.text>"
     ]
   },
   {
@@ -153,7 +153,7 @@
     "kind": "sql-name",
     "note": "The name a typed Table name is registered as, when the two differ.",
     "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <strong.registered> {registered}"
+      "src/components/builder/drawer/OutputName.tsx :: OutputName <strong.registered> {registered}"
     ]
   },
   {
@@ -161,7 +161,7 @@
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .textarea",
     "kind": "sql",
     "elements": [
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <textarea.textarea>"
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>"
     ]
   },
   {
@@ -225,15 +225,15 @@
     "id": "src/components/connections/ConnectionForm.module.css :: .mono",
     "kind": "address",
     "elements": [
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono>",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"db.example.org\"",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"postgres://user:password@ho"
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono>",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"db.example.org\"",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> placeholder \"postgres://user:password@ho"
     ],
     "split": {
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #2": "identifier",
-      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> #3": "identifier"
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #2": "identifier",
+      "src/components/connections/ConnectionForm.tsx :: ConnectionForm <TextInput.field.mono> #3": "identifier"
     }
   },
   {
@@ -280,20 +280,20 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/connections/PostgisPane.module.css :: .relationName, .field input",
+    "id": "src/components/connections/PostgisPane.module.css :: .relationName, .mono",
     "kind": "sql-name",
     "note": "A remote table as its schema names it, and the import box's Table name (a new dataset's name) and filter (SQL). The row estimate and the row limit beside them are in the reading face.",
     "elements": [
       "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <span.relationName>",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input>",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input> placeholder \"updated_at &gt; now() - int"
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int"
     ],
     "inherits": [
       "src/components/connections/PostgisCatalogue.tsx :: PostgisCatalogue <span.relationLabel> {relation.table}"
     ],
     "split": {
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input>": "new-dataset-name",
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input> placeholder \"updated_at &gt; now() - int": "sql"
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono>": "new-dataset-name",
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.mono> placeholder \"updated_at &gt; now() - int": "sql"
     }
   },
   {
@@ -409,7 +409,7 @@
     "id": "src/components/OsmPane.module.css :: .mono",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <input.mono>"
+      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>"
     ]
   },
   {
@@ -417,7 +417,7 @@
     "id": "src/components/OverturePane.module.css :: .mono",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <input.mono>"
+      "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>"
     ]
   },
   {
@@ -430,10 +430,10 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/projects/ExportProjectDialog.module.css :: .fileIn input",
+    "id": "src/components/projects/ExportProjectDialog.module.css :: .fileName",
     "kind": "address",
     "elements": [
-      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <input> #2"
+      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>"
     ]
   },
   {
@@ -467,7 +467,7 @@
     "id": "src/components/SaveResultAsDataset.module.css :: .field input",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <input>"
+      "src/components/NameField.tsx :: NameField <TextInput.field.input>"
     ]
   },
   {
@@ -782,11 +782,11 @@
     "id": "src/components/UrlImportPane.module.css :: .mono",
     "kind": "address",
     "elements": [
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"derived from the URL\"",
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"https://… · s3://… · gs://…"
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…"
     ],
     "split": {
-      "src/components/UrlImportPane.tsx :: UrlImportPane <input.mono> placeholder \"derived from the URL\"": "new-dataset-name"
+      "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"": "new-dataset-name"
     }
   },
   {
@@ -943,7 +943,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <input.nameInput>"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>"
     ]
   },
   {
@@ -1158,8 +1158,8 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .number",
     "elements": [
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <input.number>",
-      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <input.number> placeholder \"—\""
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
+      "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\""
     ]
   },
   {
@@ -1185,10 +1185,10 @@
     "layer": "digits",
     "id": "src/components/builder/FilterSection.module.css :: .bound",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: TimeControl <input.bound>",
-      "src/components/builder/FilterSection.tsx :: TimeControl <input.bound> #2",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <input.bound>",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <input.bound> #2"
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
+      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field> #2",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field>",
+      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field> #2"
     ]
   },
   {
@@ -1225,16 +1225,16 @@
     "layer": "digits",
     "id": "src/components/builder/StylePanel.module.css :: .breakInput",
     "elements": [
-      "src/components/builder/style-panel/rows.tsx :: BreakInput <input.breakInput>"
+      "src/components/builder/style-panel/rows.tsx :: BreakInput <TextInput.breakInput.field>"
     ]
   },
   {
     "layer": "digits",
     "id": "src/components/builder/StylePanel.module.css :: .num",
     "elements": [
-      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <input.num>",
-      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <input.num> #2",
-      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <input.num>"
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num>",
+      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num> #2",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <TextInput.field.num>"
     ]
   },
   {
@@ -1290,9 +1290,9 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/connections/PostgisPane.module.css :: .field input.limit",
+    "id": "src/components/connections/PostgisPane.module.css :: .limit",
     "elements": [
-      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <input.limit> placeholder \"all rows\""
+      "src/components/connections/PostgisRelationDetail.tsx :: PostgisRelationDetail <TextInput.field.limit> placeholder \"all rows\""
     ]
   },
   {

@@ -170,14 +170,20 @@ const QUIET_SHARE: Record<Theme, Record<Step, number>> = {
   light: { clear: 85, medium: 55, firm: 25 },
   dark: { clear: 60, medium: 20, firm: 0 },
 };
+/** The red of an error's words steps toward the ink on the root as well. */
+const ERROR_SHARE: Record<Theme, Record<Step, number>> = {
+  light: { clear: 80, medium: 50, firm: 20 },
+  dark: { clear: 70, medium: 35, firm: 5 },
+};
 function quietInks(theme: Theme, step: Step): Map<string, string> {
   const muted = QUIET_SHARE[theme][step], faint = muted - 15;
   return new Map([
     ["--liquid-fg-muted", muted > 0 ? `color-mix(in srgb, var(--fg) ${muted}%, var(--fg-muted))` : "var(--fg-muted)"],
     ["--liquid-fg-faint", faint > 0 ? `color-mix(in srgb, var(--fg) ${faint}%, var(--fg-muted))` : "var(--fg-faint)"],
+    ["--danger-text", `color-mix(in srgb, var(--fg) ${ERROR_SHARE[theme][step]}%, var(--danger))`],
   ]);
 }
-const QUIET_TOKENS = new Set(["--liquid-fg-muted", "--liquid-fg-faint"]);
+const QUIET_TOKENS = new Set(["--liquid-fg-muted", "--liquid-fg-faint", "--danger-text"]);
 const QUIET_BODY_SELECTOR = ':root[data-look-panels="liquid"] body';
 const QUIET_BODY = new Map([["--fg-muted", "var(--liquid-fg-muted)"], ["--fg-faint", "var(--liquid-fg-faint)"]]);
 
@@ -531,9 +537,12 @@ describe("Liquid's stylesheet", () => {
     const night = LIQUID_CSS.replace("color-mix(in srgb, var(--fg) 60%, var(--fg-muted))", "color-mix(in srgb, var(--fg) 85%, var(--fg-muted))");
     expect(night).not.toBe(LIQUID_CSS);
     expect(liquidProblems(night)).toContain("the root under Liquid by night: --liquid-fg-muted is color-mix(in srgb, var(--fg) 85%, var(--fg-muted)), not color-mix(in srgb, var(--fg) 60%, var(--fg-muted))");
-    const firm = LIQUID_CSS.replace(':root[data-theme="dark"][data-look-panels="liquid"][data-look-transparency="firm"] {\n  --liquid-fg-muted: var(--fg-muted);\n  --liquid-fg-faint: var(--fg-faint);\n}\n', "");
+    const firm = LIQUID_CSS.replace(':root[data-theme="dark"][data-look-panels="liquid"][data-look-transparency="firm"] {\n  --liquid-fg-muted: var(--fg-muted);\n  --liquid-fg-faint: var(--fg-faint);\n  --danger-text: color-mix(in srgb, var(--fg) 5%, var(--danger));\n}\n', "");
     expect(firm).not.toBe(LIQUID_CSS);
     expect(liquidProblems(firm)).toContain("the root under Liquid by night at firm: --liquid-fg-muted is not stated");
+    const red = LIQUID_CSS.replace("color-mix(in srgb, var(--fg) 80%, var(--danger))", "var(--danger)");
+    expect(red).not.toBe(LIQUID_CSS);
+    expect(liquidProblems(red)).toContain("the root under Liquid: --danger-text is var(--danger), not color-mix(in srgb, var(--fg) 80%, var(--danger))");
     const elsewhere = `${LIQUID_CSS}\n:root[data-look-panels="liquid"] main {\n  --fg-muted: var(--fg);\n}\n`;
     expect(liquidProblems(elsewhere).join("\n")).toMatch(/:root\[data-look-panels="liquid"\] main: keyed on neither/);
   });

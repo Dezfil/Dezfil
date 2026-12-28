@@ -12,6 +12,7 @@ import { ErrorNote } from "./ui/ErrorNote";
 import { PlusIcon } from "./ui/icons";
 import { StatusDot, StatusLine } from "./ui/Status";
 import { MapStrip } from "./MapStrip";
+import { NameField } from "./NameField";
 import { readPictureListing } from "./picture-poll";
 import { PicturePoll } from "./PicturePoll";
 import { usePublishedPause } from "./published-pause";
@@ -218,15 +219,14 @@ export function AddToMapDialog({ subject, onClose }: Props) {
         />
       )}
 
-      <label className={styles.nameField}>
-        <span>Layer name</span>
-        <input
-          value={layerName}
-          spellCheck={false}
-          disabled={busy}
-          onChange={(e) => setLayerName(e.target.value)}
-        />
-      </label>
+      <NameField
+        label="Layer name"
+        className={styles.layerName}
+        spellCheck={false}
+        value={layerName}
+        disabled={busy}
+        onChange={setLayerName}
+      />
 
       <PicturePoll cards={maps} read={readDialogMaps}>
       <div className={styles.list}>

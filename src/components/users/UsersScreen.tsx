@@ -4,6 +4,7 @@ import type { Account } from "@/lib/metadata/accounts";
 import type { PendingDeletion, ReadablePendingDeletion } from "@/lib/auth/account-deletion-status";
 import { ListHeading } from "@/components/ListHeading";
 import { IconSearch } from "@/components/gallery-icons";
+import { FieldBox } from "../ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { Button } from "@/components/ui/Button";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
@@ -120,8 +121,8 @@ export function UsersScreen() {
     </ErrorNote>)}
     {unreadable.map(value => <p key={value.id} className={styles.notice}>Deletion {value.id} cannot be read.</p>)}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    <div className={gallery.toolbar}><label className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
-      placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></label></div>
+    <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
+      placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
     {!data && !error && <p role="status">Loading users…</p>}
     {data && <div className={`${gallery.listCard} ${styles.ledger}`}>
       <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>

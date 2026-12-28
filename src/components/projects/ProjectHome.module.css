@@ -50,16 +50,8 @@
   font-family: var(--font-display);
   font-size: var(--text-title);
   font-weight: 600;
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   padding: 2px 10px;
   width: min(420px, 100%);
-}
-
-.nameInput:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .noteLine {
@@ -83,18 +75,9 @@
 }
 
 .noteInput {
-  font-family: var(--font-ui);
   font-size: var(--text-body);
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
   padding: 3px 9px;
   width: min(480px, 100%);
-}
-
-.noteInput:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .stats {

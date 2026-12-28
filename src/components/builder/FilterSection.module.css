@@ -234,21 +234,9 @@
 
 .bound {
   flex: 1;
-  min-width: 0;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--fg);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   padding: 5px 8px;
-}
-
-/* The field convention (adopted here): a focused field
-   tints its border to the accent and never suppresses the global ring.
-   These two tinted to a grey that read as nothing in particular. */
-.bound:focus {
-  border-color: var(--accent);
 }
 
 .to {
@@ -271,17 +259,8 @@
 
 .valuesSearch {
   flex: 1;
-  min-width: 0;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--fg);
   font-size: 12px;
   padding: 4px 8px;
-}
-
-.valuesSearch:focus {
-  border-color: var(--accent);
 }
 
 .toolBtn {
@@ -370,23 +349,15 @@
 }
 
 .searchRow {
-  display: flex;
-  align-items: center;
   gap: 6px;
   padding: 0 4px;
   color: var(--fg-faint);
 }
 
 .search {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  color: var(--fg);
   font-size: 12.5px;
   padding: 4px 2px;
 }
-
 
 .options {
   list-style: none;
@@ -450,6 +421,6 @@
   height: 40px;
 }
 
-:global(body[data-builder-phone]) :is(.playback, .bound, .valuesSearch, .toolBtn, .valueRow, .add, .search, .option) {
+:global(body[data-builder-phone]) :is(.playback, .toolBtn, .valueRow, .add, .search, .option) {
   min-height: 40px;
 }

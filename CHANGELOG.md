@@ -9,6 +9,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Every form has one look. A field you can type in is white, and one you cannot is
+  grey; before, many fields that take typing looked switched off. The name of a field
+  stands above it in plain letters, every dropdown has the same arrow, and a focused
+  field or search shows one ring.
+- When a name or a setting is refused, the reason stands right under its field, with a
+  sign, and the cursor is back in the field after a press. It goes as soon as you change
+  the field. A download that failed or a lost connection no longer reads as a wrong name.
 - A step that is added to a workflow lands in the column after the datasets it reads,
   in the next free row, and no longer to the right of everything. Tiles that stand on
   the canvas stay where they are.

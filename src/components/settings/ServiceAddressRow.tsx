@@ -3,10 +3,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { TextInput } from "@/components/ui/Field";
+import { fieldError, TextInput } from "@/components/ui/Field";
 import { failureMessage } from "./api";
 import { addressIsFolder, addressState, addressWords, DATA_LABELS, type AddressRow } from "./data-table";
 import { writeInstanceSettings, type InstanceRead } from "./instance-read";
+import { useRefusalFocus } from "@/components/ui/use-refusal-focus";
 import { inLabels } from "./limits-table";
 import { rowRefusals, SAVED_HOLD_MS, WriteRefusal } from "./save-unit";
 import { serverSetState, type ReadSetting } from "./server-set";
@@ -45,7 +46,9 @@ export function ServiceAddressRow({ row, setting, card, onAnswer, labels = DATA_
   const id = useId();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // `field`: the address is what was refused, not the request around it.
+  const [error, setError] = useState<{ words: string; field: boolean } | null>(null);
+  const { form, refused } = useRefusalFocus<HTMLFormElement>();
   const [removing, setRemoving] = useState(false), [removeError, setRemoveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,7 +87,9 @@ export function ServiceAddressRow({ row, setting, card, onAnswer, labels = DATA_
     } catch (failure) {
       // The server's reason, after the key it names; never the address.
       const message = failureMessage(failure);
-      setError(failure instanceof WriteRefusal ? rowRefusals(message, [row.key])[row.key] ?? inLabels(message, labels) : message);
+      const reason = failure instanceof WriteRefusal ? rowRefusals(message, [row.key])[row.key] : undefined;
+      setError({ words: reason ?? (failure instanceof WriteRefusal ? inLabels(message, labels) : message), field: reason !== undefined });
+      if (reason !== undefined) refused();
     } finally { setBusy(false); }
   }
 
@@ -101,7 +106,7 @@ export function ServiceAddressRow({ row, setting, card, onAnswer, labels = DATA_
   const close = () => { if (!busy) { setRemoving(false); setRemoveError(null); } };
   const errorId = `${id}-error`;
   return <SettingRow id={row.id} label={row.label} meta={row.meta}>
-    <form className={styles.address} noValidate onSubmit={event => void save(event)}>
+    <form ref={form} className={styles.address} noValidate onSubmit={event => void save(event)}>
       {state.kind !== "none" && <span className={styles.inEffect}>
         {state.kind === "saved" && <ValueText mono>{state.origin}</ValueText>}
         {state.kind === "default" && <ValueText mono={state.mono}>{state.text}</ValueText>}
@@ -113,10 +118,10 @@ export function ServiceAddressRow({ row, setting, card, onAnswer, labels = DATA_
       {state.kind === "unreadable" && <RowError id={`${id}-unreadable`}>The instance’s encryption key cannot read the saved address. Save it again.</RowError>}
       {credentials}
       <TextInput className={styles.addressField} type="url" inputMode="url" autoComplete="off" spellCheck={false} aria-label={row.name}
-        placeholder={row.placeholder} value={text} disabled={busy} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+        placeholder={row.placeholder} value={text} disabled={busy} {...fieldError(error?.field && error.words, errorId)}
         onChange={event => { setText(event.target.value); setError(null); setSaved(false); }} />
       {state.kind === "none" && saved && <SavedMark />}
-      {error && <RowError id={errorId}>{error}</RowError>}
+      {error && <RowError id={errorId}>{error.words}</RowError>}
       {text !== "" && <SaveLine busy={busy} onCancel={() => { setText(""); setError(null); }} />}
     </form>
     {removing && <Dialog label="Remove the saved address" className={cardStyles.dialog} onClose={close}>

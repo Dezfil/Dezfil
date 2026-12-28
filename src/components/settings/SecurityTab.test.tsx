@@ -170,6 +170,16 @@ describe("Security", () => {
     expect(row("Shortest password").textContent).toContain("Enter a number from 8 to 64.");
   });
 
+  it("gives each of two counts left empty its own message, though the words are the same", async () => {
+    await open();
+    for (const label of ["Failed sign-ins per account", "Failed sign-ins per address"]) {
+      await type(label, "");
+      await leave(label);
+    }
+    const said = (label: string) => container.querySelector(`[id="${field(label).getAttribute("aria-describedby")}"]`)?.textContent;
+    expect(["Failed sign-ins per account", "Failed sign-ins per address"].map(said)).toEqual(["Per account: Enter a number.", "Per address: Enter a number."]);
+  });
+
   it("draws the server's refusal of counts that do not hold together under their row, in the page's words, keeping nothing", async () => {
     await open();
     await type("Failed sign-ins per account", "30");

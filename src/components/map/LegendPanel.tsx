@@ -1,5 +1,6 @@
 "use client";
 
+import { TextInput } from "../ui/Field";
 import {
   useEffect,
   useLayoutEffect,
@@ -167,7 +168,8 @@ function InlineLabel({
     );
   }
   return (
-    <input
+    <TextInput
+      tier="place"
       className={styles.labelInput}
       value={draft}
       autoFocus

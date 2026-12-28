@@ -8,6 +8,8 @@ import {
   runOperationToCompletion,
   type RunState,
 } from "./operation-run-client";
+import { nameProblem } from "./builder/drawer/operation-form";
+import { badName, NameField, type NamingProblem } from "./NameField";
 import { Button } from "./ui/Button";
 import { popoverTriggerProps, usePopoverDismiss } from "./ui/Popover";
 import { useAnchored } from "./sql/use-anchored";
@@ -57,7 +59,7 @@ export function SaveResultAsDataset({
   const [name, setName] = useState(suggestedName);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<RunState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<NamingProblem | null>(null);
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -88,6 +90,13 @@ export function SaveResultAsDataset({
 
   async function save() {
     if (inFlight.current) return; // a second press while one is in flight is inert
+    // A name that is none is said before anything is sent: what comes back
+    // after that is about the name only where it says so.
+    const unusable = nameProblem(name, () => false);
+    if (unusable) {
+      setError(badName(unusable));
+      return;
+    }
     inFlight.current = true;
     // Busy from the press, not from the acceptance: no dead interval.
     setBusy(true);
@@ -105,7 +114,7 @@ export function SaveResultAsDataset({
         setOpen(false);
         onSaved?.(outcome.name);
       } else {
-        setError(outcome.message);
+        setError({ words: outcome.message, name: outcome.code === "name_taken" });
       }
     } finally {
       inFlight.current = false;
@@ -138,27 +147,25 @@ export function SaveResultAsDataset({
           aria-label="Save as dataset"
           style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: "hidden" }}
         >
-          <label className={styles.field}>
-            <span>Name for the new dataset</span>
-            <input
-              value={name}
-              disabled={busy}
-              autoFocus
-              spellCheck={false}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !busy) void save();
-              }}
-            />
-          </label>
+          <NameField
+            label="Name for the new dataset"
+            className={styles.field}
+            autoFocus
+            spellCheck={false}
+            value={name}
+            problem={error}
+            disabled={busy}
+            onChange={(typed) => {
+              setName(typed);
+              setError(null);
+            }}
+            onEnter={() => {
+              if (!busy) void save();
+            }}
+          />
           {stored !== name.trim() && (
             <span className={styles.storedAs} role="status">
               stored as <code>{stored}</code>
-            </span>
-          )}
-          {error && (
-            <span className={styles.why} role="alert">
-              {error}
             </span>
           )}
           <div className={styles.acts}>

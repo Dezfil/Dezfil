@@ -103,7 +103,7 @@ test("the toolbar's tail wraps as one, to the right", async ({
         const select = page.getByLabel(sort);
         // The Sort control is the label around the select; the toolbar
         // is the row that holds it.
-        const sortBox = select.locator("xpath=..");
+        const sortBox = select.locator("xpath=ancestor::label[1]");
         const toolbar = select.locator(
           "xpath=ancestor::div[contains(@class,'toolbar')][1]",
         );

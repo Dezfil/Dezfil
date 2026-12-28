@@ -72,6 +72,7 @@ describe("watching a run to completion", () => {
     expect(outcome).toEqual({
       ok: false,
       message: 'Referenced column "nope" not found',
+      code: "sql_error",
     });
   });
 
@@ -97,6 +98,7 @@ describe("watching a run to completion", () => {
     expect(outcome).toEqual({
       ok: false,
       message: 'A table named "x" already exists.',
+      code: "name_taken",
     });
     // Refused before a run existed, so there was nothing to poll.
     expect(fetchImpl).toHaveBeenCalledTimes(1);

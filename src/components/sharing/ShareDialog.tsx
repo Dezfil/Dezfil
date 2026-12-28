@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
+import { FieldBox, Select } from "../ui/Field";
 import { CheckIcon, ChevronIcon, PlugIcon, XIcon } from "../ui/icons";
 import { Menu, MenuItem } from "../ui/Menu";
 import { Face } from "../people/Face";
@@ -241,7 +242,7 @@ export function ShareDialog({
       </div>
       <div className={styles.body}>
         <div className={styles.addRow}>
-          <label className={styles.pick}>
+          <FieldBox as="label" className={styles.pick}>
             {picked.map((person) => (
               <span key={person.sqlName} className={styles.token} data-picked={person.sqlName}>
                 <Face person={person} letters={initials(person.name)} className={styles.avatar} />
@@ -256,6 +257,7 @@ export function ShareDialog({
               </span>
             ))}
             <input
+              className={styles.pickInput}
               ref={field}
               type="text"
               value={query}
@@ -289,7 +291,7 @@ export function ShareDialog({
                 }
               }}
             />
-          </label>
+          </FieldBox>
           <span className={styles.roles} role="group" aria-label="Role">
             {(["viewer", "editor"] as const).map((r) => (
               <button key={r} type="button" aria-pressed={role === r} onClick={() => setRoleChoice(r)}>
@@ -363,8 +365,8 @@ export function ShareDialog({
                     <div className={styles.handOver} data-hand-over>
                       <div className={styles.handOverLine}>
                         Make
-                        <select
-                          className={styles.select}
+                        <Select
+                          className={styles.recipient}
                           aria-label="New owner"
                           value={recipient.sqlName}
                           onChange={(e) => setHandOver(e.target.value)}
@@ -374,7 +376,7 @@ export function ShareDialog({
                               {p.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         the owner
                       </div>
                       <p>

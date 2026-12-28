@@ -342,6 +342,29 @@ describe("Data & services", () => {
     expect(buttons(row("OpenStreetMap", "Address"))).toEqual([]);
   });
 
+  it("marks a refused address and takes the focus to it, and leaves the field alone when the request itself failed", async () => {
+    await open();
+    const field = () => input(card("OpenStreetMap"), "OpenStreetMap address"), scope = () => row("OpenStreetMap", "Address");
+    await type(field(), "http://10.0.0.5/api/interpreter");
+    act(() => scope().querySelectorAll("button").find(button => button.textContent === "Save")!.focus());
+    await submit(scope());
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(scope().querySelector('[role="alert"]')!.textContent).toBe(BLOCKED);
+    expect(host.document.activeElement).toBe(field());
+    await type(field(), "https://osm.example/api");
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(scope().querySelector('[role="alert"]')).toBeNull();
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    const save = scope().querySelectorAll("button").find(button => button.textContent === "Save")!;
+    act(() => save.focus());
+    await submit(scope());
+    vi.stubGlobal("fetch", before);
+    expect(scope().querySelector('[role="alert"]')!.textContent).toMatch(/server/i);
+    expect(field().getAttribute("aria-invalid")).toBeNull();
+    expect(host.document.activeElement).not.toBe(field());
+  });
+
   it("removes a saved address only after the confirmation, OpenStreetMap's back to the public server", async () => {
     addresses.overpassUrl = { set: true, origin: "https://osm.stadtwerke.example" };
     await open();

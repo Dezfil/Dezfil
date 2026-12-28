@@ -284,6 +284,19 @@ describe("refusals", () => {
     expect(unit.snapshot.note).toBeNull();
   });
 
+  it("takes the focus to the first field a refused Save names, and leaves it alone for a choice kept as it changes", async () => {
+    const server = fakeServer(), unit = signIn(server);
+    unit.edit("signInMessage", "x".repeat(300)); unit.edit("lostPasswordContact", "y".repeat(130));
+    unit.save();
+    server.calls[0].refuse("invalid_request", "lostPasswordContact: Expected at most 120 characters. signInMessage: Expected at most 280 characters."); await flush();
+    expect(unit.snapshot.focus).toMatchObject({ to: "field", key: "signInMessage" });
+    const seq = unit.snapshot.focus!.seq;
+    unit.choose("landingPage", "sql");
+    server.calls[1].refuse("invalid_request", "landingPage: Not a page here."); await flush();
+    expect(unit.snapshot.errors.landingPage).toBe("Not a page here.");
+    expect(unit.snapshot.focus!.seq).toBe(seq);
+  });
+
   it("refuses an out-of-range number before any request", async () => {
     const server = fakeServer(), unit = limits(server);
     unit.step("queryTimeoutS", "601"); await vi.advanceTimersByTimeAsync(SETTLE_MS * 2);
@@ -887,9 +900,9 @@ describe("the leave guard", () => {
 describe("a card that checks its own text before Save", () => {
   const name: UnitControl = { key: "name", kind: "text" };
   const email: UnitControl = { key: "email", kind: "text" };
-  function account(server = fakeServer({ name: "Ada", email: "ada@example.test" } as Record<string, Value>), refusalRows = false) {
+  function account(server = fakeServer({ name: "Ada", email: "ada@example.test" } as Record<string, Value>)) {
     return new SaveUnit({
-      title: "Account", controls: [name, email], write: server.write, refusalRows,
+      title: "Account", controls: [name, email], write: server.write, refusals: { email_taken: "email" },
       kept: { name: "Ada", email: "ada@example.test" },
       validate: values => {
         const problems: Record<string, string> = {};
@@ -922,6 +935,58 @@ describe("a card that checks its own text before Save", () => {
     expect(unit.snapshot.errors).toEqual({});
     expect(unit.snapshot.note).toEqual({ message: "Enter a name and email address.", retry: false });
     expect(unit.snapshot.saveLine).toBe(true);
+  });
+
+  it("draws a refusal under the field its code is about, and only while that field was sent", async () => {
+    const server = fakeServer(), unit = account(server);
+    unit.edit("email", "bo@example.test");
+    unit.save();
+    server.calls[0].refuse("email_taken", "An account already uses this email address.", 409); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: { email: "An account already uses this email address." }, note: null, busy: false, saveLine: true });
+    expect(unit.snapshot.focus).toMatchObject({ to: "field", key: "email" });
+    unit.edit("email", "ada@example.test");
+    expect(unit.snapshot.errors).toEqual({});
+    unit.edit("name", "Ada Lovelace");
+    unit.save();
+    server.calls[1].refuse("email_taken", "An account already uses this email address.", 409); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: {}, note: { message: "An account already uses this email address.", retry: false } });
+  });
+});
+
+describe("a refusal that comes late", () => {
+  it("says nothing under a number corrected meanwhile, whose own answer counts", async () => {
+    const server = fakeServer(), unit = limits(server);
+    unit.edit("queryTimeoutS", "500"); unit.commit("queryTimeoutS");
+    unit.edit("queryTimeoutS", "300"); unit.commit("queryTimeoutS");
+    server.calls[0].refuse("invalid_request", "queryTimeoutS: At most 400 here."); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: {}, note: null, values: { queryTimeoutS: "300" } });
+    server.calls[1].accept(); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: {}, saved: ["queryTimeoutS"], kept: { queryTimeoutS: 300 } });
+  });
+
+  it("says nothing under a number that is being typed over", async () => {
+    const server = fakeServer(), unit = limits(server);
+    unit.edit("queryTimeoutS", "500"); unit.commit("queryTimeoutS");
+    unit.edit("queryTimeoutS", "30");
+    server.calls[0].refuse("invalid_request", "queryTimeoutS: At most 400 here."); await flush();
+    expect(unit.snapshot.errors).toEqual({});
+  });
+
+  it("still says why a Reset was refused, under the row it names", async () => {
+    const server = fakeServer({ queryTimeoutS: 300 }), unit = limits(server);
+    unit.reset();
+    server.calls[0].refuse("invalid_request", "queryTimeoutS: At least 100 here."); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: { queryTimeoutS: "At least 100 here." }, values: { queryTimeoutS: "300" } });
+  });
+
+  it("goes once the same number is sent again and accepted", async () => {
+    const server = fakeServer(), unit = limits(server);
+    unit.edit("queryTimeoutS", "500"); unit.commit("queryTimeoutS");
+    server.calls[0].refuse("invalid_request", "queryTimeoutS: At most 400 here."); await flush();
+    expect(unit.snapshot.errors).toEqual({ queryTimeoutS: "At most 400 here." });
+    unit.commit("queryTimeoutS");
+    server.calls[1].accept(); await flush();
+    expect(unit.snapshot).toMatchObject({ errors: {}, saved: ["queryTimeoutS"], kept: { queryTimeoutS: 500 } });
   });
 });
 

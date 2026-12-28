@@ -145,7 +145,7 @@ In a panel, small icons under each input show the kinds of geometry it takes.
 
 1. Open a workflow, or [create one](#1-create-a-workflow).
 2. In **Tools**, click **SQL step** under **Data**, then click its tile.
-3. In its panel, under **Parameters**, type your query in **Sql**. [Query with SQL](sql.md) covers writing one.
+3. In its panel, under **Parameters**, type your query in **SQL**. [Query with SQL](sql.md) covers writing one.
 4. Under **Output**, type a name in **Dataset name**.
 5. Click **Run this node**.
 

@@ -62,13 +62,13 @@ To find the button from Settings, type `dark` in **Search settings** and choose 
 
 ## Lay out and sort your lists
 
-**Maps**, **Data**, **Workflows** and **Projects** each have a **Sort** menu and two buttons, **Grid view** and **List view**, in the bar above the list.
+**Maps**, **Data**, **Workflows** and **Projects** each have a **Sort** dropdown and two buttons, **Grid view** and **List view**, in the bar above the list.
 
 1. Open **Maps** in the side menu.
 2. Click **List view**. You should see your maps as rows, with the columns **Map name**, **Layers**, **Status** and **Last edited**.
 3. Under **Sort**, choose **Name A–Z**. You should see the rows in alphabetical order.
 
-![The Maps screen in List view, sorted Name A–Z: three maps as rows with their Map name, Layers, Status and Last edited, one of them Published, under the Sort menu and the Grid view and List view buttons](../images/use/settings-maps-list.webp)
+![The Maps screen in List view, sorted Name A–Z: three maps as rows with their Map name, Layers, Status and Last edited, one of them Published, under the Sort dropdown and the Grid view and List view buttons](../images/use/settings-maps-list.webp)
 
 Each screen keeps its own layout and sort. The next time you open it, it opens the same way.
 
