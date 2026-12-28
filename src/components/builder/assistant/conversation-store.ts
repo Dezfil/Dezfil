@@ -42,12 +42,17 @@ export interface ConversationState {
   error: PaneFailure | null;
   /** The person's waiting actions, on whatever map, as last read. */
   waiting: WaitingAction[];
+  /** The first read of what waits on this map has failed. */
+  waitingUnread: boolean;
+  /** Why the last answer was not taken, in the turn it was meant for. It
+   * outlives the read that follows, and goes with the next message or answer. */
+  answerRefused: { runId: string; failure: PaneFailure } | null;
   /** How many requests, answers and reads have ended in this tab: after each,
    * what waits is read again. */
   settled: number;
 }
 
-const initial = (): ConversationState => ({ turns: [], input: "", live: emptyTurn(), busy: false, reading: false, announcements: [], recoveryId: null, error: null, waiting: [], settled: 0 });
+const initial = (): ConversationState => ({ turns: [], input: "", live: emptyTurn(), busy: false, reading: false, announcements: [], recoveryId: null, error: null, waiting: [], waitingUnread: false, answerRefused: null, settled: 0 });
 
 /** The reload locator: the active run's identity, its
  * originating message and its origin (the page, and on /sql the draft
@@ -93,6 +98,12 @@ export class ConversationStore {
    * does not touch them; only their own does. */
   get remembered(): readonly RememberedTurn[] { return this.known; }
   remember(turn: RememberedTurn) { this.keep([...this.known.filter((known) => known.runId !== turn.runId), turn]); }
+  /** An approval of this request's question is about to be sent, or its
+   * refusal proves that it was never taken. */
+  approving(runId: string, sent: boolean) {
+    const known = this.known.find((turn) => turn.runId === runId);
+    if (known) this.remember({ runId, actionId: known.actionId, mapId: known.mapId, message: known.message, ...(sent ? { approved: true } : {}) });
+  }
   forget(runId: string) { if (this.known.some((turn) => turn.runId === runId)) this.keep(this.known.filter((turn) => turn.runId !== runId)); }
   private keep(turns: readonly RememberedTurn[]) {
     if (!privateStateOpen()) return;
@@ -153,6 +164,7 @@ export class ConversationStore {
     this.here = mapId;
     this.opening = true;
     this.looks += 1;
+    this.set({ waitingUnread: false });
     this.flight?.abort();
     this.letGo();
   }
@@ -165,7 +177,7 @@ export class ConversationStore {
     const known = this.known.find((turn) => turn.runId === runId);
     if (!known && !live.pending) return;
     if ((known ? known.mapId : live.mapId ?? null) === this.here) return;
-    this.set({ live: emptyTurn(), recoveryId: null, announcements: [], error: null });
+    this.set((s) => ({ live: emptyTurn(), recoveryId: null, announcements: [], error: null, answerRefused: s.answerRefused?.runId === runId ? null : s.answerRefused }));
     if (!this.locked) this.active = null;
   }
 
@@ -197,7 +209,7 @@ export class ConversationStore {
    * effort are not the conversation's and are left alone.
    */
   clear() {
-    this.set({ turns: [], live: emptyTurn(), input: "", announcements: [], error: null });
+    this.set({ turns: [], live: emptyTurn(), input: "", announcements: [], error: null, answerRefused: null });
   }
   reset() {
     this.flight?.abort();

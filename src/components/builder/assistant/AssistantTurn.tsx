@@ -22,7 +22,7 @@ import styles from "../AssistantPanel.module.css";
  * where its answer will be, and the caret on the text still arriving
  * (turn-phase.ts holds the rules).
  */
-export function AssistantTurn({ view, phase = "idle", streaming = false, layerDataDownloads, failureWords, insertable, onInsert, confirmation }: {
+export function AssistantTurn({ view, phase = "idle", streaming = false, layerDataDownloads, failureWords, insertable, onInsert, refusal, confirmation }: {
   view: TurnView;
   /** The pane's phase, for the live view's indicators. */
   phase?: TurnPhase;
@@ -33,6 +33,8 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
   /** The host can insert this turn's proposals. */
   insertable: boolean;
   onInsert?: (index: number, sql: string) => void;
+  /** Why this turn's last answer was not taken. */
+  refusal?: React.ReactNode;
   /** The live turn's card controls. */
   confirmation?: { promptId: string; busy: boolean; resolve: (actionId: string, approved: boolean) => void };
 }) {
@@ -54,6 +56,8 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
           <AssistantReply text={answer} insertable={insertable} inserted={view.inserted} onInsert={onInsert} streaming={view.live && showsCaret(indicators)} />
         </div>
       )}
+      {view.note && <p className={styles.absent} data-turn-note>{view.note}</p>}
+      {refusal}
       {view.live && showsIndicator(indicators) && <ThinkingDots />}
       {!view.live && view.downloads?.map((d) => (
         <DownloadDoor key={d.kind === "layer" ? `${d.layerId}:${d.format}` : d.href} door={d} layerDataDownloads={layerDataDownloads} />

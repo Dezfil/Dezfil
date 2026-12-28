@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { requiresRefresh } from "./assistant-event-metadata";
-import { json, note, RequestError, runPath } from "./assistant-transport";
+import { json, RequestError, runPath } from "./assistant-transport";
 import { personIsWriting } from "./composer-focus";
 import { conversation } from "./conversation-store";
 import { nextRead } from "./waiting-turns";
@@ -16,7 +16,8 @@ async function record(runId: string): Promise<RunSnapshot | null> {
 /**
  * What waits on this page's map, found by the pane itself: as it opens, after
  * each turn and, on a map, when the window gets the focus. Which record comes
- * next is decided in waiting-turns.ts; here it is read and put on view.
+ * next is decided in waiting-turns.ts; here it is read and put on view. A
+ * map whose first read fails says so; a later one that fails changes nothing.
  *
  * It only reads. It holds nothing up while it does: the pane stays free, and
  * whatever starts meanwhile (a message, an answer, another page, a newer look)
@@ -42,6 +43,8 @@ export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: 
     // A page that has just opened has read its document itself.
     const opening = store.opening;
     let changed = false;
+    // Every record is read at most once in one look.
+    const read = new Set<string>();
     try {
       const { pending } = await json<{ pending: WaitingAction[] }>("/api/assistant/pending");
       if (!current()) return;
@@ -49,12 +52,13 @@ export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: 
       for (;;) {
         const { live, waiting, recoveryId, input } = store.get();
         const next = nextRead({ here, shown: live.pending, running: recoveryId, waiting, remembered: [...store.remembered], writing: personIsWriting(input) });
-        if (!next) break;
+        if (!next || read.has(next.runId)) break;
+        read.add(next.runId);
         const receipt = await record(next.runId);
         if (!current()) return;
         if (!receipt) {
           store.waitsNoLonger(next.runId);
-          if (next.because === "gone") unknown(next.runId);
+          unknown(next.runId);
           continue;
         }
         // Listed a moment ago and answered since, for a card this tab never showed.
@@ -70,8 +74,9 @@ export function useWaitingTurns({ here, settled, putOnView, unknown, refresh }: 
         if (receipt.state === "running") break;
       }
       store.opening = false;
+      store.set({ waitingUnread: false });
     } catch {
-      if (current() && opening) store.set({ error: note("Pending actions couldn't be read. Reload this page to check them.") });
+      if (current() && opening && here !== null) store.set({ waiting: [], waitingUnread: true });
     }
     if (changed && !opening) refresh();
   };

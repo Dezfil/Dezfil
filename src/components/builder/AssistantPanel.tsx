@@ -37,7 +37,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
 }) {
   const { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput,
     busy, phase, streaming, announcements, live, error, setError, submit, resolve, recoveryId,
-    recover, stop, waiting, markInserted, submitText } = useAssistantTurn(context, onMutate);
+    recover, stop, waiting, waitingUnread, answerRefused, forgetRefusal, markInserted, submitText } = useAssistantTurn(context, onMutate);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replacingKey, setReplacingKey] = useState(false);
   const confirmPromptId = useId();
@@ -121,6 +121,8 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
               failureWords={words}
               insertable={insertable}
               onInsert={insertable && view.runId ? (index, sql) => markInserted(view.runId!, index, onInsert!(sql, (view.origin as { draft: string }).draft)) : undefined}
+              refusal={answerRefused && view.runId === answerRefused.runId
+                ? <PaneFailureNote failure={answerRefused.failure} pendingActions={0} onDismiss={forgetRefusal} /> : undefined}
               confirmation={view.live ? { promptId: confirmPromptId, busy, resolve } : undefined}
             />
           );
@@ -133,11 +135,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
         {recoveryId && !busy && (
           <button className={styles.send} onClick={() => void recover()}>Check request outcome</button>
         )}
-        {!live.pending && !recoveryId && waiting.map((item) => (
-          <button key={item.id} className={styles.send} onClick={() => void recover(item.runId)}>
-            Recover pending action: {item.confirmation?.target ?? "Confirmation required"}
-          </button>
-        ))}
+        {waitingUnread && <ErrorNote message="Waiting actions couldn't be read. Reload this page to check them." />}
       </div>
 
       {replacingKey && ownKey ? (

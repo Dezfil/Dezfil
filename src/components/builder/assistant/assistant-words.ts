@@ -28,9 +28,13 @@ const WORDS: Record<string, string> = {
   assistant_recovery_limit: "The request stopped before its record could outgrow what can be recovered. Send a shorter request.",
   pending_unknown: "This confirmation is no longer available and nothing ran. Send a new message.",
   pending_resolved: "This action was already answered. It will not run again.",
-  pending_superseded: "A newer message declined this action.",
+  pending_superseded: "This request was stopped, so the action was not done.",
   assistant_reservation_limit: "Two of your messages have not started yet. Wait a few minutes, then send again.",
 };
+
+/** Somebody was first: the answer was refused, and the person is told why in
+ * the turn it was meant for. */
+export const answeredElsewhere = (code: string) => code === "pending_resolved" || code === "pending_superseded";
 
 /** Which key pays, where there are two it could be. An instance with none says
  * nothing: the person's own key is the only one there is. */

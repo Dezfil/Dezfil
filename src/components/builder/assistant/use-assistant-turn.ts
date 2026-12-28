@@ -5,8 +5,8 @@ import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
-import type { PaneFailure } from "./assistant-words";
-import { emptyTurn, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
+import { answeredElsewhere, type PaneFailure } from "./assistant-words";
+import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
@@ -34,7 +34,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const refreshAfterRecovery = useCallback(() => { if (!editor) onMutate(); }, [editor, onMutate]);
   const store = conversation;
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const { turns, input, live, busy, reading, announcements, recoveryId, error, waiting, settled } = state;
+  const { turns, input, live, busy, reading, announcements, recoveryId, error, waiting, waitingUnread, answerRefused, settled } = state;
   // The map this page is. Only a map's assistant can ask before it acts.
   const here = context?.page === "builder" ? context.mapId : null;
   // The pane's phase: execution and a parked card wear the running
@@ -66,7 +66,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     return () => window.removeEventListener("focus", reread);
   }, [readStatus, status]);
 
-  const { applyReceipt, readOutcome, recover: recoverUnordered } = useAssistantRecovery({ recoveryId, onMutate: refreshAfterRecovery, replace });
+  const { applyReceipt, lose, readOutcome, recover: recoverUnordered } = useAssistantRecovery({ recoveryId, onMutate: refreshAfterRecovery, replace });
   const recover = useCallback((id?: string) => {
     const work = () => recoverUnordered(id);
     return editor ? editor.turn(work) : work();
@@ -80,7 +80,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   useWaitingTurns({
     here, settled,
     putOnView: (receipt) => { store.active = store.turnOf(receipt.id); void applyReceipt(receipt, { silent: true }); },
-    unknown: (runId) => { store.forget(runId); },
+    unknown: (runId) => { lose(runId, true); },
     // The document's own queue adopts the change before any later edit.
     refresh: () => { if (editor) void editor.turn(async () => {}).catch(() => {}); else onMutate(); },
   });
@@ -110,6 +110,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       // The document's queue may have held this back until now, and a Stop
       // pressed meanwhile means that it is not sent at all.
       if (store.stopAfterFlight === current.id) throw new DOMException("The request was stopped before it was sent.", "AbortError");
+      const approves = (payload.resolution as { approved?: boolean } | undefined)?.approved === true;
+      if (approves) store.approving(current.id, true);
       const response = await fetch("/api/assistant/messages", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload), signal: controller.signal,
@@ -118,6 +120,9 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
         const failure = await readApiFailure(response);
         if (failure.code === "stale_revision") editor?.sequence.halt();
         reported = true;
+        // Nothing waited there under that id, so nothing took the approval.
+        if (approves && response.status === 404) store.approving(current.id, false);
+        if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: { code: failure.code, message: failure.message } } });
         throw new RequestError(failure.code, failure.message, response.status);
       }
       // The provisional message stays where it was sent; the turn's own
@@ -196,7 +201,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const message = text.trim();
     // A parked turn takes no message (the field ruling): Stop first.
     if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
-    store.hold(); store.set({ error: null, announcements: [TURN_STARTED] });
+    store.hold(); store.set({ error: null, answerRefused: null, announcements: [TURN_STARTED] });
     const origin = originOf(context);
     // The message enters the transcript at once, while the reservation is
     // still out; the draft clears with it. History is composed from the
@@ -220,7 +225,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       const reservation = await json<RunSnapshot>("/api/assistant/runs", { method: "POST", signal: reserving.signal });
       store.active = { id: reservation.id, message, origin, mapId: here };
       replace({ ...store.get().live, runId: reservation.id });
-      const history = store.get().turns.map(({ role, text }) => ({ role, text }));
+      const history = historyOf(store.get().turns);
       handedOff = true;
       await stream({ runId: reservation.id, message, history, ...(context ? { context } : {}), ...choicePayload(remembered) }, true);
     } catch (e) {
@@ -237,7 +242,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const resolve = useCallback(async (actionId: string, approved: boolean) => {
     const pending = store.get().live.pending;
     if (pending?.id !== actionId || store.locked) return;
-    store.hold(); store.waitsNoLonger(pending.runId); store.set({ error: null });
+    store.hold(); store.waitsNoLonger(pending.runId); store.set({ error: null, answerRefused: null });
     store.announce(CONTINUING);
     store.active = store.turnOf(pending.runId);
     await stream({ resolution: { pending: pending.id, approved } }, false);
@@ -293,5 +298,5 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   }, [store]);
   return { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput, busy, phase, announcements,
     live, streaming: live.segment !== undefined, error, setError,
-    submit, submitText, resolve, recoveryId, recover, stop, waiting, markInserted };
+    submit, submitText, resolve, recoveryId, recover, stop, waiting, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), markInserted };
 }

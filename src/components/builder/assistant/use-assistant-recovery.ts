@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import type { RunSnapshot } from "@/lib/assistant/runs";
 import { requiresRefresh } from "./assistant-event-metadata";
 import type { PaneFailure } from "./assistant-words";
-import { completedTurns, emptyTurn, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
+import { completedTurns, emptyTurn, lostTurns, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
 import { mergeLiveDetail, wordStoppedGate } from "./record-projection";
 import { settlementAnnouncements, terminalWords } from "./turn-announcements";
 import { conversation } from "./conversation-store";
@@ -47,6 +47,8 @@ export function useAssistantRecovery(
     }
     const streamed = store.get().live;
     const shown = streamed.runId === receipt.id;
+    // The refusal of this turn's answer stands in it and says enough.
+    const told = store.get().answerRefused?.runId === receipt.id;
     const checking = store.get().recoveryId === receipt.id;
     const read = recoveredTurn(receipt);
     // The receipt keeps no result body: a refusal's own text stays from the
@@ -60,7 +62,7 @@ export function useAssistantRecovery(
     if (!silent && requiresRefresh(receipt.actions)) onMutate();
     if (receipt.state === "running") {
       if (silent && checking) return;
-      store.set({ recoveryId: receipt.id, error: note("The request is still settling. Check its outcome before starting another turn.") });
+      store.set({ recoveryId: receipt.id, error: told ? null : note("The request is still settling. Check its outcome before starting another turn.") });
       return;
     }
     store.set({ recoveryId: null });
@@ -80,6 +82,7 @@ export function useAssistantRecovery(
     }
     // The recovery path keeps the receipt's own code.
     const outcome: PaneFailure | null = receipt.error ? { code: receipt.error.code, message: receipt.error.message, ...(receipt.error.detail ? { detail: receipt.error.detail } : {}) }
+      : told ? null
       : receipt.state === "interrupted" ? note("The request stopped. Recorded actions show what completed. Send a new message to continue.")
       : receipt.state === "unavailable" ? note("This request is no longer available. It will not be repeated.") : null;
     const trimmed = receipt.incomplete ? "Some text or arguments were omitted from this recovery record." : null;
@@ -87,21 +90,37 @@ export function useAssistantRecovery(
     store.set({ error: outcome ? { ...outcome, message: [outcome.message, trimmed].filter(Boolean).join(" ") } : trimmed ? note(trimmed) : null });
   }, [onMutate, replace, store]);
 
+  /** The server does not know this request. If it was a waiting one, its turn
+   * ends here, with a line that is true whatever became of it. */
+  const lose = useCallback((runId: string, silent = false): boolean => {
+    const known = store.remembered.find((turn) => turn.runId === runId);
+    if (!known) return false;
+    const { live, recoveryId: checking } = store.get(), shown = live.runId === runId;
+    const lost = lostTurns(store.turnOf(runId), shown ? live : emptyTurn(), known.approved === true);
+    store.forget(runId); store.waitsNoLonger(runId);
+    store.active = null;
+    store.set((s) => ({ turns: [...s.turns.filter((turn) => turn.runId !== runId), ...lost], recoveryId: null, ...(shown ? { live: emptyTurn() } : {}), ...(silent && checking !== runId ? {} : { error: null }) }));
+    const said = lost.at(-1)?.note;
+    if (shown && said) store.announce(said);
+    return true;
+  }, [store]);
+
   const readOutcome = useCallback(async (id: string, reported = false) => {
     try { await applyReceipt(await json<RunSnapshot>(runPath(id)), { reported }); }
     catch (e) {
       if (e instanceof RequestError && e.status === 404) {
+        if (lose(id)) return;
         store.set({ recoveryId: null }); store.active = null;
         const gone = terminalWords("unavailable"); if (gone) store.announce(gone);
         // No run owns the pane now, so its bound pair goes with it: a pair
         // no run holds would go on locking the picker over a composer that
         // will take the next message.
         replace({ ...store.get().live, pending: null, choice: undefined });
-        store.waitsNoLonger(id); store.forget(id);
+        store.waitsNoLonger(id);
       }
       throw e;
     }
-  }, [applyReceipt, replace, store]);
+  }, [applyReceipt, lose, replace, store]);
 
   const recover = useCallback(async (id = recoveryId ?? undefined) => {
     if (!id || store.locked) return;
@@ -114,5 +133,5 @@ export function useAssistantRecovery(
     finally { store.release(); }
   }, [readOutcome, recoveryId, store]);
 
-  return { applyReceipt, readOutcome, recover };
+  return { applyReceipt, lose, readOutcome, recover };
 }

@@ -18,6 +18,10 @@ export interface RememberedTurn {
   actionId: string;
   mapId: string;
   message: string;
+  /** This tab sent an approval of that question, and nothing certain has been
+   * heard of it since. Written down before the sending, so that it is true
+   * after a reload as well. */
+  approved?: true;
 }
 
 /** The waiting actions of one map, the oldest first: the server lists them in

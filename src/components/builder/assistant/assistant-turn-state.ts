@@ -5,7 +5,7 @@ import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
 import type { ActionDownload } from "./assistant-downloads";
 import type { InsertOutcome } from "./ProposalBlock";
-import { entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, type RecordEntry } from "./record-projection";
+import { UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, type RecordEntry } from "./record-projection";
 
 export type Status = { enabled: true; provider: string; model: string; stepBudget: number; autoCheck?: boolean;
   /** Every model a request may choose on this instance;
@@ -26,6 +26,8 @@ export interface Turn {
   origin?: TurnOrigin;
   /** How each SQL proposal, by its block's index in the reply, was inserted. */
   inserted?: Record<number, InsertOutcome>;
+  /** The pane's own last word on a turn that can't be followed to its end. */
+  note?: string;
 }
 export function originOf(context: AssistantContext | undefined): TurnOrigin | undefined {
   if (!context) return undefined;
@@ -100,13 +102,23 @@ export function recoveredTurn(receipt: RunReceipt): LiveTurn {
     ...(requested ? { choice: { model: requested.model, effort: requested.effort } } : {}),
     actions: [...receipt.actions.map(entryFromAction), ...settled] };
 }
-export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin): Turn[] {
+export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin, note?: string): Turn[] {
   const downloads = live.actions.flatMap((a) => a.status === "succeeded" && a.download ? [a.download] : []);
   return [...(message ? [{ role: "user" as const, text: message, runId, ...(origin ? { origin } : {}) }] : []),
-    { role: "assistant", text: live.text || "(no reply)", runId, ...(downloads.length ? { downloads } : {}),
+    { role: "assistant", text: live.text || (note ? "" : "(no reply)"), runId, ...(note ? { note } : {}), ...(downloads.length ? { downloads } : {}),
       ...(live.actions.length ? { entries: live.actions } : {}), ...(origin ? { origin } : {}) }];
 }
-
+/** What the server no longer knows, and this tab did not approve either. */
+export const LOST_NOTE = "The server no longer holds this request. If you did not confirm it in another tab, it was not done.";
+/** A waiting turn whose request the server has lost, by a restart or an
+ * update: finished, with what this tab still holds of it. Only an approval
+ * the server took and never reported on may have run. */
+export function lostTurns(turn: { id: string; message: string; origin?: TurnOrigin }, live: LiveTurn, approved: boolean): Turn[] {
+  const actions = live.actions.map((entry) => entry.status === "running" ? { ...entry, status: "uncertain" as const, failure: UNCERTAIN } : entry);
+  return completedTurns(turn.id, turn.message, { ...live, actions }, turn.origin, approved ? UNCERTAIN.message : LOST_NOTE);
+}
+/** The conversation so far as the model reads it, the pane's notes included. */
+export const historyOf = (turns: Turn[]) => turns.map(({ role, text, note }) => ({ role, text: [text, note].filter(Boolean).join("\n\n") }));
 
 /**
  * Where the person's words are after a submission fails: a refusal can
