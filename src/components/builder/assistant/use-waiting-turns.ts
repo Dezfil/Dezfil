@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { requiresRefresh } from "./assistant-event-metadata";
 import { json, RequestError, runPath } from "./assistant-transport";
-import { personIsWriting } from "./composer-focus";
+import { pageShown, personIsWriting } from "./composer-focus";
 import { conversation } from "./conversation-store";
 import { nextRead, waitingOn } from "./waiting-turns";
 
@@ -53,6 +53,8 @@ export function useWaitingTurns({ here, settled, input, putOnView, unknown, refr
     const read = new Set<string>();
     try {
       const { pending } = await json<{ pending: WaitingAction[] }>("/api/assistant/pending");
+      // Whether somebody is writing shows only then.
+      await pageShown();
       if (!current()) return;
       // The list counts once the record it asks for has come too: until then a
       // card and the dot of its map stand together.

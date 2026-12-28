@@ -43,6 +43,17 @@ export function personIsWriting(input: string): boolean {
   return input !== "" && typeof document !== "undefined" && Boolean(document.activeElement?.closest("form")?.querySelector(`[${ASSISTANT_INPUT}]`));
 }
 
+/** Once the page is drawn. As the window gets the focus back, the page is hidden
+ * until the server has said whose session this is, and nothing in it has the
+ * focus then, the box somebody is writing in included. */
+export function pageShown(): Promise<void> {
+  const page = document.documentElement;
+  return page.hidden ? new Promise((shown) => {
+    const watch = new MutationObserver(() => { if (!page.hidden) { watch.disconnect(); shown(); } });
+    watch.observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  }) : Promise.resolve();
+}
+
 const working = (phase: TurnPhase) => phase === "executing" || phase === "parked";
 
 export function focusLanding(before: TurnPhase, phase: TurnPhase, focused: FocusPlace): FocusLanding {

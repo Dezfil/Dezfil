@@ -297,6 +297,22 @@ describe("somebody who is writing", () => {
       }
     } finally { vi.useRealTimers(); }
   });
+  it("keeps the box as they come back to the window, although the page is hidden for a moment then and has no focus", async () => {
+    // It is not drawn until the server has said whose session this is, and
+    // gets its focus back with that.
+    const html = document.documentElement as unknown as { hidden?: boolean }, told = new Set<() => void>();
+    vi.stubGlobal("MutationObserver", class { constructor(private tell: () => void) {} observe() { told.add(this.tell); } disconnect() { told.delete(this.tell); } });
+    pane.server.hold(waits(TRAMS));
+    html.hidden = true; pane.box().blur();
+    await pane.focusWindow();
+    expect(pane.server.sent("GET", RECORD())).toEqual([]);
+    html.hidden = false; pane.box().focus();
+    for (const tell of told) tell();
+    await pane.settle();
+    expect(pane.card()).toBe("");
+    expect(pane.box().value).toBe("Colour the par");
+    expect(conversation.get().waiting).toHaveLength(1);
+  });
   it("keeps the box when the writing began while the card was read", async () => {
     pane.box().blur();
     pane.server.hold(waits(TRAMS));
