@@ -171,7 +171,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       // The action may have run. Its card comes back only when the record says
       // that it waits still, never for a second press in the dark.
       if (answering) replace({ ...store.get().live, pending: null });
-      store.set({ error: failed(e, "The assistant connection was interrupted.") });
+      // Why an answer was not taken stands in its own turn already.
+      if (store.get().answerRefused?.runId !== current.id) store.set({ error: failed(e, "The assistant connection was interrupted.") });
     } finally {
       if (store.flight === controller) store.flight = null;
     }

@@ -262,6 +262,17 @@ describe("a press after somebody else was first", () => {
     await pane.send("Hello");
     expect(pane.text()).not.toContain(sentence);
   });
+  it("says it once, also while the outcome is read", async () => {
+    refusing("pending_resolved", () => pane.server.hold(ended(TRAMS)));
+    const refused = pane.server.answer, record = held<Response | undefined>();
+    pane.server.answer = (method, url, body) => url === RECORD ? record.promise : refused(method, url, body);
+    await pane.press("Publish map");
+    await pane.settle();
+    expect(pane.text().split(ANSWERED)).toHaveLength(2);
+    record.give(undefined);
+    await pane.settle();
+    expect(pane.text().split(ANSWERED)).toHaveLength(2);
+  });
   it("says it beside the outcome that is still to come", async () => {
     refusing("pending_resolved", () => pane.server.hold(waits(TRAMS, { state: "running", pending: undefined })));
     await pane.press("Publish map");
