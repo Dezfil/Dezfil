@@ -10,7 +10,7 @@ import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
-import { failed, json, RequestError, runPath } from "./assistant-transport";
+import { failed, json, RequestError, runPath, unanswered } from "./assistant-transport";
 import { useAssistantRecovery } from "./use-assistant-recovery";
 import { useWaitingTurns } from "./use-waiting-turns";
 import type { InsertOutcome } from "./ProposalBlock";
@@ -120,7 +120,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       const response = await fetch("/api/assistant/messages", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload), signal: controller.signal,
-      });
+      }).catch(unanswered);
       if (!response.ok) {
         const failure = await readApiFailure(response);
         if (failure.code === "stale_revision") editor?.sequence.halt();
