@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import type { WorkflowStep } from "../workflow-model";
-import type { Positions } from "./arrange";
+import { GRID, arrangeByDependency, type Positions } from "./arrange";
 import { canvasGraph, type CanvasGraph, type LayoutInput } from "./graph";
 import type { LayoutNote, LayoutRead } from "./placement";
 
@@ -120,4 +120,36 @@ export function madeUp(next: () => number, tables: number, steps: number): Writt
     else written.push(joinByKey(`s${i}`, read(), read()));
   }
   return written;
+}
+
+/** An arrangement as hands leave it: most tiles near where they were, one in
+ * ten somewhere else, and none on another. */
+export function movedByHand(next: () => number, arranged: Positions): Positions {
+  const right = Math.max(...Object.values(arranged).map((p) => p.x)) + 240;
+  const bottom = Math.max(...Object.values(arranged).map((p) => p.y)) + 144;
+  const snap = (value: number) => Math.round(value / GRID) * GRID;
+  const moved: Positions = {};
+  const isFree = (at: Positions[string]) => Object.values(moved).every((p) => Math.abs(p.x - at.x) >= 152 || Math.abs(p.y - at.y) >= 122);
+  for (const [id, p] of Object.entries(arranged)) {
+    let at: Positions[string];
+    let tries = 0;
+    do {
+      const far = 1 + tries / 40;
+      at =
+        next() < 0.1 || tries > 40
+          ? { x: snap(next() * right * far), y: snap(next() * bottom * far) }
+          : { x: p.x + snap((next() - 0.5) * 120), y: p.y + snap((next() - 0.5) * 120) };
+      tries += 1;
+    } while (!isFree(at));
+    moved[id] = at;
+  }
+  return moved;
+}
+
+/** A large canvas arranged by hand, near the hard end for the lines' search:
+ * 100 tiles and 125 lines, of which 84 bend. */
+export function largeByHand(): { graph: CanvasGraph; at: Positions } {
+  const next = numbers(18);
+  const graph = graphOf(madeUp(next, 15, 85));
+  return { graph, at: movedByHand(next, arrangeByDependency(graph.members, graph.edges)) };
 }

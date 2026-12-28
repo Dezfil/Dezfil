@@ -9,6 +9,7 @@ import {
   buffer,
   graphOf,
   joinByKey,
+  largeByHand,
   madeUp,
   numbers,
   rwanda,
@@ -393,5 +394,27 @@ describe("the tiles and links the ways are worked out from", () => {
       ["district_population to keyed", { index: 1, count: 2 }],
       ["keyed to more", "sql"],
     ]);
+  });
+});
+
+describe("a canvas of 100 tiles", () => {
+  const { graph, at } = largeByHand();
+  const { tiles, lines } = standingOn(graph.members, graph.edges, at);
+
+  it("takes at most 400,000 steps of the search, the same on every machine", () => {
+    expect([tiles.length, lines.length]).toEqual([100, 125]);
+    const { ways, steps } = lineWays(tiles, lines);
+    expect(ways.size).toBe(84);
+    expect(steps).toBeLessThanOrEqual(400_000);
+  });
+
+  // A shared runner's time says nothing about the search; its steps do.
+  it.skipIf(process.env.CI)("is worked out within 100 ms", () => {
+    const times = Array.from({ length: 20 }, () => {
+      const began = performance.now();
+      lineWays(tiles, lines);
+      return performance.now() - began;
+    }).sort((a, b) => a - b);
+    expect(times[10]).toBeLessThanOrEqual(100);
   });
 });
