@@ -18,9 +18,9 @@ export interface RememberedTurn {
   actionId: string;
   mapId: string;
   message: string;
-  /** This tab sent an approval of that question, and nothing certain has been
-   * heard of it since. Written down before the sending, so that it is true
-   * after a reload as well. */
+  /** This tab sent an approval of that question, and has not heard what became
+   * of it. Written down before the sending, so that it is true after a reload
+   * as well. */
   approved?: true;
 }
 

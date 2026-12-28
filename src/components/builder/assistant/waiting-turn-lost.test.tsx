@@ -84,16 +84,91 @@ describe("a request the server no longer knows", () => {
     over();
     expect(pane.turns()[0]).toContain(NOT_DONE);
   });
-  it("forgets an approval that never arrived, once the server says that it still waits", async () => {
-    let lost = true;
-    pane.server.answer = (_method, _url, body) => { if (!body?.resolution || !lost) return undefined; lost = false; throw new TypeError("Failed to fetch"); };
+});
+
+describe("an approval whose reply was lost", () => {
+  const answers = () => pane.server.sent("POST", ANSWER).length;
+  /** The page is loaded again: every module anew, and of all it held only the
+   * tab's storage. */
+  const reload = async () => {
+    const kept = memoryStorage(), { records } = pane.server;
+    for (let i = 0; i < sessionStorage.length; i += 1) kept.setItem(sessionStorage.key(i)!, sessionStorage.getItem(sessionStorage.key(i)!)!);
+    pane.close();
+    vi.resetModules();
+    vi.stubGlobal("sessionStorage", kept);
+    pane = (await import("./testing/waiting-pane")).waitingPane();
+    pane.server.hold(...records.values());
+  };
+  let replies: () => Response, away: boolean;
+  /** The server takes nothing and answers nothing, or answers as told. */
+  const serve = () => { pane.server.answer = (_method, _url, body) => body?.resolution ? replies() : away ? refusal("internal", "Out of order", 500) : undefined; };
+  beforeEach(async () => {
+    away = false;
+    pane.server.hold(waits(TRAMS)); await pane.open("A");
+    // The action may have run by now: only its reply is gone.
+    replies = () => { away = true; throw new TypeError("Failed to fetch"); };
+    serve();
     await pane.press("Publish map");
     await pane.settle();
+  });
+
+  it("can't be answered again until the outcome is known", async () => {
+    expect(pane.card()).toBe("");
+    expect(pane.button("Publish map")).toBeNull();
+    expect(pane.box().disabled).toBe(true);
+    expect(pane.button("Check request outcome")).not.toBeNull();
+    away = false;
+    pane.server.hold(ended(TRAMS));
+    await pane.press("Check request outcome");
+    await pane.settle();
+    expect(pane.turns()).toEqual([expect.stringContaining("Done with trams.")]);
+    expect(answers()).toBe(1);
+  });
+  it("stays uncertain through a reload and a restart", async () => {
+    await reload();
+    serve();
+    await pane.open("A");
+    expect(pane.card()).toBe("");
+    // The server is there again, and knows nothing of before.
+    away = false;
+    pane.server.forgetAll();
+    await reload();
+    await pane.open("A");
+    expect(pane.turns()).toEqual([expect.stringContaining(UNCERTAIN)]);
+    expect(pane.text()).not.toContain("was not done");
+    expect(pane.box().disabled).toBe(false);
+  });
+  it("stays uncertain when it is made a second time, which a restarted server refuses", async () => {
+    // The record says that it waits still, so the card is back.
+    away = false;
+    await pane.focusWindow();
     expect(pane.card()).toContain("Publish trams?");
+    replies = () => { pane.server.forgetAll(); return unknown(); };
+    await pane.press("Publish map");
+    await pane.settle();
+    expect(answers()).toBe(2);
+    expect(pane.turns()).toEqual([expect.stringContaining(UNCERTAIN)]);
+    expect(pane.text()).not.toContain("was not done");
+  });
+  it("says nothing of the next question of the same request", async () => {
+    away = false;
+    pane.server.hold(waits(asked("poster", "A", { runId: TRAMS.runId, message: TRAMS.message })));
+    await pane.focusWindow();
+    expect(pane.card()).toContain("Publish poster?");
     pane.server.forgetAll();
     await pane.focusWindow();
-    expect(pane.turns()[0]).toContain(NOT_DONE);
+    expect(pane.turns()).toEqual([expect.stringContaining(NOT_DONE)]);
   });
+});
+it("an approval the server refused without taking it leaves no doubt", async () => {
+  pane.server.hold(waits(TRAMS)); await pane.open("A");
+  pane.server.answer = (_method, _url, body) => body?.resolution ? refusal("authentication_busy", "Try again.", 429) : undefined;
+  await pane.press("Publish map");
+  await pane.settle();
+  expect(pane.card()).toContain("Publish trams?");
+  pane.server.forgetAll();
+  await pane.focusWindow();
+  expect(pane.turns()).toEqual([expect.stringContaining(NOT_DONE)]);
 });
 
 describe("a press after somebody else was first", () => {

@@ -106,12 +106,15 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     /** The route answered this submission with a refusal of its own, so the
      * person has been told why. */
     let reported = false;
+    /** The person's answer was sent, and nothing has said yet that it came. */
+    let answering = false;
     try {
       // The document's queue may have held this back until now, and a Stop
       // pressed meanwhile means that it is not sent at all.
       if (store.stopAfterFlight === current.id) throw new DOMException("The request was stopped before it was sent.", "AbortError");
       const approves = (payload.resolution as { approved?: boolean } | undefined)?.approved === true;
-      if (approves) store.approving(current.id, true);
+      const again = approves && store.approving(current.id, true);
+      answering = payload.resolution !== undefined;
       const response = await fetch("/api/assistant/messages", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload), signal: controller.signal,
@@ -120,8 +123,10 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
         const failure = await readApiFailure(response);
         if (failure.code === "stale_revision") editor?.sequence.halt();
         reported = true;
-        // Nothing waited there under that id, so nothing took the approval.
-        if (approves && response.status === 404) store.approving(current.id, false);
+        // Refused before anything took it. That it was answered already does
+        // not say by whom.
+        if (approves && !again && response.status < 500 && !answeredElsewhere(failure.code)) store.approving(current.id, false);
+        if (response.status < 500) answering = false;
         if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: { code: failure.code, message: failure.message } } });
         throw new RequestError(failure.code, failure.message, response.status);
       }
@@ -132,6 +137,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       if (fresh) replace({ ...emptyTurn(), message: current.message, origin: current.origin, mapId: current.mapId, runId: current.id,
         ...(store.get().live.choice ? { choice: store.get().live.choice } : {}) });
       else replace({ ...store.get().live, pending: null });
+      answering = false;
       if (response.headers.get("content-type")?.includes("application/json")) {
         await applyReceipt(await response.json());
         return;
@@ -160,6 +166,9 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
         }
       }
     } catch (e) {
+      // The action may have run. Its card comes back only when the record says
+      // that it waits still, never for a second press in the dark.
+      if (answering) replace({ ...store.get().live, pending: null });
       store.set({ error: failed(e, "The assistant connection was interrupted.") });
     } finally {
       if (store.flight === controller) store.flight = null;

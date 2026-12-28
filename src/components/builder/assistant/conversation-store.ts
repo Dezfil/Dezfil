@@ -99,10 +99,13 @@ export class ConversationStore {
   get remembered(): readonly RememberedTurn[] { return this.known; }
   remember(turn: RememberedTurn) { this.keep([...this.known.filter((known) => known.runId !== turn.runId), turn]); }
   /** An approval of this request's question is about to be sent, or its
-   * refusal proves that it was never taken. */
-  approving(runId: string, sent: boolean) {
+   * refusal proves that it was never taken. The answer says whether an earlier
+   * one was sent before, of which nothing is known: no later refusal speaks
+   * for that one. */
+  approving(runId: string, sent: boolean): boolean {
     const known = this.known.find((turn) => turn.runId === runId);
     if (known) this.remember({ runId, actionId: known.actionId, mapId: known.mapId, message: known.message, ...(sent ? { approved: true } : {}) });
+    return known?.approved === true;
   }
   forget(runId: string) { if (this.known.some((turn) => turn.runId === runId)) this.keep(this.known.filter((turn) => turn.runId !== runId)); }
   private keep(turns: readonly RememberedTurn[]) {
@@ -110,9 +113,11 @@ export class ConversationStore {
     this.known = turns;
     writeRemembered(turns);
   }
-  /** An action waits for an answer: it is listed, and its turn remembered. */
+  /** An action waits for an answer: it is listed, and its turn remembered. An
+   * approval that was sent of the same question may still be on its way. */
   waits(action: WaitingAction) {
-    if (action.mapId !== null) this.remember({ runId: action.runId, actionId: action.id, mapId: action.mapId, message: action.message });
+    if (action.mapId !== null) this.remember({ runId: action.runId, actionId: action.id, mapId: action.mapId, message: action.message,
+      ...(this.known.some((turn) => turn.actionId === action.id && turn.approved) ? { approved: true } : {}) });
     this.set((s) => ({ waiting: s.waiting.some((known) => known.runId === action.runId)
       ? s.waiting.map((known) => known.runId === action.runId ? action : known) : [...s.waiting, action] }));
   }
