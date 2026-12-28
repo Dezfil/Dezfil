@@ -134,8 +134,6 @@
   {"check":"paint","id":"src/components/projects/ProjectHome.module.css :: .nameInput:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/projects/ProjectHome.module.css :: .noteInput { background, border }","goes":true},
   {"check":"paint","id":"src/components/projects/ProjectHome.module.css :: .noteInput:focus { border-color }","goes":true},
-  {"check":"paint","id":"src/components/set-geometry/SetGeometryPanel.module.css :: .select select { padding-right }","goes":true},
-  {"check":"paint","id":"src/components/set-geometry/SetGeometryPanel.module.css :: .select select[data-attn] { border-color, box-shadow }","goes":true},
   {"check":"paint","id":"src/components/settings/DataTab.module.css :: .addressField { background, border-color }","goes":true},
   {"check":"paint","id":"src/components/settings/DataTab.module.css :: .addressField:focus { border-color }","goes":true},
   {"check":"paint","id":"src/components/settings/DataTab.module.css :: .addressField[aria-invalid=\"true\"] { border-color }","goes":true},

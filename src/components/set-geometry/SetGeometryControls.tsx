@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeometryFormat } from "@/lib/geometry-evidence";
-import { Select, TextInput } from "../ui/Field";
+import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
-import { CaretIcon, FormatH3Icon, FormatJsonIcon, FormatPairIcon, FormatWkbIcon, FormatWktIcon, InfoIcon, SwapIcon } from "../ui/icons";
+import { FormatH3Icon, FormatJsonIcon, FormatPairIcon, FormatWkbIcon, FormatWktIcon, InfoIcon, SwapIcon } from "../ui/icons";
 import { acceptedColumns } from "./columns";
 import { AMBIGUOUS_PAIR, countSentence, pairHint as ambiguousPair, panelNotice } from "./derivations";
 import { FORMAT_ORDER } from "./opening-choice";
@@ -29,14 +29,11 @@ function ColumnSelect({ value, options, onChange, label }: {
   label: string;
 }) {
   return (
-    <span className={styles.select}>
-      <Select className={styles.columnPick} value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-        {options.map((c) => (
-          <option key={c.name} value={c.name}>{c.name} · {c.type}</option>
-        ))}
-      </Select>
-      <CaretIcon />
-    </span>
+    <Select value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
+      {options.map((c) => (
+        <option key={c.name} value={c.name}>{c.name} · {c.type}</option>
+      ))}
+    </Select>
   );
 }
 
@@ -95,7 +92,7 @@ export function SetGeometryControls({ state, controller, pairHint = true }: { st
   return (
     <div className={styles.body}>
       <div className={styles.field}>
-        <span className={styles.label} id="set-geometry-format">Format</span>
+        <FieldLabel id="set-geometry-format">Format</FieldLabel>
         <div className={styles.formats} role="group" aria-labelledby="set-geometry-format">
           {FORMAT_ORDER.map((format) => {
             const { label, example, Icon } = FORMATS[format];
@@ -113,18 +110,18 @@ export function SetGeometryControls({ state, controller, pairHint = true }: { st
       {choice.format === "pair" ? (
         <div className={styles.pair}>
           <label className={styles.field}>
-            <span className={styles.pairLabel}>Longitude · x</span>
+            <FieldLabel>Longitude · x</FieldLabel>
             <ColumnSelect label="Longitude column" value={choice.columns[0] ?? ""} options={options} onChange={(name) => controller.setColumn(0, name)} />
           </label>
           <IconButton className={styles.swap} action="Swap the two columns" icon={<SwapIcon />} onClick={() => controller.swap()} />
           <label className={styles.field}>
-            <span className={styles.pairLabel}>Latitude · y</span>
+            <FieldLabel>Latitude · y</FieldLabel>
             <ColumnSelect label="Latitude column" value={choice.columns[1] ?? ""} options={options} onChange={(name) => controller.setColumn(1, name)} />
           </label>
         </div>
       ) : (
         <label className={styles.field}>
-          <span className={styles.label}>Column</span>
+          <FieldLabel>Column</FieldLabel>
           <ColumnSelect label="Column" value={choice.columns[0] ?? ""} options={options} onChange={(name) => controller.setColumn(0, name)} />
         </label>
       )}
@@ -139,17 +136,14 @@ export function SetGeometryControls({ state, controller, pairHint = true }: { st
       {takesProjection(choice.format) && (
         <div className={styles.field}>
           <label className={styles.field}>
-            <span className={styles.label}>Projection <small>the numbers are in</small></span>
-            <span className={styles.select}>
-              <Select value={field.value} aria-label="Projection" data-attn={fieldMarked || undefined} data-field="projection" onChange={(e) => controller.chooseProjection(e.target.value)}>
-                {field.value === "" && <option value="">Choose a projection</option>}
-                {CURATED_PROJECTIONS.map((p) => (
-                  <option key={p.epsg} value={String(p.epsg)}>{p.name} (EPSG:{p.epsg})</option>
-                ))}
-                <option value="other">Other EPSG code…</option>
-              </Select>
-              <CaretIcon />
-            </span>
+            <FieldLabel note="the numbers are in">Projection</FieldLabel>
+            <Select value={field.value} aria-label="Projection" data-attn={fieldMarked || undefined} data-field="projection" onChange={(e) => controller.chooseProjection(e.target.value)}>
+              {field.value === "" && <option value="">Choose a projection</option>}
+              {CURATED_PROJECTIONS.map((p) => (
+                <option key={p.epsg} value={String(p.epsg)}>{p.name} (EPSG:{p.epsg})</option>
+              ))}
+              <option value="other">Other EPSG code…</option>
+            </Select>
           </label>
           {field.value === "other" && <OtherCodeField text={field.text} onCommit={(text) => controller.typeOtherCode(text)} />}
         </div>

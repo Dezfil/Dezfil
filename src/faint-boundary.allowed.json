@@ -608,14 +608,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/set-geometry/SetGeometryPanel.module.css :: .select svg",
-    "kind": "non-text",
-    "elements": [
-      "src/components/ui/icons.tsx :: Svg <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/settings/LibrariesTab.module.css :: .styleArt",
     "kind": "non-text",
     "elements": [
@@ -831,28 +823,30 @@
   },
   {
     "layer": "ink",
+    "id": "src/components/ui/Field.module.css :: .box > :is(input, textarea)::placeholder",
+    "kind": "placeholder",
+    "elements": [],
+    "unseen": "the field inside the box is the child its place hands it"
+  },
+  {
+    "layer": "ink",
     "id": "src/components/ui/Field.module.css :: .field::placeholder",
     "kind": "placeholder",
     "elements": [
       "src/components/builder/PaletteControl.tsx :: PaletteControl <NumberInput.field.stopPos>",
-      "src/components/builder/PaletteControl.tsx :: PaletteControl <Select.field.select>",
       "src/components/builder/PaletteControl.tsx :: PaletteControl <TextInput.field.saveName> placeholder \"Save as…\"",
       "src/components/builder/assistant/AssistantComposer.tsx :: AssistantComposer <Textarea.field.input>",
       "src/components/builder/publish/PublishPopover.tsx :: EmbedView <Textarea.field.snippet>",
-      "src/components/set-geometry/SetGeometryControls.tsx :: ColumnSelect <Select.columnPick.field>",
       "src/components/set-geometry/SetGeometryControls.tsx :: OtherCodeField <TextInput.field.mono> placeholder \"EPSG code, for example 3146",
       "src/components/settings/BasemapsCard.tsx :: AddStyleForm <TextInput.addressField.field> placeholder \"https://tiles.example.org/s",
-      "src/components/settings/LimitsTab.tsx :: LimitsRowView <Select.field.select>",
-      "src/components/settings/MapsTab.tsx :: NewLayersCard <Select.field.select>",
-      "src/components/settings/RuleCard.tsx :: RuleRowView <Select.field.select>",
       "src/components/settings/RuleCard.tsx :: SitesRow <Textarea.field.sites> placeholder \"https://www.stadtwerke.exam",
       "src/components/settings/SatelliteCard.tsx :: CreditRow <TextInput.creditField.field>",
       "src/components/settings/ServiceAddressRow.tsx :: ServiceAddressRow <TextInput.addressField.field>",
       "src/components/settings/SettingRows.tsx :: NumberField <NumberInput.field.number>",
       "src/components/ui/Field.tsx :: NumberInput <input.field>",
-      "src/components/ui/Field.tsx :: Select <select.field> {children}",
       "src/components/ui/Field.tsx :: TextInput <input.field>",
-      "src/components/ui/Field.tsx :: Textarea <textarea.field>"
+      "src/components/ui/Field.tsx :: Textarea <textarea.field>",
+      "src/components/ui/Field.tsx :: Select <select.choice.field> {children}"
     ]
   },
   {

@@ -666,6 +666,13 @@
     "count": 2
   },
   {
+    "file": "src/components/ui/Field.module.css",
+    "rule": "outline",
+    "value": "none",
+    "count": 1,
+    "exception": "Outline exception: the field inside a box, whose frame draws the ring for it"
+  },
+  {
     "file": "src/components/ui/Slider.module.css",
     "rule": "duration",
     "value": "0.12s",

@@ -301,7 +301,8 @@ describe("the look stylesheet", () => {
     expect(corner("src/components/map/StageStack.module.css", ".stageBtn")).toEqual(["var(--radius-stage)"]);
     // A pill (999px, or the 99px a few pills write), a round mark, none, or the
     // 2 px-and-under tip of a bar, a track or a grip: a mark, not a rounded edge.
-    const KEPT = new Set(["999px", "99px", "50%", "0", "0px", "1px", "1.5px", "2px"]);
+    // `inherit` is the corner of the frame around it, read where that is set.
+    const KEPT = new Set(["inherit", "999px", "99px", "50%", "0", "0px", "1px", "1.5px", "2px"]);
     const literal = moduleSheets("src").filter(file => file.endsWith(".module.css")).flatMap(file =>
       bodies(readFileSync(file, "utf8")).flatMap(rule => [...declared(rule.body)]
         .filter(([property, value]) => /^border(-[a-z]+){0,2}-radius$/.test(property) && !/var\(--/.test(value)
