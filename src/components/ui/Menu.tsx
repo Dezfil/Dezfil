@@ -325,7 +325,12 @@ export function Menu({
                   }
                 : { position: "fixed", top: 0, left: 0, visibility: "hidden" }
             }
+            // React sends what happens in here on to whatever holds the
+            // trigger: a list's row, which opens on Enter and on a press. A
+            // press in the menu is the menu's own.
+            onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") e.stopPropagation();
               if (isHeldPress(e)) e.preventDefault();
               else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();

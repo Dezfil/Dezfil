@@ -216,6 +216,26 @@ describe("a key that is held down", () => {
   });
 });
 
+describe("a menu over a page that listens", () => {
+  it("keeps its presses to itself, on a row and beside one", () => {
+    const heard: string[] = [];
+    act(() => root.render(
+      <div onKeyDown={(e) => heard.push(e.key)} onClick={() => heard.push("click")}>
+        <Menu label="Export" trigger="⋯"><MenuItem href="/file.csv">CSV</MenuItem><MenuLine /></Menu>
+      </div>,
+    ));
+    act(() => button().focus());
+    key("ArrowDown");
+    heard.length = 0;
+    // The page's row under the menu opens on Enter and on a press.
+    const row = host.document.activeElement!;
+    act(() => { row.dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key: "Enter", repeat: false })); });
+    act(() => { row.dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key: " ", repeat: false })); });
+    act(() => menu()!.querySelector('[role="separator"]')!.click());
+    expect(heard).toEqual([]);
+  });
+});
+
 describe("a row", () => {
   const row = (item: React.ReactElement) => {
     const drawn = openWith({}, item).querySelector('[role="menuitem"]')!;
