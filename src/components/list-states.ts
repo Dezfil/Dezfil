@@ -1,5 +1,6 @@
 import { failureKind, type FailureFacts, type FailureKind } from "./read-failure";
-import { SCOPE_READS, type ProjectScope } from "./scope/model";
+import { pickedProject, SCOPE_READS, type ProjectScope } from "./scope/model";
+import type { KnownScopes } from "./scope/use-scope-world";
 import type { Async } from "./ui/AsyncState";
 import type { ListShown } from "./ui/ListArea";
 
@@ -147,6 +148,17 @@ export interface ListAt {
    * known, whether one may only view it, and whether the whole list holds
    * anything. */
   scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; elsewhere: boolean };
+}
+
+/** What the project filter knows, as the list's place needs it. */
+export function scopeAt(picked: ProjectScope, known: KnownScopes<unknown>): NonNullable<ListAt["scope"]> {
+  const project = pickedProject(picked, known.projects);
+  return {
+    picked,
+    name: project?.name ?? null,
+    viewOnly: project?.role === "viewer",
+    elsewhere: (known.all?.length ?? 0) > 0,
+  };
 }
 
 /**

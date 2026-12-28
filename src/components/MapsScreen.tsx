@@ -13,6 +13,7 @@ import {
   IconGrid,
   IconLink,
   IconList,
+  IconMap,
   IconPublish,
   IconSearch,
 } from "./gallery-icons";
@@ -34,7 +35,8 @@ import { ScopeFilter } from "./scope/ScopeFilter";
 import { headingLine, pickedProject, scopeParam, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
-import { AsyncState } from "./ui/AsyncState";
+import { ListArea } from "./ui/ListArea";
+import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
@@ -161,6 +163,7 @@ export function MapsScreen({
   // The 14-A dialog's subject and the stated outcome.
   const [filing, setFiling] = useState<MapOverview | null>(null);
   const [filedNote, setFiledNote] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search — unless the user is already typing somewhere.
@@ -403,6 +406,15 @@ export function MapsScreen({
     );
   };
 
+  const place = listShown("maps", {
+    read: untilViewSettled(listState, settled),
+    held: maps?.length ?? 0,
+    left: shown?.length ?? 0,
+    query,
+    chip: filter !== "all",
+    scope: scopeAt(scope, known),
+  });
+
   return (
     <PicturePoll cards={shown} read={readShownListing}>
     <div className={styles.screen}>
@@ -412,6 +424,7 @@ export function MapsScreen({
           quietly create unfiled: creation waits for a ready world. */}
       <ListHeading
         title="Maps"
+        titleRef={titleRef}
         mark={limit}
         line={world ? headingLine(scope, pickedProject(scope, world.projects)?.name ?? null, world.scoped.length) : null}
         holdLine={scope.kind !== "all"}
@@ -419,6 +432,7 @@ export function MapsScreen({
           label: creating ? "Creating…" : "New map",
           onClick: () => void createMap(),
           disabled: creating || !world,
+          away: place.is === "empty",
         }}
       />
 
@@ -529,13 +543,20 @@ export function MapsScreen({
       </div>
 
       <div className={gallery.scroller}>
-      <AsyncState
-        state={untilViewSettled(listState, settled)}
-        onRetry={retry}
-        pendingLabel="Reading your maps…"
+      <ListArea
+        shown={place}
+        icon={<IconMap />}
+        title={titleRef}
+        search={searchRef}
+        busy={creating}
+        onAdd={() => void createMap()}
+        onAll={() => setScope({ kind: "all" })}
+        onAgain={retry}
+        onClear={() => {
+          setQuery("");
+          setFilter("all");
+        }}
       >
-      {() => (
-      <>
       {shown && view === "grid" && (
         <div className={gallery.grid}>
           <button
@@ -602,7 +623,7 @@ export function MapsScreen({
         </div>
       )}
 
-      {shown && view === "list" && shown.length > 0 && (
+      {shown && view === "list" && (
         <div className={gallery.listCard}>
           <div className={gallery.listHead} aria-hidden>
             <span className={gallery.colThumb} />
@@ -649,39 +670,7 @@ export function MapsScreen({
           <PictureCredit maps={shown} basemaps={pictureBasemaps} placement="foot" />
         </div>
       )}
-
-      {shown && shown.length === 0 && (maps?.length ?? 0) > 0 && (
-        <p className={gallery.empty}>No maps match. Clear the search or filters.</p>
-      )}
-
-      {maps && maps.length === 0 && view === "list" && (
-        // Resolved-empty in list view is the same actionable state as the
-        // grid's tile — the first action, not a prose shrug.
-        <div className={gallery.emptyAction}>
-          <button
-            className={gallery.ghost}
-            onClick={() => void createMap()}
-            disabled={creating}
-          >
-            <span className={gallery.plus}>
-              <PlusIcon />
-            </span>
-            <b>New map</b>
-            <small>
-              {tileSubLine(
-                "map",
-                scope,
-                scope.kind === "project"
-                  ? (world?.projects.find((x) => x.id === scope.id)?.name ?? null)
-                  : null,
-              )}
-            </small>
-          </button>
-        </div>
-      )}
-      </>
-      )}
-      </AsyncState>
+      </ListArea>
       </div>
       {/* Under the scroller, so the grid's line stands whatever the
           scroll; the list carries it as its card's foot row. */}

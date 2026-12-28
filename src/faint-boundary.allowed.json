@@ -337,7 +337,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
@@ -1326,7 +1325,6 @@
     "kind": "disabled",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <button.ghost>",
-      "src/components/MapsScreen.tsx :: MapsScreen <button.ghost> #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.ghost>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost.ghostData>",
       "src/components/TablesScreen.tsx :: TablesScreen <button.ghost>",
@@ -1339,9 +1337,7 @@
     ],
     "inside": [
       "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\"",
-      "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\" #2",
       "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind =",
-      "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind = #2",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <b> \"New project\"",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <small> \"A name, nothing else\"",
       "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\"",
