@@ -6,7 +6,7 @@ export interface ActionEffects {
   readOnly: boolean;
   writes: { resource: ProductResource; ids: string[]; collection: boolean }[];
 }
-export interface ResolvedConfirmation { target: string; consequence: string }
+export interface ResolvedConfirmation { target: string; button: string; consequence: string }
 export const noEffects: ActionEffects = { readOnly: true, writes: [] };
 export function valuesAt(value: unknown, path: string): unknown[] {
   if (!path) return [value];

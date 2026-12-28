@@ -186,13 +186,13 @@
     "id": "src/components/builder/MapBuilder.module.css :: .chromeBtn:disabled, .chromeBtn:disabled:hover",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <AssistantDoor.chromeBtn>",
+      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <AssistantDoor.chromeBtn.onHeader>",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <ExportControl.chromeBtn.trigger> {trigger}",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <a.chromeBtn>",
       "src/components/builder/SharedHistoryControls.tsx :: SharedHistoryControls <IconButton.chromeBtn.hint.iconBtn>",
       "src/components/builder/drawer/ToolsControl.tsx :: ToolsControl <button.chromeBtn.trigger>",
-      "src/components/sql/SqlAssistantHost.tsx :: SqlAssistantHost <AssistantDoor.chromeBtn>",
-      "src/components/workflow-canvas/WorkflowAssistantHost.tsx :: WorkflowAssistantDoor <AssistantDoor.chromeBtn>"
+      "src/components/sql/SqlAssistantHost.tsx :: SqlAssistantHost <AssistantDoor.chromeBtn.onHeader>",
+      "src/components/workflow-canvas/WorkflowAssistantHost.tsx :: WorkflowAssistantDoor <AssistantDoor.chromeBtn.onHeader>"
     ],
     "inherits": [
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <span> \"Preview\"",
@@ -823,6 +823,7 @@
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn> #2",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn>",
       "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
       "src/components/map/StageStack.tsx :: StageStack <StageButton.compassBtn.hint.iconBtn.stageBtn>",
       "src/components/set-geometry/SetGeometryControls.tsx :: SetGeometryControls <IconButton.hint.iconBtn.swap>",
@@ -1020,7 +1021,6 @@
     "kind": "disabled",
     "elements": [
       "src/components/builder/AssistantPanel.tsx :: AssistantPanel <button.send> \"Check request outcome\"",
-      "src/components/builder/AssistantPanel.tsx :: AssistantPanel <button.send> \"Recover pending action:\" {item.confirma",
       "src/components/builder/assistant/AssistantComposer.tsx :: AssistantComposer <button.send.stop> \"Stop\" {stop ? <><StopIcon />Stop</> : \""
     ]
   },

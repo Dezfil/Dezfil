@@ -483,7 +483,7 @@ describe("fetch", () => {
       const { events, pending, deps } = await turn({ name: "fetch_template", args: { id: "harbour-stations" } });
       const asked = question(events);
       expect(asked.confirmation).toEqual({
-        target: "Download version 1 of Harbour stations (harbour-stations)?",
+        target: "Download version 1 of Harbour stations (harbour-stations)?", button: "Download template",
         consequence: `Its archive, ${Math.round(A1.size / 1024)} KB, comes from the template catalogue and is checked whole before it is installed on this server. ` +
           "Nothing is downloaded if that version is installed already.",
       });
@@ -514,7 +514,7 @@ describe("fetch", () => {
       const { events } = await turn({ name: "fetch_template", args: { id: "harbour-stations", version: 2 } });
       const asked = question(events);
       expect(asked.confirmation).toEqual({
-        target: "Download version 2 of Harbour stations (harbour-stations)?",
+        target: "Download version 2 of Harbour stations (harbour-stations)?", button: "Download template",
         consequence: "Its archive, of the size the catalogue lists, comes from the template catalogue and is checked whole before it is installed on this server. " +
           "Nothing is downloaded if that version is installed already.",
       });
@@ -653,7 +653,7 @@ describe("copy", () => {
       const { events, pending, deps } = await turn({ name: "copy_template", args: { id: "quiet-park" } });
       const asked = question(events);
       expect(asked.confirmation).toEqual({
-        target: "Copy version 1 of Quiet park (quiet-park) into a new project?",
+        target: "Copy version 1 of Quiet park (quiet-park) into a new project?", button: "Make a copy",
         consequence: `Its map, its workflow if it has one, and its datasets (an archive of ${Math.round(C1.size / 1024)} KB) become yours in a new project; ` +
           "the template stays as it is.",
       });

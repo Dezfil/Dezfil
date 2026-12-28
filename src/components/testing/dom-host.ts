@@ -225,8 +225,9 @@ export class HostElement extends HostNode {
     if (this.disabled) return;
     this.dispatchEvent(new HostEvent("click", { bubbles: true, cancelable: true }));
   }
-  /** One compound selector: an optional tag, then any number of `.class` and `[attr]` / `[attr="value"]` parts. */
+  /** One compound selector: an optional tag, then any number of `.class` and `[attr]` / `[attr="value"]` parts; or `:disabled` alone. */
   matches(selector: string): boolean {
+    if (selector === ":disabled") return this.disabled;
     const m = /^([a-zA-Z][\w-]*)?((?:\.[\w-]+|\[[\w-]+(?:="[^"]*")?\])*)$/.exec(selector.trim());
     if (!m) throw new Error(`dom-host: unsupported selector "${selector}"`);
     if (m[1] && m[1].toUpperCase() !== this.tagName.toUpperCase()) return false;

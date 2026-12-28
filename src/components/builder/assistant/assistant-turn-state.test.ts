@@ -15,7 +15,7 @@ describe("pane turn reconstruction", () => {
   });
   it("recovers exact pending identity and words, and commits successful download doors", () => {
     const pending = { id: "pending", runId: "run", tool: "publish_map", args: { id: "original" },
-      confirmation: { target: "Publish Original (original)", consequence: "Make its data public." } };
+      confirmation: { target: "Publish Original (original)", button: "Publish map", consequence: "Make its data public." } };
     const state = recoveredTurn({ id: "run", state: "awaiting_confirmation", text: "Ready", incomplete: false, pending,
       actions: [{ id: "export", tool: "export_layer_data", args: { id: "layer", format: "csv" }, status: "succeeded" },
         { id: "failed-export", tool: "export_layer_data", args: { id: "other", format: "csv" }, status: "refused" }] });

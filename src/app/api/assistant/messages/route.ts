@@ -99,7 +99,13 @@ export async function POST(request: Request) {
       }
       const { pending, approved } = parseResolution(body.resolution);
       const original = pendingActions.peek(scope, pending);
-      const grounding = original ? await loadGrounding(original.context, baseUrl, fetchImpl, request.signal, observeRevision) : undefined;
+      // The answer is the person's, whatever became of the page it was asked
+      // on: a layer or a map deleted meanwhile leaves the model with the facts
+      // it already has. The action itself checks the current state when it
+      // runs. Only an answer nobody waits for any more is not taken.
+      const grounding = original ? await loadGrounding(original.context, baseUrl, fetchImpl, request.signal, observeRevision)
+        .catch((error: unknown) => { if (error instanceof ApiError) return undefined; throw error; }) : undefined;
+      if (request.signal.aborted) throw new EvaluationCancelled();
       requireCurrentActor(actor);
       const parked = pendingActions.claim(scope,
         pending,
@@ -130,8 +136,13 @@ export async function POST(request: Request) {
           404,
         );
       }
-      claimedRun = parked.runId;
-      if (claimedRun) { assistantRuns.resume(scope, claimedRun, approved ? "approved" : "declined"); control = executionControl(scope, claimedRun, request); }
+      if (parked.runId) {
+        // Refused here, it touches no record: a run that ended stays as it ended.
+        try { assistantRuns.resume(scope, parked.runId, pending, approved ? "approved" : "declined"); }
+        catch (error) { parked.exchange.dispose?.(); throw error; }
+        claimedRun = parked.runId;
+        control = executionControl(scope, claimedRun, request);
+      }
       return privateResponse(runStream(scope,
         resumeAssistant(parked, approved, {
           grounding, revisions,
@@ -167,7 +178,7 @@ export async function POST(request: Request) {
     if (!current.enabled) throw new ApiError("assistant_disabled", current.reason, 404);
     const choice = chooseForRequest(body.choice, current);
     const { runId, ...submission } = body;
-    if (!assistantRuns.bind(scope, runId, submission)) {
+    if (!assistantRuns.bind(scope, runId, submission, { mapId: context?.page === "builder" ? context.mapId : null, message: body.message })) {
       return privateResponse(Response.json(assistantRuns.read(scope, runId)));
     }
     claimedRun = runId;
@@ -182,8 +193,9 @@ export async function POST(request: Request) {
     // action is not an error.
     if (typeof body.supersedes === "string") {
       const abandoned = pendingActions.peek(scope, body.supersedes);
-      if (abandoned?.runId) assistantRuns.release(scope, abandoned.runId);
+      // The question first: whatever becomes of the record, nobody answers it.
       pendingActions.supersede(scope, body.supersedes);
+      if (abandoned?.runId) assistantRuns.release(scope, abandoned.runId);
     }
 
     const provider = payer.kind === "own"

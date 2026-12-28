@@ -7,6 +7,8 @@ import stack from "../../map/StageStack.module.css";
 import { BackIcon, RedoIcon, SparkleIcon, UndoIcon } from "../../ui/icons";
 import { ToolsIcon } from "../../ui/operation-icons";
 import type { AssistantDoorProps } from "../assistant/AssistantDoor";
+import { doorName } from "../assistant/waiting-dot";
+import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
 import { PublishControl } from "../publish/PublishControl";
 import { historyControl, type SharedHistory } from "../shared-history";
@@ -37,7 +39,7 @@ export function PhoneChrome({
   onPublishChange: () => void;
 }) {
   const door = toolsDoor(tools);
-  const { open, triggerRef, triggerProps, onToggle } = assistant;
+  const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;
   return (
     <>
       <div className={styles.top} data-builder-top>
@@ -53,9 +55,11 @@ export function PhoneChrome({
         <div className={stack.stageStack}>
           <StageButton
             ref={triggerRef}
-            action={open ? "Close assistant" : "Open assistant"}
+            action={doorName(open, waiting)}
+            className={waiting ? dot.onStage : undefined}
             icon={<SparkleIcon />}
             data-assistant-door
+            data-waiting={waiting || undefined}
             data-active={open || undefined}
             {...triggerProps}
             onClick={onToggle}

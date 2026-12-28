@@ -30,7 +30,7 @@ test.beforeEach(async ({ context, page }) => {
   for (const p of open.pending) await api(page, "DELETE", `/api/assistant/runs/${p.runId}`).catch(() => undefined);
 });
 
-const door = (page: Page) => page.locator("header").getByRole("button", { name: /^(Open|Close) assistant$/ });
+const door = (page: Page) => page.locator("header").getByRole("button", { name: /^(Open|Close) assistant(, an action is waiting)?$/ });
 const pane = (page: Page) => page.locator(PANE);
 const paneOpen = (page: Page) => expect(pane(page)).toHaveAttribute("data-open", "true");
 const entries = (page: Page) => pane(page).locator("[data-record-entry]");
@@ -255,41 +255,43 @@ test.describe("4: the confirmation card and the settled entries", () => {
     provider.replies.push({ calls: [{ name: "delete_layer", args: { id: layerId } }] }, { text: "It was already gone." });
     await send(page, "Delete the layer");
     await expect(card(page)).toBeVisible();
-    await expect(card(page)).toContainText(`Delete Parks (${layerId})?`);
+    // The map asked on is not named, and the layer without its id: no other layer of the map is called so.
+    await expect(card(page).locator("strong")).toHaveText("Delete Parks?");
     await expect(card(page)).toContainText("This removes the layer and its bound widgets.");
     // No sending sentence on the card;
-    // while it waits the input is disabled with "Working…" and the
+    // while it waits the input is disabled with "Waiting for you…" and the
     // control in Send's slot reads Stop.
     expect(await card(page).innerText()).not.toMatch(/sending another message/i);
     await expect(card(page).getByRole("button")).toHaveCount(2);
     expect(await card(page).innerText()).not.toContain("delete_layer");
-    await expect(pane(page).getByRole("textbox", { name: "Ask the assistant" })).toHaveAttribute("placeholder", "Working…");
+    await expect(pane(page).getByRole("textbox", { name: "Ask the assistant" })).toHaveAttribute("placeholder", "Waiting for you…");
     await expect(pane(page).getByRole("textbox", { name: "Ask the assistant" })).toBeDisabled();
     await expect(pane(page).getByRole("button", { name: "Stop", exact: true })).toHaveCount(1);
     await expect(pane(page).getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
     await readThenWriteBrowserSetup(page, `/api/layers/${layerId}`, () => ({ method: "DELETE", path: `/api/layers/${layerId}` }));
-    await card(page).getByRole("button", { name: "Confirm", exact: true }).click();
+    await card(page).getByRole("button", { name: "Delete layer", exact: true }).click();
     await expect(pane(page).getByText("It was already gone.", { exact: true })).toBeVisible();
     await expect(card(page)).toHaveCount(0);
     const approved = entryFor(page, "delete_layer");
     await expect(approved).toHaveAttribute("data-status", "refused");
-    await expect(approved.getByRole("button")).toContainText(`No layer with id ${layerId}.`);
+    await expect(approved.getByRole("button")).toContainText("The requested resource was not found.");
     await approved.getByRole("button").click();
     await expect(approved.locator("[data-decision='approved']")).toHaveText("Confirmed by you.");
     await expect(approved.locator("[data-tool-id]")).toHaveText("delete_layer");
     // A decline after completed earlier work: the rename stands, the decline is scoped to the publish.
-    provider.replies.push({ calls: [{ name: "update_map", args: { id: mapId, name: "Renamed before the gate" } }, { name: "publish_map", args: { id: mapId } }] }, { text: "Left unpublished." });
+    const renamed = `Renamed before the gate ${runId}`;
+    provider.replies.push({ calls: [{ name: "update_map", args: { id: mapId, name: renamed } }, { name: "publish_map", args: { id: mapId } }] }, { text: "Left unpublished." });
     await send(page, "Rename, then publish");
-    await expect(card(page)).toContainText(`Publish Renamed before the gate (${mapId})?`);
+    await expect(card(page).locator("strong")).toHaveText(`Publish ${renamed}?`);
     await card(page).getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(pane(page).getByText("Left unpublished.", { exact: true })).toBeVisible();
     const declined = entryFor(page, "publish_map");
     await expect(declined).toHaveAttribute("data-status", "refused");
-    await expect(declined.getByRole("button")).toContainText(`Publish Renamed before the gate (${mapId})`);
+    await expect(declined.getByRole("button")).toContainText(`Publish ${renamed}`);
     await expect(declined.getByRole("button")).toContainText("You cancelled it, so this was not done.");
     expect(await pane(page).innerText()).not.toMatch(/nothing changed/i);
     const map = await api(page, "GET", `/api/maps/${mapId}`);
-    expect(map.name).toBe("Renamed before the gate");
+    expect(map.name).toBe(renamed);
     expect(map.publishToken).toBeNull();
     // A parked turn ended by Stop (3i, the n place of the pane's
     // supersession): the documented abandonment settles the run, the gate's
@@ -314,7 +316,7 @@ test.describe("4: the confirmation card and the settled entries", () => {
       await expect(entry.getByRole("button")).toHaveCount(1);
       await expect(entry.getByRole("button")).toHaveAttribute("aria-expanded", /true|false/);
     }
-    await expect(pane(page).getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
     await expect(pane(page).getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   });
 });
@@ -358,18 +360,21 @@ test.describe("2 and 3: recovery cases, the interleaved edit, and the words the 
 
   test("a lost approval response recovers the approved action once; a gone run clears the tab's state; the manual edit during the pause splits undo", async ({ page }) => {
     const { mapId } = await seed(page);
+    // A second map of that name keeps the id in the question, so the manual
+    // rename below leaves no doubt which map the approval means.
+    await createMap(page, "First");
     await onBuilder(page, mapId);
     await ensureOpen(page);
     provider.replies.push({ calls: [{ name: "update_map", args: { id: mapId, name: "First" } }, { name: "publish_map", args: { id: mapId } }] }, { calls: [{ name: "update_map", args: { id: mapId, name: "Second" } }] }, { text: "Renamed, published, renamed." });
     await send(page, "Rename, publish, rename");
-    await expect(card(page)).toBeVisible();
+    await expect(card(page).locator("strong")).toHaveText(`Publish First (${mapId})?`);
     // The manual edit while the gate waits, through the map's own route.
     await readThenWriteBrowserSetup(page, `/api/maps/${mapId}`, () => ({ method: "PATCH", path: `/api/maps/${mapId}`, body: { name: "Manual" } }));
     // The approval's response is lost after the server has it.
     await page.route("**/api/assistant/messages", async (route) => {
       const response = await route.fetch(); await response.body(); await route.abort("connectionreset");
     }, { times: 1 });
-    await card(page).getByRole("button", { name: "Confirm", exact: true }).click();
+    await card(page).getByRole("button", { name: "Publish map", exact: true }).click();
     await expect(pane(page).getByText("Renamed, published, renamed.", { exact: true })).toBeVisible({ timeout: 15_000 });
     const entriesNow = pane(page).locator("[data-record-entry]");
     await expect(entriesNow).toHaveCount(3);
@@ -398,7 +403,7 @@ test.describe("2 and 3: recovery cases, the interleaved edit, and the words the 
     expect(provider.captures).toHaveLength(3);
   });
 
-  test("a stream error, an action refusal with a SQL error, an HTTP failure at capacity and a recovery error each read for a person, the SQL text intact", async ({ page }) => {
+  test("a stream error, an action refusal with a SQL error, an HTTP failure and a recovery error each read for a person, the SQL text intact", async ({ page }) => {
     const { mapId, table } = await seed(page);
     await onBuilder(page, mapId);
     await ensureOpen(page);
@@ -418,37 +423,17 @@ test.describe("2 and 3: recovery cases, the interleaved edit, and the words the 
     const paneText = await pane(page).innerText();
     expect(paneText).not.toMatch(TRANSPORT);
     void note;
-    // 4g HTTP and 4j: capacity by reservations, then by a parked gate.
-    const reserved: string[] = [];
-    for (let i = 0; i < 8; i++) { try { reserved.push((await api(page, "POST", "/api/assistant/runs")).id as string); } catch { break; } }
+    // 4g HTTP: a refusal before the message starts, here by the two messages a
+    // person may have set aside and not sent. The limits on what runs and waits
+    // have cases of their own beside the waiting actions.
+    const reserved = [];
+    for (let i = 0; i < 2; i++) reserved.push((await api(page, "POST", "/api/assistant/runs")).id as string);
     provider.replies.push({ text: "Never sent." });
     await send(page, "One more");
-    await expect(pane(page).getByText("The assistant is at capacity", { exact: false })).toBeVisible({ timeout: 15_000 });
-    expect(await pane(page).innerText()).toMatch(/Wait for one to finish/);
+    await expect(pane(page).getByText("Two of your messages have not started yet. Wait a few minutes, then send again.", { exact: true })).toBeVisible({ timeout: 15_000 });
     expect(await pane(page).innerText()).not.toMatch(TRANSPORT);
     for (const id of reserved) await api(page, "DELETE", `/api/assistant/runs/${id}`).catch(() => undefined);
-    // The reply queued for the refused message never left the fixture: clear it before the next turn.
-    provider.replies.length = 0;
-    // Capacity with a pending action to recover: a gate parked by another
-    // client through the API (the pane cannot send while its own card
-    // waits), the pane reloaded so it lists it, then the rest filled with
-    // reservations.
-    provider.replies.push({ calls: [{ name: "publish_map", args: { id: mapId } }] });
-    const parkedRun = (await api(page, "POST", "/api/assistant/runs")).id as string;
-    // The exchange streams NDJSON; the stream ends when the run parks.
-    await page.evaluate(async (runId) => { const r = await fetch("/api/assistant/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ runId, message: "Publish it" }) }); await r.text(); }, parkedRun);
-    await page.reload();
-    await page.waitForSelector("[data-map-layer]");
-    await ensureOpen(page);
-    await expect(pane(page).getByRole("button", { name: /^Recover pending action:/ })).toHaveCount(1);
-    const filled: string[] = [];
-    for (let i = 0; i < 8; i++) { try { filled.push((await api(page, "POST", "/api/assistant/runs")).id as string); } catch { break; } }
-    // A new message hits capacity: the pane names the recovery it can offer.
-    await send(page, "Never mind, another thing");
-    await expect(pane(page).getByText("The assistant is at capacity", { exact: false })).toBeVisible({ timeout: 15_000 });
-    expect(await pane(page).innerText()).toMatch(/Recover a pending action below, or abandon it/);
-    expect(await pane(page).innerText()).not.toMatch(TRANSPORT);
-    for (const id of [...filled, parkedRun]) await api(page, "DELETE", `/api/assistant/runs/${id}`).catch(() => undefined);
+    // The reply queued for the refused message never left the fixture: clear it.
     provider.replies.length = 0;
   });
 });

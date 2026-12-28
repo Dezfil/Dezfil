@@ -56,22 +56,22 @@ When an action makes a file, a button downloads it, such as **Download the PNG**
 
 ## Confirm or cancel an action
 
-![A confirmation card in the Assistant pane: the question to delete the dataset world_cities, the sentence on what follows, and the Confirm and Cancel buttons](../images/use/assistant-confirm.webp)
+![A confirmation card in the Assistant pane: the question to delete the dataset world_cities, the sentence on what follows, and the Delete table and Cancel buttons](../images/use/assistant-confirm.webp)
 
 Before some actions, the assistant stops and shows a card. The card names the action and its target, and says what follows from it.
 
-To delete a dataset, for example, the card says "This deletes the dataset and its data. Layers that read it will lose their source."
-
 1. Read the card.
-2. Click **Confirm** to let the action run, or **Cancel** to leave it undone. You should see the card go and the assistant carry on with the rest of its reply.
+2. Click the button that says what will happen, such as **Delete table**, or **Cancel** to leave it undone. You should see the card go and the reply go on.
 
-While a card waits, you cannot type in the box. Click **Stop** to end the whole request instead.
+While a card waits, the box reads **Waiting for you…**. Click **Stop** to end the whole request instead.
+
+A card stays on the map where you asked, whatever it is about, in every browser. A green dot on **Assistant** says that one waits. Elsewhere the assistant is free for your next message.
 
 **Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted, for example, stays deleted.
 
 When the assistant gives Dezfil an address to contact, the card shows it and
 names its host. Of a service address, which can hold a key, it shows only the
-scheme and host. Nothing goes there before you click **Confirm**.
+scheme and host. Nothing goes there before you agree on the card.
 
 The assistant asks before it:
 
@@ -142,9 +142,9 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 **The pane says "The assistant couldn't be reached."** The page could not ask the server whether the assistant is on. Click **Try again**.
 
-**The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Wait for one to finish, then send again. If a **Recover pending action** button shows, open that action and confirm or cancel it to free a place.
+**The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Answer or cancel an action listed under it, or wait for a request to finish.
 
-**A button reads "Recover pending action:" and names an action.** A card from an earlier request still waits, from another page or tab. Click the button to see the card again, then click **Confirm** or **Cancel**.
+**The pane says "The server no longer holds this request."** The server restarted while a card waited. That action was not done, unless you agreed in another tab. Check what was done before it, then ask again.
 
 **The check line says "This instance cannot take a picture of the map."** The server has no browser to draw maps with. Whoever runs it sets one up, or turns the automatic check off, as [Set up the assistant](../self-host/assistant.md#the-check-line-says-this-instance-cannot-take-a-picture-of-the-map) shows.
 

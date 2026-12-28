@@ -9,6 +9,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- What the assistant asks you to confirm waits on the map where you asked for it, and
+  is there again by itself after you leave, after a reload and in another browser. On
+  other maps, on the SQL page and on a workflow the assistant is free meanwhile. A
+  green dot on the **Assistant** button says that an action waits on this map.
+- The button that agrees says what it does, such as **Publish map** or **Delete
+  layer**. The question names a map, project, workflow or layer without its id where no
+  other one has that name, and nothing runs if it was renamed before you answered.
+- When you have as many requests open as fit, the message lists the actions that wait
+  for you, each with a way to its map and a **Cancel**.
+- `GET /api/assistant/pending`, and a run that waits, say on which map an action was
+  asked and with which message. The confirmation words of an operation carry `button`,
+  over the API, in its description and in the tool listing.
 - Every form has one look. A field you can type in is white, and one you cannot is
   grey; before, many fields that take typing looked switched off. The name of a field
   stands above it in plain letters, every dropdown has the same arrow, and a focused
@@ -25,6 +37,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A card of the assistant can be answered after the layer that was selected when it
+  came up is gone. Both of its buttons did nothing then.
+- The cursor stays in the field you were writing in when you come back to the window
+  or the tab.
+- When the server does not answer, the assistant says so. It showed the browser's own
+  words for that, such as "Failed to fetch".
 - A line on a workflow's canvas goes around the tiles that stand in its way. It ran
   behind them, so that a dataset could look linked to a step it only passed.
 - A run that ends while you drag a tile no longer splits the drag's Undo in two.

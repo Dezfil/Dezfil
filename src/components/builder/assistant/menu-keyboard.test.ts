@@ -64,7 +64,10 @@ describe("where focus lands when a control is disabled under it", () => {
   it("submission hands the input's focus and the picker's focus to Stop", () => {
     expect(focusLanding("idle", "executing", "input")).toBe("slot");
     expect(focusLanding("idle", "executing", "picker")).toBe("slot");
-    expect(focusLanding("idle", "parked", "picker")).toBe("slot");
+  });
+
+  it("a card that waited already, shown at rest, hands nobody's focus to a button", () => {
+    for (const place of places) expect(focusLanding("idle", "parked", place), place).toBe(null);
   });
 
   it("a resolution hands the card's focus to Stop, and settlement hands back to the input", () => {

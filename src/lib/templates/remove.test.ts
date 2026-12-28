@@ -451,7 +451,7 @@ describe("through the assistants", () => {
     const asked = events.find((e) => e.type === "confirm_required");
     if (asked?.type !== "confirm_required") throw new Error("expected a confirmation");
     expect(asked.confirmation).toEqual({
-      target: "Remove every downloaded template from this server?",
+      target: "Remove every downloaded template from this server?", button: "Remove downloads",
       consequence: `The downloads take ${Math.round(bytes / 1024)} KB. Shipped templates and the copies people made stay as they are, and a removed ` +
         "template downloads again at its next open.",
     });

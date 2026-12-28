@@ -47,7 +47,7 @@ describe("the record projection", () => {
     expect(entries[3].sql).toBe("SELECT 1");
   });
   it("turns a declined and a superseded confirmation into settled entries scoped to the action, and none for an approval", () => {
-    const record = { id: "p1", runId: "r", tool: "publish_map", args: { id: "m1" }, confirmation: { target: "Publish Evening (m1)?", consequence: "Anyone with the link can view it." } };
+    const record = { id: "p1", runId: "r", tool: "publish_map", args: { id: "m1" }, confirmation: { target: "Publish Evening (m1)?", button: "Publish map", consequence: "Anyone with the link can view it." } };
     expect(entryFromConfirmation({ ...record, decision: "declined" })).toMatchObject({ id: "confirmation:p1", label: "Publish Evening (m1)", status: "refused", decision: "declined", failure: { code: "declined", message: DECLINED_NOTE }, inputs: [["id", "m1"]] });
     expect(entryFromConfirmation({ ...record, decision: "superseded" })).toMatchObject({ decision: "superseded", failure: { message: SUPERSEDED_NOTE } });
     expect(entryFromConfirmation({ ...record, decision: "approved" })).toBeUndefined();

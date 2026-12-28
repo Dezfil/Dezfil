@@ -2,10 +2,13 @@
 
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { AssistantDoorProps } from "./assistant/AssistantDoor";
+import { useWaitsHere } from "./assistant/waiting-dot";
 import { BuilderAssistantPane, useBuilderAssistant } from "./assistant/BuilderAssistant";
 import type { PageFacts } from "./assistant/talking-about";
 import { RecipeDrawerHost, useBuilderStage } from "./drawer/host";
 import type { ToolsDoorState } from "./drawer/ToolsControl";
+import { PhoneSheetContext } from "./phone/room-for-card";
+import type { PhoneSheet } from "./phone/use-phone-sheet";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 
 /**
@@ -20,8 +23,10 @@ import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 export function useBuilderHelpers(mapId: string, selectedLayerId: string | null) {
   const { drawer, slot, stageEdges } = useBuilderStage();
   const assistant = useBuilderAssistant(mapId, selectedLayerId, slot);
+  const waiting = useWaitsHere(mapId);
   const door: AssistantDoorProps = {
     open: slot.assistantVisible,
+    waiting,
     triggerRef: assistant.toggleRef,
     triggerProps: assistant.triggerProps,
     onToggle: slot.toggleAssistant,
@@ -32,6 +37,7 @@ export function useBuilderHelpers(mapId: string, selectedLayerId: string | null)
 
 export function BuilderHelpers({
   helpers,
+  sheet,
   map,
   selectedLayerId,
   onWorkspaceChange,
@@ -40,6 +46,8 @@ export function BuilderHelpers({
   layerDataDownloads,
 }: {
   helpers: ReturnType<typeof useBuilderHelpers>;
+  /** The card on a phone; null where the helpers stand beside the map. */
+  sheet: PhoneSheet | null;
   map: MapWithLayers | null;
   selectedLayerId: string | null;
   /** A run changed the workspace: the builder reads it again. */
@@ -67,13 +75,15 @@ export function BuilderHelpers({
         overlay={slot.overlay}
         hidden={tools.hidden}
       />
-      <BuilderAssistantPane
-        assistant={assistant}
-        overlay={slot.overlay}
-        onMutate={onMutate}
-        layerDataDownloads={layerDataDownloads}
-        facts={facts}
-      />
+      <PhoneSheetContext value={slot.assistantVisible ? sheet : null}>
+        <BuilderAssistantPane
+          assistant={assistant}
+          overlay={slot.overlay}
+          onMutate={onMutate}
+          layerDataDownloads={layerDataDownloads}
+          facts={facts}
+        />
+      </PhoneSheetContext>
     </>
   );
 }

@@ -18,7 +18,7 @@ import { AssistantComposer } from "./AssistantComposer";
  */
 
 const PENDING: PendingReceipt = { id: "p1", runId: "r1", tool: "delete_table", args: {},
-  confirmation: { target: "Delete parks_raw?", consequence: "Layers stop drawing." } };
+  confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "Layers stop drawing." } };
 const REST: ClearState = { turns: 0, live: emptyTurn(), busy: false, recoveryId: null };
 const state = (over: Partial<ClearState>): ClearState => ({ ...REST, ...over });
 const TALKED: Partial<ClearState> = { turns: 2 };

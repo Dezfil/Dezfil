@@ -22,7 +22,7 @@ export const ASSISTANT_KEY_PATHS = {
       responses: { "200": jsonOk("#/components/schemas/AssistantKeyStatus"), ...errors } }), security: AUTH_SECURITY },
     delete: { ...op({ summary: "Remove your AI key", description: privacy + kept + "Removes your own key and ends your turns begun before it, running and parked, as a cancel does; a later resolution of a parked one returns assistant_key_changed. The assistant then answers you on the instance's key if it has one, and otherwise refuses until you add another. `removed` is false when there was none, so removing twice is harmless.",
       tag: "Accounts", tool: "remove_assistant_key", effects: keptFromAssistant(writes(resource("accounts"))), mcp: LOCAL_DELETE, display: { verb: "Removed your AI key" }, confirm: true,
-      confirmation: { target: "Remove your AI key?", consequence: "Turns in progress stop. The assistant then uses the instance's key for you if it has one, and otherwise stops answering you until you add another.", subject: ownSubject },
+      confirmation: { target: "Remove your AI key?", button: "Remove key", consequence: "Turns in progress stop. The assistant then uses the instance's key for you if it has one, and otherwise stops answering you until you add another.", subject: ownSubject },
       responses: { "200": jsonOk("#/components/schemas/AssistantKeyRemoved"), ...errors } }), security: AUTH_SECURITY },
   },
 };

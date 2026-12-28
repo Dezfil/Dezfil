@@ -34,10 +34,14 @@ export function runStream(scope: AccountScope, events: AsyncGenerator<AssistantE
           else emit({ type: "error", code: error instanceof ApiError ? error.code : "internal", message: error instanceof ApiError ? error.message : ERROR_CATALOGUE.internal });
         }
       } finally {
-        if (runId && !assistantRuns.settleInactive(runId)) assistantRuns.finish(scope, runId);
-        control?.detach();
-        if (!closed) { closed = true; controller.close(); }
-        work.finish();
+        // A change of password or key waits for this work: whatever throws on
+        // the way, it ends.
+        try { if (runId && !assistantRuns.settleInactive(runId)) assistantRuns.finish(scope, runId); }
+        catch (error) { if (!(error instanceof AuthError)) console.error("[assistant] a request's record could not be ended:", error); }
+        finally {
+          try { control?.detach(); if (!closed) { closed = true; controller.close(); } }
+          finally { work.finish(); }
+        }
       }
     },
     cancel() { closed = true; control?.depart(); },

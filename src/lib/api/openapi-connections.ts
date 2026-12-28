@@ -50,6 +50,7 @@ export const CONNECTION_PATHS = {
       effects: toGivenAddress(writes(resource("connections", "", "id")), "database", "url", "host"), confirm: true,
       confirmation: {
         target: "Connect to {address} and save the connection?",
+        button: "Add connection",
         consequence: "This server signs in to the database at {host} with the username and password given.",
         subject: { path: null, argument: "name", name: "" },
       },
@@ -127,6 +128,7 @@ export const CONNECTION_PATHS = {
       effects: toGivenAddress(writes(resource("connections", "id")), "database", "url", "host", "port", "database", "username"), confirm: "when_address",
       confirmation: {
         target: "Point the connection {target} at {address} from now on?",
+        button: "Change connection",
         consequence: "This server signs in to the database at {host}, and later refreshes read from it.",
         subject: { path: "/api/connections/postgis", argument: "id", name: "name", collection: "", identity: "id" },
       },
@@ -197,7 +199,7 @@ export const CONNECTION_PATHS = {
       tool: "delete_postgis_connection", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the connection {subject}", "subject": {"resource": "connections", "argument": "id"}},
       effects: writes(resource("connections", "id")),
-      confirmation: {"target": "Delete {target}?", "consequence": "Imported snapshots remain. Their refresh will require a connection.", "subject": {"path": "/api/connections/postgis", "argument": "id", "name": "name", "collection": "", "identity": "id"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete connection", "consequence": "Imported snapshots remain. Their refresh will require a connection.", "subject": {"path": "/api/connections/postgis", "argument": "id", "name": "name", "collection": "", "identity": "id"}},
       confirm: true,
       parameters: [pathParam("id", "Connection id.")],
       responses: { "204": { description: "Deleted." } },

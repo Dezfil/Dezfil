@@ -190,7 +190,8 @@ describe("the model-choice facts inside bounds", () => {
     clock = 86_400_000;
     const live = timed.read(testAccountScope(), running);
     expect(live.state).toBe("awaiting_confirmation");
-    expect(bytes(live)).toBeLessThanOrEqual(LIVE);
+    // The bound is the record's own: where it was asked stands beside it.
+    expect(bytes({ ...live, pending: { ...live.pending, mapId: undefined, message: undefined } })).toBeLessThanOrEqual(LIVE);
     expect(live.pending?.args).toEqual(args);
     expect(timed.pending(testAccountScope())[0].args).toEqual(args);
     expect(live.provenance).toEqual({ requested: CHOICE, reported: [REPORTED] });

@@ -258,7 +258,7 @@ export const TABLE_RESOURCE_PATHS = {
       storage: "recovery", tool: "delete_table", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
       effects: writes(resource("tables", "name"), resource("projects")),
-      confirmation: {"target": "Delete {target}?", "consequence": "This deletes the dataset and its data. Layers that read it will lose their source.", "subject": {"path": "/api/catalogue/tables?names={name}", "argument": "name", "name": "name", "collection": "tables", "identity": "name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete table", "consequence": "This deletes the dataset and its data. Layers that read it will lose their source.", "subject": {"path": "/api/catalogue/tables?names={name}", "argument": "name", "name": "name", "collection": "tables", "identity": "name"}},
       confirm: true,
       parameters: [pathParam("name", "Table name.")],
       responses: { "204": { description: "Deleted." } },

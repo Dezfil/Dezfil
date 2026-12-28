@@ -691,7 +691,7 @@ describe("the generated tool", () => {
     const { events, sent, pending, deps } = await turn(undefined);
     const question = events.find(event => event.type === "confirm_required");
     if (question?.type !== "confirm_required") throw new Error("expected a confirmation");
-    expect(question.confirmation).toEqual({ target: "Send a test request to the overpass service?",
+    expect(question.confirmation).toEqual({ target: "Send a test request to the overpass service?", button: "Send request",
       consequence: "This server sends one request to the service at its address in effect. Nothing is saved, except that a Test of Overture keeps the release list it finds." });
     expect(sent.filter(call => call.includes("/api/instance/"))).toEqual([]);
     expect(asked).toEqual([]);

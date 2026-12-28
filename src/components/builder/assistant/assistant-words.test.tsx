@@ -22,24 +22,24 @@ const visible = (html: string) => html.replace(/<[^>]+>/g, " ");
 
 describe("no transport guidance reaches the pane", () => {
   it("the HTTP path: the catalogue's capacity text is worded for a person", () => {
-    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity }} pendingActions={1} onDismiss={() => {}} />);
+    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity }} onDismiss={() => {}} />);
     expect(ERROR_CATALOGUE.assistant_capacity).toMatch(TRANSPORT);
     expect(visible(html)).not.toMatch(TRANSPORT);
-    expect(visible(html)).toMatch(/pending action/i);
+    expect(visible(html)).toContain("The assistant is at capacity: eight requests are open on this instance.");
   });
   it("the stream path: an error event carrying the reservation sentence", () => {
-    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_reservation_required", message: ERROR_CATALOGUE.assistant_reservation_required }} pendingActions={0} onDismiss={() => {}} />);
+    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_reservation_required", message: ERROR_CATALOGUE.assistant_reservation_required }} onDismiss={() => {}} />);
     expect(visible(html)).not.toMatch(TRANSPORT);
   });
   it("the action-result path: a refusal whose body carries seeded transport text", () => {
-    const html = renderToStaticMarkup(<AssistantRecord layerDataDownloads={port} failureWords={(f) => failureWords(f, { pendingActions: 0 })} entries={[
+    const html = renderToStaticMarkup(<AssistantRecord layerDataDownloads={port} failureWords={failureWords} entries={[
       { id: "a", tool: "update_map", label: "Updated the map M", status: "refused", inputs: [], omitted: false,
         failure: { code: "assistant_capacity", message: "Seeded: read GET /api/assistant/pending and DELETE /api/assistant/runs/{id}; HTTP 409" } },
     ]} />);
     expect(visible(html)).not.toMatch(TRANSPORT);
   });
   it("the recovery path: a receipt error carrying seeded transport text", () => {
-    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_run_unavailable", message: "Seeded: retry with GET /api/assistant/runs/{id} after status 404" }} pendingActions={0} onDismiss={() => {}} />);
+    const html = renderToStaticMarkup(<PaneFailureNote failure={{ code: "assistant_run_unavailable", message: "Seeded: retry with GET /api/assistant/runs/{id} after status 404" }} onDismiss={() => {}} />);
     expect(visible(html)).not.toMatch(TRANSPORT);
   });
 });
@@ -47,13 +47,13 @@ describe("no transport guidance reaches the pane", () => {
 describe("a SQL error's own text survives", () => {
   it("keeps its numbers and identifiers", () => {
     const message = 'Binder Error: Referenced column "area_m2" not found in FROM clause! Candidate bindings: "area_ha" LINE 1: SELECT area_m2 FROM parks';
-    expect(failureWords({ code: "sql_error", message }, { pendingActions: 0 })).toBe(message);
-    expect(failureWords({ code: "query_timeout", message: ERROR_CATALOGUE.query_timeout }, { pendingActions: 0 })).toBe(ERROR_CATALOGUE.query_timeout);
+    expect(failureWords({ code: "sql_error", message })).toBe(message);
+    expect(failureWords({ code: "query_timeout", message: ERROR_CATALOGUE.query_timeout })).toBe(ERROR_CATALOGUE.query_timeout);
   });
 });
 
 describe("the failure note's Replace key", () => {
-  const note = (code: string, onReplaceKey?: () => void) => renderToStaticMarkup(<PaneFailureNote failure={{ code, message: "Your OpenAI key was rejected." }} pendingActions={0} onDismiss={() => {}} onReplaceKey={onReplaceKey} />);
+  const note = (code: string, onReplaceKey?: () => void) => renderToStaticMarkup(<PaneFailureNote failure={{ code, message: "Your OpenAI key was rejected." }} onDismiss={() => {}} onReplaceKey={onReplaceKey} />);
   it("stands on a rejected key that is the person's own, and nowhere else", () => {
     expect(note("assistant_auth", () => {})).toContain("Replace key");
     expect(note("assistant_auth")).not.toContain("Replace key");
@@ -63,31 +63,22 @@ describe("the failure note's Replace key", () => {
 
 describe("capacity", () => {
   it("names the person's own share when that is what is full, and the instance's otherwise", () => {
-    const own = failureWords({ code: "assistant_capacity", message: ASSISTANT_ACCOUNT_CAPACITY }, { pendingActions: 0 });
-    expect(own).toBe("You have four requests open, the most one person may. Wait for one to finish, then send again.");
-    expect(failureWords({ code: "assistant_capacity", message: ASSISTANT_ACCOUNT_CAPACITY }, { pendingActions: 1 })).toBe("You have four requests open, the most one person may. Recover a pending action below, or abandon it, to free one.");
-    expect(failureWords({ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity }, { pendingActions: 0 })).toContain("eight requests are open on this instance");
+    const own = failureWords({ code: "assistant_capacity", message: ASSISTANT_ACCOUNT_CAPACITY });
+    expect(own).toBe("You have four requests open, the most one person may.");
+    expect(failureWords({ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity })).toContain("eight requests are open on this instance");
   });
   it("words the reservation limit for a person, with no method or path", () => {
-    const words = failureWords({ code: "assistant_reservation_limit", message: ERROR_CATALOGUE.assistant_reservation_limit }, { pendingActions: 0 });
+    const words = failureWords({ code: "assistant_reservation_limit", message: ERROR_CATALOGUE.assistant_reservation_limit });
     expect(ERROR_CATALOGUE.assistant_reservation_limit).toMatch(TRANSPORT);
     expect(words).not.toMatch(TRANSPORT);
     expect(words).toBe("Two of your messages have not started yet. Wait a few minutes, then send again.");
-  });
-  it("with a pending action offers its recovery; with none says something true and offers nothing", () => {
-    const withPending = failureWords({ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity }, { pendingActions: 2 });
-    const without = failureWords({ code: "assistant_capacity", message: ERROR_CATALOGUE.assistant_capacity }, { pendingActions: 0 });
-    expect(withPending).toMatch(/recover|abandon/i);
-    expect(without).not.toMatch(/recover|abandon|below/i);
-    expect(without).toMatch(/wait/i);
-    for (const words of [withPending, without]) { expect(words).not.toMatch(TRANSPORT); expect(words).not.toContain("—"); }
   });
 });
 
 describe("the pane's own notes", () => {
   it("pass through unchanged, and an unknown code keeps its text", () => {
-    expect(failureWords({ code: "pane", message: "The message wasn't started. You can send it again." }, { pendingActions: 0 })).toBe("The message wasn't started. You can send it again.");
-    expect(failureWords({ code: "not_found", message: "No layer with id l1." }, { pendingActions: 0 })).toBe("No layer with id l1.");
+    expect(failureWords({ code: "pane", message: "The message wasn't started. You can send it again." })).toBe("The message wasn't started. You can send it again.");
+    expect(failureWords({ code: "not_found", message: "No layer with id l1." })).toBe("No layer with id l1.");
   });
 });
 
