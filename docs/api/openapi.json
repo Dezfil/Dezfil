@@ -33536,7 +33536,11 @@
           "subject": {
             "path": "/api/recipes/{id}",
             "argument": "id",
-            "name": "recipe.name"
+            "name": "recipe.name",
+            "peers": {
+              "path": "/api/recipes?origin=workflow",
+              "collection": "recipes"
+            }
           }
         },
         "x-display": {
@@ -37147,7 +37151,11 @@
           "subject": {
             "path": "/api/recipes/{id}",
             "argument": "id",
-            "name": "recipe.name"
+            "name": "recipe.name",
+            "peers": {
+              "path": "/api/recipes?origin=workflow",
+              "collection": "recipes"
+            }
           }
         },
         "x-display": {
@@ -40472,7 +40480,11 @@
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -41976,7 +41988,11 @@
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -42560,7 +42576,11 @@
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -42760,7 +42780,11 @@
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -43028,7 +43052,11 @@
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -43323,7 +43351,11 @@
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -43641,7 +43673,11 @@
           "subject": {
             "path": "/api/recipes/{id}",
             "argument": "id",
-            "name": "recipe.name"
+            "name": "recipe.name",
+            "peers": {
+              "path": "/api/recipes?origin=workflow",
+              "collection": "recipes"
+            }
           }
         },
         "x-display": {
@@ -46064,7 +46100,11 @@
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -46404,7 +46444,11 @@
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -52720,7 +52764,19 @@
           "subject": {
             "path": "/api/layers/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps/{mapId}",
+              "collection": "layers",
+              "of": {
+                "id": "mapId",
+                "name": "name",
+                "peers": {
+                  "path": "/api/maps",
+                  "collection": ""
+                }
+              }
+            }
           }
         },
         "x-display": {
@@ -57574,7 +57630,11 @@
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -57814,7 +57874,11 @@
           "subject": {
             "path": "/api/maps/{id}",
             "argument": "id",
-            "name": "name"
+            "name": "name",
+            "peers": {
+              "path": "/api/maps",
+              "collection": ""
+            }
           }
         },
         "x-display": {

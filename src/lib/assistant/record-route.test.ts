@@ -399,7 +399,7 @@ describe("a settled gate whose continuation stopped before its call", () => {
     const recovered = recoveredTurn(receipt);
     const entry = recovered.actions.find((a) => a.tool === "publish_map");
     expect(entry).toMatchObject({ status: "refused", decision: "approved", failure: { code: "approved_not_run" } });
-    expect(entry!.label).toBe("Publish Original map (" + map.id + ")");
+    expect(entry!.label).toBe("Publish Original map");
   });
 });
 

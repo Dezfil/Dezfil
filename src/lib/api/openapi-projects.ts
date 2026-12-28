@@ -1,3 +1,4 @@
+import { projectSubject } from "./confirmation-subjects";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { editRevisionResponses } from "./openapi-document-facts";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_RESULTS_SCHEMA } from "./openapi-document-facts";
@@ -132,7 +133,7 @@ export const PROJECT_PATHS = {
       storage: "recovery", tool: "delete_project", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the project {subject}", "subject": {"resource": "projects", "argument": "id"}},
       effects: writes(resource("projects", "id")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete project", "consequence": "This dissolves the project. Its maps, workflows and datasets remain.", "subject": {"path": "/api/projects/{id}", "argument": "id", "name": "name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete project", "consequence": "This dissolves the project. Its maps, workflows and datasets remain.", "subject": projectSubject},
       confirm: true,
       parameters: [pathParam("id", "Project id.")],
       responses: {

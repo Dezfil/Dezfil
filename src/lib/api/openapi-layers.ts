@@ -1,3 +1,4 @@
+import { layerSubject } from "./confirmation-subjects";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { SQL_QUERY } from "./openapi-sql";
 import { CARRY_RULE, WRITTEN_IN_REF } from "./openapi-written-in";
@@ -105,7 +106,7 @@ export const LAYER_RESOURCE_PATHS = {
       tool: "delete_layer", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
       effects: recorded(writes(resource("layers", "id"), resource("maps"), resource("tables"))),
-      confirmation: {"target": "Delete {target}?", "button": "Delete layer", "consequence": "This removes the layer and its bound widgets. Your own sketch layer also deletes its sketch dataset.", "subject": {"path": "/api/layers/{id}", "argument": "id", "name": "name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete layer", "consequence": "This removes the layer and its bound widgets. Your own sketch layer also deletes its sketch dataset.", "subject": layerSubject},
       confirm: true,
       parameters: [pathParam("id", "Layer id."), changeGroupParam, editRevisionParam],
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/EditRevisionResult", "Deleted. The surviving map revision.") },

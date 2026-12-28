@@ -1,3 +1,4 @@
+import { workflowSubject } from "./confirmation-subjects";
 import { editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { CARRY_RULE, WRITTEN_IN_REF } from "./openapi-written-in";
 import { FILING_DESTINATION } from "./openapi-project-access";
@@ -146,7 +147,7 @@ export const RECIPE_PATHS = {
       storage: "recovery", tool: "delete_recipe", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the workflow {subject}", "subject": {"resource": "recipes", "argument": "id"}},
       effects: writes(resource("recipes", "id"), resource("projects")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete workflow", "consequence": "This deletes the workflow and its run records. Its output datasets remain in the workspace.", "subject": {"path": "/api/recipes/{id}", "argument": "id", "name": "recipe.name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete workflow", "consequence": "This deletes the workflow and its run records. Its output datasets remain in the workspace.", "subject": workflowSubject},
       confirm: true,
       parameters: [editRevisionParam, pathParam("id", "Recipe id.")],
       responses: { ...editRevisionResponses,
@@ -597,7 +598,7 @@ export const RECIPE_PATHS = {
       storage: "write", tool: "run_recipe", mcp: WORKFLOW_RUN,
       display: {"verb": "Ran the workflow {subject}", "planningVerb": "Planned the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
       effects: planning("plan", writes(resource("recipes", "id"), resource("runs", "", "run.id"), resource("tables"))),
-      confirmation: {"target": "Run {target}?", "button": "Run workflow", "consequence": "This runs the listed nodes in order and creates or replaces their output datasets.", "subject": {"path": "/api/recipes/{id}", "argument": "id", "name": "recipe.name"}},
+      confirmation: {"target": "Run {target}?", "button": "Run workflow", "consequence": "This runs the listed nodes in order and creates or replaces their output datasets.", "subject": workflowSubject},
       confirm: "when_wide",
       parameters: [{ ...editRevisionParam, required: false, description: editRevisionParam.description + " Required to start; plan: true is a read and requires none." },pathParam("id", "Recipe id.")],
       requestBody: {

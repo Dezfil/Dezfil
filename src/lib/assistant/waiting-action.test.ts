@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { authenticateSession, createApiToken, issueSession, signOut } from "@/lib/auth/credentials";
+import { authenticateSession, issueSession, signOut } from "@/lib/auth/credentials";
 import { signEveryoneOut } from "@/lib/auth/sign-out-everyone";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
@@ -11,13 +11,13 @@ import { getAccount } from "@/lib/metadata/accounts";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import type { AssistantContext } from "./context";
 import { pendingActions } from "./pending";
 import type { ModelProvider } from "./provider";
-import { stubProvider, type ScriptEntry } from "./providers/stub";
+import { stubProvider } from "./providers/stub";
 import { RECOVERY_LIMITS, jsonBytes } from "./recovery-data";
 import { stopAccountAssistantWork } from "./retained-work";
-import { AssistantRunStore, assistantRuns, type WaitingAction, type RunSnapshot } from "./runs";
+import { AssistantRunStore, assistantRuns } from "./runs";
+import { askingPerson, callsTools, onMap, says } from "./testing/asking-person";
 import { dispatchAssistantTestRoute } from "./testing/route-dispatch";
 
 /**
@@ -41,34 +41,8 @@ beforeEach(async () => {
 });
 afterEach(async () => { closeMetadataDb(); resetQueryInstance(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); await rm(dir, { recursive: true, force: true }); });
 
-function person(id: string) {
-  const db = metadataDb(), scope = testAccountScope(db, id);
-  const context = authenticateSession(issueSession(getAccount(id, db)!, db, Date.now()).secret, db)!;
-  const token = createApiToken(context, "Route fixture", db).secret;
-  const request = async (url: string, body?: unknown, signal?: AbortSignal, method = body === undefined ? "GET" : "POST") => dispatchAssistantTestRoute(new Request(origin + url, {
-    method, signal, headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
-  const call = (url: string, body?: unknown, method?: string) => request(url, body, undefined, method);
-  return {
-    scope, call, request,
-    async ask(message: string, script: ScriptEntry[], context?: AssistantContext) {
-      factory.provider = stubProvider(script);
-      const { id: runId } = await (await call("/api/assistant/runs", {})).json() as { id: string };
-      const response = await call("/api/assistant/messages", { runId, message, history: [], ...(context ? { context } : {}) });
-      expect(response.status).toBe(200); await response.text();
-      return runId;
-    },
-    async answer(pending: string, approved: boolean) {
-      const response = await call("/api/assistant/messages", { resolution: { pending, approved } });
-      expect(response.status).toBe(200); await response.text();
-    },
-    waiting: async () => (await (await call("/api/assistant/pending")).json() as { pending: WaitingAction[] }).pending,
-    record: async (runId: string) => await (await call(`/api/assistant/runs/${runId}`)).json() as RunSnapshot,
-  };
-}
-let seq = 0;
-const deletes = (...ids: string[]): ScriptEntry => ({ text: "", toolCalls: ids.map((id) => ({ id: `call-${++seq}`, name: "delete_map", args: { id } })) });
-const says = (text: string): ScriptEntry => ({ text, toolCalls: [] });
-const onMap = (mapId: string): AssistantContext => ({ page: "builder", mapId, selectedLayerId: null });
+const person = (id: string) => askingPerson(id, origin, (provider) => { factory.provider = provider; });
+const deletes = (...ids: string[]) => callsTools(...ids.map((id): [string, Record<string, unknown>] => ["delete_map", { id }]));
 /** Everything the server's memory holds of its requests, as text. */
 const held = () => JSON.stringify([...(Reflect.get(globalThis, Symbol.for("dezfil.assistant-runs")) as { entries: Map<string, unknown> }).entries]);
 
@@ -156,7 +130,7 @@ describe("an answer lands whatever became of the page it was asked on", () => {
     const csv = path.join(dir, "facts.csv"); await writeFile(csv, "city,lon,lat\nBerlin,13.4,52.5\n");
     await ingestFile(ada.scope, csv, "facts.csv");
     const layer = await createLayer(ada.scope, here.id, { name: "Chosen", sql: "SELECT * FROM facts" }, { expectedRevision: readDocumentRevision({ kind: "map", id: here.id })?.editRevision });
-    const runId = await ada.ask("Drop the other one", [deletes(other.id), says("Done as you said.")], { page: "builder", mapId: here.id, selectedLayerId: layer.id });
+    const runId = await ada.ask("Drop the other one", [deletes(other.id), says("Done as you said.")], onMap(here.id, layer.id));
     const [{ id }] = await ada.waiting();
     const there = () => metadataDb().prepare("SELECT count(*) AS n FROM maps WHERE id = ?").get(other.id) as { n: number };
     return { ada, runId, id, stands: () => there().n === 1, here, layer };
