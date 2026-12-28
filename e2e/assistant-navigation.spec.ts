@@ -238,7 +238,7 @@ test("a turn in flight at navigation is departed, shown as recoverable on arriva
   await goSql(page);
   await openPane(page);
   // Arrival: the turn is shown as departed or recoverable, never restarted.
-  await expect(pane(page).getByText(/Check request outcome|The request stopped|still settling/)).toBeVisible({ timeout: 15_000 });
+  await expect(pane(page).getByText(/Check request outcome|The request stopped/)).toBeVisible({ timeout: 15_000 });
   const recover = pane(page).getByRole("button", { name: "Check request outcome", exact: true });
   if (await recover.count()) await recover.click();
   await page.waitForTimeout(9000);

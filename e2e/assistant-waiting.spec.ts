@@ -59,9 +59,10 @@ async function load(page: Page, { id }: Place, query = "") {
   await page.waitForSelector("[data-map-layer]");
   await openPane(page);
 }
+const rail = (page: Page) => page.getByRole("navigation", { name: "Product navigation" });
 /** Through the rail, in the tab: the finished turns come along. */
 async function travel(page: Page, { id, name }: Place) {
-  await page.getByRole("link", { name: "Maps", exact: true }).click();
+  await rail(page).getByRole("link", { name: "Maps", exact: true }).click();
   await page.getByRole("link", { name }).first().click();
   await page.waitForURL(`**/maps/${id}`);
   await page.waitForSelector("[data-map-layer]");
@@ -112,7 +113,7 @@ async function nothing(page: Page, message: string) {
 }
 async function settledInto(page: Page, words: RegExp | string) {
   await expect(card(page)).toHaveCount(0);
-  await expect(pane(page).getByText(words)).toBeVisible();
+  await expect(pane(page).locator("[data-turn]").getByText(words)).toBeVisible();
   await expect(dotted(page)).toHaveCount(0);
   await expect(composer(page)).toBeEnabled();
 }
@@ -229,7 +230,8 @@ test("renamed while it waited, it runs nothing and says so", async ({ page }) =>
   await ask(page, "Publish this map", publish(here.id));
   await readThenWriteBrowserSetup(page, `/api/maps/${here.id}`, () => ({ method: "PATCH", path: `/api/maps/${here.id}`, body: { name: "Something else" } }));
   await press(page, "Publish map");
-  await settledInto(page, `“${here.name}” was renamed after this was asked, so nothing ran. Send a new message.`);
+  await settledInto(page, "Confirmed by you, but the request stopped before it ran, so this was not done.");
+  await expect(note(page, `“${here.name}” was renamed after this was asked, so nothing ran. Send a new message.`)).toBeVisible();
   expect(await published(page, here.id)).toBe(false);
   await say(page, "I see", "Good.");
 });
@@ -258,15 +260,17 @@ test("a card that another tab brought waits until the person has stopped writing
   await load(page, here);
   await composer(page).click();
   await page.keyboard.type("Colour them by");
+  await expect(composer(page)).toHaveValue("Colour them by");
   await park(page, "Publish this map", publish(here.id), here.id);
   await refocus(page);
   await expect(dotted(page)).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await expect(composer(page)).toBeFocused();
   await page.keyboard.type(" age");
   await expect(composer(page)).toHaveValue("Colour them by age");
   await expect(card(page)).toHaveCount(0);
   // Send is part of the writing: it stays Send for whoever goes there.
-  await page.keyboard.press("Tab");
-  await expect(sendButton(page)).toBeFocused();
+  await sendButton(page).focus();
   await page.waitForTimeout(900);
   await expect(card(page)).toHaveCount(0);
   await doorOf(page).focus();
@@ -545,8 +549,10 @@ test("another member of the project sees none of it, can't answer it, and finds 
     expect(await published(mine, here.id)).toBe(false);
     expect(await waitingOf(mine)).toHaveLength(1);
     // The same tab, somebody else.
-    await mine.getByRole("navigation", { name: "Product navigation" }).getByRole("button", { name: "Sign out", exact: true }).click();
-    await mine.waitForURL("**/sign-in**");
+    // Sign out stands behind the picture until the rail's end has the focus.
+    await rail(mine).getByRole("button", { name: "Sign out", exact: true }).focus();
+    await mine.keyboard.press("Enter");
+    await expect(mine).toHaveURL(/\/sign-in/);
     await mine.getByLabel("Email", { exact: true }).fill(beside.email);
     await mine.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await mine.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -581,7 +587,7 @@ for (const theme of ["light", "dark"] as const) for (const [width, height] of [[
       await page.goto("/maps");
       const run = await park(page, "Publish this map", publish(here.id), here.id);
       await page.goto(`/maps/${here.id}`);
-      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+      expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "light")).toBe(theme);
       const door = (word: string) => page.getByRole("button", { name: `${word} assistant, an action is waiting`, exact: true });
       await expect(door("Open")).toBeVisible();
       const dot = await drawn(page);

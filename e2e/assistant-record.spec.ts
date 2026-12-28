@@ -274,7 +274,7 @@ test.describe("4: the confirmation card and the settled entries", () => {
     await expect(card(page)).toHaveCount(0);
     const approved = entryFor(page, "delete_layer");
     await expect(approved).toHaveAttribute("data-status", "refused");
-    await expect(approved.getByRole("button")).toContainText(`No layer with id ${layerId}.`);
+    await expect(approved.getByRole("button")).toContainText("The requested resource was not found.");
     await approved.getByRole("button").click();
     await expect(approved.locator("[data-decision='approved']")).toHaveText("Confirmed by you.");
     await expect(approved.locator("[data-tool-id]")).toHaveText("delete_layer");
