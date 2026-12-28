@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
-import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, selectNode, type SqlNode } from "./sql-tree";
+import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, closedSql, foldName, namesWithin, selectNode, type SqlNode } from "./sql-tree";
 import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
@@ -151,7 +151,7 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
    * scope, the qualified tables rewritten here, by `<sql name>.<name>`,
    * with the alias their columns now go by, and how many relations of the
    * current FROM clause go by each name. */
-  interface Scope { tables: Set<string>; aliases: Set<string>; ctes: Set<string>; qualified: Map<string, string>; from: Map<string, number> }
+  interface Scope { tables: Set<string>; aliases: Set<string>; ctes: ReadonlySet<string>; qualified: Map<string, string>; from: Map<string, number> }
   const fresh = (): Scope => ({ tables: new Set(), aliases: new Set(), ctes: new Set(), qualified: new Map(), from: new Map() });
   const copy = (scope: Scope): Scope => ({ tables: new Set(scope.tables), aliases: new Set(scope.aliases), ctes: new Set(scope.ctes), qualified: new Map(scope.qualified), from: scope.from });
 
@@ -160,19 +160,16 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
     if (!record(value)) return;
 
     // A node with CTEs puts their names in scope for its body; each
-    // definition sees the names defined before it (and itself, when it is
-    // recursive), as the engine binds them.
+    // definition sees the names defined before it (and the second part of a
+    // recursive one itself), as the engine binds them.
     const entries = record(value.cte_map) ? value.cte_map.map : null;
     let inner = scope;
     if (Array.isArray(entries) && entries.length) {
       const growing = new Set(scope.ctes);
       for (const entry of entries) {
         if (!record(entry)) continue;
-        const name = String(entry.key).toLowerCase();
-        const definition = record(entry.value) && record(entry.value.query) ? entry.value.query.node : null;
-        const recursive = record(definition) && definition.type === "RECURSIVE_CTE_NODE";
-        await walk(entry.value, { ...fresh(), ctes: recursive ? new Set([...growing, name]) : new Set(growing) });
-        growing.add(name);
+        await walk(entry.value, { ...fresh(), ctes: new Set(growing) });
+        growing.add(foldName(String(entry.key)));
       }
       inner = { ...scope, ctes: growing };
     }
@@ -258,7 +255,7 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
             const parts = qualifiedNameParts(target);
             const bare = parts?.at(-1);
             if (bare) inner.tables.add(bare.toLowerCase());
-            if (parts && !(parts.length === 1 && inner.ctes.has(parts[0].toLowerCase()))) {
+            if (parts && !(parts.length === 1 && inner.ctes.has(foldName(parts[0])))) {
               noteReference(conn, plan, parts);
               await refuseUnbound(conn, plan, parts);
               await refuseWithheldRelation(conn, plan, parts);
@@ -279,7 +276,7 @@ async function compileNamedSql(conn: DuckDBConnection, sql: string, synthetics: 
         }
       }
     }
-    for (const [key, child] of Object.entries(value)) if (key !== "cte_map") await walk(child, inner);
+    for (const [key, child] of Object.entries(value)) if (key !== "cte_map") await walk(child, { ...inner, ctes: namesWithin(value, key, inner.ctes) });
   }
   await walk(tree, fresh());
   return changed ? await text(conn, tree) : admitted;
@@ -305,8 +302,9 @@ async function defineSynthetics(conn: DuckDBConnection, sql: string, synthetics:
 export async function namedSql(conn: DuckDBConnection, sql: string): Promise<string> {
   try {
     const synthetics: Synthetics = new Map();
-    const compiled = await compileNamedSql(conn, sql, synthetics);
-    return synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled;
+    // A space that came along with a paste may be a letter to the engine.
+    const compiled = await compileNamedSql(conn, sql.trimEnd(), synthetics);
+    return await closedSql(conn, synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled);
   } catch (error) {
     if (error instanceof ApiError || isOutOfMemory(error)) throw error;
     throw sqlError(error);

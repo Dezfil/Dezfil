@@ -4,6 +4,7 @@ import { settledLayers } from "@/lib/query/settled-sql";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
+import { closedSql } from "@/lib/query/sql-tree";
 import {
   baseFields,
   renderLayer,
@@ -322,12 +323,7 @@ export async function renderLayerWithSelections(
       }
     }
   }
-  if (filters.length === 0) return renderLayer(scope, layer, signal, opts);
-  return renderLayer(scope,
-    { ...layer, sql: filteredSql(layer.sql, filters) },
-    signal,
-    opts,
-  );
+  return renderLayer(scope, layer, signal, { ...opts, selections: filters });
 }
 
 /**
@@ -444,9 +440,16 @@ export async function computeWidgetValues(
   return boundedEvaluation(async (conn, bounds) => {
     const values: WidgetValue[] = [];
     let failed = false;
+    // Selections and filters go around a layer's SQL as it is stored, so it has
+    // to be one that ends where it seems to.
+    const closed = new Map<string, string>();
+    const asClosed = async (layer: Layer): Promise<Layer> => {
+      if (!closed.has(layer.id)) closed.set(layer.id, await closedSql(conn, layer.sql));
+      return { ...layer, sql: closed.get(layer.id)! };
+    };
     for (const widget of widgets) {
-      const layer = layerById.get(widget.layerId);
-      if (!layer) {
+      const stored = layerById.get(widget.layerId);
+      if (!stored) {
         values.push({
           id: widget.id,
           error: "The widget's layer is gone.",
@@ -457,10 +460,11 @@ export async function computeWidgetValues(
       const constrained = selectionFilters(
         selections,
         effective,
-        layer.id,
+        stored.id,
         widget.id,
       );
       try {
+        const layer = await asClosed(stored);
         if (widget.type === "formula") {
           values.push(await formulaValue(conn, widget as MapWidget & { type: "formula" }, layer, constrained));
         } else if (widget.type === "category") {
@@ -487,10 +491,11 @@ export async function computeWidgetValues(
 
     const counts: WidgetLayerCount[] = [];
     for (const layerId of new Set(widgets.map((w) => w.layerId))) {
-      const layer = layerById.get(layerId);
-      if (!layer) continue;
+      const stored = layerById.get(layerId);
+      if (!stored) continue;
       const all = selectionFilters(selections, effective, layerId, null);
       try {
+        const layer = await asClosed(stored);
         const count = await scalar(
           conn,
           `SELECT count(*) AS v FROM ${sub(layer.sql, [...layer.filters, ...all])}`,

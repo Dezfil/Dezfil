@@ -1,6 +1,7 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { parseSqlJson } from "./sql-json";
+import { foldName, namesWithin, sqlText } from "./sql-tree";
 import { qualifiedNameParts } from "./qualified-name";
 
 /**
@@ -82,8 +83,7 @@ async function deserialize(conn: DuckDBConnection, expr: unknown): Promise<strin
     }],
   };
   try {
-    const back = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(synthetic)]);
-    return String(back.getRowObjects()[0].s);
+    return await sqlText(conn, synthetic);
   } catch {
     return null;
   }
@@ -130,7 +130,7 @@ const keyOf = (parts: readonly string[]) => JSON.stringify(parts.map((part) => p
 
 /** Whether a FROM-clause name denotes a CTE in scope rather than a table. */
 export function isCteReference(ctes: ReadonlySet<string>, catalog: string, schema: string, table: string): boolean {
-  const name = table.toLowerCase();
+  const name = foldName(table);
   if (!catalog && !schema) return ctes.has(name);
   return !catalog && schema.toLowerCase() === "recurring" && ctes.has(name);
 }
@@ -166,18 +166,15 @@ async function walk(
   // A SELECT node introduces its CTE names. Definitions are walked under the
   // scope built so far, so a later CTE may reference an earlier one while a
   // first CTE naming a real table still records it. A recursive CTE refers to
-  // itself inside its own definition; the engine marks one by its node type.
+  // itself in the second part of its definition (`namesWithin`).
   let inner = scope;
   const cteMap = isRecord(node.cte_map) ? node.cte_map.map : null;
   if (Array.isArray(cteMap)) {
     const growing = new Set(scope);
     for (const entry of cteMap) {
       if (!isRecord(entry)) continue;
-      const key = typeof entry.key === "string" ? entry.key.toLowerCase() : null;
-      const definition = isRecord(entry.value) && isRecord(entry.value.query) ? entry.value.query.node : null;
-      const recursive = isRecord(definition) && definition.type === "RECURSIVE_CTE_NODE";
-      await walk(conn, entry.value, recursive && key ? new Set([...growing, key]) : growing, out, seen);
-      if (key) growing.add(key);
+      await walk(conn, entry.value, growing, out, seen);
+      if (typeof entry.key === "string") growing.add(foldName(entry.key));
     }
     inner = growing;
   }
@@ -231,7 +228,7 @@ async function walk(
 
   for (const [key, value] of Object.entries(node)) {
     if (key === "cte_map") continue; // already walked, under the right scope
-    await walk(conn, value, inner, out, seen);
+    await walk(conn, value, namesWithin(node, key, inner), out, seen);
   }
 }
 

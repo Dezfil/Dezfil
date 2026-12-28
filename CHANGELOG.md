@@ -7,16 +7,37 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.11.1]
+
+### Security
+
+- **Update if several accounts share your instance.** Everyone with an account there
+  could read datasets that nobody shared with them, with all their rows, and could
+  write files into the folder that holds the datasets, possibly over a dataset. They
+  could also read where Dezfil keeps its files, and settings of the query engine that
+  are meant to stay hidden. All of that is refused now. It took an account: whoever
+  only looks at a published map could do none of it. An instance with one account is
+  not concerned. All versions before this one are affected.
+
 ### Changed
 
-- The assistant speaks to Anthropic in API version `2026-10-21`. A gateway that lets
-  through only the versions it knows has to know this one. The key still arrives in
-  `X-Api-Key`, with `ANTHROPIC_AUTH_TOKEN` beside it where that is set.
+- Compatibility: The assistant speaks to Anthropic in API version `2026-10-21`. A
+  gateway that lets through only the versions it knows has to know this one. The key
+  still arrives in `X-Api-Key`, with `ANTHROPIC_AUTH_TOKEN` beside it where that is
+  set.
+- Compatibility: In SQL, a table's name can no longer hold a slash or a backslash. A
+  catalogue of the engine, such as `duckdb_views()`, is read on its own by
+  `query_table`, takes no `NATURAL JOIN`, and its columns go by its name or its alias,
+  without a schema such as `main.` or `information_schema.` before them.
 
 ### Fixed
 
-- A published map with more widget cards than fit ends them above the credit line
-  and scrolls them there. The last card ran behind it.
+- A published map with more widget cards than fit ends them above the credit line and
+  scrolls them there. The last card ran behind it.
+- SQL that transforms coordinates, names a table by a text or reads another person's
+  dataset takes numbers such as `1e6`, which made it fail, and keeps a `CROSS JOIN` in
+  its place among other joins. It moved before, so such SQL failed or could return
+  other rows.
 
 ## [0.11.0]
 
@@ -974,7 +995,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dezfil/Dezfil/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dezfil/Dezfil/compare/v0.8.0...v0.9.0

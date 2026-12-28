@@ -1,10 +1,10 @@
 import { guardProjectionValues } from "./projection-policy";
-import { CATALOG_COLUMNS, inspectCatalogues } from "./catalogue-policy";
+import { CATALOG_COLUMNS, inspectCatalogues, narrowCatalogues } from "./catalogue-policy";
 import { parseSqlJson } from "./sql-json";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { qualifiedNameParts } from "./qualified-name";
-import { constantArgument, constantExpression, isSqlNode, sqlText, type SqlNode } from "./sql-tree";
+import { constantArgument, constantExpression, foldName, isSqlNode, namesWithin, sqlTextToRead, type SqlNode } from "./sql-tree";
 import { mountPlanOf } from "./mount-plan";
 import { classifyReference } from "./reference-forms";
 
@@ -21,12 +21,16 @@ const SAFE_TABLE_FUNCTIONS = new Set([
   "pg_timezone_names", "icu_calendar_names", "test_all_types", "test_vector_types",
 ]);
 export const NAMED_TABLE_FUNCTIONS = new Set(["query_table", "pragma_show", "pragma_table_info", "pragma_storage_info", "duckdb_table_sample", "histogram", "histogram_values"]);
+/** What may be said by its name to one of them, beside what it reads. */
+const READER_OPTIONS = new Set(["by_name", "col_name", "bin_count", "technique"]);
 const FORBIDDEN = new Set([
   "sql_auto_complete", "pg_get_viewdef", "current_query", "getenv", "getvariable",
   "duckdb_external_file_cache", "duckdb_temporary_files", "duckdb_logs", "duckdb_logs_parsed", "duckdb_log_contexts",
   "duckdb_secrets", "duckdb_secret_types", "which_secret", "duckdb_variables", "duckdb_prepared_statements",
   "pg_prepared_statements", "pg_proc", "duckdb_profiling_settings",
   "glob", "sniff_csv", "shapefile_meta",
+  // It plans a statement given as a text, which nothing here has checked.
+  "json_serialize_plan",
 ]);
 const SAFE_SETTINGS = new Set([
   "memory_limit", "max_memory", "threads", "worker_threads", "timezone", "calendar", "default_order", "default_null_order",
@@ -41,8 +45,8 @@ function catalogKey(name: string, schema = ""): string {
 async function ownRelation(conn: DuckDBConnection, name: string, schema: string, catalog: string): Promise<boolean> {
   if (!catalog && schema && mountedBinding(conn, [schema, name])) return true;
   if (!["", "main", "memory", "temp"].includes(schema) || !["", "memory", "temp"].includes(catalog.toLowerCase())) return false;
-  const rows = await conn.runAndReadAll("SELECT view_name FROM duckdb_views() WHERE database_name = 'temp' AND schema_name = 'main' AND NOT internal AND lower(view_name) = ?", [name]);
-  return rows.getRowObjects().length > 0;
+  const rows = await conn.runAndReadAll("SELECT view_name FROM duckdb_views() WHERE database_name = 'temp' AND schema_name = 'main' AND NOT internal AND lower(view_name) = ?", [name.toLowerCase()]);
+  return rows.getRowObjects().some(row => foldName(String(row.view_name)) === foldName(name));
 }
 /** A name this evaluation's own registration bound to a dataset: another
  * owner's `<sql name>.<dataset>` as a qualified name or as its one quoted
@@ -58,15 +62,20 @@ function mountedBinding(conn: DuckDBConnection, parts: string[]): boolean {
 async function tableTarget(conn: DuckDBConnection, target: string, ctes: ReadonlySet<string>, catalogues: Set<string>): Promise<void> {
   const parts = qualifiedNameParts(target);
   if (!parts || parts.length > 3) refuse();
-  const name = parts.at(-1)!.toLowerCase(), schema = parts.length > 1 ? parts.at(-2)!.toLowerCase() : "";
+  const name = parts.at(-1)!, schema = parts.length > 1 ? parts.at(-2)!.toLowerCase() : "";
   const catalog = parts.length > 2 ? parts[0].toLowerCase() : "";
   // A dynamic string such as main.parquet could be either a qualified dataset
   // or file shorthand. Resolve only catalogue identity, never the file target.
   if (parts.length > 1 && /\.(csv|tsv|txt|tab|parquet|json|jsonl|ndjson|geojson|duckdb|db|sqlite|shp|gpkg|fgb|gz|zst|zip)$/i.test(target) && !await ownRelation(conn, name, schema, catalog)) refuse();
   await baseTarget(conn, name, schema, catalog, ctes, catalogues);
 }
-async function baseTarget(conn: DuckDBConnection, name: string, schema: string, catalog: string, ctes: ReadonlySet<string>, catalogues: Set<string>): Promise<void> {
-  if (!schema && !catalog && ctes.has(name)) return;
+async function baseTarget(conn: DuckDBConnection, written: string, schema: string, catalog: string, ctes: ReadonlySet<string>, catalogues: Set<string>): Promise<void> {
+  // The engine takes a name that it does not find for a file. So no name that
+  // could be the path of one gets there, not even that of a WITH clause: what
+  // it can see is for the engine to say, and a mistake here would open a file.
+  if ([written, schema, catalog].some(part => /[\\/]/.test(part))) refuse();
+  if (!schema && !catalog && ctes.has(foldName(written))) return;
+  const name = written.toLowerCase();
   // Registered dataset names cannot contain these characters. A quoted CTE
   // can, and so can one mount: another owner's dataset under its single
   // quoted name, admitted only as a binding this evaluation registered.
@@ -75,7 +84,7 @@ async function baseTarget(conn: DuckDBConnection, name: string, schema: string, 
     if ([name, schema, catalog].some(part => /[.\\/:*?\[\]]/.test(part))) refuse();
   }
   const key = catalogKey(name, schema);
-  if ((FORBIDDEN.has(key) || CATALOG_COLUMNS[key]) && !await ownRelation(conn, name, schema, catalog)) {
+  if ((FORBIDDEN.has(key) || Object.hasOwn(CATALOG_COLUMNS, key)) && !await ownRelation(conn, written, schema, catalog)) {
     if (FORBIDDEN.has(key)) refuse();
     catalogues.add(key);
   }
@@ -91,35 +100,32 @@ export async function enforceFilePolicy(
 ): Promise<boolean> {
   const sources = new Map<SqlNode, Set<string>>();
   let changed = false;
-  async function walk(value: unknown, dynamic: boolean, ctes = new Set<string>()): Promise<void> {
+  async function walk(value: unknown, dynamic: boolean, ctes: ReadonlySet<string> = new Set()): Promise<void> {
     if (Array.isArray(value)) { for (const child of value) await walk(child, dynamic, ctes); return; }
     if (!isSqlNode(value)) return;
-    let inner = ctes;
+    const inner = new Set(ctes);
     const entries = isSqlNode(value.cte_map) ? value.cte_map.map : null;
     if (Array.isArray(entries)) {
-      inner = new Set(ctes);
       for (const entry of entries) {
         if (!isSqlNode(entry)) continue;
-        const name = String(entry.key).toLowerCase();
-        const definition = isSqlNode(entry.value) && isSqlNode(entry.value.query) ? entry.value.query.node : null;
-        if (isSqlNode(definition) && definition.type === "RECURSIVE_CTE_NODE") inner.add(name);
-        await walk(entry.value, dynamic, inner); inner.add(name);
+        await walk(entry.value, dynamic, inner); inner.add(foldName(String(entry.key)));
       }
     }
     const catalogues = sources.get(value) ?? new Set<string>();
-    if (value.type === "BASE_TABLE") await baseTarget(conn, String(value.table_name).toLowerCase(), String(value.schema_name ?? "").toLowerCase(), String(value.catalog_name ?? ""), inner, catalogues);
+    if (value.type === "BASE_TABLE") await baseTarget(conn, String(value.table_name), String(value.schema_name ?? "").toLowerCase(), String(value.catalog_name ?? ""), inner, catalogues);
     if (typeof value.function_name === "string") {
       const name = value.function_name.toLowerCase();
       if (forbiddenFunction(name)) refuse();
     }
     if (value.type === "TABLE_FUNCTION" && isSqlNode(value.function)) {
       const name = String(value.function.function_name).toLowerCase();
-      if (CATALOG_COLUMNS[name]) catalogues.add(name);
+      if ([value.function.schema, value.function.catalog].some(part => /[\\/]/.test(String(part ?? "")))) refuse();
+      if (Object.hasOwn(CATALOG_COLUMNS, name)) catalogues.add(name);
       else if (!SAFE_TABLE_FUNCTIONS.has(name) && !NAMED_TABLE_FUNCTIONS.has(name) && name !== "query" && name !== "json_execute_serialized_sql") refuse();
     }
     if (catalogues.size) sources.set(value, catalogues);
     // Validate children first, including scalar calls inside computed targets.
-    for (const [key, child] of Object.entries(value)) if (key !== "cte_map") await walk(child, dynamic, inner);
+    for (const [key, child] of Object.entries(value)) if (key !== "cte_map") await walk(child, dynamic, namesWithin(value, key, inner));
     if (!dynamic) return;
     if (typeof value.function_name === "string" && value.function_name.toLowerCase() === "current_setting") {
       const args = value.children as unknown[];
@@ -130,19 +136,27 @@ export async function enforceFilePolicy(
     if (value.type !== "TABLE_FUNCTION" || !isSqlNode(value.function)) return;
     const fn = value.function, name = String(fn.function_name).toLowerCase(), args = fn.children as unknown[];
     if ((NAMED_TABLE_FUNCTIONS.has(name) || name === "query" || name === "json_execute_serialized_sql") && args.length) {
+      // What is read stands first and without a name. Everything here and in
+      // the compiler goes by that place.
+      const names = args.map(arg => isSqlNode(arg) ? String(arg.alias ?? "").toLowerCase() : "");
+      if (names[0] || names.some(given => given && !READER_OPTIONS.has(given))) refuse();
       const resolved = await constantArgument(conn, args[0]);
       if (name === "json_execute_serialized_sql" && typeof resolved === "string") {
         // Deserialize as data, then admit the carried SQL under the same policy.
         const serialized = parseSqlJson(resolved);
         await enforceFilePolicy(conn, serialized, nestedSql);
-        const nested = await sqlText(conn, serialized);
+        const nested = await sqlTextToRead(conn, JSON.stringify(serialized));
         fn.function_name = "query"; fn.schema = ""; fn.catalog = "";
         args[0] = await constantExpression(conn, await nestedSql(nested)); changed = true;
       } else if (name === "query" && typeof resolved === "string") {
         args[0] = await constantExpression(conn, await nestedSql(resolved)); changed = true;
       } else if (NAMED_TABLE_FUNCTIONS.has(name) && (typeof resolved === "string" || (Array.isArray(resolved) && resolved.every(v => typeof v === "string")))) {
         for (const target of typeof resolved === "string" ? [resolved] : resolved) await tableTarget(conn, target, inner, catalogues);
-        if (catalogues.size) sources.set(value, catalogues);
+        if (catalogues.size) {
+          // Rows of several relations stand under the names of the first one.
+          if (Array.isArray(resolved) && resolved.length > 1) refuse();
+          sources.set(value, catalogues);
+        }
         args[0] = await constantExpression(conn, resolved); changed = true;
       } else refuse();
     }
@@ -152,5 +166,6 @@ export async function enforceFilePolicy(
   inspectCatalogues(tree, sources, refuse);
   await walk(tree, true);
   inspectCatalogues(tree, sources, refuse);
-  return changed;
+  await narrowCatalogues(conn, sources, refuse);
+  return changed || sources.size > 0;
 }

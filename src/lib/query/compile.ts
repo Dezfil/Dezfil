@@ -37,6 +37,9 @@ function numberLiteral(n: number): string {
   return String(n);
 }
 
+/** What a name goes on with. The engine takes every letter beyond ASCII. */
+const NAME_PART = /[A-Za-z0-9_$\u0080-\uffff]/;
+
 /**
  * User SQL made safe for a `(…) AS q` wrapper: a single lexical pass —
  * string literals (with `''` doubling and `e'…'` backslash escapes),
@@ -48,17 +51,27 @@ function numberLiteral(n: number): string {
  * plain semicolon rule — never edit what cannot be read. SQL that is valid
  * on its own stays valid inside every wrapper, and an editor's
  * comment-toggle cannot break an evaluation.
+ *
+ * This only trims. Whether the engine finds the ends in the same places is
+ * asked of the engine itself, for every statement that runs (`closedSql`).
  */
 export function wrappable(sql: string): string {
+  // Behind the semicolon there may be a comment, and another one before it.
+  let body = trimmed(sql);
+  for (let i = 0, again = trimmed(body); again !== body && i < 8; i++, again = trimmed(body)) body = again;
+  return body;
+}
+
+function trimmed(sql: string): string {
   const n = sql.length;
   let lastCode = -1;
   let i = 0;
   while (i < n) {
     const ch = sql[i];
     if (ch === "-" && sql[i + 1] === "-") {
-      const nl = sql.indexOf("\n", i);
-      if (nl === -1) break; // trailing line comment runs to the end
-      i = nl + 1;
+      const end = sql.slice(i).search(/[\n\r]/);
+      if (end === -1) break; // trailing line comment runs to the end
+      i += end + 1;
       continue;
     }
     if (ch === "/" && sql[i + 1] === "*") {
@@ -84,7 +97,7 @@ export function wrappable(sql: string): string {
     }
     if (ch === "'") {
       const escapes =
-        /[eE]/.test(sql[i - 1] ?? "") && !/[A-Za-z0-9_$]/.test(sql[i - 2] ?? "");
+        /[eE]/.test(sql[i - 1] ?? "") && !NAME_PART.test(sql[i - 2] ?? "");
       i++;
       let closed = false;
       while (i < n) {
@@ -97,8 +110,14 @@ export function wrappable(sql: string): string {
             i += 2;
             continue;
           }
-          closed = true;
           i++;
+          // On the next line the same string goes on, escapes and all.
+          const more = escapes ? /^[ \t\f]*[\n\r][ \t\n\r\f]*'/.exec(sql.slice(i)) : null;
+          if (more) {
+            i += more[0].length;
+            continue;
+          }
+          closed = true;
           break;
         }
         i++;
@@ -127,7 +146,8 @@ export function wrappable(sql: string): string {
       continue;
     }
     if (ch === "$") {
-      const tag = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      // A name may hold the sign, and does not end at it.
+      const tag = NAME_PART.test(sql[i - 1] ?? "") ? null : /^\$([A-Za-z_\u0080-\uffff][A-Za-z0-9_\u0080-\uffff]*)?\$/.exec(sql.slice(i));
       if (tag) {
         const close = sql.indexOf(tag[0], i + tag[0].length);
         if (close === -1) return sql.replace(/;\s*$/, "");
@@ -136,7 +156,7 @@ export function wrappable(sql: string): string {
         continue;
       }
     }
-    if (!/\s/.test(ch)) lastCode = i;
+    if (!/[ \t\n\r\f]/.test(ch)) lastCode = i;
     i++;
   }
   return sql.slice(0, lastCode + 1).replace(/;\s*$/, "");
