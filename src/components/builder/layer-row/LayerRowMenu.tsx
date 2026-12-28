@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, MenuItem } from "../../ui/Menu";
+import { Menu, MenuItem, MenuLine } from "../../ui/Menu";
 import {
   ChevronIcon,
   CodeIcon,
@@ -30,17 +30,6 @@ interface Actions {
   /** The dataset the cascade destroys, named in the confirm. */
   cascadeDataset?: string;
   layerDataDownloads: LayerDataDownloadPort;
-}
-
-/** Every row leads with a mark (field round): one glyph reads
- * faster than a word, and the marks are the icons the same actions wore
- * when they lived on the row itself. */
-function Mark({ children }: { children: React.ReactNode }) {
-  return (
-    <span className={styles.menuIco} aria-hidden>
-      {children}
-    </span>
-  );
 }
 
 /**
@@ -109,23 +98,14 @@ function Body({
   // end of the list of layers says so.
   return (
     <span ref={bodyRef} role="none" className={styles.menuBody}>
-      {!phone && <MenuItem onSelect={onEditSource}>
-        <Mark>
-          <CodeIcon />
-        </Mark>
-        <span className={styles.menuLabel}>Edit source</span>
+      {!phone && <MenuItem onSelect={onEditSource} icon={<CodeIcon />}>
+        Edit source
       </MenuItem>}
-      <MenuItem onSelect={onRename}>
-        <Mark>
-          <PencilIcon />
-        </Mark>
-        <span className={styles.menuLabel}>Rename</span>
+      <MenuItem onSelect={onRename} icon={<PencilIcon />}>
+        Rename
       </MenuItem>
-      <MenuItem keepOpen onSelect={() => setConfirm("duplicate")}>
-        <Mark>
-          <CopyIcon />
-        </Mark>
-        <span className={styles.menuLabel}>Duplicate</span>
+      <MenuItem keepOpen onSelect={() => setConfirm("duplicate")} icon={<CopyIcon />}>
+        Duplicate
       </MenuItem>
       {/* A group, not loose rows — the kit's menus expect items, groups or
           separators, and the door and its formats are one thing. */}
@@ -134,18 +114,18 @@ function Body({
           keepOpen
           expanded={exportsOpen}
           onSelect={() => setExportsOpen((open) => !open)}
+          icon={<IconDownload />}
+          end={
+            <span
+              className={styles.menuChevron}
+              data-open={exportsOpen || undefined}
+              aria-hidden
+            >
+              <ChevronIcon />
+            </span>
+          }
         >
-          <Mark>
-            <IconDownload />
-          </Mark>
-          <span className={styles.menuLabel}>Export data</span>
-          <span
-            className={styles.menuChevron}
-            data-open={exportsOpen || undefined}
-            aria-hidden
-          >
-            <ChevronIcon />
-          </span>
+          Export data
         </MenuItem>
         {exportsOpen && (
           <div className={styles.exportRail}>
@@ -156,20 +136,17 @@ function Body({
                   layerDataDownloads.start(layerId, f.format)
                 }
                 disabled={layerDataDownloads.active(layerId, f.format)}
+                description={f.hint}
               >
-                {f.label} <small>{f.hint}</small>
+                {f.label}
               </MenuItem>
             ))}
           </div>
         )}
       </div>}
-      <MenuItem danger keepOpen onSelect={() => setConfirm("delete")}>
-        <Mark>
-          <TrashIcon />
-        </Mark>
-        <span className={styles.menuLabel}>
-          {cascade ? "Delete layer + dataset…" : "Delete layer"}
-        </span>
+      <MenuLine />
+      <MenuItem danger keepOpen onSelect={() => setConfirm("delete")} icon={<TrashIcon />}>
+        {cascade ? "Delete layer + dataset…" : "Delete layer"}
       </MenuItem>
     </span>
   );

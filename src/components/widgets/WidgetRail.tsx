@@ -13,8 +13,8 @@ import {
   type Ref,
 } from "react";
 import { ErrorNote } from "../ui/ErrorNote";
-import { Menu, MenuItem } from "../ui/Menu";
-import { MoreIcon } from "../ui/icons";
+import { Menu, MenuItem, MenuLine } from "../ui/Menu";
+import { MoreIcon, PencilIcon, TrashIcon, XIcon } from "../ui/icons";
 import type { WidgetValues, WidgetValue } from "@/lib/widget-service";
 import { renderNoteBody } from "@/lib/note-markdown";
 import {
@@ -67,11 +67,8 @@ function CardMenu({
   deleteLabel: string;
 }) {
   if (!onOptions && !onClear && !onDelete) return null;
-  const item = (label: string, act: () => void, danger?: boolean) => (
-    <MenuItem onSelect={act} danger={danger}>
-      {label}
-    </MenuItem>
-  );
+  // Every row has an icon or none has: a reader's one row stands bare.
+  const marked = Boolean(onOptions || onDelete);
   return (
     <Menu
       className={styles.menuWrap}
@@ -89,9 +86,22 @@ function CardMenu({
         from.closest("[data-published-view]")
       }
     >
-      {onOptions && item("Widget options", onOptions)}
-      {onClear && item("Clear selection", onClear)}
-      {onDelete && item(deleteLabel, onDelete, true)}
+      {onOptions && (
+        <MenuItem onSelect={onOptions} icon={<PencilIcon />}>
+          Widget options
+        </MenuItem>
+      )}
+      {onClear && (
+        <MenuItem onSelect={onClear} icon={marked && <XIcon />}>
+          Clear selection
+        </MenuItem>
+      )}
+      {onDelete && (onOptions || onClear) && <MenuLine />}
+      {onDelete && (
+        <MenuItem onSelect={onDelete} icon={<TrashIcon />} danger>
+          {deleteLabel}
+        </MenuItem>
+      )}
     </Menu>
   );
 }

@@ -250,11 +250,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The ⋯ menu: the kit menu styles nothing but the
-   trigger's hit floor, and this was the one call site passing no panel
-   class — the field round saw bare stacked text. The trigger takes the
-   secondary button's dress at the head's chrome height beside Export;
-   the panel the house dress the export and connection menus wear. */
+/* The ⋯ menu: its trigger takes the secondary button's dress at the
+   head's chrome height beside Export. */
 .menuWrap {
   display: inline-flex;
 }
@@ -281,42 +278,5 @@
 }
 
 .menu {
-  z-index: 110;
-  display: flex;
   min-width: 200px;
-  flex-direction: column;
-  padding: 5px;
-  border: var(--surface-menu-edge);
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  box-shadow: var(--surface-menu-shadow);
-}
-
-.menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 9px;
-  border-radius: var(--radius);
-  color: var(--fg);
-  font-size: var(--text-body);
-  text-align: left;
-}
-
-.menu button:hover,
-.menu button:focus-visible {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.menu [data-danger] {
-  color: var(--danger);
-}
-
-.menu [data-danger]:hover,
-.menu [data-danger]:focus-visible {
-  background: var(--danger-dim);
-  color: var(--danger);
 }

@@ -187,20 +187,8 @@
   display: inline-flex;
 }
 
-/* The menu portals out of the card — cards clip their overflow — so its
-   surface is stated here, in the export menu's voice. */
 .menu {
-  position: fixed;
-  z-index: 110;
   min-width: 210px;
-  display: flex;
-  flex-direction: column;
-  padding: 5px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge);
-  box-shadow: var(--surface-menu-shadow);
 }
 
 /* The body is one element so a state swap has something to move focus
@@ -209,67 +197,12 @@
   display: contents;
 }
 
-/* The kit gives the menu its behaviour, not its dress: without these the
-   items fall back to the global button reset and the export anchors read
-   as inline links. Same rows as the export menu's, which is where this
-   application's menu voice lives. */
-.menu a,
-.menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 9px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--fg);
-  text-align: left;
-  cursor: pointer;
-}
-
-/* Each row leads with a mark (field round): the faint ink at
-   rest, the row's own colour once the row is the one under the pointer. */
-.menuIco {
-  display: flex;
-  flex-shrink: 0;
-  color: var(--fg-faint);
-  transition: color var(--dur-micro) ease;
-}
-
-.menuIco svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.menu a:hover .menuIco,
-.menu button:hover .menuIco,
-.menu a:focus-visible .menuIco,
-.menu button:focus-visible .menuIco {
-  color: currentColor;
-}
-
-/* Delete's mark carries the danger tone its row does. */
-.menu [data-danger] .menuIco {
-  color: inherit;
-}
-
-.menuLabel {
-  flex: 1;
-  min-width: 0;
-}
-
 /* The Export row expands rather than acts; the chevron says so, and
    which way. */
 .menuChevron {
   display: flex;
-  color: var(--fg-faint);
-  transition:
-    transform var(--dur-micro) ease,
-    color var(--dur-micro) ease;
+  color: var(--fg-muted);
+  transition: transform var(--dur-micro) ease;
 }
 
 .menuChevron svg {
@@ -280,65 +213,19 @@
 
 .menuChevron[data-open] {
   transform: rotate(180deg);
-  color: var(--accent);
 }
 
 /* The three formats hang under the Export row on a hairline rail — the
    header export menu's own gesture, so the fold reads the same both
-   places a layer's data can leave from. */
+   places a layer's data can leave from. The rail falls from the row's
+   icon, and the formats start where its words do. */
 .exportRail {
-  margin: 2px 0 3px 22px;
-  padding-left: 11px;
+  margin: 2px 0 3px 15px;
+  padding-left: 7px;
   border-left: 1px solid var(--divider);
   display: flex;
   flex-direction: column;
   gap: 1px;
-}
-
-.menu .exportRail :is(a, button) {
-  padding: 6px 9px;
-}
-
-.menu a:hover,
-.menu button:hover,
-.menu a:focus-visible,
-.menu button:focus-visible {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-/* A layer-data export in progress stays focusable so the menu remains
- * navigable, but it is visibly inert rather than an accent action. The
- * rail keeps its existing dimensions throughout the pending state. */
-.menu .exportRail :is(a, button)[aria-disabled="true"] {
-  cursor: not-allowed;
-  color: var(--fg-muted);
-  text-decoration: none;
-}
-
-.menu .exportRail :is(a, button)[aria-disabled="true"]:hover,
-.menu .exportRail :is(a, button)[aria-disabled="true"]:focus-visible {
-  background: var(--bg-raised);
-  color: var(--fg-muted);
-}
-
-.menu a small,
-.menu button small {
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-
-/* Delete keeps the danger tone it had as an icon, and reads as danger on
-   hover rather than borrowing the accent. */
-.menu button[data-danger],
-.menu a[data-danger] {
-  color: var(--danger);
-}
-
-.menu button[data-danger]:hover,
-.menu button[data-danger]:focus-visible {
-  background: var(--danger-dim);
-  color: var(--danger);
 }
 
 .iconBtn,

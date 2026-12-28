@@ -228,7 +228,6 @@ export const MEMBERS: Member[] = [
   ] as const).map(([file, selector, parts, what]) => m(STEP.block, "block", file, selector, [...parts], what)),
   // Map card: a card floating over a map on the panel tone, with the hairline and no shadow today.
   m(STEP.mapCard, "map-card", C + "widgets/Widgets.module.css", ".card", FULL, "a widget's card over the map"),
-  m(STEP.mapCard, "map-card", C + "widgets/Widgets.module.css", ".menu", FULL, "a widget card's menu"),
   // Menu and pop-over: what opens over something and closes. Its ground and
   // edge are read wherever the member draws the panel tone or the hairline
   // today; the stronger edge and the map's raised tooltip, popup and
@@ -238,10 +237,7 @@ export const MEMBERS: Member[] = [
   // draws it, and the rest are panels, hints and notices, which are none.
   ...([
     [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
-    [C + "builder/LayerList.module.css", ".menu", FULL, "the layer menu"],
     [C + "builder/assistant/ModelPicker.module.css", ".menu", STRONG, "the model picker"],
-    [C + "connections/ConnectionMenu.module.css", ".menu", FULL, "the connection menu"],
-    [C + "projects/ProjectHome.module.css", ".menu", FULL, "the project menu"],
     [C + "sql/SqlConsole.module.css", ".menu", STRONG, "the SQL page's menu"],
     [C + "builder/search/SearchControl.module.css", ".panel", FULL, "the search results"],
     [C + "workflow-canvas/InputPicker.module.css", ".pop", FULL, "the input picker"],

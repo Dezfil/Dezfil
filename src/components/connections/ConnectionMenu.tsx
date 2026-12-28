@@ -2,15 +2,11 @@
 
 import { useRef, useState } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
-import { Menu, MenuItem } from "@/components/ui/Menu";
+import { Menu, MenuItem, MenuLine } from "@/components/ui/Menu";
 import { CopyIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import { IconDownload } from "@/components/gallery-icons";
 import { serverAddress } from "./connection-view";
 import styles from "./ConnectionMenu.module.css";
-
-function Mark({ children }: { children: React.ReactNode }) {
-  return <span className={styles.mark}>{children}</span>;
-}
 
 function Body({
   connection,
@@ -45,8 +41,7 @@ function Body({
   return (
     <span ref={body} className={styles.body} role="none">
       {showImport ? (
-        <MenuItem href={`/data?source=postgis&connection=${encodeURIComponent(connection.id)}`}>
-          <Mark><IconDownload /></Mark>
+        <MenuItem href={`/data?source=postgis&connection=${encodeURIComponent(connection.id)}`} icon={<IconDownload />}>
           Import tables
         </MenuItem>
       ) : null}
@@ -56,12 +51,12 @@ function Body({
           void navigator.clipboard.writeText(address);
           onCopied?.(address);
         }}
+        icon={<CopyIcon />}
       >
-        <Mark><CopyIcon /></Mark>
         Copy server address
       </MenuItem>
-      <MenuItem danger keepOpen onSelect={() => setConfirming(true)}>
-        <Mark><TrashIcon /></Mark>
+      <MenuLine />
+      <MenuItem danger keepOpen onSelect={() => setConfirming(true)} icon={<TrashIcon />}>
         Delete
       </MenuItem>
     </span>

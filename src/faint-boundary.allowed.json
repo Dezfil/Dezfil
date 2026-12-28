@@ -183,22 +183,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/LayerList.module.css :: .menuIco",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Mark <span.menuIco> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/LegendTab.module.css :: .attrHide[data-off=\"true\"]",
     "kind": "non-text",
     "elements": [
@@ -319,14 +303,6 @@
       "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input.mono> placeholder \"postgres://user:password@ho",
       "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input>",
       "src/components/connections/ConnectionForm.tsx :: ConnectionForm <input> placeholder \"City geodata\""
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/connections/ConnectionMenu.module.css :: .mark",
-    "kind": "non-text",
-    "elements": [
-      "src/components/connections/ConnectionMenu.tsx :: Mark <span.mark> {children}"
     ]
   },
   {
@@ -1192,14 +1168,13 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Cancel\" #2",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Create a copy\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Duplicate\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Edit source\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Export data\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Rename\"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <small> {f.hint}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Duplicate\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Edit source\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Export data\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> \"Rename\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuLabel> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
       "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}"

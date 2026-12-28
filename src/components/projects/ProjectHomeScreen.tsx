@@ -24,7 +24,7 @@ import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { Menu, MenuItem } from "../ui/Menu";
+import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Spinner } from "../Spinner";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
@@ -40,7 +40,7 @@ import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { RoleLine } from "../sharing/PeopleMarks";
 import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
-import { PeopleIcon } from "../ui/icons";
+import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { LeaveProjectDialog, ownsFiledWork } from "./LeaveProjectDialog";
 import { useDepartureNotice } from "./departure-notice";
@@ -531,8 +531,9 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
           >
             {owns ? (
               <>
-                <MenuItem onSelect={() => setNameDraft(record.name)}>Rename</MenuItem>
-                <MenuItem danger onSelect={() => setConfirmingDelete(true)}>Delete project</MenuItem>
+                <MenuItem onSelect={() => setNameDraft(record.name)} icon={<PencilIcon />}>Rename</MenuItem>
+                <MenuLine />
+                <MenuItem danger onSelect={() => setConfirmingDelete(true)} icon={<TrashIcon />}>Delete project</MenuItem>
               </>
             ) : (
               <MenuItem danger onSelect={() => setLeaving(true)}>Leave project</MenuItem>

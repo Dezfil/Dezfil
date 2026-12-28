@@ -70,7 +70,6 @@ const MOVED: Record<Role, string[]> = {
     "src/components/builder/BasemapPanel.module.css :: .thumbCredit",
     "src/components/builder/FilterSection.module.css :: .truncated, .loading, .noMatch",
     "src/components/builder/LayerList.module.css :: .empty",
-    "src/components/builder/LayerList.module.css :: .menu a small, .menu button small",
     "src/components/builder/LegendTab.module.css :: .attrLabel",
     "src/components/builder/LegendTab.module.css :: .empty",
     "src/components/builder/MapBuilder.module.css :: .mapCredit",
