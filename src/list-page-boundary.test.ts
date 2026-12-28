@@ -14,8 +14,8 @@ import { describe, expect, it } from "vitest";
  *
  *   - the small loading line and the failure note that go with it, or one
  *     of the page's own;
- *   - a note that offers to try the list again;
- *   - a loose line that says nothing matches;
+ *   - a note that offers to try the list again, or holds its failure;
+ *   - a loose line that says nothing matches, each by its words;
  *   - the New tile standing in for an empty list;
  *   - the narrowed count handed to the heading, which pushes the toolbar
  *     down while one types;
@@ -53,7 +53,7 @@ const PAGES: Record<string, { list: string } | { why: string }> = {
 /** What a page draws of its own. A row with a reason stays; one without
  * goes when its page moves to the block. */
 const ALLOWED: { page: string; what: string; why?: string }[] = [
-  { page: "templates/TemplatesScreen", what: "a loose line that nothing matches", why: "a server with no templates, which the app does not ship as, keeps its one line" },
+  { page: "templates/TemplatesScreen", what: "a loose line that nothing matches: No templates on this server yet.", why: "a server with no templates, which the app does not ship as, keeps its one line" },
 ];
 
 /** The source without its comments. */
@@ -75,6 +75,18 @@ function tags(source: string, name: string): string[] {
   return out;
 }
 
+/** Each line of the page's own that says there is nothing, by its words. */
+function looseLines(text: string): string[] {
+  const words = (line: string) => line.replace(/\s+/g, " ").trim();
+  const drawn = /<(\w+)\b[^>]*\b(?:gallery|styles)\.empty\b[^>]*>([\s\S]*?)<\/\1>/g;
+  const rest = text.replace(drawn, "");
+  return [
+    ...[...text.matchAll(drawn)].map((m) => words(m[2])),
+    ...[...rest.matchAll(/\bNo (?:one|[a-z]+) match(?:es)?\b[^<>{}"'`]*/g)].map((m) => words(m[0])),
+    ...[...rest.matchAll(/\b(?:gallery|styles)\.empty\b/g)].map((m) => m[0]),
+  ];
+}
+
 /** What a list page draws of its own for a list with nothing to show. */
 function own(source: string): string[] {
   const text = bare(source);
@@ -83,9 +95,11 @@ function own(source: string): string[] {
   if (/>\s*(Loading|Reading)\b[^<{]*…/.test(text) || /<Spinner\b/.test(text)) found.add("a loading line");
   for (const note of tags(text, "ErrorNote")) {
     if (/\bonRetry=/.test(note) && !/\btone="warn"/.test(note)) found.add("a note that tries the list again");
+    if (/\bmessage=\{[^}]*\b\w+\??\.error\b/.test(note)) found.add("a note with the list's failure");
   }
-  if (/\b(gallery|styles)\.empty\b/.test(text) || /\bNo (one|[a-z]+) match(es)?\b/.test(text)) found.add("a loose line that nothing matches");
-  if (/\bemptyAction\b/.test(text)) found.add("the New tile for an empty list");
+  for (const line of looseLines(text)) found.add(`a loose line that nothing matches: ${line}`);
+  // In the grid the tile is one of the cells; right after a condition it stands alone.
+  if (/\bemptyAction\b/.test(text) || /(?:&&|\?|:)\s*\(?\s*(?:newTile\b|<button\b[^>]*\bgallery\.ghost\b)/.test(text)) found.add("the New tile for an empty list");
   if (tags(text, "ListHeading").some((heading) => /\bshown/i.test(heading))) found.add("the narrowed count under the title");
   if (!/<ListArea\b/.test(text)) found.add("no block");
   return [...found];
@@ -150,13 +164,33 @@ describe("what the check catches", () => {
     expect(seeded(`<div className={gallery.emptyAction}>{newTile}</div>`)).toEqual(["the New tile for an empty list"]);
   });
 
+  it("the grid's New tile in an empty list's place", () => {
+    const tile = "the New tile for an empty list";
+    expect(seeded(`{empty && newTile}`)).toEqual([tile]);
+    expect(seeded(`{things.length === 0 ? newTile : null}`)).toEqual([tile]);
+    expect(seeded(`{empty && (\n        <button className={gallery.ghost} onClick={make}>New thing</button>\n      )}`)).toEqual([tile]);
+    // In the grid it is one of the cells.
+    expect(seeded(`{shown && view === "grid" && (\n        <div className={gallery.grid}>{newTile}{cells}</div>\n      )}`)).toEqual([]);
+  });
+
+  it("the list's own failure in a note, with no word of trying again", () => {
+    expect(seeded(`<ErrorNote message={state.error} />`)).toEqual(["a note with the list's failure"]);
+    expect(seeded(`{listState.status === "failed" && <ErrorNote message={\`Not read: \${listState.error}\`} onDismiss={hide} />}`)).toEqual(["a note with the list's failure"]);
+  });
+
+  it("each loose line on its own, so a reason for one is none for the next", () => {
+    expect(seeded(`<p className={gallery.empty}>Nothing here.</p>\n      <p className={styles.quiet}>No things match</p>`)).toEqual([
+      "a loose line that nothing matches: Nothing here.", "a loose line that nothing matches: No things match",
+    ]);
+  });
+
   it("a failure band", () => {
     expect(seeded(`<ErrorNote message={failure} onRetry={() => { if (a > b) retry(); }} />`)).toEqual(["a note that tries the list again"]);
   });
 
   it("a loose line that nothing matches", () => {
-    expect(seeded(`<p className={gallery.empty}>Nothing here.</p>`)).toEqual(["a loose line that nothing matches"]);
-    expect(seeded(`<p className={styles.quiet}>\n        No things match. Clear the search.\n      </p>`)).toEqual(["a loose line that nothing matches"]);
+    expect(seeded(`<p className={gallery.empty}>Nothing here.</p>`)).toEqual(["a loose line that nothing matches: Nothing here."]);
+    expect(seeded(`<p className={styles.quiet}>\n        No things match. Clear the search.\n      </p>`)).toEqual(["a loose line that nothing matches: No things match. Clear the search."]);
   });
 
   it("the narrowed count under the title", () => {
