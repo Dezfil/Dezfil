@@ -111,6 +111,22 @@ describe("a row's Cancel", () => {
     expect(rows().map((row) => row.textContent)).toEqual(["Publish program?Cancel"]);
     expect(pane.text()).not.toContain("Couldn't cancel it");
   });
+  it("ends nothing of a request that was answered somewhere else and asks again: its next question takes the row, and waits on its own map", async () => {
+    const NEXT = asked("poster", "B", { runId: BUSES.runId, message: BUSES.message });
+    pane.server.hold(waits(BUSES), waits(PARKS));
+    await pane.open("B");
+    await refused();
+    const usual = pane.server.answer;
+    pane.server.answer = (method, url, body) => method === "DELETE" ? refusal("assistant_run_state", "This operation is not available in the current run state.", 409) : usual(method, url, body);
+    pane.server.hold(waits(NEXT));
+    await cancel(0);
+    expect(rows().map((row) => row.textContent)).toEqual(["Publish poster?Open mapCancel", "Publish parks?Open mapCancel"]);
+    expect(pane.turns(), "no turn is finished with that").toEqual([]);
+    expect(conversation.get().waiting.map(({ id }) => id)).toEqual(["poster", "parks"]);
+    expect(conversation.remembered).toEqual([expect.objectContaining({ runId: BUSES.runId, actionId: "poster" })]);
+    await pane.open("B");
+    expect(pane.card()).toContain("Publish poster?");
+  });
   it("finishes a turn this tab has shown, at once and with nothing of it left to remember, though its map is gone", async () => {
     const kept = () => sessionStorage.getItem("dezfil.assistant.waiting") ?? "";
     pane.server.hold(waits(LOST), waits(BUSES));
@@ -125,7 +141,7 @@ describe("a row's Cancel", () => {
     await cancel(0);
     expect(pane.turns()).toHaveLength(1);
   });
-  it("forgets it too when the server knows nothing of it, or it had ended before", async () => {
+  it("finishes it too when the server knows nothing of it, or it had ended before", async () => {
     pane.server.hold(waits(BUSES), waits(PARKS));
     await pane.open("B"); await pane.open("C");
     await refused();
@@ -133,12 +149,23 @@ describe("a row's Cancel", () => {
     pane.server.records.delete(BUSES.runId);
     await cancel(0);
     expect(conversation.remembered.map((turn) => turn.runId)).toEqual([PARKS.runId]);
+    expect(pane.turns()).toEqual([expect.stringMatching(/^Please do buses.*The server no longer holds this request\./)]);
     const usual = pane.server.answer;
     pane.server.answer = (method, url, body) => method === "DELETE" ? refusal("assistant_run_state", "This operation is not available in the current run state.", 409) : usual(method, url, body);
     pane.server.hold(ended(PARKS));
     await cancel(0);
     expect(conversation.remembered).toEqual([]);
-    expect(pane.turns()).toEqual([expect.stringContaining("Done with parks.")]);
+    expect(pane.turns()).toEqual([expect.stringContaining("Please do buses"), expect.stringContaining("Done with parks.")]);
+  });
+  it("doesn't call it undone when this tab had confirmed it and the server knows nothing of it", async () => {
+    pane.server.hold(waits(BUSES));
+    await pane.open("B");
+    await refused();
+    conversation.approving(BUSES.runId, true);
+    pane.server.records.delete(BUSES.runId);
+    await cancel(0);
+    expect(pane.turns()).toEqual([expect.stringContaining("The outcome is uncertain. Check the affected data.")]);
+    expect(pane.text()).not.toContain("was not done");
   });
 });
 

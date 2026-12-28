@@ -43,7 +43,8 @@ export function LimitNote({ sentence, onDismiss }: { sentence: string; onDismiss
     setCancelling(null);
     if (record === undefined) { setFailed(action.id); return; }
     conversation.cancelled(action, record);
-    const rest = (waiting ?? []).filter(({ id }) => id !== action.id);
+    // A request that has come to its next question stays, with that one.
+    const rest = (waiting ?? []).flatMap((row) => row.id !== action.id ? [row] : record?.pending ? [record.pending] : []);
     if (rest.length === 0) onDismiss(); else setWaiting(rest);
   };
   const next = waiting === null ? "" : waiting.length > 0 ? " Answer or cancel a waiting action, then send again." : " Wait for one to finish, then send again.";
