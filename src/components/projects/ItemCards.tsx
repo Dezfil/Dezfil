@@ -3,7 +3,6 @@
 import { LastChanged } from "../sharing/LastChanged";
 import { useRouter } from "next/navigation";
 import type { MapOverview } from "../api";
-import { formatRelativeTime } from "../api";
 import { IconOpen, MapPlaceholder } from "../gallery-icons";
 import { LayerCount } from "../LayerCount";
 import { MapStrip } from "../MapStrip";
@@ -16,6 +15,7 @@ import { OwnerPill } from "../sharing/PeopleMarks";
 import type { PersonLabel } from "../sharing/people";
 import { lastRunLabel } from "./home-model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "./ItemCards.module.css";
 
 /**

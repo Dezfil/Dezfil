@@ -4,7 +4,7 @@ import { LastChanged } from "../sharing/LastChanged";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { MapOverview, TableListing } from "../api";
-import { formatBytes, formatCompactCount, formatRelativeTime } from "../api";
+import { formatBytes, formatCompactCount } from "../api";
 import { DataMotif, geometryFamilies } from "../gallery-icons";
 import { MapStrip } from "../MapStrip";
 import { GeometryChip, SourceChip, geometryChipLabel } from "../table-chips";
@@ -24,6 +24,7 @@ import { readPictureListing } from "../picture-poll";
 import { PicturePoll } from "../PicturePoll";
 import type { PictureBasemaps } from "@/lib/picture-credit";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "./HomeSections.module.css";
 
 /**
@@ -188,7 +189,7 @@ export function HomeSections({
                 <span className={gallery.colName}>Name</span>
                 <span className={gallery.colMeta}>Layers</span>
                 <span className={gallery.colState}>Status</span>
-                <span className={gallery.colWhen}>Last edited</span>
+                <span className={gallery.colWhen}>Last changed</span>
                 <span className={styles.colAct} />
               </div>
               {maps.map((m) => (
@@ -253,7 +254,7 @@ export function HomeSections({
                 <span className={gallery.colName}>Name</span>
                 <span className={gallery.colMeta}>Nodes</span>
                 <span className={gallery.colState}>Status</span>
-                <span className={gallery.colWhen}>Last edited</span>
+                <span className={gallery.colWhen}>Last changed</span>
                 <span className={gallery.colWhen}>Last run</span>
                 <span className={styles.colAct} />
               </div>

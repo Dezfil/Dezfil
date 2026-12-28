@@ -211,7 +211,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(ridersCell).toBeFocused();
   });
 
-  await test.step("Map: the features drawn, the readout equals the features read, WGS84 assumed", async () => {
+  await test.step("Map: the features drawn, the readout equals the features read, WGS 84 assumed", async () => {
     await tab(page, "Map").click();
     const f = await features(page, aName);
     const t = await inspect(page, aName);
@@ -223,7 +223,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     expect(f.geometryType).toBe("POINT");
     await expect(readout).toContainText("Points");
     expect(t.crsAssumed).toBe(true);
-    await expect(readout).toContainText("WGS84 assumed");
+    await expect(readout).toContainText("WGS 84 assumed");
   });
 
   await test.step("Provenance: the operation, the run time, the inputs and the SQL byte for byte, the assumption", async () => {

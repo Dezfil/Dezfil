@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import type { TableListing } from "../api";
-import { formatCount, formatRelativeTime } from "../api";
+import { formatCount } from "../api";
 import { AddToMapDialog, tableSubject } from "../AddToMapDialog";
 import { Button } from "../ui/Button";
 import type { WorkflowStep } from "../workflow-model";
 import { NO_GEOMETRY_LAYER } from "./band-selection";
 import { useTemplateCanvas } from "./template-canvas";
+import { formatRelativeTime } from "../when";
 import styles from "./WorkflowCanvas.module.css";
 
 /**

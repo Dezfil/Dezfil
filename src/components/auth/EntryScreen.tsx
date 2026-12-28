@@ -13,12 +13,15 @@ import { landingRoute } from "./entry-settings";
 import { LostPassword } from "./LostPassword";
 import { EntryStage } from "./EntryStage";
 import { StartSignIn } from "./StartSignIn";
+import { formatClockFrom } from "../when";
 
 type Mode = "setup" | "sign-in" | "redeem" | "external";
 
 /** What a sign-in link opened on an instance with a sign-in service meets:
  * the server's own refusal of such a link, in its words. */
 export const LINKS_UNAVAILABLE = "This instance signs people in through its sign-in service. Passwords and sign-in links are unavailable.";
+/** The first account, when the server fails while making it. */
+export const NOT_CREATED = "The account wasn't created. Try again. If it fails again, the server's log says why.";
 interface Entry {
   instanceName: string | null; setupRequired: boolean; prefillName?: string;
   /** What an admin set for this screen: a message on the sign-in page, who
@@ -56,7 +59,9 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
       if (!response.ok) {
         const error: Failure = await readApiFailure(response);
         if (error.code === "setup_complete") { window.location.replace("/sign-in"); return; }
-        if (error.code === "rate_limited" && error.retryAt) throw new Error(`Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`);
+        if (error.code === "rate_limited" && error.retryAt) throw new Error(`Too many sign-in attempts. Try again at ${formatClockFrom(error.retryAt)}.`);
+        // The account and its session are one step in the database: a failure leaves neither.
+        if (setup && error.code === "internal") throw new Error(NOT_CREATED);
         throw new Error(error.message);
       }
       accountChanged();

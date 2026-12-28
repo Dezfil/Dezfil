@@ -1,3 +1,4 @@
+import { formatExactTime } from "../src/components/when";
 import { test, expect, type Locator } from "@playwright/test";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 import { readThenWriteRequestSetup } from "./edit-basis";
@@ -47,7 +48,7 @@ test("deleted actors keep times on map and workflow cards, heads, both history h
       const label = kind === "deleted" ? "Deleted account" : kind === "unknown" ? "Unknown" : "Named";
       await expect(fact).toContainText(`${label} ·`);
       await expect(fact).toHaveCSS("font-style", kind === "named" ? "normal" : "italic");
-      const exact = await page.evaluate(value => new Date(value).toLocaleString(), time);
+      const exact = formatExactTime(time);
       if (kind === "deleted") {
         await expect(fact).toHaveAttribute("title", `Changed ${exact} by an account that was deleted`);
         expect(await fact.evaluate(el => el.outerHTML)).not.toMatch(new RegExp(`${departing.name}|${departing.sqlName}`));

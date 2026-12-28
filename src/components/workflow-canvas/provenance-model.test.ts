@@ -31,7 +31,7 @@ describe("the Provenance tab's words", () => {
       assumed: true,
       body: { kind: "sql", sql },
     });
-    expect(ASSUMED).toBe("Coordinates assumed WGS84: an input had no declared coordinate system.");
+    expect(ASSUMED).toBe("Coordinates assumed WGS 84: an input had no declared coordinate system.");
     // An identifier the catalogue no longer has is shown as itself; a record without ranAt falls to the table's time.
     const unknown = provenanceOf({ ...base, source: "operation", sourceParams: { operation: "vanished_op", sql: "SELECT 1", inputs: [] } }, [], labelOf);
     expect(unknown.kind === "derived" && unknown.operation).toBe("vanished_op");

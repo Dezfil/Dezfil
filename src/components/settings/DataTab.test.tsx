@@ -199,7 +199,7 @@ describe("Data & services", () => {
     expect(card("Address finder").querySelectorAll("button").find(button => button.textContent === "Clear")!.disabled).toBe(false);
     expect(row("OpenStreetMap", "Cache").textContent).toContain("Empty");
     expect(card("OpenStreetMap").querySelectorAll("button").find(button => button.textContent === "Clear")!.disabled).toBe(true);
-    expect(row("Overture Maps", "Release list").textContent).toContain("5 releases, newest 2026-09-17.0 · Checked 2 hours ago");
+    expect(row("Overture Maps", "Release list").textContent).toContain("5 releases, newest 2026-09-17.0 · Checked 2 h ago");
     expect(input(card("Cloud storage"), "Read with the server’s credentials").value).toBe("Off");
     expect(row("Cloud storage", "Read with the server’s credentials").textContent).toContain("Changes with DEZFIL_OBJECT_STORE_CREDENTIALS when the server restarts.");
     const hosts = card("Private network").querySelector("textarea")!;
@@ -473,7 +473,7 @@ describe("the words of Data & services", () => {
       "Who may add database connections", "Who may import from links", "Everyone", "Admins only",
       "seconds", "days", "hours", "Test", "Clear", "Check now", "Remove", "Set", "Default",
       "https://geocoder.example", "https://router.example", "https://overpass-api.de", "Amazon S3",
-      "3.1 MB of 64 MB · 1,284 addresses", "Empty", "5 releases, newest 2026-09-17.0 · Checked 2 hours ago",
+      "3.1 MB of 64 MB · 1,284 addresses", "Empty", "5 releases, newest 2026-09-17.0 · Checked 2 h ago",
       "Web addresses and cloud storage",
       // The surprises: the S3 address serves only links read without credentials, the credentials lend
       // the server's reach to every importer, and the private network note names what the check governs.

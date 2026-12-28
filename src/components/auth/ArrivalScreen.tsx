@@ -11,6 +11,7 @@ import { landingRoute } from "./entry-settings";
 import { EntryStage } from "./EntryStage";
 import { accountChanged } from "./private-state";
 import { StartSignIn } from "./StartSignIn";
+import { formatClockFrom } from "../when";
 import styles from "./EntryScreen.module.css";
 
 interface Entry { instanceName: string | null; landingPage?: string | null }
@@ -23,7 +24,7 @@ const UNREACHABLE = "This instance could not be reached. Start sign-in again.";
 
 /** The refusal in the words the person reads. */
 function refusal(error: { code: string; message: string; retryAt?: string }): string {
-  if (error.code === "rate_limited" && error.retryAt) return `Too many sign-in attempts. Try again at ${new Date(error.retryAt).toLocaleTimeString()}.`;
+  if (error.code === "rate_limited" && error.retryAt) return `Too many sign-in attempts. Try again at ${formatClockFrom(error.retryAt)}.`;
   return error.message;
 }
 

@@ -20,6 +20,7 @@ import { useDatasetReads } from "./use-dataset-reads";
 import { DataTab } from "./DataTab";
 import { MapTab } from "./MapTab";
 import { ProvenanceTab } from "./ProvenanceTab";
+import { formatClockSeconds } from "../when";
 import styles from "./ResultsBand.module.css";
 
 /** A listed dataset by the name its reader types: one's own plain, someone
@@ -165,7 +166,6 @@ export function ResultsBand({
   const selectedStepId = selected?.kind === "node" ? selected.id : null;
   const all = useMemo(() => composeLog(runs), [runs]);
   const entries = scope === "node" && selectedStepId ? forNode(all, selectedStepId) : all;
-  const fmt = useMemo(() => new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }), []);
 
   // The separator: a drag, or the arrow keys, resize; a drag that ends
   // below the collapse line leaves the band on its bar, and a drag up from
@@ -344,7 +344,7 @@ export function ResultsBand({
               <ol className={styles.list} data-band-entries>
                 {entries.map((e) => (
                   <li key={e.id} className={styles.entry} data-lv={e.level} data-run-id={e.runId} data-step-id={e.stepId ?? undefined}>
-                    <span className={styles.ts}>{fmt.format(new Date(e.time))}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
+                    <span className={styles.ts}>{formatClockSeconds(e.time)}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
                     <span className={styles.lv}>{e.level}</span>
                     <span className={styles.tx}>
                       {e.stepId && e.node && nodeExists(e.stepId) ? (

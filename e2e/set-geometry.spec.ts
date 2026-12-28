@@ -355,7 +355,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     const card = page.locator("article", { hasText: name }).first();
     await expect(card).toContainText("Lines");
-    await expect(card).toContainText("WGS84 assumed");
+    await expect(card).toContainText("WGS 84 assumed");
     await expect(card.locator('[data-set-geometry-door]')).toHaveCount(0);
     await card.hover();
     await expect(card.locator('[data-hint="Add to a map"]')).toBeVisible();
@@ -589,7 +589,7 @@ test.describe("set geometry", () => {
     // applied untouched, the dataset stays assumed and the chip is a door with the drawn tooltip.
     expect((await readTable(page, name)).crsAssumed).toBe(true);
     const chip = page.locator('[data-set-geometry-door="crs"]');
-    await expect(chip).toHaveText(/WGS84 assumed/);
+    await expect(chip).toHaveText(/WGS 84 assumed/);
     await expect(chip.locator("svg")).toBeVisible();
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeHidden();

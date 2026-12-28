@@ -72,7 +72,7 @@ describe("a shared project's home", () => {
     expect(html).toContain("Add to project");
     expect(html).toContain("Export project");
     expect(html).toContain('aria-label="More"');
-    expect(html).not.toContain(">edit<");
+    expect(html).not.toContain(">Edit<");
     expect(html).toContain("Where rent pressure meets the tram.");
     expect(home.crumb).toBe("plain:Berlin housing study");
   });
@@ -90,7 +90,7 @@ describe("a shared project's home", () => {
     expect(html).toContain("Export project");
     expect(html).not.toContain("Add to project");
     expect(html).toContain('aria-label="More"');
-    expect(html).not.toContain(">edit<");
+    expect(html).not.toContain(">Edit<");
     expect(home.crumb).toBe("plain:Berlin housing study");
   });
 
@@ -151,7 +151,7 @@ describe("a shared project's home", () => {
     const html = render("owner");
     expect(html).not.toContain("data-role-line");
     expect(html).toContain("Add to project");
-    expect(html).toContain(">edit<");
+    expect(html).toContain(">Edit<");
     expect(html).toContain('aria-label="More"');
     expect(home.crumb).toBe("renaming");
   });

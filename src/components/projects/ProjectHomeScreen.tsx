@@ -5,7 +5,7 @@ import { membershipBody } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { formatRelativeTime, readApiError } from "../api";
+import { readApiError } from "../api";
 import {
   IconDownload,
   IconFolderPlus,
@@ -53,6 +53,7 @@ import {
 } from "./home-read";
 import type { RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "./ProjectHome.module.css";
 
 /* The project home, head A without its picture: the heading with the editable note and
@@ -476,7 +477,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
                   className={styles.noteEdit}
                   onClick={() => setNoteDraft(record.note ?? "")}
                 >
-                  {record.note ? "edit" : "add a note"}
+                  {record.note ? "Edit" : "Add a note"}
                 </button>
               </>
             )}

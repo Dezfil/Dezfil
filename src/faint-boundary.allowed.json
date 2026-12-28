@@ -924,9 +924,9 @@
   {
     "layer": "ink",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .planArrow",
-    "kind": "ornament",
+    "kind": "non-text",
     "elements": [
-      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow> \"→\""
+      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <span.planArrow>"
     ]
   },
   {

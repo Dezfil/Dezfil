@@ -78,6 +78,9 @@
 }
 
 .paneLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-left: auto;
   font-size: var(--text-label);
   font-weight: 500;

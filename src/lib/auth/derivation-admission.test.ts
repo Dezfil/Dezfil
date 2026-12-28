@@ -82,6 +82,6 @@ it("maps busy to its exact private envelope and one-second advice", async () => 
   const response = authFailure(error);
   expect(response.status).toBe(503); expect(response.headers.get("retry-after")).toBe("1");
   expect(response.headers.get("cache-control")).toBe("private, no-store");
-  expect(await response.json()).toEqual({ error: { code: "authentication_busy", message: "Authentication is busy. Try again shortly.", retryAfter: 1 } });
+  expect(await response.json()).toEqual({ error: { code: "authentication_busy", message: "Sign-in is busy right now. Try again in a few seconds.", retryAfter: 1 } });
   for (const id of ["p0", "p1", "p2"]) await q.end(id); await Promise.all(all);
 });

@@ -33,7 +33,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   token_expired: "The API token has passed the expiry it was created with and no longer works. Create a new token; the expired one stays listed until it is revoked.",
   rule_refused: "An instance rule an admin sets refuses this action for the current account: creating an API token, publishing a map or changing a live publication, adding a database connection or pointing one at another host, port or database, or importing from a link. The refusal's rule field names the rule as PATCH /api/instance/settings takes it. Nothing changed, and what already exists keeps working.",
   current_password_required: "Enter your current password to make this change.",
-  authentication_busy: "Authentication is busy. Try again shortly.",
+  authentication_busy: "Sign-in is busy right now. Try again in a few seconds.",
   ingress_unavailable: "Trusted socket provenance is unavailable. Authentication entry and published reads cannot proceed.",
   public_access_paused: "Public access to this instance is paused.",
   published_maps_busy: "Many published maps are being opened at once, and this one's turn did not come in time. Try again in a few seconds.",

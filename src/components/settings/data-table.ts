@@ -4,6 +4,7 @@ import type { ServiceTestAnswer, TestedService } from "@/lib/settings/service-te
 import type { ServiceAddressKey, StoredAddressKey } from "@/lib/settings/types";
 import type { ReadSetting } from "./server-set";
 import { tabAddress } from "./settings-address";
+import { formatRelativeTime } from "../when";
 
 /**
  * The Data & services tab's rows: one card per outside service (the
@@ -361,14 +362,9 @@ export type ReleaseListFacts = { readonly listed: false } | { readonly listed: t
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-/** When the list was taken, in its largest whole unit. */
+/** When the list was taken; a time that cannot be read counts as now. */
 export function checkedWords(listedAt: string, now = Date.now()): string {
-  const minutes = Math.floor((now - Date.parse(listedAt)) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "Checked just now";
-  if (minutes < 60) return `Checked ${plural(minutes, "minute")} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Checked ${plural(hours, "hour")} ago`;
-  return `Checked ${plural(Math.floor(hours / 24), "day")} ago`;
+  return `Checked ${formatRelativeTime(listedAt, now) || "just now"}`;
 }
 
 /** How many releases the Overture pane offers and the newest. */

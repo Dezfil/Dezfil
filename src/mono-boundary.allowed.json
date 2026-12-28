@@ -1245,10 +1245,10 @@
     ],
     "inherits": [
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd.identifier> {connection.id}",
-      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.lastCheckedAt ? `${new Date(",
+      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.lastCheckedAt ? `${formatExa",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {connection.postgisVersion ?? (connectio",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {encryptionLabel(connection)}",
-      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {new Date(connection.createdAt).toLocale",
+      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {formatExactTime(connection.createdAt)}",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dd> {shortServerVersion(connection.serverVer",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dt> \"Created\"",
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <dt> \"Encryption\"",
@@ -1341,9 +1341,9 @@
       "src/components/projects/ItemCards.tsx :: WorkflowCard <span.chip> {lastRunLabel(lastRun === \"pending\" ? \"u",
       "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span.chip.peopleChip> \"by\" \"·\" {mark.owner} {mark.role}",
       "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span> {mark.count}",
-      "src/components/table-chips.tsx :: CrsChip <button.chip.chipDoor.chipWarn> \"WGS84 assumed\"",
+      "src/components/table-chips.tsx :: CrsChip <button.chip.chipDoor.chipWarn> \"WGS 84 assumed\"",
       "src/components/table-chips.tsx :: CrsChip <small> {CRS_DOOR_TIP_ACTION}",
-      "src/components/table-chips.tsx :: CrsChip <span.chip.chipWarn> \"WGS84 assumed\"",
+      "src/components/table-chips.tsx :: CrsChip <span.chip.chipWarn> \"WGS 84 assumed\"",
       "src/components/table-chips.tsx :: CrsChip <span.tip> {CRS_DOOR_TIP}",
       "src/components/table-chips.tsx :: GeometryChip <span.chip.chipGeo> {label}",
       "src/components/table-chips.tsx :: HeaderChip <span.chip.chipWarn> \"Header looks broken\"",
@@ -1389,12 +1389,12 @@
     "id": "src/components/gallery.module.css :: .colWhen",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
-      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last edited\"",
+      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last changed\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last edited\"",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last changed\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen>",
-      "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last edited\"",
-      "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last edited\" #2",
+      "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\"",
+      "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\" #2",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last run\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last updated\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> #2",
@@ -1846,14 +1846,14 @@
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .facts b",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <b> {day(account.createdAt)}"
+      "src/components/users/UserRow.tsx :: UserRow <b> {formatDay(account.createdAt)}"
     ]
   },
   {
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .seen",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <span.seen> {account.lastSignInAt ? day(account.last"
+      "src/components/users/UserRow.tsx :: UserRow <span.seen> {account.lastSignInAt ? formatDay(accoun"
     ]
   },
   {
@@ -1932,7 +1932,7 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .ts",
     "elements": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {fmt.format(new Date(e.time))}"
+      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {formatClockSeconds(e.time)}"
     ],
     "inherits": [
       "src/components/sharing/RunInitiator.tsx :: RunInitiator <span> {deleted ? \"Deleted account\" : actor ? f"

@@ -516,7 +516,7 @@ export function MapsScreen({
               onChange={(e) => setSort(e.target.value as MapsSort)}
               aria-label="Sort maps"
             >
-              <option value="edited">Recently edited</option>
+              <option value="edited">Recently changed</option>
               <option value="created">Recently created</option>
               <option value="name">Name A–Z</option>
             </Select>
@@ -635,7 +635,7 @@ export function MapsScreen({
             <span className={gallery.colName}>Map name</span>
             <span className={gallery.colMeta}>Layers</span>
             <span className={gallery.colState}>Status</span>
-            <span className={gallery.colWhen}>Last edited</span>
+            <span className={gallery.colWhen}>Last changed</span>
             <span className={gallery.colActs} />
           </div>
           {shown.map((m, i) => (

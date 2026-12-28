@@ -266,6 +266,10 @@
   overflow-wrap: anywhere;
 }
 
+.steps code svg {
+  vertical-align: -2px;
+}
+
 /* ---- the layers and their SQL ---- */
 
 .layer {

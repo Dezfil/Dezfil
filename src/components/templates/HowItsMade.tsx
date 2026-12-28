@@ -9,7 +9,7 @@ import { formatCount } from "../api";
 import type { LayerRenderData } from "../builder/render-data";
 import { useHeaderReach } from "../shell/use-header-reach";
 import { ErrorNote } from "../ui/ErrorNote";
-import { ChevronIcon, TemplateIcon } from "../ui/icons";
+import { ArrowRightIcon, ChevronIcon, TemplateIcon } from "../ui/icons";
 import { GeometryGlyph } from "../ui/operation-icons";
 import { WorkflowThumb } from "../WorkflowThumb";
 import { dataDateLabel, graphSteps } from "./template-model";
@@ -123,7 +123,7 @@ export function HowItsMade({
               {steps.map((step, i) => (
                 <li key={step.id} data-step={step.id}>
                   <b>{stepTitle(i, step.operation, labelOf)}</b>
-                  <code>→ {step.output}</code>
+                  <code><ArrowRightIcon /> {step.output}</code>
                 </li>
               ))}
             </ol>

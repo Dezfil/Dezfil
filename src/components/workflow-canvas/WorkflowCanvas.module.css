@@ -1678,7 +1678,7 @@ span.chip {
 }
 
 .planList li[data-current] b::after {
-  content: " · current";
+  content: " · up to date";
   color: var(--fg-muted);
   font-weight: 400;
 }
@@ -1686,6 +1686,10 @@ span.chip {
 .planArrow {
   color: var(--fg-faint);
   padding: 0 6px;
+}
+
+.planArrow svg {
+  vertical-align: -2px;
 }
 
 .planList code {

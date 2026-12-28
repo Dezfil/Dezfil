@@ -1115,8 +1115,8 @@ test("the published view gains no chip and keeps its stack and legend", async ({
 /** The visual reference's own numbers for the chosen home: a 30 px
  * glass pill with 12 px of side padding
  * and the pill radius, wearing the shipped status voice — 11 px of the UI
- * face at 500, uppercase on the 0.08em track in the warning ink, and the
- * danger tone dropping both for a sentence — entering on the entrance
+ * face at 500, in the warning ink and as its words are written, and the
+ * danger tone in its own — entering on the entrance
  * beat rather than the shipped spans' delayed micro fade. */
 const faceOfTheChip = (page: Page, kind: string) =>
   page.evaluate((k) => {
@@ -1234,11 +1234,11 @@ test("the chip wears the reference's face on both surfaces", async ({
       .soft(face.color, "the builder's chip keeps the warning ink")
       .toBe(face.warn);
     expect
-      .soft(face.transform, "and the quiet uppercase identity")
-      .toBe("uppercase");
+      .soft(face.transform, "and its words as they are written")
+      .toBe("none");
     expect
-      .soft(parseFloat(face.letterSpacing), "on the 0.08em track")
-      .toBeCloseTo(0.88, 1);
+      .soft(face.letterSpacing, "with no letters spread apart")
+      .toBe("normal");
     release();
     // Left registered: the pattern cannot match the canvas's routes, and
     // unrouting while its handler is still continuing the held request
@@ -1254,7 +1254,7 @@ test("the chip wears the reference's face on both surfaces", async ({
     const plain = await faceOfTheChip(page, "whisper");
     wearsIt("the canvas's chip", plain);
     expect.soft(plain.color, "the plain tone keeps the warning ink").toBe(plain.warn);
-    expect.soft(plain.transform, "and the uppercase identity").toBe("uppercase");
+    expect.soft(plain.transform, "and its words as they are written").toBe("none");
 
     await page.route(`**/api/recipes/${recipeId}`, (route) =>
       route.request().method() === "PATCH"
@@ -1272,8 +1272,8 @@ test("the chip wears the reference's face on both surfaces", async ({
     const bad = await faceOfTheChip(page, "whisper");
     console.log(`the canvas's chip, danger tone: ink ${bad.color}, ${bad.transform}, track ${bad.letterSpacing}`);
     expect.soft(bad.color, "the danger tone takes the danger ink").toBe(bad.danger);
-    expect.soft(bad.transform, "and drops the uppercase for a sentence").toBe("none");
-    expect.soft(bad.letterSpacing, "and its track with it").toBe("normal");
+    expect.soft(bad.transform, "and its words as they are written").toBe("none");
+    expect.soft(bad.letterSpacing, "with no letters spread apart").toBe("normal");
     await page.unroute(`**/api/recipes/${recipeId}`);
   });
 });

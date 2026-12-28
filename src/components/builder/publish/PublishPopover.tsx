@@ -23,9 +23,9 @@ import {
   GlobeIcon,
   PauseIcon,
 } from "@/components/ui/icons";
-import { timeSince } from "./elapsed";
 import { sendsFilteredRows } from "./filtered-rows";
 import { UnpublishQuestion } from "./UnpublishQuestion";
+import { formatRelativeTime } from "../../when";
 import styles from "./PublishPopover.module.css";
 
 interface PublishState {
@@ -677,7 +677,7 @@ export function PublishPopover({
                 {map.publishedAt && (
                   <span className={styles.ago}>
                     {" "}
-                    · {pause && "published "}{timeSince(map.publishedAt)}
+                    · {pause && "published "}{formatRelativeTime(map.publishedAt)}
                   </span>
                 )}
               </span>

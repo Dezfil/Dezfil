@@ -6,6 +6,7 @@ import type { Account } from "@/lib/metadata/accounts";
 import { cssRules } from "../testing/css-rules";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { UserRow } from "./UserRow";
+import { formatDay } from "../when";
 
 /**
  * A person's row on the Users page. The person cell holds the name alone;
@@ -51,7 +52,7 @@ it("keeps the SQL name out of the person cell and states it with the added date 
 
   const { facts } = draw(person);
   expect(facts?.textContent).toContain("SQL name ada_quill");
-  expect(facts?.textContent).toContain(`Added ${new Date(person.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`);
+  expect(facts?.textContent).toContain(`Added ${formatDay(person.createdAt)}`);
 });
 
 it("sets Deactivate and Delete account apart in the danger look, and only those", () => {
@@ -147,4 +148,14 @@ describe("Remove picture", () => {
     expect(html).toContain("Change password");
     expect(html).not.toContain("Remove picture");
   });
+});
+
+it("tags your own row, and nobody else's", () => {
+  const tags = () => container.querySelectorAll("span").filter(e => e.textContent === "You");
+  draw(person, { open: false });
+  expect(tags()).toHaveLength(0);
+  // Closed: the open own row's password link prefetches, which the test host cannot run.
+  draw(person, { own: true, open: false });
+  expect(tags()).toHaveLength(1);
+  expect(container.querySelector("b")?.textContent).toBe("Ada Quill");
 });

@@ -9,6 +9,7 @@ import { useGuardEntry } from "./settings-guard";
 import { useDrawn } from "./settings-land";
 import { CardActions, Note, SavedMark, SettingsCard } from "./SettingsCard";
 import { Rows, SettingRow, ValueText } from "./SettingRows";
+import { formatDay } from "../when";
 import styles from "./SettingsCard.module.css";
 
 /** What removing a key leads to, as the question says it. */
@@ -60,7 +61,7 @@ export function AssistantKeyCard() {
         onSaved={next => { setStatus(next); setFormOpen(false); setSaved(true); }} />
     </> : <>
       <Rows>
-        <SettingRow id="set-ai-key" label="Key" meta={key && !unreadable ? `Added ${new Date(key.savedAt).toLocaleDateString()}` : undefined}
+        <SettingRow id="set-ai-key" label="Key" meta={key && !unreadable ? `Added ${formatDay(key.savedAt)}` : undefined}
           mark={saved ? <SavedMark /> : undefined}>
           {key && !unreadable
             ? <ValueText>{PROVIDER_NAMES[key.provider]} · ends in <span className={styles.mono}>{key.lastFour}</span></ValueText>

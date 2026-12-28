@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { ArrivalScreen } from "./ArrivalScreen";
+import { formatClock } from "../when";
 
 /**
  * The page the sign-in service returns to: the ticket leaves the address and
@@ -180,7 +181,7 @@ describe("a refusal", () => {
     const retryAt = "2026-10-31T12:00:00.000Z";
     answer = () => Response.json({ error: { code: "rate_limited", message: "Too many attempts.", retryAt } }, { status: 429 });
     await open();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(`Too many sign-in attempts. Try again at ${new Date(retryAt).toLocaleTimeString()}.`);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(`Too many sign-in attempts. Try again at ${formatClock(retryAt)}.`);
   });
 
   it("asks nothing of the server without a ticket, and offers to start again", async () => {

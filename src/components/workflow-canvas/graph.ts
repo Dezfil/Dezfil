@@ -1,9 +1,9 @@
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
-import { formatRelativeTime } from "../api";
 import { nodeState, type ChipTone, type WorkflowStep } from "../workflow-model";
 import type { RunMemberOverlay, RunOverlay } from "./run-overlay";
 import { normalName, producerOf, producersByName, readKey, readTarget, sourceId } from "../workflow-producers";
+import { formatRelativeTime } from "../when";
 
 /**
  * The canvas's graph: what is on the canvas and how it is joined, derived

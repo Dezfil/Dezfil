@@ -13,7 +13,7 @@ describe("the map readout", () => {
     expect(readoutOf({ ok: true, name: "t", geometryType: "MULTIPOLYGON", featureCount: 2000, sampled: true, totalCount: 2100 }, true)).toEqual([
       "2,000 features drawn, of 2,100 rows",
       "Polygons",
-      "WGS84 assumed",
+      "WGS 84 assumed",
     ]);
     expect(readoutOf({ ok: true, name: "t", geometryType: "POINT+LINESTRING", featureCount: 2, sampled: false }, false)).toEqual(["2 features", "Mixed"]);
   });

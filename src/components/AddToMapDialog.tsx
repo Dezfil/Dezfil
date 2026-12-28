@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UNTITLED_MAP } from "@/lib/map-name";
 import type { MapOverview } from "./api";
-import { formatRelativeTime, readApiError } from "./api";
+import { readApiError } from "./api";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -20,6 +20,7 @@ import gallery from "./gallery.module.css";
 import styles from "./AddToMapDialog.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { tableReference } from "./sql/sql-draft";
+import { formatRelativeTime } from "./when";
 
 /** What lands as the layer when a map is picked (spec the dialog
  * is SQL-scoped — tables and query results walk through the same door). */

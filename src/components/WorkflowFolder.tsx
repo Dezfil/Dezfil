@@ -1,15 +1,17 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
-import { formatBytes, formatCount, formatRelativeTime } from "./api";
+import { formatBytes, formatCount } from "./api";
 import type { DataFolder } from "./data-folders";
 import { IconOpen } from "./gallery-icons";
+import { ArrowRightIcon } from "./ui/icons";
 import { escapeBelongsToMenu } from "./menu-escape";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import type { PersonLabel } from "./sharing/people";
 import { SOURCE_COLORS } from "./table-chips";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
 import gallery from "./gallery.module.css";
+import { formatRelativeTime } from "./when";
 import styles from "./WorkflowFolder.module.css";
 
 /**
@@ -207,7 +209,7 @@ export function FolderPane({
         <span className={styles.paneCount}>{outputsWord(folder.outputs.length)}</span>
         <WorkflowStatusChip summary={folder.workflow.summary} />
         <button type="button" className={styles.paneLink} data-open-workflow onClick={handlers.onOpenWorkflow}>
-          Open workflow →
+          Open workflow <ArrowRightIcon />
         </button>
         <button type="button" className={styles.paneClose} aria-label={`Close ${folder.name}`} data-folder-close onClick={handlers.onClose}>
           {CROSS}

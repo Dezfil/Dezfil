@@ -1,7 +1,7 @@
 import type { PgConnection, PgConnectionStatus } from "@/lib/metadata/connections";
 import type { DataTable } from "@/lib/metadata/tables";
-import { formatRelativeTime } from "@/components/api";
 import { asRequest, readList } from "@/components/read-failure";
+import { formatRelativeTime } from "../when";
 
 export interface ConnectionLedgerEntry {
   connection: PgConnection;
@@ -17,9 +17,9 @@ export const STATUS_LABELS: Record<PgConnectionStatus, string> = {
 };
 
 export function lastCheckLabel(connection: PgConnection): string {
-  if (!connection.lastCheckedAt) return "never";
+  if (!connection.lastCheckedAt) return "Never";
   const when = formatRelativeTime(connection.lastCheckedAt);
-  return connection.status === "failing" ? `failed ${when}` : when;
+  return connection.status === "failing" ? `Failed ${when}` : when;
 }
 
 /** How a connection is encrypted, as the ledger and its page say it. */

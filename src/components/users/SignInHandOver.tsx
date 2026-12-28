@@ -4,6 +4,7 @@ import type { Account } from "@/lib/metadata/accounts";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { formatExactTime } from "../when";
 import styles from "./UsersScreen.module.css";
 
 /** A link to pass on, or, with a sign-in service, none at all. */
@@ -31,7 +32,7 @@ function LinkHandOver({ value, onDone }: { value: LinkHandOverValue; onDone: () 
     <label className={styles.field}><FieldLabel>Sign-in link</FieldLabel><TextInput readOnly value={value.signInUrl} autoComplete="off"
       onFocus={event => event.target.select()} /></label>
     <p className={styles.note}>Shown once. No email is sent; share this link privately.</p>
-    <p className={styles.note}>Expires {new Date(value.expiresAt).toLocaleString()}.</p>
+    <p className={styles.note}>Expires {formatExactTime(value.expiresAt)}.</p>
     {error && <ErrorNote message={error} onDismiss={() => setError(null)} />}
     <div className={styles.actions}><Button onClick={() => void copy()}>{copied ? "Copied" : "Copy link"}</Button><Button variant="primary" onClick={onDone}>Done</Button></div>
   </div>;

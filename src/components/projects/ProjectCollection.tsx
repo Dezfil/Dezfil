@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { formatRelativeTime } from "../api";
 import { PublishedChip } from "../PublishChip";
 import { IconData, IconMap, IconWorkflow } from "../gallery-icons";
 import { ProjectPicture } from "./ProjectPicture";
@@ -13,6 +12,7 @@ import {
   type ProjectOverview,
 } from "./model";
 import gallery from "../gallery.module.css";
+import { formatRelativeTime } from "../when";
 import styles from "../ProjectsScreen.module.css";
 
 /**

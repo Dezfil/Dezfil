@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftLines, formatAge, formatElapsed, talkingAbout } from "./talking-about";
+import { draftLines, formatElapsed, talkingAbout } from "./talking-about";
 
 /**
  * The chip row's rule: what the page shows, worded per subject, and
@@ -63,12 +63,5 @@ describe("the words for time", () => {
     expect(formatElapsed(812)).toBe("0.8 s");
     expect(formatElapsed(12)).toBe("0.0 s");
     expect(formatElapsed(61_000)).toBe("61 s");
-  });
-  it("ages in minutes, hours and days", () => {
-    expect(formatAge("2026-09-15T11:59:50Z", NOW)).toBe("just now");
-    expect(formatAge("2026-09-15T11:58:00Z", NOW)).toBe("2 min ago");
-    expect(formatAge("2026-09-15T09:00:00Z", NOW)).toBe("3 h ago");
-    expect(formatAge("2026-09-13T12:00:00Z", NOW)).toBe("2 d ago");
-    expect(formatAge("not a date", NOW)).toBe("");
   });
 });

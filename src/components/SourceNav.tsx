@@ -1,12 +1,13 @@
 "use client";
 
+import { ArrowRightIcon } from "./ui/icons";
 import styles from "./SourceNav.module.css";
 
 /** One rail entry's presentation: icon tile, bold title, one-line
  * description. */
 export interface SourceEntrySpec {
   title: string;
-  desc: string;
+  desc: React.ReactNode;
   /** Tile content — a drawn SVG or a project logo image. */
   logo: React.ReactNode;
   /** Tile background class from the SourceNav sheet. */
@@ -74,7 +75,7 @@ export const IMPORT_SOURCES: Record<
   },
   osm: {
     title: "OpenStreetMap",
-    desc: "Area + tags → table",
+    desc: <>Area + tags <ArrowRightIcon /> table</>,
     logoClass: styles.logoOsm,
     logo: (
       // eslint-disable-next-line @next/next/no-img-element -- static SVG, OpenStreetMap logo CC-BY-SA (see NOTICE)

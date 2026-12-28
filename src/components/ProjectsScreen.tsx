@@ -488,7 +488,7 @@ export function ProjectsScreen({
               onChange={(e) => setSort(e.target.value as ProjectsSort)}
               aria-label="Sort projects"
             >
-              <option value="updated">Recently updated</option>
+              <option value="updated">Recently changed</option>
               <option value="name">Name A–Z</option>
               <option value="largest">Largest</option>
             </Select>
