@@ -41,6 +41,8 @@ import { useRunConfirm } from "./workflow-canvas/use-run-confirm";
 import { useWorkflowAssistant } from "./workflow-canvas/WorkflowAssistantHost";
 import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
+import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-canvas/workflow-facts";
+import { useLaterVersion } from "./workflow-canvas/use-later-version";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./workflow-canvas/template-canvas";
 import { usePathname } from "next/navigation";
 import { contributePath, releasePath } from "@/components/shell/path-model";
@@ -467,6 +469,17 @@ function WorkflowEditor({
     [addSourceRequest, home, reader],
   );
 
+  const stale = useSyncExternalStore(editorDocument.subscribe, editorDocument.snapshot, editorDocument.snapshot);
+  const { later, askLater } = useLaterVersion(editorDocument, stale);
+  const facts = useMemo<WorkflowFacts>(() => ({
+    id, name, reader, later, askLater,
+    owner: template ? null : page?.recipe.owner ?? null,
+    ownerDeactivated: page?.recipe.ownerDeactivated ?? false,
+    operations: page?.operations ?? [],
+    drafts: edits.drafts ?? null,
+    newName: null,
+  }), [askLater, edits, id, later, name, page, reader, template]);
+
   return (
     <DocumentEditorContext.Provider value={editorPort}>
     <CanvasRecoveryContext.Provider value={{ document: editorDocument, recover: async () => {
@@ -477,11 +490,12 @@ function WorkflowEditor({
     } }}>
     <ViewOnly value={viewOnly} runs={runs}>
     <TemplateCanvas value={template ?? null}>
+    <WorkflowFactsProvider value={facts}>
     <div className={styles.screen} data-workflow-frame data-view-only={viewOnly || undefined}>
       {!template && crumbSlot &&
         page &&
         createPortal(
-          <CrumbName name={name} owner={page.recipe.owner} facts={page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
+          <CrumbName name={name} owner={page.recipe.owner} facts={later ?? page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
           crumbSlot,
         )}
       {!template && historySlot &&
@@ -559,6 +573,7 @@ function WorkflowEditor({
         uploadQueue={uploadQueue}
       />
     </div>
+    </WorkflowFactsProvider>
     </TemplateCanvas>
     </ViewOnly>
     </CanvasRecoveryContext.Provider>

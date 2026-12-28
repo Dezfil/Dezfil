@@ -1,0 +1,230 @@
+/* The state of a document: a card, a chip and a mark, one look for a map
+   and a workflow alike. The ground is the floating chrome's, the inks and
+   the washes are the tokens', and the tone reaches the round icon only. */
+
+@layer base, kit;
+
+@layer kit {
+  .card {
+    pointer-events: auto;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 400px;
+    max-width: 100%;
+    padding: 13px 16px 14px 13px;
+    border-radius: var(--radius-card);
+    background: var(--surface-glass-chrome-fill);
+    backdrop-filter: var(--surface-glass-chrome-blur);
+    box-shadow: var(--surface-glass-chrome-shadow);
+    font-family: var(--font-ui);
+    color: var(--fg);
+    text-align: left;
+    animation: arrive var(--dur-entrance) ease;
+  }
+
+  .block {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: var(--font-ui);
+    color: var(--fg);
+    text-align: left;
+  }
+
+  .chip {
+    pointer-events: auto;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: var(--radius-card);
+    background: var(--surface-glass-chrome-fill);
+    backdrop-filter: var(--surface-glass-chrome-blur);
+    box-shadow: var(--surface-glass-chrome-shadow);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--fg);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--fg-muted);
+}
+
+[data-tone="amber"] > .round {
+  background: var(--warn-dim);
+  color: var(--warn);
+}
+
+[data-tone="red"] > .round {
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
+.round svg {
+  width: 13px;
+  height: 13px;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.text {
+  margin: 3px 0 0;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* A quiet button's own padding stands in for the gap to its left. */
+.close {
+  flex: none;
+  margin: -3px -6px 0 0;
+}
+
+/* The changes a reload would drop. A long list scrolls inside the card, so
+   the buttons under it are always in reach. */
+.list {
+  max-height: min(38vh, 320px);
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-label);
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+
+.list li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.list b {
+  display: block;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.chipIcon {
+  flex: none;
+  display: grid;
+  color: var(--fg-muted);
+}
+
+.chipIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.chipAction {
+  flex: none;
+  margin-left: 4px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chipAction:hover:not(:disabled) {
+  color: var(--accent-bright);
+}
+
+.chipAction:disabled {
+  opacity: 0.55;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-dim);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.mark::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.news {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

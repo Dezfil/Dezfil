@@ -7,6 +7,7 @@ import type { Whisper } from "./save-whisper";
 import { useViewOnly } from "./view-only";
 import { useCanvasRecovery } from "./WorkflowRecovery";
 import { CanvasStaleStatus } from "./CanvasStaleStatus";
+import type { UnsavedChange } from "./unsaved-changes";
 import styles from "./CanvasSaveStatus.module.css";
 
 /** Where a canvas has no document of its own, nothing waits. */
@@ -24,7 +25,8 @@ const NOTHING = new SaveWatch();
  * concern (the operation's status, not the document's) and are not
  * touched.
  */
-export function CanvasSaveStatus({ whisper }: { whisper: Whisper | null }) {
+export function CanvasSaveStatus({ whisper, changes = [] }: { whisper: Whisper | null; changes?: readonly UnsavedChange[] }) {
+  void changes;
   // A Viewer's page saves nothing; the chip says so where saving would show.
   const { stale, document } = useCanvasRecovery();
   const viewOnly = useViewOnly();

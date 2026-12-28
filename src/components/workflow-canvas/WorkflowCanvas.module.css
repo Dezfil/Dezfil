@@ -308,6 +308,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fieldMark {
+  margin-left: 8px;
+}
+
+/* Under the name and the output: a place or a setting not saved yet. */
+.tMark {
+  margin-top: 3px;
+}
+
 /* The disclosure: every condition true of it and its last run, shown on
    hover and keyboard focus, and always in the accessible tree */
 .disclosure {

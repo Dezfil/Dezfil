@@ -6,7 +6,7 @@ import { OperationGlyph } from "../ui/operation-icons";
 import type { BadgeFlowNode } from "./to-flow";
 import { SQL_HANDLE, OUT_HANDLE, disclosureId } from "./to-flow";
 import { NAME_GAP, SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
-import { UnsavedMark } from "../builder/UnsavedFields";
+import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
@@ -62,7 +62,7 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
       <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
         <b className={styles.tName}>{m.label}</b>
         <span className={`${styles.tOut} ${styles.tOutName}`}>{m.outputName}</span>
-        {data.unsavedPosition && <UnsavedMark>unsaved position</UnsavedMark>}
+        {data.unsaved && <NotSavedMark className={styles.tMark} />}
       </span>
       <span id={disclosureId(m.id)} className={styles.disclosure} data-disclosure>
         {m.disclosure}

@@ -11,11 +11,11 @@ it("marks only moved members and edited notes while preserving a ghost's saved c
     { id: "b", type: "badge", position: { x: 3, y: 4 }, data: { member: { kind: "node" } } },
     { id: "note:note", type: "note", position: { x: 30, y: 40 }, data: { note: { ...note, text: "keep this text" } } },
   ] as FlowNode[];
-  const marked = markUnsavedNodes(nodes, layout);
-  expect(marked[0].data).toMatchObject({ unsavedPosition: true });
-  expect(marked[1].data).toMatchObject({ unsavedPosition: false });
+  const marked = markUnsavedNodes(nodes, layout, [{ id: "a", kind: "step", name: "A", facts: ["Moved."] }, { id: "note", kind: "note", name: "Note", facts: ["New text."] }]);
+  expect(marked[0].data).toMatchObject({ unsavedPosition: true, unsaved: true });
+  expect(marked[1].data).toMatchObject({ unsavedPosition: false, unsaved: false });
   expect(marked[2].data).toMatchObject({ unsaved: true });
   expect(savedPosition(marked[0], layout)).toEqual({ x: 1, y: 2 });
   expect(marked[0].position).toEqual({ x: 10, y: 20 });
-  expect(markUnsavedNodes(nodes, null)).toBe(nodes);
+  expect(markUnsavedNodes(nodes, null, [])).toBe(nodes);
 });

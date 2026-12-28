@@ -331,6 +331,14 @@
   display: none;
 }
 
+.label > .mark {
+  height: auto;
+  margin-left: 6px;
+  padding: 0;
+  background: none;
+  line-height: inherit;
+}
+
 :global([data-lod="far"]) .label {
   font-size: var(--text-body);
 }
