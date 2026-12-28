@@ -1,0 +1,160 @@
+/* The place of a list, and the one block that stands in it when there is
+   nothing to show. The block hangs from a line 72px under the toolbar, in
+   every state and at every width, and its words grow downward from there. */
+
+@layer base, kit;
+
+@layer kit {
+  .area {
+    min-width: 0;
+  }
+}
+
+/* The list pages keep 20px between their rows, which counts to the 72. */
+.block[data-on] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 440px;
+  margin: 0 auto;
+  padding-top: calc(72px - 20px);
+  text-align: center;
+  font-family: var(--font-ui);
+}
+
+/* Right under a list that stays, there is no gap to count. */
+.block[data-below] {
+  padding-top: 72px;
+}
+
+@layer kit {
+  .sign {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+.sign[data-sign="loading"] {
+  color: var(--accent);
+}
+
+/* The three tiles have an edge that only forced colours draw. */
+.sign:not([data-sign="loading"]) {
+  border: 1px solid transparent;
+}
+
+.sign:not([data-sign="loading"]) svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+.sign[data-sign="empty"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.sign[data-sign="failed"] {
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
+.sign[data-sign="none"] {
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+}
+
+@layer kit {
+  .words {
+    max-width: 100%;
+  }
+}
+
+@layer kit {
+  .heading {
+    margin: 0 0 10px;
+    color: var(--fg);
+    font-size: var(--text-heading);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A typed word that is long gives way first and is cut inside its quotes, so
+   the heading stays one line. */
+.heading[data-typed] {
+  display: flex;
+  justify-content: center;
+}
+
+@layer kit {
+  .lead {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: break-spaces;
+  }
+}
+
+@layer kit {
+  .typed {
+    display: flex;
+    flex: 0 1000 auto;
+    min-width: 0;
+    white-space: pre;
+  }
+}
+
+@layer kit {
+  .cut {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@layer kit {
+  .sentence {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+}
+
+@layer kit {
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
+@layer kit {
+  .detail {
+    width: 100%;
+    color: var(--fg-muted);
+    font-size: var(--text-meta);
+  }
+}
+
+.controls > * + .detail {
+  margin-top: 10px;
+}
+
+.detail > div {
+  text-align: left;
+}
+
+@media (forced-colors: active) {
+  .sign[data-sign] {
+    color: CanvasText;
+  }
+}

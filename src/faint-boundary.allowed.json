@@ -1560,9 +1560,9 @@
       "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <Button> {retryLabel}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <div.detailText> {detail}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {message}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <summary> {detailLabel}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}"
     ]
   },
   {

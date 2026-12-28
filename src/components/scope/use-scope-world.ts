@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { asRequest, readJson } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
-import { scopeParam, type ProjectScope, type ScopeProject } from "./model";
+import { SCOPE_READS, scopeParam, type ProjectScope, type ScopeProject } from "./model";
 
 /**
  * One scope world per screen: the project directory, the unscoped
@@ -26,9 +26,6 @@ export interface ScopeWorld<T> {
   /** The active scope's results (=== all under All projects). */
   scoped: T[];
 }
-
-/** The three reads of a world, as a failure names the one it was. */
-export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" } as const;
 
 export async function readProjectsDirectory(): Promise<ScopeProject[]> {
   const listed = await readJson<(ScopeProject & { updatedAt: string })[]>(

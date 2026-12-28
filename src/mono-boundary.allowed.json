@@ -774,7 +774,7 @@
     "id": "src/components/ui/ErrorNote.module.css :: @layer kit { .detailText }",
     "kind": "engine-error",
     "elements": [
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <div.detailText> {detail}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}"
     ]
   },
   {

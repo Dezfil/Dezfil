@@ -29,6 +29,10 @@ export function scopeParam(scope: ProjectScope): string | null {
   return null;
 }
 
+/** The three reads behind a list with this filter, as a failure names the
+ * one it was: the projects' names, the whole list, the picked project's. */
+export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" } as const;
+
 export interface ScopeRow {
   id: string; // "all" | "none" | a project id
   name: string;

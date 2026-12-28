@@ -1,0 +1,223 @@
+import { failureKind, type FailureFacts, type FailureKind } from "./read-failure";
+import { SCOPE_READS, type ProjectScope } from "./scope/model";
+import type { Async } from "./ui/AsyncState";
+import type { ListShown } from "./ui/ListArea";
+
+/**
+ * What a list page says in place of its list, page by page, and which of its
+ * states it is in. The pages hand over what they know and the kit's block
+ * draws the answer, so the words stand here once.
+ */
+
+interface PageWords {
+  loading: string;
+  failed: string;
+  /** The heading over a search without a match, before what was typed. */
+  none: string;
+  noneInFilter: string;
+  one: string;
+  many: string;
+  /** A list that holds nothing. The pages without one are never empty, or
+   * say it in their own way. */
+  empty?: { heading: string; sentence: string; add: string };
+  /** The same behind the project filter. */
+  scoped?: { inside: string; goes: string; outside: string; every: string; all: string };
+}
+
+const WORDS = {
+  maps: {
+    loading: "Reading your maps…",
+    failed: "Your maps didn't load",
+    none: "No maps match",
+    noneInFilter: "No maps match this filter",
+    one: "map",
+    many: "maps",
+    empty: { heading: "No maps yet", sentence: "A map shows your data on a basemap. Style it, then share a link.", add: "New map" },
+    scoped: {
+      inside: "No maps in",
+      goes: "A new map you make here goes into this project.",
+      outside: "No maps outside a project",
+      every: "Every map you can open is in a project.",
+      all: "Show all maps",
+    },
+  },
+  data: {
+    loading: "Reading your tables…",
+    failed: "Your data didn't load",
+    none: "No data matches",
+    noneInFilter: "No data matches this filter",
+    one: "dataset",
+    many: "datasets",
+    empty: {
+      heading: "No data yet",
+      sentence: "Upload a file or import from a source. Your maps and workflows use what you add here.",
+      add: "Add data",
+    },
+    scoped: {
+      inside: "No data in",
+      goes: "New data you add here goes into this project.",
+      outside: "No data outside a project",
+      every: "All the data you can open is in a project.",
+      all: "Show all data",
+    },
+  },
+  workflows: {
+    loading: "Reading your workflows…",
+    failed: "Your workflows didn't load",
+    none: "No workflows match",
+    noneInFilter: "No workflows match this filter",
+    one: "workflow",
+    many: "workflows",
+    empty: { heading: "No workflows yet", sentence: "A workflow turns your data into new datasets, step by step.", add: "New workflow" },
+    scoped: {
+      inside: "No workflows in",
+      goes: "A new workflow you make here goes into this project.",
+      outside: "No workflows outside a project",
+      every: "Every workflow you can open is in a project.",
+      all: "Show all workflows",
+    },
+  },
+  projects: {
+    loading: "Reading your projects…",
+    failed: "Your projects didn't load",
+    none: "No projects match",
+    noneInFilter: "No projects match this filter",
+    one: "project",
+    many: "projects",
+    empty: {
+      heading: "No projects yet",
+      sentence: "A project keeps maps, data and workflows together. You can share it with other people.",
+      add: "New project",
+    },
+  },
+  connections: {
+    loading: "Reading your connections…",
+    failed: "Your connections didn't load",
+    none: "No connections match",
+    noneInFilter: "No connections match this filter",
+    one: "connection",
+    many: "connections",
+    empty: {
+      heading: "No connections yet",
+      sentence: "Connect a PostGIS database, then import its tables into Data.",
+      add: "Add connection",
+    },
+  },
+  users: {
+    loading: "Reading the users…",
+    failed: "The users didn't load",
+    none: "No users match",
+    noneInFilter: "No users match this filter",
+    one: "user",
+    many: "users",
+  },
+  templates: {
+    loading: "Reading the templates…",
+    failed: "The templates didn't load",
+    none: "No templates match",
+    noneInFilter: "No templates match this filter",
+    one: "template",
+    many: "templates",
+  },
+} satisfies Record<string, PageWords>;
+
+export type ListPage = keyof typeof WORDS;
+
+const HAPPENED: Record<FailureKind, string> = {
+  silent: "The server can't be reached. Check your connection, then try again.",
+  busy: "The server is busy. Try again in a moment.",
+  slow: "The server did not answer in time. Try again in a moment.",
+  other: "Something went wrong on the server. Try again in a moment.",
+};
+
+/** Where a list page stands. */
+export interface ListAt {
+  /** The list's read; pending too while the page cannot draw it yet. */
+  read: Async<unknown>;
+  /** How many the list holds, in the picked project where one is picked. */
+  held: number;
+  /** How many the search and the filter leave. */
+  left: number;
+  query: string;
+  /** A filter chip other than All is on. */
+  chip?: boolean;
+  /** A rule keeps the person from adding here. */
+  heldBack?: boolean;
+  /** On a page with the project filter: what is picked, its name once it is
+   * known, whether one may only view it, and whether the whole list holds
+   * anything. */
+  scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; elsewhere: boolean };
+}
+
+/**
+ * What the list's place shows: that it loads, then that it failed, then that
+ * it holds nothing, whatever is typed in the search, then that nothing
+ * matches, and else the list.
+ */
+export function listShown(page: ListPage, at: ListAt): ListShown {
+  const words: PageWords = WORDS[page];
+  if (at.read.status === "pending") return { is: "loading", sentence: words.loading };
+  if (at.read.status === "failed") {
+    if (words.scoped && isGone(at.scope?.picked, at.read.failure)) {
+      return {
+        is: "empty",
+        heading: "This project can't be opened",
+        sentence: "It was deleted, or it is no longer shared with you.",
+        button: { does: "all", says: words.scoped.all },
+      };
+    }
+    return {
+      is: "failed",
+      heading: words.failed,
+      sentence: HAPPENED[failureKind(at.read.failure)],
+      button: { does: "again", says: "Try again" },
+      detail: serverWords(at.read.error, at.read.failure),
+    };
+  }
+  if (at.held === 0) return words.empty ? emptyList(words, words.empty, at) : { is: "list" };
+  return at.left === 0 ? noMatch(words, at) : { is: "list" };
+}
+
+/** A project that is gone, or is no longer shared: the picked list's own
+ * refusal. An address that names no project never had one, whatever failed. */
+function isGone(picked: ProjectScope | undefined, failure: FailureFacts | undefined): boolean {
+  if (picked?.kind === "invalid") return true;
+  return picked?.kind === "project" && failure?.request === SCOPE_READS.picked && failure.status === 404;
+}
+
+/** The server's own words, or its status when it sent none. Nothing when it
+ * did not answer. */
+function serverWords(sentence: string, failure: FailureFacts | undefined): string | null {
+  if (!failure) return sentence;
+  return failure.status === null ? null : (failure.words ?? `Request failed (${failure.status})`);
+}
+
+function emptyList(words: PageWords, empty: NonNullable<PageWords["empty"]>, at: ListAt): ListShown {
+  const add = at.heldBack ? undefined : ({ does: "add", says: empty.add } as const);
+  const { scoped } = words;
+  if (scoped && at.scope?.picked.kind === "project") {
+    const heading = `${scoped.inside} ${at.scope.name ?? "this project"} yet`;
+    return at.scope.viewOnly
+      ? { is: "empty", heading, sentence: "You can view this project, but you cannot add to it." }
+      : { is: "empty", heading, sentence: scoped.goes, button: add };
+  }
+  if (scoped && at.scope?.picked.kind === "none" && at.scope.elsewhere) {
+    return { is: "empty", heading: scoped.outside, sentence: scoped.every, button: add };
+  }
+  return { is: "empty", heading: empty.heading, sentence: empty.sentence, button: add };
+}
+
+function noMatch(words: PageWords, { query, chip, held }: ListAt): ListShown {
+  const typed = query.trim();
+  const back = `to see ${held === 1 ? `the only ${words.one}` : `all ${held} ${words.many}`}.`;
+  if (typed === "") {
+    return { is: "none", heading: words.noneInFilter, sentence: `Clear the filter ${back}`, button: { does: "clear", says: "Clear filter" } };
+  }
+  return {
+    is: "none",
+    heading: words.none,
+    typed,
+    sentence: `Check the spelling, or clear the search ${chip ? "and the filter " : ""}${back}`,
+    button: { does: "clear", says: chip ? "Clear search and filters" : "Clear search" },
+  };
+}

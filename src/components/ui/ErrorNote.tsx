@@ -20,7 +20,7 @@ import styles from "./ErrorNote.module.css";
 export function ErrorNote({
   message,
   detail,
-  detailLabel = "Technical detail",
+  detailLabel,
   tone = "danger",
   onRetry,
   retryLabel = "Try again",
@@ -53,15 +53,7 @@ export function ErrorNote({
     >
       <div className={styles.body}>
         <p className={styles.message}>{message}</p>
-        {detail ? (
-          <details className={styles.detail}>
-            <summary>
-              <CaretIcon />
-              {detailLabel}
-            </summary>
-            <div className={styles.detailText}>{detail}</div>
-          </details>
-        ) : null}
+        {detail ? <TechnicalDetail detail={detail} label={detailLabel} /> : null}
         {(onRetry || children) && (
           <div className={styles.actions}>
             {onRetry && (
@@ -83,5 +75,26 @@ export function ErrorNote({
         />
       )}
     </div>
+  );
+}
+
+/** The words that are for the reader who goes looking, closed until they do. */
+export function TechnicalDetail({
+  detail,
+  label = "Technical detail",
+  className,
+}: {
+  detail: string;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <details className={className ? `${styles.detail} ${className}` : styles.detail}>
+      <summary>
+        <CaretIcon />
+        {label}
+      </summary>
+      <div className={styles.detailText}>{detail}</div>
+    </details>
   );
 }
