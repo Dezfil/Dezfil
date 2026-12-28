@@ -47,7 +47,7 @@ function connection(hold?: Stage, failure?: Stage) {
   const stream = vi.fn(async (statement: string) => {
     await execute(statement);
     let read = false;
-    return { deduplicatedColumnNames: () => ["id"], fetchChunk: async () => {
+    return { deduplicatedColumnNames: () => ["id"], closeSync: () => {}, fetchChunk: async () => {
       if (read) return null;
       read = true;
       return { rowCount: 1, getColumnVector: () => ({ getItem: () => 7, type: INTEGER }) };
