@@ -13,7 +13,7 @@ import {
   type Ref,
 } from "react";
 import { ErrorNote } from "../ui/ErrorNote";
-import { landOn } from "../ui/land-on";
+import { focusForNow } from "../ui/focus-for-now";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { MoreIcon, PencilIcon, TrashIcon, XIcon } from "../ui/icons";
 import type { WidgetValues, WidgetValue } from "@/lib/widget-service";
@@ -73,7 +73,7 @@ function CardMenu({
   // focus that was given back to the button goes on to the card, which stays.
   useEffect(() => {
     const on = document.activeElement;
-    if (empty && card.current && (on === null || on === document.body || !on.isConnected)) landOn(card.current);
+    if (empty && card.current && (on === null || on === document.body || !on.isConnected)) focusForNow(card.current);
   }, [empty]);
   if (empty) return null;
   // Every row has an icon or none has: a reader's one row stands bare.

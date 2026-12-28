@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./Dialog.module.css";
-import { landOn } from "./land-on";
+import { focusForNow } from "./focus-for-now";
 
 /** The modality contract, not merely a shell.
  *
@@ -203,5 +203,5 @@ function takesFocus(el: HTMLElement | null): boolean {
 function landOnPage() {
   const main = document.querySelector<HTMLElement>("main");
   const target = main?.querySelector<HTMLElement>("h1") ?? main;
-  if (target) landOn(target);
+  if (target) focusForNow(target);
 }

@@ -1,6 +1,6 @@
 /** Focus an element that is no control, focusable for this landing only:
  * where the focus goes on to when what held it has left the page. */
-export function landOn(target: HTMLElement): void {
+export function focusForNow(target: HTMLElement): void {
   if (target.hasAttribute("tabindex")) {
     target.focus();
     return;
