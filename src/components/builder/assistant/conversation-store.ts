@@ -118,6 +118,9 @@ export class ConversationStore {
   }
   /** It waits no longer, by what this tab just did or read. */
   waitsNoLonger(runId: string) { this.set((s) => ({ waiting: s.waiting.filter((action) => action.runId !== runId) })); }
+  /** It was ended from another page's note: its own map says so when it is
+   * next shown, and this page reads again what is left. */
+  cancelled(runId: string) { this.waitsNoLonger(runId); this.set((s) => ({ settled: s.settled + 1 })); }
   /** What is known here of a request that is to be read, answered or ended. */
   turnOf(runId: string): ActiveTurn {
     if (this.current?.id === runId) return this.current;

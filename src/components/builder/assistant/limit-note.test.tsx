@@ -1,0 +1,130 @@
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ASSISTANT_ACCOUNT_CAPACITY, ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { conversation } from "./conversation-store";
+import { asked, ended, lines, memoryStorage, refusal, waitingPane, waits } from "./testing/waiting-pane";
+
+/**
+ * A message that finds no free place names what holds the places, wherever it
+ * waits: this is the one way to an action whose map is gone or that never had
+ * one.
+ */
+
+vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+
+let pane: ReturnType<typeof waitingPane>, full: string | null;
+const BUSES = asked("buses", "B"), PARKS = asked("parks", "C"), LOST = asked("poster", "deleted"), PROGRAM = asked("program", null);
+beforeEach(async () => {
+  vi.stubGlobal("sessionStorage", memoryStorage()); conversation.resetForTests(); pane = waitingPane();
+  full = ASSISTANT_ACCOUNT_CAPACITY;
+  pane.server.answer = (_method, url) => {
+    if (url !== "/api/assistant/messages") return undefined;
+    if (full) return refusal("assistant_capacity", full, 409);
+    pane.server.hold({ id: "sent-2", state: "completed", text: "Coloured.", actions: [], incomplete: false });
+    return lines({ type: "message", text: "Coloured." });
+  };
+});
+afterEach(() => { pane.close(); });
+
+const OWN = "You have four requests open, the most one person may.", ALL = "The assistant is at capacity: eight requests are open on this instance.";
+const ANSWER = "Answer or cancel a waiting action, then send again.", WAIT = "Wait for one to finish, then send again.";
+const rows = () => pane.container.querySelectorAll("[data-waiting-row]");
+const inRow = (index: number, name: string) => rows()[index].descendants().find((element) => ["A", "BUTTON"].includes(element.tagName) && element.textContent === name) ?? null;
+const press = async (index: number, name: string) => { await act(async () => { inRow(index, name)!.click(); }); await pane.settle(); };
+const cancel = (index: number) => press(index, "Cancel");
+/** A press well after the reply, not the second half of a double click. */
+const again = async () => { const now = performance.now(); const later = vi.spyOn(performance, "now").mockReturnValue(now + 1_000); await pane.submit(); await pane.settle(); later.mockRestore(); };
+const refused = async () => { await pane.open("A"); await pane.send("Colour the parks"); };
+
+describe("a message that finds no free place", () => {
+  it("names every waiting action, with a way to its map where it has one, and a Cancel", async () => {
+    pane.server.hold(waits(BUSES), waits(PARKS), waits(LOST), waits(PROGRAM));
+    await refused();
+    expect(pane.text()).toContain(`${OWN} ${ANSWER}`);
+    expect(rows().map((row) => row.textContent)).toEqual(["Publish buses?Open mapCancel", "Publish parks?Open mapCancel", "Publish poster?Open mapCancel", "Publish program?Cancel"]);
+    expect(rows().map((_row, index) => inRow(index, "Open map")?.getAttribute("href") ?? null)).toEqual(["/maps/B", "/maps/C", "/maps/deleted", null]);
+    // The words are kept for the next try.
+    expect(pane.box().value).toBe("Colour the parks");
+    full = ERROR_CATALOGUE.assistant_capacity;
+    await again();
+    expect(pane.text()).toContain(`${ALL} ${ANSWER}`);
+  });
+  it("says to wait when nothing waits for the person", async () => {
+    await refused();
+    expect(pane.text()).toContain(`${OWN} ${WAIT}`);
+    expect(rows()).toHaveLength(0);
+  });
+  it("says neither when that can't be read", async () => {
+    pane.server.hold(waits(BUSES));
+    const usual = pane.server.answer;
+    await pane.open("A");
+    pane.server.answer = (method, url, body) => url === "/api/assistant/pending" ? refusal("internal", "Out of order", 500) : usual(method, url, body);
+    await pane.send("Colour the parks");
+    expect(pane.text()).toContain(OWN);
+    expect(pane.text()).not.toContain(ANSWER);
+    expect(pane.text()).not.toContain(WAIT);
+  });
+});
+
+describe("a row's Cancel", () => {
+  it("ends that action, not done, and the message can be sent", async () => {
+    pane.server.hold(waits(BUSES), waits(PROGRAM));
+    await refused();
+    await cancel(1);
+    expect(pane.server.sent("DELETE", "/api/assistant/runs/run-program")).toHaveLength(1);
+    expect(rows().map((row) => row.textContent)).toEqual(["Publish buses?Open mapCancel"]);
+    expect(conversation.get().waiting.map(({ id }) => id), "the dots follow the same list").toEqual(["buses"]);
+    full = null;
+    await again();
+    expect(pane.turns().at(-1)).toContain("Coloured.");
+    expect(pane.text()).not.toContain(OWN);
+  });
+  it("takes the note with the last row", async () => {
+    pane.server.hold(waits(BUSES));
+    await refused();
+    await cancel(0);
+    expect(pane.text()).not.toContain(OWN);
+    expect(pane.text()).not.toContain(WAIT);
+    expect(pane.box().value).toBe("Colour the parks");
+  });
+  it("says so when it fails, and can be pressed again", async () => {
+    pane.server.hold(waits(BUSES), waits(PARKS));
+    await refused();
+    const usual = pane.server.answer;
+    pane.server.answer = (method, url, body) => method === "DELETE" && url.endsWith("run-buses") ? refusal("internal", "Out of order", 500) : usual(method, url, body);
+    await cancel(0);
+    expect(rows()[0].textContent).toBe("Publish buses?Couldn't cancel it. Try again.Open mapCancel");
+    expect(rows()[1].textContent).not.toContain("Couldn't");
+    pane.server.answer = usual;
+    await cancel(0);
+    expect(rows().map((row) => row.textContent)).toEqual(["Publish parks?Open mapCancel"]);
+  });
+  it("only takes the row away when the action was answered somewhere else", async () => {
+    pane.server.hold(waits(BUSES), waits(PARKS), waits(PROGRAM));
+    await refused();
+    const usual = pane.server.answer;
+    pane.server.answer = (method, url, body) => method === "DELETE" && url.endsWith("run-buses") ? refusal("assistant_run_state", "This operation is not available in the current run state.", 409) : usual(method, url, body);
+    pane.server.hold(waits(BUSES, { state: "running", pending: undefined }));
+    await cancel(0);
+    pane.server.hold(ended(PARKS));
+    await cancel(0);
+    expect(rows().map((row) => row.textContent)).toEqual(["Publish program?Cancel"]);
+    expect(pane.text()).not.toContain("Couldn't cancel it");
+  });
+  it("ends a turn this tab knows, which is finished when the person is back on its map", async () => {
+    pane.server.hold(waits(BUSES));
+    await pane.open("B");
+    await refused();
+    await cancel(0);
+    await pane.open("B");
+    expect(pane.card()).toBe("");
+    expect(pane.turns().at(-1)).toContain("so it was not done.");
+  });
+});
+
+it("the way to a map closes the note behind the person", async () => {
+  pane.server.hold(waits(BUSES), waits(PARKS));
+  await refused();
+  await press(0, "Open map");
+  expect(pane.text()).not.toContain(OWN);
+});

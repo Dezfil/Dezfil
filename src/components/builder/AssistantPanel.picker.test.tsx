@@ -39,7 +39,7 @@ function pane(options: { status: Status; phase?: TurnPhase; showTitle: boolean; 
       ...(phase === "parked" ? { pending: { id: "p1", runId: "r1", tool: "delete_table", args: {}, confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "Layers stop drawing." } } } : {}),
     },
     error: null, setError: () => {}, submit: () => {}, resolve: () => {}, recoveryId: null,
-    recover: () => {}, stop: () => {}, waiting: [], waitingUnread: false, answerRefused: null, forgetRefusal: () => {}, markInserted: () => {}, submitText: () => {},
+    recover: () => {}, stop: () => {}, waitingUnread: false, answerRefused: null, forgetRefusal: () => {}, markInserted: () => {}, submitText: () => {},
   };
   return renderToStaticMarkup(
     <AssistantPanel onMutate={() => {}} layerDataDownloads={{} as never} showTitle={options.showTitle} />,

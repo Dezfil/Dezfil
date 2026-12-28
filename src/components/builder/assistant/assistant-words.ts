@@ -11,10 +11,6 @@ import { ASSISTANT_ACCOUNT_CAPACITY } from "@/lib/api/error-catalogue";
  * `pane` and pass through.
  */
 export interface PaneFailure { code: string; message: string; detail?: string }
-export interface PaneSituation {
-  /** How many pending actions the pane can offer to recover right now. */
-  pendingActions: number;
-}
 
 const CAPACITY = "The assistant is at capacity: eight requests are open on this instance.";
 const ACCOUNT_CAPACITY = "You have four requests open, the most one person may.";
@@ -43,13 +39,9 @@ export function payerWords(status: { instanceKey?: boolean; payer?: { kind: "own
   return status.payer.kind === "own" ? "your key" : "instance key";
 }
 
-export function failureWords(failure: PaneFailure, situation: PaneSituation): string {
-  if (failure.code === "assistant_capacity") {
-    const full = failure.message === ASSISTANT_ACCOUNT_CAPACITY ? ACCOUNT_CAPACITY : CAPACITY;
-    return situation.pendingActions > 0
-      ? `${full} Recover a pending action below, or abandon it, to free one.`
-      : `${full} Wait for one to finish, then send again.`;
-  }
+export function failureWords(failure: PaneFailure): string {
+  // What to do about it depends on what waits: LimitNote.tsx.
+  if (failure.code === "assistant_capacity") return failure.message === ASSISTANT_ACCOUNT_CAPACITY ? ACCOUNT_CAPACITY : CAPACITY;
   if (failure.code === "internal" && /^Request failed \(\d{3}\)$/.test(failure.message)) return "Something went wrong on the instance. Try again.";
   return WORDS[failure.code] ?? failure.message;
 }

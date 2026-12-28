@@ -37,11 +37,10 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
 }) {
   const { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput,
     busy, phase, streaming, announcements, live, error, setError, submit, resolve, recoveryId,
-    recover, stop, waiting, waitingUnread, answerRefused, forgetRefusal, markInserted, submitText } = useAssistantTurn(context, onMutate);
+    recover, stop, waitingUnread, answerRefused, forgetRefusal, markInserted, submitText } = useAssistantTurn(context, onMutate);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replacingKey, setReplacingKey] = useState(false);
   const confirmPromptId = useId();
-  const words = (failure: { code: string; message: string }) => failureWords(failure, { pendingActions: waiting.length });
   // One view per turn, keyed by its run: settlement moves the live
   // view's data into the settled list under the same key.
   const views = turnViews(turns, live);
@@ -118,18 +117,18 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
               phase={phase}
               streaming={streaming}
               layerDataDownloads={layerDataDownloads}
-              failureWords={words}
+              failureWords={failureWords}
               insertable={insertable}
               onInsert={insertable && view.runId ? (index, sql) => markInserted(view.runId!, index, onInsert!(sql, (view.origin as { draft: string }).draft)) : undefined}
               refusal={answerRefused && view.runId === answerRefused.runId
-                ? <PaneFailureNote failure={answerRefused.failure} pendingActions={0} onDismiss={forgetRefusal} /> : undefined}
+                ? <PaneFailureNote failure={answerRefused.failure} onDismiss={forgetRefusal} /> : undefined}
               confirmation={view.live ? { promptId: confirmPromptId, busy, resolve } : undefined}
             />
           );
         })}
 
         {error && (
-          <PaneFailureNote failure={error} pendingActions={waiting.length} onDismiss={() => setError(null)}
+          <PaneFailureNote failure={error} onDismiss={() => setError(null)}
             onReplaceKey={ownKey && !replacingKey ? () => setReplacingKey(true) : undefined} />
         )}
         {recoveryId && !busy && (

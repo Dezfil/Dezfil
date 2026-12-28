@@ -34,7 +34,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const refreshAfterRecovery = useCallback(() => { if (!editor) onMutate(); }, [editor, onMutate]);
   const store = conversation;
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const { turns, input, live, busy, reading, announcements, recoveryId, error, waiting, waitingUnread, answerRefused, settled } = state;
+  const { turns, input, live, busy, reading, announcements, recoveryId, error, waitingUnread, answerRefused, settled } = state;
   // The map this page is. Only a map's assistant can ask before it acts.
   const here = context?.page === "builder" ? context.mapId : null;
   // The pane's phase: execution and a parked card wear the running
@@ -298,5 +298,5 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   }, [store]);
   return { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput, busy, phase, announcements,
     live, streaming: live.segment !== undefined, error, setError,
-    submit, submitText, resolve, recoveryId, recover, stop, waiting, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), markInserted };
+    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), markInserted };
 }
