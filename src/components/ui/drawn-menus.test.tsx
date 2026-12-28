@@ -1,4 +1,5 @@
-import { act, type ReactElement } from "react";
+import { readdirSync, readFileSync } from "node:fs";
+import { act, type ReactElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import shippedModels from "@/lib/assistant/model-catalogue.json";
@@ -23,7 +24,9 @@ import { ShareDialog } from "../sharing/ShareDialog";
 import { SignedIn } from "../sharing/signed-in";
 import { ResultsPane } from "../sql/ResultsPane";
 import { SnippetsMenu } from "../sql/SnippetsMenu";
+import { cssRulesOf, moduleClass } from "../testing/css-rules";
 import { HostElement, HostNode, installDomHost } from "../testing/dom-host";
+import { dressProblems, isRow, KIT, rulesOutsideTheKit, TICK, type DressExceptions } from "../testing/menu-dress";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { InputPicker } from "../workflow-canvas/InputPicker";
 import type { PickerOption } from "../workflow-canvas/node-panel-model";
@@ -38,8 +41,10 @@ import RECORD from "./drawn-menus.rows.json";
  * before the menus shared one sheet and one row, and it stands apart from
  * how a menu is marked up: a menu that is drawn another way keeps its lines.
  *
- * The host lays nothing out and draws no style, so what a menu looks like
- * belongs to the browser.
+ * The second half holds the menus to one look: the sheet, the rows and the
+ * lines are the kit's, every row has an icon or none has, and Delete stands
+ * last after a line. The host lays nothing out and draws no style, so what
+ * is drawn belongs to the browser; here it is who draws it.
  */
 
 const home = vi.hoisted(() => ({ record: null as unknown }));
@@ -289,7 +294,6 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)
 const handler = (el: HostElement, name: string) =>
   (el as unknown as Record<string, Record<string, (event: unknown) => void>>)[Object.keys(el).find((k) => k.startsWith("__reactProps$"))!][name];
 const all = (selector: string) => host.document.querySelectorAll(selector);
-const isRow = (el: HostElement) => /^(menuitem(radio|checkbox)?|option)$/.test(el.getAttribute("role") ?? "");
 const words = (node: HostNode): string[] =>
   node instanceof HostElement ? node.childNodes.flatMap(words) : [node.textContent].filter((t) => t.trim() !== "");
 const said = (node: HostNode) => words(node).join(" ").replace(/\s+/g, " ").trim();
@@ -328,7 +332,6 @@ async function open(state: State): Promise<HostElement> {
 }
 
 /** The tick a row carries: said by the row itself, or drawn as the kit's check. */
-const TICK = "M20 6L9 17l-5-5";
 const ticked = (row: HostElement) =>
   row.getAttribute("role") === "menuitemradio" ? row.getAttribute("aria-checked") === "true"
     : row.hasAttribute("data-on") || row.querySelectorAll("path").some((p) => p.getAttribute("d") === TICK);
@@ -363,4 +366,134 @@ describe("the menus, drawn", () => {
       expect(lines(await open(states[state]))).toEqual((RECORD as Record<string, Record<string, string[]>>)[menu][state]);
     });
   }
+});
+
+/* ---- who draws them ---- */
+
+const OUTSIDE = rulesOutsideTheKit();
+
+/** Where a menu's rows may break the rule of the icons and of the red row. */
+const FORMATS = /^(GeoParquet|GeoJSON|CSV)/;
+const EXCEPT: Record<string, (state: string) => DressExceptions> = {
+  // A layer's three files are buttons beside its name, not rows of the menu.
+  "Builder Export": () => ({ notRows: (row) => FORMATS.test(row.textContent) }),
+  // The files a row unfolds stand under it, indented, without an icon.
+  Layer: (state) => ({ bare: (row) => FORMATS.test(row.textContent), asksAgain: state.includes("asked again") }),
+  Connection: (state) => ({ asksAgain: state.includes("asked again") }),
+};
+
+/** What a menu keeps drawing for itself, and why. */
+const KEPT: Record<string, Record<string, string>> = {};
+
+/** The menus that still dress themselves, until the kit does. */
+const TO_GO: string[] = [
+  "Dataset Export", "Builder Export", "Project", "Connection", "Layer", "Widget", "Project filter", "Role in Share",
+  "Assistant's model", "SQL snippets", "SQL results, Download", "Map search", "Workflow input picker",
+];
+
+/** Every problem of a menu over its states, each named once. */
+async function problemsOf(menu: string): Promise<string[]> {
+  const found = new Set<string>();
+  for (const [state, way] of Object.entries(MENUS[menu])) {
+    for (const problem of dressProblems(await open(way), OUTSIDE, EXCEPT[menu]?.(state))) found.add(problem);
+    await act(async () => root.render(null));
+  }
+  return [...found];
+}
+
+describe("one sheet and one row", () => {
+  it.each(Object.keys(MENUS).filter((menu) => !TO_GO.includes(menu)))("%s is the kit's menu, but for what is named here", async (menu) => {
+    expect((await problemsOf(menu)).sort()).toEqual(Object.keys(KEPT[menu] ?? {}).sort());
+  });
+
+  it.each(TO_GO)("%s still dresses itself, or leaves the list", async (menu) => {
+    expect(await problemsOf(menu)).not.toEqual([]);
+  });
+
+  /* A menu of a test's own: the kit's sheet, two rows with an icon, the line and Delete, each part open to a seed. */
+  const OWN = "src/components/seed.module.css";
+  const of = (names: string) => names.split(" ").map((name) => (name.startsWith("own-") ? moduleClass(name.slice(4), OWN) : moduleClass(name, KIT))).join(" ");
+  const icon = <svg><path d="M3 6h18" /></svg>;
+  async function seeded(css: string, { sheet: sheetClass = "sheet", row = "item", rule = <span role="separator" className={of("line")} />, second = icon as ReactNode } = {}) {
+    await act(async () => root.render(
+      <span role="menu" className={of(sheetClass)}>
+        <button role="menuitem" className={of(row)}>{icon}Rename</button>
+        <button role="menuitem" className={of(row)}>{second}Copy</button>
+        {rule}
+        <button role="menuitem" className={of(row)} data-danger>{icon}Delete</button>
+      </span>,
+    ));
+    return dressProblems(sheet()!, cssRulesOf(css, OWN));
+  }
+
+  it("passes a menu that is the kit's, and rules that reach nothing in it", async () => {
+    expect(await seeded(".menu { min-width: 200px; }\n.item:hover { background: var(--bg-hover); }", { sheet: "sheet own-menu" })).toEqual([]);
+  });
+
+  it("fails on a second sheet", async () => {
+    expect(await seeded(".menu { background: var(--surface-menu-fill); box-shadow: var(--surface-menu-shadow); }", { sheet: "own-menu" })).toEqual([
+      "the sheet is not the kit's", "seed.module.css .menu dresses the sheet: background, box-shadow",
+    ]);
+  });
+
+  it("fails on a grey highlight, from the row's own class or from its place in the sheet", async () => {
+    expect(await seeded(".row:hover { background: var(--bg-hover); }", { row: "item own-row" }))
+      .toEqual(["seed.module.css .row:hover dresses a row: background"]);
+    expect(await seeded('.menu :is(a, button):focus-visible, .menu > [role="menuitem"][data-active] { background: var(--bg-hover); }', { sheet: "sheet own-menu" })).toEqual([
+      "seed.module.css .menu :is(a, button):focus-visible dresses a row: background",
+      'seed.module.css .menu > [role="menuitem"][data-active] dresses a row: background',
+    ]);
+  });
+
+  it("fails on a line in the old tone, drawn as an edge or as a thin box", async () => {
+    expect(await seeded(".rule { border-top: 1px solid var(--border); }", { rule: <hr className={of("own-rule")} /> })).toEqual([
+      "it draws a line that is not the kit's", "seed.module.css .rule draws a line: border-top", "Delete is red with no line above it",
+    ]);
+    expect(await seeded(".rule { height: 1px; background: var(--border); }", { rule: <div className={of("own-rule")} /> })).toEqual([
+      "seed.module.css .rule draws a line: height", "Delete is red with no line above it",
+    ]);
+  });
+
+  it("fails on a trash row without a line, and on an icon only some rows have", async () => {
+    expect(await seeded("", { rule: <></> })).toEqual(["Delete is red with no line above it"]);
+    expect(await seeded("", { second: null })).toEqual(["icons on only some rows: none on Copy"]);
+  });
+});
+
+/* ---- where they are ---- */
+
+/** Every file that opens a menu or a list, with how many it opens. The
+ * thirteen, and the list that answers a form's field and is none of them. */
+const OPENERS: Record<string, { opens: number; menu: string }> = {
+  "ExportMenu.tsx": { opens: 1, menu: "Dataset Export" },
+  "builder/export/ExportControl.tsx": { opens: 1, menu: "Builder Export" },
+  "projects/ProjectHomeScreen.tsx": { opens: 1, menu: "Project" },
+  "connections/ConnectionMenu.tsx": { opens: 1, menu: "Connection" },
+  "builder/layer-row/LayerRowMenu.tsx": { opens: 1, menu: "Layer" },
+  "widgets/WidgetRail.tsx": { opens: 1, menu: "Widget" },
+  "scope/ScopeFilter.tsx": { opens: 1, menu: "Project filter" },
+  "sharing/ShareDialog.tsx": { opens: 2, menu: "Role in Share" },
+  "builder/assistant/ModelMenu.tsx": { opens: 1, menu: "Assistant's model" },
+  "sql/SnippetsMenu.tsx": { opens: 1, menu: "SQL snippets" },
+  "sql/ResultsPane.tsx": { opens: 1, menu: "SQL results, Download" },
+  "builder/search/SearchControl.tsx": { opens: 1, menu: "Map search" },
+  "workflow-canvas/InputPicker.tsx": { opens: 1, menu: "Workflow input picker" },
+};
+
+it("no menu stands outside the thirteen", () => {
+  const found: Record<string, number> = {};
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const at = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(at);
+      else if (/\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) && at !== "src/components/ui/Menu.tsx") {
+        const opens = readFileSync(at, "utf8").match(/<Menu(?=[\s>])|role="(menu|listbox)"/g)?.length ?? 0;
+        if (opens) found[at.replace("src/components/", "")] = opens;
+      }
+    }
+  };
+  walk("src");
+  // Share's second list holds the people a search finds: it answers the field above it.
+  expect(found).toEqual(Object.fromEntries(Object.entries(OPENERS).map(([file, { opens }]) => [file, opens])));
+  expect(Object.values(OPENERS).map(({ menu }) => menu).sort()).toEqual(Object.keys(MENUS).sort());
 });
