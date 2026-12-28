@@ -167,7 +167,7 @@ test("no control leaves its row and no list page scrolls sideways, from a desk d
         address += `?project=${encodeURIComponent(LONG)}`;
       }
       await page.goto(address);
-      await expect(page.locator('[data-list-shows="list"]')).toBeVisible();
+      await expect(page.locator("main").getByText("Quays").first()).toBeVisible();
       // The side menu as the account's Always open draws it.
       if (rail === "open") await page.evaluate(() => document.documentElement.setAttribute("data-look-rail", "open"));
       for (const typed of ["", "hexbin"]) {
