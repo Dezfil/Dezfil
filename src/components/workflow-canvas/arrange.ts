@@ -17,7 +17,7 @@ export const NODE_W = 144;
 export const NODE_H = 114;
 const COL_GAP = 96;
 const ROW_GAP = 28;
-const ORIGIN = { x: 48, y: 40 };
+export const ORIGIN = { x: 48, y: 40 };
 export const GRID = 8;
 
 export type Position = { x: number; y: number };
