@@ -120,7 +120,7 @@ const PAGES = {
     none: "No projects match",
   },
   Connections: {
-    screen: () => <ConnectionsLedger />,
+    screen: () => <ConnectionsLedger refusal={null} />,
     list: "/api/connections/postgis",
     body: (items: unknown[]): unknown => items,
     item: (name: string) => ({

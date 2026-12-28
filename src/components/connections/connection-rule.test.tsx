@@ -17,7 +17,8 @@ import { PostgisPane } from "./PostgisPane";
  * its name, user name, password and SSL editable while its host, port,
  * database and pasted URL, which would point it elsewhere, are disabled.
  * With no rule holding them back, or no rule read, each draws as it
- * always has. Every read is a fake.
+ * always has. The connections page is handed the sentence as it is served;
+ * the others read the rule. Every read is a fake.
  */
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: push }), usePathname: () => "/connections" }));
@@ -91,7 +92,10 @@ describe("who may add database connections", () => {
     beforeEach(() => { rule = "admins"; });
 
     it("offers none to an empty list, and the sentence stands under the title", async () => {
-      await mount(<ConnectionsLedger />);
+      // From the first drawing on: nothing is offered and taken back.
+      await act(async () => root.render(<ConnectionsLedger refusal={SENTENCE} />));
+      expect([container.querySelector('a[href="/connections/new"]'), said()]).toEqual([null, 1]);
+      await mount(<ConnectionsLedger refusal={SENTENCE} />);
       expect(container.querySelector('a[href="/connections/new"]')).toBeNull();
       const place = container.querySelector("[data-list-shows]")!;
       expect([place.getAttribute("data-list-shows"), place.querySelectorAll("button").length]).toEqual(["empty", 0]);
@@ -103,7 +107,7 @@ describe("who may add database connections", () => {
 
     it("keeps a listed connection's Test while Add connection is held", async () => {
       connections = [saved];
-      await mount(<ConnectionsLedger />);
+      await mount(<ConnectionsLedger refusal={SENTENCE} />);
       expect(adds().map(add => add.disabled)).toEqual([true]);
       expect(buttons("Test")[0].disabled).toBe(false);
       expect(said()).toBe(1);
@@ -138,7 +142,7 @@ describe("who may add database connections", () => {
     it(`draws as it always has for ${who} under ${value ?? "no rule"}`, async () => {
       rule = value;
       admin = who === "an admin";
-      await mount(<ConnectionsLedger />);
+      await mount(<ConnectionsLedger refusal={null} />);
       expect(container.querySelector('a[href="/connections/new"]')).not.toBeNull();
       expect(adds().map(add => add.disabled)).toEqual([false]);
       expect(said()).toBe(0);
