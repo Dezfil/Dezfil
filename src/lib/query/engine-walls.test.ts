@@ -162,7 +162,7 @@ describe("the guard", () => {
       for (const told of ["somebody-elses-row", "elsewhere", ".parquet", "read_parquet", directory, homedir()]) expect(answer.rows.includes(told), `${sql} tells ${told}`).toBe(false);
     }
     // The trial does not refuse what a person may ask.
-    for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM summary(TABLE roads)", "PIVOT roads ON name USING count(*)", "FROM (PIVOT roads ON name USING count(*))",
+    for (const sql of ["SELECT * FROM query_table('roads')", "SELECT * FROM query('FROM roads')", "SELECT name FROM `roads`", "SELECT * FROM (SUMMARIZE roads)", "PIVOT roads ON name USING count(*)", "FROM (PIVOT roads ON name USING count(*))",
       "SELECT * FROM roads TABLESAMPLE 100%", "SELECT view_name FROM duckdb_views() WHERE NOT internal", "WITH v AS MATERIALIZED (FROM roads) SELECT * FROM v", "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT * FROM r", "SELECT invoke(lambda x: x + 1, 1)",
       "SELECT ST_Point(1, 2)::GEOMETRY('EPSG:4326') AS g"]) {
       const { preview } = await run(sql);
