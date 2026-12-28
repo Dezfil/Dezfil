@@ -1,6 +1,6 @@
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
 import { AssistantConfirmation } from "../assistant/AssistantConfirmation";
 import { PhoneSheetContext } from "./room-for-card";
@@ -17,6 +17,7 @@ const TRAMS = { id: "trams", runId: "run", tool: "publish_map", args: {}, confir
 const HEADER = 46, AROUND = 190;
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>, page: HostElement;
 let sheet: PhoneSheet | null, cardHigh: number, undo: () => void;
+const sizes = new Set<() => void>();
 
 function Builder({ up, waits }: { up: "assistant" | "tools" | null; waits: boolean }) {
   const now = usePhoneSheet({ helper: up !== null, trouble: "" });
@@ -39,20 +40,28 @@ beforeEach(() => {
   page = host.document.createElement("div");
   host.document.body.appendChild(page);
   root = createRoot(page as unknown as Element);
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private readonly told: () => void) {}
+    // As the browser does, once the page is laid out.
+    observe() { sizes.add(this.told); queueMicrotask(() => { if (sizes.has(this.told)) this.told(); }); }
+    disconnect() { sizes.delete(this.told); }
+  });
   // The host lays nothing out. The conversation has what the sheet leaves it.
   cardHigh = 150;
   const proto = Object.getPrototypeOf(page) as Record<string, unknown>;
-  const room = () => Math.max(0, parseInt(String(host.document.body.style["--builder-sheet"] ?? "69")) - 24 - HEADER - AROUND);
+  // Until the page is marked as a phone's, its buttons are a mouse's.
+  const less = () => (host.document.body.hasAttribute("data-builder-phone") ? 0 : 8), around = () => AROUND - 2 * less();
+  const room = () => Math.max(0, parseInt(String(host.document.body.style["--builder-sheet"] ?? "69")) - 24 - HEADER - around());
   const is = (element: unknown, name: string) => (element as HostElement).hasAttribute(name);
   const members: Record<string, PropertyDescriptor> = {
-    clientHeight: { get: room }, scrollHeight: { get(this: unknown) { return is(this, "data-panel") ? room() + AROUND : Math.max(cardHigh, room()); } },
-    offsetHeight: { get(this: unknown) { return is(this, "data-card-place") ? cardHigh : 0; } }, scrollTop: { get: () => 0 },
+    clientHeight: { get: room }, scrollHeight: { get(this: unknown) { return is(this, "data-panel") ? room() + around() : Math.max(cardHigh, room()); } },
+    offsetHeight: { get(this: unknown) { return is(this, "data-card-place") && cardHigh > 0 ? cardHigh - less() : 0; } }, scrollTop: { get: () => 0 },
     scrollTo: { value: () => {} }, getBoundingClientRect: { value(this: unknown) { return { top: is(this, "data-panel") ? HEADER : 0 }; } },
   };
   for (const [name, member] of Object.entries(members)) Object.defineProperty(proto, name, { configurable: true, ...member });
   undo = () => { for (const name of Object.keys(members)) delete proto[name]; };
 });
-afterEach(() => { act(() => root.unmount()); undo(); host.uninstall(); });
+afterEach(() => { act(() => root.unmount()); undo(); host.uninstall(); vi.unstubAllGlobals(); });
 
 it("goes to its highest stop where the middle one can't show the whole card, and back as the pane closes", async () => {
   // 294 of 640: 34 are left for the conversation.
@@ -91,6 +100,26 @@ it("stays where the person pulls it, until the phone is turned", async () => {
     expect(sheet!.at).toBe(stop);
   }
   await turned(375, 667);
+  expect(sheet!.at).toBe(2);
+});
+it("measures the card as the phone shows it, also right after it was turned", async () => {
+  await turned(700, 390);
+  await show("assistant");
+  expect(host.document.body.getAttribute("data-builder-phone")).toBe("side");
+  cardHigh = 151;
+  await turned(390, 892);
+  expect(sheet!.at).toBe(2);
+});
+it("measures the card once the page is drawn again, if the phone was turned while it was not", async () => {
+  await turned(390, 892);
+  await show("assistant");
+  expect(sheet!.at).toBe(1);
+  // Hidden, as when the window gets the focus back, nothing has a size.
+  cardHigh = 0;
+  await turned(360, 640);
+  expect(sheet!.at).toBe(1);
+  cardHigh = 150;
+  await act(async () => { for (const told of sizes) told(); });
   expect(sheet!.at).toBe(2);
 });
 it("does not come up for a card while it is put away", async () => {

@@ -19,12 +19,22 @@ export function useRoomForCard(card: RefObject<HTMLElement | null>) {
   /** The stops it was measured for since the pane came up. */
   const measured = useRef<readonly number[] | null>(null);
   useLayoutEffect(() => {
-    if (sheet === null || card.current === null) { measured.current = null; return; }
-    // At its lowest it shows no card at all, and was put there by hand.
-    if (sheet.at === 0 || measured.current === sheet.stops) return;
-    measured.current = sheet.stops;
-    const top = sheet.stops.length - 1;
-    if (sheet.at < top && heightWith(card.current) > underHandle(sheet.stops[top - 1])) sheet.go(top);
+    const waiting = card.current;
+    if (sheet === null || waiting === null) { measured.current = null; return; }
+    const look = () => {
+      // At its lowest the sheet shows no card at all, and was put there by
+      // hand. A page that is hidden for now has no sizes.
+      if (sheet.at === 0 || measured.current === sheet.stops || waiting.offsetHeight === 0) return;
+      measured.current = sheet.stops;
+      const top = sheet.stops.length - 1;
+      if (sheet.at < top && heightWith(waiting) > underHandle(sheet.stops[top - 1])) sheet.go(top);
+    };
+    if (typeof ResizeObserver === "undefined") return;
+    // It looks once the page is laid out, first of all now: in this effect a
+    // phone that was turned still has the marks and sizes of before.
+    const sizes = new ResizeObserver(look);
+    sizes.observe(waiting);
+    return () => sizes.disconnect();
   }, [card, sheet]);
 }
 
