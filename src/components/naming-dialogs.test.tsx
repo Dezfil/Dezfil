@@ -131,6 +131,26 @@ describe("Save as dataset", () => {
     expect(form.all('[role="alert"]')).toHaveLength(0);
   });
 
+  it("says a name that is none before anything is sent, so a lost connection is never the name's", async () => {
+    await open();
+    for (const [typed, words] of [["", "The result needs a name."], ["!!!", "That name has no letters or digits in it."]]) {
+      await form.type(field(), typed);
+      await form.press(form.button("Save"));
+      await form.settle();
+      expect(form.wrong(field())).toBe(words);
+      expect(form.focused()).toBe("input");
+    }
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+    // The name is right and the server out of reach: said, and the field left alone.
+    await form.type(field(), "Bus stops");
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
+    await form.press(form.button("Save"));
+    await form.settle();
+    expect(form.one('[role="alert"]').textContent).toBe("The dataset could not be saved.");
+    expect(form.wrong(field())).toBeNull();
+    expect(form.focused()).toBe("button");
+  });
+
   it("does not blame the name for a query that failed", async () => {
     answers["/api/operations/run"] = refusal(400, "sql_error", "The query no longer runs.");
     await open();
