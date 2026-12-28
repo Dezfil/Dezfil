@@ -80,7 +80,7 @@ const ROLE_NOTES = {
   },
   "map-card": {
     nm: "Map card",
-    what: "A card floating over a map on the panel tone, with the hairline: a widget's card and its menu. Glass, with the overlay panel's blur.",
+    what: "A card floating over a map on the panel tone, with the hairline: a widget's card. Glass, with the overlay panel's blur.",
   },
   "page-card": {
     nm: "Page card",

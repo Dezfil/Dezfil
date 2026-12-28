@@ -19,12 +19,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A step that is added to a workflow lands in the column after the datasets it reads,
   in the next free row, and no longer to the right of everything. Tiles that stand on
   the canvas stay where they are.
+- All menus look the same: one panel, one kind of row, green under the pointer or the
+  key, and Delete last, in red, after a line. **Snippets** and **Download** on the SQL
+  page answer the arrow keys, Home, End and Escape like every other menu.
 
 ### Fixed
 
 - A line on a workflow's canvas goes around the tiles that stand in its way. It ran
   behind them, so that a dataset could look linked to a step it only passed.
 - A run that ends while you drag a tile no longer splits the drag's Undo in two.
+- Holding Enter on **Delete** in a menu no longer confirms the deletion too. In the
+  Data page's list, Enter on a file format of the **Export** menu brings the file and no
+  longer opens the dataset behind it.
 
 ## [0.11.1]
 

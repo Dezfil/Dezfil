@@ -77,10 +77,7 @@ export function ExportControl({
             imageExportAvailable((available) => setImageAvailable(available)),
         )
       }
-      // Both classes on the PORTALED menu: `data-export-menu` rides the
-      // trigger's wrapper, so a selector hung off it never matched the
-      // menu it was meant to size.
-      menuClassName={`${styles.menu} ${styles.exportMenu}`}
+      menuClassName={styles.menu}
       data-export-menu=""
     >
       <MenuBody
@@ -128,13 +125,9 @@ function MenuBody({
             if (!opened) onImageRefused();
             return opened;
           }}
-          className={styles.door}
           disabled={!imageAvailable}
-        >
-          <span className={styles.doorTile} aria-hidden>
+          icon={
             <svg
-              width="16"
-              height="16"
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
@@ -146,15 +139,14 @@ function MenuBody({
               <circle cx="5.7" cy="6.4" r="1.15" />
               <path d="M4 12.2l3.1-3.4 2.1 2.1 2-2.3 2.5 3.4" />
             </svg>
-          </span>
-          <span className={styles.doorText}>
-            <b>Image</b>
-            <small>
-              {imageAvailable
-                ? "A picture of this map, as a PNG"
-                : IMAGE_EXPORT_UNAVAILABLE_MESSAGE}
-            </small>
-          </span>
+          }
+          description={
+            imageAvailable
+              ? "A picture of this map, as a PNG"
+              : IMAGE_EXPORT_UNAVAILABLE_MESSAGE
+          }
+        >
+          Image
         </MenuItem>
       )}
       {/* A group, not loose rows: `menu` children must be items, groups
@@ -163,15 +155,11 @@ function MenuBody({
       {map.layers.length > 0 && (
         <div role="group" aria-label="Layer data">
           <MenuItem
-            className={styles.door}
             onSelect={() => setDataOpen((open) => !open)}
             keepOpen
             expanded={dataOpen}
-          >
-            <span className={styles.doorTile} aria-hidden>
+            icon={
               <svg
-                width="16"
-                height="16"
                 viewBox="0 0 16 16"
                 fill="none"
                 stroke="currentColor"
@@ -183,29 +171,30 @@ function MenuBody({
                 <path d="M2.8 4v8c0 1.1 2.3 2 5.2 2s5.2-.9 5.2-2V4" />
                 <path d="M2.8 8c0 1.1 2.3 2 5.2 2s5.2-.9 5.2-2" />
               </svg>
-            </span>
-            <span className={styles.doorText}>
-              <b>Data</b>
-              <small>A layer&apos;s result as a file</small>
-            </span>
-            <span
-              className={styles.doorChevron}
-              data-open={dataOpen || undefined}
-              aria-hidden
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            }
+            description="A layer's result as a file"
+            end={
+              <span
+                className={styles.chevron}
+                data-open={dataOpen || undefined}
+                aria-hidden
               >
-                <path d="M6 3.5L10.5 8 6 12.5" />
-              </svg>
-            </span>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+              </span>
+            }
+          >
+            Data
           </MenuItem>
           {dataOpen && (
             <div className={styles.layerList}>
@@ -242,6 +231,7 @@ function MenuBody({
                         {LAYER_EXPORT_FORMATS.map((f) => (
                           <MenuItem
                             key={f.format}
+                            plain
                             className={styles.format}
                             onSelect={() =>
                               layerDataDownloads.start(layer.id, f.format)

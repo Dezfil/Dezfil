@@ -69,7 +69,7 @@ test.describe("export image and data", () => {
       const imageDoor = menu.getByRole("menuitem", { name: /Image/ });
       const doorBox = await imageDoor.boundingBox();
       const textBox = await imageDoor
-        .locator("[class*=doorText]")
+        .getByText("Image", { exact: true })
         .boundingBox();
       if (!doorBox || !textBox) throw new Error("door not on screen");
       expect(textBox.x - doorBox.x).toBeLessThan(doorBox.width * 0.35);

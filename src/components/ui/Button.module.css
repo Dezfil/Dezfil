@@ -41,7 +41,7 @@
   color: var(--on-accent);
 }
 
-.btn[data-variant="primary"]:hover:not(:disabled) {
+.btn[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accent-bright);
 }
 
@@ -51,7 +51,7 @@
   background: var(--bg-panel);
 }
 
-.btn[data-variant="secondary"]:hover:not(:disabled) {
+.btn[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -61,7 +61,7 @@
   font-weight: 500;
 }
 
-.btn[data-variant="quiet"]:hover:not(:disabled) {
+.btn[data-variant="quiet"]:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--fg);
   background: var(--bg-hover);
 }
@@ -72,14 +72,14 @@
   background: var(--danger-dim);
 }
 
-.btn[data-variant="danger"]:hover:not(:disabled) {
+.btn[data-variant="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 /* Disabled and busy both read without relying on colour: the label stays,
    the cursor follows the app-wide convention, and a busy button carries a
    visible spinner beside its text. */
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.55;
   cursor: default;
 }

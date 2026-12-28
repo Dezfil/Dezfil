@@ -30,6 +30,7 @@ vi.mock("../ui/Menu", () => ({
   MenuItem: ({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) => (
     <button type="button" role="menuitem" onClick={onSelect}>{children}</button>
   ),
+  MenuLine: () => <span role="separator" />,
 }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };

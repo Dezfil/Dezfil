@@ -8,11 +8,19 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import type { Button } from "./Button";
 import styles from "./Menu.module.css";
+
+/** Enter or Space sent again because it is held down. One press does one
+ * thing: a key still held when a menu opens, closes or asks again must not
+ * press whatever has the focus by then. */
+export const isHeldPress = (e: { key: string; repeat: boolean }) =>
+  e.repeat && (e.key === "Enter" || e.key === " ");
 
 /** Every item can dismiss its own menu without the caller threading a
  * closer through the tree. */
@@ -33,7 +41,11 @@ const MenuClose = createContext<() => void>(() => {});
  * and a transform hijacks fixed descendants. `portalTarget` exists for the
  * published page, where the menu must land inside the theme-scoped wrapper
  * so the reader's theme reaches it — the document body would strand it
- * outside. */
+ * outside.
+ *
+ * The look is the kit's too: the sheet, the row, the group heading and the
+ * line are drawn here, and an adopter passes words, icons and, through
+ * `menuClassName`, at most a width. */
 export function Menu({
   className,
   label,
@@ -41,9 +53,12 @@ export function Menu({
   triggerClassName,
   trigger,
   triggerProps,
+  triggerAs: Own,
+  busy,
   onOpen,
   portalTarget,
   align = "end",
+  side = "below",
   menuClassName,
   children,
   ...data
@@ -57,10 +72,16 @@ export function Menu({
   triggerClassName?: string;
   trigger: ReactNode;
   triggerProps?: { title?: string; "data-hint"?: string };
+  /** The trigger as the application's button, in place of a plain one with
+   * a look of the adopter's. It is named by its own words. While it is busy,
+   * with what the menu started still on its way, it opens nothing and keeps
+   * the focus the menu gave back to it. */
+  triggerAs?: typeof Button;
+  busy?: boolean;
   /** Runs for every opening gesture, immediately before the menu is
    * shown. Consumers use it to refresh state that is only meaningful at
-   * the moment the menu opens. */
-  onOpen?: () => void;
+   * the moment the menu opens. It is handed the trigger. */
+  onOpen?: (trigger: HTMLElement) => void;
   /** Resolves where the open menu mounts, from the trigger element. */
   portalTarget?: (from: HTMLElement) => Element | null;
   /** Which edge of the trigger the menu hangs from. Action menus at the
@@ -68,6 +89,10 @@ export function Menu({
    * start of a toolbar — the project filter — opens under its own left
    * edge, as its reference draws it. */
   align?: "start" | "end";
+  /** Where the menu opens while there is room on both sides. With no room
+   * there it turns to the other. */
+  side?: "below" | "above";
+  /** The menu's width, and nothing of its look. */
   menuClassName?: string;
   children: ReactNode;
 } & Record<`data-${string}`, string | boolean | undefined>) {
@@ -120,8 +145,9 @@ export function Menu({
       below: window.innerHeight - rect.bottom - 14,
       above: rect.top - 14,
     };
-    const fitsBelow = height <= room.below;
-    const opensBelow = fitsBelow || room.below >= room.above;
+    const opensBelow = side === "below"
+      ? height <= room.below || room.below >= room.above
+      : height > room.above && room.below > room.above;
     const maxHeight = Math.max(120, opensBelow ? room.below : room.above);
     setPos({
       top: opensBelow
@@ -133,7 +159,7 @@ export function Menu({
           : Math.max(8, rect.right - width),
       maxHeight,
     });
-  }, [align]);
+  }, [align, side]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -156,7 +182,10 @@ export function Menu({
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
+    // A press elsewhere closes the menu, and so does the focus going
+    // elsewhere, by Tab or by a shortcut: it stays where it went, and the
+    // menu does not answer the next Escape from behind it.
+    const onElsewhere = (e: Event) => {
       const node = e.target as Node;
       if (!wrapRef.current?.contains(node) && !menuRef.current?.contains(node))
         close();
@@ -192,30 +221,63 @@ export function Menu({
     // A resize closes whatever the trigger did: the menu's place and its
     // height were measured for the window as it was.
     const onResize = () => close();
-    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerdown", onElsewhere);
+    document.addEventListener("focusin", onElsewhere);
     document.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onResize);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointerdown", onElsewhere);
+      document.removeEventListener("focusin", onElsewhere);
       document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };
   }, [open, close, closeToTrigger]);
 
-  const moveFocus = (delta: number) => {
+  /** The arrows, Home and End among the rows. From the trigger, which keeps
+   * the focus when a pointer opened the menu, they go in at either end. */
+  const walk = (e: ReactKeyboardEvent) => {
     const all = items();
     const at = all.indexOf(document.activeElement as HTMLElement);
-    all[(at + delta + all.length) % all.length]?.focus();
+    const to = {
+      ArrowDown: at + 1,
+      ArrowUp: (at < 0 ? all.length : at) - 1,
+      Home: 0,
+      End: all.length - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    all[(to + all.length) % all.length]?.focus();
   };
 
   const openMenu = (withFocus: boolean) => {
     focusFirst.current = withFocus;
     const from = triggerRef.current;
-    onOpen?.();
+    if (from) onOpen?.(from);
     setTarget(from ? (portalTarget?.(from) ?? document.body) : document.body);
     setOpen(true);
+  };
+
+  const onTriggerClick = (e: MouseEvent) => {
+    e.stopPropagation();
+    if (busy) return;
+    // Safari does not focus a button on click, and some triggers sit
+    // in focus-within-gated rows: hold focus here explicitly.
+    triggerRef.current?.focus();
+    if (open) close();
+    else openMenu(false);
+  };
+  const onTriggerKeyDown = (e: ReactKeyboardEvent) => {
+    if (isHeldPress(e)) return e.preventDefault();
+    if (open) return walk(e);
+    // A keyboard opening moves focus into the menu; a pointer one
+    // leaves it on the trigger. Enter and Space are handled here
+    // rather than inferred from the click's detail, which is a
+    // brittle way to ask how the button was pressed.
+    if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (!busy) openMenu(true);
   };
 
   return (
@@ -225,46 +287,46 @@ export function Menu({
       className={className}
       data-open={open || undefined}
     >
-      <button
-        {...triggerProps}
-        ref={triggerRef}
-        type="button"
-        className={
-          triggerClassName
-            ? `${styles.trigger} ${triggerClassName}`
-            : styles.trigger
-        }
-        aria-label={triggerLabel ?? label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          // Safari does not focus a button on click, and some triggers sit
-          // in focus-within-gated rows: hold focus here explicitly.
-          triggerRef.current?.focus();
-          if (open) close();
-          else openMenu(false);
-        }}
-        onKeyDown={(e) => {
-          // A keyboard opening moves focus into the menu; a pointer one
-          // leaves it on the trigger. Enter and Space are handled here
-          // rather than inferred from the click's detail, which is a
-          // brittle way to ask how the button was pressed.
-          if (open) return;
-          if (e.key !== "ArrowDown" && e.key !== "Enter" && e.key !== " ")
-            return;
-          e.preventDefault();
-          openMenu(true);
-        }}
-      >
-        {trigger}
-      </button>
+      {Own ? (
+        <Own
+          ref={triggerRef}
+          busy={busy}
+          keepsFocus
+          title={triggerProps?.title}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {trigger}
+        </Own>
+      ) : (
+        <button
+          {...triggerProps}
+          ref={triggerRef}
+          type="button"
+          className={
+            triggerClassName
+              ? `${styles.trigger} ${triggerClassName}`
+              : styles.trigger
+          }
+          aria-label={triggerLabel ?? label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
+        >
+          {trigger}
+        </button>
+      )}
       {open &&
         target &&
         createPortal(
           <span
             ref={menuRef}
-            className={menuClassName}
+            className={
+              menuClassName ? `${styles.sheet} ${menuClassName}` : styles.sheet
+            }
             role="menu"
             aria-label={label}
             style={
@@ -278,15 +340,14 @@ export function Menu({
                   }
                 : { position: "fixed", top: 0, left: 0, visibility: "hidden" }
             }
+            // React sends what happens in here on to whatever holds the
+            // trigger: a list's row, which opens on Enter and on a press. A
+            // press in the menu is the menu's own.
+            onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                moveFocus(e.key === "ArrowDown" ? 1 : -1);
-              } else if (e.key === "Home" || e.key === "End") {
-                e.preventDefault();
-                const all = items();
-                (e.key === "Home" ? all[0] : all[all.length - 1])?.focus();
-              }
+              if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+              if (isHeldPress(e)) e.preventDefault();
+              else walk(e);
             }}
           >
             <MenuClose.Provider value={closeToTrigger}>
@@ -299,6 +360,77 @@ export function Menu({
   );
 }
 
+/** What a row holds: an icon, the words with a description under them, and
+ * what stands at either end (a tick, a count). A list that keeps its own
+ * markup draws its rows with the same. */
+export function MenuRow({
+  icon,
+  start,
+  description,
+  end,
+  children,
+}: {
+  icon?: ReactNode;
+  start?: ReactNode;
+  description?: ReactNode;
+  end?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      {start}
+      {icon && (
+        <span className={styles.icon} aria-hidden>
+          {icon}
+        </span>
+      )}
+      <span className={styles.text}>
+        <span className={styles.label}>{children}</span>
+        {description && (
+          <>
+            {" "}
+            <span className={styles.description}>{description}</span>
+          </>
+        )}
+      </span>
+      {end}
+    </>
+  );
+}
+
+/** For a menu that asks again before it acts, by putting other rows in the
+ * place of its own. The row that was pressed goes with the swap, so the
+ * focus goes on to the first of the new rows, and back to that row when
+ * nothing comes of it. `body` goes on the element that holds the rows. */
+export function useAskAgain<What extends string>() {
+  const [asked, setAsked] = useState<What | null>(null);
+  const body = useRef<HTMLSpanElement>(null);
+  const from = useRef<number | null>(null);
+  const rows = () => [
+    ...(body.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+  ];
+  const ask = (what: What, row: HTMLElement) => {
+    from.current = rows().indexOf(row);
+    setAsked(what);
+  };
+  const cancel = () => setAsked(null);
+  useEffect(() => {
+    if (from.current === null) return;
+    rows()[asked === null ? from.current : 0]?.focus();
+  }, [asked]);
+  return { asked, ask, cancel, body };
+}
+
+/** The heading over a group of rows, which can be named by it. */
+export function MenuHeading({ id, children }: { id?: string; children: ReactNode }) {
+  return <span id={id} className={styles.heading}>{children}</span>;
+}
+
+/** The line between two groups of rows, and above Delete. */
+export function MenuLine() {
+  return <span className={styles.line} role="separator" />;
+}
+
 /** One row of a menu. An item that navigates renders an anchor; one that
  * acts renders a button. Either way it dismisses the menu and hands focus
  * back to the trigger after choosing. An aria-disabled item is the one
@@ -307,17 +439,32 @@ export function Menu({
 export function MenuItem({
   href,
   onSelect,
+  icon,
+  start,
+  description,
+  end,
   danger,
   className,
   title,
   disabled,
   keepOpen,
   expanded,
+  plain,
   children,
 }: {
   href?: string;
-  /** Return false to refuse the action without dismissing the menu. */
-  onSelect?: () => void | boolean;
+  /** Return false to refuse the action without dismissing the menu. It is
+   * handed the row that was pressed. */
+  onSelect?: (row: HTMLElement) => void | boolean;
+  /** Drawn before the words. A menu gives every row an icon, or none. */
+  icon?: ReactNode;
+  /** What stands at the row's start in place of an icon: a tick, or the
+   * room of one. */
+  start?: ReactNode;
+  /** A short line under the words: what the row brings, or why it is held. */
+  description?: ReactNode;
+  /** What stands at the row's end: a count, a tick, an expander's chevron. */
+  end?: ReactNode;
   danger?: boolean;
   /** An unavailable menu action remains in the arrow-key order and can
    * receive focus so its visible reason can be discovered. aria-disabled
@@ -331,47 +478,61 @@ export function MenuItem({
    * disclosure row reads as an ordinary item. Chevrons
    * are aria-hidden, so this is the only channel the state has. */
   expanded?: boolean;
-  /** For menus whose rows are not all the same shape. */
+  /** A button of the adopter's own look that stands inside the menu and
+   * walks with its keys, and is no row of it. */
+  plain?: boolean;
   className?: string;
   title?: string;
   children: ReactNode;
 }) {
   const close = useContext(MenuClose);
-  const handle = (e: MouseEvent) => {
+  const handle = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     if (disabled) {
       e.preventDefault();
       return;
     }
-    const selected = onSelect?.();
+    const selected = onSelect?.(e.currentTarget);
     if (selected === false) e.preventDefault();
     if (!keepOpen && selected !== false) close();
   };
+  const look = plain
+    ? className
+    : className
+      ? `${styles.item} ${className}`
+      : styles.item;
+  const body = plain ? (
+    children
+  ) : (
+    <MenuRow icon={icon} start={start} description={description} end={end}>
+      {children}
+    </MenuRow>
+  );
   if (href !== undefined)
     return (
       <a
         role="menuitem"
         href={href}
-        className={className}
+        className={look}
         title={title}
         aria-disabled={disabled || undefined}
         onClick={handle}
       >
-        {children}
+        {body}
       </a>
     );
   return (
     <button
       type="button"
       role="menuitem"
-      className={className}
+      className={look}
       title={title}
       aria-expanded={expanded}
       aria-disabled={disabled || undefined}
       data-danger={danger || undefined}
       onClick={handle}
     >
-      {children}
+      {body}
     </button>
   );
 }

@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { FieldBox } from "../ui/Field";
+import { isHeldPress, MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
+import kit from "../ui/Menu.module.css";
 import { usePopoverDismiss } from "../ui/Popover";
-import { ChevronIcon, SearchIcon } from "../ui/icons";
+import { CheckIcon, ChevronIcon, SearchIcon } from "../ui/icons";
 import { GeometryGlyph } from "../ui/operation-icons";
 import { currentOption, type PickerOption } from "./node-panel-model";
 import styles from "./InputPicker.module.css";
@@ -16,6 +18,8 @@ import styles from "./InputPicker.module.css";
  * the keyboard: arrows traverse every row so each reason can be read,
  * Enter chooses an accepted one, Escape closes and returns focus. The
  * choice itself is the panel's: this control only says what was picked.
+ * The popover and its rows are the kit menu's, and one row is lit: the
+ * active one, which follows the pointer.
  */
 
 export interface PickerGroups {
@@ -127,7 +131,7 @@ export function InputPicker({
     } else if (e.key === "Enter") {
       e.preventDefault();
       const row = rows[activeIndex];
-      if (row) choose(row);
+      if (row && !isHeldPress(e)) choose(row);
     } else if (e.key === "Escape") {
       // The picker's own Escape: closed here, before the canvas's document
       // listener would read the key as "clear the selection" and close the panel.
@@ -142,12 +146,15 @@ export function InputPicker({
   const onTriggerKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " " || e.key === "Enter") {
       e.preventDefault();
+      if (isHeldPress(e)) return;
       if (open) close();
       else openIt();
     }
   };
 
   const activeRow = open ? rows[activeIndex] : undefined;
+  const tick = (on: boolean) => on && <span className={styles.tick} aria-hidden><CheckIcon /></span>;
+  const unset = current === null || current === "";
   return (
     <div className={styles.wrap} data-input-picker={name}>
       <button
@@ -193,7 +200,7 @@ export function InputPicker({
         </span>
       ) : null}
       {open ? (
-        <div ref={pop} className={styles.pop} data-picker-pop>
+        <div ref={pop} className={`${kit.sheet} ${styles.pop}`} data-picker-pop>
           <FieldBox inner className={styles.search}>
             <SearchIcon />
             <input
@@ -212,30 +219,49 @@ export function InputPicker({
               onKeyDown={onSearchKey}
             />
           </FieldBox>
-          <ul id={listId} role="listbox" aria-label={label} className={styles.list}>
+          <MenuLine />
+          {/* A press on what the list holds leaves the typing in the box. The
+              list itself is let be, for its scrollbar. */}
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className={styles.list}
+            onPointerDown={(e) => {
+              if (e.target !== e.currentTarget) e.preventDefault();
+            }}
+          >
             {!q ? (
               <li
                 id={rowId("unset")}
                 role="option"
-                aria-selected={current === null || current === ""}
-                className={`${styles.row} ${styles.unset}`}
+                aria-selected={unset}
+                className={kit.item}
+                data-one-lit
                 data-active={activeRow?.key === "unset" || undefined}
-                data-on={current === null || current === "" || undefined}
+                data-on={unset || undefined}
                 onMouseEnter={() => setActive(0)}
                 onClick={() => choose({ key: "unset", option: null, refused: false })}
               >
-                <span className={styles.glyph} data-kind="none">
-                  <GeometryGlyph geometryType={null} />
-                </span>
-                <span className={styles.name}>not set</span>
-                <span className={styles.fact} />
+                <MenuRow
+                  start={
+                    <span className={styles.glyph} data-kind="none">
+                      <GeometryGlyph geometryType={null} />
+                    </span>
+                  }
+                >
+                  <span className={styles.source}>
+                    <span className={styles.name} data-unset>
+                      not set
+                    </span>
+                    {tick(unset)}
+                  </span>
+                </MenuRow>
               </li>
             ) : null}
             {groups.map((g) => (
               <li key={g.key} role="presentation">
-                <p className={styles.eyebrow} id={`${listId}-${g.key}`}>
-                  {g.title}
-                </p>
+                <MenuHeading id={`${listId}-${g.key}`}>{g.title}</MenuHeading>
                 <ul role="group" aria-labelledby={`${listId}-${g.key}`} className={styles.group} data-picker-group={g.key}>
                   {g.rows.map((o) => {
                     const key = rowKey(g.key, o);
@@ -249,7 +275,8 @@ export function InputPicker({
                         aria-selected={on}
                         aria-disabled={g.refused || undefined}
                         aria-describedby={g.refused ? whyRow : undefined}
-                        className={styles.row}
+                        className={kit.item}
+                        data-one-lit
                         data-active={activeRow?.key === key || undefined}
                         data-on={on || undefined}
                         data-refused={g.refused || undefined}
@@ -257,16 +284,20 @@ export function InputPicker({
                         onMouseEnter={() => setActive(rows.findIndex((r) => r.key === key))}
                         onClick={() => choose({ key, option: o, refused: g.refused })}
                       >
-                        <span className={styles.glyph} data-kind={kindOf(o)}>
-                          <GeometryGlyph geometryType={glyphType(o.kind)} />
-                        </span>
-                        <span className={styles.name}>{o.label}</span>
-                        <span className={styles.fact}>{o.node ? <span className={styles.nodeTag}>{o.fact === "not named" ? "not named" : "node"}</span> : o.fact}</span>
-                        {g.refused ? (
-                          <span className={styles.why} id={whyRow}>
-                            {o.reason}
+                        <MenuRow
+                          start={
+                            <span className={styles.glyph} data-kind={g.refused ? "none" : kindOf(o)}>
+                              <GeometryGlyph geometryType={glyphType(o.kind)} />
+                            </span>
+                          }
+                          description={g.refused && <span id={whyRow}>{o.reason}</span>}
+                        >
+                          <span className={styles.source}>
+                            <span className={styles.name}>{o.label}</span>{" "}
+                            {tick(on)}
+                            <span className={styles.fact}>{o.node ? <span className={styles.nodeTag}>{o.fact === "not named" ? "not named" : "node"}</span> : o.fact}</span>
                           </span>
-                        ) : null}
+                        </MenuRow>
                       </li>
                     );
                   })}
