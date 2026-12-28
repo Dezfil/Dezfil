@@ -57,7 +57,7 @@ import folderStyles from "./WorkflowFolder.module.css";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { AsyncState } from "./ui/AsyncState";
 import { ErrorNote } from "./ui/ErrorNote";
-import { Select } from "./ui/Field";
+import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { ListHeading } from "./ListHeading";
 import { PlusIcon } from "./ui/icons";
@@ -625,7 +625,7 @@ export function TablesScreen({
             )
           }
         />
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -638,7 +638,7 @@ export function TablesScreen({
             aria-label="Search data"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div className={gallery.chips} role="group" aria-label="Filter tables">
           <button
             className={gallery.filterChip}

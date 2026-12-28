@@ -349,23 +349,15 @@
 }
 
 .searchRow {
-  display: flex;
-  align-items: center;
   gap: 6px;
   padding: 0 4px;
   color: var(--fg-faint);
 }
 
 .search {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  color: var(--fg);
   font-size: 12.5px;
   padding: 4px 2px;
 }
-
 
 .options {
   list-style: none;

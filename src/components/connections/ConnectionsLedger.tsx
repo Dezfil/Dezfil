@@ -9,7 +9,7 @@ import { IconSearch } from "@/components/gallery-icons";
 import { PlusIcon } from "@/components/ui/icons";
 import { AsyncState } from "@/components/ui/AsyncState";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { Select } from "@/components/ui/Field";
+import { FieldBox, Select } from "@/components/ui/Field";
 import { ListHeading } from "@/components/ListHeading";
 import { headingLine } from "@/components/scope/model";
 import { useAsyncCollection } from "@/components/use-async-collection";
@@ -160,7 +160,7 @@ export function ConnectionsLedger() {
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
 
       <div className={gallery.toolbar}>
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -170,7 +170,7 @@ export function ConnectionsLedger() {
             aria-label="Search connections"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort

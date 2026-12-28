@@ -25,7 +25,7 @@ import { AsyncState } from "./ui/AsyncState";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { Select } from "./ui/Field";
+import { FieldBox, Select, TextInput } from "./ui/Field";
 import { ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
@@ -321,7 +321,8 @@ export function ProjectsScreen({
 
   const nameCell = (p: ProjectOverview) =>
     editing?.id === p.id ? (
-      <input
+      <TextInput
+        tier="place"
         className={styles.renameInput}
         value={editing.value}
         autoFocus
@@ -468,7 +469,7 @@ export function ProjectsScreen({
           start): the row no longer waits for the first project, so the
           page never changes shape when one lands. */}
       <div className={gallery.toolbar}>
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -478,7 +479,7 @@ export function ProjectsScreen({
             aria-label="Search projects"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort

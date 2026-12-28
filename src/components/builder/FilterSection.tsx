@@ -6,7 +6,7 @@ import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
-import { TextInput } from "../ui/Field";
+import { FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
@@ -275,7 +275,7 @@ function AddFilterPicker({
       </button>
       {open && (
         <div className={styles.picker} id={panelId} ref={panelRef}>
-          <div className={styles.searchRow}>
+          <FieldBox inner className={styles.searchRow}>
             <SearchIcon />
             <input
               className={styles.search}
@@ -285,7 +285,7 @@ function AddFilterPicker({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-          </div>
+          </FieldBox>
           <ul className={styles.options}>
             {shown.map((f) => (
               <li key={f.name}>

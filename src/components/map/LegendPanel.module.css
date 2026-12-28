@@ -233,10 +233,8 @@
 /* In-place label editor: styled to sit exactly where the
    label text was, caret and all. */
 .labelInput {
+  width: auto;
   font: inherit;
-  color: var(--fg);
-  background: var(--bg-panel);
-  border: 1px solid var(--accent);
   border-radius: var(--radius-chip);
   padding: 0 3px;
   margin: -1px 0;

@@ -430,10 +430,10 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/projects/ExportProjectDialog.module.css :: .fileIn input",
+    "id": "src/components/projects/ExportProjectDialog.module.css :: .fileName",
     "kind": "address",
     "elements": [
-      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <input> #2"
+      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>"
     ]
   },
   {

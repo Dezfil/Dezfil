@@ -75,20 +75,10 @@
 /* ---- rename in place: the card's name becomes an input ---- */
 
 .renameInput {
-  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 2px 7px;
-  min-width: 0;
-  width: 100%;
-}
-
-.renameInput:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 /* Card actions inherit the gallery hover reveal; this span only groups. */

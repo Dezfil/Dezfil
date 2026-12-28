@@ -35,14 +35,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/add-layer/AddLayerCatalog.module.css :: .search::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <input.search>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/assistant/TalkingAbout.module.css :: .entry:disabled, .entry:disabled:hover",
     "kind": "disabled",
     "elements": [
@@ -160,7 +152,7 @@
     "id": "src/components/builder/FilterSection.module.css :: .searchRow",
     "kind": "non-text",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: AddFilterPicker <div.searchRow>"
+      "src/components/builder/FilterSection.tsx :: AddFilterPicker <FieldBox.box.searchRow>"
     ]
   },
   {
@@ -370,27 +362,13 @@
     "id": "src/components/gallery.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/MapsScreen.tsx :: MapsScreen <label.search>",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <label.search>",
-      "src/components/TablesScreen.tsx :: TablesScreen <label.search>",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <label.search>",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <label.search>",
-      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <label.search>",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <label.search>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/gallery.module.css :: .search input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/MapsScreen.tsx :: MapsScreen <input> placeholder \"Search maps…\"",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <input> placeholder \"Search projects…\"",
-      "src/components/TablesScreen.tsx :: TablesScreen <input> placeholder \"Search data…\"",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <input> placeholder \"Search workflows…\"",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <input> placeholder \"Search connections…\"",
-      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\""
+      "src/components/MapsScreen.tsx :: MapsScreen <FieldBox.box.search>",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <FieldBox.box.search>",
+      "src/components/TablesScreen.tsx :: TablesScreen <FieldBox.box.search>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <FieldBox.box.search>",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <FieldBox.box.search>",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <FieldBox.box.search>",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <FieldBox.box.search>"
     ]
   },
   {
@@ -431,14 +409,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/projects/AddItemsDialog.tsx :: AddItemsDialog <span.tile>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/projects/AddToProjectDialog.module.css :: .newNameInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <input.newNameInput> placeholder \"Name the project\""
     ]
   },
   {
@@ -597,15 +567,7 @@
     "id": "src/components/settings/SettingsSearch.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/settings/SettingsSearch.tsx :: SearchField <label.search>"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/settings/SettingsSearch.module.css :: .search input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\""
+      "src/components/settings/SettingsSearch.tsx :: SearchField <FieldBox.box.search>"
     ]
   },
   {
@@ -646,14 +608,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/ui/icons.tsx :: Svg <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/sharing/ShareDialog.module.css :: .pick input::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/sharing/ShareDialog.tsx :: ShareDialog <input>"
     ]
   },
   {
@@ -708,10 +662,10 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/sql/SqlConsole.module.css :: .search::placeholder",
-    "kind": "placeholder",
+    "id": "src/components/sql/SqlConsole.module.css :: .search",
+    "kind": "non-text",
     "elements": [
-      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.search>"
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <FieldBox.box.search>"
     ]
   },
   {
@@ -781,7 +735,34 @@
     "elements": [
       "src/components/OsmPane.tsx :: OsmPane <datalist>",
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}"
+      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
+      "src/components/MapsScreen.tsx :: MapsScreen <input> placeholder \"Search maps…\"",
+      "src/components/MapsScreen.tsx :: MapsScreen <kbd> \"/\"",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <input> placeholder \"Search projects…\"",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <kbd> \"/\"",
+      "src/components/TablesScreen.tsx :: TablesScreen <input> placeholder \"Search data…\"",
+      "src/components/TablesScreen.tsx :: TablesScreen <kbd> \"/\"",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <input> placeholder \"Search workflows…\"",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <kbd> \"/\"",
+      "src/components/builder/FilterSection.tsx :: AddFilterPicker <input.search> placeholder \"Search fields…\"",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <input> placeholder \"Search connections…\"",
+      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <kbd> \"/\"",
+      "src/components/gallery-icons.tsx :: IconSearch <circle>",
+      "src/components/gallery-icons.tsx :: IconSearch <path>",
+      "src/components/gallery-icons.tsx :: Stroke <svg> {children}",
+      "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
+      "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\"",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <input.pickInput>",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <span.token> {person.name}",
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.searchInput>",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
+      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <kbd> \"/\"",
+      "src/components/ui/icons.tsx :: SearchIcon <circle>",
+      "src/components/ui/icons.tsx :: SearchIcon <path>",
+      "src/components/ui/icons.tsx :: Svg <svg> {children}",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\"",
+      "src/components/users/UsersScreen.tsx :: UsersScreen <kbd> \"/\"",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
     ]
   },
   {
@@ -845,7 +826,22 @@
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed>",
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"Caption under the number\"",
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"km/h, trips, %…\"",
-      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <Textarea.field.noteText>"
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <Textarea.field.noteText>",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <TextInput.field.renameInput>",
+      "src/components/WorkflowScreen.tsx :: CrumbName <TextInput.field.nameInput>",
+      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <TextInput.field.nameInput>",
+      "src/components/builder/LayerList.tsx :: LayerList <TextInput.field.renameInput>",
+      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <TextInput.field.search>",
+      "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <TextInput.field.search> placeholder \"Search operations…\"",
+      "src/components/map/LegendPanel.tsx :: InlineLabel <TextInput.field.labelInput>",
+      "src/components/projects/AddItemsDialog.tsx :: AddItemsDialog <TextInput.field.search> placeholder \"Search…\"",
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.findInput> placeholder \"Find a project…\"",
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.newNameInput> placeholder \"Name the project\"",
+      "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.nameInput>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.noteInput>",
+      "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <TextInput.field.nameInput>",
+      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>"
     ]
   },
   {
@@ -924,7 +920,7 @@
     "id": "src/components/workflow-canvas/InputPicker.module.css :: .search",
     "kind": "non-text",
     "elements": [
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <div.search>"
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <FieldBox.box.search>"
     ]
   },
   {
@@ -966,14 +962,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/ui/icons.tsx :: Svg <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .paneSearchInput::placeholder",
-    "kind": "placeholder",
-    "elements": [
-      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <input.paneSearchInput>"
     ]
   },
   {
@@ -1097,14 +1085,14 @@
     ],
     "inside": [
       "src/components/map/LegendPanel.tsx :: InlineLabel <button.editable> {display}",
-      "src/components/map/LegendPanel.tsx :: InlineLabel <input.labelInput>",
       "src/components/map/LegendPanel.tsx :: LegendBlock <button.editable> {content}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[p.channel]}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[s.channel]}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span.rampCenter> \"◦\" {p.ramp.center}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {content}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[0]}",
-      "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[1]}"
+      "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[1]}",
+      "src/components/map/LegendPanel.tsx :: InlineLabel <TextInput.field.labelInput>"
     ]
   },
   {
@@ -1751,7 +1739,6 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.currentWhy> \"Not accepted:\" {chosen.reason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <p.eyebrow> {g.title}",
@@ -1804,7 +1791,8 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {refusals[input.name]}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>"
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
     ]
   },
   {

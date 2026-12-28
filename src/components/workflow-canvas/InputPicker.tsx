@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { FieldBox } from "../ui/Field";
 import { usePopoverDismiss } from "../ui/Popover";
 import { ChevronIcon, SearchIcon } from "../ui/icons";
 import { GeometryGlyph } from "../ui/operation-icons";
@@ -201,10 +202,11 @@ export function InputPicker({
       ) : null}
       {open ? (
         <div ref={pop} className={styles.pop} data-picker-pop>
-          <div className={styles.search}>
+          <FieldBox inner className={styles.search}>
             <SearchIcon />
             <input
               ref={search}
+              className={styles.searchInput}
               type="text"
               value={query}
               placeholder="Search sources…"
@@ -217,7 +219,7 @@ export function InputPicker({
               }}
               onKeyDown={onSearchKey}
             />
-          </div>
+          </FieldBox>
           <ul id={listId} role="listbox" aria-label={label} className={styles.list}>
             {!q ? (
               <li

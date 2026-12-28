@@ -27,7 +27,7 @@ import { WorkflowStatusChip } from "./WorkflowStatusChip";
 import { AsyncState } from "./ui/AsyncState";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { Select } from "./ui/Field";
+import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { actionLabel } from "./projects/add-model";
 import { PlusIcon } from "./ui/icons";
@@ -388,7 +388,7 @@ export function WorkflowsScreen() {
             )
           }
         />
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -398,7 +398,7 @@ export function WorkflowsScreen() {
             aria-label="Search workflows"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div
           className={gallery.chips}
           role="group"

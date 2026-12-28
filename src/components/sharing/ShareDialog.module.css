@@ -58,37 +58,16 @@
 
 .pick {
   flex: 1;
-  min-width: 0;
   min-height: 34px;
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 4px;
   padding: 3px 6px 3px 8px;
   cursor: text;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  transition: border-color var(--dur-micro) ease;
 }
 
-.pick:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
-.pick input {
-  flex: 1;
+.pickInput {
   min-width: 120px;
   height: 26px;
-  border: 0;
-  background: none;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.pick input::placeholder {
-  color: var(--fg-faint);
 }
 
 .token {

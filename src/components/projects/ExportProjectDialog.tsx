@@ -15,7 +15,7 @@ import { CheckIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { Select } from "../ui/Field";
+import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { Spinner } from "../Spinner";
 import { type WorkflowListing } from "../workflow-model";
 import { archiveBaseName } from "@/lib/export/project-archive";
@@ -450,9 +450,11 @@ export function ExportProjectDialog({
       </div>
       <div className={styles.reviewForm}>
         <label className={styles.field}>
-          <span>File name</span>
+          <FieldLabel>File name</FieldLabel>
           <span className={styles.fileIn}>
-            <input
+            <TextInput
+              tier="place"
+              className={styles.fileName}
               value={file}
               spellCheck={false}
               autoComplete="off"
@@ -463,7 +465,7 @@ export function ExportProjectDialog({
           </span>
         </label>
         <label className={styles.field}>
-          <span>Dataset format</span>
+          <FieldLabel>Dataset format</FieldLabel>
           <Select
             tier="place"
             className={styles.formatSelect}

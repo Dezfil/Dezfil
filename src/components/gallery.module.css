@@ -92,41 +92,19 @@
 }
 
 .search {
-  display: flex;
-  align-items: center;
   gap: 8px;
   height: var(--control);
   padding: 0 12px;
   border-radius: var(--radius-control);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
   min-width: 220px;
   flex: 0 1 300px;
   color: var(--fg-faint);
-  transition: border-color var(--dur-micro) ease;
-}
-
-.search:focus-within {
-  border-color: var(--accent);
 }
 
 .search svg {
   width: 15px;
   height: 15px;
   flex: none;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  font-size: var(--text-body);
-  color: var(--fg);
-}
-
-.search input::placeholder {
-  color: var(--fg-faint);
 }
 
 .search kbd {

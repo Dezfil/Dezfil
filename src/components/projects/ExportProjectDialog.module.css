@@ -306,32 +306,18 @@
   flex: 1;
 }
 
-.field > span:first-child {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-
 .fileIn {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.fileIn input {
+.fileName {
   flex: 1;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: var(--text-body);
   font-family: var(--font-mono);
-}
-
-.fileIn input:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .ext {

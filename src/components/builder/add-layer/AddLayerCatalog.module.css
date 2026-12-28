@@ -220,20 +220,8 @@
 .search {
   height: 34px;
   padding: 0 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-panel);
-  color: var(--fg);
   font-size: 13px;
   flex-shrink: 0;
-}
-
-.search:focus {
-  border-color: var(--accent);
-}
-
-.search::placeholder {
-  color: var(--fg-faint);
 }
 
 .tableList {

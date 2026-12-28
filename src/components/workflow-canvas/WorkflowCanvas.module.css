@@ -695,23 +695,7 @@
 }
 
 .paneSearchInput {
-  width: 100%;
-  height: var(--control-compact);
   padding: 0 10px 0 30px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-raised);
-  font-size: var(--text-label);
-  color: var(--fg);
-}
-
-.paneSearchInput:focus {
-  border-color: var(--accent);
-  background: var(--bg-panel);
-}
-
-.paneSearchInput::placeholder {
-  color: var(--fg-faint);
 }
 
 .paneBody {

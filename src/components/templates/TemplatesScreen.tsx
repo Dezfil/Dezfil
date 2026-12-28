@@ -12,6 +12,7 @@ import gallery from "../gallery.module.css";
 import { ListHeading } from "../ListHeading";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
+import { FieldBox } from "../ui/Field";
 import { AsyncState, useAsync } from "../ui/AsyncState";
 import { InfoIcon } from "../ui/icons";
 import { holdPicturesWhenIdle } from "../held-pictures";
@@ -164,7 +165,7 @@ export function TemplatesScreen() {
       />
       {narrowing && (
         <div className={gallery.toolbar}>
-          <label className={gallery.search}>
+          <FieldBox as="label" className={gallery.search}>
             <IconSearch />
             <input
               ref={searchRef}
@@ -174,7 +175,7 @@ export function TemplatesScreen() {
               aria-label="Search templates"
             />
             <kbd>/</kbd>
-          </label>
+          </FieldBox>
           <div className={gallery.chips} role="group" aria-label="Filter templates">
             {/* Counts appear once the list has answered: a chip saying 0
                 while it is read would be wrong. */}

@@ -6,6 +6,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import { formatCount, type TableListing } from "../api";
 import { groupTables } from "../builder/drawer/derived-tables";
 import { geometryGlyphType } from "../geometry-class";
+import { TextInput } from "../ui/Field";
 import { DatabaseIcon, PlusIcon, SearchIcon } from "../ui/icons";
 import { TabPanel, Tabs } from "../ui/Tabs";
 import { GeometryGlyph, OperationGlyph, ToolsIcon } from "../ui/operation-icons";
@@ -231,7 +232,7 @@ function ListingPane({
       <div className={styles.paneTop}>
         <div className={styles.paneSearch}>
           <SearchIcon />
-          <input
+          <TextInput
             type="search"
             className={styles.paneSearchInput}
             value={query}
