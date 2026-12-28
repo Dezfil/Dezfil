@@ -2,7 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ASSISTANT_ACCOUNT_CAPACITY, ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { conversation } from "./conversation-store";
-import { HostEvent } from "@/components/testing/dom-host";
+import { layOut } from "./testing/laid-out";
 import { asked, ended, lines, memoryStorage, refusal, waitingPane, waits } from "./testing/waiting-pane";
 
 /**
@@ -178,23 +178,9 @@ it("the way to a map closes the note behind the person", async () => {
 });
 
 describe("where the message stands in the conversation", () => {
-  const note = () => pane.container.querySelector("[data-limit-note]")!, conversationOf = () => pane.container.querySelector("[data-transcript]")!;
-  /** The host lays nothing out, so this does: a finished turn is 100 high, the
-   * message 60 and each of its rows 100 more. */
-  const layOut = (room: number) => {
-    const box = conversationOf(), turns = () => box.querySelectorAll("[data-turn]").length * 100, end = () => Math.max(0, turns() + (note() ? 60 + rows().length * 100 : 0) - room);
-    let at = 0;
-    const shown = () => Math.min(at, end()), scrollTo = ({ top }: { top: number }) => { at = Math.max(0, Math.min(top, end())); box.dispatchEvent(new HostEvent("scroll")); };
-    Object.defineProperties(box, {
-      clientHeight: { get: () => room }, scrollHeight: { get: () => end() + room }, scrollTop: { get: shown },
-      scrollTo: { value: scrollTo }, getBoundingClientRect: { value: () => ({ top: 0 }) },
-    });
-    const seen = vi.spyOn(Object.getPrototypeOf(box), "getBoundingClientRect").mockImplementation(function (this: unknown) { return { top: this === note() ? turns() - shown() : 0 }; });
-    laidOut.push(() => seen.mockRestore());
-    return { shown, top: () => turns() - shown(), scrollBy: (by: number) => scrollTo({ top: shown() + by }) };
-  };
-  const laidOut: (() => void)[] = [];
-  afterEach(() => { for (const undo of laidOut.splice(0)) undo(); });
+  let laid: ReturnType<typeof layOut> | undefined;
+  afterEach(() => { laid?.undo(); laid = undefined; });
+  const place = (room: number) => laid = layOut(pane.container, { room });
   const talked = (turns: number) => conversation.set({ turns: Array.from({ length: turns }, (_, i) => ({ role: "assistant" as const, text: `Reply ${i}.`, runId: `earlier-${i}` })) });
 
   it("begins at its first line where it doesn't fit, and a Cancel leaves the place alone", async () => {
@@ -202,31 +188,31 @@ describe("where the message stands in the conversation", () => {
     await pane.open("B");
     talked(6);
     await pane.open("A");
-    const place = layOut(150);
+    const { topOf, scrollBy } = place(150);
     await pane.send("Colour the parks");
     expect(rows()).toHaveLength(4);
-    expect(place.top(), "the sentence that says why").toBe(0);
+    expect(topOf.note(), "the sentence that says why").toBe(0);
     // On to the rows further down. This tab had shown the action of the first
     // one, so its finished turn comes in above.
-    place.scrollBy(80);
+    scrollBy(80);
     await cancel(0);
     expect(pane.turns()).toHaveLength(7);
-    expect(place.top()).toBe(-80);
+    expect(topOf.note()).toBe(-80);
     await cancel(2);
-    expect(place.top()).toBe(-80);
+    expect(topOf.note()).toBe(-80);
   });
   it("is at the end of the conversation where it fits, and so is every turn after it", async () => {
     pane.server.hold(waits(BUSES));
     await pane.open("A");
     talked(6);
     await pane.settle();
-    const place = layOut(400);
+    const { shown } = place(400);
     await pane.send("Colour the parks");
     expect(rows()).toHaveLength(1);
-    expect(place.shown()).toBe(6 * 100 + 160 - 400);
+    expect(shown()).toBe(6 * 100 + 160 - 400);
     full = null;
     await again();
     expect(pane.turns()).toHaveLength(7);
-    expect(place.shown()).toBe(7 * 100 - 400);
+    expect(shown()).toBe(7 * 100 - 400);
   });
 });

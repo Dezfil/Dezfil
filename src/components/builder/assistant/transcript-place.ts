@@ -1,41 +1,70 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
-const TRANSCRIPT = "[data-transcript]", OWN_PLACE = "[data-limit-note]";
+const TRANSCRIPT = "[data-transcript]";
+type Part = RefObject<HTMLElement | null>;
 
-/** Something new was said: the conversation shows its end. Not while the limit
- * message stands there, which keeps a place of its own. */
+/** What keeps a place of its own in the conversation: a card that waits for its
+ * answer, or else the limit message. */
+const ownPlace = (transcript: HTMLElement) =>
+  transcript.querySelector<HTMLElement>("[data-card-place]") ?? transcript.querySelector<HTMLElement>("[data-limit-note]");
+
+/** Something new was said: the conversation shows its end. */
 export function followEnd(transcript: HTMLElement | null) {
-  if (transcript && !transcript.querySelector(OWN_PLACE)) transcript.scrollTo({ top: transcript.scrollHeight });
+  if (transcript && !ownPlace(transcript)) transcript.scrollTo({ top: transcript.scrollHeight });
 }
 
 /**
- * The place of the limit message, whose first line says why nothing was sent.
- * As it appears, and again as its rows come, the conversation shows its end,
- * but never more of it than from that line on. From then on the message stays
- * where the person has it: what a Cancel finishes comes in above it, and the
- * button under their finger may not move away for that.
+ * The place of a part whose first line has to be read: a card's says what the
+ * person agrees to, the limit message's why nothing was sent. As it appears,
+ * and again with `news` of it, the conversation shows its end, but never more
+ * of it than from that line on. From then on the part stays where the person
+ * has it: what comes in above it may not move a button away from under their
+ * finger. Gives back the first of the two, for whoever has another reason.
  */
-export function useLimitNotePlace(note: RefObject<HTMLElement | null>, rowsRead: boolean) {
+export function useOwnPlace(part: Part, news?: unknown): () => void {
   /** How far below the transcript's upper edge it begins. */
   const place = useRef(0);
-  useLayoutEffect(() => {
-    const transcript = note.current?.closest<HTMLElement>(TRANSCRIPT);
+  const show = useCallback(() => {
+    const transcript = transcriptOf(part);
     if (!transcript) return;
-    const keep = () => { place.current = below(note, transcript); };
-    transcript.scrollTo({ top: Math.min(transcript.scrollTop + below(note, transcript), transcript.scrollHeight - transcript.clientHeight) });
-    keep();
+    if (ownPlace(transcript) === part.current) {
+      transcript.scrollTo({ top: Math.min(transcript.scrollTop + below(part, transcript), transcript.scrollHeight - transcript.clientHeight) });
+    }
+    place.current = below(part, transcript);
+  }, [part]);
+  useLayoutEffect(show, [show, news]);
+  useLayoutEffect(() => {
+    const transcript = transcriptOf(part);
+    if (!transcript) return;
+    const keep = () => { place.current = below(part, transcript); };
     transcript.addEventListener("scroll", keep);
     return () => transcript.removeEventListener("scroll", keep);
-  }, [note, rowsRead]);
-  // After every drawing: the message is drawn with the conversation around it.
+  }, [part]);
+  // After every drawing: the part is drawn with the conversation around it.
   useLayoutEffect(() => {
-    const transcript = note.current?.closest<HTMLElement>(TRANSCRIPT);
+    const transcript = transcriptOf(part);
     if (!transcript) return;
-    const moved = below(note, transcript) - place.current;
+    const moved = below(part, transcript) - place.current;
     if (Math.abs(moved) < 1) return;
-    transcript.scrollTo({ top: transcript.scrollTop + moved });
-    place.current = below(note, transcript);
+    if (ownPlace(transcript) === part.current) transcript.scrollTo({ top: transcript.scrollTop + moved });
+    place.current = below(part, transcript);
   });
+  return show;
 }
-const below = (note: RefObject<HTMLElement | null>, transcript: HTMLElement) =>
-  note.current ? note.current.getBoundingClientRect().top - transcript.getBoundingClientRect().top : 0;
+
+/** The same for a card, which is also shown from its first line when the
+ * conversation gets another size: a phone is turned, its sheet rises. */
+export function useCardPlace(card: Part, news?: unknown) {
+  const show = useOwnPlace(card, news);
+  useEffect(() => {
+    const transcript = transcriptOf(card);
+    if (!transcript || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(show);
+    sizes.observe(transcript);
+    return () => sizes.disconnect();
+  }, [card, show]);
+}
+
+const transcriptOf = (part: Part) => part.current?.closest<HTMLElement>(TRANSCRIPT) ?? null;
+const below = (part: Part, transcript: HTMLElement) =>
+  part.current ? part.current.getBoundingClientRect().top - transcript.getBoundingClientRect().top : 0;

@@ -123,7 +123,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
               onInsert={insertable && view.runId ? (index, sql) => markInserted(view.runId!, index, onInsert!(sql, (view.origin as { draft: string }).draft)) : undefined}
               refusal={answerRefused && view.runId === answerRefused.runId
                 ? <PaneFailureNote failure={answerRefused.failure} onDismiss={forgetRefusal} /> : undefined}
-              confirmation={view.live ? { promptId: confirmPromptId, busy, resolve } : undefined}
+              confirmation={view.live ? { promptId: confirmPromptId, busy, resolve, below: error } : undefined}
             />
           );
         })}

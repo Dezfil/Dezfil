@@ -6,7 +6,7 @@ import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { json, RequestError, runPath } from "./assistant-transport";
 import { conversation } from "./conversation-store";
-import { useLimitNotePlace } from "./transcript-place";
+import { useOwnPlace } from "./transcript-place";
 import styles from "./LimitNote.module.css";
 
 /**
@@ -23,7 +23,7 @@ export function LimitNote({ sentence, onDismiss }: { sentence: string; onDismiss
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const note = useRef<HTMLDivElement>(null);
-  useLimitNotePlace(note, waiting !== null);
+  useOwnPlace(note, waiting !== null);
   useEffect(() => {
     let left = false;
     read().then((pending) => { if (!left) setWaiting(pending); }, () => {});

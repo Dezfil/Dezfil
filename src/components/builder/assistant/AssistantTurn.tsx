@@ -36,7 +36,7 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
   /** Why this turn's last answer was not taken. */
   refusal?: React.ReactNode;
   /** The live turn's card controls. */
-  confirmation?: { promptId: string; busy: boolean; resolve: (actionId: string, approved: boolean) => void };
+  confirmation?: { promptId: string; busy: boolean; resolve: (actionId: string, approved: boolean) => void; below: unknown };
 }) {
   const indicators = { phase, text: view.text, entries: view.entries, pending: view.pending, streaming };
   // The observation's displayed sentence lives on the note, not in the
@@ -60,7 +60,7 @@ export function AssistantTurn({ view, phase = "idle", streaming = false, layerDa
         <DownloadDoor key={d.kind === "layer" ? `${d.layerId}:${d.format}` : d.href} door={d} layerDataDownloads={layerDataDownloads} />
       ))}
       {view.live && confirmation && (
-        <AssistantConfirmation key={view.pending?.id} pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} />
+        <AssistantConfirmation key={view.pending?.id} pending={view.pending} promptId={confirmation.promptId} busy={confirmation.busy} resolve={confirmation.resolve} below={confirmation.below} />
       )}
     </div>
   );
