@@ -605,3 +605,49 @@ for (const theme of ["light", "dark"] as const) for (const [width, height] of [[
       expect(await api(page, "GET", `/api/assistant/runs/${run}`)).toMatchObject({ state: "interrupted", confirmations: [{ decision: "superseded" }] });
     });
   });
+
+/** What shows of the card inside the conversation's own box, and where the
+ * phone's sheet rests. */
+const shows = (page: Page) => card(page).evaluate((waiting) => {
+  const box = waiting.closest("[data-transcript]")!.getBoundingClientRect(), [title, sentence] = waiting.querySelectorAll("p");
+  const lines = (words: Element) => { const range = document.createRange(); range.selectNodeContents(words); return [...range.getClientRects()]; };
+  const inside = ({ top, bottom }: DOMRect) => top >= box.top - 0.5 && bottom <= box.bottom + 0.5;
+  return {
+    firstLine: inside(lines(title)[0]), title: lines(title).every(inside), sentence: lines(sentence).every(inside),
+    buttons: [...waiting.querySelectorAll("button")].every((button) => inside(button.getBoundingClientRect())), stop: document.body.dataset.builderSheet,
+  };
+});
+const WHOLE = { firstLine: true, title: true, sentence: true, buttons: true };
+test.describe("on a small phone", () => {
+  test.use(PHONE);
+  for (const [width, height] of [[360, 640], [375, 667], [390, 780]] as const) for (const [length, name] of [
+    ["a short", "Cranes"], ["a long", "Collisions per 100,000 residents by neighbourhood, weekday evenings in the winter months"],
+  ] as const) test(`at ${width} × ${height} a card with ${length} name shows whole, and from its first line where the sheet leaves too little room`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const [here] = await places(page, name);
+    await page.goto("/maps");
+    await park(page, "Publish this map", publish(here.id), here.id);
+    await load(page, here);
+    await expect.poll(() => shows(page)).toEqual({ ...WHOLE, stop: "2" });
+    // Pulled down by hand, to the middle.
+    const handle = page.locator("[data-builder-pane]").getByRole("button", { name: /^Show (more|less)$/ });
+    await handle.click();
+    await handle.click();
+    await expect.poll(() => shows(page)).toMatchObject({ firstLine: true, buttons: false, stop: "1" });
+    // On its side the sheet is as low as the screen.
+    await page.setViewportSize({ width: height, height: width });
+    await expect.poll(async () => (await shows(page)).firstLine).toBe(true);
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => shows(page)).toEqual({ ...WHOLE, stop: "2" });
+    await stopButton(page).click();
+    await expect(card(page)).toHaveCount(0);
+    // As the answer to a message, while the pane is open.
+    await pane(page).getByRole("button", { name: "Close assistant" }).click();
+    await openPane(page);
+    expect(await page.evaluate(() => document.body.dataset.builderSheet)).toBe("1");
+    await ask(page, "Publish it after all", publish(here.id));
+    await expect.poll(() => shows(page)).toEqual({ ...WHOLE, stop: "2" });
+    await stopButton(page).click();
+    await expect(card(page)).toHaveCount(0);
+  });
+});
