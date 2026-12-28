@@ -39,7 +39,8 @@ function meets(way: Way, sx: number, sy: number, tx: number, ty: number): boolea
  * darker than the line), presented by three independent facts —
  * attachment (port or the SQL node's side), time (present, proposed,
  * lineage) and condition (broken, stale) — as reference 12's edge kinds.
- * Proposed and built-from carry their word.
+ * Proposed and built-from carry their word: above the curve's middle, or on
+ * the longest level run of a way.
  */
 export function ReadEdge({ id, sourceX, sourceY, targetX, targetY, data }: EdgeProps<ReadFlowEdge>) {
   const e = data?.edge;
@@ -65,7 +66,12 @@ export function ReadEdge({ id, sourceX, sourceY, targetX, targetY, data }: EdgeP
           <span
             className={styles.edgeWord}
             data-time={e?.time}
-            style={{ transform: `translate(-50%, -100%) translate(${curve.labelX}px, ${curve.labelY - 4}px)` }}
+            data-bent={way ? true : undefined}
+            style={{
+              transform: way
+                ? `translate(-50%, -50%) translate(${way.word.x}px, ${way.word.y}px)`
+                : `translate(-50%, -100%) translate(${curve.labelX}px, ${curve.labelY - 4}px)`,
+            }}
           >
             {word}
           </span>

@@ -118,6 +118,17 @@ describe("one bent line", () => {
     expect(html).toContain('points="548,222.5 548,233.5 558,228"');
   });
 
+  it("carries its word centred on its longest level run, and a curve above its middle", () => {
+    const placeOf = (html: string) => /<span[^>]*style="transform:([^"]+)"[^>]*>([^<]+)</.exec(html)?.slice(1);
+    expect(placeOf(draw("proposed"))).toEqual(["translate(-50%, -50%) translate(301px, 364px)", "proposed"]);
+    expect(placeOf(draw("lineage"))).toEqual(["translate(-50%, -50%) translate(301px, 364px)", "built from"]);
+    expect(draw("lineage")).toContain("data-bent");
+    expect(placeOf(draw("present"))).toBeUndefined();
+    const curve = draw("proposed", { x: 162, y: 300 });
+    expect(placeOf(curve)).toEqual(["translate(-50%, -100%) translate(358px, 260px)", "proposed"]);
+    expect(curve).not.toContain("data-bent");
+  });
+
   it("is drawn on the curve when its ends are not where its ports are", () => {
     // Half a pixel of measuring is no move; a tile that moved a step is one.
     expect(draw("present", { x: 162.4, y: 364.5 })).toContain(way.path);

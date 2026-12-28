@@ -19,7 +19,7 @@ import type { CanvasGraph } from "./graph";
 import { lineWays, standingOn, type WayLine, type WayTile } from "./line-ways";
 import { initialPositions } from "./placement";
 import { referenceCurve } from "./ReadEdge";
-import { lineEnd, lineStart } from "./tile-geometry";
+import { lineEnd, lineStart, tileParts } from "./tile-geometry";
 import { cross, judge, levelDistance, levelRuns } from "./way-checker";
 
 /**
@@ -278,6 +278,28 @@ describe("a bent line", () => {
     // The first run is the short one here: the word sits over the tiles.
     const row = canvases["three tables and two joins in one row"].on;
     for (const over of lineWays(row.tiles, row.lines).ways.values()) expect(over.word.y).toBe(Math.min(...levelRuns(over.path).map((r) => r.y)));
+  });
+
+  it("leaves a word 16 high room on that run", () => {
+    // The box ends where the run does; a word no longer than its run is
+    // inside it.
+    const covered: string[] = [];
+    for (const { name, on } of [...Object.entries(canvases).map(([name, c]) => ({ name, on: c.on })), ...madeUpCanvases(6)]) {
+      for (const [id, { word, path }] of lineWays(on.tiles, on.lines).ways) {
+        const runs = levelRuns(path);
+        const run = runs.find((r) => Math.abs(r.y - word.y) < 0.02 && Math.abs((r.from + r.to) / 2 - word.x) < 0.02);
+        expect(run, `${name}: ${path}`).toBeDefined();
+        expect(run!.to - run!.from).toBeGreaterThan(Math.max(...runs.map((r) => r.to - r.from)) - 1);
+        const box = { left: run!.from, right: run!.to, top: word.y - 8, bottom: word.y + 8 };
+        for (const tile of on.tiles) {
+          for (const part of tileParts(tile.kind, tile)) {
+            const over = Math.min(box.bottom, part.bottom) - Math.max(box.top, part.top) > 0.05 && Math.min(box.right, part.right) - Math.max(box.left, part.left) > 0.05;
+            if (over) covered.push(`${name}: ${id} over ${tile.id}`);
+          }
+        }
+      }
+    }
+    expect(covered).toEqual([]);
   });
 });
 
