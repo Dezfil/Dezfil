@@ -33,7 +33,7 @@ import { setOwn } from "./set-own";
 export type RenderValue =
   | { kind: "text" | "json" | "tree" | "number"; sql: string }
   | { kind: "list"; sql: string; item: RenderValue }
-  | { kind: "struct"; sql: string; names: readonly string[]; fields: readonly RenderValue[] }
+  | { kind: "struct"; sql: string; /** Null for a tuple, whose fields have no names. */ names: readonly string[] | null; fields: readonly RenderValue[] }
   | { kind: "map"; sql: string; value: RenderValue }
   | { kind: "union"; sql: string; tags: readonly string[]; members: readonly RenderValue[] };
 
@@ -114,17 +114,14 @@ export function renderValueProjection(expression: string, type: DuckDBType, dept
       const item = renderValueProjection(child, type.valueType, depth + 1);
       // A fixed-size array becomes a list for the subquery to unnest.
       const items = holdsJson(type.valueType)
-        ? walkedItems(type.typeId === DuckDBTypeId.ARRAY ? `list_transform(${expression}, ${child} -> ${child})` : expression, child, depth, item.sql)
-        : `list_transform(${expression}, ${child} -> ${item.sql})`;
+        ? walkedItems(type.typeId === DuckDBTypeId.ARRAY ? `list_transform(${expression}, lambda ${child}: ${child})` : expression, child, depth, item.sql)
+        : `list_transform(${expression}, lambda ${child}: ${item.sql})`;
       return { kind: "list", sql: nullable(`struct_pack(items := ${items})`), item };
     }
     case DuckDBTypeId.STRUCT: {
-      // An unnamed tuple serializes every field under the empty name; the
-      // parser keeps the last. Named fields are unique.
-      const indices = type.entryNames.map((_, i) => i).filter(i => type.entryNames.lastIndexOf(type.entryNames[i]) === i);
-      const fields = indices.map(i => renderValueProjection(type.entryNames[i]
-        ? `${expression}.${quoteIdent(type.entryNames[i])}` : `struct_extract(${expression}, ${i + 1})`, type.entryTypes[i], depth + 1));
-      return { kind: "struct", sql: nullable(`struct_pack(${fields.map((f, i) => `v${i} := ${f.sql}`).join(", ")})`), names: indices.map(i => type.entryNames[i]), fields };
+      const fields = type.entryNames.map((name, i) => renderValueProjection(name
+        ? `${expression}.${quoteIdent(name)}` : `struct_extract(${expression}, ${i + 1})`, type.entryTypes[i], depth + 1));
+      return { kind: "struct", sql: nullable(`struct_pack(${fields.map((f, i) => `v${i} := ${f.sql}`).join(", ")})`), names: type.isTuple ? null : type.entryNames, fields };
     }
     case DuckDBTypeId.MAP: {
       // to_json names each member by its key's text, which the engine
@@ -134,7 +131,7 @@ export function renderValueProjection(expression: string, type: DuckDBType, dept
       const entry = `struct_pack(key_bytes := ${stringByteLength(key)}, key := ${key}, value := ${value.sql})`;
       const items = holdsJson(type.valueType)
         ? walkedItems(`map_entries(${expression})`, child, depth, entry)
-        : `list_transform(map_entries(${expression}), ${child} -> ${entry})`;
+        : `list_transform(map_entries(${expression}), lambda ${child}: ${entry})`;
       return { kind: "map", sql: nullable(`struct_pack(items := ${items})`), value };
     }
     case DuckDBTypeId.UNION: {
@@ -218,7 +215,8 @@ export function decodeRenderValue(vector: DuckDBVector, index: number, value: Re
       return result;
     }
     case "struct": {
-      budget.take(2 + Math.max(0, value.names.length - 1));
+      budget.take(2 + Math.max(0, value.fields.length - 1));
+      if (!value.names) return value.fields.map((field, i) => decodeRenderValue(cell.entryVectorAt(i), index, field, budget));
       const result: Record<string, unknown> = {};
       for (let i = 0; i < value.names.length; i++) {
         budget.take(jsonBytes(value.names[i]) + 1);

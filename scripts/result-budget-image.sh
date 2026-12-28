@@ -36,7 +36,7 @@ start() {
   done
   test "$ready" = 1
 }
-start "$small" 3401 32
+start "$small" 3401 64
 docker exec "$small" node /probes/query-result-budget-probe.mjs http://127.0.0.1:3401 container --refused
 start "$normal" 3402 512
 if test "$mode" = --quick; then

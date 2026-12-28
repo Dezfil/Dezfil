@@ -2,7 +2,7 @@ import { projectionRejection } from "./projection-policy";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { parseSql, sqlText } from "./sql-tree";
-import { enforceFilePolicy } from "./file-policy";
+import { enforceFilePolicy, READ_ONLY_REJECTION } from "./file-policy";
 import { offsetPosition, safeEngineMessage } from "./engine-message";
 
 /**
@@ -11,11 +11,6 @@ import { offsetPosition, safeEngineMessage } from "./engine-message";
  * which serializes SELECT statements only — rather than a fragile keyword
  * blocklist. The hardened session (duckdb.ts) is the second layer.
  */
-
-const REJECTION =
-  "Only read-only SELECT queries are accepted. Statements that change data " +
-  "or schema, alter settings, load extensions, attach databases, or write " +
-  "files are rejected.";
 
 interface SerializedSql {
   error: boolean;
@@ -44,7 +39,7 @@ export async function readOnlySql(conn: DuckDBConnection, sql: string): Promise<
   if (parsed.error) {
     // The parser accepted the syntax but it is not a SELECT statement.
     if (parsed.error_type === "not implemented") {
-      throw new ApiError("sql_rejected", REJECTION, 400);
+      throw new ApiError("sql_rejected", READ_ONLY_REJECTION, 400);
     }
     // Genuine parse problem — surface the engine's own message, and where
     // the parser stopped, in the user's coordinates.

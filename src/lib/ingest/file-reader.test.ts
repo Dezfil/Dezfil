@@ -102,7 +102,7 @@ describe("a GeoJSON file", () => {
 
   it("is read where another object holds it, whatever its properties are named", async () => {
     for (const properties of [{ name: "a" }, { featureType: "road" }]) {
-      for (const held of [{ ...feature, properties }, { type: "FeatureCollection", features: [{ ...feature, properties }] }]) {
+      for (const held of [{ ...feature, properties }, { type: "FeatureCollection", features: [{ ...feature, properties }] }, point]) {
         expect((await upload("places.geojson", JSON.stringify({ made: "by hand", data: held }))).tables).toMatchObject([{ rowCount: 1, geometryType: "POINT" }]);
       }
     }

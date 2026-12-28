@@ -5,6 +5,8 @@ import { RefusedFile } from "./json-system";
 /** What a person is told of a file the geospatial reader does not take. */
 export const UNREADABLE = "the file is not readable as a spatial dataset";
 export const NO_DATES = "its dates cannot be read";
+/** How the engine's words begin for a file the reader takes for no kind of its. */
+export const NOT_OPENED = "IO Error: Could not open GDAL dataset";
 /** What the engine is given to say of a text in this column. */
 export const notUtf8 = (column: string) => `its column ${shown(column)} holds text that is not UTF-8`;
 

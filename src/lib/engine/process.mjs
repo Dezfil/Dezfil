@@ -80,14 +80,22 @@ const requests = {
 /** Requests that nobody waits for. */
 const notices = {
   interrupt({ conn }) { connections.get(conn)?.interrupt(); },
+  /** Whoever stops reading early says so. Until then the engine starts nothing
+   * else on the connection. */
+  leave({ result }) { results.get(result)?.result.closeSync(); results.delete(result); },
   disconnect({ conn }) {
-    for (const [id, held] of results) if (held.conn === conn) results.delete(id);
+    for (const [id, held] of results) if (held.conn === conn) notices.leave({ result: id });
     connections.get(conn)?.disconnectSync(); connections.delete(conn);
   },
 };
 
 process.on("message", async ({ id, name, ...given }) => {
-  if (!id) return notices[name](given);
+  if (!id) {
+    // Nobody waits for an answer, and one failure is no reason to end the
+    // engine under everybody else's statements.
+    try { notices[name](given); } catch (error) { console.error("The query engine could not follow a notice:", name, error instanceof Error ? error.message : error); }
+    return;
+  }
   try {
     const value = await requests[name](given);
     // The columns still stand in the engine's memory: the message copies them

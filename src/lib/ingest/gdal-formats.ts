@@ -38,7 +38,7 @@ import { inWgs84, isTurned, requireTurned, withoutShift } from "./file-source";
 import { ingestScratchDir } from "./scratch";
 import type { KmlCount } from "./kml-count";
 import { lackingOfKml, unseenIn } from "./left-out";
-import { fillUp } from "./shapefile-rows";
+import { fillUp, keepLetters } from "./shapefile-rows";
 import { missingOf, type CountedLayer } from "./whole-layer";
 
 /**
@@ -139,7 +139,7 @@ export async function prepareSource(
       // All of them together may grow by as much as an archive may unpack to.
       let room = budget.uploadMaxBytes;
       for (const dataset of datasets) {
-        const found = await fillUp(dataset, room).catch((error) => { rethrowStorageFailure(error); throw unreadable("shapefile", error); });
+        const found = await keepLetters(dataset).then(() => fillUp(dataset, room)).catch((error) => { rethrowStorageFailure(error); throw unreadable("shapefile", error); });
         if (!found) continue;
         room -= found.grown;
         short.push({ layer: archiveName(scratchDir, found.part), reason: found.reason, imported: true });

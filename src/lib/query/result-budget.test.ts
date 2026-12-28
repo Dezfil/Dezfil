@@ -43,7 +43,7 @@ function observeClient() {
 
 describe("SQL result byte budget", () => {
   it.each(["wkt", "geojson"] as const)("refuses the forty-row %s result at the client boundary and releases the connection", async geometry => {
-    process.env.DEZFIL_QUERY_MEMORY_MB = "32";
+    process.env.DEZFIL_QUERY_MEMORY_MB = "64";
     await query("SELECT 1");
     const seen = observeClient();
     await refused(executeQuery(testAccountScope(), "SELECT repeat('x', 1000000) AS payload FROM range(40)", { geometry }));
@@ -181,11 +181,10 @@ describe("SQL result byte budget", () => {
     expect((await query(sql)).preview).toEqual(expected);
   });
 
-  it("preserves the client's last unnamed struct entry, including zipped lists", async () => {
+  it("returns a struct whose entries have no names as a list of them, zipped lists included", async () => {
     expect((await query("SELECT row(1, 'a') AS r, list_zip([1], [2]) AS z")).preview)
-      .toEqual([{ r: { "": "a" }, z: [{ "": 2 }] }]);
-    expect((await query("SELECT row(repeat('x', 2097153), 'a') AS r")).preview)
-      .toEqual([{ r: { "": "a" } }]);
+      .toEqual([{ r: [1, "a"], z: [[1, 2]] }]);
+    await refused(query("SELECT row(repeat('x', 2097153), 'a') AS r"));
     await refused(query("SELECT row(1, repeat('x', 2097151)) AS r"));
   });
 

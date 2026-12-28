@@ -134,7 +134,7 @@ describe("a publication on a shared store", () => {
   });
 
   it.each([
-    ["the engine ended", (conn: RemoteConnection) => { process.kill(conn.instance.pid!, "SIGKILL"); }],
+    ["the engine ended", (conn: RemoteConnection) => { process.kill(conn.engine.pid!, "SIGKILL"); }],
     ["the first visitor left", (_: RemoteConnection, left: AbortController) => { left.abort(); }],
   ])("mounts them all for the next visitor when %s while the SQL was read", async (_, stop) => {
     vi.spyOn(console, "error").mockImplementation(() => {});

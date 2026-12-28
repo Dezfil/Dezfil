@@ -455,8 +455,8 @@ describe("an engine that ends during a build's export", () => {
     const copy = vi.spyOn(RemoteConnection.prototype, "run").mockImplementation(function (this: RemoteConnection, ...args) {
       if (!String(args[0]).startsWith("COPY")) return run.apply(this, args);
       copy.mockRestore();
-      const { instance, id } = this as unknown as { id: number; instance: { finish(reason: string, at: ReadonlySet<number>): void } };
-      instance.finish("SIGKILL", new Set([...others, ...(others.includes(-1) ? [] : [id])]));
+      const { engine, id } = this as unknown as { id: number; engine: { finish(reason: string, at: ReadonlySet<number>): void } };
+      engine.finish("SIGKILL", new Set([...others, ...(others.includes(-1) ? [] : [id])]));
       return run.apply(this, args);
     });
     const access = privateTileAccess(testAccountScope(), layerId);

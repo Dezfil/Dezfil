@@ -1,10 +1,9 @@
 import { blobDisplayText, stringByteLength } from "./budget-string";
-import { variantProjection } from "./budget-variant";
 import { DuckDBTypeId, type DuckDBType } from "@duckdb/node-api";
 
 export const quoteIdent = (s: string): string => `"${s.replaceAll('"', '""')}"`;
 const literal = (s: string): string => `'${s.replaceAll("'", "''")}'`;
-export type Projection = { sql: string; kind: "scalar" | "text" | "list" | "struct" | "union" | "geojson" | "variant"; children?: Projection[]; names?: readonly string[] };
+export type Projection = { sql: string; kind: "scalar" | "text" | "list" | "struct" | "tuple" | "union" | "geojson" | "variant"; children?: Projection[]; names?: readonly string[] };
 
 /** Variable-sized leaves carry their serialized lengths in the same statement.
  * Containers stay native until the decoder visits each admitted child. No
@@ -19,24 +18,21 @@ export function budgetProjection(expression: string, type: DuckDBType, depth = 0
   const child = `__dezfil_budget_item_${depth}`;
   const nullable = (sql: string) => `CASE WHEN ${expression} IS NULL THEN NULL ELSE ${sql} END`;
   switch (type.typeId) {
-    case DuckDBTypeId.VARIANT: return { sql: variantProjection(expression), kind: "variant" };
+    case DuckDBTypeId.VARIANT: return { sql: expression, kind: "variant" };
     case DuckDBTypeId.LIST:
     case DuckDBTypeId.ARRAY: {
       const item = budgetProjection(child, type.valueType, depth + 1);
-      return { sql: nullable(`struct_pack(items := list_transform(${expression}, ${child} -> ${item.sql}))`), kind: "list", children: [item] };
+      return { sql: nullable(`struct_pack(items := list_transform(${expression}, lambda ${child}: ${item.sql}))`), kind: "list", children: [item] };
     }
     case DuckDBTypeId.STRUCT: {
-      // The client's object conversion retains the last duplicate key in an
-      // unnamed tuple. Discarded entries are not part of the returned cell.
-      const indices = type.entryNames.map((_, i) => i).filter(i => type.entryNames.lastIndexOf(type.entryNames[i]) === i);
-      const children = indices.map(i => budgetProjection(type.entryNames[i]
-        ? `${expression}.${quoteIdent(type.entryNames[i])}` : `struct_extract(${expression}, ${i + 1})`, type.entryTypes[i], depth + 1));
-      return { sql: nullable(`struct_pack(${children.map((p, i) => `v${i} := ${p.sql}`).join(", ")})`), kind: "struct", children, names: indices.map(i => type.entryNames[i]) };
+      const children = type.entryNames.map((name, i) => budgetProjection(name
+        ? `${expression}.${quoteIdent(name)}` : `struct_extract(${expression}, ${i + 1})`, type.entryTypes[i], depth + 1));
+      return { sql: nullable(`struct_pack(${children.map((p, i) => `v${i} := ${p.sql}`).join(", ")})`), kind: type.isTuple ? "tuple" : "struct", children, names: type.entryNames };
     }
     case DuckDBTypeId.MAP: {
       const key = budgetProjection(`${child}.key`, type.keyType, depth + 1);
       const value = budgetProjection(`${child}.value`, type.valueType, depth + 1);
-      return { sql: nullable(`struct_pack(items := list_transform(map_entries(${expression}), ${child} -> struct_pack(key := ${key.sql}, value := ${value.sql})))`), kind: "list", children: [{ sql: "", kind: "struct", names: ["key", "value"], children: [key, value] }] };
+      return { sql: nullable(`struct_pack(items := list_transform(map_entries(${expression}), lambda ${child}: struct_pack(key := ${key.sql}, value := ${value.sql})))`), kind: "list", children: [{ sql: "", kind: "struct", names: ["key", "value"], children: [key, value] }] };
     }
     case DuckDBTypeId.UNION: {
       const children = type.memberTypes.map((t, i) => budgetProjection(`union_extract(${expression}, ${literal(type.memberTags[i])})`, t, depth + 1));

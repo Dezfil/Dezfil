@@ -72,7 +72,7 @@ it("refuses all file-bearing CRS forms independently of existence and projection
 });
 it("keeps the name of a column that nobody named, where the system is written out", async () => {
  const from = "FROM (SELECT ST_Point(9, 50) AS geom, 'EPSG:4326' AS code) t", checked = (crs: string) => `cast_to_type(main.__dezfil_checked_crs(CAST(${crs} AS VARCHAR)), ${crs})`;
- for (const [call, name] of [["ST_Area(ST_Transform(geom, 'EPSG:4326', 'EPSG:25832'))", `st_area(st_transform(geom, ${checked("'EPSG:4326'")}, ${checked("'EPSG:25832'")}))`], ["ST_X(ST_Transform(geom, code, 'EPSG:25832', always_xy := true))", `st_x(st_transform(geom, ${checked("code")}, ${checked("'EPSG:25832'")}, always_xy := CAST('t' AS BOOLEAN)))`],
+ for (const [call, name] of [["ST_Area(ST_Transform(geom, 'EPSG:4326', 'EPSG:25832'))", `st_area(st_transform(geom, ${checked("'EPSG:4326'")}, ${checked("'EPSG:25832'")}))`], ["ST_X(ST_Transform(geom, code, 'EPSG:25832', always_xy := true))", `st_x(st_transform(geom, ${checked("code")}, ${checked("'EPSG:25832'")}, always_xy := true))`],
   ["ST_X(ST_SetCRS(geom, 'EPSG:4326'))", `st_x(st_setcrs(geom, ${checked("'EPSG:4326'")}))`]]) expect((await executeQuery(scope(), `SELECT ${call} ${from}`)).columns.map((column) => column.name), call).toEqual([name]);
 });
 it("asks for a geometry's system without a change to the answer, its errors or its cost", async () => {

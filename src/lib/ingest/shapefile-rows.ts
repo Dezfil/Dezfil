@@ -6,6 +6,24 @@ const number = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}$
 /** Entries of an index that are written at once. */
 const BLOCK = 8192;
 
+/** A yes or no is one letter in the table. The reader makes true or false of
+ * it, and false of a letter it does not know. The letters are kept as they
+ * stand: such a column is marked as text in the head of the table, which has to
+ * be a copy of the import's own. */
+export async function keepLetters(shp: string): Promise<void> {
+  const dbf = (await shapefileParts(shp)).get(".dbf");
+  if (!dbf) return;
+  const file = await open(dbf, "r+");
+  try {
+    const head = Buffer.alloc(65536), { bytesRead } = await file.read(head, 0, head.length, 0), end = Math.min(bytesRead, head.readUInt16LE(8));
+    for (let at = 32; at + 32 < end && head[at] !== 13; at += 32) if (head[at + 11] === LETTER) await file.write(TEXT, 0, 1, at + 11);
+  } finally {
+    await file.close();
+  }
+}
+/** The kinds of a table's columns. */
+const LETTER = "L".charCodeAt(0), TEXT = Buffer.from("C");
+
 /** A Shapefile's table and its shapes belong together row by row. Where one of
  * them ends before the other, the reader stops there and says nothing. So the
  * shorter one is filled up here, with rows that hold nothing or with no shape,

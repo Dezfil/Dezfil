@@ -35,6 +35,8 @@ const ANSWERS: [string, string][] = [
   ["whole numbers of any size", "SELECT unnest([0, 1, -1, 255, -256, 170141183460469231731687303715884105727])::BIGNUM AS n"],
   ["variants", "SELECT unnest([42::VARIANT, 'text over twelve bytes'::VARIANT, [1, 2]::VARIANT, {'k': 'v', 'n': [1.5]}::VARIANT, NULL::VARIANT]) AS v"],
   ["geometries with their system", "SELECT ST_Point(i, 1) AS g, CASE WHEN i % 2 = 0 THEN ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 0))') END AS p, ST_Point2D(i, 2) AS q FROM range(3000) r(i)"],
+  ["structs without names", "SELECT row(i, 'v' || i) AS t, [row(i, NULL::INTEGER)] AS l, CASE WHEN i % 2 = 0 THEN row(i) END AS n FROM range(3000) r(i)"],
+  ["moments to the nanosecond, with their zone", "SELECT TIMESTAMPTZ_NS '2026-01-02 03:04:05.123456789+00' AS t"],
   ["JSON by its other name", "SELECT '{\"a\": 1}'::JSON AS j"],
   ["nothing", "SELECT 1 AS a WHERE false"],
 ];
@@ -82,7 +84,9 @@ describe("an engine in a process of its own", () => {
 
   it("keeps a value over every ceiling in the engine, and still says how large it is", async () => {
     const result = await there.stream(`SELECT {'bytes': length(t), 'text': t} AS cell, range(6000000) AS list FROM (SELECT repeat('z', ${LARGEST + 1}) AS t)`);
-    const chunk = (await result.fetchChunk())!, cell = chunk.getColumnVector(0) as DuckDBStructVector;
+    const chunk = (await result.fetchChunk())!;
+    result.closeSync();
+    const cell = chunk.getColumnVector(0) as DuckDBStructVector;
     expect(Number(cell.entryVectorAt(0).getItem(0))).toBe(LARGEST + 1);
     expect(() => cell.entryVectorAt(1).getItem(0)).toThrow(expect.objectContaining({ code: "query_result_too_large" }));
     expect(() => (chunk.getColumnVector(1) as DuckDBListVector).getEntryLength(0)).toThrow(expect.objectContaining({ code: "query_result_too_large" }));
@@ -91,7 +95,11 @@ describe("an engine in a process of its own", () => {
   it("keeps a text over its reader's ceiling in the engine, and sends what stands beside it", async () => {
     const ask = vi.spyOn(remote, "ask");
     const sql = "SELECT 'short' AS a, repeat('z', 12000000) AS b, ['one', repeat('y', 12000000)] AS c, repeat('x', 12000000) AS d";
-    const chunk = (await (await streamWithin(there, sql, { row: 100_000_000, text: [1_000, 1_000, 1_000, 20_000_000] })).fetchChunk())!;
+    const first = async (ceilings: Parameters<typeof streamWithin>[2]) => {
+      const result = await streamWithin(there, sql, ceilings);
+      try { return (await result.fetchChunk())!; } finally { result.closeSync(); }
+    };
+    const chunk = await first({ row: 100_000_000, text: [1_000, 1_000, 1_000, 20_000_000] });
     const tooLarge = expect.objectContaining({ code: "query_result_too_large" });
     expect(chunk.getColumnVector(0).getItem(0)).toBe("short");
     expect(() => chunk.getColumnVector(1).getItem(0)).toThrow(tooLarge);
@@ -102,8 +110,17 @@ describe("an engine in a process of its own", () => {
     expect(sent(await Promise.all(ask.mock.results.map((one) => one.value)))).toBeLessThan(12_001_000);
     ask.mockRestore();
     // The same row under a lighter ceiling for the whole of it.
-    const light = (await (await streamWithin(there, sql, { row: 1_000_000, text: 20_000_000 })).fetchChunk())!;
+    const light = await first({ row: 1_000_000, text: 20_000_000 });
     expect(() => light.getColumnVector(3).getItem(0)).toThrow(tooLarge);
+  });
+
+  it("leaves the rows nobody wants, so that the connection answers again", async () => {
+    const result = await there.stream("SELECT repeat('z', 100000) AS t FROM range(5000)");
+    expect((await result.fetchChunk())!.rowCount).toBeGreaterThan(0);
+    await expect(there.run("SELECT 1")).rejects.toThrow(/open result/);
+    result.closeSync();
+    expect((await there.runAndReadAll("SELECT 1")).getRows()).toEqual([[1]]);
+    expect(await result.fetchChunk()).toBeNull();
   });
 
   it("an interrupt stops the statement, and the connection answers again", async () => {
@@ -111,6 +128,12 @@ describe("an engine in a process of its own", () => {
     setTimeout(() => there.interrupt(), 100);
     await expect(slow).rejects.toThrow(/interrupt/i);
     expect((await there.runAndReadAll("SELECT 1")).getRows()).toEqual([[1]]);
+  });
+
+  it("goes on after a notice it cannot follow", async () => {
+    remote.tell("nothing it knows", {});
+    expect((await there.runAndReadAll("SELECT 1")).getRows()).toEqual([[1]]);
+    expect(remote.ended).toBeNull();
   });
 
   it("gets none of the server's keys, options or preloads", () => {

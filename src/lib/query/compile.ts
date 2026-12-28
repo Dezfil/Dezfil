@@ -43,7 +43,7 @@ const NAME_PART = /[A-Za-z0-9_$\u0080-\uffff]/;
 /**
  * User SQL made safe for a `(…) AS q` wrapper: a single lexical pass —
  * string literals (with `''` doubling and `e'…'` backslash escapes),
- * quoted identifiers, dollar-quoted literals, nested block comments, and
+ * quoted identifiers (in double quotes or backticks), dollar-quoted literals, nested block comments, and
  * line comments — finds where code ends, so trailing line comments and
  * whitespace are cut without ever touching data; then the trailing
  * semicolon the guard accepts is stripped, including one a comment was
@@ -110,14 +110,8 @@ function trimmed(sql: string): string {
             i += 2;
             continue;
           }
-          i++;
-          // On the next line the same string goes on, escapes and all.
-          const more = escapes ? /^[ \t\f]*[\n\r][ \t\n\r\f]*'/.exec(sql.slice(i)) : null;
-          if (more) {
-            i += more[0].length;
-            continue;
-          }
           closed = true;
+          i++;
           break;
         }
         i++;
@@ -126,12 +120,12 @@ function trimmed(sql: string): string {
       lastCode = i - 1;
       continue;
     }
-    if (ch === '"') {
+    if (ch === '"' || ch === "`") {
       i++;
       let closed = false;
       while (i < n) {
-        if (sql[i] === '"') {
-          if (sql[i + 1] === '"') {
+        if (sql[i] === ch) {
+          if (sql[i + 1] === ch) {
             i += 2;
             continue;
           }

@@ -33,9 +33,9 @@ type Work<T> = (conn: DuckDBConnection) => Promise<T>;
 const evaluate = <T>(work: Work<T>, options: Partial<EvaluationOptions> = {}) => boundedEvaluation(work, { scope: testAccountScope(), ...options });
 const rowsOf = (sql: string): Work<unknown[]> => async (conn) => (await conn.runAndReadAll(sql)).getRows();
 const ask = (sql: string) => evaluate(rowsOf(sql));
-const signal = (conn: DuckDBConnection, name: "SIGKILL" | "SIGSTOP") => process.kill((conn as RemoteConnection).instance.pid!, name);
+const signal = (conn: DuckDBConnection, name: "SIGKILL" | "SIGSTOP") => process.kill((conn as RemoteConnection).engine.pid!, name);
 /** The engine in place. */
-const inPlace = async () => { const conn = await connectQueryInstance(); conn.disconnectSync(); return conn.instance; };
+const inPlace = async () => { const conn = await connectQueryInstance(); conn.disconnectSync(); return conn.engine; };
 /** Resolves once this many statements are under way in the engine. */
 const underWay = (count: number) => vi.waitFor(() => expect(statementPlaces().state().running).toBe(count));
 /** A statement during which its engine is killed. */
@@ -104,7 +104,7 @@ describe("an engine that ends during a query", () => {
   it("a connection of an engine that ended says so and closes without harm", async () => {
     const conn = await connectQueryInstance();
     signal(conn, "SIGKILL");
-    await conn.instance.whenEnded;
+    await conn.engine.whenEnded;
     await expect(conn.run("SELECT 1")).rejects.toThrow("SIGKILL");
     conn.interrupt(); conn.disconnectSync();
     expect(await ask("SELECT 3")).toEqual([[3]]);
@@ -155,7 +155,7 @@ describe("a statement that does not stop at its limit", () => {
 
   it("an engine that gives no connection in a query's time is ended, and whoever asked is answered by the next", async () => {
     vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "1");
-    const conn = await connectQueryInstance(), engine = conn.instance;
+    const conn = await connectQueryInstance(), engine = conn.engine;
     signal(conn, "SIGSTOP");
     // No call of its own was under way, so its limit alone ends nothing.
     await expect(evaluate(rowsOf("SELECT 1"))).rejects.toMatchObject({ code: "query_timeout" });
@@ -189,7 +189,7 @@ describe("a statement that does not stop at its limit", () => {
   });
 
   it("leaves the engine alone when a statement only waited for its turn", async () => {
-    const conn = await connectQueryInstance(), engine = conn.instance;
+    const conn = await connectQueryInstance(), engine = conn.engine;
     const busy = Array.from({ length: 4 }, () => evaluate(rowsOf(SLOW), { budgetMs: 4_500 }));
     void Promise.allSettled(busy);
     await underWay(4);

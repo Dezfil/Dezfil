@@ -86,6 +86,9 @@ export class DatasetUnavailable extends ApiError {
 }
 export const DATASET_READ_MESSAGE = "The query's dataset could not be read.";
 const FAILED_QUERY_MESSAGE = "The query could not be completed.";
+/** The engine's word for it, and that of the readers here. */
+const TOO_DEEP = /Max expression depth limit of \d+ exceeded|Maximum call stack size exceeded/;
+const TOO_DEEP_MESSAGE = "The query is nested too deeply. Put its inner parts in a WITH clause.";
 const ENGINE_PREFIX = /^(?:Catalog|Binder|Parser|Conversion|Invalid(?: Input| Type)?|IO|Permission|Not implemented|Internal|Transaction|Constraint|Serialization|Connection|Syntax|Type) Error:/i;
 const ABSENT_TABLE = /(?:Catalog Error:\s*)?(?:Table|Schema|Catalog) with name [\s\S]*? does not exist[!.]?/i;
 const FILE_DIAGNOSTIC = /(?:\b(?:IO|Permission) Error:|\b(?:(?:not a|invalid|too small to be a) parquet file|parquet (?:reader|file)|magic bytes|No files found|failed to open file|cannot open file)\b)/i;
@@ -115,6 +118,7 @@ function ambiguousTable(diagnosis: string): string | null {
  * do not disclose filenames, schemas, library internals or stack traces. */
 export function safeEngineMessage(message: string): string {
   const quoted = stripStatementQuote(message);
+  if (TOO_DEEP.test(quoted)) return TOO_DEEP_MESSAGE;
   if (ABSENT_TABLE.test(quoted)) return UNKNOWN_TABLE_MESSAGE;
   const diagnosis = ambiguousTable(quoted) ?? quoted;
   if (fileDiagnostic(diagnosis)) return DATASET_READ_MESSAGE;

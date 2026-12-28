@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { readOnlySql } from "./guard";
-import { foldName, namesWithin, parseSql, sqlTextToRead, isSqlNode, type SqlNode } from "./sql-tree";
+import { foldName, namesWithin, parseSql, sqlTextToRead, isSqlNode, writtenText, type SqlNode } from "./sql-tree";
 import { constantValue, constantValues, isCteReference } from "./references";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { qualifiedNameParts } from "./qualified-name";
@@ -131,7 +131,11 @@ type Occurrence =
   | { kind: "name"; value: string; literal: Literal | null }
   | { kind: "nested"; sql: string; literal: Literal | null };
 
-const QUOTE = 0x27, DOUBLE = 0x22, DOT = 0x2e;
+const QUOTE = 0x27, DOUBLE = 0x22, BACKTICK = 0x60, DOT = 0x2e;
+/** The place of what stands nowhere that is known. It carries nothing. */
+const NOWHERE = -1;
+const placeOf = (node: unknown): number | undefined =>
+  isSqlNode(node) && typeof node.query_location === "number" ? node.query_location : undefined;
 const isSpace = (byte: number) => byte === 0x20 || byte === 0x09 || byte === 0x0a || byte === 0x0d;
 const isWord = (byte: number) =>
   (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5a) || (byte >= 0x61 && byte <= 0x7a) ||
@@ -164,13 +168,14 @@ function identifiersAt(text: Buffer, start: number, parts: readonly string[]): n
       while (isSpace(text[i])) i++;
     }
     let token: string;
-    if (text[i] === DOUBLE) {
+    const mark = text[i];
+    if (mark === DOUBLE || mark === BACKTICK) {
       let j = i + 1, value = "";
       let from = j;
       for (; j < text.length; j++) {
-        if (text[j] !== DOUBLE) continue;
+        if (text[j] !== mark) continue;
         value += text.subarray(from, j).toString("utf8");
-        if (text[j + 1] === DOUBLE) { value += '"'; j++; from = j + 1; continue; }
+        if (text[j + 1] === mark) { value += String.fromCharCode(mark); j++; from = j + 1; continue; }
         break;
       }
       if (j >= text.length) return null;
@@ -188,12 +193,62 @@ function identifiersAt(text: Buffer, start: number, parts: readonly string[]): n
   return i;
 }
 
+/** The places where a name starts, outside strings and comments. */
+function nameStarts(text: Buffer): number[] {
+  const starts: number[] = [];
+  const past = (end: string, from: number) => { const at = text.indexOf(end, from); return at < 0 ? text.length : at + end.length; };
+  for (let i = 0; i < text.length;) {
+    if (text[i] === QUOTE) {
+      const escaped = /(^|[^\w$\x80-\xff])e$/i.test(text.subarray(Math.max(0, i - 2), i).toString("latin1"));
+      for (i++; i < text.length; i++) {
+        if (escaped && text[i] === 0x5c) { i++; continue; }
+        if (text[i] !== QUOTE) continue;
+        if (text[i + 1] !== QUOTE) break;
+        i++;
+      }
+      i++;
+    } else if (text[i] === DOUBLE || text[i] === BACKTICK) {
+      const mark = text[i];
+      starts.push(i);
+      do { i = past(String.fromCharCode(mark), i + 1); } while (text[i] === mark);
+    } else if (text.toString("latin1", i, i + 2) === "--") i = past("\n", i);
+    else if (text.toString("latin1", i, i + 2) === "/*") i = past("*/", i + 2);
+    else if (text[i] === 0x24) {
+      const tag = /^\$(?:[a-z_\x80-\xff][\w\x80-\xff]*)?\$/i.exec(text.toString("latin1", i, i + 66))?.[0];
+      i = tag ? past(tag, i + tag.length) : i + 1;
+    } else if (isWord(text[i])) {
+      starts.push(i);
+      while (i < text.length && isWord(text[i])) i++;
+    } else i++;
+  }
+  return starts;
+}
+
+/** Where a table is written whose place the engine does not say, as it does
+ * not for `DESCRIBE roads`: the one place its name stands that is no other
+ * name's. Where there are several, none is known to be it. */
+function onlyPlaceOf(text: Buffer, parts: readonly string[], taken: ReadonlySet<number>): number | null {
+  const places = nameStarts(text).filter((start) => {
+    const end = taken.has(start) ? null : identifiersAt(text, start, parts);
+    return end !== null && !/^\s*\./.test(text.toString("latin1", end, end + 64)) && !/\.\s*$/.test(text.toString("latin1", Math.max(0, start - 64), start));
+  });
+  return places.length === 1 ? places[0] : null;
+}
+
 const keyOf = (parts: readonly string[]) => JSON.stringify(parts.map((part) => part.toLowerCase()));
 
 /** Every place a statement names a table, with where it was written. */
 async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer): Promise<Occurrence[]> {
   const out: Occurrence[] = [];
   const crowded = new WeakSet<object>(), bare = new WeakSet<object>();
+  /** The places the engine says something stands. */
+  const taken = new Set<number>();
+  (function note(node: unknown): void {
+    if (Array.isArray(node)) { node.forEach(note); return; }
+    if (!isSqlNode(node)) return;
+    if (typeof node.query_location === "number") taken.add(node.query_location);
+    Object.values(node).forEach(note);
+  })(tree);
   /** The base tables of one FROM clause, through its joins. */
   const tablesOf = (table: unknown): SqlNode[] => !isSqlNode(table) ? []
     : table.type === "JOIN" ? [...tablesOf(table.left), ...tablesOf(table.right)]
@@ -226,36 +281,32 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
     if (node.type === "BASE_TABLE" && typeof node.table_name === "string") {
       const catalog = typeof node.catalog_name === "string" ? node.catalog_name : "";
       const schema = typeof node.schema_name === "string" ? node.schema_name : "";
-      if (!isCteReference(inner, catalog, schema, node.table_name) && typeof node.query_location === "number") {
-        out.push({ kind: "table", parts: [catalog, schema, node.table_name].filter(Boolean), start: node.query_location,
+      if (!isCteReference(inner, catalog, schema, node.table_name)) {
+        const parts = [catalog, schema, node.table_name].filter(Boolean);
+        out.push({ kind: "table", parts, start: placeOf(node) ?? onlyPlaceOf(text, parts, taken) ?? NOWHERE,
           named: typeof node.alias === "string" && node.alias !== "", crowded: crowded.has(node), bare: bare.has(node) });
       }
     }
-    if (node.class === "COLUMN_REF" && Array.isArray(node.column_names) && node.column_names.length >= 3 && typeof node.query_location === "number") {
-      out.push({ kind: "column", names: node.column_names.map(String), start: node.query_location });
+    if (node.class === "COLUMN_REF" && Array.isArray(node.column_names) && node.column_names.length >= 3) {
+      out.push({ kind: "column", names: node.column_names.map(String), start: placeOf(node) ?? NOWHERE });
     }
     if (node.type === "TABLE_FUNCTION" && isSqlNode(node.function)) {
       const fn = node.function;
       const name = typeof fn.function_name === "string" ? fn.function_name.toLowerCase() : "";
       const arg = Array.isArray(fn.children) ? fn.children[0] : undefined;
       if (arg !== undefined && NAMED_TABLE_FUNCTIONS.has(name)) {
-        const constant = (expr: unknown) =>
-          isSqlNode(expr) && expr.class === "CONSTANT" && isSqlNode(expr.value) && typeof expr.value.value === "string" ? expr : null;
         const items = isSqlNode(arg) && arg.class === "FUNCTION" && arg.function_name === "list_value" && Array.isArray(arg.children)
           ? arg.children : [arg];
-        const literals = items.map(constant);
-        if (literals.every(Boolean)) {
-          for (const item of literals as SqlNode[]) {
-            const value = String((item.value as SqlNode).value);
-            out.push({ kind: "name", value, literal: literalAt(text, item.query_location as number, value) });
-          }
+        const written = items.map(writtenText);
+        if (written.every((value) => value !== null)) {
+          written.forEach((value, i) => out.push({ kind: "name", value, literal: literalAt(text, placeOf(items[i]), value) }));
         } else {
           for (const value of await constantValues(conn, arg)) out.push({ kind: "name", value, literal: null });
         }
       } else if (arg !== undefined && (name === "query" || name === "json_execute_serialized_sql")) {
         const value = await constantValue(conn, arg);
         if (value !== null && name === "query") {
-          const literal = isSqlNode(arg) && arg.class === "CONSTANT" ? literalAt(text, arg.query_location as number, value) : null;
+          const literal = writtenText(arg) === null ? null : literalAt(text, placeOf(arg), value);
           out.push({ kind: "nested", sql: value, literal });
         } else if (value !== null) {
           // Serialized SQL is data: carried only when nothing in it moves.

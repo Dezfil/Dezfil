@@ -131,7 +131,10 @@ function engineTables(): Promise<Map<string, Buffer>> {
       await withConnection(async (conn) => {
         for (const [name, select] of Object.entries(files)) {
           const target = path.join(dir, `${name}.parquet`);
-          await conn.run(`COPY (${select}) TO ${sqlString(target)} (FORMAT PARQUET)`);
+          // Read back and written once more, as an installation does it: only
+          // then does another reading write the same bytes again.
+          await conn.run(`COPY (${select}) TO ${sqlString(`${target}.first`)} (FORMAT PARQUET)`);
+          await conn.run(`COPY (SELECT * FROM read_parquet(${sqlString(`${target}.first`)})) TO ${sqlString(target)} (FORMAT PARQUET)`);
           out.set(name, await readFile(target));
         }
       });

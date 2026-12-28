@@ -9,6 +9,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Compatibility: SQL runs in DuckDB 2.0, the version DuckDB supports for the
+  long term. Datasets, maps and saved queries stay as they are, and the version
+  of Dezfil you ran before reads the files this one writes. Four things in SQL
+  give another answer than they did:
+  - `name ~ 'b'` is true where a part of the text matches, and no longer only
+    where all of it does. For the old answer write
+    `regexp_full_match(name, 'b')`, and `NOT` before it in place of `!~`.
+  - `2 * 3!` is 12, as `!` now goes before the operators around it.
+  - `x'41'` is one byte and `b'01'` two bits. Both were text.
+  - `row(1, 2)`, whose values have no names, comes as the list `[1, 2]`. It came
+    as an object that had lost all values but the last.
+- Functions in SQL written `x -> x + 1` still work. DuckDB takes that form out in
+  its next version, so write new ones `lambda x: x + 1`.
+- SQL with more than 12 functions such as `lambda x: …` written inside one another
+  is refused. Each one more would double the memory the query takes.
+- Shapefiles, GeoPackages, KML and GeoJSON are read by GDAL 3.12, which was 3.8.
 - What the assistant asks you to confirm waits on the map where you asked for it, and
   is there again by itself after you leave, after a reload and in another browser. On
   other maps, on the SQL page and on a workflow the assistant is free meanwhile. A

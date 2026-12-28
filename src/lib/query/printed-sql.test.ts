@@ -100,11 +100,11 @@ describe("a statement put into brackets", () => {
 
   it("keeps the value of a filter a value", async () => {
     const values = ["owned", "$é$", "$$", "'", "\"", "`", "--", "/*", "\\", "\n", "\r"];
-    for (const sql of ["SELECT name FROM roads WHERE name <> $é$ -- $é$ -- a", "SELECT name AS \"a--b\" FROM roads -- b", "SELECT name FROM roads WHERE name <> E'\\' -- ' -- a", "SELECT name FROM roads --\r-- a"]) {
+    for (const sql of ["SELECT name FROM roads WHERE name <> $é$ -- $é$ -- a", "SELECT name AS \"a--b\" FROM roads -- b", "SELECT name AS `a--b` FROM roads -- b", "SELECT name FROM roads WHERE name <> E'\\' -- ' -- a", "SELECT name FROM roads --\r-- a"]) {
       const filtered = filteredSql(await namedSql(conn, sql), [{ kind: "values", field: sql.includes("a--b") ? "a--b" : "name", values }]);
       const tree = await parseSql(conn, filtered);
       expect(tree.error, filtered).toBe(false);
-      expect(JSON.stringify(tree).match(/"value":"owned"/g), filtered).toHaveLength(1);
+      expect(JSON.stringify(tree).match(/"text":"owned"/g), filtered).toHaveLength(1);
       expect((tree.statements as { node: { from_table: { alias: string }; where_clause: { type: string } } }[])[0].node).toMatchObject({ from_table: { alias: "filtered" }, where_clause: { type: "COMPARE_IN" } });
     }
   });

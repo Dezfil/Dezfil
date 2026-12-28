@@ -6,12 +6,12 @@ import { probeClient, boundary } from './result-budget-client.mjs';
 const sentence = 'The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.';
 
 /** Run against an isolated built server or container, configured with
- * DEZFIL_QUERY_MEMORY_MB=32. An existing account token may be supplied in
+ * DEZFIL_QUERY_MEMORY_MB=64. An existing account token may be supplied in
  * DEZFIL_PROBE_TOKEN; otherwise provision the standard journey account.
  * Fetch decodes content encoding. Count the actual uncompressed entity bytes,
  * independently of Content-Length (which may describe compressed transport).
  */
-export async function queryResultBudgetProbe(base, label = 'standalone', existing, memory = '32', observationDirectory = undefined) {
+export async function queryResultBudgetProbe(base, label = 'standalone', existing, memory = '64', observationDirectory = undefined) {
   const origin = new URL(base).origin;
   const client = existing ?? await probeClient(origin, label);
   const token = client.token;
@@ -64,7 +64,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     assert.ok(['--refused', '--admitted', '--quick', '--full'].includes(mode), 'mode must be --refused, --admitted, --quick or --full');
     assert.ok(extra.length === 0 || (extra.length === 2 && extra[0] === '--observation-dir'), 'Optional argument: --observation-dir FRESH_DIRECTORY');
     const observationDirectory = extra[1];
-    if (mode === '--refused') await queryResultBudgetProbe(base, label, undefined, '32', observationDirectory);
+    if (mode === '--refused') await queryResultBudgetProbe(base, label, undefined, '64', observationDirectory);
     else {
       const client = await probeClient(new URL(base).origin, label);
       const started = performance.now();

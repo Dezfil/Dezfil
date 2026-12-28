@@ -371,9 +371,11 @@ describe("wrappable: trailing comments never break the wrapper", () => {
       ["SELECT 1 AS é$$ -- $$", "SELECT 1 AS é$$"],
       ["SELECT éE'\\' -- '", "SELECT éE'\\'"],
       ["SELECT 1 AS a\u2028", "SELECT 1 AS a\u2028"],
+      ["SELECT 1 AS `a -- b` -- c", "SELECT 1 AS `a -- b`"],
+      ["SELECT 1 AS `a``-- b'` -- c", "SELECT 1 AS `a``-- b'`"],
       ["SELECT 1 AS a /* b */; -- c", "SELECT 1 AS a"],
       ["SELECT 1 AS a -- b\n;\n/* c */\n;", "SELECT 1 AS a"],
-      ["SELECT e'a'\n 'b\\' -- ' -- c", "SELECT e'a'\n 'b\\' -- '"],
+      ["SELECT e'a'\n 'b\\' -- ' -- c", "SELECT e'a'\n 'b\\'"],
       ["SELECT 'a'\n 'b\\' -- ' -- c", "SELECT 'a'\n 'b\\'"],
     ]) expect(wrappable(sql), JSON.stringify(sql)).toBe(body);
   });

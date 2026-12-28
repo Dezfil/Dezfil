@@ -18,6 +18,7 @@ describe("whether a statement answers the same from the same data", () => {
     "SELECT a || 'now()', -a + b * 2, a LIKE 'x%', a ILIKE 'y', a BETWEEN 1 AND 2, a IN (1, 2), a::DATE, CASE WHEN a THEN 1 END FROM t",
     "SELECT nullif(a, b), coalesce(a, b), split_part(a, ',', 1), list_sum([1, 2]), date_add(d, INTERVAL 1 DAY), extract(year FROM d), d > TIMESTAMP '2020-01-01' FROM t",
     "SELECT list_transform(l, x -> x + 1), {'a': 1}.a, unnest(l) FROM t, range(3)",
+    "SELECT a - b, year(seen), date_trunc('month', seen), timezone('Europe/Berlin', seen), if(a > 1, b, 0) FROM t, generate_series(1, 3)",
     "SELECT * FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.id = t.id)",
   ])("is settled: %s", async (sql) => { expect(await settled(sql)).toBe(true); });
 
@@ -51,11 +52,11 @@ describe("whether a statement answers the same from the same data", () => {
     const listed = await conn.runAndReadAll(`SELECT DISTINCT function_name AS name FROM duckdb_functions()
       WHERE function_type = 'scalar' AND stability = 'CONSISTENT' AND NOT starts_with(function_name, 'h3_') AND regexp_matches(lower(function_name),
         '(^|_)(current|now|today|ago|age|clock|random|rand|seed|session|setting|variable|env|getenv|local[a-z]*)(_|$)') ORDER BY 1`);
-    expect(listed.getRowObjects().map((row) => row.name)).toEqual(["age", "current_localtime", "current_localtimestamp", "current_setting"]);
+    expect(listed.getRowObjects().map((row) => row.name)).toEqual(["age"]);
     const none = await conn.runAndReadAll(`SELECT DISTINCT lower(function_name) AS name FROM duckdb_functions()
       WHERE function_type = 'scalar' AND stability = 'CONSISTENT' AND len(parameters) = 0 AND varargs IS NULL AND NOT starts_with(function_name, 'h3_') ORDER BY 1`);
-    // Constants of the build, empty values, and the two clocks named above.
-    expect(none.getRowObjects().map((row) => row.name)).toEqual(["current_localtime", "current_localtimestamp",
+    // Constants of the build and empty values.
+    expect(none.getRowObjects().map((row) => row.name)).toEqual([
       "duckdb_proj_compiled_version", "duckdb_proj_version", "list_pack", "list_value", "map", "pi", "version"]);
   });
 });

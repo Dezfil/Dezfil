@@ -55,7 +55,7 @@ describe("an answer the engine writes is the one built here", () => {
 
   it("for any text and any column name", async () => {
     const all = Array.from({ length: 0x250 }, (_, i) => i).filter(Boolean);
-    const strings = [`list_reduce(list_transform([${all.join(",")}], c -> chr(c::INTEGER)), (a, b) -> a || b)`, `'"\\/ é 漢 😀 '`, "''", "chr(8232)", "'it''s'"];
+    const strings = [`list_reduce(list_transform([${all.join(",")}], lambda c: chr(c::INTEGER)), lambda a, b: a || b)`, `'"\\/ é 漢 😀 '`, "''", "chr(8232)", "'it''s'"];
     const answer = await same(strings.map((s) => `SELECT ${POINT}, ${s} AS "a ""quoted"" 'name'", 1 AS "__proto__", 2 AS "ü\\n", 3 AS "2020"`).join(" UNION ALL "),
       ["a \"quoted\" 'name'", "__proto__", "ü\\n"]);
     expect(answer.includes("__proto__")).toBe(true);

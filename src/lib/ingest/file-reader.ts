@@ -35,8 +35,12 @@ type Dated = Exclude<ReaderFormat, "kml">;
 
 export interface FileColumn { name: string; type: string }
 
+/** The reader takes any file at all for the one kind it is given, and tells it
+ * by its content where there are more: so a kind that stands alone is named
+ * twice. */
 function reading(file: string, drivers: readonly string[], ...rest: string[]): string {
-  return `ST_Read(${[lit(file), ...rest, `allowed_drivers := [${drivers.map(lit).join(", ")}]`].join(", ")})`;
+  const kinds = drivers.length === 1 ? [...drivers, ...drivers] : drivers;
+  return `ST_Read(${[lit(file), ...rest, `allowed_drivers := [${kinds.map(lit).join(", ")}]`].join(", ")})`;
 }
 /** The columns of a file as it is read. The reader may make another definition
  * of the one in the file, so what it says is looked over too. */
@@ -101,18 +105,19 @@ const UNNAMED = /^GEOMETRY\('\{"\$schema":"[^"]*","type":"(?:EngineeringCRS","na
 
 /** The rows as they are kept. A text that is not UTF-8 is refused, which it has
  * to be in a JSON file and in a GeoPackage: nothing else asks for it, and what
- * is stored with such a text cannot be opened. A list is one text here. And a
- * geometry whose system is undefined has none. */
+ * is stored with such a text cannot be opened. A list is one text here, and an
+ * object is kept as the text it is. And a geometry whose system is undefined
+ * has none. */
 function asKept(from: string, columns: FileColumn[], number: string | null): { from: string; columns: FileColumn[] } {
   const row = number === null ? "" : ` || ', in row ' || format('{:,}', ${ident(number)})`;
   const other = columns.flatMap(({ name, type }) => {
     const its = ident(name);
     if (UNNAMED.test(type)) return [`${its}::GEOMETRY AS ${its}`];
-    return /^VARCHAR(?:\[\])*$/.test(type) ? [`CASE WHEN ${its} IS NULL OR TRY(decode(encode(${its}::VARCHAR))) IS NOT NULL THEN ${its} ELSE error(${lit(notUtf8(name))}${row}) END AS ${its}`] : [];
+    return /^(?:VARCHAR|JSON)(?:\[\])*$/.test(type) ? [`CASE WHEN ${its} IS NULL OR TRY(decode(encode(${its}::VARCHAR))) IS NOT NULL THEN ${its}${type === "JSON" ? "::VARCHAR" : ""} ELSE error(${lit(notUtf8(name))}${row}) END AS ${its}`] : [];
   });
   return {
     from: other.length ? `(SELECT * REPLACE (${other.join(", ")}) FROM ${from})` : from,
-    columns: columns.map(({ name, type }) => ({ name, type: UNNAMED.test(type) ? "GEOMETRY" : type })),
+    columns: columns.map(({ name, type }) => ({ name, type: UNNAMED.test(type) ? "GEOMETRY" : type === "JSON" ? "VARCHAR" : type })),
   };
 }
 
@@ -253,7 +258,7 @@ export const namesWgs84 = (said: string) => nameIn(WGS84, said);
 export async function jsonSystem(conn: DuckDBConnection, file: string, told: string | null, named: NamedSystems, columns: FileColumn[]): Promise<{ crs: string; named: boolean }> {
   const said = await ownMember(file, "crs"), own = said === null || namesNoSystem(said) ? null : said;
   // Asking for the kind opens the file once more.
-  const arcgis = own === null && (told === null || named.spatialReference.length > 0) && await kindOf(conn, file) === "ESRIJSON";
+  const arcgis = own === null && (told === null || told.startsWith("{") || named.spatialReference.length > 0) && await kindOf(conn, file) === "ESRIJSON";
   if (arcgis) {
     const crs = await arcgisSystem(conn, file, told, named.spatialReference);
     return { crs, named: crs !== "" };
@@ -313,14 +318,16 @@ async function systemOf(conn: DuckDBConnection, file: string, said: string): Pro
 }
 
 /** The system of an ArcGIS JSON: the file's own, or else the one its shapes
- * name. The reader does not see those, nor a number that is not EPSG's. */
+ * name. The reader does not see those. For a number that is not EPSG's it gives
+ * a definition, and here the system goes by the number. */
 async function arcgisSystem(conn: DuckDBConnection, file: string, told: string | null, named: string[]): Promise<string> {
+  const byNumber = async (said: string | null, crs: string | null) => crs === null || crs.startsWith("{") && numbersIn(referenceOf(said)).length ? arcgisNumber(conn, said) : crs;
   const systemIn = async (said: string) => {
     const question = path.join(await scratchFor(file), "system.json");
     await writeFile(question, `{"displayFieldName":"","geometryType":"esriGeometryPoint","spatialReference":${said},"fields":[{"name":"a","type":"esriFieldTypeInteger"}],"features":[{"attributes":{"a":1},"geometry":{"x":0,"y":0}}]}`, "latin1");
-    return crsFromType((await columnsOf(conn, "geojson", reading(question, ["ESRIJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type) ?? await arcgisNumber(conn, said);
+    return byNumber(said, crsFromType((await columnsOf(conn, "geojson", reading(question, ["ESRIJSON"]))).find(({ type }) => type.startsWith("GEOMETRY"))!.type));
   };
-  let own = await ownMember(file, "spatialReference"), system = told ?? await arcgisNumber(conn, own);
+  let own = await ownMember(file, "spatialReference"), system = await byNumber(own, told);
   for (const said of named.slice(0, MANY)) if (system === null) [own, system] = [said, await systemIn(said)];
   // ArcGIS has a number of its own for a system, and names EPSG's beside it or not.
   const numbers = numbersIn(referenceOf(own));
@@ -443,22 +450,52 @@ function ownFeatures(head: string): string | null {
   return null;
 }
 
-/** The reader takes a GeoJSON for JSON-FG, a kind of its own, where a member
- * near its start has one of JSON-FG's names, as a property may. This copy is
- * taken for GeoJSON. Null for a file that has none of the names there, which
- * the reader refuses for what it is, and for one that begins with no object.
- * `placed` tells of shapes a GeoJSON has no place for, `empty` of a file
- * whose own list of features is empty. */
-export async function prepareGeojson(file: string, copy: string): Promise<{ placed: boolean; empty: boolean } | null> {
+/** A shape or a feature, in whatever object holds it. */
+const HELD = /"type"\s*:\s*"(?:Feature(?:Collection)?|(?:Multi)?(?:Point|LineString|Polygon)|GeometryCollection)"/;
+
+/** What a GeoJSON with one of JSON-FG's names near its start holds: `placed`
+ * tells of shapes a GeoJSON has no place for, `empty` of a file whose own list
+ * of features is empty. */
+export interface Named { placed: boolean; empty: boolean }
+
+/** The start of a file up to its root object's first member, where a member
+ * near it has one of JSON-FG's names, as a property may, or, if that is `asked`
+ * for, where an object that is no GeoJSON holds one. */
+async function startOf(file: string, asked: boolean): Promise<{ before: string; features: string | null } | null> {
   const head = await headOf(file, 1_000_000), before = ROOT.exec(head.slice(0, 1024))?.[0];
-  if (!before || !hasFgMember(/^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000))) return null;
-  const features = ownFeatures(head);
+  if (!before) return null;
+  const near = /^\s*"properties"\s*:\s*\{/.test(head.slice(before.length)) ? head : head.slice(0, 6000);
+  return hasFgMember(near) || asked && HELD.test(near) && ownValue(near, "type") === null ? { before, features: ownFeatures(head) } : null;
+}
+/** The end of what was read, with the next piece behind it: a shape may stand
+ * over the end of a piece. */
+const onto = (last: string, piece: Buffer) => last.slice(-256) + piece.toString("latin1");
+
+/** The reader takes some files that are GeoJSON for none: lines whose members
+ * have names of JSON-FG's, and an object that holds the features inside another
+ * one. This copy is taken for GeoJSON. Null for a file that is neither, which
+ * the reader refuses for what it is, and for one that begins with no object. */
+export async function prepareGeojson(file: string, copy: string): Promise<Named | null> {
+  const start = await startOf(file, true);
+  if (!start) return null;
+  const { before, features } = start;
   let placed = false, last = "";
   await copyBehind(before + GEOJSON_START(features !== null), file, before.length, copy, (piece) => {
-    last = last.slice(-256) + piece.toString("latin1");
+    last = onto(last, piece);
     placed ||= PLACED.test(last);
   });
   return { placed, empty: !!features?.endsWith("]") };
+}
+/** The same of a file as it is, or null for one without JSON-FG's names. */
+export async function namedGeojson(file: string): Promise<Named | null> {
+  const start = await startOf(file, false);
+  if (!start) return null;
+  let placed = false, last = "";
+  for await (const piece of createReadStream(file, { signal: currentTrustedOperation()?.signal }) as AsyncIterable<Buffer>) {
+    last = onto(last, piece);
+    if (PLACED.test(last)) { placed = true; break; }
+  }
+  return { placed, empty: !!start.features?.endsWith("]") };
 }
 
 /** The reader takes a text beside a Shapefile or in a GeoPackage for WKT, which
