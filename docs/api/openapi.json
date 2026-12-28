@@ -93221,7 +93221,7 @@
           },
           "label": {
             "type": "string",
-            "description": "The record's line for the action, composed from the operation's declared display when it happened."
+            "description": "The record's line for the action, composed from the operation's declared display when it happened. For an action somebody was asked about, the title of that question."
           },
           "subject": {
             "$ref": "#/components/schemas/AssistantSubject"

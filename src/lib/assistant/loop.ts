@@ -8,7 +8,7 @@ import { prepareConfirmation } from "./confirmation";
 import { requireSameNames } from "./subject-name";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
-import { execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
+import { answeredLine, execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
 import { decideAutomaticCheck, emptyTurnFacts, noteTurnEvent, withContextualMap } from "./auto-check";
 import { runAutomaticCheck } from "./check-turn";
 import { LOOK_TOOL } from "./look-outcome";
@@ -198,7 +198,7 @@ async function* resumeAssistantWork(
       await requireSameNames(parked.bareNames ?? [], (path) => (ctx.fetchImpl ?? fetch)(ctx.baseUrl.replace(/\/$/, "") + path, { signal: ctx.signal }));
     }
     catch (error) { yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error); return; }
-    yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId }));
+    yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId, question: parked.confirmation }));
   } else {
     const body = JSON.stringify(
       tool
@@ -213,7 +213,7 @@ async function* resumeAssistantWork(
       body: JSON.parse(body),
       args: recordedArguments(call.args), effects: tool ? actionEffects(tool, call.args) : noEffects, outcome: "refused",
       // A declined call is recorded in the gate's own words: what was not done.
-      ...(tool ? { decision: "declined" as const, ...words(tool, call.args), ...(parked.confirmation ? { label: parked.confirmation.target.replace(/\?\s*$/, "") } : {}) } : {}),
+      ...(tool ? { decision: "declined" as const, ...words(tool, call.args), ...answeredLine(parked.confirmation) } : {}),
     };
     batch.outcomes.push({ toolCallId: call.id, body, isError: !tool });
   }

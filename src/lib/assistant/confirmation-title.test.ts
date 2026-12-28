@@ -205,3 +205,18 @@ describe("an approval of a question that named something without its id", () => 
     expect(gone).toMatchObject({ state: "completed", actions: [expect.objectContaining({ status: "refused" })] });
   });
 });
+
+it("an approved action's line reads as its question did, while it runs, when it is done and when it was refused", async () => {
+  const who = ada(), map = createMap(who.scope, "Trams");
+  const runId = await who.ask("Publish it", [callsTools(["publish_map", { id: map.id }]), says("It is public.")], onMap(map.id));
+  const [{ id }] = await who.waiting();
+  const stream = await (await who.call("/api/assistant/messages", { resolution: { pending: id, approved: true } })).text();
+  const labels = stream.trim().split("\n").map((line) => JSON.parse(line) as { type: string; label?: string }).filter((event) => event.type.startsWith("tool_")).map((event) => [event.type, event.label]);
+  expect(labels).toEqual([["tool_call", "Publish Trams"], ["tool_result", "Publish Trams"]]);
+  expect((await who.record(runId)).actions).toEqual([expect.objectContaining({ label: "Publish Trams", status: "succeeded", decision: "approved" })]);
+  const gone = await who.ask("Delete it", [callsTools(["delete_map", { id: map.id }]), says("It was gone.")], onMap(map.id));
+  const [action] = await who.waiting();
+  metadataDb().prepare("DELETE FROM maps WHERE id = ?").run(map.id);
+  await who.answer(action.id, true);
+  expect((await who.record(gone)).actions).toEqual([expect.objectContaining({ label: "Delete Trams", status: "refused", decision: "approved" })]);
+});

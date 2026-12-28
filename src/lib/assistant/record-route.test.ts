@@ -300,7 +300,7 @@ describe("a manual edit during the pause splits the turn's steps", () => {
     expect(await mapName(map.id)).toBe("Second");
     const receipt = await receiptOf(runId);
     const actions = receipt.actions as { tool: string; label?: string; history?: { group: string } }[];
-    expect(actions.map((a) => a.label)).toEqual(["Updated the map First", `Published the map ${map.id}`, "Updated the map Second"]);
+    expect(actions.map((a) => a.label)).toEqual(["Updated the map First", `Publish First (${map.id})`, "Updated the map Second"]);
     const group = actions[0].history!.group;
     expect(actions[2].history!.group).toBe(group);
     // Stored history: the turn's two steps around the manual one, which carries no group.

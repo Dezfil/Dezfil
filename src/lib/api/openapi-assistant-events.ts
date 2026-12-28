@@ -52,7 +52,7 @@ export const ASSISTANT_EVENT_SCHEMAS = {
       id: { type: "string" }, tool: { type: "string" }, args: { type: "object" },
       status: { type: "string", enum: ["attempted", "succeeded", "refused", "uncertain", "accepted"] },
       effects: { $ref: "#/components/schemas/AssistantEffects" }, jobId: { type: "string" },
-      label: { type: "string", description: "The record's line for the action, composed from the operation's declared display when it happened." },
+      label: { type: "string", description: "The record's line for the action, composed from the operation's declared display when it happened. For an action somebody was asked about, the title of that question." },
       subject: { $ref: "#/components/schemas/AssistantSubject" },
       elapsedMs: { type: "integer", minimum: 0 },
       history: { $ref: "#/components/schemas/AssistantHistory" },
