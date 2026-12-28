@@ -1,7 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { trackConsole } from "./support";
-import { addStep, layoutOf, placesOf, racks, read, select, settled, stepsOf, tile, type Places } from "./workflow-racks";
+import { addStep, layoutOf, placesOf, racks, read, select, settled, stepsOf, tile, write, type Places } from "./workflow-racks";
 
 /**
  * Where a new tile lands: in the column after what it reads, in the next
@@ -9,6 +9,23 @@ import { addStep, layoutOf, placesOf, racks, read, select, settled, stepsOf, til
  * in one step; steps another client adds land on an open page as a reload
  * shows them, and are saved with that page's next move, not before.
  */
+
+/** Runs the workflow with the news of its end held back, so that another
+ * client can change it meanwhile: the page reads it again on that news. */
+async function runHeldBack(page: Page, id: string) {
+  let release = () => {};
+  const changed = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/runs\/[^/]+$/, async (route) => {
+    await changed;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Run all" }).click();
+  await page.locator("[data-confirm-run]").click();
+  await expect
+    .poll(async () => (await read<{ runs: { outcome: string | null }[] }>(page, `/api/recipes/${id}/runs`)).runs.map((r) => r.outcome !== null))
+    .toEqual([true]);
+  return release;
+}
 
 test("a tool added with a tile selected lands in the next column's free row, and one Undo takes it back", async ({ page }) => {
   const consoleErrors = trackConsole(page);
@@ -72,18 +89,7 @@ test("steps another client adds land in columns on the open page, as a reload sh
   const landed: Places = {};
 
   await test.step("the page reads the workflow again when its run ends, and shows both", async () => {
-    // The run's end is held back until the other client has added its steps.
-    let release = () => {};
-    const added = new Promise<void>((resolve) => (release = resolve));
-    await page.route(/\/runs\/[^/]+$/, async (route) => {
-      await added;
-      await route.continue();
-    });
-    await page.getByRole("button", { name: "Run all" }).click();
-    await page.locator("[data-confirm-run]").click();
-    await expect
-      .poll(async () => (await read<{ runs: { outcome: string | null }[] }>(page, `/api/recipes/${made.id}/runs`)).runs.map((r) => r.outcome !== null))
-      .toEqual([true]);
+    const release = await runHeldBack(page, made.id);
     for (const [name, y] of [["near", 328], ["far", 472]] as const) {
       const id = await addStep(page, made.id, "buffer", { input: `${made.districts}_joined`, distance: 100, name: `${made.districts}_${name}` });
       landed[id] = { x: 528, y };
@@ -109,6 +115,30 @@ test("steps another client adds land in columns on the open page, as a reload sh
     expect((await layoutOf(page, made.id)).sources[made.population].y).toBeGreaterThan(328);
   });
 
+  expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
+});
+
+test("a step that another client added and put somewhere stands there on the open page, and no other tile moves", async ({ page }) => {
+  const consoleErrors = trackConsole(page);
+  const made = await racks(page, "placed");
+  await page.goto(`/workflows/${made.id}`);
+  await settled(page);
+  const before = await placesOf(page);
+  const release = await runHeldBack(page, made.id);
+  const added = await addStep(page, made.id, "buffer", { input: `${made.districts}_joined`, distance: 100, name: `${made.districts}_placed` });
+  const { steps, sources } = await layoutOf(page, made.id);
+  // They moved the population table as well: a move shows on the next load.
+  await write(page, made.id, "PUT", `/api/recipes/${made.id}/layout`, {
+    steps: { ...steps, [added]: { x: 288, y: 472 } },
+    sources: { ...sources, [made.population]: { x: 48, y: 472 } },
+    notes: [],
+  });
+  release();
+  await expect(tile(page, added)).toBeVisible();
+  expect(await placesOf(page)).toEqual({ ...before, [added]: { x: 288, y: 472 } });
+  await page.reload();
+  await settled(page);
+  expect(await placesOf(page)).toEqual({ ...before, [added]: { x: 288, y: 472 }, [`src:${made.population}`]: { x: 48, y: 472 } });
   expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
 });
 
