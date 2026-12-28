@@ -137,7 +137,7 @@ test("the shell's chrome selects nothing: a sweep from the dimmed Undo, a sweep 
 
   await test.step("Cmd+A inside a panel field still selects that field's text: what is typed next replaces all of it", async () => {
     await page.locator(`[data-node][data-name="${table}_rings"]`).first().locator("[data-v]").first().click();
-    const field = page.locator("[data-node-panel]").getByRole("spinbutton", { name: /^distance/ });
+    const field = page.locator("[data-node-panel]").getByRole("spinbutton", { name: /^Distance/ });
     await expect(field).toHaveValue("100");
     await field.click();
     await page.keyboard.press("ControlOrMeta+a");

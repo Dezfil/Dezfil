@@ -21,6 +21,7 @@ import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldLabel, Select, TextInput } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import { QueryDrawer } from "./QueryDrawer";
 import drawerStyles from "./QueryDrawer.module.css";
@@ -788,13 +789,15 @@ export function OverturePane({
           ) : (
             <>
               <div className={styles.field}>
-                <label htmlFor="ovt-country" className={styles.labelRow}>
+                <FieldLabel htmlFor="ovt-country" className={styles.labelRow}>
                   Country
                   {countries === null && !countriesError && (
                     <Spinner size={11} />
                   )}
-                </label>
-                <select
+                </FieldLabel>
+                <Select
+                  tier="place"
+                  className={styles.pick}
                   id="ovt-country"
                   value={country}
                   onChange={(e) => {
@@ -816,7 +819,7 @@ export function OverturePane({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {countriesError && (
                 // The failure is a real note, not a placeholder option
@@ -831,11 +834,13 @@ export function OverturePane({
               )}
               {scopeMode === "state" && country && (
                 <div className={styles.field}>
-                  <label htmlFor="ovt-state" className={styles.labelRow}>
+                  <FieldLabel htmlFor="ovt-state" className={styles.labelRow}>
                     State
                     {states === null && <Spinner size={11} />}
-                  </label>
-                  <select
+                  </FieldLabel>
+                  <Select
+                    tier="place"
+                    className={styles.pick}
                     id="ovt-state"
                     value={stateCode}
                     onChange={(e) => setStateCode(e.target.value)}
@@ -852,17 +857,17 @@ export function OverturePane({
                         {s.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
               {scopeMode === "city" && country && (
                 <div className={styles.field}>
-                  <label htmlFor="ovt-city" className={styles.labelRow}>
+                  <FieldLabel htmlFor="ovt-city" className={styles.labelRow}>
                     City or municipality
                     {citySearching && cityMatches === null && (
                       <Spinner size={11} />
                     )}
-                  </label>
+                  </FieldLabel>
                   {city ? (
                     <div className={styles.cityPick}>
                       <span>{city.label}</span>
@@ -879,7 +884,8 @@ export function OverturePane({
                     </div>
                   ) : (
                     <>
-                      <input
+                      <TextInput
+                        tier="place"
                         id="ovt-city"
                         placeholder={
                           sampleCity
@@ -942,9 +948,11 @@ export function OverturePane({
 
           {theme === "divisions" && (
             <div className={styles.field}>
-              <label>Level</label>
+              <FieldLabel>Level</FieldLabel>
               {scopeParam === null ? (
-                <select
+                <Select
+                  tier="place"
+                  className={styles.pick}
                   value={level}
                   aria-label="Level"
                   onChange={(e) => setLevel(e.target.value)}
@@ -963,7 +971,7 @@ export function OverturePane({
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : levelRows === null ? (
                 <div className={styles.levelLoading}>
                   <Spinner size={12} /> Counting divisions in this selection…
@@ -1009,8 +1017,10 @@ export function OverturePane({
 
           {spec.categoryFilter && (
             <div className={styles.field}>
-              <label htmlFor="ovt-category">Category</label>
-              <select
+              <FieldLabel htmlFor="ovt-category">Category</FieldLabel>
+              <Select
+                tier="place"
+                className={styles.pick}
                 id="ovt-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -1021,13 +1031,13 @@ export function OverturePane({
                     {c.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
           {semanticsApply && (
             <div className={styles.field}>
-              <label>Area rule</label>
+              <FieldLabel>Area rule</FieldLabel>
               <AreaSemanticsToggle
                 value={semantics}
                 onChange={setSemanticsOverride}
@@ -1050,8 +1060,10 @@ export function OverturePane({
           )}
 
           <div className={styles.field}>
-            <label htmlFor="ovt-release">Release</label>
-            <select
+            <FieldLabel htmlFor="ovt-release">Release</FieldLabel>
+            <Select
+              tier="place"
+              className={styles.pick}
               id="ovt-release"
               value={release}
               disabled={releasesRefused !== null}
@@ -1066,13 +1078,14 @@ export function OverturePane({
                   {i === 0 ? " (latest)" : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {releasesRefused && <ErrorNote message={releasesRefused} />}
 
           <div className={styles.field}>
-            <label htmlFor="ovt-name">Table name</label>
-            <input
+            <FieldLabel htmlFor="ovt-name">Table name</FieldLabel>
+            <TextInput
+              tier="place"
               id="ovt-name"
               className={styles.mono}
               value={name}

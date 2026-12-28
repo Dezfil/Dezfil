@@ -36,6 +36,7 @@ import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { AsyncState } from "./ui/AsyncState";
 import { ErrorNote } from "./ui/ErrorNote";
+import { FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
 import { PublishChip } from "./PublishChip";
 import { usePublishedPause } from "./published-pause";
@@ -473,7 +474,7 @@ export function MapsScreen({
             )
           }
         />
-        <label className={gallery.search}>
+        <FieldBox as="label" className={gallery.search}>
           <IconSearch />
           <input
             ref={searchRef}
@@ -483,7 +484,7 @@ export function MapsScreen({
             aria-label="Search maps"
           />
           <kbd>/</kbd>
-        </label>
+        </FieldBox>
         <div className={gallery.chips} role="group" aria-label="Filter maps">
           <button
             className={gallery.filterChip}
@@ -527,7 +528,9 @@ export function MapsScreen({
         <div className={gallery.tail}>
           <label className={gallery.sort}>
             Sort
-            <select
+            <Select
+              tier="place"
+              className={gallery.sortPick}
               value={sort}
               onChange={(e) => setSort(e.target.value as MapsSort)}
               aria-label="Sort maps"
@@ -535,7 +538,7 @@ export function MapsScreen({
               <option value="edited">Recently edited</option>
               <option value="created">Recently created</option>
               <option value="name">Name A–Z</option>
-            </select>
+            </Select>
           </label>
           <div className={gallery.viewToggle} role="group" aria-label="View">
             <button

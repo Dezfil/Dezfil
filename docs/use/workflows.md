@@ -118,8 +118,6 @@ Three buttons start a run:
 | **Run from here** | A node's panel, when other nodes read from it | The node and every node that reads from it. A dialog lists them first. |
 | **Run this node**, or **Run again** once it has made a dataset | A node's panel | The node alone. |
 
-After you run a node alone, the nodes that read from it say **Stale.** until they run too.
-
 ## What a node tells you
 
 A node's tile wears a small badge for most states. Point at a tile for its state in words, or open its panel, which says it at the top:
@@ -147,7 +145,7 @@ In a panel, small icons under each input show the kinds of geometry it takes.
 
 1. Open a workflow, or [create one](#1-create-a-workflow).
 2. In **Tools**, click **SQL step** under **Data**, then click its tile.
-3. In its panel, under **Parameters**, type your query in **Sql**. [Query with SQL](sql.md) covers writing one.
+3. In its panel, under **Parameters**, type your query in **SQL**. [Query with SQL](sql.md) covers writing one.
 4. Under **Output**, type a name in **Dataset name**.
 5. Click **Run this node**.
 
@@ -164,11 +162,13 @@ The buttons at the top left of the canvas change how it looks, never what it run
 | **Fill the screen**, **Framed view** | Lets the canvas fill the window, or puts it back in its frame. |
 | **Lock canvas** | Stops every change until you unlock it, so nothing moves or links by accident. |
 
+A step that an agent or a script adds lands in the column after the datasets it reads. Tiles you placed stay where they are.
+
 **Undo** and **Redo** sit in the top bar. To rename the workflow, click its name there.
 
 ## Manage your workflows
 
-The **Workflows** page lists your workflows as cards. Search them by name, or filter them by **All**, **Needs attention** or **Never run**.
+On the **Workflows** page, search by name, or filter by **All**, **Needs attention** or **Never run**.
 
 Hover a card for its buttons, and point at one to read its name. **Add to a project** and **Delete workflow** show on your own workflows only.
 

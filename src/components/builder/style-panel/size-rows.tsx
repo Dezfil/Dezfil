@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useSliderInteraction } from "./use-slider-interaction";
 import { sliderFill } from "./rows";
+import { TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import styles from "../StylePanel.module.css";
 
@@ -116,7 +117,8 @@ export function CellSizeRow({
         onBlur={() => void finish()}
         onChange={(e) => preview(kmAt(Number(e.target.value), min, max))}
       />
-      <input
+      <TextInput
+        tier="place"
         className={styles.num}
         aria-label="Cell size value"
         value={text ?? formatCellKm(shown)}

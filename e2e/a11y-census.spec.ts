@@ -60,6 +60,20 @@ async function expectRing(page: Page, target: Locator, what: string) {
   ).toBeGreaterThanOrEqual(2);
 }
 
+/** A search in a box: the box with the sign and the key hint shows the
+ * ring, and the input inside it none of its own. */
+async function expectBoxRing(page: Page, field: Locator, what: string) {
+  await tabTo(page, field, what);
+  await expect(field, what).toBeFocused();
+  const [box, input] = await field.evaluate((el) => [el.parentElement!, el].map((at) => {
+    const s = getComputedStyle(at);
+    return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+  }));
+  expect(box.style, `the box of ${what} draws the ring`).toBe("solid");
+  expect(box.width, `${what} ring width`).toBeGreaterThanOrEqual(2);
+  expect(input.style, `${what} draws no second ring`).toBe("none");
+}
+
 /** The relocated-ring assertion: a transparent control cannot paint
  * the global ring, so its drawn stand-in wears one instead. The control is
  * still the keyboard stop and still :focus-visible — only the paint moves,
@@ -419,7 +433,7 @@ test.describe("census checks", () => {
       const panel = page.locator("[data-node-panel]");
       await expect(panel).toBeVisible();
       await expect(panel.getByRole("combobox", { name: "Features to buffer" })).toBeVisible();
-      await expect(panel.getByRole("spinbutton", { name: /^distance/ })).toBeVisible();
+      await expect(panel.getByRole("spinbutton", { name: /^Distance/ })).toBeVisible();
       await expect(panel.getByRole("textbox", { name: "Dataset name" })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Remove node" })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Close panel" })).toBeVisible();
@@ -655,9 +669,9 @@ test.describe("census checks", () => {
       });
 
       await test.step("workspace families", async () => {
-        // Gallery search (the unconditional suppression).
+        // Gallery search: its box shows the focus.
         await page.goto("/maps");
-        await expectRing(
+        await expectBoxRing(
           page,
           page.getByRole("textbox", { name: "Search maps" }),
           "the gallery search",
@@ -743,7 +757,7 @@ test.describe("census checks", () => {
         await expect(page.locator("[data-picker-pop] [role='option'][data-active]")).toHaveCount(1);
         await page.keyboard.press("Escape");
         await expect(panel.getByRole("combobox", { name: "Features to buffer" })).toBeFocused();
-        await expectRing(page, panel.getByRole("spinbutton", { name: /^distance/ }), "a parameter control");
+        await expectRing(page, panel.getByRole("spinbutton", { name: /^Distance/ }), "a parameter control");
         await expectRing(page, panel.getByRole("textbox", { name: "Dataset name" }), "the name field");
         await expectRing(page, panel.getByRole("button", { name: "Remove node" }), "Remove node");
         await panel.getByRole("button", { name: "Remove node" }).click();

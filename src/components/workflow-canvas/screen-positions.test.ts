@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { diffLayout, layoutInverse, words, type LayoutStep } from "./canvas-history";
-import { nudgeDiagonal, nudgeFree, positionsOf, screenPositions, unechoedPlacements } from "./screen-positions";
+import { baselineAfterRead, nudgeDiagonal, nudgeFree, positionsOf, screenPositions, unechoedPlacements } from "./screen-positions";
 import type { FlowNode } from "./to-flow";
 import type { LayoutSnapshot } from "./use-layout-saves";
 
@@ -89,5 +89,28 @@ describe("the placements still waiting for their read", () => {
     expect(screenPositions([], afterEcho)).toEqual({});
     // Against the unpruned placements the phantom stands in every snapshot.
     expect(screenPositions([], placements)).toEqual({ n1: { x: 48, y: 40 } });
+  });
+});
+
+describe("what the record measures from once a read has landed", () => {
+  const before = { a: { x: 0, y: 0 }, b: { x: 240, y: 0 } };
+
+  it("is the screen, but a tile in the hand counts from where it was picked up", () => {
+    const held = { ...tile("a", 96, 40), dragging: true } as FlowNode;
+    const nodes = [held, tile("b", 240, 144), tile("new", 480, 0)];
+    const baseline = baselineAfterRead(nodes, positionsOf(nodes), before);
+    expect(baseline).toEqual({ a: { x: 0, y: 0 }, b: { x: 240, y: 144 }, new: { x: 480, y: 0 } });
+    // So the drop is one step, from the pick-up to the drop.
+    const dropped = { ...positionsOf(nodes), a: { x: 200, y: 80 } };
+    expect(diffLayout({ positions: baseline, notes: [] }, { positions: dropped, notes: [] })!.members).toEqual([
+      { id: "a", before: { x: 0, y: 0 }, after: { x: 200, y: 80 } },
+    ]);
+  });
+
+  it("is the screen alone when nothing is in the hand, and for a tile it never knew", () => {
+    const still = [tile("a", 96, 40)];
+    expect(baselineAfterRead(still, positionsOf(still), before)).toEqual({ a: { x: 96, y: 40 } });
+    const fresh = [{ ...tile("new", 480, 0), dragging: true } as FlowNode];
+    expect(baselineAfterRead(fresh, positionsOf(fresh), before)).toEqual({ new: { x: 480, y: 0 } });
   });
 });

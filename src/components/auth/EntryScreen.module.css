@@ -11,8 +11,7 @@
 .heading h1 { margin: 0; font-family: var(--font-display); font-size: var(--text-title); font-weight: 600; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > span, .field > label { font-family: var(--font-ui); font-size: var(--text-meta); letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg-muted); }
-.field input { width: 100%; background: var(--bg-raised); border-color: var(--border-strong); padding-left: 11px; }
+.field input { padding-left: 11px; }
 .field .help { font-size: var(--text-meta); }
 .password { position: relative; }
 .password input { padding-right: 40px; }

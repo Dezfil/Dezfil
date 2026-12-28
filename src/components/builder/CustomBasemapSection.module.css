@@ -106,24 +106,9 @@
   gap: 3px;
 }
 
-.fieldLabel {
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
-}
-
 .input {
-  height: var(--control-compact);
   padding: 0 8px;
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg-panel);
-  color: var(--fg);
-  font-size: var(--text-label);
-}
-
-.input:focus {
-  outline: 2px solid var(--focus);
-  outline-offset: -1px;
 }
 
 .row {

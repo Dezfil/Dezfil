@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { readApiError } from "./api";
+import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import styles from "./NewWorkflowDialog.module.css";
@@ -27,17 +27,17 @@ export function NewWorkflowDialog({
 }) {
   const router = useRouter();
   const [draftName, setDraftName] = useState("Untitled workflow");
-  const [nameProblem, setNameProblem] = useState<string | null>(null);
+  const [nameProblem, setNameProblem] = useState<NamingProblem | null>(null);
   const [creating, setCreating] = useState(false);
 
   const create = async () => {
     const name = draftName.trim();
     if (!name) {
-      setNameProblem("Give it a name.");
+      setNameProblem(badName("Give it a name."));
       return;
     }
     if (name.length > NAME_MAX) {
-      setNameProblem(`At most ${NAME_MAX} characters.`);
+      setNameProblem(badName(`At most ${NAME_MAX} characters.`));
       return;
     }
     setCreating(true);
@@ -51,13 +51,18 @@ export function NewWorkflowDialog({
           ...(projectId !== null ? { projectId } : {}),
         }),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        setNameProblem(await namingRefusal(response));
+        setCreating(false);
+        return;
+      }
       const { recipe } = (await response.json()) as { recipe: { id: string } };
       router.push(`/workflows/${recipe.id}`);
     } catch (e) {
-      setNameProblem(
-        e instanceof Error ? e.message : "The workflow couldn't be created.",
-      );
+      setNameProblem({
+        words: e instanceof Error ? e.message : "The workflow couldn't be created.",
+        name: false,
+      });
       setCreating(false);
     }
   };
@@ -74,28 +79,20 @@ export function NewWorkflowDialog({
         <strong>New workflow</strong>
         <small>Name it now; you can rename it on its page.</small>
       </div>
-      <label className={styles.nameField}>
-        <span>Name</span>
-        <input
-          autoFocus
-          value={draftName}
-          maxLength={NAME_MAX + 1}
-          disabled={creating}
-          onChange={(e) => {
-            setDraftName(e.target.value);
-            setNameProblem(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void create();
-          }}
-          onFocus={(e) => e.currentTarget.select()}
-        />
-      </label>
-      {nameProblem && (
-        <p className={styles.problem} role="alert">
-          {nameProblem}
-        </p>
-      )}
+      <NameField
+        label="Name"
+        autoFocus
+        selects
+        value={draftName}
+        problem={nameProblem}
+        maxLength={NAME_MAX + 1}
+        disabled={creating}
+        onChange={(name) => {
+          setDraftName(name);
+          setNameProblem(null);
+        }}
+        onEnter={() => void create()}
+      />
       <div className={styles.foot}>
         <Button variant="quiet" onClick={onClose} disabled={creating}>
           Cancel

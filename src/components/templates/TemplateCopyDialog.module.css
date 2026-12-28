@@ -25,33 +25,6 @@
   font-size: var(--text-label);
 }
 
-.nameField {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 14px 18px 0;
-  font-family: var(--font-ui);
-  font-size: var(--text-meta);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-
-.nameField input {
-  font-family: var(--font-ui);
-  font-size: var(--text-body);
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 7px 10px;
-}
-
-/* the accent tint on focus; the global :focus-visible ring stays. */
-.nameField input:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
 .line {
   padding: 12px 18px 0;
   font-size: var(--text-label);
@@ -62,6 +35,11 @@
 .line b {
   font-weight: 600;
   color: var(--fg);
+}
+
+.failure {
+  margin: 0;
+  padding: 10px 18px 0;
 }
 
 .problem {

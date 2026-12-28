@@ -16,29 +16,8 @@
   border-bottom: 1px solid var(--border);
 }
 
-.nameField {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.layerName {
   padding: 12px 18px 0;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-
-.nameField input {
-  font-size: 13px;
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 7px 10px;
-}
-
-.nameField input:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .head strong {

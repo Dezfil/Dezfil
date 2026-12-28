@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import type { DataTable } from "@/components/api";
+import { TextInput } from "@/components/ui/Field";
 import { CaretIcon } from "@/components/ui/icons";
 import { GeometryIcon, geometryKind } from "@/components/gallery-icons";
 import {
@@ -48,7 +49,7 @@ export function PostgisCatalogue({
     <div className={styles.catalogueColumns}>
       <div className={styles.catalogueLeft}>
         <div className={styles.catalogueTools}>
-          <input
+          <TextInput
             className={styles.search}
             type="search"
             aria-label="Search relations"

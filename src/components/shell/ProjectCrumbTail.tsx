@@ -1,5 +1,6 @@
 "use client";
 
+import { TextInput } from "../ui/Field";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import styles from "@/components/builder/MapBuilder.module.css";
@@ -35,7 +36,8 @@ export function ProjectCrumbTailView({
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
       {editing ? (
-        <input
+        <TextInput
+          tier="place"
           className={styles.nameInput}
           value={value}
           autoFocus

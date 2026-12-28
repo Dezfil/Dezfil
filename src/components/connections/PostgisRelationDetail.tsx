@@ -7,6 +7,7 @@ import { readApiError } from "@/components/api";
 import { serverUnreachable } from "@/components/failure-copy";
 import { Spinner } from "@/components/Spinner";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { FieldLabel, TextInput } from "@/components/ui/Field";
 import { CaretIcon } from "@/components/ui/icons";
 import {
   estimateLabel,
@@ -158,8 +159,8 @@ export function PostgisRelationDetail({
       <div className={styles.importBox}>
         <span className={styles.importTitle}>Import <code>{relationKey(relation)}</code> as a snapshot</span>
         <label className={styles.field}>
-          <span>Table name</span>
-          <input value={name} onChange={(event) => setName(event.target.value)} />
+          <FieldLabel>Table name</FieldLabel>
+          <TextInput className={styles.mono} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <button
           className={styles.reveal}
@@ -173,8 +174,9 @@ export function PostgisRelationDetail({
         {showExtras ? (
           <div className={styles.pair}>
             <label className={styles.field}>
-              <span>Filter <em>WHERE, runs on the source</em></span>
-              <input
+              <FieldLabel note="WHERE, runs on the source">Filter</FieldLabel>
+              <TextInput
+                className={styles.mono}
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
                 spellCheck={false}
@@ -182,8 +184,8 @@ export function PostgisRelationDetail({
               />
             </label>
             <label className={`${styles.field} ${styles.narrow}`}>
-              <span>Row limit <em>optional</em></span>
-              <input className={styles.limit} value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" placeholder="all rows" />
+              <FieldLabel note="optional">Row limit</FieldLabel>
+              <TextInput className={styles.limit} value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" placeholder="all rows" />
             </label>
           </div>
         ) : null}

@@ -44,6 +44,7 @@ import { isAggregated } from "@/lib/viz";
 import { ExceptionStrip } from "./ExceptionStrip";
 import { offerLayer, usePickMode } from "./drawer/pick-mode";
 import type { LayerRenderData } from "./render-data";
+import { TextInput } from "../ui/Field";
 import {
   TargetIcon,
   EyeIcon,
@@ -387,7 +388,8 @@ export function LayerList({
                     <Spine layer={layer} render={render} />
 
                     {renamingId === layer.id ? (
-                      <input
+                      <TextInput
+                        tier="place"
                         className={styles.renameInput}
                         value={renameValue}
                         autoFocus

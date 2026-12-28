@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { TableListing } from "../api";
 import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
+import { FieldBox } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
-import { PlayIcon } from "../ui/icons";
+import { PlayIcon, SearchIcon } from "../ui/icons";
 import { useRecipes } from "../builder/drawer/use-recipes";
 import { readProjectsDirectory } from "../scope/use-scope-world";
 import { initials } from "../sharing/people";
@@ -97,21 +98,24 @@ export function ConsoleTableBrowser({
   return (
     <>
       <div className={styles.browserTop}>
-        <input
-          ref={searchRef}
-          className={styles.search}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && query) {
-              e.preventDefault();
-              setQuery("");
-            }
-          }}
-          placeholder={`Search ${tables.length} table${tables.length === 1 ? "" : "s"} and their columns…`}
-          aria-label="Search tables"
-        />
+        <FieldBox as="label" className={styles.search}>
+          <SearchIcon />
+          <input
+            ref={searchRef}
+            className={styles.searchInput}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                setQuery("");
+              }
+            }}
+            placeholder={`Search ${tables.length} table${tables.length === 1 ? "" : "s"} and their columns…`}
+            aria-label="Search tables"
+          />
+        </FieldBox>
         <GroupingSwitch grouping={grouping} onGrouping={setGrouping} />
       </div>
       <div className={styles.browserList} role="group" aria-label="Sources">

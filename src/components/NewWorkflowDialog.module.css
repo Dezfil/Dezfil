@@ -25,41 +25,6 @@
   font-size: 12px;
 }
 
-.nameField {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 14px 18px 0;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-
-.nameField input {
-  font-family: var(--font-ui);
-  font-size: 13px;
-  color: var(--fg);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 7px 10px;
-}
-
-/* the accent tint on focus; the global :focus-visible ring stays. */
-.nameField input:focus {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
-.problem {
-  padding: 8px 18px 0;
-  font-size: 11px;
-  color: var(--danger);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
 .foot {
   display: flex;
   justify-content: flex-end;

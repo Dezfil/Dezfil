@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { FieldBox } from "../ui/Field";
 import { isHeldPress, MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
 import kit from "../ui/Menu.module.css";
 import { usePopoverDismiss } from "../ui/Popover";
@@ -39,6 +40,7 @@ export function InputPicker({
   options,
   disabled = false,
   disabledReason = null,
+  problemId = null,
   onPick,
 }: {
   id: string;
@@ -50,6 +52,8 @@ export function InputPicker({
   disabled?: boolean;
   /** Why the picker is inert, said to assistive technology. */
   disabledReason?: string | null;
+  /** The message under the picker that says what is wrong with its choice. */
+  problemId?: string | null;
   onPick: (value: string | null) => void;
 }) {
   const [opened, setOpened] = useState(false);
@@ -151,8 +155,6 @@ export function InputPicker({
   const activeRow = open ? rows[activeIndex] : undefined;
   const tick = (on: boolean) => on && <span className={styles.tick} aria-hidden><CheckIcon /></span>;
   const unset = current === null || current === "";
-  const chosenRefused = chosen !== null && chosen.reason !== null;
-  const whyId = `${listId}-current-why`;
   return (
     <div className={styles.wrap} data-input-picker={name}>
       <button
@@ -166,11 +168,11 @@ export function InputPicker({
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={activeRow ? rowId(activeRow.key) : undefined}
-        aria-describedby={chosenRefused ? whyId : disabledReason ? `${listId}-inert` : undefined}
+        aria-invalid={problemId ? true : undefined}
+        aria-describedby={[problemId, disabledReason && `${listId}-inert`].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
         data-input={name}
         data-value={chosen?.name ?? ""}
-        data-refused={chosenRefused || undefined}
         onClick={() => (open ? close() : openIt())}
         onKeyDown={onTriggerKey}
       >
@@ -192,11 +194,6 @@ export function InputPicker({
         )}
         <ChevronIcon />
       </button>
-      {chosenRefused ? (
-        <p className={styles.currentWhy} id={whyId} data-current-refused>
-          Not accepted: {chosen.reason}
-        </p>
-      ) : null}
       {disabledReason ? (
         <span id={`${listId}-inert`} hidden>
           {disabledReason}
@@ -204,10 +201,11 @@ export function InputPicker({
       ) : null}
       {open ? (
         <div ref={pop} className={`${kit.sheet} ${styles.pop}`} data-picker-pop>
-          <div className={styles.search}>
+          <FieldBox inner className={styles.search}>
             <SearchIcon />
             <input
               ref={search}
+              className={styles.searchInput}
               type="text"
               value={query}
               placeholder="Search sources…"
@@ -220,7 +218,7 @@ export function InputPicker({
               }}
               onKeyDown={onSearchKey}
             />
-          </div>
+          </FieldBox>
           <MenuLine />
           {/* A press on what the list holds leaves the typing in the box. The
               list itself is let be, for its scrollbar. */}

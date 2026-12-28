@@ -1,5 +1,6 @@
 "use client";
 
+import { TextInput } from "../../ui/Field";
 import { useEffect, useRef, useState } from "react";
 import type { FieldStats } from "@/lib/layer-service";
 import type { LayerFilter } from "@/lib/viz";
@@ -250,7 +251,8 @@ export function NumericControl({
         />
       )}
       <div className={styles.range}>
-        <input
+        <TextInput
+          tier="place"
           className={styles.bound}
           type="number"
           value={minText}
@@ -264,7 +266,8 @@ export function NumericControl({
           onKeyDown={blurOnEnter}
         />
         <span className={styles.to}>–</span>
-        <input
+        <TextInput
+          tier="place"
           className={styles.bound}
           type="number"
           value={maxText}

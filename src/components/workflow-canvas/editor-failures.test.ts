@@ -170,10 +170,13 @@ describe("owned failures", () => {
     if (kind === "refused") expect(panel.value.refusals.distance).toBe("Distance refused");
     else expect(c.states.at(-1)?.kind).toBe("failed");
     await blocked(c);
+    // The message is about the value that was refused, so it goes with the first
+    // change to it. The draft stays unsaved, and a run stays blocked, until it lands.
     panel.value.set("distance", 30, true); panel.render();
-    if (kind === "refused") expect(panel.value.refusals.distance).toBe("Distance refused");
+    expect(panel.value.refusals).toEqual({});
+    expect(await c.editor.settled()).toMatchObject({ kind: "refused", code: "unsaved_draft" });
     const correction = c.runner.flushPanel(); panel.render();
-    if (kind === "refused") expect(panel.value.refusals.distance).toBe("Distance refused");
+    expect(panel.value.refusals).toEqual({});
     c.w.pending("PATCH", patch)[0].ok({ step: stepOf("a", { distance: 30 }), applied: "active" }); await correction; panel.render();
     expect(panel.value.refusals).toEqual({});
     expect(await c.editor.settled()).toBeNull();
@@ -283,17 +286,20 @@ it("review: a clean open panel waits for accepted data during an external edit",
   expect(panel.value.values.distance).toBe(20);
 });
 
-it("review: an API refusal survives a local invalid hold and panel reopen until correction", async () => {
+it("a refusal goes with the first change to its field, another field's change leaves it, and the draft is held until it lands", async () => {
   const c = setup(); await c.w.settle();
-  const props = { step: stepOf("a", { distance: 10 }), operation: null, effective: { distance: 10 } };
+  const props = { step: stepOf("a", { distance: 10, segments: 8 }), operation: null, effective: { distance: 10, segments: 8 } };
   let panel = new HookHarness(() => usePanelDraft(props));
   panel.value.set("distance", 99, true); panel.render();
   const flush = c.runner.flushPanel(); c.w.pending("PATCH", patch)[0].refuse(422, "invalid", "Distance refused"); await flush; panel.render();
+  panel.value.set("segments", 0, false); panel.render();
+  expect(panel.value.refusals).toEqual({ distance: "Distance refused" });
   panel.value.set("distance", -1, false); panel.render(); panel.value.setInvalid("Fix distance first."); panel.render();
-  expect(panel.value.refusals.distance).toBe("Distance refused");
+  expect(panel.value.refusals).toEqual({});
   panel.unmount(); panel = new HookHarness(() => usePanelDraft(props)); cleanups.push(() => panel.unmount());
-  expect(panel.value.refusals.distance).toBe("Distance refused");
+  expect(panel.value.refusals).toEqual({});
   expect(panel.value.values.distance).toBe(-1);
+  expect(await c.editor.settled()).toMatchObject({ kind: "refused", message: "Fix distance first." });
   panel.value.set("distance", 20, true); panel.render(); panel.value.setInvalid(null);
   const correction = c.runner.flushPanel(); c.w.pending("PATCH", patch)[0].ok({ step: stepOf("a", { distance: 20 }), applied: "active" }); await correction; panel.render();
   expect(panel.value.refusals).toEqual({});

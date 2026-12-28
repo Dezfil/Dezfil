@@ -10,6 +10,7 @@ import type { SharedHistory } from "./shared-history";
 import { SharedHistoryControls } from "./SharedHistoryControls";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
+import { TextInput } from "../ui/Field";
 import { PreviewIcon } from "../ui/icons";
 import { usePublishedPause } from "../published-pause";
 import { AssistantDoor, type AssistantDoorProps } from "./assistant/AssistantDoor";
@@ -128,7 +129,8 @@ export function HeaderChrome({
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
       {editing ? (
-        <input
+        <TextInput
+          tier="place"
           className={styles.nameInput}
           value={value}
           autoFocus

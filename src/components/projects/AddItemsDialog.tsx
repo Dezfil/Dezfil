@@ -4,6 +4,7 @@ import { membershipBody, type FilingBases } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readApiError } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
+import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -284,7 +285,8 @@ export function AddItemsDialog({
         }))}
       />
       <div className={styles.body}>
-        <input
+        <TextInput
+          tier="place"
           className={styles.search}
           type="search"
           placeholder="Search…"

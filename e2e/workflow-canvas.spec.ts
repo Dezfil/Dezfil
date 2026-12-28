@@ -123,7 +123,7 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
     expect((await readLayout(page, built)).updatedAt).toBeNull();
   });
 
-  await test.step("a written layout places what it names; the rest goes beside the graph, without a write", async () => {
+  await test.step("a written layout places what it names; the rest goes in the column after what it reads, without a write", async () => {
     await readThenWriteBrowserSetup(page, `/api/recipes/${id}`, () => ({ method: "PUT", path: `/api/recipes/${id}/layout`, body: {
       steps: { [one]: { x: 600, y: 400 } },
       sources: { [table]: { x: 100, y: 400 } },
@@ -133,10 +133,13 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
     const seen = writes.length;
     await page.goto(`/workflows/${id}`);
     await settled(page);
-    const oneBox = (await member(page, `${table}_one`).boundingBox())!;
-    const twoBox = (await member(page, `${table}_two`).boundingBox())!;
-    // The unplaced node stands beside the graph: to the right of the placed one.
-    expect(twoBox.x).toBeGreaterThan(oneBox.x + 100);
+    // The unplaced node stands in the column after the placed one it reads,
+    // level with it; the placed ones where they were put.
+    const placeOf = (stepOrTable: string) =>
+      page.locator(`.react-flow__node[data-id="${stepOrTable}"]`).evaluate((el) => (el as HTMLElement).style.transform);
+    expect(await placeOf(`src:${table}`)).toBe("translate(100px, 400px)");
+    expect(await placeOf(one)).toBe("translate(600px, 400px)");
+    expect(await placeOf(two)).toBe("translate(840px, 400px)");
     expect(writes.slice(seen).filter((r) => /\/layout$/.test(r.url()))).toEqual([]);
     expect(await readLayout(page, id)).toEqual(before);
   });

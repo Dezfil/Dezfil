@@ -81,14 +81,4 @@
 
 .creditField {
   width: min(420px, 100%);
-  background: var(--bg-raised);
-  border-color: var(--border-strong);
-}
-
-.creditField:focus {
-  border-color: var(--accent);
-}
-
-.creditField[aria-invalid="true"] {
-  border-color: var(--danger);
 }

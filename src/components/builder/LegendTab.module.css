@@ -102,23 +102,8 @@
 
 .titleInput,
 .entryInput {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--fg);
   font-size: 12px;
   padding: 5px 8px;
-  min-width: 0;
-}
-
-.titleInput:focus,
-.entryInput:focus {
-  border-color: var(--border-strong);
-}
-
-.titleInput::placeholder,
-.entryInput::placeholder {
-  color: var(--fg-faint);
 }
 
 .entryRow {
@@ -144,28 +129,12 @@
 
 .attrInput {
   flex: 1;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--fg);
   font-size: 11px;
   padding: 5px 8px;
-  min-width: 0;
-}
-
-.attrInput:focus {
-  border-color: var(--border-strong);
-}
-
-.attrInput::placeholder {
-  color: var(--fg-faint);
 }
 
 .entryInput {
   flex: 1;
-  /* Explicit: a bare <input> takes the UA control face, not the app's
-     (PR round). */
-  font-family: var(--font-ui);
   font-size: 11px;
 }
 
@@ -269,10 +238,6 @@
   color: var(--fg-faint);
 }
 
-.attrInput:disabled {
-  opacity: 0.55;
-}
-
 /* On a phone: fields a finger high, and no grip, as in the layers. */
 :global(body[data-builder-phone]) .grip {
   display: none;
@@ -282,7 +247,7 @@
   padding-left: 0;
 }
 
-:global(body[data-builder-phone]) :is(.titleInput, .entryInput, .attrInput, .orderReset) {
+:global(body[data-builder-phone]) .orderReset {
   min-height: 40px;
 }
 

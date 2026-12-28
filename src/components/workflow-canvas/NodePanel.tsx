@@ -5,6 +5,7 @@ import type { OperationDef, OperationParameter } from "@/lib/operations/catalog"
 import type { TableListing } from "../api";
 import { resultKindWord } from "../geometry-class";
 import { Button } from "../ui/Button";
+import { fieldError, FieldLabel, FieldMessage, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
 import { OperationGlyph } from "../ui/operation-icons";
@@ -22,7 +23,7 @@ import { normalName } from "../workflow-producers";
 import { effectiveParameters, type CanvasGraph, type NodeMember } from "./graph";
 import { outputNameTaken, readerAddressOf } from "./home-names";
 import { expectedClass } from "./link-rules";
-import { callouts, pickerOptions, savedColumns, unproducedOutput } from "./node-panel-model";
+import { callouts, currentOption, pickerOptions, savedColumns, unproducedOutput } from "./node-panel-model";
 import { InputPicker } from "./InputPicker";
 import { usePanelDraft, type Draft } from "./use-panel-draft";
 import { GeometryGlyph } from "../ui/operation-icons";
@@ -100,6 +101,8 @@ export function NodePanel({
       (siblingHolder && siblingHolder.kind === "node" && typedName.trim() !== ""
         ? `Another node of this workflow (${siblingHolder.label}) already declares "${registeredName(typedName)}". Choose another name.`
         : null));
+  // What stands under the name: the panel's own check, else the server's refusal.
+  const nameWrong = produced ? null : (nameIssue ?? refusals.name ?? null);
 
   // ---- the drawer's rules on the draft (9) ----
   const missing = operation ? whatIsMissing(operation, values) : [];
@@ -209,14 +212,17 @@ export function NodePanel({
             {operation.inputs.map((input) => {
               const current = typeof values[input.name] === "string" ? (values[input.name] as string) : "";
               const options = pickerOptions({ to: member, port: input.name, graph, operations, tables });
+              // What stands under the input: the link rules' own word on what it reads, else the server's.
+              const unfit = currentOption(current, options)?.reason;
+              const inputWrong = unfit ? `Not accepted: ${unfit}` : (refusals[input.name] ?? null);
               // The accepted kinds as glyphs: `any` reads as the three and
               // a table without geometry.
               const kinds = input.accepts.includes("any") ? ["point", "line", "polygon", "none"] : [...input.accepts];
               return (
                 <div key={input.name} className={styles.sec}>
-                  <label className={styles.secLabel} htmlFor={`input-${input.name}`} style={{ fontWeight: 500 }}>
+                  <FieldLabel htmlFor={`input-${input.name}`}>
                     {input.label}{stale && values[input.name] !== effective[input.name] && <UnsavedMark />}
-                  </label>
+                  </FieldLabel>
                   <div className={styles.inputPick}>
                     <InputPicker
                       id={`input-${input.name}`}
@@ -226,6 +232,7 @@ export function NodePanel({
                       options={options}
                       disabled={inert}
                       disabledReason={inertReason}
+                      problemId={inputWrong && `input-${input.name}-problem`}
                       onPick={(value) => set(input.name, value ?? undefined, true)}
                     />
                     {current ? (
@@ -237,6 +244,9 @@ export function NodePanel({
                       />
                     ) : null}
                   </div>
+                  <FieldMessage id={`input-${input.name}-problem`} polite className={styles.atField} data-refusal={input.name}>
+                    {inputWrong}
+                  </FieldMessage>
                   <div className={styles.accepts} aria-label={`Accepts ${kinds.map(kindWord).join(", ")}`} data-accepts={kinds.join(" ")}>
                     {kinds.map((k) => (
                       <span key={k} className={styles.acceptGlyph} data-kind={k === "none" ? "none" : "spatial"} title={kindWord(k)}>
@@ -245,11 +255,6 @@ export function NodePanel({
                     ))}
                   </div>
                   {input.description ? <p className={styles.help}>{input.description}</p> : null}
-                  {refusals[input.name] ? (
-                    <p className={styles.problem} role="alert">
-                      {refusals[input.name]}
-                    </p>
-                  ) : null}
                 </div>
               );
             })}
@@ -294,17 +299,13 @@ export function NodePanel({
                     value={values[parameter.name]}
                     ofInputTable={tableFor(parameter)}
                     givenColumns={template ? savedColumns(values[parameter.name]) : undefined}
+                    refusal={refusals[parameter.name]}
                     onChange={(value) => {
                       const next = { ...values, [parameter.name]: value };
                       const valid = outOfBounds(operation, next).length === 0;
                       set(parameter.name, value, valid);
                     }}
                   />
-                  {refusals[parameter.name] ? (
-                    <p className={styles.problem} role="alert" data-refusal={parameter.name}>
-                      {refusals[parameter.name]}
-                    </p>
-                  ) : null}
                 </div>
               ))}
             {operation.parameters.filter((p) => p.name !== "name").length === 0 ? <p className={styles.help}>Nothing to set.</p> : null}
@@ -316,16 +317,17 @@ export function NodePanel({
           <h4 className={styles.secLabel}>Output</h4>
           <fieldset className={styles.inert} disabled={inert} data-inert={inert || undefined} aria-describedby={lockReason ? "panel-lock-reason" : undefined}>
           <div className={styles.sec}>
-            <label className={styles.secLabel} htmlFor="output-name" style={{ fontWeight: 500 }}>
+            <FieldLabel htmlFor="output-name">
               Dataset name{stale && values.name !== effective.name && <UnsavedMark />}
-            </label>
-            <input
+            </FieldLabel>
+            <TextInput
+              {...fieldError(nameWrong, "output-name-problem")}
+              tier="place"
               id="output-name"
               className={styles.nameInput}
               data-param="name"
               value={typedName}
               disabled={produced}
-              aria-invalid={nameIssue !== null || undefined}
               onChange={(e) => {
                 const typed = e.target.value;
                 const holder = graph.members.find(
@@ -335,17 +337,10 @@ export function NodePanel({
                 set("name", typed, ok);
               }}
             />
-            {produced ? (
-              <p className={styles.help}>The dataset keeps its name after the first run.</p>
-            ) : nameIssue ? (
-              <p className={styles.problem} role="alert" data-name-problem>
-                {nameIssue}
-              </p>
-            ) : refusals.name ? (
-              <p className={styles.problem} role="alert" data-name-problem>
-                {refusals.name}
-              </p>
-            ) : null}
+            <FieldMessage id="output-name-problem" polite className={styles.atField} data-name-problem>
+              {nameWrong}
+            </FieldMessage>
+            {produced ? <p className={styles.help}>The dataset keeps its name after the first run.</p> : null}
             {!produced && !nameIssue && typedName && registeredName(typedName) !== typedName.trim() ? (
               <p className={styles.help}>Registered as <span className={styles.registered}>{registeredName(typedName)}</span>.</p>
             ) : null}

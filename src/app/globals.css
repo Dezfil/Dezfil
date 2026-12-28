@@ -68,6 +68,10 @@
   --warn: #975a19;
   --warn-dim: rgba(151, 90, 25, 0.12);
   --danger: #bb4434;
+  /* The red of an error's words, 11 px small under a field. The sign and
+     the edge beside them keep the plain red; over a clear panel these words
+     step toward the ink, as the quiet text does (the Liquid sheet). */
+  --danger-text: var(--danger);
   --danger-dim: rgba(187, 68, 52, 0.1);
   --focus: #0d7d5c;
   /* The status family: a healthy service, an "ok" outcome, a "live"
@@ -203,6 +207,7 @@
   --warn: #e0b34c;
   --warn-dim: rgba(224, 179, 76, 0.12);
   --danger: #e06e5a;
+  --danger-text: var(--danger);
   --danger-dim: rgba(224, 110, 90, 0.12);
   --focus: #74a6ff;
   --health-ok: #45c58f;

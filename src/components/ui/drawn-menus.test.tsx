@@ -401,6 +401,9 @@ const KEPT: Record<string, Record<string, string>> = {
   "Project filter": {
     "scope/ScopeFilter.module.css .activeRow dresses a row: background": "the picked row stands on green, because its tick alone does not scan in a long list",
   },
+  "Workflow input picker": {
+    "ui/Field.module.css .box draws a line: border": "a search's box has an edge where it stands alone; in a sheet the field kit takes it away, which the next check holds",
+  },
 };
 
 /** Every problem of a menu over its states, each named once. */
@@ -416,6 +419,16 @@ async function problemsOf(menu: string): Promise<string[]> {
 describe("one sheet and one row", () => {
   it.each(Object.keys(MENUS))("%s is the kit's menu, but for what is named here", async (menu) => {
     expect((await problemsOf(menu)).sort()).toEqual(Object.keys(KEPT[menu] ?? {}).sort());
+  });
+
+  it("gives a search in a sheet no edge: the one line under it is the menu kit's", async () => {
+    const drawn = await open(MENUS["Workflow input picker"]["an input that is set"]);
+    const field = "src/components/ui/Field.module.css";
+    const [box, ...more] = drawn.descendants().filter((el) => el.className.split(" ").includes(moduleClass("box", field)));
+    expect([more.length, box.getAttribute("data-inner")]).toEqual([0, "true"]);
+    expect(EVERY.filter((rule) => rule.file === field && !rule.selector.includes(" ") && rule.selector.startsWith(".box") && /(^|;)\s*border:/.test(rule.body))
+      .map((rule) => [rule.selector, /border:\s*([^;]+)/.exec(rule.body)?.[1]])).toEqual([[".box", "1px solid var(--border)"], [".box[data-inner]", "0"]]);
+    expect(drawn.descendants().filter((el) => el.getAttribute("role") === "separator")).toHaveLength(1);
   });
 
   it("reads every rule it goes through: one it cannot read could dress a row unseen", () => {

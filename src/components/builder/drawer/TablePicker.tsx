@@ -13,6 +13,7 @@ import {
 import { tablesNamedIn } from "./operation-form";
 import { armPick, armedPickLabel, disarmPick, usePickMode } from "./pick-mode";
 import { GeometryGlyph } from "../../ui/operation-icons";
+import { TextInput } from "../../ui/Field";
 import { CursorIcon, SearchIcon } from "../../ui/icons";
 import type { RecipeSummary } from "./recipe-model";
 import styles from "./ParameterForm.module.css";
@@ -188,7 +189,8 @@ export function TablePicker({
         </div>
       ) : (
         <>
-          <input
+          <TextInput
+            tier="place"
             className={styles.search}
             type="search"
             value={query}

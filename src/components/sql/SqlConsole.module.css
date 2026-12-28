@@ -289,26 +289,21 @@
 }
 
 .search {
-  height: var(--control-compact);
   width: 100%;
-  padding: 0 10px 0 30px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-raised);
-  font-size: var(--text-label);
-  color: var(--fg);
-  background-repeat: no-repeat;
-  background-position: 9px center;
-  background-size: 14px;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393a19c' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
-}
-/* the accent tint on focus; the global :focus-visible ring stays. */
-.search:focus {
-  border-color: var(--accent);
-  background-color: var(--bg-panel);
-}
-.search::placeholder {
+  height: var(--control-compact);
+  gap: 7px;
+  padding: 0 10px 0 9px;
   color: var(--fg-faint);
+}
+
+.search svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.searchInput {
+  font-size: var(--text-label);
 }
 
 .browserList {

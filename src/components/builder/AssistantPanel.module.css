@@ -271,7 +271,6 @@
    kit's field layer. */
 .input {
   flex: 1;
-  background: var(--bg);
 }
 
 .send {
