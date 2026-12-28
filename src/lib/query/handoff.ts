@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { readOnlySql } from "./guard";
-import { foldName, namesWithin, parseSql, isSqlNode, type SqlNode } from "./sql-tree";
+import { foldName, namesWithin, parseSql, sqlTextToRead, isSqlNode, type SqlNode } from "./sql-tree";
 import { constantValue, constantValues, isCteReference } from "./references";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { qualifiedNameParts } from "./qualified-name";
@@ -259,8 +259,7 @@ async function occurrences(conn: DuckDBConnection, tree: unknown, text: Buffer):
           out.push({ kind: "nested", sql: value, literal });
         } else if (value !== null) {
           // Serialized SQL is data: carried only when nothing in it moves.
-          const back = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [value]).catch(() => null);
-          const sql = back ? String(back.getRowObjects()[0].s) : null;
+          const sql = await sqlTextToRead(conn, value).catch(() => null);
           if (sql !== null) out.push({ kind: "nested", sql, literal: null });
         }
       }

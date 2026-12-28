@@ -20,6 +20,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - A published map with more widget cards than fit ends them above the credit line
   and scrolls them there. The last card ran behind it.
+- SQL that transforms coordinates, names a table by a text or reads another
+  person's dataset takes numbers such as `1e6`, which made it fail, and keeps a
+  `CROSS JOIN` among other joins where it stands.
 
 ### Security
 

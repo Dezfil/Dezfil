@@ -37,9 +37,11 @@ export async function guardProjectionValues(conn: DuckDBConnection, tree: SqlNod
     const wrapper = structuredClone(templates.get(check)!);
     const args = wrapper.children as SqlNode[];
     const [value, type] = args[0].children as SqlNode[];
-    value.child = arg;
-    if (geometry) type.children = [geometry];
-    args[1] = arg as SqlNode;
+    // The name of a named argument goes to what now stands in its place.
+    const unnamed = (part: unknown) => isSqlNode(part) ? { ...part, alias: "" } : part;
+    value.child = unnamed(arg);
+    if (geometry) type.children = [unnamed(geometry)];
+    args[1] = unnamed(arg) as SqlNode;
     if (isSqlNode(arg)) wrapper.alias = arg.alias;
     return wrapper;
   }

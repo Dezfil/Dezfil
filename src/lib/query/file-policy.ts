@@ -4,7 +4,7 @@ import { parseSqlJson } from "./sql-json";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { qualifiedNameParts } from "./qualified-name";
-import { constantArgument, constantExpression, foldName, isSqlNode, namesWithin, sqlText, type SqlNode } from "./sql-tree";
+import { constantArgument, constantExpression, foldName, isSqlNode, namesWithin, sqlTextToRead, type SqlNode } from "./sql-tree";
 import { mountPlanOf } from "./mount-plan";
 import { classifyReference } from "./reference-forms";
 
@@ -144,7 +144,7 @@ export async function enforceFilePolicy(
         // Deserialize as data, then admit the carried SQL under the same policy.
         const serialized = parseSqlJson(resolved);
         await enforceFilePolicy(conn, serialized, nestedSql);
-        const nested = await sqlText(conn, serialized);
+        const nested = await sqlTextToRead(conn, JSON.stringify(serialized));
         fn.function_name = "query"; fn.schema = ""; fn.catalog = "";
         args[0] = await constantExpression(conn, await nestedSql(nested)); changed = true;
       } else if (name === "query" && typeof resolved === "string") {

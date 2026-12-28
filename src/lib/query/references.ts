@@ -1,7 +1,7 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { parseSqlJson } from "./sql-json";
-import { foldName, namesWithin } from "./sql-tree";
+import { foldName, namesWithin, sqlText } from "./sql-tree";
 import { qualifiedNameParts } from "./qualified-name";
 
 /**
@@ -83,8 +83,7 @@ async function deserialize(conn: DuckDBConnection, expr: unknown): Promise<strin
     }],
   };
   try {
-    const back = await conn.runAndReadAll("SELECT json_deserialize_sql(?::JSON) AS s", [JSON.stringify(synthetic)]);
-    return String(back.getRowObjects()[0].s);
+    return await sqlText(conn, synthetic);
   } catch {
     return null;
   }
