@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { CheckIcon, ChevronIcon, PlugIcon, XIcon } from "../ui/icons";
-import { Menu, MenuItem } from "../ui/Menu";
+import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Face } from "../people/Face";
 import { initials, type PersonLabel, type ProjectPersonWire } from "./people";
 import { findPeople, readPeople, removePerson, setRole, transferProject } from "./share-client";
@@ -476,8 +476,7 @@ function MemberRow({
   if (person.role === "owner") {
     roleCell = canHandOver ? (
       <RoleMenu person={person} current="Owner">
-        <MenuItem onSelect={onHandOver}>
-          <span className={styles.mark} />
+        <MenuItem onSelect={onHandOver} start={<span className={styles.mark} />}>
           Transfer ownership…
         </MenuItem>
       </RoleMenu>
@@ -493,14 +492,16 @@ function MemberRow({
     roleCell = (
       <RoleMenu person={person} current={roleTitle(role)}>
         {(["viewer", "editor"] as const).map((r) => (
-          <MenuItem key={r} onSelect={() => onRole(r)}>
-            <span className={styles.mark}>{role === r ? <CheckIcon /> : null}</span>
+          <MenuItem
+            key={r}
+            onSelect={() => onRole(r)}
+            start={<span className={styles.mark}>{role === r ? <CheckIcon /> : null}</span>}
+          >
             {roleTitle(r)}
           </MenuItem>
         ))}
-        <hr className={styles.menuRule} />
-        <MenuItem onSelect={onHandOver}>
-          <span className={styles.mark} />
+        <MenuLine />
+        <MenuItem onSelect={onHandOver} start={<span className={styles.mark} />}>
           Make owner
         </MenuItem>
       </RoleMenu>

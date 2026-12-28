@@ -383,11 +383,15 @@ const EXCEPT: Record<string, (state: string) => DressExceptions> = {
 };
 
 /** What a menu keeps drawing for itself, and why. */
-const KEPT: Record<string, Record<string, string>> = {};
+const KEPT: Record<string, Record<string, string>> = {
+  "Project filter": {
+    "scope/ScopeFilter.module.css .activeRow dresses a row: background": "the picked row stands on green, because its tick alone does not scan in a long list",
+  },
+};
 
 /** The menus that still dress themselves, until the kit does. */
 const TO_GO: string[] = [
-  "Dataset Export", "Builder Export", "Project", "Connection", "Layer", "Widget", "Project filter", "Role in Share",
+  "Project", "Connection", "Layer", "Widget",
   "Assistant's model", "SQL snippets", "SQL results, Download", "Map search", "Workflow input picker",
 ];
 

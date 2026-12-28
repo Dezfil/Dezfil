@@ -43,7 +43,6 @@ const FAINT = "var(--fg-faint)";
 const MOVED: Record<Role, string[]> = {
   muted: [
     "src/components/AddDataDialog.module.css :: .scopeNote",
-    "src/components/ExportMenu.module.css :: .menu a small",
     "src/components/MiniMap.module.css :: .legendRow[data-off]",
     "src/components/OsmPane.module.css :: .field small",
     "src/components/OsmPane.module.css :: .hint",
@@ -86,9 +85,7 @@ const MOVED: Record<Role, string[]> = {
     "src/components/builder/assistant/ModelPicker.module.css :: .identity",
     "src/components/builder/assistant/TalkingAbout.module.css :: .label",
     "src/components/builder/draw/draw.module.css :: .pillFaint",
-    "src/components/builder/export/ExportControl.module.css :: .menu .doorText small",
     "src/components/builder/export/ExportControl.module.css :: .menu .layerMeta",
-    "src/components/builder/export/ExportControl.module.css :: .menu a small, .menu button small",
     "src/components/builder/export/ExportImageCard.module.css :: .chipSub",
     "src/components/builder/export/ExportImageCard.module.css :: .hint",
     "src/components/builder/export/ExportImageCard.module.css :: .metaHint",

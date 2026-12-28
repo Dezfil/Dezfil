@@ -553,37 +553,10 @@
   color: var(--accent);
 }
 
-/* ---- the role menu, above the dialog ---- */
+/* ---- the role menu ---- */
 
 .menu {
-  z-index: 130;
-  display: flex;
   min-width: 200px;
-  flex-direction: column;
-  padding: 5px;
-  border: var(--surface-menu-edge);
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  box-shadow: var(--surface-menu-shadow);
-}
-
-.menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 9px;
-  border-radius: var(--radius);
-  color: var(--fg);
-  font-size: var(--text-body);
-  text-align: left;
-}
-
-.menu button:hover,
-.menu button:focus-visible {
-  background: var(--accent-dim);
-  color: var(--accent);
 }
 
 .mark {
@@ -592,10 +565,4 @@
   width: 14px;
   flex: none;
   color: var(--accent);
-}
-
-.menuRule {
-  margin: 4px 6px;
-  border: 0;
-  border-top: 1px solid var(--border);
 }

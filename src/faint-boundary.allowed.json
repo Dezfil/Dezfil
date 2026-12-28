@@ -140,23 +140,6 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .door[aria-disabled=\"true\"]:hover .doorTile, .menu .door[aria-disabled=\"true\"]:focus-visible .doorTile",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile>",
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorTile> #2"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/builder/export/ExportControl.module.css :: .menu .doorChevron",
-    "kind": "non-text",
-    "elements": [
-      "src/components/builder/export/ExportControl.tsx :: MenuBody <span.doorChevron>"
-    ]
-  },
-  {
-    "layer": "ink",
     "id": "src/components/builder/export/ExportImageCard.module.css :: .titleInput::placeholder",
     "kind": "placeholder",
     "elements": [

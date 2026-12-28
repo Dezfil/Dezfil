@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { IconCaret, IconFolder } from "../gallery-icons";
-import { Menu, MenuItem } from "../ui/Menu";
+import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { CheckIcon } from "../ui/icons";
 import {
   activeRow,
@@ -76,8 +76,8 @@ export function ScopeFilter({
 }
 
 /** The popover's rows: All projects, the reader's own projects, then the
- * projects shared with them under a rule and its heading, each with its
- * owner's first name, and Not in a project last. */
+ * projects shared with them under a line and its heading, each with its
+ * owner's first name, and Not in a project last, after a line. */
 export function ScopeMenuRows({
   rows,
   scope,
@@ -99,31 +99,29 @@ export function ScopeMenuRows({
           <Fragment key={row.id}>
             {row.id === firstShared && (
               <>
-                <span className={styles.rule} role="separator" />
-                <span className={styles.groupHead}>Shared with you</span>
+                <MenuLine />
+                <MenuHeading>Shared with you</MenuHeading>
               </>
             )}
+            {row.id === "none" && <MenuLine />}
             <MenuItem
-              className={
-                [
-                  row.id === "none" ? styles.unfiledRow : null,
-                  isActive ? styles.activeRow : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              className={isActive ? styles.activeRow : undefined}
               onSelect={() => onPick(row.id)}
+              end={
+                <>
+                  {row.owner && <span className={styles.rowOwner}>{row.owner}</span>}
+                  {count !== null && (
+                    <span className={styles.rowCount} data-scope-count>
+                      {count}
+                    </span>
+                  )}
+                  <span className={styles.rowCheck}>
+                    {isActive ? <CheckIcon /> : null}
+                  </span>
+                </>
+              }
             >
               <span className={styles.rowName}>{row.name}</span>
-              {row.owner && <span className={styles.rowOwner}>{row.owner}</span>}
-              {count !== null && (
-                <span className={styles.rowCount} data-scope-count>
-                  {count}
-                </span>
-              )}
-              <span className={styles.rowCheck}>
-                {isActive ? <CheckIcon /> : null}
-              </span>
             </MenuItem>
           </Fragment>
         );

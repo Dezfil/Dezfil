@@ -9,42 +9,9 @@
   border-color: transparent;
 }
 
-/* Fixed + portaled: positioned from the trigger, above all page chrome but
- * below dialog overlays (120). */
 .menu {
-  position: fixed;
-  z-index: 110;
   min-width: 200px;
-  padding: 5px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-menu-fill);
-  backdrop-filter: var(--surface-menu-blur);
-  border: var(--surface-menu-edge);
-  box-shadow: var(--surface-menu-shadow);
-  display: flex;
-  flex-direction: column;
   animation: rise-in 0.18s ease;
-}
-
-.menu a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 7px 10px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.menu a:hover {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.menu a small {
-  color: var(--fg-muted);
-  font-size: 11px;
 }
 
 /* Local copy of the shared rise-in keyframes: CSS modules scope

@@ -234,18 +234,14 @@ export const MEMBERS: Member[] = [
   // today; the stronger edge and the map's raised tooltip, popup and
   // failure notice read their own two parts; the hint's hover tone and the
   // export frame, whose ground is the image's, stay their own. The kit's
-  // sheet is every menu's. The rows after it are menus that still dress themselves; each goes as the kit's menu
+  // sheet is every menu's. Of the rows after it, a menu goes as the kit
   // draws it, and the rest are panels, hints and notices, which are none.
   ...([
     [C + "ui/Menu.module.css", ".sheet", FULL, "the kit's menu"],
-    [C + "ExportMenu.module.css", ".menu", FULL, "a menu"],
     [C + "builder/LayerList.module.css", ".menu", FULL, "the layer menu"],
     [C + "builder/assistant/ModelPicker.module.css", ".menu", STRONG, "the model picker"],
-    [C + "builder/export/ExportControl.module.css", ".menu", FULL, "the export menu"],
     [C + "connections/ConnectionMenu.module.css", ".menu", FULL, "the connection menu"],
     [C + "projects/ProjectHome.module.css", ".menu", FULL, "the project menu"],
-    [C + "scope/ScopeFilter.module.css", ".menu", FULL, "the scope filter"],
-    [C + "sharing/ShareDialog.module.css", ".menu", FULL, "the share dialog's menu"],
     [C + "sql/SqlConsole.module.css", ".menu", STRONG, "the SQL page's menu"],
     [C + "builder/search/SearchControl.module.css", ".panel", FULL, "the search results"],
     [C + "workflow-canvas/InputPicker.module.css", ".pop", FULL, "the input picker"],
