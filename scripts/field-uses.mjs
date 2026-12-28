@@ -13,7 +13,8 @@
  *     a dropdown or the kit's box, and sets its ground, its edge, its
  *     outline or its shadow, at rest or in any state; or one that sets
  *     such a mark on whatever holds a field while the field has the focus.
- *     A dropdown's padding belongs to the kit as well: a padding of the
+ *     What carries such a mark is the box that is seen, so its ground and
+ *     its edge at rest are read with it. A dropdown's padding belongs to the kit as well: a padding of the
  *     place's own would let a long value run under the caret;
  *   - capitals: a rule that puts the name of a field in capitals, whether
  *     on the name itself or on something it sits in.
@@ -62,9 +63,9 @@ export function isField(model, el) {
   return !(typeof type === "string" && NOT_TYPED.has(type));
 }
 
-/** Whether a rule's subject only shows while something in it has the
- * focus, so its marks are the field's own focus mark. */
-const holdsFocus = (sel) => selectorParts(sel.selector).at(-1)?.pseudos.some((p) => p.name === "focus-within" || (p.name === "has" && /:focus/.test(p.arg ?? ""))) ?? false;
+/** Whether a rule only holds while something inside a box has the focus,
+ * asked of its subject or of anything around it. */
+const holdsFocus = (sel) => selectorParts(sel.selector).some((c) => c.pseudos.some((p) => p.name === "focus-within" || (p.name === "has" && /:focus/.test(p.arg ?? ""))));
 
 /** Whether a rule names something: a rule on everything (the app's focus
  * ring, a reset) is the ground the kit stands on. */
@@ -112,10 +113,22 @@ export function fieldUses(model) {
     if (el.dom && el.tag === "select" && el.file !== KIT_COMPONENT) put("dropdown", ids.get(el.index), "a dropdown outside the kit");
   }
   const labels = labelParts(model);
-  for (const sel of model.selectors) {
-    if (sel.file === KIT_SHEET || !namesSomething(sel)) continue;
+  const paintOf = (sel) => sel.decls.map((d) => d.prop).filter((p) => PAINT.test(p));
+  const ours = model.selectors.filter((sel) => sel.file !== KIT_SHEET && namesSomething(sel));
+  /* What wears a mark of its own while a field in it has the focus. */
+  const seen = new Set();
+  for (const sel of ours) {
+    if (!holdsFocus(sel) || sel.subject?.pseudoElement || !paintOf(sel).length) continue;
+    for (const el of elementsMatching(model, sel)) {
+      if (!reaches(sel, el) || isField(model, el) || wearsKitFrame(el)) continue;
+      let holds = false;
+      descend(model, [el], (d) => ((holds ||= isField(model, d)), true));
+      if (holds) seen.add(el);
+    }
+  }
+  for (const sel of ours) {
     const props = sel.decls.map((d) => d.prop);
-    const paint = props.filter((p) => PAINT.test(p));
+    const paint = paintOf(sel);
     const padding = props.filter((p) => PADDING.test(p));
     const pseudo = sel.subject?.pseudoElement;
     if ((paint.length || padding.length) && !pseudo) {
@@ -123,11 +136,7 @@ export function fieldUses(model) {
       if (paint.length) {
         const field = reached.find((el) => isField(model, el) || wearsKitFrame(el));
         if (field) put("paint", idOf(sel, paint), "a field's ground, edge, outline or shadow set outside the kit");
-        else if (holdsFocus(sel)) {
-          let holds = false;
-          descend(model, reached, (d) => ((holds ||= isField(model, d)), true));
-          if (holds) put("paint", idOf(sel, paint), "a focus mark outside the kit on what holds a field");
-        }
+        else if (reached.some((el) => seen.has(el))) put("paint", idOf(sel, paint), "a box outside the kit that shows the focus of the field in it");
       }
       if (padding.length && reached.some((el) => isDropdown(model, el))) put("paint", idOf(sel, padding), "a dropdown's padding set outside the kit");
     }

@@ -19,6 +19,9 @@ import { collect, fieldUses, judge, KIT_COMPONENT, KIT_SHEET } from "../scripts/
  *   - a rule outside the kit that reaches a field and sets its ground,
  *     edge, outline or shadow, hover and focus included, or a dropdown's
  *     padding (a long value would run under the caret);
+ *   - the same on a box of a form's own that shows the focus of the field
+ *     in it: that box is what is seen, and it lights up for every button
+ *     in it as well;
  *   - the name of a field in capitals of any kind.
  *
  * field-boundary.allowed.json holds the places that stay, each with the
@@ -120,7 +123,14 @@ describe("what the check catches", () => {
   it("a second ring: a mark of the form's own on what holds the field while it has the focus", () => {
     const search = `<label className={styles.search}><TextInput /></label>`;
     expect(said(".search:focus-within { border-color: var(--accent); }", search)).toEqual([`paint: paint :: ${SHEET} :: .search:focus-within { border-color }`]);
+    expect(said(".form:focus-within .search { border-color: var(--accent); }", search)).toEqual([`paint: paint :: ${SHEET} :: .form:focus-within .search { border-color }`]);
     expect(said(".search { border: 1px solid; }", search)).toEqual([]);
+  });
+
+  it("the ground and the edge of a box that shows the focus of the field in it, though the field itself is bare", () => {
+    const people = `<label className={styles.people}><button>Remove</button><input className={styles.bare} /></label>`;
+    const mark = `paint: paint :: ${SHEET} :: .people:has(:focus) { outline }`;
+    expect(said(".people:has(:focus) { outline: 2px solid; } .people { background: var(--bg-raised); border: 1px solid; }", people).sort()).toEqual([`paint: paint :: ${SHEET} :: .people { background, border }`, mark]);
   });
 
   it("paint on the kit's box and on the dropdown's frame", () => {
