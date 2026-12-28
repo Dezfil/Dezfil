@@ -155,7 +155,7 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 **A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**. Or rename the columns as in [CSV columns](#csv-columns) and upload again.
 
-**The map is empty or wrong, and the dataset says WGS84 assumed.** The file declared no coordinate system. On the dataset page, click **WGS84 assumed**, choose the file's projection and click **Apply**.
+**The map is empty or wrong, and the dataset says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
 
 **The dataset says Header looks broken.** The header row is missing or not split. Fix the first row and upload again.
 
