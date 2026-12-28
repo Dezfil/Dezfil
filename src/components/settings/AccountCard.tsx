@@ -19,14 +19,15 @@ const normal = (email: Value | undefined) => String(email ?? "").trim().toLowerC
 
 /** The account as a save unit: every field is typed text, kept on Save. A
  * changed email takes the current password with it; the password is never
- * kept. The server's refusals are written for the whole card. With a sign-in
+ * kept. A taken email and a wrong password stand under their fields; what
+ * else the server refuses is the card's. With a sign-in
  * service the name is all there is to type: the email is the service's. */
 function accountUnit(account: Account, external: boolean): SaveUnit {
   const unit: SaveUnit = new SaveUnit({
     title: "Account",
     controls: external ? [{ key: "name", kind: "text" }] : [{ key: "name", kind: "text" }, { key: "email", kind: "text" }, { key: "currentPassword", kind: "text" }],
     kept: external ? { name: account.name } : { name: account.name, email: account.email, currentPassword: "" },
-    refusalRows: false,
+    refusals: { email_taken: "email", current_password_required: "currentPassword" },
     validate: values => {
       const problems: Record<string, string> = {};
       if (!String(values.name ?? "").trim()) problems.name = "Enter a display name.";

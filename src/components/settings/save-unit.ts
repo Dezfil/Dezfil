@@ -176,7 +176,7 @@ export class SaveUnit {
   private readonly controls = new Map<string, UnitControl>();
   private readonly write: Write;
   private readonly check: UnitCheck | null;
-  private readonly refusalRows: boolean;
+  private readonly refusals: Readonly<Record<string, string>> | null;
   private kept: Record<string, Value> = {};
   private values: Record<string, Value> = {};
   private errors: Record<string, string> = {};
@@ -207,14 +207,15 @@ export class SaveUnit {
     title: string; controls: readonly UnitControl[]; kept: Record<string, Value>; write: Write;
     /** Checked on Save before any request. */
     validate?: UnitCheck;
-    /** False when the server's refusals are written for the whole card (an
-     * account's), so none is read as naming a row: each is the card's note. */
-    refusalRows?: boolean;
+    /** Which field a refusal's code is about, where the server's refusals
+     * name no field in their words (an account's): any other one is the
+     * card's note. Without it the words name the rows they are about. */
+    refusals?: Readonly<Record<string, string>>;
   }) {
     this.title = options.title;
     this.write = options.write;
     this.check = options.validate ?? null;
-    this.refusalRows = options.refusalRows ?? true;
+    this.refusals = options.refusals ?? null;
     for (const control of options.controls) {
       this.controls.set(control.key, control);
       const value = options.kept[control.key] ?? null;
@@ -422,11 +423,7 @@ export class SaveUnit {
         if (!same(control, this.values[key], next)) this.unmarkRow(key);
         this.values[key] = display(control, next);
       }
-      if (refused) {
-        const rest = { ...this.errors };
-        delete rest[key];
-        this.errors = rest;
-      }
+      if (refused) this.forgive(key);
       this.kept[key] = next;
     }
     this.dropUndo();
@@ -509,11 +506,7 @@ export class SaveUnit {
    * Undo lets go. */
   private changed(control: UnitControl, value: Value): void {
     this.values[control.key] = value;
-    if (control.key in this.errors) {
-      const rest = { ...this.errors };
-      delete rest[control.key];
-      this.errors = rest;
-    }
+    this.forgive(control.key);
     this.unmarkRow(control.key);
     this.dropUndo();
   }
@@ -593,7 +586,9 @@ export class SaveUnit {
       const next = reported[key] ?? null;
       const shown = this.values[key];
       if (key in operation.patch) {
-        if (forced || (same(control, shown, operation.patch[key]) && !this.waiting(key))) this.values[key] = display(control, next);
+        // The value it shows is the one just accepted: nothing is wrong with it.
+        if (this.shows(key, operation)) this.forgive(key);
+        if (forced || this.shows(key, operation)) this.values[key] = display(control, next);
       } else if (same(control, shown, this.kept[key]) && !this.waiting(key)) {
         this.values[key] = display(control, next);
       }
@@ -620,10 +615,13 @@ export class SaveUnit {
   private refused(operation: Operation, failure: unknown): void {
     if (operation.how === "save") this.busy = false;
     const keys = Object.keys(operation.patch);
-    if (this.refusalRows && failure instanceof WriteRefusal && failure.code === "invalid_request") {
-      const rows = rowRefusals(failure.message, keys);
+    if (failure instanceof WriteRefusal) {
+      const rows = this.rowsOf(failure, keys);
       if (Object.keys(rows).length) {
-        for (const [key, reason] of Object.entries(rows)) this.refuseRow(key, reason);
+        // A value changed since it was sent is not the one refused: its own
+        // answer counts. A Reset and its Undo show theirs only once accepted.
+        const changes = operation.how === "keep" || operation.how === "save";
+        for (const [key, reason] of Object.entries(rows)) if (!changes || this.shows(key, operation)) this.refuseRow(key, reason);
         // Save was pressed for these: the first of them takes the focus. A
         // choice or a number kept as it changes leaves the person be.
         if (operation.how === "save") this.focusTo("field", keys.find(key => key in rows));
@@ -638,9 +636,21 @@ export class SaveUnit {
       // Nothing was kept: a choice or a number shows what the server holds.
       for (const key of keys) {
         const control = this.controls.get(key)!;
-        if (same(control, this.values[key], operation.patch[key]) && !this.waiting(key)) this.values[key] = display(control, this.kept[key]);
+        if (this.shows(key, operation)) this.values[key] = display(control, this.kept[key]);
       }
     }
+  }
+
+  /** The rows a refusal is about, each with its words. */
+  private rowsOf(failure: WriteRefusal, keys: readonly string[]): Record<string, string> {
+    if (!this.refusals) return failure.code === "invalid_request" ? rowRefusals(failure.message, keys) : {};
+    const key = this.refusals[failure.code];
+    return key !== undefined && keys.includes(key) ? { [key]: failure.message } : {};
+  }
+
+  /** A control still shows the value a write sent, with no newer one waiting. */
+  private shows(key: string, operation: Operation): boolean {
+    return same(this.controls.get(key)!, this.values[key], operation.patch[key]) && !this.waiting(key);
   }
 
   private markSaved(key: string): void {
@@ -665,6 +675,14 @@ export class SaveUnit {
   /** A row's Saved goes, every timer of it with it. */
   private unmarkRow(key: string): void {
     for (const each of this.rowKeys(key)) this.unmarkSaved(each);
+  }
+
+  /** The red line under a field goes. */
+  private forgive(key: string): void {
+    if (!(key in this.errors)) return;
+    const rest = { ...this.errors };
+    delete rest[key];
+    this.errors = rest;
   }
 
   /** The red line under a field: never beside its row's Saved. */
