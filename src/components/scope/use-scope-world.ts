@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { asRequest, failureFacts, readList, saysNotFound } from "../read-failure";
 import { useAsync, type Async } from "../ui/AsyncState";
-import { SCOPE_READS, scopeParam, type ProjectScope, type ScopeProject } from "./model";
+import { SCOPE_READS, scopeKey, scopeParam, type ProjectScope, type ScopeProject } from "./model";
 
 /**
  * One scope world per screen: the project directory, the unscoped
@@ -121,9 +121,7 @@ export function useScopeWorld<T>(opts: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [param]);
 
-  // A project may have any id, "all" among them, so the kind of the scope
-  // is part of the key.
-  const key = `${kind}:${scope.kind}:${param ?? ""}`;
+  const key = `${kind}:${scopeKey(scope)}`;
   const { state: loadState, retry } = useAsync<Answer<T>>(read, key);
   const [edits, setEdits] = useState<(Answer<T> & { key: string }) | null>(null);
 

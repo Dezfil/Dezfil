@@ -19,7 +19,7 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
  * heading's button is there, and what the block's button does.
  */
 
-const at = vi.hoisted(() => ({ scope: { kind: "all" } as unknown, went: [] as string[] }));
+const at = vi.hoisted(() => ({ scope: { kind: "all" } as unknown, went: [] as string[], pick: null as unknown as (scope: unknown) => void }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: (to: string) => at.went.push(to), replace: vi.fn() }), usePathname: () => "/" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -35,6 +35,7 @@ vi.mock("./scope/use-scope", async () => {
   return {
     useProjectScope: () => {
       const [scope, setScope] = useState(at.scope);
+      at.pick = setScope;
       return { scope, setScope };
     },
   };
@@ -351,6 +352,24 @@ describe("Projects", () => {
   });
 });
 
+describe("Templates", () => {
+  const { Templates } = PAGES;
+
+  it("shows that it loads after Try again, and not the cards it remembers", async () => {
+    answers(Templates, [Templates.item("Harbour")]);
+    await open(Templates);
+    expect(shows()).toBe("list");
+    form.unmount();
+    form = mountForm();
+    says[Templates.list] = refusal(500, "internal", "No.");
+    await open(Templates);
+    expect(shows()).toBe("failed");
+    delete says[Templates.list];
+    await press("Try again");
+    expect([shows(), form.all("[data-sign]").map((s) => s.getAttribute("data-sign")), form.main.textContent.includes("Harbour")]).toEqual(["loading", ["loading"], false]);
+  });
+});
+
 describe("Data's folders", () => {
   it("hold a match of their own: a search that only finds an output shows its folder", async () => {
     answers(Data, [Data.item("Quays"), { ...Data.item("Berths by hour"), source: "operation", recipeId: "w", recipeOrigin: "workflow" }]);
@@ -365,7 +384,9 @@ describe("Data's folders", () => {
 });
 
 describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project filter", (_, page) => {
-  const face = () => form.one('button[aria-label="Filter by project"]').textContent;
+  const filter = () => form.all("button").find((b) => b.getAttribute("aria-label")?.startsWith("Filter by project"))!;
+  const search = () => form.all("input").find((i) => i.getAttribute("aria-label")?.startsWith("Search "))!;
+  const face = () => filter().textContent;
 
   it("offers a new one in a project one can add to, and none in one that one can only view", async () => {
     answers(page, [page.item("Quays")]);
@@ -382,7 +403,22 @@ describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project 
     answers(page, [page.item("Quays")]);
     says[page.picked("p")] = refusal(500, "internal", "No.");
     await open(page, { kind: "project", id: "p" });
-    expect([shows(), face()]).toEqual(["failed", "Port traffic· 0"]);
+    expect([shows(), face(), filter().getAttribute("aria-label")]).toEqual(["failed", "Port traffic· 0", "Filter by project: Port traffic"]);
+  });
+
+  it("shows the whole list with Show all, whatever was typed or picked before", async () => {
+    answers(page, [page.item("Quays"), page.item("Roads")]);
+    says[page.picked("gone")] = refusal(404, "not_found", "No project with id gone.");
+    await open(page);
+    const chips = () => form.one('[role="group"]').querySelectorAll("button");
+    await form.press(chips().find((b) => b.textContent.startsWith(page.chip))!);
+    await act(async () => at.pick({ kind: "project", id: "gone" }));
+    await form.settle();
+    expect(heading()).toBe("This project can't be opened");
+    await form.type(search(), "hexbin");
+    await press(page.all);
+    await form.settle();
+    expect([shows(), chips()[0].getAttribute("data-on"), form.props(search()).value, focused()]).toEqual(["list", "true", "", "h1"]);
   });
 
   it("says that a project is gone, and Show all opens the whole list with the focus on the title", async () => {

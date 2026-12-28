@@ -32,7 +32,7 @@ import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, pickedProject, scopeParam, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
@@ -545,12 +545,17 @@ export function MapsScreen({
       <div className={gallery.scroller}>
       <ListArea
         shown={place}
+        of={scopeKey(scope)}
         icon={<IconMap />}
         title={titleRef}
         search={searchRef}
         busy={creating}
         onAdd={() => void createMap()}
-        onAll={() => setScope({ kind: "all" })}
+        onAll={() => {
+          setQuery("");
+          setFilter("all");
+          setScope({ kind: "all" });
+        }}
         onAgain={retry}
         onClear={() => {
           setQuery("");

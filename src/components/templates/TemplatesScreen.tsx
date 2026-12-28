@@ -65,7 +65,7 @@ export function TemplatesScreen() {
   const { operations } = useOperations();
   const { state, retry } = useAsync(readTemplates, "templates");
   const first = state.status === "ready" ? state.value : null;
-  const [remembered] = useState(rememberedTemplates);
+  const [remembered, setRemembered] = useState(rememberedTemplates);
   const [refreshed, setRefreshed] = useState<Refreshed | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<TagPick>("all");
@@ -207,7 +207,11 @@ export function TemplatesScreen() {
           icon={<TemplateIcon />}
           title={titleRef}
           search={searchRef}
-          onAgain={retry}
+          onAgain={() => {
+            // Whoever asks again sees that it loads, and not the list from before.
+            setRemembered(null);
+            retry();
+          }}
           onClear={() => {
             setQuery("");
             setPicked("all");

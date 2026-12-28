@@ -36,9 +36,12 @@ const QUIET_MS = 300;
  * Loading, empty and no match are said politely, in a place that stands from
  * the start; a failure is said at once. When the block goes and takes the
  * focus with it, the page's title has it next, or the search after a Clear.
+ * When an empty list hides the heading's button and that had the focus, the
+ * block's button has it, or the title where there is none.
  */
 export function ListArea({
   shown,
+  of,
   icon,
   title,
   search,
@@ -51,6 +54,9 @@ export function ListArea({
   children,
 }: {
   shown: ListShown;
+  /** Whose list it is, on a page with the project filter: with another
+   * project picked, the quiet moment begins again. */
+  of?: string;
   /** The page's own icon, the sign of an empty list. */
   icon: ReactNode;
   title: RefObject<HTMLElement | null>;
@@ -68,9 +74,9 @@ export function ListArea({
   children: ReactNode | (() => ReactNode);
 }) {
   // Whoever presses Try again has asked, and sees at once that it is on its way.
-  const [asked, setAsked] = useState(false);
-  if (asked && shown.is !== "loading") setAsked(false);
-  const waited = useStanding(shown.is === "loading", QUIET_MS);
+  const [asked, setAsked] = useState<{ of?: string } | null>(null);
+  if (asked && (shown.is !== "loading" || asked.of !== of)) setAsked(null);
+  const waited = useStanding(shown.is === "loading", QUIET_MS, of);
   const nothing = shown.is === "list" || (shown.is === "loading" && !waited && !asked) ? null : shown;
 
   const dropped = useRef(false);
@@ -84,6 +90,13 @@ export function ListArea({
     title.current?.focus();
   });
 
+  // Before the browser finds the button out of sight and drops its focus.
+  const own = useRef<HTMLButtonElement>(null);
+  const empty = nothing?.is === "empty";
+  useLayoutEffect(() => {
+    if (empty && document.activeElement?.closest("[data-away]")) (own.current ?? title.current)?.focus();
+  }, [empty, title]);
+
   // The focus moves with the press, since some browsers give none to a
   // button that is clicked, and then there is none to hand over.
   const press = {
@@ -94,7 +107,7 @@ export function ListArea({
     },
     again: () => {
       title.current?.focus();
-      setAsked(true);
+      setAsked({ of });
       onAgain();
     },
     clear: () => {
@@ -126,6 +139,7 @@ export function ListArea({
           <Controls key={`${nothing.is} ${button?.does}`} onGone={onGone}>
             {button && (
               <Button
+                ref={own}
                 variant={button.does === "add" ? "primary" : "secondary"}
                 size={button.does === "add" ? "chrome" : "compact"}
                 busy={button.does === "add" && busy}

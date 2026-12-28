@@ -29,6 +29,10 @@ export function scopeParam(scope: ProjectScope): string | null {
   return null;
 }
 
+/** One string for what is picked. A project may have any id, "all" among
+ * them, so the kind is part of it. */
+export const scopeKey = (scope: ProjectScope): string => `${scope.kind}:${scopeParam(scope) ?? ""}`;
+
 /** The three reads behind a list with this filter, as a failure names the
  * one it was: the projects' names, the whole list, the picked project's. */
 export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" } as const;

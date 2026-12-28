@@ -17,7 +17,7 @@ const none = (typed: string): ListShown => ({ is: "none", heading: "No maps matc
 const LIST: ListShown = { is: "list" };
 
 const pressed = vi.fn();
-function Page({ shown, keep, busy, again = () => pressed("again") }: { shown: ListShown; keep?: boolean; busy?: boolean; again?: () => void }) {
+function Page({ shown, of, keep, busy, again = () => pressed("again") }: { shown: ListShown; of?: string; keep?: boolean; busy?: boolean; again?: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   return (
@@ -25,7 +25,8 @@ function Page({ shown, keep, busy, again = () => pressed("again") }: { shown: Li
       <h1 ref={title} tabIndex={-1}>Maps</h1>
       <input ref={search} aria-label="Search maps" />
       <button>Elsewhere</button>
-      <ListArea shown={shown} keep={keep} busy={busy} icon={<i data-page-icon />} title={title} search={search}
+      <button data-away={shown.is === "empty" || undefined}>In the heading</button>
+      <ListArea shown={shown} of={of} keep={keep} busy={busy} icon={<i data-page-icon />} title={title} search={search}
         onAdd={() => pressed("add")} onAll={() => pressed("all")} onAgain={again} onClear={() => pressed("clear")}>
         <ul data-list><li><button>A map</button></li></ul>
       </ListArea>
@@ -35,10 +36,10 @@ function Page({ shown, keep, busy, again = () => pressed("again") }: { shown: Li
 
 /** A page whose Try again loads, as the lists' does. */
 let live: (shown: ListShown) => void;
-function Live() {
+function Live({ of }: { of?: string }) {
   const [shown, setShown] = useState(FAILED);
   useEffect(() => { live = setShown; }, []);
-  return <Page shown={shown} again={() => setShown(LOADING)} />;
+  return <Page shown={shown} of={of} again={() => setShown(LOADING)} />;
 }
 
 let form: ReturnType<typeof mountForm>;
@@ -51,13 +52,14 @@ afterEach(() => {
   form.unmount();
   vi.useRealTimers();
 });
-const show = (shown: ListShown, over: { keep?: boolean; busy?: boolean } = {}) => form.render(<Page shown={shown} {...over} />);
+const show = (shown: ListShown, over: { of?: string; keep?: boolean; busy?: boolean } = {}) => form.render(<Page shown={shown} {...over} />);
 const wait = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
 const sign = () => form.all("[data-sign]").map((s) => s.getAttribute("data-sign"));
 const list = () => form.all("[data-list]").length;
-/** The text a screen reader has of a place: nothing that is hidden from it. */
-const heard = (node: HostNode): string =>
-  node instanceof HostElement && node.hasAttribute("aria-hidden") ? "" : node.childNodes.length === 0 ? node.textContent : node.childNodes.map(heard).join("");
+/** The pieces of text a screen reader has of a place: none that is hidden from it. */
+const pieces = (node: HostNode): HostNode[] =>
+  node instanceof HostElement && node.hasAttribute("aria-hidden") ? [] : node.childNodes.length === 0 ? [node] : node.childNodes.flatMap(pieces);
+const heard = (node: HostNode): string => pieces(node).map((piece) => piece.textContent).join("");
 const polite = () => heard(form.one('[aria-live="polite"]'));
 const urgent = () => form.all('[role="alert"]').map(heard);
 /** Where the focus is, by the text or the name of what has it. */
@@ -83,6 +85,29 @@ describe("while the list loads", () => {
     await show(LIST);
     await wait(1000);
     expect([sign(), polite(), list()]).toEqual([[], "", 1]);
+  });
+
+  it("waits its whole time again for another project, picked while the first one still loads", async () => {
+    await show(LOADING, { of: "berlin" });
+    await wait(250);
+    await show(LOADING, { of: "port" });
+    await wait(299);
+    expect(sign()).toEqual([]);
+    await wait(1);
+    expect(sign()).toEqual(["loading"]);
+    // It stood for one, and the next begins anew.
+    await show(LOADING, { of: "quay" });
+    expect(sign()).toEqual([]);
+  });
+
+  it("does not take one project's Try again for the next one's", async () => {
+    await form.render(<Live of="berlin" />);
+    await press("Try again");
+    expect(sign()).toEqual(["loading"]);
+    await form.render(<Live of="port" />);
+    expect(sign()).toEqual([]);
+    await wait(300);
+    expect(sign()).toEqual(["loading"]);
   });
 
   it("says so at once after Try again, and waits again when another project is picked", async () => {
@@ -155,12 +180,19 @@ describe("what is told", () => {
 
   it("says no match once while ten letters are typed", async () => {
     await show(LIST);
-    const told = [polite()];
-    for (let n = 1; n <= 10; n += 1) {
+    expect(polite()).toBe("");
+    await show(none("h"));
+    expect(polite()).toBe("No maps match Check the spelling.");
+    // Told once: the same pieces of text stand, untouched, whatever is typed.
+    // New ones with the same words would be read out again.
+    const place = form.one('[aria-live="polite"]');
+    const told = pieces(place).map((piece) => [piece, piece.textContent]);
+    for (let n = 2; n <= 10; n += 1) {
       await show(none("hexbinhexb".slice(0, n)));
-      if (polite() !== told.at(-1)) told.push(polite());
+      const now = pieces(form.one('[aria-live="polite"]'));
+      expect(now.length === told.length && now.every((piece, i) => piece === told[i][0] && piece.textContent === told[i][1]), `letter ${n}`).toBe(true);
     }
-    expect(told).toEqual(["", "No maps match Check the spelling."]);
+    expect(form.one('[aria-live="polite"]') === place).toBe(true);
   });
 });
 
@@ -184,6 +216,20 @@ describe("the focus", () => {
     expect(focus()).toBe("New map");
     await show(LIST);
     expect(focus()).toBe("Maps");
+  });
+
+  it("goes on from the heading's button when that hides: to the block's own, else to the title", async () => {
+    const held = async (next: ListShown) => {
+      await show(LIST);
+      await act(async () => form.button("In the heading").focus());
+      await show(next);
+      return focus();
+    };
+    expect(await held(EMPTY)).toBe("New map");
+    expect(await held(GONE)).toBe("Show all maps");
+    expect(await held({ ...EMPTY, button: undefined })).toBe("Maps");
+    // It hides for an empty list only.
+    expect(await held(none("hexbin"))).toBe("In the heading");
   });
 
   it("stays where it is when it was not in the block", async () => {

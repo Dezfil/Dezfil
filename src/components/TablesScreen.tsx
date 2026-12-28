@@ -37,6 +37,7 @@ import {
 import { ScopeFilter } from "./scope/ScopeFilter";
 import {
   datasetProjectFact,
+  scopeKey,
   scopeOfRow,
   scopeRows,
   headingLine,
@@ -705,11 +706,16 @@ export function TablesScreen({
       <div className={gallery.scroller}>
         <ListArea
           shown={place}
+          of={scopeKey(scope)}
           icon={<IconData />}
           title={titleRef}
           search={searchRef}
           onAdd={openAdd}
-          onAll={() => setScope({ kind: "all" })}
+          onAll={() => {
+            setQuery("");
+            setFilter("all");
+            setScope({ kind: "all" });
+          }}
           onAgain={retry}
           onClear={() => {
             setQuery("");
