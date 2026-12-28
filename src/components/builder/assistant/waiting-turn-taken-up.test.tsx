@@ -2,7 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import shipped from "@/lib/assistant/model-catalogue.json";
 import { describeModel } from "@/lib/assistant/model-knowledge";
-import type { HostElement } from "@/components/testing/dom-host";
+import { HostEvent, type HostElement } from "@/components/testing/dom-host";
 import { conversation } from "./conversation-store";
 import { asked, documentEditor, ended, held, lines, memoryStorage, refusal, waitingPane, waits } from "./testing/waiting-pane";
 
@@ -255,6 +255,8 @@ describe("reads that cross", () => {
 });
 
 describe("somebody who is writing", () => {
+  /** The browser tells of a lost focus; the host leaves that to the test. */
+  const leave = () => { const box = pane.box(); box.blur(); box.dispatchEvent(new HostEvent("focusout", { bubbles: true })); };
   beforeEach(async () => { await pane.open("A"); await pane.type("Colour the par"); pane.box().focus(); });
 
   it("keeps the box, and is shown the card once they have stopped", async () => {
@@ -264,10 +266,36 @@ describe("somebody who is writing", () => {
     expect(pane.box().disabled).toBe(false);
     expect(conversation.get().input).toBe("Colour the par");
     expect(conversation.get().waiting, "the list itself is no secret").toHaveLength(1);
-    pane.box().blur();
+    // On Send or on the choice of a model they are still about to send it.
+    pane.button("Send")!.focus();
+    await pane.focusWindow();
+    expect(pane.card()).toBe("");
+    pane.button("Send")!.blur();
     await pane.focusWindow();
     expect(pane.card()).toContain("Publish trams?");
     expect(conversation.get().input).toBe("Colour the par");
+  });
+  it("is shown the card without coming back to the window: after they left the box, or emptied it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      for (const [stop, kept] of [[leave, "Colour the par"], [() => pane.type(""), ""]] as const) {
+        pane.server.hold(waits(TRAMS));
+        await pane.focusWindow();
+        expect(pane.card()).toBe("");
+        await act(async () => { await stop(); });
+        // Whoever left the box to press Send still finds Send under their hand.
+        await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+        expect(pane.card()).toBe("");
+        await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+        await pane.settle();
+        expect(pane.card()).toContain("Publish trams?");
+        await pane.press("Stop");
+        await pane.settle();
+        expect(pane.card()).toBe("");
+        expect(pane.box().value).toBe(kept);
+        await pane.type("Colour the par"); pane.box().focus();
+      }
+    } finally { vi.useRealTimers(); }
   });
   it("keeps the box when the writing began while the card was read", async () => {
     pane.box().blur();

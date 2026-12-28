@@ -36,10 +36,11 @@ export function focusLost(active: Element | null, body: Element): boolean {
   return active === null || active === body || active.matches(":disabled");
 }
 
-/** Whether the person is writing just now: their focus is in the box and the
- * box holds words. Nobody's card may disable it then. */
+/** Whether the person is writing just now: the box holds words, and their focus
+ * is in it or on what stands with it, the Send button and the choice of a
+ * model. Nobody's card may take the box then. */
 export function personIsWriting(input: string): boolean {
-  return input !== "" && typeof document !== "undefined" && document.activeElement?.hasAttribute(ASSISTANT_INPUT) === true;
+  return input !== "" && typeof document !== "undefined" && Boolean(document.activeElement?.closest("form")?.querySelector(`[${ASSISTANT_INPUT}]`));
 }
 
 const working = (phase: TurnPhase) => phase === "executing" || phase === "parked";

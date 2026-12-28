@@ -78,7 +78,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
 
   // What waits on this map: the pane finds it by itself.
   useWaitingTurns({
-    here, settled,
+    here, settled, input,
     putOnView: (receipt) => { store.active = store.turnOf(receipt.id); void applyReceipt(receipt, { silent: true }); },
     unknown: (runId) => { lose(runId, true); },
     // The document's own queue adopts the change before any later edit.
