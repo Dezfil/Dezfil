@@ -20,10 +20,11 @@ import styles from "./PeopleMarks.module.css";
 export function PeopleChip({ mark }: { mark: PeopleMark }) {
   if (!mark) return null;
   if (mark.kind === "shared") {
+    const words = `by ${mark.owner} · ${mark.role}`;
     return (
-      <span className={`${gallery.chip} ${styles.peopleChip}`} data-people="shared">
+      <span className={`${gallery.chip} ${styles.peopleChip}`} data-people="shared" title={words}>
         <PeopleIcon />
-        by {mark.owner} · {mark.role}
+        <span className={styles.words}>{words}</span>
       </span>
     );
   }

@@ -58,9 +58,9 @@ export function ListArea({
    * project picked, the quiet moment begins again. */
   of?: string;
   /** The page's own icon, the sign of an empty list. */
-  icon: ReactNode;
+  icon?: ReactNode;
   title: RefObject<HTMLElement | null>;
-  search: RefObject<HTMLElement | null>;
+  search?: RefObject<HTMLElement | null>;
   /** What the block adds is being made. */
   busy?: boolean;
   /** The list stays, with a row that is being written, and the block hangs
@@ -69,9 +69,9 @@ export function ListArea({
   onAdd?: () => void;
   onAll?: () => void;
   onAgain: () => void;
-  onClear: () => void;
+  onClear?: () => void;
   /** The list, or what draws it when there is one. */
-  children: ReactNode | (() => ReactNode);
+  children?: ReactNode | (() => ReactNode);
 }) {
   // Whoever presses Try again has asked, and sees at once that it is on its way.
   const [asked, setAsked] = useState<{ of?: string } | null>(null);
@@ -111,8 +111,8 @@ export function ListArea({
       onAgain();
     },
     clear: () => {
-      onClear();
-      search.current?.focus();
+      onClear?.();
+      search?.current?.focus();
     },
   };
   const button = nothing?.button;

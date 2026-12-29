@@ -5,6 +5,7 @@ import type { SaveWatch } from "./save-again";
 import { SAVE_STATUS_EXIT_MS, type SaveStatusChannel } from "./ui/SaveStatusChip";
 import { useLingering } from "./ui/use-lingering";
 import { useStanding } from "./ui/use-standing";
+import { noteUnsaved } from "./unsaved-note";
 import { useUnsavedNavigation } from "./use-unsaved-navigation";
 import { formatClock } from "./when";
 
@@ -22,6 +23,11 @@ export function useSaveLine(saves: SaveWatch): { waiting: boolean; line: SaveSta
   const waiting = since !== null;
   const long = useStanding(waiting, SINCE_AFTER_MS), slow = useStanding(out, SLOW_MS);
   useUnsavedNavigation(waiting || slow);
+  // A page that breaks says so from the first moment a save is out.
+  useEffect(() => noteUnsaved(() => {
+    const now = saves.snapshot();
+    return now.out || now.since !== null;
+  }), [saves]);
   useEffect(() => {
     if (!late) return;
     const timer = setTimeout(() => saves.said(), SAID_MS);

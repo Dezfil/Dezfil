@@ -5,6 +5,7 @@ import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { openPrivateState } from "../auth/private-state";
 import { endTraversalsWith, traversalKept, traversalTaken } from "../auth/kept-traversals";
 import { DISPLAY_NAME_EVENT } from "../UserBadge";
+import { unsavedKnown } from "../unsaved-note";
 import { readLastTab, writeLastTab } from "./last-tab";
 import { storageReadFixture, storedRead } from "./read-fixture";
 import { SettingsFrame } from "./SettingsFrame";
@@ -631,7 +632,10 @@ describe("leaving a tab with unsaved text", () => {
     const quiet = { type: "beforeunload", preventDefault: vi.fn(), returnValue: undefined as unknown };
     host.window.dispatchEvent(quiet);
     expect(quiet.preventDefault).not.toHaveBeenCalled();
+    expect(unsavedKnown()).toBe(false);
     await type("Display name", "Ada Lovelace");
+    // A page that breaks now says that the text may not be saved.
+    expect(unsavedKnown()).toBe(true);
     const held = { type: "beforeunload", preventDefault: vi.fn(), returnValue: undefined as unknown };
     host.window.dispatchEvent(held);
     expect(held.preventDefault).toHaveBeenCalled();

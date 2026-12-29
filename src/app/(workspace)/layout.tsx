@@ -49,16 +49,18 @@ export default async function WorkspaceLayout({
     <ThemeProvider>
       <ShellTitle />
       <header className={styles.topbar}>
-        <HeadCard className={styles.headCard}>
-          <Link href="/" className={styles.brand}>
-            Dezfil
-          </Link>
-          <InstanceChip />
-          <HeaderCrumbs />
-        </HeadCard>
-        <span id="header-actions-start" className={styles.slot} />
-        <span id="header-attribution-slot" className={styles.slot} />
-        <PauseMark />
+        <div className={styles.lead}>
+          <HeadCard className={styles.headCard}>
+            <Link href="/" className={styles.brand}>
+              Dezfil
+            </Link>
+            <InstanceChip />
+            <HeaderCrumbs />
+          </HeadCard>
+          <span id="header-actions-start" className={styles.slot} />
+          <span id="header-attribution-slot" className={styles.slot} />
+          <PauseMark />
+        </div>
         <div className={styles.actions}>
           <span id="header-actions-left" className={styles.slot} />
           <ThemeToggle />

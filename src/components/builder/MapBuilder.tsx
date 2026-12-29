@@ -43,7 +43,7 @@ import { DocumentEditorContext } from "../document-editor-context";
 import { useDrawIntegration } from "./draw/use-draw-integration";
 import { usePublishedThemeSync } from "./use-published-theme-sync";
 import { SearchControl } from "./search/SearchControl";
-import { BuilderLoadFailure, BuilderLoading } from "./BuilderFallback";
+import { BuilderOpening } from "./BuilderFallback";
 import { InspectorCard } from "./InspectorCard";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { usePhoneSheet } from "./phone/use-phone-sheet";
@@ -756,19 +756,7 @@ function BuilderEditor({
     mutations, draw, mapId, selectedId, setSelectedId, setMap, removeRender, refreshLayer,
   });
 
-  if (failures.load && !map) {
-    return (
-      <BuilderLoadFailure
-        message={failures.load}
-        onRetry={() => {
-          clearFailure("load");
-          reload();
-        }}
-      />
-    );
-  }
-
-  if (!map) return <BuilderLoading />;
+  if (!map) return <BuilderOpening mapId={mapId} failed={failures.load} onAgain={() => { clearFailure("load"); reload(); }} />;
 
   const effBasemap = builderBasemap(map, { theme, basemapUrl, basemapOverrideUrl, basemapOverrideAttribution, basemaps });
 
@@ -916,7 +904,7 @@ function BuilderEditor({
                     />
                   )}
                 />
-                <AddLayerTrigger onOpen={openCatalogAdd} />
+                <AddLayerTrigger onOpen={openCatalogAdd} first={map.layers.length === 0} />
               </>
             )}
 

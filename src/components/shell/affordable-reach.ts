@@ -12,9 +12,10 @@
  * A sibling may give way for the reach: one marked `data-header-yields`
  * (the builder's search field) narrows, down to its minimum width, by
  * what the card needs beyond the room the row leaves at rest. Its rest
- * and its minimum are measured, never copied, so the reserve the actions
- * hold is what they need at the least; the card gives up reach only
- * past that, and nothing else in the row is squeezed for it.
+ * and its minimum are measured, never copied, and the stylesheet does the
+ * narrowing. It gives nothing while the row is short for the path itself:
+ * which part is cut then is the stylesheet's order, and a reach that asked
+ * for more would turn it around.
  */
 
 export type RowGeometry = {
@@ -26,6 +27,8 @@ export type RowGeometry = {
   gap: number;
   /** The widths of the row's other flex items at rest, whatever their order. */
   siblingWidths: number[];
+  /** The card's own width at rest. It fills the room when the row is short. */
+  cardWidth: number;
   /** What the siblings that yield can give together: each one's rest
    * width less its minimum. */
   give?: number;
@@ -38,89 +41,60 @@ export function roomForCard(g: RowGeometry): number {
 }
 
 /** The card's minimum width: the pane's reach, no wider than the room,
- * counting what the yielding siblings can give. */
+ * counting what the yielding siblings can give while the path is whole. */
 export function affordableReach(paneRight: number, g: RowGeometry): number {
-  return Math.max(0, Math.min(paneRight - g.cardLeft, roomForCard(g) + (g.give ?? 0)));
-}
-
-/** What each yielding sibling gives, in row order, so the card's width
- * fits: the shortfall from the room at rest, each giving up to its rest
- * width less its minimum before the next gives anything. */
-export function shareOut(cardWidth: number, g: RowGeometry, yielding: { width: number; least: number }[]): number[] {
-  let short = Math.max(0, cardWidth - roomForCard(g));
-  return yielding.map(({ width, least }) => {
-    const given = Math.min(short, Math.max(0, width - least));
-    short -= given;
-    return given;
-  });
+  const room = roomForCard(g);
+  const give = room - g.cardWidth > 0.5 ? (g.give ?? 0) : 0;
+  return Math.max(0, Math.min(paneRight - g.cardLeft, room + give));
 }
 
 /** The row's siblings that may give way for the card's reach. */
-export function yieldingItems(card: HTMLElement): HTMLElement[] {
+function yieldingItems(card: HTMLElement): HTMLElement[] {
   const row = card.parentElement;
   return row ? rowItems(row).filter((item) => item !== card && item.hasAttribute("data-header-yields")) : [];
 }
 
-/** A yielding sibling's rest and least widths, read with nothing given. */
-export function yieldOf(item: HTMLElement): { width: number; least: number } {
+/** A yielding sibling's rest and least widths, read while the card holds no reach. */
+function yieldOf(item: HTMLElement): { width: number; least: number } {
   const width = item.getBoundingClientRect().width;
   const least = parseFloat(getComputedStyle(item).minWidth);
   return { width, least: Number.isFinite(least) ? Math.min(width, least) : width };
 }
 
 /** The row's flex items, looking through `display: contents` slots the
- * shell uses as portal targets: their children are the items. */
+ * shell uses as portal targets: their children are the items. One the
+ * stylesheet puts away takes no room and no gap. */
 export function rowItems(row: HTMLElement): HTMLElement[] {
-  const items: HTMLElement[] = [];
-  for (const child of Array.from(row.children)) {
-    if (!(child instanceof HTMLElement)) continue;
-    if (getComputedStyle(child).display === "contents") {
-      for (const inner of Array.from(child.children)) {
-        if (inner instanceof HTMLElement) items.push(inner);
-      }
-    } else {
-      items.push(child);
-    }
-  }
-  return items;
+  return Array.from(row.children).flatMap((child) => {
+    if (!(child instanceof HTMLElement)) return [];
+    const { display } = getComputedStyle(child);
+    return display === "none" ? [] : display === "contents" ? rowItems(child) : [child];
+  });
 }
 
-/** Reads the row around the card at rest: any width the yielding siblings
- * gave is taken back and the card holds no reach while the row is read,
- * so nothing in it is squeezed into the reading. Null before the card is
- * in a row. */
+/** Reads the row around the card at rest: the card holds no reach while the
+ * row is read, so nothing in it is squeezed into the reading. Null before
+ * the card is in a row. */
 export function measureRow(card: HTMLElement): RowGeometry | null {
   const row = card.parentElement;
   if (!row) return null;
-  const yielding = yieldingItems(card);
-  for (const item of yielding) item.style.removeProperty("flex-basis");
   const held = card.style.minWidth;
   card.style.removeProperty("min-width");
   try {
     const style = getComputedStyle(row);
     const rect = row.getBoundingClientRect();
+    const own = card.getBoundingClientRect();
     return {
-      cardLeft: card.getBoundingClientRect().left,
+      cardLeft: own.left,
+      cardWidth: own.width,
       contentRight: rect.right - parseFloat(style.paddingRight),
       gap: parseFloat(style.columnGap) || 0,
       siblingWidths: rowItems(row)
         .filter((item) => item !== card)
         .map((item) => item.getBoundingClientRect().width),
-      give: yielding.map(yieldOf).reduce((sum, { width, least }) => sum + width - least, 0),
+      give: yieldingItems(card).map(yieldOf).reduce((sum, { width, least }) => sum + width - least, 0),
     };
   } finally {
     if (held) card.style.minWidth = held;
   }
-}
-
-/** Narrows the yielding siblings by what the card's width needs of them,
- * or gives them back their rest when it needs nothing (`cardWidth` null). */
-export function applyYield(card: HTMLElement, g: RowGeometry | null, cardWidth: number | null): void {
-  const yielding = yieldingItems(card);
-  const sizes = yielding.map(yieldOf);
-  const given = g && cardWidth !== null ? shareOut(cardWidth, g, sizes) : sizes.map(() => 0);
-  yielding.forEach((item, index) => {
-    if (given[index] > 0) item.style.flexBasis = `${sizes[index].width - given[index]}px`;
-    else item.style.removeProperty("flex-basis");
-  });
 }

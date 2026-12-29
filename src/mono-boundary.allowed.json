@@ -1354,7 +1354,7 @@
       "src/components/WorkflowStatusChip.tsx :: WorkflowStatusChip <span.chip.stateChip> {chip.label}",
       "src/components/home/HomeLead.tsx :: TemplateLead <span.chip> {tag}",
       "src/components/projects/ItemCards.tsx :: WorkflowCard <span.chip> {lastRunLabel(lastRun === \"pending\" ? \"u",
-      "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span.chip.peopleChip> \"by\" \"·\" {mark.owner} {mark.role}",
+      "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span.words> {words}",
       "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span> {mark.count}",
       "src/components/table-chips.tsx :: CrsChip <button.chip.chipDoor.chipWarn> \"WGS 84 assumed\"",
       "src/components/table-chips.tsx :: CrsChip <small> {CRS_DOOR_TIP_ACTION}",

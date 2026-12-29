@@ -392,9 +392,6 @@ test("builder correctness II — the browser regressions", async ({
         page.getByRole("button", { name }),
       ).toBeVisible();
     }
-    await expect(
-      page.getByRole("link", { name: "Preview", exact: true }),
-    ).toBeVisible();
   });
 
   await test.step("Fit to data left the header for the stage stack, directly after tilt", async () => {

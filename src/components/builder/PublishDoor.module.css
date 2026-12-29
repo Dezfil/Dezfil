@@ -1,0 +1,12 @@
+/* No box of its own: the control stands in its row as if it were alone. */
+.door {
+  display: contents;
+}
+
+/* The plain glass button, hovered or not. A published map's is glass already. */
+.door[data-no-layers] [data-published="false"] {
+  color: var(--fg);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+}

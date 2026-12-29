@@ -30,6 +30,7 @@ import { useSettingsSearch } from "./use-settings-search";
 import { LeaveGuard, type GuardMessage } from "./leave-guard";
 import { watchLeaving, type LeaveWatch } from "./leave-watch";
 import { keepTraversals, letTraversalGo, takeTraversals } from "@/components/auth/kept-traversals";
+import { noteUnsaved } from "@/components/unsaved-note";
 import { GuardContext, LeaveDialog } from "./settings-guard";
 import { LiveContext, LiveValues } from "./live-values";
 import styles from "./SettingsFrame.module.css";
@@ -134,7 +135,8 @@ export function SettingsFrame() {
     });
     leaving.current = watch;
     const letKeep = keepTraversals(watch.keeps), letTake = takeTraversals(watch.takes, watch.take);
-    return () => { letKeep(); letTake(); watch.stop(); leaving.current = null; };
+    const forget = noteUnsaved(() => guard.holding());
+    return () => { letKeep(); letTake(); forget(); watch.stop(); leaving.current = null; };
   }, [guard]);
 
   useEffect(() => {

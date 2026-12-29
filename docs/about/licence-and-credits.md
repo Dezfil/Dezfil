@@ -94,7 +94,7 @@ All five fonts are under the SIL Open Font License 1.1. The instance serves them
 | kepler.gl | MIT | **Global Warming**, **Sunrise**, **Viz Sequential**, **Ice & Fire**, **Viz Qualitative**, and the colors new layers take in turn |
 | CARTO Colors | CC-BY 4.0 | **Bold** |
 | Maki | CC0 | The symbols of the icon layer |
-| Feather Icons | MIT | The settings gear |
+| Feather Icons | MIT | The settings gear and the wrench of Tools |
 
 ## Map data credits
 
