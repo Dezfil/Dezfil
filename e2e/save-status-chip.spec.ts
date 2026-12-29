@@ -433,9 +433,9 @@ test("the builder: both channels at the chip, live together and on their own lif
       .soft(order.tops[0], "the saving line sits above the notice")
       .toBeLessThan(order.tops[1]);
     // The pill grew to hold both bands rather than choosing between them:
-    // one of 30 px, and the notice's of two rows, 48 px, since it wraps
-    // beside the open draw dock.
-    expect.soft(order.chipHeight, "the pill grew to hold both").toBe(78);
+    // two of 30 px, since under the open draw bar the notice has the width
+    // for its one row.
+    expect.soft(order.chipHeight, "the pill grew to hold both").toBe(60);
 
     // The notice's four seconds run out while the save is still in
     // flight: two lifetimes, neither suppressing the other.
