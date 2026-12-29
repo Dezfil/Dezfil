@@ -29,17 +29,38 @@ describe.each(["node", "all"])("%s run start", (mode) => {
     expect(c.w.pending("GET", path)).toHaveLength(1); expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(1);
     expect(c.w.calls.filter((x) => x.path === list && x.method === "GET")).toHaveLength(2); // initial load + exactly one reconciliation
   });
-  it.each(["empty", "terminal only", "cut", "broken body"])("unconfirmed start with %s read settles with precise copy", async (answer) => {
-    const c = await setup(); const result = start(c); await c.w.settle(); c.w.pending("POST", startPath)[0].truncated(); await c.w.settle(); expect(c.w.pending("GET", list)).toHaveLength(1);
+  it.each([["truncated", "empty"], ["cut", "empty"], ["truncated", "terminal only"], ["truncated", "cut"], ["cut", "cut"], ["truncated", "broken body"]] as const)("a start %s on its way back, with %s read, is not known to have started and is never offered again", async (lost, answer) => {
+    const c = await setup(); const result = start(c); await c.w.settle(); c.w.pending("POST", startPath)[0][lost](); await c.w.settle(); expect(c.w.pending("GET", list)).toHaveLength(1);
     const read = c.w.pending("GET", list)[0];
     if (answer === "cut") read.cut(); else if (answer === "broken body") read.bodyFailure(); else read.ok({ runs: answer === "empty" ? [] : [{ ...run, outcome: "completed" }] });
     await c.w.settle();
-    expect(result.value).toMatchObject({ kind: "refused", message: "Couldn't confirm the run started." }); expect(c.h.value.state.phase).toBe("idle"); expect(c.ports.onRunSeen).not.toHaveBeenCalled();
+    expect(result.value).toEqual({ kind: "refused", code: "unconfirmed_start", message: "Couldn’t confirm that the run started. It may be running.", retryable: false }); expect(c.h.value.state.phase).toBe("idle"); expect(c.ports.onRunSeen).not.toHaveBeenCalled();
     expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(1); expect(c.w.pending("GET", path)).toHaveLength(0);
   });
-  it.each(["cut", "4xx", "5xx", "clean"])("%s control settles the start", async (answer) => {
+  it("finds the run a cut start made", async () => {
+    const c = await setup(); const result = start(c); await c.w.settle(); c.w.pending("POST", startPath)[0].cut(); await c.w.settle();
+    c.w.pending("GET", list)[0].ok({ runs: [run] }); await c.w.settle();
+    expect(result.value).toEqual({ kind: "started", run }); expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(1);
+  });
+  it.each([
+    ["the server failed", 500, "internal", "Something went wrong on the server.", { code: "internal", retryable: true }],
+    ["its lane is full", 503, "operation_queue_full", "The queue is full.", { code: "operation_queue_full", retryable: true }],
+    ["the request is refused", 409, "run_in_flight", "A run is in flight.", { code: "run_in_flight", retryable: false }],
+  ])("says whether another try can help when %s", async (_name, status, code, message, expected) => {
+    const c = await setup(); const result = start(c); await c.w.settle(); c.w.pending("POST", startPath)[0].refuse(status, code, message); await c.w.settle();
+    expect(result.value).toEqual({ kind: "refused", message, ...expected });
+    expect(c.w.pending("GET", list)).toHaveLength(0);
+  });
+  it.each([[503, "unreachable"], [429, "unreachable"], [502, "unconfirmed_start"], [504, "unconfirmed_start"]])("an answer that is not the app's own, %s, means %s", async (status, code) => {
+    const c = await setup();
+    const wired = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => init?.method === "POST" ? Promise.resolve(new Response("<html>", { status })) : wired(input, init));
+    const result = start(c); await c.w.settle(); c.w.pending("GET", list)[0]?.ok({ runs: [] }); await c.w.settle();
+    expect(result.value).toMatchObject({ kind: "refused", code, retryable: code === "unreachable" });
+  });
+  it.each(["4xx", "5xx", "clean"])("%s control settles the start", async (answer) => {
     const c = await setup(); const result = start(c); await c.w.settle(); const request = c.w.pending("POST", startPath)[0];
-    if (answer === "cut") request.cut(); else if (answer === "clean") request.ok({ run }); else request.refuse(answer === "4xx" ? 409 : 500, "cannot_start", "Cannot start");
+    if (answer === "clean") request.ok({ run }); else request.refuse(answer === "4xx" ? 409 : 500, "cannot_start", "Cannot start");
     await c.w.settle();
     expect(result.value).toMatchObject({ kind: answer === "clean" ? "started" : "refused" }); expect(c.h.value.state.phase).toBe(answer === "clean" ? "running" : "idle");
     expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(1);
@@ -50,7 +71,8 @@ it("the Run all action notice carries the unconfirmed-start sentence", async () 
   const c = await setup(); const flow = new HookHarness(() => useRunConfirm({ runner: c.h.value }));
   const request = observe(flow.value.askRun(null)); await c.w.settle(); c.w.pending("POST", list)[0].ok({ plan: { wide: false, kind: "run_all", members: ["a"] } }); await c.w.settle();
   c.w.pending("POST", list)[0].truncated(); await c.w.settle(); expect(c.w.pending("GET", list)).toHaveLength(1); c.w.pending("GET", list)[0].ok({ runs: [] }); await c.w.settle(); flow.render();
-  expect(request.value).toBeUndefined(); expect(flow.value.refusal?.message).toBe("Couldn't confirm the run started.");
+  expect(request.value).toBeUndefined(); expect(flow.value.refusal?.message).toBe("Couldn’t confirm that the run started. It may be running.");
+  expect(flow.value.refusal?.retry).toBeNull();
 });
 
 it.each(["node", "all"])("found on the way: late %s start response cannot revive an unmounted observer", async (mode) => {

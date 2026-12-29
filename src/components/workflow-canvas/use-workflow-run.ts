@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { WorkflowDocument } from "./workflow-document";
 import { editHeaders } from "@/lib/edit-basis";
-import { readApiFailure } from "../api";
+import { readApiFailure, type ApiErrorBody } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import type { EditOutcome } from "./use-recipe-edits";
 import { mergeRun, type WorkflowRun } from "./run-overlay";
@@ -30,13 +30,28 @@ export interface RunPlan {
   members: string[];
 }
 
+/** Why a plan could not be made. Planning starts nothing. */
+export interface PlanRefusal { refused: string; code: string; retryable: boolean }
+
 export type StartOutcome =
   | { kind: "started"; run: WorkflowRun }
-  /** The API's refusal; `retryable` when a retry can succeed (the lane, the
-   * network). The caller that owns the refusal owns its Retry. */
+  /** The API's refusal; `retryable` when a retry can succeed (the lane, a
+   * server that failed). The caller that owns the refusal owns its Retry. A
+   * start whose answer was lost is `unconfirmed_start`: it may be running, so
+   * it is never offered again before somebody has looked. */
   | { kind: "refused"; code: string; message: string; retryable: boolean }
   | { kind: "save_failed"; message: string }
   | { kind: "nothing_to_run" };
+
+/** What the page could not do about its runs, and how to go on. */
+export interface RunReadFailure {
+  /** The run followed, the list of runs, what stands after a run, or a cancel. */
+  of: "run" | "list" | "after" | "cancel";
+  message: string;
+  /** No answer came at all, so the message knows no more than that. */
+  unanswered: boolean;
+  retry: () => void;
+}
 
 export interface WorkflowRunState {
   runs: WorkflowRun[];
@@ -46,14 +61,14 @@ export interface WorkflowRunState {
   /** The last run to end, until the next starts: the outcome line's. */
   ended: WorkflowRun | null;
   /** A read that could not be made: the last state stays, Retry resumes. */
-  readFailure: { message: string; retry: () => void } | null;
+  readFailure: RunReadFailure | null;
   /** Whether the overlay is still worn: until the post-run reads land. */
   overlaid: boolean;
 }
 
 export interface WorkflowRunner {
   state: WorkflowRunState;
-  plan: (fromStepId?: string, preview?: boolean) => Promise<RunPlan | { refused: string }>;
+  plan: (fromStepId?: string, preview?: boolean) => Promise<RunPlan | PlanRefusal>;
   start: (request: { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean }) => Promise<StartOutcome>;
   runNode: (stepId: string) => Promise<StartOutcome>;
   cancel: () => Promise<void>;
@@ -91,7 +106,7 @@ const POLL_MS = 1000;
 
 const terminal = (run: WorkflowRun) => run.outcome !== null;
 
-type Answer = { ok: true; body: unknown } | { ok: false; refused: { code: string; message: string } } | { ok: false; failed: string; unreadable?: boolean };
+type Answer = { ok: true; body: unknown } | { ok: false; refused: ApiErrorBody["error"]; status: number } | { ok: false; failed: string };
 
 async function call(path: string, init: RequestInit, action: string, request: typeof fetch = fetch): Promise<Answer> {
   let response: Response;
@@ -102,15 +117,30 @@ async function call(path: string, init: RequestInit, action: string, request: ty
   }
   if (response.ok) {
     try { return { ok: true, body: response.status === 204 ? null : await response.json() }; }
-    catch { return { ok: false, failed: "Couldn't read the response.", unreadable: true }; }
+    catch { return { ok: false, failed: "Couldn't read the response." }; }
   }
-  return { ok: false, refused: await readApiFailure(response) };
+  return { ok: false, refused: await readApiFailure(response), status: response.status };
 }
 
-function refusalOf(result: Answer & { ok: false }): StartOutcome {
-  if ("failed" in result) return { kind: "refused", code: "unreachable", message: result.failed, retryable: true };
-  return { kind: "refused", code: result.refused.code, message: result.refused.message, retryable: result.refused.code === "operation_queue_full" };
+/** Whether asking again can help: the lane was full, or the server failed. */
+const passing = (code: string) => code === "operation_queue_full" || code === "internal";
+
+function refusalOf(result: Answer & { ok: false }): { code: string; message: string; retryable: boolean } {
+  if ("failed" in result) return { code: "unreachable", message: result.failed, retryable: true };
+  // An answer that is not the app's own says only that something in front of
+  // it is busy; the server refused nothing.
+  const code = result.refused.unread ? "unreachable" : result.refused.code;
+  return { code, message: result.refused.message, retryable: code === "unreachable" || passing(code) };
 }
+
+/** Whether the request can have arrived all the same: the connection broke,
+ * the answer broke, or what stands in front of the app gave up waiting. A
+ * busy answer means that it was not taken. */
+const answerLost = (result: Answer & { ok: false }) =>
+  "failed" in result || (result.refused.unread === true && result.status !== 429 && result.status !== 503);
+
+const readFailureOf = (of: RunReadFailure["of"], result: Answer & { ok: false }, retry: () => void): RunReadFailure =>
+  ({ of, message: "failed" in result ? result.failed : result.refused.message, unanswered: "failed" in result, retry });
 
 class Runner implements WorkflowRunner {
   state: WorkflowRunState = { runs: [], active: null, phase: "idle", ended: null, readFailure: null, overlaid: false };
@@ -200,7 +230,7 @@ class Runner implements WorkflowRunner {
     const result = await call(`/api/recipes/${this.id}/runs`, { method: "GET", signal: this.observation?.signal }, "read the workflow's runs");
     if (gen !== this.generation) return null;
     if (!result.ok) {
-      this.set({ readFailure: { message: "failed" in result ? result.failed : result.refused.message, retry: () => { if (gen === this.generation) void this.load(); } } });
+      this.set({ readFailure: readFailureOf("list", result, () => { if (gen === this.generation) void this.load(); }) });
       return null;
     }
     const runs = (result.body as { runs: WorkflowRun[] }).runs;
@@ -231,8 +261,7 @@ class Runner implements WorkflowRunner {
       const result = await call(`/api/recipes/${this.id}/runs/${runId}`, { method: "GET", signal: this.observation?.signal }, "read the run");
       if (gen !== this.generation) return;
       if (!result.ok) {
-        const message = "failed" in result ? result.failed : result.refused.message;
-        this.set({ readFailure: { message, retry: () => { if (gen === this.generation) void this.poll(runId, this.beginObservation()); } } });
+        this.set({ readFailure: readFailureOf("run", result, () => { if (gen === this.generation) void this.poll(runId, this.beginObservation()); }) });
         return;
       }
       const run = (result.body as { run: WorkflowRun }).run;
@@ -243,7 +272,9 @@ class Runner implements WorkflowRunner {
       const succeededNow = last
         ? run.members.some((m) => m.state === "succeeded" && last!.members.find((x) => x.stepId === m.stepId)?.state !== "succeeded")
         : run.members.some((m) => m.state === "succeeded");
-      this.set({ runs: mergeRun(this.state.runs, run), active: run, readFailure: null });
+      // A cancel that failed is still so when the run is read again.
+      const { readFailure } = this.state;
+      this.set({ runs: mergeRun(this.state.runs, run), active: run, readFailure: readFailure?.of === "cancel" && !terminal(run) ? readFailure : null });
       if (terminal(run)) {
         this.set({ phase: "settling" });
         await this.settleAfter(run, gen);
@@ -267,7 +298,9 @@ class Runner implements WorkflowRunner {
     if (!recipe || !tables) {
       this.set({
         readFailure: {
+          of: "after",
           message: serverUnreachable("read the workflow after the run"),
+          unanswered: true,
           retry: () => {
             if (gen !== this.generation) return;
             this.set({ readFailure: null });
@@ -287,16 +320,19 @@ class Runner implements WorkflowRunner {
     this.set({ runs: (result.body as { runs: WorkflowRun[] }).runs });
   }
 
-  plan = async (fromStepId?: string, preview = false): Promise<RunPlan | { refused: string }> => {
+  plan = async (fromStepId?: string, preview = false): Promise<RunPlan | PlanRefusal> => {
     if (!preview) {
       const blocked = await this.barrier();
-      if (blocked && "message" in blocked) return { refused: blocked.kind === "save_failed" ? `Couldn't save the change, so nothing started. ${blocked.message}` : blocked.message };
+      if (blocked) return { refused: `Couldn't save the change, so nothing started. ${blocked.message}`, code: "save_failed", retryable: false };
     }
-    const readPlan = async () => {
-      if (this.document.stale) return { refused: this.document.haltMessage };
+    const readPlan = async (): Promise<RunPlan | PlanRefusal> => {
+      if (this.document.stale) return { refused: this.document.haltMessage, code: "stale_revision", retryable: false };
       const result = await call(`/api/recipes/${this.id}/runs`,
         { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}) }) }, "plan the run");
-      if (!result.ok) return { refused: "failed" in result ? result.failed : result.refused.message };
+      if (!result.ok) {
+        const { message, ...why } = refusalOf(result);
+        return { refused: message, ...why };
+      }
       const body = result.body as { plan: RunPlan; editRevision?: string };
       return { ...body.plan, ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
     };
@@ -307,7 +343,7 @@ class Runner implements WorkflowRunner {
 
   /** The pre-run barrier: what is typed lands, everything in flight is
    * awaited; a refused or failed save starts nothing. */
-  private async barrier(): Promise<StartOutcome | null> {
+  private async barrier(): Promise<Extract<StartOutcome, { kind: "save_failed" }> | null> {
     if (this.document.stale) return { kind: "save_failed", message: this.document.haltMessage };
     if (this.flush) {
       const outcome = await this.flush();
@@ -341,16 +377,16 @@ class Runner implements WorkflowRunner {
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (!result.ok) {
-      if ("unreadable" in result && result.unreadable) {
+      if (answerLost(result)) {
         const run = await this.load();
         const closed = this.closedStart(lifetime);
         if (closed) return closed;
         if (run) return { kind: "started", run };
         this.set({ phase: this.state.active ? "running" : "idle" });
-        return { kind: "refused", code: "unconfirmed_start", message: "Couldn't confirm the run started.", retryable: true };
+        return { kind: "refused", code: "unconfirmed_start", message: "Couldn’t confirm that the run started. It may be running.", retryable: false };
       }
       this.set({ phase: this.state.active ? "running" : "idle" });
-      return refusalOf(result);
+      return { kind: "refused", ...refusalOf(result) };
     }
     const run = (result.body as { run: WorkflowRun }).run;
     this.adopt(run);
@@ -390,10 +426,10 @@ class Runner implements WorkflowRunner {
   cancel = async () => {
     const run = this.state.active;
     if (!run || terminal(run)) return;
-    this.set({ phase: "cancelling" });
+    this.set({ phase: "cancelling", readFailure: null });
     const result = await call(`/api/recipes/${this.id}/runs/${run.id}/cancel`, { method: "POST" }, "cancel the run");
     if (!result.ok) {
-      this.set({ phase: "running", readFailure: { message: "failed" in result ? result.failed : result.refused.message, retry: () => void this.cancel() } });
+      this.set({ phase: "running", readFailure: readFailureOf("cancel", result, () => void this.cancel()) });
       return;
     }
     // The answer is the record after the cancel; the poll carries it home.
