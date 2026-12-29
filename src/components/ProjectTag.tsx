@@ -2,12 +2,14 @@ import { IconFolder } from "./gallery-icons";
 import { projectFact } from "./scope/model";
 import gallery from "./gallery.module.css";
 
-const tagId = (itemId: string) => `project-of-${itemId}`;
+/** What the list view's row, a button that is read by its name alone, is
+ * described by. */
+export const projectTagId = (itemId: string) => `project-of-${itemId}`;
 
 /** What a card's link is described by: it is read by the item's name alone, so
  * a project the reader is not in is read after it, with who still sees it. */
 export function describedByTag(item: { id: string; projectId: string | null }, projects: { id: string; name: string }[]): string | undefined {
-  return projectFact(item.projectId, projects, "map")?.hint ? tagId(item.id) : undefined;
+  return projectFact(item.projectId, projects, "map")?.hint ? projectTagId(item.id) : undefined;
 }
 
 /** The passive project fact of a map or a workflow: on a card the folder glyph
@@ -33,7 +35,7 @@ export function ProjectTag({
   if (!fact) return null;
   return (
     <span
-      id={tagId(itemId)}
+      id={projectTagId(itemId)}
       className={column ? gallery.projName : gallery.projTag}
       role="img"
       aria-label={fact.said}

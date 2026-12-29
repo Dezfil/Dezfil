@@ -27,6 +27,21 @@
   opacity: 1;
 }
 
+/* The question before a delete is wider than the actions' column: it takes the
+   time's place while it is asked. */
+.listRowWrap:has([data-confirm]) .when {
+  visibility: hidden;
+}
+
+/* Where the row keeps no column for them, the actions stand on the row. */
+@container (max-width: 600px) {
+  .listRowActs > span {
+    padding: 2px;
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+  }
+}
+
 /* The stated filing outcome. */
 .filedNote {
   font-size: var(--text-label);

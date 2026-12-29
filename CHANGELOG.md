@@ -28,6 +28,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
+- The list view of **Maps** has a **Project** column, and its times line up under their
+  heading. In a narrow window, and on a phone, it shows what fits beside the names.
 - In the project filter a project shared with you names its owner beside its name, such
   as "Kiezblocks by Ilse", and the number stands alone.
 - The **Share** dialog says what the picked role allows, and that the people are loading.

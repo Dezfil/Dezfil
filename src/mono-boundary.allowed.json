@@ -1401,7 +1401,7 @@
     "layer": "digits",
     "id": "src/components/gallery.module.css :: .colWhen",
     "elements": [
-      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
+      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num.when>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last changed\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last changed\"",
@@ -1451,7 +1451,7 @@
     "id": "src/components/gallery.module.css :: .num",
     "elements": [
       "src/components/LayerCount.tsx :: LayerCount <span.num> {count}",
-      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
+      "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num.when>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.num> {m.layerCount}",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.num> {formatBytes(folder.bytes)}",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",

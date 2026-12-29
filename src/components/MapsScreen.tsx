@@ -39,7 +39,7 @@ import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
-import { describedByTag, ProjectTag } from "./ProjectTag";
+import { describedByTag, ProjectTag, projectTagId } from "./ProjectTag";
 import { PublishChip } from "./PublishChip";
 import { usePublishedPause } from "./published-pause";
 import { OwnerPill } from "./sharing/PeopleMarks";
@@ -603,10 +603,11 @@ export function MapsScreen({
       )}
 
       {shown && view === "list" && (
-        <div className={gallery.listCard}>
+        <div className={gallery.mapList}>
           <div className={gallery.listHead} aria-hidden>
             <span className={gallery.colThumb} />
             <span className={gallery.colName}>Map name</span>
+            <span className={gallery.colProject}>Project</span>
             <span className={gallery.colMeta}>Layers</span>
             <span className={gallery.colState}>Status</span>
             <span className={gallery.colWhen}>Last changed</span>
@@ -618,6 +619,7 @@ export function MapsScreen({
                 className={gallery.listRow}
                 onClick={() => router.push(`/maps/${m.id}`)}
                 aria-label={`Open ${m.name}`}
+                aria-describedby={m.projectId ? projectTagId(m.id) : undefined}
               >
                 <span className={`${gallery.colThumb} ${gallery.rowThumb}`}>
                   <MapStrip map={m} place={i} />
@@ -628,6 +630,15 @@ export function MapsScreen({
                     <OwnerPill owner={othersOwner(m)!} placement="inline" />
                   )}
                 </span>
+                <span className={gallery.colProject}>
+                  <ProjectTag
+                    itemId={m.id}
+                    projectId={m.projectId}
+                    projects={world?.projects ?? []}
+                    noun="map"
+                    column
+                  />
+                </span>
                 <span className={gallery.colMeta}>
                   <LayerDots colors={m.layerColors} />
                   <span className={gallery.num}>{m.layerCount}</span>{" "}
@@ -636,7 +647,7 @@ export function MapsScreen({
                 <span className={gallery.colState}>
                   <PublishChip published={m.published} />
                 </span>
-                <span className={`${gallery.colWhen} ${gallery.num}`}>
+                <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
                   <LastChanged value={m} />
                 </span>
                 <span className={gallery.colActs} />

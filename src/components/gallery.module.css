@@ -980,6 +980,77 @@
   width: 132px;
 }
 
+/* The Maps list: the shared columns with the map's project after its name, and
+   room for who changed it beside when. The width that counts is the card's
+   own, which the side bar changes and the window does not say. Where not every
+   column fits beside a name one can read, Project leaves first, then Layers,
+   then Status, then the room kept for the actions, which stand over the row. */
+.mapList {
+  composes: listCard;
+  container-type: inline-size;
+}
+
+.colProject {
+  flex: 0 3 160px;
+  min-width: 120px;
+  display: flex;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+}
+
+.mapList .colWhen {
+  width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 1040px) {
+  .mapList .colProject {
+    display: none;
+  }
+}
+
+@container (max-width: 860px) {
+  .mapList .colMeta {
+    display: none;
+  }
+}
+
+@container (max-width: 730px) {
+  .mapList .colState {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .mapList .colActs {
+    display: none;
+  }
+}
+
+/* On a phone the time stands under the name, which has the row's width. */
+@container (max-width: 480px) {
+  .mapList .listHead .colWhen {
+    display: none;
+  }
+
+  .mapList .listRow {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  .mapList .listRow .colThumb {
+    grid-row: span 2;
+    width: 64px;
+  }
+
+  .mapList .listRow .colWhen {
+    width: auto;
+    text-align: left;
+  }
+}
+
 .rowActs {
   display: flex;
   gap: 4px;
