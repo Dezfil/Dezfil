@@ -12,7 +12,7 @@ import { lit } from "./sql";
 export interface ColumnSystem { crs: string | null; named: boolean | null }
 
 /** The columns of a Parquet file as its GeoParquet part describes them. */
-type Described = Record<string, { encoding?: unknown; crs?: unknown } | undefined>;
+type Described = Record<string, { encoding?: unknown; crs?: unknown; bbox?: unknown } | undefined>;
 
 /** The coordinate system of a Parquet file's geometry column. The engine puts
  * the one it knows into the column's type. Of any other it says nothing, and

@@ -24,6 +24,7 @@ import { trackInflight, readersForTests } from "./inflight";
 import { eraseAccountQueryState } from "./account-erasure-query";
 import { rememberOverLimit, overLimitLayersForTests } from "@/lib/render-over-limit";
 import { makeSmallPicture, smallPicturesForTests } from "@/lib/pictures/small-picture";
+import { rememberedBoxesForTests, tableBoxes } from "@/lib/table-extents";
 import { erasureInventory } from "@/lib/auth/account-erasure-inventory";
 import { proveErasure, type ErasureProbe } from "../../../test-support/account-erasure-proof";
 const root = process.env.DEZFIL_DATA_DIR!; let directory: string;
@@ -43,6 +44,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     await inspectGeometry(scopes[i], "same");
     await resolvePublishedView(`token-${i}`, 1, async () => ({ name: `retained-${i}` }) as unknown as PublishedView);
   }
+  expect((await tableBoxes(tables)).size).toBe(2);
   const conns = await Promise.all(scopes.map(() => connectQueryInstance()));
   for (let i = 0; i < 2; i++) await resolvePublication(conns[i], maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id)));
   for (let i = 0; i < 2; i++) await settledLayers(conns[i], [{ sql: `SELECT '${maps[i].id}' AS map FROM same`, filters: [] }]);
@@ -89,6 +91,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     "query/inflight.ts#inflight": () => readersForTests() ? [["target reader"], ["control reader"]] : [[], []],
     "pictures/small-picture.ts#sizes.kept": () => sized("kept", pictures.slice(0, 2)),
     "pictures/small-picture.ts#sizes.making": () => sized("making", pictures.slice(2)),
+    "table-extents.ts#remembered": () => tables.map(t => rememberedBoxesForTests().filter(k => k.includes(t.file))) as [string[], string[]],
     "render-over-limit.ts#remembered": () => layerIds.map(id => overLimitLayersForTests().filter(k => k === id)) as [string[], string[]],
   };
   const probes: Record<string, ErasureProbe> = Object.fromEntries(Object.entries(observations).map(([suffix, observe]) => [`memory:src/lib/${suffix}`, { populate() {}, dispose() {}, observe() { const [target, control] = observe(); return { target, control, outsideControl: outsideControl() }; } }]));
