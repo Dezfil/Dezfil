@@ -66,6 +66,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - While a map opens, its place says so. When it does not open, it says **This map didn’t
   open** with what happened, **Try again** and the server's own words, and **Map not
   found** when it is gone or no longer shared with you.
+- When a page breaks, the bar and the rail stay, and a card says what stopped working,
+  whether your last change may not be saved, and offers **Reload** and a way back. A
+  published map says **This map stopped working** and nothing technical. Before,
+  the whole window was empty but for one line.
 - The sign of **Tools** is a wrench. It looked like a second search field.
 - On a map without a layer, **Add layer** is the green button and **Publish** a plain one.
 

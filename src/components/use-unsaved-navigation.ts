@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { ACCOUNT_CHANGED_EVENT } from "./auth/private-state";
 import { takeTraversals } from "./auth/kept-traversals";
+import { noteUnsaved } from "./unsaved-note";
 
 /** Native navigation owns the browser's unsaved-work warning, including Back:
  * the page takes Back and Forward itself, so the private workspace stops
@@ -30,12 +31,14 @@ export function useUnsavedNavigation(unsaved: boolean) {
       window.location.reload();
     };
     const letGo = takeTraversals(() => !retired, pop);
+    const forget = noteUnsaved(() => !retired);
     window.addEventListener("beforeunload", unload);
     window.addEventListener(ACCOUNT_CHANGED_EVENT, account);
     window.addEventListener("popstate", pop, true);
     document.addEventListener("click", click, true);
     return () => {
       letGo();
+      forget();
       window.removeEventListener("beforeunload", unload);
       window.removeEventListener(ACCOUNT_CHANGED_EVENT, account);
       window.removeEventListener("popstate", pop, true);

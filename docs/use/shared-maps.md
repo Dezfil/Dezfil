@@ -52,6 +52,10 @@ Ask the map's owner to add the dataset to the project. An Editor can change the 
 
 **The map says that you saved a newer version somewhere else.** You changed the map in another window, or through the assistant or a script. Click **Reload…** to continue from that version.
 
+**The page says "This map didn’t open".** The line under it says what happened, such as that the server is busy. Click **Try again**. If it stays, give your admin what **Technical detail** says.
+
+**The page says "This map stopped working".** Something in the page failed while it was drawn. What was saved is still there. Click **Reload**. If it says that your last change may not be saved, look for that change and make it again.
+
 ## Next steps
 
 - Change how the map looks: [Build a map](build-a-map.md).
