@@ -10,7 +10,7 @@ import { buildOverturePreview } from "./query";
 import type { Bbox } from "@/lib/bbox";
 
 /**
- * Run Query previews of an Overture selection under Bytes drawn per layer:
+ * Previews of an Overture selection under Bytes drawn per layer:
  * the complete answer, envelope included, is admitted exactly at the limit;
  * above it the preview is refused whole with 422 render_bytes_exceeded and
  * no partial result, before it is built. The render cap still samples the

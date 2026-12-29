@@ -67,7 +67,7 @@ const line = () => page.one("[data-area-line]").querySelector("b")!.textContent;
 const problem = () => page.document.getElementById("query-area-problem")?.textContent ?? "";
 const said = () => page.one("[data-area-line]").querySelectorAll("[aria-live]").map((one) => one.textContent).filter(Boolean).join(" ");
 const rectangle = () => page.all("[data-corner]").length === 4;
-const [PREVIEW, IMPORT] = ["Run Query", "Import as table"];
+const [PREVIEW, IMPORT] = ["Preview on map", "Import as table"];
 const off = () => [PREVIEW, IMPORT].map((label) => page.button(label).disabled);
 const posts = () => asked.filter(({ body }) => body);
 const press = async (label: string) => { await page.press(page.button(label)); await page.settle(); };

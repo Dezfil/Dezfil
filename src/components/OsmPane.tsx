@@ -190,7 +190,7 @@ export function OsmPane({
     setChipInput("");
   }, [chipInput, syncName]);
 
-  // Run Query: the import's exact result on the dialog map. Keyed to
+  // The preview: the import's exact result on the dialog map. Keyed to
   // the full request — any change clears it.
   const [runBox, setRunBox] = useState<{
     key: string;
@@ -229,7 +229,7 @@ export function OsmPane({
         },
       });
     } catch {
-      setError(serverUnreachable("run the query"));
+      setError(serverUnreachable("load the preview"));
     } finally {
       setRunning(false);
     }
@@ -469,7 +469,7 @@ export function OsmPane({
                 nothingToAsk
               }
             >
-              {running ? "Running…" : "Run Query"}
+              {running ? "Loading preview…" : "Preview on map"}
             </button>
             <button
               className={styles.importBtn}

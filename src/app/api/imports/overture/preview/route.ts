@@ -7,7 +7,7 @@ import {
   resolveOvertureParams,
 } from "@/lib/overture/import";
 
-/** Run Query for Overture: the features an import with
+/** The preview of an Overture import: the features an import with
  * the same body would land, as GeoJSON — capped by the render cap, with
  * truncation stated — so a selection can be seen before it is imported. */
 export async function POST(request: Request) {

@@ -489,7 +489,7 @@ export async function countOvertureLevels(
 
 export type { FeaturePreview } from "./preview-answer";
 
-/** Run Query: the features an import with these params
+/** The preview on the map: the features an import with these params
  * would land, as GeoJSON for the dialog map — same resolution, same
  * filters, capped by the render cap with truncation stated, and built
  * under Bytes drawn per layer: over it the preview is refused whole. */

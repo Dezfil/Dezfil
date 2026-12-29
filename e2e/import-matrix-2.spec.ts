@@ -149,8 +149,8 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     );
     await page.getByRole("button", { name: "Buildings", exact: true }).click();
     await expect(page.locator("[data-area-line]")).toHaveText(/^Selected area[\d,.]+ of up to [\d,]+ km²$/);
-    // Run Query counts and previews over the fixture parquet itself.
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    // The preview counts and shows features from the fixture parquet itself.
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(page.getByText(/Showing 4 features/)).toBeVisible({
       timeout: 30_000,
     });
@@ -173,7 +173,7 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     await expect(srcDrawer).toBeHidden();
     // The run result invalidated on the theme flip — re-run before the
     // import so the drive keeps asserting the same road as before.
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(page.getByText(/Showing 4 features/)).toBeVisible({
       timeout: 30_000,
     });
@@ -210,7 +210,7 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     await dialog.getByText("Overture Maps", { exact: true }).first().click();
     await page.getByRole("button", { name: "Buildings", exact: true }).click();
     await expect(page.getByText("Selected area")).toBeVisible();
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(dialog.locator('[role="alert"]')).toContainText(
       "Could not read Overture data from S3",
       { timeout: 30_000 },
@@ -296,7 +296,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     // The names the tables will get stand under the field.
     await page.locator("#osm-name").fill(customName);
     await expect(dialog.locator("#osm-name-note li")).toHaveText([`${customName}_points`, `${customName}_lines`, `${customName}_polygons`]);
-    const runBtn = page.getByRole("button", { name: "Run Query", exact: true });
+    const runBtn = page.getByRole("button", { name: "Preview on map", exact: true });
     const importBtn = page.getByRole("button", {
       name: "Import as table",
       exact: true,

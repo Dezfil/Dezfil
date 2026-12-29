@@ -200,7 +200,7 @@ export function buildOvertureCount(selection: OvertureSelection): string {
   return `SELECT count(*) AS n FROM ${read} WHERE ${where.join(" AND ")}`;
 }
 
-/** The Run Query preview: the same filters the import
+/** The preview on the map: the same filters the import
  * would run, returning the native geometry for the dialog map, which is
  * converted only as the preview is counted. One feature over the cap is
  * requested so truncation is a fact, not a guess. */

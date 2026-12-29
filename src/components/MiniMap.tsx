@@ -61,7 +61,7 @@ interface Props {
   /** Told when the map shows too much for a first rectangle, and when it
    * does not any more. */
   onZoomFirst?: (zoomFirst: boolean) => void;
-  /** Run Query results: a GeoJSON FeatureCollection drawn
+  /** What a preview found: a GeoJSON FeatureCollection drawn
    * as an overlay in every mode; null clears it. */
   preview?: unknown;
   /** Fit-to-selection: the map flies to this extent when
@@ -72,7 +72,7 @@ interface Props {
 const EDGE = 0.02;
 const MAX_POLY_POINTS = 500;
 
-/** The Run Query overlay color — distinct from every reference layer. */
+/** The preview overlay's color — distinct from every reference layer. */
 const PREVIEW_COLOR = "#e11d48";
 
 /** Polygon-bearing candidates for the Data box — point/line-only tables
@@ -390,7 +390,7 @@ export function MiniMap({
       });
     }
 
-    // Run Query results overlay — drawn in every mode.
+    // The preview overlay — drawn in every mode.
     const previewData = (previewRef.current ?? {
       type: "FeatureCollection",
       features: [],

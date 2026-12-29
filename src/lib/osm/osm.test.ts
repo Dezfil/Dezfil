@@ -518,7 +518,7 @@ describe("importOsm", () => {
   });
 });
 
-describe("previewOsm — Run Query", () => {
+describe("previewOsm, the preview on the map", () => {
   it("returns the import's features and a later import reuses the cache", async () => {
     const preview = await previewOsm({
       selectors: ["building"],

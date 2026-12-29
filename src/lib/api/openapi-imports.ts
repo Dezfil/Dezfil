@@ -256,7 +256,7 @@ export const IMPORT_PATHS = {
         "run and returns the matching features as GeoJSON — capped " +
         "by the render cap with truncation stated — so a selection " +
         "can be inspected on a map before importing (the dialog's " +
-        "Run Query button). The answer, envelope included, is bounded " +
+        "Preview on map button). The answer, envelope included, is bounded " +
         "by Bytes drawn per layer (renderCapBytes), counted as it is " +
         "built; above it the preview answers 422 render_bytes_exceeded " +
         "with no partial result. The import is not held to that limit.",
@@ -833,7 +833,7 @@ export const IMPORT_SCHEMAS = {
   FeaturePreview: {
     type: "object",
     description:
-      "A Run Query result: the features the matching " +
+      "What a preview on the map shows: the features the matching " +
       "import would land, capped by the render cap and bounded by " +
       "Bytes drawn per layer.",
     properties: {

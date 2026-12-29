@@ -160,6 +160,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **OpenStreetMap** says what its tables will be called before you import: **Table names
   start with**, and under it the names as they would be now. With a query of your own too,
   where the field can now be used.
+- **Run Query** in **Overture Maps** and **OpenStreetMap** reads **Preview on map**, and
+  "Loading preview…" while it runs. **Run query** on the **SQL** page stays.
 
 ### Fixed
 

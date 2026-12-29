@@ -24140,7 +24140,7 @@
     "/api/imports/overture/preview": {
       "post": {
         "summary": "Run an Overture query and return its features",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Run Query button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Preview on map button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
         "tags": [
           "Tables"
         ],
@@ -85757,7 +85757,7 @@
       },
       "FeaturePreview": {
         "type": "object",
-        "description": "A Run Query result: the features the matching import would land, capped by the render cap and bounded by Bytes drawn per layer.",
+        "description": "What a preview on the map shows: the features the matching import would land, capped by the render cap and bounded by Bytes drawn per layer.",
         "properties": {
           "geojson": {
             "type": "object",

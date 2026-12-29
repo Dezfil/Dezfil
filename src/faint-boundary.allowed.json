@@ -1372,7 +1372,7 @@
     "id": "src/components/OsmPane.module.css :: .runBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <button.runBtn> {running ? \"Running…\" : \"Run Query\"}"
+      "src/components/OsmPane.tsx :: OsmPane <button.runBtn> {running ? \"Loading preview…\" : \"Preview"
     ]
   },
   {
@@ -1396,7 +1396,7 @@
     "id": "src/components/OverturePane.module.css :: .runBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <button.runBtn> {running ? \"Running…\" : \"Run Query\"}"
+      "src/components/OverturePane.tsx :: OverturePane <button.runBtn> {running ? \"Loading preview…\" : \"Preview"
     ]
   },
   {

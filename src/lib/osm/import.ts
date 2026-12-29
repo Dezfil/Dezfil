@@ -314,7 +314,7 @@ export async function buildClassArtifact(
 
 export type { OsmFeaturePreview } from "./preview-answer";
 
-/** Run Query: fetch (cached), assemble, apply the within
+/** The preview on the map: fetch (cached), assemble, apply the within
  * filter — exactly the import pipeline — and return the features for the
  * dialog map instead of landing tables. The features are placed and
  * counted against Bytes drawn per layer while they are assembled, so a

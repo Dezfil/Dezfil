@@ -554,7 +554,7 @@ export function OverturePane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey, previewWanted]);
 
-  // Run Query: the import's exact result, drawn on the dialog map.
+  // The preview: the import's exact result, drawn on the dialog map.
   // Keyed to the full request — any input change clears it.
   const [runBox, setRunBox] = useState<{
     key: string;
@@ -609,7 +609,7 @@ export function OverturePane({
         },
       });
     } catch {
-      setError(serverUnreachable("run the query"));
+      setError(serverUnreachable("load the preview"));
     } finally {
       setRunning(false);
     }
@@ -1161,7 +1161,7 @@ export function OverturePane({
                   scopedLevels.levels.length === 0)
               }
             >
-              {running ? "Running…" : "Run Query"}
+              {running ? "Loading preview…" : "Preview on map"}
             </button>
             <button
               className={styles.importBtn}

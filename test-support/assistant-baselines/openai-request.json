@@ -2267,7 +2267,7 @@
     {
       "type": "function",
       "name": "run_overture_query",
-      "description": "Run an Overture query and return its features. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Run Query button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
+      "description": "Run an Overture query and return its features. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Preview on map button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
       "parameters": {
         "type": "object",
         "properties": {

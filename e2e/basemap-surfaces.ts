@@ -136,7 +136,7 @@ export async function drawArea(page: Page, map: Locator, source: "osm" | "overtu
   await page.keyboard.press("Enter");
   await expect(page.getByText("Drag corners to adjust")).toBeVisible();
   const asked = page.waitForRequest(query);
-  await page.getByRole("button", { name: "Run Query", exact: true }).click();
+  await page.getByRole("button", { name: "Preview on map", exact: true }).click();
   const body = (await asked).postDataJSON() as { ring?: unknown[]; scope?: { ring?: unknown[] } };
   expect(body.ring ?? body.scope?.ring, "the drawn area reaches the query").toHaveLength(3);
 }
