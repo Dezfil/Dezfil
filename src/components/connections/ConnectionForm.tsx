@@ -14,7 +14,7 @@ import { certificateHelp } from "@/lib/postgis/certificate-failure";
 import { CHANNEL_BINDING, demandsChannelBinding } from "@/lib/postgis/protection-parameters";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { readApiError } from "@/components/api";
-import { CHECK_NOTE, LEFT_OUT_NOTICE, LOCKED_BY_URL, missingFields, stillMissing, type MissingFields } from "./connection-form-model";
+import { CHECK_NOTE, LEFT_OUT_NOTICE, LOCKED_BY_URL, missingFields, stillMissing, switchesAfter, type MissingFields, type Switches } from "./connection-form-model";
 import { shortServerVersion } from "./connection-view";
 import { serverUnreachable } from "@/components/failure-copy";
 import { CheckIcon, WarnIcon } from "@/components/ui/icons";
@@ -177,6 +177,8 @@ export function ConnectionForm({
    * are on and stay on. */
   const [leftOut, setLeftOut] = useState<readonly string[]>([]);
   const locked = leftOut.length > 0;
+  /** The two switches as the person has them, whatever a pasted URL set. */
+  const [own, setOwn] = useState<Switches>(initial);
   const [missing, setMissing] = useState<MissingFields>({});
   /** Counts the presses that found something missing or a URL that was
    * refused: each leads to the first of the marked fields. */
@@ -204,12 +206,15 @@ export function ConnectionForm({
     }
   };
 
+  const choose = (switches: Switches) => {
+    change("ssl", switches.ssl);
+    change("sslVerify", switches.sslVerify);
+    setOwn(switches);
+  };
   /** The certificate check goes with SSL, and comes back with it as a new
    * connection starts, or as the saved one has it. */
-  const changeSsl = (ssl: boolean) => {
-    change("ssl", ssl);
-    change("sslVerify", ssl && (connection === undefined || !connection.ssl || connection.sslVerify));
-  };
+  const changeSsl = (ssl: boolean) =>
+    choose({ ssl, sslVerify: ssl && (connection === undefined || !connection.ssl || connection.sslVerify) });
 
   const fillUrl = (value: string) => {
     setUrl(value);
@@ -223,11 +228,9 @@ export function ConnectionForm({
     }
     try {
       const parsed = parseConnectionUrl(value);
-      // A string that says nothing of SSL starts from the defaults, or from
-      // what is saved. A saved check stays when a string asks for less, as the
-      // server keeps it.
+      // A saved check stays when a string asks for less, as the server keeps it.
       const keeps = Boolean(connection?.sslVerify) && fields.sslVerify && parsed.ssl !== undefined && !parsed.sslVerify;
-      const { ssl, sslVerify } = keeps || parsed.ssl === undefined ? initial : { ssl: parsed.ssl, sslVerify: Boolean(parsed.sslVerify) };
+      const { ssl, sslVerify } = keeps ? fields : switchesAfter(parsed, fields, own);
       const named = ["host", "database", "username", "password"].filter(
         (field) => parsed[field as keyof typeof parsed],
       );
@@ -387,7 +390,7 @@ export function ConnectionForm({
       {fields.ssl ? (
         <>
           <label className={styles.check}>
-            <input type="checkbox" checked={fields.sslVerify} disabled={heldNew} aria-disabled={locked || undefined} onChange={(event) => { if (!locked) change("sslVerify", event.target.checked); }} aria-describedby={checkNote} />
+            <input type="checkbox" checked={fields.sslVerify} disabled={heldNew} aria-disabled={locked || undefined} onChange={(event) => { if (!locked) choose({ ssl: true, sslVerify: event.target.checked }); }} aria-describedby={checkNote} />
             Check the server&apos;s certificate
           </label>
           <p id={checkNote} className={styles.checkNote}>

@@ -11,6 +11,19 @@ export const CHECK_NOTE =
 /** Under the two switches while such a URL stands in the field. */
 export const LOCKED_BY_URL = "On, because this URL asks for a protected connection.";
 
+/** SSL and the certificate check, which is a part of it. */
+export interface Switches { ssl: boolean; sslVerify: boolean }
+
+/** The switches after a pasted string that says this of SSL. One that says
+ * nothing leaves them as the person has them: it lowers nothing that is on,
+ * and what an earlier string turned off goes with that string. `own` is how
+ * the person had them before any string did. */
+export function switchesAfter(said: Partial<Switches>, now: Switches, own: Switches): Switches {
+  return said.ssl === undefined
+    ? { ssl: now.ssl || own.ssl, sslVerify: now.sslVerify || own.sslVerify }
+    : { ssl: said.ssl, sslVerify: said.ssl && Boolean(said.sslVerify) };
+}
+
 /** The fields a connection cannot do without, in the form's order, each with
  * what is said at it while it is empty. */
 const NEEDED = {
