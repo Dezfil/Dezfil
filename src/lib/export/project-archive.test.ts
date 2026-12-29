@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   archiveBaseName,
+  archiveFiles,
   memberFileNames,
   mapProjection,
   workflowProjection,
@@ -41,6 +42,26 @@ describe("the naming rule", () => {
       "map",
       "map-3",
     ]);
+  });
+});
+
+describe("the files", () => {
+  it("are a document for each map and workflow, and each dataset by the name its exporter types", () => {
+    const members = {
+      maps: [{ name: "Transit map" }, { name: "Transit map" }],
+      workflows: [{ name: "Transit map" }],
+      datasets: [
+        { qualifiedName: "stops", geometryColumn: "geom" },
+        { qualifiedName: "ada.stops", geometryColumn: null },
+      ],
+    };
+    expect(archiveFiles(members, "geoparquet")).toEqual({
+      maps: ["maps/transit-map.json", "maps/transit-map-2.json"],
+      workflows: ["workflows/transit-map.json"],
+      datasets: ["datasets/stops.parquet", "datasets/ada.stops.parquet"],
+    });
+    // A table without geometry cannot be GeoJSON.
+    expect(archiveFiles(members, "geojson").datasets).toEqual(["datasets/stops.geojson", "datasets/ada.stops.csv"]);
   });
 });
 

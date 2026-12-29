@@ -1,11 +1,13 @@
+import { datasetFileName, type DatasetFormat } from "./dataset-format";
+
 /**
  * The 16-C archive's pure pieces: the naming rule — shared verbatim
  * by the dialog and the server so the field, the tree, the download
- * name and the archive root cannot disagree — and the projections,
- * which turn the documented wire shapes into the bundle's portable
- * documents. Both are recorded provisional in the queue: with no
- * importer shipped, the format binds no consumer yet. This module stays
- * dependency-free so client code can import it.
+ * name, the archive root and every file in it cannot disagree — and the
+ * projections, which turn the documented wire shapes into the bundle's
+ * portable documents. With no importer shipped, the format binds no
+ * consumer yet. This module needs nothing of the server, so client code
+ * can import it.
  */
 
 /** The reference's file form: lowercase, runs of non-alphanumerics to
@@ -40,6 +42,32 @@ export function memberFileNames(names: string[]): string[] {
     used.add(candidate);
     return candidate;
   });
+}
+
+/** What an archive names its files by: a map or a workflow by its name, a
+ * dataset by the name its exporter types for it. */
+export interface ArchiveMembers {
+  maps: readonly { name: string }[];
+  workflows: readonly { name: string }[];
+  datasets: readonly { qualifiedName: string; geometryColumn: string | null }[];
+}
+
+/** Every file an archive holds beside its manifest, as its path under the
+ * archive's root and in the members' order, which is the server's listing
+ * order. The one rule: the server writes these and the dialog lists them. */
+export function archiveFiles(
+  members: ArchiveMembers,
+  format: DatasetFormat,
+): { maps: string[]; workflows: string[]; datasets: string[] } {
+  const documents = (folder: string, of: readonly { name: string }[]) =>
+    memberFileNames(of.map((member) => member.name)).map((name) => `${folder}/${name}.json`);
+  return {
+    maps: documents("maps", members.maps),
+    workflows: documents("workflows", members.workflows),
+    datasets: members.datasets.map(
+      (d) => `datasets/${datasetFileName(d.qualifiedName, format, d.geometryColumn !== null)}`,
+    ),
+  };
 }
 
 /** The map document: the documented map-with-layers facts, its owner
