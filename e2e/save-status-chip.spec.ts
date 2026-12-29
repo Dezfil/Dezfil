@@ -1235,7 +1235,7 @@ test("the chip wears the reference's face on both surfaces", async ({
     await page.waitForTimeout(300);
   });
 
-  await test.step("the workflow's whisper, in both tones", async () => {
+  await test.step("the workflow's whisper, and a card in its place where a save failed", async () => {
     await page.goto(`/workflows/${recipeId}`);
     await expect(page.locator("[data-canvas-stage]")).toBeVisible();
     await renameTo(page, name, `${name} filed`);
@@ -1257,12 +1257,10 @@ test("the chip wears the reference's face on both surfaces", async ({
         : route.continue(),
     );
     await renameTo(page, `${name} filed`, `${name} again`);
-    await expectChipOn(page, "whisper", "The name could not be filed.");
-    const bad = await faceOfTheChip(page, "whisper");
-    console.log(`the canvas's chip, danger tone: ink ${bad.color}, ${bad.transform}, track ${bad.letterSpacing}`);
-    expect.soft(bad.color, "the danger tone takes the danger ink").toBe(bad.danger);
-    expect.soft(bad.transform, "and its words as they are written").toBe("none");
-    expect.soft(bad.letterSpacing, "with no letters spread apart").toBe("normal");
+    const card = page.locator("[data-failed-rename]");
+    await expect(card).toContainText("Couldn’t save the new name");
+    await expect(card).toContainText(`“${name} again” is not saved. The workflow is still called “${name} filed”.`);
+    await expect(chipOf(page, "whisper"), "the chip says nothing beside it").toHaveText("");
     await page.unroute(`**/api/recipes/${recipeId}`);
   });
 });

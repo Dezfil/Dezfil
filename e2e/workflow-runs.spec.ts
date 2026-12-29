@@ -528,6 +528,8 @@ for (const mode of ["node", "all"] as const) {
         expect(starts).toBe(0);
       });
       await test.step("another node saves; close and reopen preserve the value and its recovery", async () => {
+        // Two cards stand over the canvas's corner now: the one about the run can go.
+        if (mode === "all") await notice().getByRole("button", { name: "Close", exact: true }).click();
         await selectTile(page, otherName);
         await panel(page).getByLabel(/^SQL/).fill(`SELECT name, riders FROM ${stations}`);
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === b)?.parameters as Json)?.sql).toBe(`SELECT name, riders FROM ${stations}`);
