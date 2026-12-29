@@ -655,6 +655,8 @@ describe("the dry run and the warning's two roads", () => {
     });
     expect(compiled.preview).toMatchObject({
       rowCount: 6,
+      shapeCount: 6,
+      counts: "declared",
       geometryType: "POLYGON",
     });
     expect(asked).toHaveLength(0);
@@ -666,6 +668,9 @@ describe("the dry run and the warning's two roads", () => {
 
     // The accepting road: the run's answer carries the warning too, and the
     // disclosure records the assumption.
+    const { admit } = await import("./run-admission");
+    const said = ["Positions may be off. “origins” came without a coordinate system, so WGS 84 was assumed."];
+    expect((await admit(testAccountScope(), { operation: "isochrone", parameters: good })).warnings).toEqual(said);
     const job = await run(good);
     expect(job.state).toBe("succeeded");
     const provenance = JSON.stringify(

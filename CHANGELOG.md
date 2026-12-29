@@ -148,6 +148,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   connection is lost while it runs, the form asks on for a minute, then says to look in
   **Data** before you run it again. When the dataset was made and its layer was not, the
   drawer names the dataset.
+- The warning about an input without a coordinate system says what may be off:
+  measurements when the tool measures a distance or an area, positions when it does not.
+  It names the datasets, and it is one sentence in the tools, in workflows and in the API.
+- The API's check before a run also answers **shapeCount**, the rows that have a shape, and
+  **counts**, whether the numbers were counted or are the most there can be.
 
 ### Fixed
 

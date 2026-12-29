@@ -110,11 +110,11 @@ export interface CompiledRun {
    */
   preview?: DryRun;
   /**
-   * Inputs whose WGS84 was assumed, for a verb that makes no measurement.
+   * Inputs whose WGS84 was assumed, for a run that makes no measurement.
    * The assumed-CRS warning is not a measurement warning — it is about
    * whether the coordinates are trusted, and the isochrone hands them to
    * a router that will start somewhere else entirely if the guess was
-   * wrong. Verbs with a measurement record keep carrying it there; both
+   * wrong. Runs with a measurement record keep carrying it there; both
    * warning roads read either.
    */
   assumedCrs?: string[];
@@ -428,7 +428,9 @@ async function compileCatalogVerb(
                 assumedCrs: assumedCrsOf([input, mask]),
               },
             }
-          : {}),
+          : // Nothing is measured, and which features meet still rests on
+            // where the coordinates put them.
+            { assumedCrs: assumedCrsOf([input, mask]) }),
         bindings: bindings(input, mask),
       };
     }

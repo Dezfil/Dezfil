@@ -232,6 +232,9 @@ export async function compileIsochrone(
     // a request is made. The class is the catalog's declaration (E7).
     preview: {
       rowCount: (table.rowCount ?? 0) * bands.length,
+      // An origin the service cannot answer has no shape: the most there can be.
+      shapeCount: (table.rowCount ?? 0) * bands.length,
+      counts: "declared",
       geometryType: "POLYGON",
       geometryColumn: "geom",
       geometry: "classified",

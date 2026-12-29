@@ -172,6 +172,9 @@ export async function compileGeocode(
     // (doctrine E7).
     preview: {
       rowCount: table.rowCount ?? 0,
+      // A row that finds no match has no point, so this is the most there can be.
+      shapeCount: table.rowCount ?? 0,
+      counts: "declared",
       geometryType: "POINT",
       geometryColumn: "geom",
       geometry: "classified",

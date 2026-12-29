@@ -602,10 +602,12 @@ describe("a dry run touches nobody", () => {
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
-      dryRun: { rowCount: number; geometryType: string; geometry: string };
+      dryRun: { rowCount: number; shapeCount: number; counts: string; geometryType: string; geometry: string };
     };
     // One row out for every row in, which is knowable before a single request.
     expect(body.dryRun.rowCount).toBe(5);
+    // How many of them find a point is not, so the number says what it is.
+    expect(body.dryRun).toMatchObject({ shapeCount: 5, counts: "declared" });
     expect(body.dryRun.geometryType).toBe("POINT");
     expect(body.dryRun.geometry).toBe("classified");
     // **Zero requests at the fixture** — the whole point of a dry run here.

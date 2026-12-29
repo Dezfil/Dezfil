@@ -4,6 +4,7 @@ import { boundedEvaluation } from "@/lib/query/bounded";
 import { assertReadOnlySelect } from "@/lib/query/guard";
 import { getOwnedTableByName, requireOwnedTableReference } from "@/lib/metadata/owned-tables";
 import { deriveTableName } from "@/lib/ingest/naming";
+import { assumedCrsWarnings } from "./assumed-crs";
 import { compileOperation, type CompiledRun } from "./compile";
 import type { DatasetScope } from "@/lib/query/access";
 
@@ -104,7 +105,7 @@ export async function admit(
   // computed, and the caller is told rather than refused. Either road: the
   // measurement record where one exists, the compiled run's own field
   // where the verb makes no measurement.
-  const assumed = measurement?.assumedCrs ?? ownRoute ?? [];
+  const warnings = assumedCrsWarnings(request.operation, params, measurement?.assumedCrs ?? ownRoute ?? []);
   return {
     sql,
     name,
@@ -112,20 +113,7 @@ export async function admit(
     ...(measurement ? { measurement: measurement as unknown as Record<string, unknown> } : {}),
     ...(bindings ? { bindings } : {}),
     ...(prepare ? { prepare } : {}),
-    ...(assumed.length
-      ? {
-          warnings: [
-            `${assumed.map((n) => `"${n}"`).join(", ")} ${
-              assumed.length === 1 ? "was" : "were"
-            } imported without a declared coordinate system, so WGS 84 was ` +
-              // K7b: a verb with no measurement record must not call its
-              // answer one — the warning is about trusting coordinates.
-              `assumed. ${measurement ? "This measurement" : "The result"} is ` +
-              `only as trustworthy as that assumption, and the output ` +
-              `records it.`,
-          ],
-        }
-      : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 

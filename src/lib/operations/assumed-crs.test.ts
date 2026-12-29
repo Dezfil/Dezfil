@@ -7,6 +7,8 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { getJob } from "@/lib/metadata/jobs";
 import { getTableByName, updateTableData } from "@/lib/metadata/tables";
+import { runMeasures } from "./assumed-crs";
+import { compileOperation } from "./compile";
 import { jobView } from "./job-view";
 import { startRun } from "./run";
 import { laneSettled, resetLane } from "./lane";
@@ -61,22 +63,69 @@ const buffer = (name: string) => ({
   parameters: { input: "guessed", distance: 500, name },
 });
 
+const ASSUMED = "“guessed” came without a coordinate system, so WGS 84 was assumed.";
+const MEASUREMENTS = `Measurements may be off. ${ASSUMED}`;
+const POSITIONS = `Positions may be off. ${ASSUMED}`;
+
 describe("said before the run", () => {
   it("reports the assumption on the dry run", async () => {
     const response = await runOperation(testAccountRequest(post({ ...buffer("x"), dryRun: true })));
     expect(response.status).toBe(200);
     const body = (await response.json()) as { warnings?: string[] };
-    expect(body.warnings?.join(" ")).toMatch(/without a declared coordinate system/i);
-    expect(body.warnings?.join(" ")).toContain("guessed");
+    expect(body.warnings).toEqual([MEASUREMENTS]);
   }, 60_000);
 
   it("reports it on the answer that accepts the run, and still accepts it", async () => {
     const job = await startRun(testAccountScope(), buffer("accepted_out"));
     // Accepted, not refused: G1's whole ruling.
     expect(["queued", "running"]).toContain(job.state);
-    expect(jobView(job).warnings?.join(" ")).toMatch(/WGS 84 was assumed/i);
+    // The check's own sentence, word for word.
+    expect(jobView(job).warnings).toEqual([MEASUREMENTS]);
     await laneSettled();
     expect(getJob(job.id)!.state).toBe("succeeded");
+  }, 60_000);
+});
+
+describe("the parameters decide what may be off", () => {
+  const mask = { input: "guessed", mask: "guessed" };
+  beforeEach(async () => {
+    const ring = [[13.4, 52.5], [13.5, 52.5], [13.5, 52.6], [13.4, 52.5]];
+    const zone = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } };
+    const file = path.join(dir, "zones.geojson");
+    await writeFile(file, JSON.stringify({ type: "FeatureCollection", features: [zone] }));
+    await ingestFile(testAccountScope(), file, "zones.geojson");
+  });
+
+  it.each([
+    ["simplify", { input: "zones", tolerance: 5 }],
+    ["cluster_by_distance", { input: "guessed", distance: 5 }],
+    ["nearest_join", { left: "guessed", right: "guessed" }],
+    ["filter_by_location", { ...mask, relation: "within_distance", distance: 5 }],
+    ["filter_by_location", { ...mask, relation: "intersects" }],
+    ["measure_columns", { input: "guessed", measures: ["length"] }],
+    ["measure_columns", { input: "guessed", measures: ["area", "x"] }],
+    ["measure_columns", { input: "guessed", measures: ["x", "y"] }],
+    ["clip", { input: "guessed", clip: "zones" }],
+    ["difference", { input: "guessed", erase: "zones" }],
+    ["dissolve", { input: "guessed" }],
+    ["centroid", { input: "guessed" }],
+    ["convex_hull", { input: "guessed" }],
+    ["h3_cell", { input: "guessed", resolution: 8 }],
+  ])("%s with %j is said to measure exactly when a measurement is made", async (operation, parameters) => {
+    const { measurement } = await compileOperation(testAccountScope(), operation, parameters, { requireName: false });
+    expect(runMeasures(operation, parameters)).toBe(Object.keys(measurement?.crs ?? {}).length > 0);
+  }, 60_000);
+
+  it.each([
+    ["measure_columns", { input: "guessed", measures: ["x", "y"], name: "coordinates_out" }],
+    ["filter_by_location", { input: "guessed", mask: "zones", relation: "intersects", name: "met_out" }],
+  ])("%s speaks of positions where only the stored coordinates are read", async (operation, parameters) => {
+    const response = await runOperation(testAccountRequest(post({ operation, parameters, dryRun: true })));
+    const { warnings } = (await response.json()) as { warnings?: string[] };
+    expect(warnings).toEqual([POSITIONS]);
+    const job = await startRun(testAccountScope(), { operation, parameters });
+    expect(jobView(job).warnings).toEqual(warnings);
+    await laneSettled();
   }, 60_000);
 });
 
