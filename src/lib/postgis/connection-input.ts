@@ -80,7 +80,9 @@ function sslMode(entries: Entries): Pick<ParsedConnectionUrl, "ssl" | "sslVerify
       "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.",
     );
   }
-  return SSL_MODES[mode];
+  // In another spelling, which Postgres does not know in a URL, a mode can
+  // contradict and can ask for more, but no check is left out for it.
+  return mode === "verify-full" || entries.some(([key]) => key === "sslmode") ? SSL_MODES[mode] : {};
 }
 
 type Protections = Pick<ParsedConnectionUrl, "ssl" | "sslVerify" | "leftOut">;

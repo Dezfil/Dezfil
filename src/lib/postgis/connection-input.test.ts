@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ASKED, MODE_NAMES, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, STRING_FORMS, STARTS, asks, outcomeOf, tableCases, withMode,
-  type Entries, type Start, type StringForm,
+  type Entries, type Start, type StringForm, type TableCase,
 } from "@/lib/test-support/connection-string-cases";
 import { ConnectionInputError, connectionLeftOut, resolveCreateConnectionInput, resolveUpdateConnectionInput } from "./connection-input";
 import { demandsChannelBinding } from "./protection-parameters";
@@ -21,6 +21,11 @@ function read(start: Start, input: Record<string, unknown>) {
 }
 const outcome = (read: ReturnType<typeof resolveCreateConnectionInput> | string) => (typeof read === "string" ? "x" : outcomeOf(read));
 
+/** A URL's mode under a name Postgres does not know: heard where it asks for the most, else as if nothing were said. */
+const misspelt = (form: StringForm, mode: string, name: string) => form === "URL" && name !== "sslmode" && !["", "verify-full"].includes(mode);
+const withoutMode = (one: TableCase) =>
+  one.asked ? one.outcome : tableCases(false).find((other) => other.mode === "" && other.own === one.own && other.start === one.start)!.outcome;
+
 describe("what a connection string and the caller's own choice lead to", () => {
   it.each(forms)("holds the written table, as %s", (form) => {
     for (const [asked, spellings] of [[true, ASKED], [false, NOT_ASKED]] as const) {
@@ -28,7 +33,7 @@ describe("what a connection string and the caller's own choice lead to", () => {
         const string = withMode(one.mode, binding, name);
         const url = STRING_FORMS[form](string);
         const answer = read(one.start, { url, ...one.own });
-        expect(outcome(answer), JSON.stringify({ ...one, string })).toBe(one.outcome);
+        expect(outcome(answer), JSON.stringify({ ...one, string })).toBe(misspelt(form, one.mode, name) ? withoutMode(one) : one.outcome);
         if (typeof answer === "string") continue;
         expect(answer).toMatchObject({ host: "pasted.example.org", port: 6543, database: "next", username: "pasted", password: "fixture-pasted-secret" });
         expect(connectionLeftOut({ url, ...one.own })).toEqual(asked ? ["channel_binding=require"] : []);

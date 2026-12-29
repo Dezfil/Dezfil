@@ -218,6 +218,8 @@ for (const [form, string] of Object.entries(forms)) {
         it.each([
           "/next?application_name=a#b&sslmode=disable",
           "/next#fragment?sslmode=require",
+          "/next?SSLMODE=require",
+          "/next?SSLMODE=disable",
           "/next?application_name=a%23b&channel_binding=prefer",
           "/next?channel_binding=pre\nfer",
         ])("retains connection fields and SSL defaults for %s", async (suffix) => {
@@ -226,11 +228,6 @@ for (const [form, string] of Object.entries(forms)) {
           expect(await response.json()).toMatchObject({ host: "new.example.org", database: "next", username: "new", ssl: operation === "create" });
           const attachment = io.run.mock.calls.find(([sql]) => String(sql).startsWith("ATTACH "))![0];
           expect(attachment).toContain(operation === "create" ? "sslmode=verify-full " : "sslmode=prefer ");
-        });
-        it("takes the mode by any spelling of its name", async () => {
-          const { response } = await send("postgres://new:distinctive-password@new.example.org/next?SSLMODE=require");
-          expect(await response.json()).toMatchObject({ ssl: true, sslVerify: false });
-          expect(io.run.mock.calls.find(([sql]) => String(sql).startsWith("ATTACH "))![0]).toContain("sslmode=require ");
         });
         it("retains SSL refusal priority before a hash", async () => {
           const { response, before } = await send("postgres://new:distinctive-password@new.example.org/next?sslmode=verify-ca#x&channel_binding=require", overrides);

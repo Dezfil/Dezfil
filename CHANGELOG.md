@@ -154,7 +154,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A connection URL that Dezfil refuses keeps the connection form from being sent: the
   press leads to the URL and says why, until it is corrected or taken out. The fields an
   earlier URL filled in were sent before.
-- In a connection URL the name `sslmode` counts in capitals too, as it did among keywords.
+- In a connection URL, `sslmode` in capitals is refused where it contradicts another mode or
+  is one Dezfil does not know. It was passed over. It never turns a check off.
 - The area in **Overture Maps** and **OpenStreetMap** starts around your data, the
   project's where you opened the window in one, or in what a map shows, never larger than
   one import may cover. Without data the map shows the world and asks you to zoom in. The

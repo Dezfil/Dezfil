@@ -115,7 +115,8 @@ export function tableCases(asked: boolean): TableCase[] {
     row.flatMap((cell, own) => STARTS.map((start, at) => ({ asked, mode, own: OWN_CHOICES[own], start, outcome: cell[at] as Outcome }))));
 }
 
-/** The mode's name as it may be written: the table holds for each. */
+/** The mode's name as it may be written. The table holds for each, but in a
+ * URL only the first one can ask for less than the certificate check. */
 export const MODE_NAMES = ["sslmode", "SSLMODE", "SslMode"] as const;
 export const withMode = (mode: string, binding: Entries, name: string = MODE_NAMES[0]): Entries => (mode ? [[name, mode], ...binding] : binding);
 /** Whether a string asks for channel binding, among whatever else it says. */
