@@ -155,6 +155,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- The green color a place has under the pointer goes when the pointer leaves the map. The
+  last place stayed green. The place an open pop-up is about keeps its own color.
 
 ## [0.12.0]
 
