@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defaultLook } from "@/lib/look";
+import { OtherTabsLook } from "../look/OtherTabsLook";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { otherTabs } from "../testing/other-tabs";
@@ -10,8 +11,8 @@ import { useLayerPanelMode } from "./layer-panel-mode";
 
 /**
  * How much of a layer's settings the panel shows: read from the document's
- * root, which the workspace is served with, and from the browser's other tabs
- * for the account signed in.
+ * root, which the workspace is served with, and where its shell puts what the
+ * browser's other tabs say for the account signed in.
  */
 const SHORT = { ...defaultLook(), layerPanel: "short" };
 const Mode = () => <i>{useLayerPanelMode()}</i>;
@@ -42,7 +43,9 @@ afterEach(() => {
   globalThis.MutationObserver = real;
   host.uninstall();
 });
-const open = (account: string) => act(() => root.render(<SignedIn account={{ name: account, sqlName: account }}><Mode /></SignedIn>));
+/** The workspace of an account, with a layer's settings open in it or not. */
+const open = (account: string, layer = true) => act(() => root.render(
+  <SignedIn account={{ name: account, sqlName: account }}><OtherTabsLook />{layer && <Mode />}</SignedIn>));
 /** Another tab's look arrives, and the browser reports what it changed here. */
 const say = (account: string, look: typeof SHORT) => act(() => { tabs.say(account, look); for (const told of watching) told(); });
 const attribute = () => host.document.documentElement.getAttribute("data-look-layerpanel");
@@ -70,7 +73,18 @@ describe("how much of a layer's settings the panel shows", () => {
     expect([attribute(), container.textContent]).toEqual([null, "full"]);
   });
 
-  it("takes only that of a look, and stops listening when the panel goes", () => {
+  it("is right for a layer opened long after another tab's switch", () => {
+    open("ada", false);
+    say("ada", SHORT);
+    open("ada");
+    expect(container.textContent).toBe("short");
+    open("ada", false);
+    say("ada", defaultLook());
+    open("ada");
+    expect(container.textContent).toBe("full");
+  });
+
+  it("takes only that of a look, and stops listening when the workspace goes", () => {
     open("ada");
     say("ada", { ...SHORT, color: "slate" });
     expect(host.document.documentElement.getAttribute("data-look-color")).toBeNull();

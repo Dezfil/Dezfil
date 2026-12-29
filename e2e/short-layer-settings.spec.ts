@@ -115,6 +115,22 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
       expect(await same()).toBe(true);
     });
 
+    await test.step("thrown while the map shows its widgets, it is right for the layer opened after", async () => {
+      const throughWidgets = async () => {
+        await map.getByRole("tab", { name: "Widgets" }).click();
+        await expect(heads(map)).toHaveCount(0);
+        await toggle.click();
+        await expect(settings.locator("#set-layer-panel").getByRole("status")).toHaveText("Saved");
+        await map.getByRole("tab", { name: "Layers" }).click();
+        await expect(heads(map).first()).toBeVisible();
+      };
+      await throughWidgets();
+      await expect.poll(async () => (await sections(map)).every((name) => name.startsWith("+"))).toBe(true);
+      await throughWidgets();
+      await expect.poll(async () => (await sections(map)).filter((name) => name.startsWith("+"))).toEqual(["+Visualization", "+Fill", "+Label"]);
+      expect(await same()).toBe(true);
+    });
+
     await test.step("a refused write changes neither page", async () => {
       await settings.route("**/api/settings", (route) => route.request().method() === "PATCH"
         ? route.fulfill({ status: 400, json: { error: { code: "invalid_request", message: "look.layerPanel: Expected one of full, short." } } })

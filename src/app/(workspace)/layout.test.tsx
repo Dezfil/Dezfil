@@ -9,6 +9,7 @@ import * as preferences from "@/lib/metadata/account-preferences";
 import { defaultLook } from "@/lib/look";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { AccountRail } from "@/components/AccountRail";
+import { OtherTabsLook } from "@/components/look/OtherTabsLook";
 import { DezfilDocument } from "../document";
 import EntryLayout from "../(entry)/layout";
 import PublishedLayout from "../v/layout";
@@ -116,6 +117,12 @@ describe("the workspace root", () => {
       vi.stubEnv("DEZFIL_HELP_URL", "https://maps.example/help");
       expect(rail(await workspaceDocument("ada"))).toEqual({ help: "https://maps.example/help", service: null });
     } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("listens for the browser's other tabs itself, whatever the page in it shows", async () => {
+    const count = (node: ReactNode): number => Array.isArray(node) ? node.reduce<number>((sum, child) => sum + count(child), 0)
+      : isValidElement<{ children?: ReactNode }>(node) ? (node.type === OtherTabsLook ? 1 : 0) + count(node.props.children) : 0;
+    expect(count(await workspaceDocument("ada"))).toBe(1);
   });
 
   it("serves the signed-in account's look on <html>, only the picks that differ from the default", async () => {
