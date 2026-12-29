@@ -1,6 +1,7 @@
 import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
 import { NOT_MAPPABLE_COPY } from "@/lib/layer-copy";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import { namedSql } from "@/lib/query/named-sql";
 import { sqlError } from "@/lib/query/engine-message";
 import {
@@ -52,9 +53,7 @@ export async function inspectLayerGeometry(
       throw sqlError(error);
     }
 
-    const geometryColumns = columns.filter((c) =>
-      c.type.startsWith("GEOMETRY"),
-    );
+    const geometryColumns = columns.filter((c) => isGeometryColumn(c.type));
     if (geometryColumns.length === 0) {
       throw new ApiError(
         "invalid_request",

@@ -15,6 +15,9 @@ export function toolRequest(tool: ToolDef, args: Record<string, unknown>, baseUr
     const value = args[param];
     if (value === undefined || value === null) {
       if (tool.inputSchema.required?.includes(param)) throw new Error(`Missing required parameter: ${param}`);
+    } else if (typeof value === 'object') {
+      // One parameter for each member, as OpenAPI's deepObject writes a set.
+      for (const [member, stated] of Object.entries(value)) query.set(`${param}[${member}]`, String(stated));
     } else query.set(param, String(value));
   }
   const qs = query.toString();

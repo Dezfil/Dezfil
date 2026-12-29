@@ -1,5 +1,6 @@
 import { LayerManager, WebMercatorViewport } from "@deck.gl/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { tilesOnMap } from "./clicked-place";
 import { ConnectionLost, loadPatiently, PatientMVTLayer } from "./patient-tiles";
 
 let page: EventTarget & { visibilityState: string };
@@ -103,22 +104,25 @@ it("gives a tile up that left the view", async () => {
 });
 
 /** One tile of a real layer, over a server and a parser the test answers for. */
-function drawn(answer: () => Response | Promise<Response>, parse: (bytes: ArrayBuffer) => unknown = () => []) {
+function drawn(answer: (url: string) => Response | Promise<Response>, parse: (bytes: ArrayBuffer) => unknown = () => []) {
   const at: number[] = [], failed: unknown[] = [];
-  vi.stubGlobal("fetch", async () => { at.push(Date.now()); return answer(); });
-  const view = (longitude: number) => new WebMercatorViewport({ width: 200, height: 200, longitude, latitude: 10, zoom: 3 });
+  const onTiles = vi.fn();
+  vi.stubGlobal("fetch", async (url: string) => { at.push(Date.now()); return answer(url); });
+  const view = (longitude: number, latitude = 10) => new WebMercatorViewport({ width: 200, height: 200, longitude, latitude, zoom: 3 });
   const manager = new LayerManager(null as never, { viewport: view(20) });
-  manager.setLayers([new PatientMVTLayer({
-    id: "tiles", data: "http://app.example/tiles/{z}/{x}/{y}", minZoom: 2, maxZoom: 2, binary: false,
+  const drawAs = (id: string) => manager.setLayers([new PatientMVTLayer({
+    id, data: "http://app.example/tiles/{z}/{x}/{y}", minZoom: 2, maxZoom: 2, binary: false,
     loaders: [{ id: "mvt", name: "Test", module: "test", version: "1", extensions: ["mvt"], mimeTypes: ["application/x-protobuf"], options: {}, parse: async (bytes: ArrayBuffer) => parse(bytes) }],
-    onTileError: (error: unknown) => { failed.push(error); },
+    onTileError: (error: unknown) => { failed.push(error); }, onTiles,
   } as unknown as ConstructorParameters<typeof PatientMVTLayer>[0])]);
+  drawAs("tiles:mvt");
   /** One picture of the map, as the drawing of it goes about it. */
-  const frame = async (longitude = 20) => {
-    for (const layer of manager.layers) layer.activateViewport(view(longitude));
+  const frame = async (longitude = 20, latitude?: number) => {
+    for (const layer of manager.layers) layer.activateViewport(view(longitude, latitude));
     manager.updateLayers(); await pass(0);
   };
-  return { at, failed, frame, end: () => manager.finalize() };
+  const onMap = () => tilesOnMap({ _deck: { layerManager: manager } } as never, "tiles").length;
+  return { at, failed, frame, onTiles, drawAs, onMap, end: () => manager.finalize() };
 }
 
 it("knows a connection that breaks in the middle of a tile from a parser that fails", async () => {
@@ -151,5 +155,43 @@ it("asks for a tile it gave up again at the next move of the map, and not before
   expect(c.at).toHaveLength(asked + 1);
   await c.frame(21); await pass(MINUTE);
   expect(c.at).toHaveLength(asked + 1);
+  c.end();
+});
+
+it("says that a tile has come while a slow one is still on its way, once for each picture of the map", async () => {
+  const waiting: (() => void)[] = [];
+  const c = drawn(() => new Promise((come) => { waiting.push(() => come(new Response("bytes"))); }));
+  // Over the corner where four tiles meet.
+  await c.frame(0.5, 0.5);
+  expect(waiting.length).toBeGreaterThan(2);
+  c.onTiles.mockClear();
+  await c.frame(0.5, 0.5);
+  expect(c.onTiles, "nothing new").not.toHaveBeenCalled();
+  waiting[0](); await pass(0);
+  waiting[1](); await pass(0);
+  await c.frame(0.5, 0.5);
+  expect(c.onTiles, "two in one picture").toHaveBeenCalledOnce();
+  expect(c.onMap()).toBe(2);
+  await c.frame(0.5, 0.5);
+  expect(c.onTiles).toHaveBeenCalledOnce();
+  for (const come of waiting.slice(2)) come();
+  await pass(0); await c.frame(0.5, 0.5);
+  expect(c.onTiles).toHaveBeenCalledTimes(2);
+  c.end();
+});
+
+it("has its tiles on the map again once another drawing of the layer takes its place, and says so", async () => {
+  const c = drawn(() => new Response("bytes"));
+  await c.frame(0.5, 0.5); await c.frame(0.5, 0.5);
+  const all = c.onMap();
+  expect(all).toBeGreaterThan(2);
+  for (const id of ["tiles:mvt:windowed", "tiles:mvt"]) {
+    c.onTiles.mockClear();
+    c.drawAs(id);
+    expect(c.onMap(), id).toBe(0);
+    await c.frame(0.5, 0.5); await c.frame(0.5, 0.5);
+    expect(c.onMap(), id).toBe(all);
+    expect(c.onTiles, id).toHaveBeenCalled();
+  }
   c.end();
 });

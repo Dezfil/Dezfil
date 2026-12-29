@@ -557,13 +557,11 @@ test("a fresh table is offered without a reload, and an empty spatial result lan
   await page.locator(`[data-table-row='${fresh}']`).click();
 
   // An absurd-but-legal tolerance empties the small polygon. The dry run
-  // says zero before Run, per 0112.
+  // says so before Run.
   await page.locator("[data-param='tolerance']").fill("1000000");
   await page.locator("[data-output-name]").fill(`${fresh}_gone`);
   await expect(page.locator("[data-form-run]")).toBeEnabled({ timeout: 30_000 });
-  await expect(page.locator("[data-dry-run]")).toContainText(
-    "0 rows · Geometry: no geometries to classify",
-  );
+  await expect(page.locator("[data-dry-run]")).toHaveText("Makes no shapes");
   const layersBefore = await page
     .locator('ul[class*="LayerList"] > li')
     .count();

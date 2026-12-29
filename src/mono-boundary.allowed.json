@@ -1161,16 +1161,6 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/builder/drawer/ParameterForm.module.css :: .dryline",
-    "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <p.dryline> \"Dry run:\" {\" · \"} {resultKindWord(shown"
-    ],
-    "inherits": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <strong> \"rows\" {shown.rowCount.toLocaleString()}"
-    ]
-  },
-  {
-    "layer": "digits",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .number",
     "elements": [
       "src/components/builder/drawer/parameter-controls.tsx :: NumberControl <NumberInput.field.number>",
@@ -1183,6 +1173,16 @@
     "elements": [
       "src/components/builder/drawer/TablePicker.tsx :: TablePicker <span.tableMeta> \"features ·\" {formatCount(chosen.rowCoun",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> \"features\" {formatCount(table.rowCount)}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/builder/drawer/RunFoot.module.css :: .dryline",
+    "elements": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <p.dryline>"
+    ],
+    "inherits": [
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}"
     ]
   },
   {
@@ -1208,12 +1208,23 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/builder/FilterSection.module.css :: .kept",
+    "elements": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <p.kept> {kept.verb} {kept.noun}"
+    ],
+    "inherits": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <b> {kept.count}"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/builder/LayerList.module.css :: .meta",
     "elements": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.meta> {layerUnavailable(render) ? ( <span clas"
     ],
     "inherits": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.errBadge> \"error\"",
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.loading> \"Loading…\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.locked> \"Not available to you\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\""
     ]
@@ -1507,6 +1518,13 @@
     "id": "src/components/home/Home.module.css :: .cnt",
     "elements": [
       "src/components/home/HomeShelf.tsx :: HomeShelfSection <span.cnt> {shelf.countLine}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/map/MapCanvas.module.css :: .tipVal",
+    "elements": [
+      "src/components/map/MapPopup.tsx :: Rows <span.tipVal> {text}"
     ]
   },
   {
@@ -1967,10 +1985,10 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .previewLine",
     "elements": [
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine>"
     ],
     "inherits": [
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt"
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}"
     ]
   },
   {

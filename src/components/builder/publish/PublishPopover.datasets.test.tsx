@@ -8,18 +8,21 @@ import { PublishPopover } from "./PublishPopover";
 /**
  * Before a map is published, and while it is, the popover names the datasets
  * it reads. A map can hold a layer somebody else wrote, so its author
- * need not have chosen them. The map's reads are fakes.
+ * need not have chosen them. It also says whose eyes the fields are for,
+ * and when it cannot tell which. The map's reads are fakes.
  */
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
 
-let datasets: string[] | null;
+let datasets: string[] | null, cut: boolean;
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
+  datasets = []; cut = false;
   vi.stubGlobal("fetch", vi.fn(async (input: string) => {
     if (input === "/api/maps/m/dependencies" && datasets) return Response.json({ datasets: datasets.map((qualifiedName) => ({ qualifiedName })) });
+    if (input === "/api/maps/m/published-fields" && cut) throw new TypeError("Failed to fetch");
     if (input === "/api/maps/m/published-fields") return Response.json({ layers: [] });
     if (input === "/api/maps/m/publish") {
       return Response.json({ token: "t", publishedAt: "2026-10-01T00:00:00Z", theme: "light", viewerControls: { tilt: true, fit: true, theme: true, basemap: true, coords: false } });
@@ -69,4 +72,15 @@ it("says so when the datasets cannot be listed", async () => {
   datasets = null;
   await open(false);
   expect(notes()).toEqual(["The datasets this map reads couldn't be listed."]);
+});
+
+it.each([
+  [true, "Fields readers can see", "The fields readers can see couldn’t be loaded."],
+  [false, "Fields readers will see", "The fields readers will see couldn’t be loaded."],
+])("says so when the connection breaks before the fields are there, published %s", async (published, heading, sentence) => {
+  cut = true;
+  await open(published);
+  const row = container.querySelectorAll("button").find((button) => button.textContent === heading)!;
+  await act(async () => row.click());
+  expect(container.textContent).toContain(sentence);
 });

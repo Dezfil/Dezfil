@@ -24,6 +24,12 @@ import { readApiError } from "../../api";
 /** The three-case preview, in the server's own vocabulary. */
 export interface DryRunPreview {
   rowCount: number;
+  /** The rows with a shape. */
+  shapeCount: number;
+  /** What those are; the class of the dataset may name an empty one too. */
+  shapeType: string | null;
+  /** `declared` when nobody counted: the numbers are the most there can be. */
+  counts: "counted" | "declared";
   geometry: "none" | "undetermined" | "classified";
   geometryType: string | null;
   warnings: string[];
@@ -85,11 +91,7 @@ export function useDryRun(request: DryRunRequest | null): DryRunGate {
         .then(async (response) => {
           if (!response.ok) throw new Error(await readApiError(response));
           return (await response.json()) as {
-            dryRun: {
-              rowCount: number;
-              geometry: "none" | "undetermined" | "classified";
-              geometryType: string | null;
-            };
+            dryRun: Omit<DryRunPreview, "warnings">;
             warnings?: string[];
           };
         })

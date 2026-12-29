@@ -162,9 +162,10 @@ export function ExportComposition({
 }) {
   // The author's marks are pinned to their share of the image: the
   // space scales the basemap, never the data. Here, in the one
-  // component both roads render, so neither can drift.
+  // component both roads render, so neither can drift. A click opens no
+  // pop-up: the mark around its place would be drawn into the image.
   const pinnedLayers = useMemo(
-    () => pinMarksForSpace(map.layers, width),
+    () => pinMarksForSpace(map.layers, width).map((layer) => ({ ...layer, popup: [] })),
     [map.layers, width],
   );
   // Every overlay's drawn scale comes from the space's short side, so

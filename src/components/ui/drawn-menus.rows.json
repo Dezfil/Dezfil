@@ -120,11 +120,21 @@
       "row: Delete widget"
     ],
     "a note in the builder": [
-      "row: Widget options",
+      "row: Note options",
       "row: Delete note"
     ],
     "on a published map, with a selection": [
       "row: Clear selection"
+    ]
+  },
+  "Widget row": {
+    "a widget": [
+      "row: Widget options",
+      "row: Delete widget"
+    ],
+    "a note": [
+      "row: Note options",
+      "row: Delete note"
     ]
   },
   "Project filter": {

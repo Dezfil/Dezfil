@@ -15,7 +15,6 @@ const ROOT = path.join(process.cwd(), "src/components/builder");
 
 /** file (relative to ROOT) → inline <svg> occurrences allowed to remain. */
 const INVENTORY = new Map([
-  ["WidgetsTab.tsx", 2],
   ["widget-editor/WidgetDraftEditor.tsx", 1],
   ["add-layer/AddLayerCatalog.tsx", 1],
   ["export/ExportControl.tsx", 3],

@@ -35,3 +35,9 @@ export function successfulLegendLayers<T>(
 ): T[] {
   return layers.filter(renderSucceeded);
 }
+
+/** What a layer is called where the map is read: the title given to it in the
+ * legend, else its own name. */
+export function legendName(layer: { name: string; legendTitle?: string | null }): string {
+  return layer.legendTitle?.trim() || layer.name;
+}

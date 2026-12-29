@@ -1,3 +1,4 @@
+import type { ViewerControls } from "@/lib/metadata/maps";
 import type { ViewTheme } from "./view-theme";
 
 /**
@@ -24,11 +25,14 @@ export function linkAddresses(token: string): ViewAddresses {
   return { view: base, numbers: `${base}/widget-values`, drawing: `${base}/render/{layer}`, extent: `${base}/extent/{layer}` };
 }
 
-/** `theme` is the mode a draft would be published in now. */
-export function previewAddresses(mapId: string, theme: ViewTheme): ViewAddresses {
+/** `theme` and `controls` are what a draft would be published with now. Only
+ * a control that is off is named: one that is not is on. */
+export function previewAddresses(mapId: string, theme: ViewTheme, controls: ViewerControls): ViewAddresses {
   const base = `/api/maps/${encodeURIComponent(mapId)}`;
+  const asked = new URLSearchParams({ theme });
+  for (const [control, on] of Object.entries(controls)) if (!on) asked.set(`viewerControls[${control}]`, "false");
   return {
-    view: `${base}/preview?theme=${theme}`,
+    view: `${base}/preview?${asked}`,
     numbers: `${base}/widget-values`,
     drawing: "/api/layers/{layer}/render",
     extent: "/api/layers/{layer}/extent",

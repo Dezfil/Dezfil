@@ -3,6 +3,7 @@ import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { findOperation } from "@/lib/operations/catalog";
+import { assumedCrsWarnings } from "@/lib/operations/assumed-crs";
 import { compileOperation } from "@/lib/operations/compile";
 import { dryRun } from "@/lib/operations/materialize";
 import { startRun } from "@/lib/operations/run";
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
         sql,
         measurement,
         preview: declared,
-        assumedCrs: ownRoute,
+        assumedCrs,
       } = await compileOperation(scope, operation.id, params, { requireName: false });
       // **A verb that can answer without running answers without running**. For
       // a provider operation that is not an optimization: its statement does
@@ -87,26 +88,14 @@ export async function POST(request: Request) {
         declared ?? (await dryRun(scope, sql, request.signal, operation.id));
       // Either road (K7b): the measurement record where one exists, the
       // compiled run's own field where the verb makes no measurement.
-      const assumed = measurement?.assumedCrs ?? ownRoute ?? [];
+      // Said **before** the run, which is the point of the gate: an answer
+      // over data whose WGS84 was guessed is computed and the caller is told,
+      // rather than refused.
+      const warnings = assumedCrsWarnings(operation.id, params, assumedCrs);
       return NextResponse.json({
         operation: operation.id,
         dryRun: preview,
-        // Said **before** the run, which is the point of the gate: a metric
-        // answer over data whose WGS84 was guessed is computed and the caller
-        // is told, rather than refused.
-        ...(assumed.length
-          ? {
-              warnings: [
-                `${assumed.map((n) => `"${n}"`).join(", ")} ${
-                  assumed.length === 1 ? "was" : "were"
-                } imported without a declared coordinate system, so WGS 84 ` +
-                  // K7b: no measurement record, no measurement language.
-                  `was assumed. ${measurement ? "This measurement" : "The result"} ` +
-                  `is only as trustworthy as that assumption, and the ` +
-                  `output records it.`,
-              ],
-            }
-          : {}),
+        ...(warnings.length ? { warnings } : {}),
         ...(measurement ? { measurement } : {}),
       });
     }

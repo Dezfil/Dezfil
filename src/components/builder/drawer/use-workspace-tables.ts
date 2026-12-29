@@ -43,10 +43,11 @@ export function useWorkspaceTables(): WorkspaceTablesPort {
         if (!cancelled) setAnswer({ tables: loaded, error: null });
       } catch (e) {
         if (cancelled) return;
-        setAnswer({
-          tables: [],
+        setAnswer((was) => ({
+          // What was read before still stands in the form.
+          tables: was.tables ?? [],
           error: e instanceof Error ? e.message : "Could not load tables.",
-        });
+        }));
       }
     })();
     return () => {

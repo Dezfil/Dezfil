@@ -1,12 +1,15 @@
 "use client";
 
 import { resultKindWord } from "../../geometry-class";
+import type { RunEnd } from "./run-end";
+import { RunEndNote } from "./RunEndNote";
 import styles from "./SuccessFace.module.css";
 
 /**
  * What a finished run shows: the thing that was made — the layer where one
  * was created, otherwise the dataset — the honest sentence with its
- * warnings, and the two ways onward. Long names wrap; nothing here clips
+ * warnings, or what went wrong after the dataset was made, and the two ways
+ * onward. Long names wrap; nothing here clips
  * mid-word.
  */
 export interface RunSuccess {
@@ -19,12 +22,17 @@ export interface RunSuccess {
   /** Its geometry class; null with `spatial` true is an empty spatial
    * result — undetermined, not table-only. */
   geometryType: string | null;
-  spatial: boolean;
-  /** The created layer's display name, or null for a table-only result and
-   * a refused layer alike — the notice says which. */
+  /** Null when the table could not be read. */
+  spatial: boolean | null;
+  /** The created layer's display name; null for a table-only result, a
+   * refused layer and one nobody knows of. `end` and the notice say which. */
   layerName: string | null;
-  /** The full sentence, warnings included, as the authoring path wrote it. */
-  notice: string;
+  /** The full sentence, as the authoring path wrote it. */
+  notice: string | null;
+  /** What the check before Run warned of: it is as true of the result. */
+  warnings: string[];
+  /** What went wrong after the dataset was made. */
+  end: RunEnd | null;
 }
 
 export function SuccessFace({
@@ -52,12 +60,24 @@ export function SuccessFace({
           <code>{made.table}</code>
         )}
         {made.rows !== null && <> · {made.rows.toLocaleString()} rows</>}
-        {" · "}
-        {resultKindWord(!made.spatial ? "none" : made.geometryType ? "classified" : "undetermined", made.geometryType)}
+        {made.spatial !== null && (
+          <>
+            {" · "}
+            {resultKindWord(!made.spatial ? "none" : made.geometryType ? "classified" : "undetermined", made.geometryType)}
+          </>
+        )}
       </p>
-      <p className={styles.notice} data-run-notice role="status">
-        {made.notice}
-      </p>
+      {made.notice && (
+        <p className={styles.notice} data-run-notice role="status">
+          {made.notice}
+        </p>
+      )}
+      {made.end && <RunEndNote end={made.end} tool={made.tool} />}
+      {made.warnings.map((warning) => (
+        <p key={warning} className={styles.warning} data-run-warning role="status">
+          {warning}
+        </p>
+      ))}
       <div className={styles.actions}>
         <button
           type="button"

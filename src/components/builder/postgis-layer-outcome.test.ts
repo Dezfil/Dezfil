@@ -32,7 +32,7 @@ function layer(): Layer {
   return {
     id: "layer-1",
     mapId: "map-1",
-    name: "source_places",
+    name: "Source places",
     sql: "SELECT * FROM source_places",
     visible: true,
     style: defaultStyle("POINT"),
@@ -70,7 +70,7 @@ describe("the PostGIS single-table layer outcome", () => {
     // names it: the server carries it into the map's home.
     const init = (request.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect(JSON.parse(String(init.body))).toEqual({
-      name: "source_places",
+      name: "Source places",
       sql: "SELECT * FROM source_places",
       writtenIn: { kind: "console" },
     });
@@ -122,7 +122,7 @@ describe("the PostGIS single-table layer outcome", () => {
 
 describe("dismissed PostGIS completion", () => {
   it.each<[PostgisLayerOutcome, string]>([
-    [{ kind: "created", layer: layer() }, "Added source_places to this map"],
+    [{ kind: "created", layer: layer() }, "Added Source places to this map"],
     [
       { kind: "attribute_only", message: "inline detail" },
       "source_places kept as a table: no geometry for a layer",

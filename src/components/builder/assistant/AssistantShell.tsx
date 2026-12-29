@@ -129,7 +129,6 @@ export function AssistantPane({
         onDismiss={onClose}
         dismissLabel="Close assistant"
         drawerDismiss={false}
-        segments={false}
         actions={clear === "absent" ? undefined : (
           <ClearConversation
             disabled={clear === "disabled"}

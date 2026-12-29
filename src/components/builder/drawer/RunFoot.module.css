@@ -1,0 +1,57 @@
+/* The foot of a tool's form: the check's answer, what went wrong, Run. */
+
+/* Why Run is disabled — beside the button rather than in the error
+   surface, because nothing has gone wrong: the form is waiting. */
+.waiting {
+  margin: 0 0 8px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+
+/* The dry run's answer: quiet when it agrees, warn-toned for the
+   served warnings, and the refusal reuses the problem voice. */
+.dryline {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.warning {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+.run[data-form-run] {
+  width: 100%;
+  height: 34px;
+  font-size: 13px;
+}
+
+/* At work it stays easy to read, though it cannot be pressed. */
+.run[data-form-run][aria-busy="true"]:disabled {
+  opacity: 0.8;
+}
+
+/* A long tool's name is cut inside the button; the hint has it whole. */
+.runWords {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On a phone it is a finger high. */
+:global(body[data-builder-phone]) .run[data-form-run] {
+  height: 44px;
+}
