@@ -7,7 +7,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { getJob } from "@/lib/metadata/jobs";
 import { getTableByName, updateTableData } from "@/lib/metadata/tables";
-import { runMeasures } from "./assumed-crs";
+import { shapeWork } from "./assumed-crs";
 import { compileOperation } from "./compile";
 import { jobView } from "./job-view";
 import { startRun } from "./run";
@@ -106,26 +106,43 @@ describe("the parameters decide what may be off", () => {
     ["measure_columns", { input: "guessed", measures: ["area", "x"] }],
     ["measure_columns", { input: "guessed", measures: ["x", "y"] }],
     ["clip", { input: "guessed", clip: "zones" }],
-    ["difference", { input: "guessed", erase: "zones" }],
-    ["dissolve", { input: "guessed" }],
-    ["centroid", { input: "guessed" }],
-    ["convex_hull", { input: "guessed" }],
-    ["h3_cell", { input: "guessed", resolution: 8 }],
+    ["join_by_key", { left: "guessed", right: "guessed", left_key: "name", right_key: "name" }],
   ])("%s with %j is said to measure exactly when a measurement is made", async (operation, parameters) => {
     const { measurement } = await compileOperation(testAccountScope(), operation, parameters, { requireName: false });
-    expect(runMeasures(operation, parameters)).toBe(Object.keys(measurement?.crs ?? {}).length > 0);
+    expect(shapeWork(operation, parameters) === "measures").toBe(Object.keys(measurement?.crs ?? {}).length > 0);
   }, 60_000);
 
   it.each([
     ["measure_columns", { input: "guessed", measures: ["x", "y"], name: "coordinates_out" }],
     ["filter_by_location", { input: "guessed", mask: "zones", relation: "intersects", name: "met_out" }],
-  ])("%s speaks of positions where only the stored coordinates are read", async (operation, parameters) => {
+    ["spatial_join", { left: "zones", right: "guessed", carry: [{ aggregate: "count" }], name: "joined_out" }],
+    ["clip", { input: "guessed", clip: "zones", name: "clipped_out" }],
+    ["difference", { input: "guessed", erase: "zones", name: "erased_out" }],
+    ["dissolve", { input: "guessed", name: "dissolved_out" }],
+    ["centroid", { input: "guessed", name: "centers_out" }],
+    ["convex_hull", { input: "guessed", name: "hull_out" }],
+    ["h3_cell", { input: "guessed", resolution: 8, name: "cells_out" }],
+  ])("%s speaks of positions in the check and in the run, where it measures nothing", async (operation, parameters) => {
     const response = await runOperation(testAccountRequest(post({ operation, parameters, dryRun: true })));
     const { warnings } = (await response.json()) as { warnings?: string[] };
     expect(warnings).toEqual([POSITIONS]);
     const job = await startRun(testAccountScope(), { operation, parameters });
     expect(jobView(job).warnings).toEqual(warnings);
     await laneSettled();
+    // Said, and not recorded: only a measurement keeps a record of it.
+    expect(getTableByName(String(parameters.name))!.sourceParams?.assumedCrs).toBeUndefined();
+  }, 60_000);
+
+  it.each([
+    ["join_by_key", { left: "guessed", right: "guessed", left_key: "name", right_key: "name" }],
+    ["filter_rows", { input: "guessed", field: "name", comparison: "equals", value: "alex" }],
+    ["group_summarize", { input: "guessed", group_by: ["name"], aggregates: [{ aggregate: "count" }] }],
+    ["sql_step", { sql: "SELECT * FROM guessed" }],
+  ])("%s, which does not touch the shapes, warns of nothing", async (operation, parameters) => {
+    const response = await runOperation(testAccountRequest(post({ operation, parameters, dryRun: true })));
+    const body = (await response.json()) as { dryRun?: unknown; warnings?: string[] };
+    expect(body.dryRun).toBeDefined();
+    expect(body.warnings).toBeUndefined();
   }, 60_000);
 });
 

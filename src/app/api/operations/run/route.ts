@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         sql,
         measurement,
         preview: declared,
-        assumedCrs: ownRoute,
+        assumedCrs,
       } = await compileOperation(scope, operation.id, params, { requireName: false });
       // **A verb that can answer without running answers without running**. For
       // a provider operation that is not an optimization: its statement does
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       // Said **before** the run, which is the point of the gate: an answer
       // over data whose WGS84 was guessed is computed and the caller is told,
       // rather than refused.
-      const warnings = assumedCrsWarnings(operation.id, params, measurement?.assumedCrs ?? ownRoute ?? []);
+      const warnings = assumedCrsWarnings(operation.id, params, assumedCrs);
       return NextResponse.json({
         operation: operation.id,
         dryRun: preview,

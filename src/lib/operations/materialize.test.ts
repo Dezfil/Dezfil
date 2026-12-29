@@ -343,6 +343,16 @@ describe("the dry run describes what the run will produce", () => {
     expect(await dryRun(testAccountScope(), "SELECT geom FROM shaped")).toMatchObject({ rowCount, shapeCount, counts: "counted" });
   });
 
+  it("names the kind of the shapes it counts, and keeps the class of the dataset beside it", async () => {
+    await seedTable("mostly", `SELECT * FROM (VALUES (ST_Point(1,2)), (${EMPTY})) t(geom)`);
+    await seedTable("hollow", `SELECT * FROM (VALUES (${EMPTY})) t(geom)`);
+    const { dryRun } = await import("./materialize");
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM mostly"))
+      .toMatchObject({ rowCount: 2, shapeCount: 1, shapeType: "POINT", geometryType: "POINT+POLYGON" });
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM hollow"))
+      .toMatchObject({ shapeCount: 0, shapeType: null, geometryType: "POLYGON", geometry: "classified" });
+  });
+
   it("is not misled by a result's own columns", async () => {
     await seedTable("named", "SELECT * FROM (VALUES ('a', 1, 2, ST_Point(1,2)), ('b', 3, 4, NULL)) t(kind, n, shapes, geom)");
     const { dryRun } = await import("./materialize");

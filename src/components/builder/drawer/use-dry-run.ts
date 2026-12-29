@@ -26,6 +26,8 @@ export interface DryRunPreview {
   rowCount: number;
   /** The rows with a shape. */
   shapeCount: number;
+  /** What those are; the class of the dataset may name an empty one too. */
+  shapeType: string | null;
   /** `declared` when nobody counted: the numbers are the most there can be. */
   counts: "counted" | "declared";
   geometry: "none" | "undetermined" | "classified";

@@ -1612,7 +1612,8 @@ export function buildOpenApiDocument() {
                 "Non-fatal facts to read before committing to the run — " +
                 "today, that an input came without a coordinate system, so " +
                 "WGS 84 was assumed. The sentence says whether measurements " +
-                "or positions may be off, and names the inputs. Said here so " +
+                "or positions may be off, and names the inputs. An operation " +
+                "that does not work on their shapes has none. Said here so " +
                 "a caller learns it *before* running, not after.",
             },
             measurement: { $ref: "#/components/schemas/OperationMeasurement" },
@@ -1626,6 +1627,14 @@ export function buildOpenApiDocument() {
                     "The rows with a shape: a geometry that is not null and " +
                     "not empty. One of several parts counts once. 0 when " +
                     "the result has no geometry column.",
+                },
+                shapeType: {
+                  type: ["string", "null"],
+                  description:
+                    "The class of the rows shapeCount counts, in the words " +
+                    "of geometryType. It differs from geometryType where a " +
+                    "result also holds empty geometries of another kind. " +
+                    "Null when there are no shapes.",
                 },
                 counts: {
                   type: "string",

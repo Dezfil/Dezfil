@@ -48,8 +48,8 @@ describe("the node panel's dry run", () => {
 
   it("says what the step would make as the tool's own form does, and warns beside it", () => {
     const warning = "Positions may be off. “roads” came without a coordinate system, so WGS 84 was assumed.";
-    const draw = (geometryType: string | null, warnings: string[] = []) => {
-      asked.gate = { state: "ready", preview: { rowCount: 1204, shapeCount: 1204, counts: "counted", geometry: "classified", geometryType, warnings } };
+    const draw = (shapeType: string | null, warnings: string[] = []) => {
+      asked.gate = { state: "ready", preview: { rowCount: 1204, shapeCount: 1204, shapeType, counts: "counted", geometry: "classified", geometryType: shapeType, warnings } };
       const html = renderToStaticMarkup(
         <NodePanel recipeId="w1" member={member} graph={{ members: [member], edges: [], presentSourceCount: 0 }}
           operations={OPERATIONS} tables={[]} onClose={() => {}} onRemove={() => {}} />,

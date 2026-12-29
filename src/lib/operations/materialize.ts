@@ -183,6 +183,10 @@ export interface DryRun {
    * several parts counts once. Zero for a result without a geometry column.
    */
   shapeCount: number;
+  /** What those shapes are, in the words of `geometryType`; null where there
+   * are none. An empty geometry has a kind too, which `geometryType` counts in
+   * and this leaves out: one point beside an empty polygon is a point. */
+  shapeType: string | null;
   /** Whether both numbers were counted, or are the most a verb that cannot
    * know before it has asked a service declares. */
   counts: "counted" | "declared";
@@ -349,19 +353,19 @@ async function describeResult(
     );
     const kinds = read.getRowObjects();
     const total = (key: "n" | "shapes") => kinds.reduce((sum, kind) => sum + Number(kind[key]), 0);
+    const typeOf = (some: typeof kinds) => collapseGeometryTypes(some.map((row) => String(row.kind)));
     // Rows without geometry are not a geometry class — the same exclusion
     // the registry's own measurement makes, and for the same reason: a dry
     // run and the dataset it predicts must never describe one result two
     // ways.
-    const geometryType = collapseGeometryTypes(
-      kinds.filter((row) => row.kind !== null).map((row) => String(row.kind)),
-    );
+    const geometryType = typeOf(kinds.filter((row) => row.kind !== null));
+    const shapeType = typeOf(kinds.filter((row) => Number(row.shapes) > 0));
     const geometry = !geometryColumn
       ? ("none" as const)
       : geometryType
         ? ("classified" as const)
         : ("undetermined" as const);
-    return { rowCount: total("n"), shapeCount: total("shapes"), counts: "counted", geometryType, geometryColumn, geometry };
+    return { rowCount: total("n"), shapeCount: total("shapes"), shapeType, counts: "counted", geometryType, geometryColumn, geometry };
 }
 
 async function materializeWork(

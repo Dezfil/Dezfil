@@ -656,6 +656,7 @@ describe("the dry run and the warning's two roads", () => {
     expect(compiled.preview).toMatchObject({
       rowCount: 6,
       shapeCount: 6,
+      shapeType: "POLYGON",
       counts: "declared",
       geometryType: "POLYGON",
     });

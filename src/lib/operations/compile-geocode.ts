@@ -12,7 +12,7 @@ export { maxBatchRows, ATTEMPTS_PER_ROW } from "./provider-capacities";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import { isTextColumn } from "./column-types";
-import type { CompiledRun } from "./compile";
+import type { CompiledVerb } from "./compile";
 import { columnsOf, fields, inputTable, required, str } from "./compile-support";
 
 /**
@@ -132,7 +132,7 @@ export async function compileGeocode(
   params: Record<string, unknown>,
   requireName: boolean,
   reads: DatasetScope = scope,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const label = operation.label;
   // First, because it is the one refusal that is about the instance rather than
   // the request: nothing else is worth checking if there is nobody to ask.
@@ -174,6 +174,7 @@ export async function compileGeocode(
       rowCount: table.rowCount ?? 0,
       // A row that finds no match has no point, so this is the most there can be.
       shapeCount: table.rowCount ?? 0,
+      shapeType: "POINT",
       counts: "declared",
       geometryType: "POINT",
       geometryColumn: "geom",

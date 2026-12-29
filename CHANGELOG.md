@@ -149,10 +149,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Data** before you run it again. When the dataset was made and its layer was not, the
   drawer names the dataset.
 - The warning about an input without a coordinate system says what may be off:
-  measurements when the tool measures a distance or an area, positions when it does not.
-  It names the datasets, and it is one sentence in the tools, in workflows and in the API.
-- The API's check before a run also answers **shapeCount**, the rows that have a shape, and
-  **counts**, whether the numbers were counted or are the most there can be.
+  measurements when the tool measures a distance or an area, positions when it works on
+  the shapes in another way, such as **Centroid** or **Intersect / clip**, which said
+  nothing before. It names the datasets, and it is one sentence in the tools, in workflows
+  and in the API.
+- The API's check before a run also answers **shapeCount**, the rows that have a shape,
+  **shapeType**, what those shapes are, and **counts**, whether the numbers were counted or
+  are the most there can be.
 - The check before **Run** says in one sentence what the tool makes, such as "Makes
   4,812 polygons", "Makes a table with 12 rows" or "Makes no shapes", and names the rows
   that have no shape. A step of a workflow says it with the same words. The warning about

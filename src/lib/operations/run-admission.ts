@@ -54,7 +54,7 @@ export async function admit(
   requireAccountScope(scope);
   if (owns) requireOwnedTableReference(scope, owns);
   const params = request.parameters ?? {};
-  const { sql, name, measurement, bindings, prepare, assumedCrs: ownRoute } = await compileOperation(scope,
+  const { sql, name, measurement, bindings, prepare, assumedCrs } = await compileOperation(scope,
     request.operation,
     params,
     { evaluation },
@@ -105,7 +105,7 @@ export async function admit(
   // computed, and the caller is told rather than refused. Either road: the
   // measurement record where one exists, the compiled run's own field
   // where the verb makes no measurement.
-  const warnings = assumedCrsWarnings(request.operation, params, measurement?.assumedCrs ?? ownRoute ?? []);
+  const warnings = assumedCrsWarnings(request.operation, params, assumedCrs);
   return {
     sql,
     name,

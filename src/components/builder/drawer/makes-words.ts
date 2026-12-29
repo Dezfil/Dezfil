@@ -11,8 +11,8 @@ export interface MakesPiece {
 const counted = (n: number, one: string, many: string): MakesPiece => ({ text: `${formatCount(n)} ${n === 1 ? one : many}`, strong: true });
 const rows = (n: number) => counted(n, "row", "rows");
 
-function shapes(n: number, geometryType: string | null): MakesPiece {
-  switch (geometryKindWord(geometryType)) {
+function shapes(n: number, shapeType: string | null): MakesPiece {
+  switch (geometryKindWord(shapeType)) {
     case "Points": return counted(n, "point", "points");
     case "Lines": return counted(n, "line", "lines");
     case "Polygons": return counted(n, "polygon", "polygons");
@@ -27,7 +27,7 @@ export function makesWords(made: Omit<DryRunPreview, "warnings">): MakesPiece[] 
   }
   // The most there can be. How many rows go without a shape is not known.
   if (made.counts === "declared") {
-    return made.shapeCount === 0 ? [{ text: "Makes no shapes" }] : [{ text: "Makes up to " }, shapes(made.shapeCount, made.geometryType)];
+    return made.shapeCount === 0 ? [{ text: "Makes no shapes" }] : [{ text: "Makes up to " }, shapes(made.shapeCount, made.shapeType)];
   }
   const without = made.rowCount - made.shapeCount;
   if (made.shapeCount === 0) {
@@ -35,7 +35,7 @@ export function makesWords(made: Omit<DryRunPreview, "warnings">): MakesPiece[] 
   }
   return [
     { text: "Makes " },
-    shapes(made.shapeCount, made.geometryType),
+    shapes(made.shapeCount, made.shapeType),
     ...(without === 0 ? [] : [{ text: " and " }, rows(without), { text: " without a shape" }]),
   ];
 }

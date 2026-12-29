@@ -10,7 +10,7 @@ beforeEach(() => { form = mountForm(); });
 afterEach(() => form.unmount());
 
 const WARNING = "Measurements may be off. “stations” came without a coordinate system, so WGS 84 was assumed.";
-const preview: DryRunPreview = { rowCount: 4, shapeCount: 3, counts: "counted", geometry: "classified", geometryType: "POLYGON", warnings: [WARNING] };
+const preview: DryRunPreview = { rowCount: 4, shapeCount: 3, shapeType: "POLYGON", counts: "counted", geometry: "classified", geometryType: "POLYGON", warnings: [WARNING] };
 const answered = { state: "ready", preview } satisfies DryRunGate;
 const FORM = Symbol("this form");
 const failed: RunFailure = { tool: "Buffer", form: FORM, end: { kind: "failed", detail: "An unexpected server error occurred." } };
