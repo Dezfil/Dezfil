@@ -1,0 +1,101 @@
+import { isDeletedActor, type AccountActor } from "@/lib/account-actor";
+import type { HistoryTarget } from "@/lib/history-targets";
+import { firstName } from "../sharing/people";
+
+/**
+ * What the hints on Undo and Redo say: one sentence that names whose change
+ * goes, and what it was a change to.
+ */
+
+export type HistoryDirection = "undo" | "redo";
+
+/** Why nothing on this page can be undone or redone, whatever the next step
+ * is: a save was refused because the server has a newer version, or the
+ * person can no longer edit the map. */
+export type HistoryOff =
+  /** `saver` is the first name of who saved it, null when it cannot be told. */
+  | { kind: "stale"; saver: string | null }
+  /** The newer version is the reader's own, from another window. */
+  | { kind: "stale-own" }
+  | { kind: "ended" };
+
+type Steps = HistoryTarget["steps"];
+type Whose = "own" | "deleted" | "unknown" | { name: string };
+
+const WORD = { undo: "Undo", redo: "Redo" } as const;
+
+function whose(author: AccountActor | null, me: string | null): Whose {
+  if (!author) return "unknown";
+  if (isDeletedActor(author)) return "deleted";
+  return author.sqlName === me ? "own" : { name: firstName(author.name) };
+}
+
+/** What the steps changed, each thing once. A layer put on or taken off
+ * brings changes of the map's own with it, its widgets' and its place in the
+ * legend's, which are that same act; alone, it is named for the act. */
+function things(steps: Steps): { names: string[]; map: boolean; op: Steps[number]["op"] } {
+  const layers = new Map<string, { name: string; op: Steps[number]["op"] }>();
+  for (const step of steps) {
+    if (step.scope !== "layer") continue;
+    const known = layers.get(step.targetId)?.op ?? "update";
+    layers.set(step.targetId, { name: step.name, op: step.op === "update" ? known : step.op });
+  }
+  const names = [...layers.values()].map((layer) => layer.name);
+  const map = steps.some((step) => step.scope === "map");
+  const [only] = layers.values();
+  if (layers.size === 1 && only.op !== "update") return { names, map: false, op: only.op };
+  return { names, map, op: "update" };
+}
+
+/** The things in words: two by name, from three on their number. */
+function listed(names: string[], map: boolean): string {
+  const all = names.length + (map ? 1 : 0) > 2 ? [`${names.length} layers`] : [...names];
+  if (map) all.push("this map");
+  return all.join(" and ");
+}
+
+/** What pressing takes back or does again, after the verb: "Jonas’s change
+ * to Collisions", "adding Lane gaps". Empty when no step is known. */
+export function changeWords(steps: Steps, me: string | null): string {
+  if (steps.length === 0) return "";
+  const who = whose(steps[0].author, me), { names, map, op } = things(steps);
+  if (op !== "update") {
+    const act = `${op === "add" ? "adding" : "removing"} ${names[0]}`;
+    if (who === "own" || who === "unknown") return act;
+    return `${who === "deleted" ? "a deleted account" : who.name} ${act}`;
+  }
+  const many = names.length + (map ? 1 : 0) > 1, to = `to ${listed(names, map)}`;
+  if (who === "own") return `your ${many ? "changes" : "change"} ${to}`;
+  if (typeof who === "object") return `${who.name}’s ${many ? "changes" : "change"} ${to}`;
+  return `${many ? "changes" : "a change"} ${to}${who === "deleted" ? " by a deleted account" : ""}`;
+}
+
+/** A sentence of the server's as the end of one of ours: its first word is
+ * small unless it is a name, and its quotes are the page's. */
+function clause(sentence: string): string {
+  return sentence
+    .replace(/"([^"]*)"/g, "“$1”")
+    .replace(/^(An?|The|This|That|These|It|Its|Only|You|Your|Nobody|No|One|Every)\b/, (word) => word.toLowerCase());
+}
+
+/** The hint of a step that cannot be taken: that first, then the reason. */
+export function blockedWords(direction: HistoryDirection, target: HistoryTarget, me: string | null): string {
+  const change = changeWords(target.steps, me);
+  return `Can’t ${direction}${change ? ` ${change}` : ""}${target.reason ? `: ${clause(target.reason)}` : "."}`;
+}
+
+/** The hint while nothing on the page can be undone or redone. */
+export function offWords(direction: HistoryDirection, off: HistoryOff): string {
+  const word = WORD[direction];
+  if (off.kind === "ended") return `${word} is off: you can no longer edit this map.`;
+  const saved = off.kind === "stale-own" ? "you saved a newer version somewhere else"
+    : off.saver ? `${off.saver} saved a newer version` : "a newer version was saved";
+  return `${word} is off until you reload: ${saved}.`;
+}
+
+/** The hint of a step that can be taken, or the bare word while what it would
+ * do is not read yet. */
+export function stepWords(direction: HistoryDirection, target: HistoryTarget | undefined, me: string | null): string {
+  const change = target ? changeWords(target.steps, me) : "";
+  return change ? `${WORD[direction]} ${change}` : WORD[direction];
+}

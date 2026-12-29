@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
+import { awaitingHistory, historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
 import type { Bounds } from "@/lib/geo-bounds";
 import { readApiError } from "../api";
 import type { CameraHandle } from "../map/camera-handle";
@@ -43,7 +43,7 @@ export function useBuilderMutations({
   }, []);
   const [historyRead, requestHistory] = useState(0);
   const edited = useCallback(() => {
-    setHistory({ canUndo: false, canRedo: false });
+    setHistory(awaitingHistory);
     requestHistory(value => value + 1);
   }, [setHistory]);
   useEffect(() => {
@@ -219,7 +219,7 @@ export function useBuilderMutations({
     setHistory,
     target: direction => {
       const facts = historyRef.current;
-      return historyControl(facts, direction, undefined, sequence.stale || sequence.pending).disabled ? null : facts.editRevision ?? null;
+      return historyControl(facts, direction, { saving: sequence.stale || sequence.pending }).disabled ? null : facts.editRevision ?? null;
     },
     setSelectedId,
     replaceRenders,

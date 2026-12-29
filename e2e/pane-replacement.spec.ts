@@ -123,7 +123,7 @@ test("the assistant's door is the top bar's; the stage stack carries none", asyn
     .evaluateAll((els) =>
       els.map((el) => el.getAttribute("aria-label") ?? el.textContent ?? ""),
     );
-  const redoAt = names.findIndex((n) => n === "Redo");
+  const redoAt = names.findIndex((n) => /redo/i.test(n));
   expect(redoAt).toBeGreaterThanOrEqual(0);
   expect(names[redoAt + 1]).toMatch(/Open assistant|Close assistant/);
 

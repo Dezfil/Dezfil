@@ -161,7 +161,7 @@ test.describe("2: one door, in the header's left group", () => {
     await expect(doors).toHaveCount(1);
     await expect(page.locator("#header-actions-left").getByRole("button", { name: "Open assistant", exact: true })).toHaveCount(1);
     const names = await page.locator("#header-actions-left button, #header-actions-left a").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
-    expect(names[names.indexOf("Redo") + 1]).toBe("Open assistant");
+    expect(names[names.findIndex((name) => /redo/i.test(name ?? "")) + 1]).toBe("Open assistant");
     expect(await page.locator("[data-stage-anchor], [class*='stageStack']").getByRole("button", { name: /assistant/i }).count()).toBe(0);
     expect(errors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
   });

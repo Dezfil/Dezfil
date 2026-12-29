@@ -385,9 +385,9 @@ test("builder correctness II — the browser regressions", async ({
 
   await test.step("compact header controls expose their full accessible names at 1024×600", async () => {
     await page.setViewportSize({ width: 1024, height: 600 });
-    // Accessible names retain the action prefix while disclosing the target.
+    // Accessible names say what each would do, or that there is nothing to.
     // The visible text label is display:none at this width.
-    for (const name of [/^Undo/, /^Redo/]) {
+    for (const name of [/undo/i, /redo/i]) {
       await expect(
         page.getByRole("button", { name }),
       ).toBeVisible();

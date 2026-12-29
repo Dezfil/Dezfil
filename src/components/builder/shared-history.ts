@@ -1,23 +1,45 @@
-import { isDeletedActor } from "@/lib/account-actor";
 import type { HistoryAvailability } from "@/lib/metadata/history";
 import type { HistoryTarget } from "@/lib/history-targets";
-import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { DocumentSequence } from "../document-sequence";
+import { blockedWords, offWords, stepWords, type HistoryDirection, type HistoryOff } from "./history-words";
+
+export type { HistoryDirection, HistoryOff } from "./history-words";
 
 export interface SharedHistory extends HistoryAvailability {
   editRevision?: string;
+  /** Undefined until it is read, null when there is nothing to take. */
   undoTarget?: HistoryTarget | null;
   redoTarget?: HistoryTarget | null;
+  /** An edit was saved and its history is not read yet: neither button works,
+   * and each keeps the words it had. */
+  waiting?: boolean;
 }
-export function historyControl(history: SharedHistory, direction: "undo" | "redo", map?: MapWithLayers, stale = false) {
-  const verb = direction === "undo" ? "Undo" : "Redo";
+
+/** What an edit leaves of the history until the new one is read. */
+export function awaitingHistory(known: SharedHistory): SharedHistory {
+  return { ...known, canUndo: false, canRedo: false, waiting: true };
+}
+
+/** Why the page's document stopped taking changes, as far as its sequence of
+ * writes knows: who saved the newer version is not in a refusal. */
+export function historyOff(sequence: Pick<DocumentSequence, "stale" | "accessLost"> | undefined): HistoryOff | null {
+  if (!sequence?.stale) return null;
+  return sequence.accessLost ? { kind: "ended" } : { kind: "stale", saver: null };
+}
+
+/** One of the two buttons: what its hint says, whether it works, and whether
+ * the hint offers the shortcut, which a hint that says "off" does not. */
+export function historyControl(history: SharedHistory, direction: HistoryDirection, { me = null, off = null, saving = false }: {
+  /** The reader's SQL name: their own steps are "your". */
+  me?: string | null;
+  off?: HistoryOff | null;
+  /** A save is on its way: the button waits for it and says what it said. */
+  saving?: boolean;
+} = {}): { action: string; disabled: boolean; offered: boolean } {
+  if (off) return { action: offWords(direction, off), disabled: true, offered: false };
   const target = history[direction === "undo" ? "undoTarget" : "redoTarget"];
-  const descriptions = target?.steps.map(step => {
-    const actor = isDeletedActor(step.author) ? "Deleted account" : step.author ? `${step.author.name} (${step.author.sqlName})` : "Unknown";
-    const name = step.scope === "map" ? map?.name ?? step.targetId : map?.layers.find(layer => layer.id === step.targetId)?.name ?? step.targetId;
-    return `${actor} · ${name} · ${step.op}`;
-  });
-  return {
-    action: [verb, ...new Set(descriptions), ...(target?.reason ? [target.reason] : [])].join(" · "),
-    disabled: stale || !history[direction === "undo" ? "canUndo" : "canRedo"] || !target?.eligible,
-  };
+  if (target === null) return { action: `Nothing to ${direction}`, disabled: true, offered: false };
+  if (target && !target.eligible) return { action: blockedWords(direction, target, me), disabled: true, offered: false };
+  const ready = !!target && history[direction === "undo" ? "canUndo" : "canRedo"];
+  return { action: stepWords(direction, target, me), disabled: saving || !!history.waiting || !ready, offered: true };
 }
