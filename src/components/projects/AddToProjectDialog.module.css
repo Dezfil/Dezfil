@@ -389,6 +389,26 @@
 /* A phone has no hint to read a cut name in: a project's name and who is in
    it stand one under the other, whole. */
 @media (max-width: 480px) {
+  /* What is picked stands above; the action has the rest of its row. */
+  .foot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .status {
+    flex-basis: 100%;
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .foot > .go {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: max-content;
+  }
+
   .pRow {
     flex-wrap: wrap;
     row-gap: 1px;

@@ -5,6 +5,7 @@ import {
   everythingLine,
   membersLine,
   missLine,
+  activeMembers,
   namesWithMore,
   orderedPeople,
   transferable,
@@ -23,6 +24,11 @@ const dee = person("dee", "Dee Nakamura", "viewer");
 describe("the dialog's people", () => {
   it("pins the owner first, then the active members by name, then the deactivated", () => {
     expect(orderedPeople([cy, dee, bo, ada]).map((p) => p.sqlName)).toEqual(["ada", "bo", "dee", "cy"]);
+  });
+
+  it("counts as able to open the project only who is active and not its owner", () => {
+    expect(activeMembers([ada, cy, dee, bo]).map((p) => p.sqlName)).toEqual(["bo", "dee"]);
+    expect(activeMembers([ada, cy])).toEqual([]);
   });
 
   it("hands the project over only to an active member", () => {

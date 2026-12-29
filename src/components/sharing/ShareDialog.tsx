@@ -1,21 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { FieldBox, Select } from "../ui/Field";
+import { FieldBox } from "../ui/Field";
 import { CheckIcon, ChevronIcon, PlugIcon, XIcon } from "../ui/icons";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Face } from "../people/Face";
+import { Spinner } from "../Spinner";
+import { HandOver } from "./HandOver";
 import { initials, type PersonLabel, type ProjectPersonWire } from "./people";
-import { findPeople, readPeople, removePerson, setRole, transferProject } from "./share-client";
+import { carryOut, noteOf, type Outcome, type ShareAct } from "./share-acts";
+import { findPeople, readPeople } from "./share-client";
 import {
   connectionLines,
   everythingLine,
   listNames,
   missLine,
   orderedPeople,
+  roleAllows,
   roleTitle,
   roleWithArticle,
   transferable,
@@ -29,13 +33,14 @@ import styles from "./ShareDialog.module.css";
 
 /**
  * The share dialog, one sheet: the people field with the Viewer or Editor
- * choice and Add on top, the directory searched behind it; the project's
- * people below, its owner pinned first, each with a role menu and a remove
- * revealed on hover or focus, a deactivated member dimmed and marked; the
- * hand-over revealed under the owner's row from its menu or a member's
- * "Make owner", with its one confirming sentence; and the quiet line naming
- * a dataset that refreshes through one of the owner's connections. Thin
- * over the API: every change is the API's, every refusal its words.
+ * choice and Add on top, what the picked role gives under it, the directory
+ * searched behind it; the project's people below, its owner pinned first,
+ * each with a role menu and a remove revealed on hover or focus, a
+ * deactivated member dimmed and marked; the hand-over revealed under the
+ * owner's row from a member's "Make owner…"; and the quiet line naming a
+ * dataset that refreshes through one of the owner's connections. Thin over
+ * the API: every change is the API's, and what is said of one that did not
+ * go through is worked out in share-acts.
  */
 
 const SEARCH_MS = 150;
@@ -74,17 +79,21 @@ export function ShareDialog({
   const [picked, setPicked] = useState<PersonLabel[]>([]);
   const [role, setRoleChoice] = useState<MemberRole>("viewer");
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [status, setStatus] = useState<Status | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [handOver, setHandOver] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; reload?: boolean } | null>(null);
+  // Who the hand-over is for, whose menu opened it, and by which press.
+  const [handOver, setHandOver] = useState<{ to: string; from: string; press: number } | null>(null);
   const field = useRef<HTMLInputElement>(null);
+  const members = useRef<HTMLDivElement>(null);
   const resultsId = useId();
 
   useEffect(() => {
     let cancelled = false;
     readPeople(projectId).then(
       (answer) => {
-        if (!cancelled) setPeople(answer);
+        // A change made meanwhile was answered with newer people.
+        if (!cancelled) setPeople((known) => known ?? answer);
       },
       (e: unknown) => {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
@@ -106,7 +115,7 @@ export function ShareDialog({
           if (!cancelled) setFound({ for: typed, people: answer });
         },
         (e: unknown) => {
-          if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+          if (!cancelled) setNote({ text: e instanceof Error ? e.message : String(e) });
         },
       );
     }, SEARCH_MS);
@@ -131,14 +140,23 @@ export function ShareDialog({
   });
   const addable = rows.filter((r) => r.state === null);
 
-  /** A change landed: the people as the API now answers them, and every
-   * mark that counts them re-reads. */
-  const landed = useCallback((next: ProjectPersonWire[], said: Status | null) => {
+  /** The people as they were just read or answered; every mark that counts
+   * them re-reads. */
+  const learned = (next: ProjectPersonWire[]) => {
     setPeople(next);
-    setStatus(said);
-    setError(null);
+    setLoadError(null);
     invalidateProjectPeople();
-  }, []);
+  };
+
+  /** Send one change. Gives the people it left behind when it is stored;
+   * else says what did not happen, and gives nothing. */
+  const carry = async (act: ShareAct, untried: PersonLabel[] = []): Promise<Extract<Outcome, { is: "done" }> | null> => {
+    const outcome = await carryOut(projectId, act, me);
+    if (outcome.is === "done") return outcome;
+    if (outcome.is === "refused" && outcome.people) learned(outcome.people);
+    setNote(noteOf(act, outcome, untried));
+    return null;
+  };
 
   const pick = (person: PersonLabel) => {
     setPicked((list) => (list.some((p) => p.sqlName === person.sqlName) ? list : [...list, person]));
@@ -149,86 +167,86 @@ export function ShareDialog({
     field.current?.focus();
   };
 
-  const add = async () => {
-    if (busy || picked.length === 0) return;
+  /** One press at a time; the last one's note goes as the next begins. */
+  const press = async (work: () => Promise<void>) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
-    const added: string[] = [];
-    let next: ProjectPersonWire[] | null = null;
+    setNote(null);
     try {
-      for (const person of picked) {
-        next = await setRole(projectId, person.sqlName, role);
+      await work();
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+
+  const add = () => {
+    if (picked.length === 0) return;
+    void press(async () => {
+      const added: string[] = [];
+      for (const [at, person] of picked.entries()) {
+        const done = await carry({ kind: "add", person, role }, picked.slice(at + 1));
+        if (!done?.people) break;
+        learned(done.people);
+        // Two people may share a name, never a SQL name.
+        setPicked((list) => list.filter((p) => p.sqlName !== person.sqlName));
         added.push(person.name);
       }
-      landed(next!, { text: <>Added <b>{listNames(added)}</b> as {roleTitle(role)}.</> });
-      setPicked([]);
-    } catch (e) {
-      if (next) landed(next, added.length ? { text: <>Added <b>{listNames(added)}</b> as {roleTitle(role)}.</> } : null);
-      setPicked((list) => list.filter((p) => !added.includes(p.name)));
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+      if (added.length > 0) setStatus({ text: <>Added <b>{listNames(added)}</b> as {roleTitle(role)}.</> });
+    });
   };
 
-  const change = async (person: ProjectPersonWire, to: MemberRole) => {
-    if (busy || person.role === to) return;
-    setBusy(true);
-    try {
-      landed(await setRole(projectId, person.sqlName, to), { text: <><b>{person.name}</b> is now {roleWithArticle(to)}.</> });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+  const change = (person: ProjectPersonWire, to: MemberRole) => {
+    if (person.role === to) return;
+    void press(async () => {
+      const done = await carry({ kind: "role", person, role: to });
+      if (!done?.people) return;
+      learned(done.people);
+      setStatus({ text: <><b>{person.name}</b> is now {roleWithArticle(to)}.</> });
+    });
   };
 
-  const remove = async (person: ProjectPersonWire) => {
-    if (busy || person.role === "owner") return;
-    setBusy(true);
+  const remove = (person: ProjectPersonWire) => {
+    if (person.role === "owner") return;
     const was = person.role;
-    try {
-      const next = await removePerson(projectId, person.sqlName);
+    void press(async () => {
+      const done = await carry({ kind: "remove", person });
+      if (!done?.people) return;
+      learned(done.people);
       // Undo puts an active person back with the role they held; a
       // deactivated one could not be given a role again.
-      const undo = person.deactivated ? undefined : () => void restore(person, was);
-      landed(next, { text: <>Removed <b>{person.name}</b>.</>, undo });
-      if (handOver === person.sqlName) setHandOver(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+      setStatus({ text: <>Removed <b>{person.name}</b>.</>, undo: person.deactivated ? undefined : () => restore(person, was) });
+      setHandOver((now) => (now?.to === person.sqlName ? null : now));
+    });
   };
 
-  const restore = async (person: PersonLabel, was: MemberRole) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      landed(await setRole(projectId, person.sqlName, was), null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const restore = (person: PersonLabel, was: MemberRole) =>
+    void press(async () => {
+      const done = await carry({ kind: "restore", person, role: was });
+      if (!done?.people) return;
+      learned(done.people);
+      setStatus(null);
+    });
 
-  const handOverTo = async () => {
-    const to = handOver ? held.get(handOver) : undefined;
-    if (busy || !to) return;
-    setBusy(true);
-    try {
-      await transferProject(projectId, to.sqlName);
+  const handOverTo = (to: ProjectPersonWire) =>
+    void press(async () => {
+      if (!(await carry({ kind: "transfer", person: to }))) return;
       invalidateProjectPeople();
       onTransferred(`${to.name} owns ${projectName} now.`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(false);
-    }
+    });
+
+  /** Put away, its focus goes back to the menu it was opened from. */
+  const cancelHandOver = () => {
+    const row = members.current?.querySelector<HTMLElement>(`[data-member="${handOver?.from}"]`);
+    setHandOver(null);
+    row?.querySelector("button")?.focus();
   };
 
   const ordered = people ? orderedPeople(people) : [];
   const eligible = people ? transferable(people) : [];
-  const recipient = handOver ? held.get(handOver) : undefined;
+  const recipient = eligible.find((p) => p.sqlName === handOver?.to);
+  const allows = roleAllows(role);
   const lines = connectionLines(tables, me);
   const showResults = resultsOpen && typed !== "" && hits !== null;
 
@@ -246,7 +264,7 @@ export function ShareDialog({
             {picked.map((person) => (
               <span key={person.sqlName} className={styles.token} data-picked={person.sqlName}>
                 <Face person={person} letters={initials(person.name)} className={styles.avatar} />
-                {person.name}
+                <span className={styles.name} title={person.name}>{person.name}</span>
                 <button
                   type="button"
                   aria-label={`Take ${person.name} off the list`}
@@ -280,7 +298,7 @@ export function ShareDialog({
                 } else if (e.key === "Enter") {
                   e.preventDefault();
                   if (showResults && addable[active]) pick(addable[active].person);
-                  else void add();
+                  else add();
                 } else if (e.key === "Backspace" && query === "" && picked.length > 0) {
                   setPicked((list) => list.slice(0, -1));
                 } else if (e.key === "Escape" && showResults) {
@@ -299,7 +317,7 @@ export function ShareDialog({
               </button>
             ))}
           </span>
-          <Button variant="primary" className={styles.addBtn} disabled={picked.length === 0} busy={busy && picked.length > 0} onClick={() => void add()}>
+          <Button variant="primary" className={styles.addBtn} disabled={picked.length === 0} busy={busy && picked.length > 0} onClick={add}>
             Add
           </Button>
           {showResults && (
@@ -333,7 +351,15 @@ export function ShareDialog({
           )}
         </div>
 
-        {error && <ErrorNote message={error} onDismiss={() => setError(null)} />}
+        <p className={styles.allows} aria-live="polite" data-role-allows={role}>
+          <b>{allows.who}</b> {allows.can}
+        </p>
+
+        {note && (
+          <ErrorNote message={note.text} onDismiss={() => setNote(null)}>
+            {note.reload && <Button onClick={() => window.location.reload()}>Reload the page</Button>}
+          </ErrorNote>
+        )}
         {loadError && (
           <ErrorNote
             message={loadError}
@@ -344,53 +370,40 @@ export function ShareDialog({
           />
         )}
 
+        {!loadError && (
+          <div className={styles.listHead}>
+            People with access {people && <small>{ordered.length}</small>}
+          </div>
+        )}
+        {!people && !loadError && (
+          <p className={styles.loading} role="status" data-share-loading>
+            <Spinner />
+            Loading people…
+          </p>
+        )}
         {people && (
           <>
-            <div className={styles.listHead}>
-              People with access <small>{ordered.length}</small>
-            </div>
-            <div className={styles.members} data-share-members>
+            <div className={styles.members} ref={members} data-share-members>
               {ordered.map((person) => (
                 <MemberRow
                   key={person.sqlName}
                   person={person}
                   me={me}
-                  canHandOver={eligible.length > 0}
                   busy={busy}
-                  onRole={(to) => void change(person, to)}
-                  onRemove={() => void remove(person)}
-                  onHandOver={() => setHandOver(person.role === "owner" ? (eligible[0]?.sqlName ?? null) : person.sqlName)}
+                  onRole={(to) => change(person, to)}
+                  onRemove={() => remove(person)}
+                  onHandOver={() => setHandOver((now) => ({ to: person.sqlName, from: person.sqlName, press: (now?.press ?? 0) + 1 }))}
                 >
                   {person.role === "owner" && recipient && (
-                    <div className={styles.handOver} data-hand-over>
-                      <div className={styles.handOverLine}>
-                        Make
-                        <Select
-                          className={styles.recipient}
-                          aria-label="New owner"
-                          value={recipient.sqlName}
-                          onChange={(e) => setHandOver(e.target.value)}
-                        >
-                          {eligible.map((p) => (
-                            <option key={p.sqlName} value={p.sqlName}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </Select>
-                        the owner
-                      </div>
-                      <p>
-                        {recipient.name.split(/\s+/)[0]} becomes the owner of {projectName}. You stay as Editor. Items keep their owners.
-                      </p>
-                      <div className={styles.handOverActs}>
-                        <Button variant="quiet" onClick={() => setHandOver(null)} disabled={busy}>
-                          Cancel
-                        </Button>
-                        <Button variant="primary" busy={busy} onClick={() => void handOverTo()} data-hand-over-confirm>
-                          Transfer ownership
-                        </Button>
-                      </div>
-                    </div>
+                    <HandOver
+                      key={handOver?.press}
+                      recipient={recipient}
+                      eligible={eligible}
+                      busy={busy}
+                      onPick={(to) => setHandOver((now) => now && { ...now, to })}
+                      onCancel={cancelHandOver}
+                      onConfirm={() => handOverTo(recipient)}
+                    />
                   )}
                 </MemberRow>
               ))}
@@ -457,7 +470,6 @@ function Who({
 function MemberRow({
   person,
   me,
-  canHandOver,
   busy,
   onRole,
   onRemove,
@@ -466,7 +478,6 @@ function MemberRow({
 }: {
   person: ProjectPersonWire;
   me: string | null;
-  canHandOver: boolean;
   busy: boolean;
   onRole: (role: MemberRole) => void;
   onRemove: () => void;
@@ -476,15 +487,7 @@ function MemberRow({
   const owner = person.role === "owner";
   let roleCell: ReactNode;
   if (person.role === "owner") {
-    roleCell = canHandOver ? (
-      <RoleMenu person={person} current="Owner">
-        <MenuItem onSelect={onHandOver} start={<span className={styles.mark} />}>
-          Transfer ownership…
-        </MenuItem>
-      </RoleMenu>
-    ) : (
-      <span className={styles.roleText}>Owner</span>
-    );
+    roleCell = <span className={styles.roleText}>Owner</span>;
   } else if (person.deactivated) {
     // A deactivated member's grant is inert and cannot be changed; their
     // row stays, marked, until the owner removes it.
@@ -504,7 +507,7 @@ function MemberRow({
         ))}
         <MenuLine />
         <MenuItem onSelect={onHandOver} start={<span className={styles.mark} />}>
-          Make owner
+          Make owner…
         </MenuItem>
       </RoleMenu>
     );

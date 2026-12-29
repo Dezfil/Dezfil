@@ -10,10 +10,10 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Spinner } from "../Spinner";
 import { Tabs, type TabSpec } from "../ui/Tabs";
+import { activeMembers } from "../sharing/share-model";
 import { useProjectPeople } from "../sharing/use-project-people";
 import { useProjectFact } from "../shell/use-project-name";
 import { KindIcon } from "./ProjectPicture";
-import { activeMembers } from "./access-model";
 import type { DependencyWire } from "./add-model";
 import { readJson, type CatalogueState } from "./home-read";
 import {

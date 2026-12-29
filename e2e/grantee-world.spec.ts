@@ -67,7 +67,7 @@ test("an Editor and a Viewer see the shared project as theirs to use, never to o
         await expect(page.getByRole("heading", { name: project, level: 1 })).toBeVisible();
         await expect(page.getByText(`${role} · ${ada.name}’s project`, { exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Export project" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Add to project" })).toHaveCount(role === "Editor" ? 1 : 0);
+        await expect(page.getByRole("button", { name: "Add items" })).toHaveCount(role === "Editor" ? 1 : 0);
         await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
         // A member's More holds leaving the project and nothing an owner does.
         await page.getByRole("button", { name: "More", exact: true }).click();

@@ -291,12 +291,12 @@ test("the Projects list and the project home", async ({
 
     // The ghost tile is the same flow; duplicates are allowed.
     await page
-      .getByRole("button", { name: /New project A name, nothing else/ })
+      .getByRole("button", { name: /New project Keep maps and data together, and share them/ })
       .click();
     await createViaDialog(page, P2);
     await expect(cardNamed(page, P2)).toBeVisible();
     await page
-      .getByRole("button", { name: /New project A name, nothing else/ })
+      .getByRole("button", { name: /New project Keep maps and data together, and share them/ })
       .click();
     await createViaDialog(page, P3);
     await expect(cardNamed(page, P3)).toBeVisible();
@@ -445,7 +445,7 @@ test("the Projects list and the project home", async ({
       .toEqual({ view: "grid", sort: "updated" });
   });
 
-  await test.step("the unfiled summary matches the API's own unfiled counts", async () => {
+  await test.step("the line on what is in no project matches the API's own counts", async () => {
     // One unfiled map guarantees the strip appears; the exact numbers
     // come from the server's answers, residue included, so the
     // assertion holds the SCREEN's counting on any instance.
@@ -657,11 +657,14 @@ test("the Projects list and the project home", async ({
     await expect(callout2).toBeVisible();
   });
 
-  await test.step("dissolution from the home: stated, confirmed, returned to Projects", async () => {
+  await test.step("deletion from the home: stated, confirmed, returned to Projects", async () => {
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Delete project" }).click();
     await expect(
-      page.getByText("its maps and workflows stay, unfiled", { exact: false }),
+      page.getByRole("dialog", { name: "Delete project" }).getByText(
+        "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.",
+        { exact: true },
+      ),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Delete project", exact: true })
@@ -1067,7 +1070,7 @@ test("the project home: facts that drop zeros, only the sections with something,
       const labels = await acts.locator("button, [role=group]").evaluateAll((els) =>
         els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? ""),
       );
-      expect.soft(labels).toEqual(["Add to project", "Export project", "Share", "More"]);
+      expect.soft(labels).toEqual(["Add items", "Export project", "Share", "More"]);
     });
 
     await test.step("the switch under the head where the list screens keep it; the head's four controls at one height", async () => {
@@ -1103,7 +1106,7 @@ test("the project home: facts that drop zeros, only the sections with something,
         const acts = page.locator("[data-head-acts]");
         await expect(acts.getByRole("button", { name: "More", exact: true })).toBeVisible();
         const heights: number[] = [];
-        for (const name of ["Add to project", "Export project", "Share", "More"]) {
+        for (const name of ["Add items", "Export project", "Share", "More"]) {
           heights.push((await settle(acts.getByRole("button", { name, exact: true }))).height);
         }
         expect.soft(heights, `${viewport.width}: the four head controls at one height`).toEqual([heights[0], heights[0], heights[0], heights[0]]);
@@ -1180,7 +1183,10 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(page.locator('[data-sec-card="dataset"]').filter({ hasText: `hm_c_${run}` })).toContainText("No geometry");
       await dataCard.hover();
       await expect(dataCard.locator("[class*='acts']")).toHaveCount(0);
-      const when = dataCard.locator("[class*='cardWhen']");
+      const when = dataCard.locator("[data-card-when]");
+      // The name has its line to itself, the time the one under it.
+      const nameBox = (await dataCard.getByText(`hm_a_${run}`, { exact: true }).boundingBox())!;
+      expect((await when.boundingBox())!.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
       await expect.poll(() => when.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
       await dataCard.getByRole("link", { name: `Open hm_a_${run}` }).click();
       await expect(page).toHaveURL(new RegExp(`/tables/hm_a_${run}$`));
@@ -1280,7 +1286,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       // This reaches the empty head too: Add and the menu at one height (the
       // head does not animate; a direct read).
       const emptyActs = page.locator("[data-head-acts]");
-      const addH = (await emptyActs.getByRole("button", { name: "Add to project", exact: true }).boundingBox())!.height;
+      const addH = (await emptyActs.getByRole("button", { name: "Add items", exact: true }).boundingBox())!.height;
       const moreH = (await emptyActs.getByRole("button", { name: "More", exact: true }).boundingBox())!.height;
       expect.soft(Math.abs(addH - moreH), "the empty head's Add and menu at one height").toBeLessThanOrEqual(1);
       const plate = page.locator("[data-empty-plate]");
@@ -1575,7 +1581,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
           : route.fallback(),
       );
       await page.goto(`/projects/${home}`);
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(dialog.getByText("Workspace read failed for the test.")).toBeVisible();
       await expect(dialog.locator("[data-tab-count]")).toHaveCount(0);
@@ -1586,7 +1592,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
     await test.step("the head's Add opens the window on Maps; the tabs count what is not in the project", async () => {
       await page.goto(`/projects/${home}`);
       await expect(page.getByRole("heading", { name: "Data", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("tab", { name: /^Maps/ })).toHaveAttribute("aria-selected", "true");
@@ -1676,7 +1682,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       expect(ids(tMapOnly)).toEqual([home]);
       expect(ids(tOut)).toEqual([home]);
       // Reopened, the picker no longer offers what joined.
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const again = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(again.locator("[data-picker-row]").filter({ hasText: P("Layered map") })).toHaveCount(0);
       await page.keyboard.press("Escape");

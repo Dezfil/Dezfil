@@ -106,6 +106,8 @@ export type PeopleRead =
   | { status: "failed" }
   | { status: "ready"; people: readonly ProjectPersonWire[] };
 const LOADING: PeopleRead = { status: "loading" };
+/** The people, once they are known. */
+export const peopleRead = (read: PeopleRead | undefined) => (read?.status === "ready" ? read.people : undefined);
 
 /** The people of each project asked for, asked of the server again whenever
  * this mounts and whenever they change: for a page that says who is about to
@@ -136,6 +138,8 @@ export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string,
     return () => {
       round = -1;
       window.removeEventListener(PEOPLE_CHANGED_EVENT, again);
+      // Asked for again later, they are asked of the server again.
+      setAnswers(new Map());
     };
   }, [key]);
   return useMemo(

@@ -36,6 +36,15 @@
   font-weight: 600;
 }
 
+/* In place of the buttons, for a reader who cannot add. */
+.filledBy {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
 .creates {
   display: flex;
   flex-wrap: wrap;

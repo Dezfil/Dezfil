@@ -60,7 +60,7 @@ const route = {
   tables: () => import("@/app/api/tables/route"),
   recipes: () => import("@/app/api/recipes/route"),
 };
-type ProjectWire = { id: string; owner: { name: string; sqlName: string }; role: string; mapCount: number; publishedMapCount: number; recipeCount: number; tableCount: number };
+type ProjectWire = { id: string; owner: { name: string; sqlName: string }; ownerDeactivated: boolean; role: string; mapCount: number; publishedMapCount: number; recipeCount: number; tableCount: number };
 const listed = async (account: string) => (await call(route.projects, account, "/api/projects")).body as ProjectWire[];
 function snapshot() {
   return ["projects", "project_people", "project_datasets", "maps", "recipes", "data_tables"].map(name => db.prepare(`SELECT * FROM ${name} ORDER BY 1`).all());
@@ -74,6 +74,23 @@ describe("projects over reach", () => {
     expect(shape(await listed("viv"))).toEqual([["P", "pat", "viewer"]]);
     expect(await listed("zed")).toEqual([]);
     expect(await listed("out")).toEqual([]);
+  });
+
+  it("says to everyone in it that a project's owner is deactivated, listed and read, and only then", async () => {
+    const setStatus = (id: string, status: string) => db.prepare("UPDATE accounts SET status = ? WHERE id = ?").run(status, id);
+    const told = async (account: string, id: string) => {
+      const read = (await call(route.project, account, `/api/projects/${id}`, { id })).body as ProjectWire;
+      return [read.ownerDeactivated, (await listed(account)).find(p => p.id === id)!.ownerDeactivated];
+    };
+    for (const account of ["pat", "ada", "viv"]) expect(await told(account, "P"), account).toEqual([false, false]);
+    setStatus("pat", "deactivated");
+    for (const account of ["ada", "viv"]) expect(await told(account, "P"), account).toEqual([true, true]);
+    // Ada's own project is not Pat's.
+    expect(await told("ada", "A")).toEqual([false, false]);
+    setStatus("pat", "active");
+    // One of its people who is deactivated says nothing about the project.
+    setStatus("ada", "deactivated");
+    expect(await told("viv", "P")).toEqual([false, false]);
   });
 
   it("counts everything filed in a reached project, whoever owns it, the same for every reader", async () => {

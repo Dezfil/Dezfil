@@ -68,6 +68,21 @@ export function CardLink({
   );
 }
 
+/** The card's name and when it last changed. On a project's page each has a
+ * line of its own, so that a long name can be read; elsewhere they share one. */
+export function CardName({ name, onProject = false, children }: { name: string; onProject?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={onProject ? styles.nameAlone : gallery.cardTop}>
+      <span className={gallery.cardName} title={name}>
+        {name}
+      </span>
+      <span className={onProject ? styles.when : gallery.cardWhen} data-card-when>
+        {children}
+      </span>
+    </div>
+  );
+}
+
 /** The picture's height a project's home draws; another host may draw it
  * taller. */
 const STRIP_HEIGHT = 112;
@@ -76,10 +91,13 @@ export function MapCard({
   map: m,
   owner,
   stripHeight = STRIP_HEIGHT,
+  onProject,
 }: {
   map: MapOverview;
   owner: PersonLabel | null;
   stripHeight?: number;
+  /** Whether the card stands on a project's page. */
+  onProject?: boolean;
 }) {
   return (
     <CardFrame kind="map">
@@ -88,14 +106,9 @@ export function MapCard({
           <MapStrip map={m} />
         </div>
         <div className={gallery.cardBody}>
-          <div className={gallery.cardTop}>
-            <span className={gallery.cardName} title={m.name}>
-              {m.name}
-            </span>
-            <span className={gallery.cardWhen}>
-              <LastChanged value={m} />
-            </span>
-          </div>
+          <CardName name={m.name} onProject={onProject}>
+            <LastChanged value={m} />
+          </CardName>
           <div className={gallery.cardChips}>
             <PublishChip published={m.published} />
             <LayerCount count={m.layerCount} colors={m.layerColors} />
@@ -137,6 +150,7 @@ export function WorkflowCard({
   groupOf,
   owner,
   stripHeight = STRIP_HEIGHT,
+  onProject,
 }: {
   owner: PersonLabel | null;
   workflow: WorkflowListing;
@@ -146,6 +160,8 @@ export function WorkflowCard({
   lastRun: string | null | "unreadable" | "pending";
   groupOf: (operation: string) => string | null;
   stripHeight?: number;
+  /** Whether the card stands on a project's page. */
+  onProject?: boolean;
 }) {
   return (
     <CardFrame kind="workflow">
@@ -169,24 +185,25 @@ export function WorkflowCard({
           </span>
         </div>
         <div className={gallery.cardBody}>
-          <div className={gallery.cardTop}>
-            <span className={gallery.cardName} title={w.name}>
-              {w.name}
-            </span>
-            <span className={gallery.cardWhen}><LastChanged value={w} /></span>
-          </div>
+          <CardName name={w.name} onProject={onProject}>
+            <LastChanged value={w} />
+          </CardName>
           <div className={gallery.cardChips}>
             <WorkflowStatusChip summary={w.summary} />
-            <span
-              className={gallery.chip}
-              title={
-                lastRun === "unreadable"
-                  ? "The run history couldn't be read"
-                  : undefined
-              }
-            >
-              {lastRunLabel(lastRun === "pending" ? "unreadable" : lastRun, formatRelativeTime)}
-            </span>
+            {/* The status beside it says already that nothing ran. */}
+            {!(onProject && lastRun === null) && (
+              <span
+                className={gallery.chip}
+                title={
+                  lastRun === "unreadable"
+                    ? "The run history couldn't be read"
+                    : undefined
+                }
+                data-last-run
+              >
+                {lastRunLabel(lastRun === "pending" ? "unreadable" : lastRun, formatRelativeTime)}
+              </span>
+            )}
           </div>
         </div>
       </CardLink>

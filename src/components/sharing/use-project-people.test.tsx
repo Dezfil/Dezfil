@@ -91,6 +91,18 @@ describe("the people of a project, asked now", () => {
     expect(now.get("p1")).toEqual({ status: "ready", people: [] });
   });
 
+  it("are not known from the last time when the same project is asked for once more", async () => {
+    await render(<Now ids={["p1"]} />);
+    expect(now.get("p1")).toEqual({ status: "ready", people: [person("ada")] });
+    await render(<Now ids={[]} />);
+    let land!: (people: ProjectPersonWire[]) => void;
+    answer = () => new Promise((resolve) => { land = resolve; });
+    await render(<Now ids={["p1"]} />);
+    expect([asked.length, now.get("p1")]).toEqual([2, { status: "loading" }]);
+    await act(async () => { land([]); await new Promise((r) => setTimeout(r, 0)); });
+    expect(now.get("p1")).toEqual({ status: "ready", people: [] });
+  });
+
   it("ask nothing when no project is one's own", async () => {
     await render(<Now ids={[]} />);
     expect(asked).toEqual([]);

@@ -478,6 +478,14 @@ export const PROJECT_SCHEMAS = {
         $ref: "#/components/schemas/Person",
         description: "The project's owner.",
       },
+      ownerDeactivated: {
+        type: "boolean",
+        description:
+          "The owner's account is deactivated. Nobody can change the " +
+          "project's name, note or people, or add to it, until an " +
+          "admin turns the account back on; its people can still open " +
+          "what is in it.",
+      },
       role: {
         type: "string",
         enum: ["owner", "editor", "viewer"],
@@ -492,6 +500,7 @@ export const PROJECT_SCHEMAS = {
       "name",
       "note",
       "owner",
+      "ownerDeactivated",
       "role",
       "createdAt",
       "updatedAt",

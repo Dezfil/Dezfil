@@ -617,7 +617,7 @@ export function AddToProjectDialog({
                     </span>
                     {/* The plain name; someone else's names its owner on
                         the line under it. */}
-                    <span className={styles.dsName}>{d.name}</span>
+                    <span className={styles.dsName} title={d.name}>{d.name}</span>
                     <span className={styles.dsMeta}>
                       {SOURCE_WORDS[d.source] ?? d.source} ·{" "}
                       {d.rowCount.toLocaleString("en-US")} row
@@ -718,6 +718,7 @@ export function AddToProjectDialog({
         </Button>
         <Button
           variant="primary"
+          className={styles.go}
           onClick={() => void confirm()}
           disabled={!canConfirm}
           busy={submitting}
