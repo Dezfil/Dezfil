@@ -10,7 +10,9 @@ export function GeometryProvenance({ record, onChange, busy = false }: { record?
   return (
     <span className={styles.record}>
       {" · Geometry: "}<b>{record.columns.join(", ")}</b>
-      {" read as "}{GEOMETRY_FORMAT_LABELS[record.format]}, {record.crs.label}
+      {" read as "}{GEOMETRY_FORMAT_LABELS[record.format]}
+      {/* An assumed projection stands in the chip, once. */}
+      {record.crs.stance !== "assumed" && <>, {record.crs.label}</>}
       {onChange && (
         <>
           {" · "}

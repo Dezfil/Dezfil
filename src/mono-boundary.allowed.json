@@ -1355,9 +1355,9 @@
       "src/components/projects/ItemCards.tsx :: WorkflowCard <span.chip> {lastRunLabel(lastRun === \"pending\" ? \"u",
       "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span.words> {words}",
       "src/components/sharing/PeopleMarks.tsx :: PeopleChip <span> {mark.count}",
-      "src/components/table-chips.tsx :: CrsChip <button.chip.chipDoor.chipWarn> \"WGS 84 assumed\"",
+      "src/components/table-chips.tsx :: CrsChip <button.chip.chipDoor.chipWarn> {CRS_ASSUMED}",
       "src/components/table-chips.tsx :: CrsChip <small> {CRS_DOOR_TIP_ACTION}",
-      "src/components/table-chips.tsx :: CrsChip <span.chip.chipWarn> \"WGS 84 assumed\"",
+      "src/components/table-chips.tsx :: CrsChip <span.chip.chipWarn> {CRS_ASSUMED}",
       "src/components/table-chips.tsx :: CrsChip <span.tip> {CRS_DOOR_TIP}",
       "src/components/table-chips.tsx :: GeometryChip <span.chip.chipGeo> {label}",
       "src/components/table-chips.tsx :: HeaderChip <span.chip.chipWarn> \"Header looks broken\"",
@@ -1442,9 +1442,9 @@
     "elements": [
       "src/components/TablesScreen.tsx :: TablesScreen <b> {formatBytes(manifest.bytes)}",
       "src/components/TablesScreen.tsx :: TablesScreen <b> {formatCompactCount(manifest.rows)}",
-      "src/components/TablesScreen.tsx :: TablesScreen <b> {manifest.crsAssumed}",
       "src/components/TablesScreen.tsx :: TablesScreen <b> {manifest.refreshable}",
-      "src/components/TablesScreen.tsx :: TablesScreen <b> {manifest.tables}"
+      "src/components/TablesScreen.tsx :: TablesScreen <b> {manifest.tables}",
+      "src/components/table-chips.tsx :: AssumedTables <b> {count}"
     ]
   },
   {

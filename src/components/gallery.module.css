@@ -762,6 +762,12 @@
   color: var(--warn);
 }
 
+.chipWarn > svg:first-child {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 /* ---- hover quick actions: one glass pill ---- */
 
 .acts {
@@ -1325,7 +1331,7 @@
   color: var(--fg);
 }
 
-.chipDoor svg {
+.chipDoor > svg:last-child {
   width: 10px;
   height: 10px;
   margin-left: -1px;

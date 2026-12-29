@@ -40,7 +40,9 @@ it.each(cases)("the actual dataset provenance renders %s with %s and its recorde
   const columns = format === "pair" ? ["start_x", "start_y"] : ["column01"];
   const html = markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 });
   const prose = html.replace(/<[^>]+>/g, "");
-  expect(prose).toContain(`Geometry: ${columns.join(", ")} read as ${label}, ${crs.label}`);
+  // An assumed projection stands once on the page, in the chip.
+  expect(prose).toContain(`Geometry: ${columns.join(", ")} read as ${label}${crs.stance === "assumed" ? "" : `, ${crs.label}`} · Change`);
+  expect(prose.split("WGS 84 assumed")).toHaveLength(crs.stance === "assumed" ? 2 : 1);
   expect(prose).toContain("Uploaded as trips.csv");
   // The time stands in the chip alone.
   expect(prose).not.toContain("last run");
@@ -65,10 +67,10 @@ it("legacy provenance is not invented and source column text is escaped", () => 
 
 it("the assumed chip is a door on an eligible dataset page, the shipped chip elsewhere, and absent when the flag is off", () => {
   const assumed: GeometryRecord = { columns: ["column01"], format: "wkt", signal: "content", rule: "content", crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, unreadableCount: 0 };
-  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS 84 assumed/);
+  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*><svg.*?<\/svg>WGS 84 assumed<svg/);
   expect(markup(assumed, "url")).toContain('data-set-geometry-door="crs"');
   const operation = markup(assumed, "operation");
-  expect(operation).toContain(">WGS 84 assumed<");
+  expect(operation).toMatch(/<span[^>]*><svg.*?<\/svg>WGS 84 assumed<\/span>/);
   expect(operation).not.toContain('data-set-geometry-door="crs"');
   const declared = markup({ ...assumed, crs: { stance: "declared", srid: 4326, label: "WGS 84" } }, "upload");
   expect(declared).not.toContain("WGS 84 assumed");

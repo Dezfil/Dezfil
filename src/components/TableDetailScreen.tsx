@@ -280,6 +280,7 @@ function TableDetail({
             <GeometryChip table={table} />
             <CrsChip
               table={table}
+              onPage
               onOpen={
                 canSet
                   ? () => openFrom("crs", null, { markProjection: true })
@@ -488,7 +489,6 @@ function TableDetail({
               ) : (
                 <TablePreviewMap
                   name={table.qualifiedName}
-                  crsAssumed={table.crsAssumed}
                   hasGeometry={table.geometryColumn !== null}
                   file={table.file}
                 />

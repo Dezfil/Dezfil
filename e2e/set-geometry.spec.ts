@@ -338,7 +338,7 @@ test.describe("set geometry", () => {
     await expect(page.getByTitle("LINESTRING", { exact: true })).toHaveText("Lines");
     await expect(page.getByRole("button", { name: "Add to a map" })).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="primary"]')).toHaveCount(0);
-    await expect(page.getByText("Geometry: column01 read as WKT text, WGS 84 assumed")).toBeVisible();
+    await expect(page.getByText(/Geometry: column01 read as WKT text · Change$/)).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="change"]')).toHaveText("Change");
     await expect(page.locator('[data-set-geometry-door="crs"]')).toBeVisible();
     const after = await readTable(page, name);
@@ -634,8 +634,8 @@ test.describe("set geometry", () => {
     // applied untouched, the dataset stays assumed and the chip is a door with the drawn tooltip.
     expect((await readTable(page, name)).crsAssumed).toBe(true);
     const chip = page.locator('[data-set-geometry-door="crs"]');
-    await expect(chip).toHaveText(/WGS 84 assumed/);
-    await expect(chip.locator("svg")).toBeVisible();
+    await expect(chip).toHaveText("WGS 84 assumed");
+    await expect(chip.locator("svg")).toHaveCount(2);
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeHidden();
     await chip.hover();

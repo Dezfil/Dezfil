@@ -4,7 +4,7 @@ import type { DataTable } from "./api";
 import { classOfTable, geometryKindWord } from "./geometry-class";
 import { GeometryIcon, geometryKind } from "./gallery-icons";
 import { Spinner } from "./Spinner";
-import { CaretIcon } from "./ui/icons";
+import { CaretIcon, WarnIcon } from "./ui/icons";
 import { originLine } from "./table-page/table-origin";
 import gallery from "./gallery.module.css";
 
@@ -110,12 +110,20 @@ export function geometryChipLabel(
 export const CRS_DOOR_TIP = "The file declared no CRS. WGS 84 was assumed.";
 export const CRS_DOOR_TIP_ACTION = "Click to choose the projection.";
 
-/** The assumed-CRS chip. On the dataset page alone it is a door:
- * given `onOpen`, it carries the caret the chips use for a door,
- * shows the drawn tooltip on hover and keyboard focus, and opens the panel with the
- * projection field marked. Cards and rows pass nothing and keep the
- * shipped chip. */
-export function CrsChip({ table, onOpen, busy = false }: { table: DataTable; onOpen?: () => void; busy?: boolean }) {
+/** One wording for a table whose file named no projection. */
+export const CRS_ASSUMED = "WGS 84 assumed";
+
+/** The assumed-CRS chip. On the table's page, the one place there that says
+ * it, it carries a sign (`onPage`), and is a door where the projection can be
+ * changed: given `onOpen`, it carries the caret the chips use for a door,
+ * shows the drawn tooltip on hover and keyboard focus, and opens the panel
+ * with the projection field marked. Cards and rows pass nothing. */
+export function CrsChip({ table, onPage = false, onOpen, busy = false }: {
+  table: DataTable;
+  onPage?: boolean;
+  onOpen?: () => void;
+  busy?: boolean;
+}) {
   if (!table.crsAssumed) return null;
   if (!onOpen) {
     return (
@@ -123,7 +131,8 @@ export function CrsChip({ table, onOpen, busy = false }: { table: DataTable; onO
         className={gallery.chipWarn}
         title="The file declared no CRS; WGS 84 was assumed"
       >
-        WGS 84 assumed
+        {onPage && <WarnIcon />}
+        {CRS_ASSUMED}
       </span>
     );
   }
@@ -137,13 +146,25 @@ export function CrsChip({ table, onOpen, busy = false }: { table: DataTable; onO
         aria-describedby="crs-chip-tip"
         data-set-geometry-door="crs"
       >
-        WGS 84 assumed
+        {onPage && <WarnIcon />}
+        {CRS_ASSUMED}
         {busy ? <Spinner size={10} tone="current" /> : <CaretIcon />}
       </button>
       <span className={gallery.tip} role="tooltip" id="crs-chip-tip">
         {CRS_DOOR_TIP}
         <small>{CRS_DOOR_TIP_ACTION}</small>
       </span>
+    </span>
+  );
+}
+
+/** Below the Data list: how many of its tables that is true of. */
+export function AssumedTables({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span className={gallery.manifestFlag}>
+      <i />
+      <b>{count}</b> {count === 1 ? "table" : "tables"} with {CRS_ASSUMED}
     </span>
   );
 }

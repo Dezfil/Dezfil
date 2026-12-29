@@ -23,7 +23,7 @@ import { TransientNotice } from "./TransientNotice";
 import { skippedNotice, skipTone } from "./skipped-members";
 import { uploadSettleNotice } from "./upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "./use-upload-queue";
-import { SOURCE_COLORS, isRefreshableImport } from "./table-chips";
+import { AssumedTables, SOURCE_COLORS, isRefreshableImport } from "./table-chips";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
 import { IconData, IconGrid, IconList, IconSearch } from "./gallery-icons";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
@@ -888,14 +888,7 @@ export function TablesScreen({
                         <b>{manifest.refreshable}</b> refreshable import
                         {manifest.refreshable === 1 ? "" : "s"}
                       </span>
-                      {manifest.crsAssumed > 0 && (
-                        <span className={gallery.manifestFlag}>
-                          <i />
-                          <b>{manifest.crsAssumed}</b> table
-                          {manifest.crsAssumed === 1 ? "" : "s"} with assumed
-                          CRS
-                        </span>
-                      )}
+                      <AssumedTables count={manifest.crsAssumed} />
                     </div>
                   )}
                 </div>

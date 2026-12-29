@@ -83,7 +83,3 @@
   white-space: nowrap;
   max-width: calc(100% - 24px);
 }
-
-.readout span[data-warn] {
-  color: var(--warn);
-}

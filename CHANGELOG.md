@@ -45,6 +45,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The page of your own table from Overture Maps says when a newer release is out, with
   **Update to it**, or that this is the latest one. It offered **Update to latest release**
   at all times.
+- **WGS 84 assumed** stands once on a table's page, in its chip, with a warning sign. The
+  line below the name and the map no longer repeat it, and the map no longer says
+  "EPSG:4326". Below the **Data** list it is called the same.
 - The page of a table that belongs to somebody else says who can change or delete it.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database

@@ -14,9 +14,9 @@ it("states its sentence with a mark, and offers nothing to press", () => {
 });
 
 it("a table without geometry says so on its map at once, without a button and without reading features", () => {
-  const html = renderToStaticMarkup(<TablePreviewMap name="stops" crsAssumed={false} hasGeometry={false} />);
+  const html = renderToStaticMarkup(<TablePreviewMap name="stops" hasGeometry={false} />);
   expect(html).toContain("<span>This table has no geometry yet.</span>");
   expect(html).not.toContain("<button");
   expect(html).not.toContain("Reading features");
-  expect(renderToStaticMarkup(<TablePreviewMap name="stops" crsAssumed={false} hasGeometry />)).toContain("Reading features");
+  expect(renderToStaticMarkup(<TablePreviewMap name="stops" hasGeometry />)).toContain("Reading features");
 });

@@ -15,13 +15,12 @@ import { FeaturePreviewMap } from "./map/FeaturePreviewMap";
  * stands elsewhere on the page, once. */
 export const NO_GEOMETRY_YET = "This table has no geometry yet.";
 
-/** The preview's readout: the features drawn, the kind as a plain word
- * when the read names one, and the projection. */
-export function previewReadout(result: TableFeaturesResult, crsAssumed: boolean): string[] {
+/** The preview's readout: the features drawn, and the kind as a plain word
+ * when the read names one. The projection stands in the page's chips. */
+export function previewReadout(result: TableFeaturesResult): string[] {
   return [
     featureCountReadout(result),
     result.geometryType ? geometryKindWord(result.geometryType) : "",
-    crsAssumed ? "WGS 84 assumed" : "EPSG:4326",
   ].filter(Boolean);
 }
 
@@ -32,12 +31,10 @@ export function previewReadout(result: TableFeaturesResult, crsAssumed: boolean)
  */
 export function TablePreviewMap({
   name,
-  crsAssumed,
   hasGeometry,
   file,
 }: {
   name: string;
-  crsAssumed: boolean;
   /** Without geometry nothing is read: the map says so at once. */
   hasGeometry: boolean;
   /** The data's file: another one is other data, read again in place. */
@@ -81,7 +78,7 @@ export function TablePreviewMap({
   }, [name, attempt, hasGeometry, file]);
 
   const shown = hasGeometry ? result : null;
-  const readout = shown?.ok ? previewReadout(shown, crsAssumed) : null;
+  const readout = shown?.ok ? previewReadout(shown) : null;
 
   return (
     <div className={styles.pane}>
@@ -118,9 +115,7 @@ export function TablePreviewMap({
         {readout && (
           <div className={styles.readout}>
             {readout.map((part, i) => (
-              <span key={i} data-warn={i === 2 && crsAssumed ? "" : undefined}>
-                {part}
-              </span>
+              <span key={i}>{part}</span>
             ))}
           </div>
         )}

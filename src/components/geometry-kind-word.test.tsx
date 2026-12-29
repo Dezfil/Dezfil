@@ -91,11 +91,11 @@ describe("the surfaces that show a kind as a fact", () => {
 
   it.each(KINDS.filter(([type]) => type !== null))("the table page's preview readout reads %s as %s", (type, word) => {
     const read = { ok: true, name: "stations", geometryType: type, featureCount: 5, sampled: false } as const;
-    expect(previewReadout(read, false)).toEqual(["5 features", word, "EPSG:4326"]);
+    expect(previewReadout(read)).toEqual(["5 features", word]);
   });
 
   it("the table page's preview readout leaves the kind out when the read names none", () => {
-    expect(previewReadout({ ok: true, name: "stations", geometryType: null, featureCount: 0, sampled: false }, true)).toEqual(["0 features", "WGS 84 assumed"]);
+    expect(previewReadout({ ok: true, name: "stations", geometryType: null, featureCount: 0, sampled: false })).toEqual(["0 features"]);
   });
 
   it("the tool drawer's chosen input and its result read the kind as a word", () => {
