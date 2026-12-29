@@ -545,7 +545,7 @@
   justify-content: center;
   padding: 12px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--text-label);
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -562,7 +562,7 @@
 
 /* Why the button beside it is off, after a run that showed it. */
 .blockNote {
-  font-size: 12.5px;
+  font-size: var(--text-label);
   color: var(--fg-muted);
 }
 
@@ -595,7 +595,7 @@
 /* No table in the short list beside the SQL editor. */
 .nothingHere p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--text-label);
   line-height: 1.5;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
