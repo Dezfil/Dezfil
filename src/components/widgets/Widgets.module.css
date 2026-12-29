@@ -28,6 +28,15 @@
     max-height var(--dur-panel) var(--ease-panel);
 }
 
+/* A window too narrow for the column beside what the reader's page says at the
+   top left (MapReader.module.css): the column starts under it. */
+@media (max-width: 770px) {
+  :global(body[data-map-reader]) .rail {
+    top: calc(16px + var(--reader-lead, 0px));
+    max-height: calc(100% - 16px - var(--reader-lead, 0px) - var(--rail-foot, 16px));
+  }
+}
+
 /* Fullscreen: clear the floating header. */
 :global(body[data-map-full]) .rail {
   top: 62px;

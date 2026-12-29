@@ -30,3 +30,8 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* A chip is as wide as its words. */
+.states > [data-state-chip] {
+  align-self: flex-start;
+}

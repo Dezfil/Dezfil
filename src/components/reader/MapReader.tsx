@@ -31,6 +31,7 @@ import type { PersonLabel } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { askOwner } from "../document-states/ask-owner";
 import { StandingCard } from "../document-states/StandingCard";
+import { leadRoom } from "./lead-room";
 import styles from "./MapReader.module.css";
 
 /**
@@ -293,7 +294,7 @@ export function ReaderStage({
         audience="reader"
         lead={
           !besidePanel || broken.length > 0 || fitFailure ? (
-            <div className={styles.states} data-reader-states>
+            <div className={styles.states} ref={leadRoom} data-reader-states>
               {!besidePanel && <StandingCard noun="map" id={mapId} owner={owner} ownerDeactivated={ownerDeactivated} />}
               {hidden.length > 0 && (
                 <StateChip icon={<LockIcon />} data-reader-layers-hidden>
