@@ -2,8 +2,9 @@
 // the Share action open one sheet; a person is added by part of their name
 // and by exact email, a role changed, a member removed and put back; a
 // deactivated member's row is marked; a search that finds nobody says so
-// once with where accounts come from; and the project is handed over with
-// its one confirming sentence. Run against a fresh scratch instance.
+// once with where accounts come from; the question before a deletion names
+// who loses access; and the project is handed over from the new owner's own
+// menu, after what its owner gives up is said. Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { routeHouse } from "./support";
 import { closeAll, createProject, invitePerson, refusedWith, runTag, share, type Person } from "./sharing-support";
@@ -53,7 +54,9 @@ test("a project's owner shares it in one sheet and hands it over", async ({ brow
       const field = dialog(page).getByRole("combobox", { name: "Add people by name or email" });
       await field.fill(`  ${eli.email.toUpperCase()}  `);
       await dialog(page).getByRole("option", { name: new RegExp(eli.name) }).click();
+      await expect(dialog(page).getByText("Viewers can open everything here and change nothing. They can duplicate a map or workflow and work on their copy.", { exact: true })).toBeVisible();
       await dialog(page).getByRole("group", { name: "Role" }).getByRole("button", { name: "Editor", exact: true }).click();
+      await expect(dialog(page).getByText("Editors can change every map and workflow here, run the workflows and add their own work. They can’t publish or delete your work, or share the project.", { exact: true })).toBeVisible();
       await dialog(page).getByRole("button", { name: "Add", exact: true }).click();
       await expect(dialog(page).getByRole("status").filter({ hasText: `Added ${eli.name} as Editor.` })).toBeVisible();
       await expect(members(page).getByRole("button", { name: `${eli.name}, Editor` })).toBeVisible();
@@ -116,13 +119,33 @@ test("a project's owner shares it in one sheet and hands it over", async ({ brow
       await expect(members(page).getByRole("button", { name: `Remove ${cyd.name}` })).toBeVisible();
     });
 
-    await test.step("the owner hands the project over with its one sentence, and stays as Editor", async () => {
-      await members(page).getByRole("button", { name: `${ada.name}, Owner` }).click();
-      await page.getByRole("menu", { name: `${ada.name}'s role` }).getByRole("menuitem", { name: "Transfer ownership…" }).click();
+    await test.step("the question before a deletion says who loses access, the deactivated member left out", async () => {
+      await dialog(page).getByRole("button", { name: "Done", exact: true }).click();
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Delete project" }).click();
+      const question = page.getByRole("dialog", { name: "Delete project", exact: true });
+      await expect(question).toContainText(`${eli.name} and ${vic.name} lose access to it. Only the project goes. Every map, workflow and dataset in it stays with its owner.`);
+      await question.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(question).toHaveCount(0);
+      await page.goto("/projects");
+      await page.getByRole("button", { name: "List view", exact: true }).click();
+      await page.getByRole("button", { name: `Delete ${project}`, exact: true }).click();
+      await expect(page.getByRole("button", { name: `Really delete ${project}? 2 people lose access to it. Every map, workflow and dataset in it stays with its owner.`, exact: true }))
+        .toHaveText("Delete? 2 people lose access");
+      await page.goto(`/projects/${projectId}`);
+      await page.getByRole("button", { name: "Share", exact: true }).click();
+    });
+
+    await test.step("the owner hands the project over from a person's menu, told what it gives up, and stays as Editor", async () => {
+      await expect(members(page).getByRole("button", { name: `${ada.name}, Owner` })).toHaveCount(0);
+      await members(page).getByRole("button", { name: `${vic.name}, Viewer` }).click();
+      await page.getByRole("menu", { name: `${vic.name}'s role` }).getByRole("menuitem", { name: "Make owner…" }).click();
       const reveal = dialog(page).locator("[data-hand-over]");
+      await expect(reveal.getByRole("combobox", { name: "New owner" })).toBeFocused();
+      await expect(reveal.getByRole("button", { name: "Make Vic the owner", exact: true })).toBeVisible();
       await reveal.getByRole("combobox", { name: "New owner" }).selectOption({ label: eli.name });
-      await expect(reveal.getByText(`Eli becomes the owner of ${project}. You stay as Editor. Items keep their owners.`, { exact: true })).toBeVisible();
-      await reveal.getByRole("button", { name: "Transfer ownership", exact: true }).click();
+      await expect(reveal.getByText("Eli can then share, rename and delete the project. You become an Editor, and only Eli can make you the owner again. Every item keeps its owner.", { exact: true })).toBeVisible();
+      await reveal.getByRole("button", { name: "Make Eli the owner", exact: true }).click();
       await expect(dialog(page)).toHaveCount(0);
       await expect(page.getByRole("status").filter({ hasText: `${eli.name} owns ${project} now.` })).toBeVisible();
       await expect(page.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);

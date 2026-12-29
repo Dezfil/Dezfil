@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/first-name";
 import { failureKind, saysNotFound, type FailureFacts, type FailureKind } from "./read-failure";
 import { pickedProject, SCOPE_READS, type ProjectScope } from "./scope/model";
 import type { KnownScopes } from "./scope/use-scope-world";
@@ -145,9 +146,10 @@ export interface ListAt {
   /** A rule keeps the person from adding here. */
   heldBack?: boolean;
   /** On a page with the project filter: what is picked, its name once it is
-   * known, whether one may only view it, and whether the whole list holds
+   * known, whether one may only view it, its owner where their account is
+   * deactivated and nobody can add to it, and whether the whole list holds
    * anything. */
-  scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; elsewhere: boolean };
+  scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; frozenBy: string | null; elsewhere: boolean };
 }
 
 /** What the project filter knows, as the list's place needs it. */
@@ -157,6 +159,7 @@ export function scopeAt(picked: ProjectScope, known: KnownScopes<unknown>): NonN
     picked,
     name: project?.name ?? null,
     viewOnly: project?.role === "viewer",
+    frozenBy: project?.ownerDeactivated ? (project.owner?.name ?? null) : null,
     elsewhere: (known.all?.length ?? 0) > 0,
   };
 }
@@ -220,6 +223,9 @@ function emptyList(words: PageWords, empty: NonNullable<PageWords["empty"]>, at:
   const { scoped } = words;
   if (scoped && at.scope?.picked.kind === "project") {
     const heading = `${scoped.inside} ${at.scope.name ?? "this project"} yet`;
+    if (at.scope.frozenBy !== null) {
+      return { is: "empty", heading, sentence: `${firstName(at.scope.frozenBy)}’s account is deactivated, so nobody can add to this project.` };
+    }
     return at.scope.viewOnly
       ? { is: "empty", heading, sentence: "You can view this project, but you cannot add to it." }
       : { is: "empty", heading, sentence: scoped.goes, button: add };

@@ -154,15 +154,12 @@
     "an editor": [
       "row: Viewer",
       "row, ticked: Editor",
-      "row: Make owner"
+      "row: Make owner…"
     ],
     "a viewer": [
       "row, ticked: Viewer",
       "row: Editor",
-      "row: Make owner"
-    ],
-    "the owner": [
-      "row: Transfer ownership…"
+      "row: Make owner…"
     ]
   },
   "Assistant's model": {

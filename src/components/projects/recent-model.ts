@@ -9,8 +9,9 @@ import { nodeWord, type WorkflowListing } from "../workflow-model";
  * the whole workspace, using general update time for maps and workflows
  * and imported or created time for datasets, this project's members excluded, builder-origin
  * recipes never counted. Someone else's work carries its owner, and only
- * the reader's own work is theirs to move or add, as in the picker. A
- * host with no project leaves nothing out for being filed, and may ask
+ * the reader's own work is theirs to move or add, as in the picker: a host
+ * that offers that asks for the reader's own alone (`ownOnly`). A host
+ * with no project leaves nothing out for being filed, and may ask
  * for equal times to order the same whatever order the lists answered
  * in. Pure: the component only presents.
  */
@@ -31,7 +32,7 @@ export const KIND_WORD: Record<RecentItem["kind"], string> = {
 };
 
 /** The project names an object lives in, alphabetical; a project the
- * directory cannot name is one the reader no longer reaches, said without
+ * directory cannot name is one the reader is not in, said without
  * a name, never invented; empty means not in a project. */
 export function whereNames(
   projectIds: readonly (string | null)[],
@@ -73,6 +74,8 @@ export function recentItems(input: {
   limit?: number;
   /** The signed-in person's SQL name; unknown, nothing is marked. */
   me?: string | null;
+  /** Leave someone else's work out, before the list is cut to its limit. */
+  ownOnly?: boolean;
   /** Equal times: "listed" (the default) keeps the order the lists
    * answered in, maps before workflows before datasets; "total" orders
    * them map, workflow, dataset, then the lower identity, the same
@@ -126,7 +129,7 @@ export function recentItems(input: {
   // is the order the items were pushed in (the sort is stable), unless
   // the host asks for the total order.
   const newest = (a: RecentItem, b: RecentItem) => b.time.localeCompare(a.time);
-  return items
+  return (input.ownOnly ? items.filter((item) => item.owner === null) : items)
     .sort(input.ties === "total" ? (a, b) => newest(a, b) || totalTie(a, b) : newest)
     .slice(0, input.limit ?? RECENT_LIMIT);
 }
@@ -143,3 +146,7 @@ function totalTie(a: RecentItem, b: RecentItem): number {
 export function recentHeading(instanceName: string | null): string {
   return instanceName ? `Recent in ${instanceName}` : "Recent";
 }
+
+/** The heading over what the reader can add to an empty project. */
+export const addableHeading = (projectName: string): string => `Recent work you can add to ${projectName}`;
+export const NOTHING_TO_ADD = "You have no work outside this project yet.";

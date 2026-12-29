@@ -14,13 +14,16 @@ import { ProjectsScreen } from "./ProjectsScreen";
  * glyph with a count on a project one shares, the owner and one's role on a
  * project shared with one, nothing on a project only its owner reaches. A
  * project someone else owns offers Export and Leave; renaming, sharing and
- * dissolving stay its owner's. The owner's Share action opens the share
+ * deleting stay its owner's. The owner's Share action opens the share
  * dialog on that project, and a hand-over made there is said on the page.
  */
 
 const view = vi.hoisted(() => ({ value: "grid" as "grid" | "list", peopleAsked: [] as string[][] }));
 const spies = vi.hoisted(() => ({ push: vi.fn(), invalidateProjects: vi.fn(), refresh: vi.fn(async () => {}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: spies.push }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
 vi.mock("./use-view-prefs", async (original) => ({
   ...(await original<typeof import("./use-view-prefs")>()),
@@ -166,18 +169,24 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     root.render(<SignedIn account={bo}><ProjectsScreen /></SignedIn>);
   });
 
-  it("says what stays when a project is deleted, in the words of the menu", async () => {
+  it("asks who loses access when the question of a deletion opens, and says that others may while that is not known", async () => {
     await mount();
-    await click(button("Delete Port traffic"));
-    const armed = button("Really delete Port traffic? Its maps, workflows and data stay, unfiled");
-    expect(armed?.textContent).toBe("Delete? Its maps and data stay");
+    const stays = "Every map, workflow and dataset in it stays with its owner.";
+    // The marks on the page counted two people; one of them has gone since.
+    expect(calls).not.toContain("GET /api/projects/port/people");
+    act(() => { button("Delete Port traffic")!.click(); });
+    expect(button(`Really delete Port traffic? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(button(`Really delete Port traffic? 1 person loses access to it. ${stays}`)?.textContent).toBe("Delete? 1 person loses access");
+    await click(button("Delete Quay survey"));
+    expect(button(`Really delete Quay survey? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
   });
 
   it("carries the home departure notice for one Projects visit", async () => {
     function Visit() {
       const { remember } = useDepartureNotice();
       const [projects, show] = useState(false);
-      return <><button onClick={() => { remember("You left Berlin housing study."); show(true); }}>Arrive</button>
+      return <><button onClick={() => { remember({ text: "You left Berlin housing study." }); show(true); }}>Arrive</button>
         <button onClick={() => show(value => !value)}>Navigate</button>{projects && <ProjectsScreen />}</>;
     }
     await act(async () => root.render(<SignedIn account={bo}><Visit /></SignedIn>));
@@ -204,6 +213,38 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     expect(q('p[role="status"]')?.textContent).toBe("You left Berlin housing study.");
     expect(spies.invalidateProjects).toHaveBeenCalled();
     expect(spies.refresh).toHaveBeenCalled();
+  });
+
+  it("says above the list where one's own work is found after leaving, and lets one put that away", async () => {
+    const shown = world.value as ProjectsWorld;
+    const own = { projectId: "berlin", owner: bo, layerCount: 0, updatedAt: "2026-09-02T00:00:00Z", layerColors: [] };
+    world.value = {
+      ...shown,
+      maps: [{ ...own, id: "m", name: "Rents" } as unknown as ProjectsWorld["maps"][number]],
+      tables: [{ id: "t", name: "rents", projectIds: ["berlin"], owner: bo } as unknown as ProjectsWorld["tables"][number]],
+    };
+    try {
+      await mount();
+      await click(button("Leave Berlin housing study"));
+      await click(host.document.querySelectorAll("button").find((b) => b.textContent === "Leave project"));
+      const notice = q("[data-project-notice]")!;
+      expect(notice.querySelector('p[role="status"]')?.textContent)
+        .toBe("You left Berlin housing study. Your own work stays in it, and you still find it in Maps and Data.");
+      const link = notice.querySelector("a");
+      expect([link?.textContent, link?.getAttribute("href")]).toEqual(["Open Maps", "/maps"]);
+      // Under the search row and over the list.
+      const rows = notice.parentElement!.childNodes as HostElement[];
+      const at = rows.indexOf(notice);
+      expect(rows[at - 1].querySelector('input[aria-label="Search projects"]')).not.toBeNull();
+      expect(rows[at + 1].querySelector('button[aria-label="Export Port traffic"]')).not.toBeNull();
+      const cross = notice.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Dismiss")!;
+      cross.focus();
+      await click(cross);
+      expect(q("[data-project-notice]")).toBeNull();
+      expect(host.document.activeElement).toBe(q("h1"));
+    } finally {
+      world.value = shown;
+    }
   });
 
   it("moves focus to search after a departure, only once the confirmation has released the page", async () => {
@@ -259,12 +300,11 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
   it("says a hand-over in the page's status line and re-reads the projects", async () => {
     await mount();
     await click(button("Share Port traffic"));
-    const ownerMenu = q('[data-member="bo"]')!.querySelector("[data-menu]")!;
-    await click(ownerMenu.querySelector('[role="menuitem"]'));
+    await click(q('[data-member="ada"]')!.querySelectorAll('[role="menuitem"]').find((item) => item.textContent === "Make owner…"));
     await click(q("[data-hand-over-confirm]"));
     expect(calls).toContain("POST /api/projects/port/transfer");
     expect(q("[data-share-dialog]")).toBeNull();
-    expect(q('p[role="status"]')?.textContent).toBe("Ada Okafor owns Port traffic now.");
+    expect(q("[data-project-notice]")?.querySelector('p[role="status"]')?.textContent).toBe("Ada Okafor owns Port traffic now.");
     expect(spies.invalidateProjects).toHaveBeenCalled();
     expect(spies.refresh).toHaveBeenCalled();
   });

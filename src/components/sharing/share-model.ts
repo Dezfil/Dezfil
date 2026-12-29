@@ -23,10 +23,14 @@ export function orderedPeople(people: readonly ProjectPersonWire[]): ProjectPers
   return [...owner, ...members];
 }
 
-/** The members a project can be handed to: active ones only. */
-export function transferable(people: readonly ProjectPersonWire[]): ProjectPersonWire[] {
+/** The people other than its owner who can open a project now. A deactivated
+ * one opens nothing, so nobody says that they gain or lose anything. */
+export function activeMembers(people: readonly ProjectPersonWire[]): ProjectPersonWire[] {
   return orderedPeople(people).filter((p) => p.role !== "owner" && !p.deactivated);
 }
+
+/** The members a project can be handed to: active ones only. */
+export const transferable = activeMembers;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -77,6 +81,28 @@ export function roleTitle(role: MemberRole): string {
   return role === "editor" ? "Editor" : "Viewer";
 }
 
+/** What the picked role gives: who, and what they can and cannot do. */
+export function roleAllows(role: MemberRole): { who: string; can: string } {
+  return role === "editor"
+    ? {
+        who: "Editors",
+        can: "can change every map and workflow here, run the workflows and add their own work. They can’t publish or delete your work, or share the project.",
+      }
+    : {
+        who: "Viewers",
+        can: "can open everything here and change nothing. They can duplicate a map or workflow and work on their copy.",
+      };
+}
+
+/** What handing the project over does, and the button that does it. */
+export function handOverWords(name: string): { does: string; button: string } {
+  const first = firstName(name);
+  return {
+    does: `${first} can then share, rename and delete the project. You become an Editor, and only ${first} can make you the owner again. Every item keeps its owner.`,
+    button: `Make ${first} the owner`,
+  };
+}
+
 /** A dataset of the owner's, filed in the project, that refreshes through
  * one of the owner's database connections. */
 export interface ConnectionBound {
@@ -106,4 +132,9 @@ export function connectionLines(
   return [...byConnection.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([connection, datasets]) => ({ connection, datasets: [...datasets].sort() }));
+}
+
+/** "Bo", "Bo, Cy and Dee", and from four on "Bo, Cy and 2 more people". */
+export function namesWithMore(names: readonly string[], noun = "people"): string {
+  return names.length < 4 ? listNames(names) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more ${noun}`;
 }

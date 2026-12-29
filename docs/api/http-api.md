@@ -202,7 +202,7 @@ Your revision differs: each one is new.
 
 You should see a map named `Survey map` on your **Maps** page. Delete it there when you are done.
 
-For a map that already exists, read it first with `GET /api/maps/<MAP_ID>`. Its answer carries the `editRevision` the same way.
+For an existing map, first read it with `GET /api/maps/<MAP_ID>`. Its answer carries the `editRevision` too.
 
 - Send the revision on every change to a map or workflow, its layers and steps included. The reference marks each operation that takes `X-Edit-Revision`.
 - Make one change at a time: wait for its answer, then send the next change with the revision it gave.
@@ -219,11 +219,11 @@ Map and workflow answers carry `lastChangedAt` and `lastChangedBy`, the account 
 - `{ deleted: true }`: a deleted account. A change's author can be a deleted account, and then no name is kept.
 - `null`: the author is not known.
 
-An undo step's `author` and a workflow run's `runner` take the same three forms.
+An undo step's `author` and a workflow run's `runner` take the same forms.
 
 ## Who may do what
 
-A token reaches what its account reaches: your own work, and everything filed in the projects shared with you. A project's `role` names how you stand to it.
+A token reaches what its account reaches: your own work, and everything in the projects shared with you. A project's `role` names how you stand to it. While `ownerDeactivated` is `true`, nobody can add to it.
 
 | You are | You read | You change |
 |---|---|---|
@@ -234,7 +234,7 @@ A token reaches what its account reaches: your own work, and everything filed in
 | An admin | Only what your own account reaches | Accounts, under `/api/users`, and the instance's settings, under `/api/instance` |
 
 - A dataset changes, refreshes and is deleted only by its owner, whatever the role. Connections are never shared.
-- Something you don't reach answers `404 not_found`, exactly as if it did not exist. A change you may not make answers `403 forbidden`, says who can, and nothing changes.
+- Something you don't reach answers `404 not_found`, as if it did not exist. A change you may not make answers `403 forbidden`, says who can, and nothing changes.
 - In SQL and in dataset reads, another person's dataset is `<sql name>.<dataset>`, such as `ana_diaz.stations`. Every dataset list gives each one's `qualifiedName`, the name to send.
 
 The API calls a workflow a recipe: workflows live under `/api/recipes`. [Share and publish](../use/share-and-publish.md) shows how to share a project in the app.
@@ -259,7 +259,7 @@ curl -s "http://localhost:3000/api/catalogue/tables?limit=1" -H "Authorization: 
 {"tables":[{"id":"<DATASET_ID>","name":"world_cities","qualifiedName":"world_cities",...,"columnCount":6,"nextColumnOffset":null}],"total":2,"nextAfter":"world_cities"}
 ```
 
-Your answer lists your own datasets.
+Yours lists your own datasets.
 
 - `total` counts every dataset that matches, on all pages.
 - `nextAfter` is the last name on this page. Send it as `after=world_cities` for the next page. It is `null` on the last page.

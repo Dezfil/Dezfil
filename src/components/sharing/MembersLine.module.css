@@ -10,6 +10,7 @@
   padding: 3px 8px 3px 4px;
   border-radius: var(--radius-pill);
   font-size: var(--text-label);
+  text-align: left;
   color: var(--fg-muted);
   transition:
     background var(--dur-micro) ease,
@@ -21,8 +22,11 @@
   color: var(--accent);
 }
 
+/* Side by side, never one over the next: every letter can be read. */
 .faces {
   display: inline-flex;
+  flex: none;
+  gap: 3px;
 }
 
 .face {
@@ -35,11 +39,6 @@
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
-  box-shadow: 0 0 0 2px var(--bg);
-}
-
-.face + .face {
-  margin-left: -6px;
 }
 
 /* A deactivated person: their initials in the muted ink, never faded. */

@@ -56,6 +56,9 @@ export function memberChange(raw: unknown): MemberChange {
 export interface ProjectOverview extends ProjectRecord {
   /** The project's owner. */
   owner: { name: string; sqlName: string };
+  /** The owner's account is deactivated: nobody can change the project's
+   * name, note or people, or add to it. */
+  ownerDeactivated: boolean;
   /** How the caller stands to it: its owner, or one of its people. */
   role: "owner" | "editor" | "viewer";
   mapCount: number;

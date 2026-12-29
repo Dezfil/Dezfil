@@ -128,7 +128,6 @@ const MOVED: Record<Role, string[]> = {
     "src/components/projects/ExportProjectDialog.module.css :: .sub",
     "src/components/projects/ExportProjectDialog.module.css :: .treeNote",
     "src/components/projects/HomeSections.module.css :: .cnt",
-    "src/components/projects/RecentList.module.css :: .recentHead i",
     "src/components/projects/RecentList.module.css :: .stateRow",
     "src/components/scope/ScopeFilter.module.css :: .faceCount",
     "src/components/scope/ScopeFilter.module.css :: .rowCount",

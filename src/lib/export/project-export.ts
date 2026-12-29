@@ -24,14 +24,13 @@ import { trackInflight } from "@/lib/query/inflight";
 import { exportTable } from "@/lib/table-service";
 import {
   DEFAULT_DATASET_FORMAT,
-  datasetFileName,
   effectiveDatasetFormat,
   type DatasetFormat,
 } from "./dataset-format";
 import {
   archiveBaseName,
+  archiveFiles,
   mapProjection,
-  memberFileNames,
   workflowProjection,
 } from "./project-archive";
 
@@ -161,8 +160,7 @@ async function assembleProjectExportWork(
       };
     }),
   );
-  const mapFiles = memberFileNames(mapDocs.map((m) => m.name));
-  const workflowFiles = memberFileNames(workflowDocs.map((w) => w.name));
+  const files = archiveFiles({ maps: mapDocs, workflows: workflowDocs, datasets: chosenTables }, requestedFormat);
 
   const manifest = {
     formatVersion: PROJECT_EXPORT_FORMAT_VERSION,
@@ -176,19 +174,19 @@ async function assembleProjectExportWork(
       maps: mapDocs.map((m, i) => ({
         id: m.id,
         name: m.name,
-        file: `maps/${mapFiles[i]}.json`,
+        file: files.maps[i],
       })),
       workflows: workflowDocs.map((w, i) => ({
         id: w.id,
         name: w.name,
-        file: `workflows/${workflowFiles[i]}.json`,
+        file: files.workflows[i],
       })),
-      datasets: chosenTables.map((t) => ({
+      datasets: chosenTables.map((t, i) => ({
         id: t.id,
         name: t.name,
         qualifiedName: t.qualifiedName,
         owner: t.owner,
-        file: `datasets/${datasetFileName(t.qualifiedName, requestedFormat, t.geometryColumn !== null)}`,
+        file: files.datasets[i],
         // The effective format per dataset (additive under format
         // version 1): a non-spatial dataset under GeoJSON is CSV.
         format: effectiveDatasetFormat(
@@ -241,10 +239,10 @@ async function assembleProjectExportWork(
     Buffer.from(JSON.stringify(value, null, 2) + "\n");
   zip.addBuffer(json(manifest), `${root}/project.json`);
   mapDocs.forEach((m, i) =>
-    zip.addBuffer(json(m.doc), `${root}/maps/${mapFiles[i]}.json`),
+    zip.addBuffer(json(m.doc), `${root}/${files.maps[i]}`),
   );
   workflowDocs.forEach((w, i) =>
-    zip.addBuffer(json(w.doc), `${root}/workflows/${workflowFiles[i]}.json`),
+    zip.addBuffer(json(w.doc), `${root}/${files.workflows[i]}`),
   );
   // Conversions are written by the app's own table export road before
   // the zip is built, held until it is finalized, and removed on every
@@ -257,10 +255,9 @@ async function assembleProjectExportWork(
     if (failed?.status === "rejected") throw failed.reason;
   };
   try {
-    for (const t of chosenTables) {
-      const spatial = t.geometryColumn !== null;
-      const effective = effectiveDatasetFormat(requestedFormat, spatial);
-      const entry = `${root}/datasets/${datasetFileName(t.qualifiedName, requestedFormat, spatial)}`;
+    for (const [i, t] of chosenTables.entries()) {
+      const effective = effectiveDatasetFormat(requestedFormat, t.geometryColumn !== null);
+      const entry = `${root}/${files.datasets[i]}`;
       if (effective === "geoparquet") {
         // Byte for byte the stored artifact; yazl reads it during the
         // pipe, and a vanished or replaced file fails the whole

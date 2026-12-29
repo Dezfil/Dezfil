@@ -85,7 +85,7 @@ const PAGES: PageSpec[] = [
     title: "Projects",
     persistent: ["search", "Sort projects", "Grid view", "List view"],
     emptyMark: "No projects yet",
-    ghost: /^New project .*nothing else/i,
+    ghost: /^New project .*share them/i,
     grid: true,
     seedOne: async (page, n) => {
       await api(page, "POST", "/api/projects", { name: `Shelf ${n} ${runId}` });
@@ -755,7 +755,7 @@ test("the four corrections: the title's letter-spacing, the sort's corners, the 
   await expect(title(page)).toContainText("Projects");
   // Exact, so the lower-case fragment cannot stand in for the sentence.
   await expect(
-    page.getByText("A name, nothing else", { exact: true }),
+    page.getByText("Keep maps and data together, and share them", { exact: true }),
     "the tile caption cased like its siblings",
   ).toBeVisible();
 });

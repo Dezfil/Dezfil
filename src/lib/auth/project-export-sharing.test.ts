@@ -3,7 +3,10 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeMetadataDb } from "@/lib/metadata/db";
+import { exportRows, treeRows, type TreeRow } from "@/components/projects/export-model";
+import { DATASET_FORMATS } from "@/lib/export/dataset-format";
+import { archiveFiles } from "@/lib/export/project-archive";
+import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
@@ -21,7 +24,9 @@ import type { AccountScope } from "./scope";
  * viewer), her `roads`, a map and a workflow filed in it; Bob filed a `roads`
  * of his own there. Everyone who reaches P exports it; two people's `roads`
  * become two entries named as the exporter types them, the manifest says
- * whose each is, and the map and workflow documents carry their SQL home.
+ * whose each is, and the map and workflow documents carry their SQL home. The
+ * export dialog says every file's name before the archive exists, so what it
+ * lists is held against what the archive holds.
  */
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string;
@@ -58,6 +63,28 @@ async function exportAs(account: string, project: string, body: Record<string, u
   if (response.status !== 200) return { status: response.status, body: await response.json(), zip: null };
   return { status: 200, body: null, zip: await JSZip.loadAsync(Buffer.from(await response.arrayBuffer())) };
 }
+/** What the export dialog works its file list out from, read as it reads it. */
+async function dialogRows(account: string, project: string) {
+  const read = async (get: (request: Request) => Promise<Response>, url: string) =>
+    (await get(testAccountRequest(new Request(`http://instance.test${url}`), undefined, account))).json();
+  return exportRows({
+    projectId: project,
+    maps: await read((await import("@/app/api/maps/route")).GET, `/api/maps?project=${project}`),
+    tables: await read((await import("@/app/api/tables/route")).GET, `/api/tables?project=${project}`),
+    recipes: (await read((await import("@/app/api/recipes/route")).GET, "/api/recipes")).recipes,
+    me: account,
+  });
+}
+/** The file list as whole paths, the folders above each file joined on. */
+function listed(rows: TreeRow[]): string[] {
+  const above: string[] = [];
+  return rows.flatMap((row) => {
+    above[row.depth] = row.label;
+    return row.kind === "file" ? [above.slice(0, row.depth + 1).join("")] : [];
+  });
+}
+const entries = (zip: JSZip) => Object.keys(zip.files).filter((name) => !name.endsWith("/")).sort();
+
 const everything = () => ({ maps: [ids.map], workflows: [ids.recipe], datasets: [tables.ada.id, tables.bob.id] });
 const json = async (zip: JSZip, name: string) => JSON.parse(await zip.file(`p.dezfil/${name}`)!.async("string"));
 
@@ -65,7 +92,7 @@ describe("exporting a shared project", () => {
   it("is open to a viewer, with every dataset its own entry under the name the exporter types", async () => {
     const { status, zip } = await exportAs("vic", "P", everything());
     expect(status).toBe(200);
-    expect(Object.keys(zip!.files).filter((name) => !name.endsWith("/")).sort()).toEqual([
+    expect(entries(zip!)).toEqual([
       "p.dezfil/datasets/ada.roads.parquet", "p.dezfil/datasets/bob.roads.parquet",
       "p.dezfil/maps/survey.json", "p.dezfil/project.json", "p.dezfil/workflows/staging.json",
     ]);
@@ -94,6 +121,36 @@ describe("exporting a shared project", () => {
     expect(mine).toContain("bob roads");
     expect(mine).not.toContain("ada roads");
   });
+
+  it.each(["ada", "bob", "vic"].flatMap((who) => DATASET_FORMATS.map((format) => [who, format] as const)))(
+    "holds exactly the files the dialog lists before it is made, for %s as %s",
+    async (who, format) => {
+      // Two maps and two workflows of one name, made in the same moment.
+      const made = "2026-10-01T10:00:00.000Z";
+      for (const name of ["Survey", "Survey"]) createMap(scopes.ada, name, "P");
+      for (const name of ["Staging", "Staging"]) fileRecipe(createRecipe(scopes.ada, name).id, "P");
+      for (const table of ["maps", "recipes"]) metadataDb().prepare(`UPDATE ${table} SET created_at = ?`).run(made);
+
+      const rows = await dialogRows(who, "P");
+      expect([rows.maps.length, rows.workflows.length, rows.datasets.length]).toEqual([3, 3, 2]);
+      // Everything, and a choice that leaves the first of each kind out.
+      for (const from of [0, 1]) {
+        const chosen = { maps: rows.maps.slice(from), workflows: rows.workflows.slice(from), datasets: rows.datasets.slice(from) };
+        const ids = (of: { id: string }[]) => of.map((row) => row.id);
+        const { zip } = await exportAs(who, "P", {
+          maps: ids(chosen.maps), workflows: ids(chosen.workflows), datasets: ids(chosen.datasets), datasetFormat: format,
+        });
+        expect(listed(treeRows({ file: "p", ...chosen, datasetSize: null, datasetFormat: format })).sort()).toEqual(entries(zip!));
+        // Each file is the one the dialog names it for, not only a file of that name.
+        const manifest = await json(zip!, "project.json");
+        const files = archiveFiles(chosen, format);
+        for (const kind of ["maps", "workflows", "datasets"] as const) {
+          expect(new Map(manifest.contents[kind].map((m: { id: string; file: string }) => [m.id, m.file])))
+            .toEqual(new Map(chosen[kind].map((row, i) => [row.id, files[kind][i]])));
+        }
+      }
+    },
+  );
 
   it("answers an outsider exactly as a project that never existed", async () => {
     const hidden = await exportAs("cyd", "P", everything());

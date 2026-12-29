@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  NOTHING_TO_ADD,
+  addableHeading,
   recentHeading,
   recentItems,
   whereLine,
@@ -95,15 +97,20 @@ describe("recent things across kinds", () => {
     expect(whereLine(["Atlas", "Berlin"])).toBe("in Atlas, Berlin");
   });
 
-  it("says a project the reader no longer reaches rather than naming it or calling the item unfiled", () => {
-    expect(whereNames(["pa", "ghost", null], names)).toEqual(["Berlin", "a project you no longer reach"]);
-    expect(whereLine(whereNames(["ghost"], names))).toBe("in a project you no longer reach");
+  it("says a project the reader is not in rather than naming it or calling the item unfiled", () => {
+    expect(whereNames(["pa", "ghost", null], names)).toEqual(["Berlin", "a project you’re not in"]);
+    expect(whereLine(whereNames(["ghost"], names))).toBe("in a project you’re not in");
     expect(whereNames([null], names)).toEqual([]);
   });
 
   it("heads the card by the instance, or plainly when unnamed", () => {
     expect(recentHeading("Stadtwerke")).toBe("Recent in Stadtwerke");
     expect(recentHeading(null)).toBe("Recent");
+  });
+
+  it("heads what one can add by the project, and says when there is nothing", () => {
+    expect(addableHeading("Tram corridors")).toBe("Recent work you can add to Tram corridors");
+    expect(NOTHING_TO_ADD).toBe("You have no work outside this project yet.");
   });
 });
 

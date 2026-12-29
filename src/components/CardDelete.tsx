@@ -29,6 +29,7 @@ export function CardDelete({
   armedHint,
   question,
   disabled = false,
+  onArmed,
   onConfirm,
 }: {
   /** The accessible name before the first press. */
@@ -42,6 +43,9 @@ export function CardDelete({
   question: string;
   /** True while the deletion is in flight. */
   disabled?: boolean;
+  /** Told when the question opens and when it is put away, for a page that
+   * asks the server what to say in it. */
+  onArmed?: (armed: boolean) => void;
   onConfirm: () => unknown;
 }) {
   const [armed, setArmed] = useState(false);
@@ -52,10 +56,12 @@ export function CardDelete({
     if (armedNow && armedNow !== self.current) armedNow.disarm();
     armedNow = self.current;
     setArmed(true);
+    onArmed?.(true);
   };
   const disarm = () => {
     if (armedNow === self.current) armedNow = null;
     setArmed(false);
+    if (armed) onArmed?.(false);
   };
   // Set by a confirming press made with focus on this button: every
   // card's delete, in page order, as they stood at that press.
