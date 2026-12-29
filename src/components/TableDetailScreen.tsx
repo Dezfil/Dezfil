@@ -10,7 +10,6 @@ import { PlainCrumbTail } from "@/components/shell/PlainCrumbTail";
 import {
   formatBytes,
   formatCount,
-  readApiError,
 } from "./api";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
 import { DeleteTableDialog, type DeletableTable } from "./DeleteTableDialog";
@@ -28,7 +27,11 @@ import { canSetGeometry } from "./set-geometry/eligibility";
 import { ProposalStrip, proposedPair } from "./set-geometry/ProposalStrip";
 import { useSetGeometryPanel } from "./set-geometry/use-set-geometry-panel";
 import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "./table-page/geometry-door";
+import { RefreshNote, RefreshStatus } from "./table-page/RefreshReport";
 import { usePanelFocus } from "./table-page/use-panel-focus";
+import { useTableRead } from "./table-page/use-table-read";
+import { useTableRefresh } from "./table-page/use-table-refresh";
+import type { GeometrySetResult } from "./set-geometry/types";
 import {
   IconAddToMap,
   IconMap,
@@ -50,7 +53,7 @@ import { TableRunState } from "./TableRunState";
 import { useRecipes } from "./builder/drawer/use-recipes";
 import gallery from "./gallery.module.css";
 import { TabPanel, Tabs } from "./ui/Tabs";
-import { AsyncState, useAsync } from "./ui/AsyncState";
+import { AsyncState } from "./ui/AsyncState";
 import { CaretIcon, ChevronIcon, GeoPinIcon } from "./ui/icons";
 import { ErrorNote } from "./ui/ErrorNote";
 import { PostgisProvenance } from "./connections/PostgisProvenance";
@@ -82,13 +85,10 @@ export function TableDetailScreen({
   openGeometry?: boolean;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   // The table the delete dialog was opened for, kept as it was when the
   // trash button was pressed: a reread can hand this page a same-named
   // replacement while the dialog is open, and the dialog must not follow it.
   const [deleting, setDeleting] = useState<DeletableTable | null>(null);
-  const [version, setVersion] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
   const [addToMap, setAddToMap] = useState<string | null>(null);
   // Until the reader picks a preview, the table decides which one stands.
   const [chosenTab, setTab] = useState<TablePageTab | null>(null);
@@ -98,32 +98,21 @@ export function TableDetailScreen({
   // recipe, which is the drawer, which is exactly the surface the guardrail
   // says results must not depend on.
   const { recipes, error: recipesError, reload: reloadRecipes } = useRecipes();
+  const { state: tableState, table: read, rereadError, rereading, retry: retryTable, reread, take } = useTableRead(name);
+  const refresh = useTableRefresh(read, reread);
   // The set-geometry panel: one controller per dataset; a successful
   // apply re-reads the dataset the way a refresh does, so the chip, the
   // record line, the primary action and both previews come from the one
-  // read the page always uses.
-  const reread = useCallback(() => {
-    setError(null);
-    setVersion((v) => v + 1);
-  }, []);
-  // The shapes are new, so the map comes to the front, once.
-  const applied = useCallback(() => {
+  // read the page always uses. The shapes are new, so the map comes to the
+  // front, once.
+  const applied = useCallback((result: GeometrySetResult) => {
     setTab("map");
+    take(result.table);
     reread();
-  }, [reread]);
-
-  const { state: tableState, retry: retryTable } = useAsync<TableInspection>(
-    async () => {
-      const response = await fetch(`/api/tables/${encodeURIComponent(name)}`);
-      if (!response.ok) throw new Error(await readApiError(response));
-      return (await response.json()) as TableInspection;
-    },
-    `${name}:${version}`,
-  );
-  // The panel's controller lives here, above the loading boundary: a re-read renders the pending
-  // state and mounts the detail again, and the address must open the panel once, not once per
-  // mount. The facts a door opens on are the current read's.
-  const read = tableState.status === "ready" ? tableState.value : null;
+  }, [reread, take]);
+  // The panel's controller lives here, above the loading boundary, so the
+  // address opens the panel once, not once per mount. The facts a door opens
+  // on are the current read's.
   const showGeometryData = useCallback(() => setTab("data"), []);
   // The proof of a projection is where it puts the rows.
   const showGeometryMap = useCallback(() => setTab("map"), []);
@@ -135,39 +124,11 @@ export function TableDetailScreen({
     onPlaced: showGeometryMap,
   });
 
-  const refresh = useCallback(
-    async (release?: string) => {
-      setRefreshing(true);
-      try {
-        const response = await fetch(
-          `/api/tables/${encodeURIComponent(name)}/refresh`,
-          {
-            method: "POST",
-            ...(release
-              ? {
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ release }),
-                }
-              : {}),
-          },
-        );
-        if (!response.ok) {
-          setError(await readApiError(response));
-          return;
-        }
-        setError(null);
-        setVersion((v) => v + 1);
-      } finally {
-        setRefreshing(false);
-      }
-    },
-    [name],
-  );
-
   // Pending, failed-with-retry and content are distinct, and the empty
-  // shell is never shown as if the read had finished.
-  usePathContribution(tableState.status === "ready" ? tableState.value : null);
-  if (tableState.status !== "ready") {
+  // shell is never shown as if the read had finished. A table that is read
+  // again stays on the screen meanwhile.
+  usePathContribution(read);
+  if (read === null) {
     return (
       <div>
         <Link href="/data" className={styles.backLink}>
@@ -184,7 +145,7 @@ export function TableDetailScreen({
     );
   }
 
-  const table = tableState.value;
+  const table = read;
   // The shell's path model: the table detail contributes its name —
   // plain, not editable — and its project only when membership is
   // unambiguous (several projects contribute none).
@@ -193,18 +154,18 @@ export function TableDetailScreen({
       table={table}
       tab={chosenTab ?? openingTab(table)}
       setTab={setTab}
-      error={error}
-      setError={setError}
+      rereadError={rereadError}
+      rereading={rereading}
+      reread={reread}
       deleting={deleting}
       setDeleting={setDeleting}
-      refreshing={refreshing}
       refresh={refresh}
       addToMap={addToMap}
       setAddToMap={setAddToMap}
       recipes={recipesError ? null : recipes}
       onRunSettled={() => {
         reloadRecipes();
-        setVersion((v) => v + 1);
+        reread();
       }}
       panel={panel}
       router={router}
@@ -213,17 +174,24 @@ export function TableDetailScreen({
   );
 }
 
+/** A note leaves the page with what is pressed in it, so the focus goes to
+ * the button that refreshes, where the next step is. */
+function andStayAtRefresh(act: () => void): void {
+  act();
+  document.querySelector<HTMLElement>("[data-refresh-table]")?.focus();
+}
+
 /** The read dataset's screen, split from the read; the panel it docks is
  * the screen's, handed in so it outlives the read. */
 function TableDetail({
   table,
   tab,
   setTab,
-  error,
-  setError,
+  rereadError,
+  rereading,
+  reread,
   deleting,
   setDeleting,
-  refreshing,
   refresh,
   addToMap,
   setAddToMap,
@@ -236,12 +204,12 @@ function TableDetail({
   table: TableInspection;
   tab: TablePageTab;
   setTab: (tab: TablePageTab) => void;
-  error: string | null;
-  setError: (error: string | null) => void;
+  rereadError: string | null;
+  rereading: boolean;
+  reread: () => void;
   deleting: DeletableTable | null;
   setDeleting: (table: DeletableTable | null) => void;
-  refreshing: boolean;
-  refresh: (release?: string) => Promise<void>;
+  refresh: ReturnType<typeof useTableRefresh>;
   addToMap: string | null;
   setAddToMap: (name: string | null) => void;
   recipes: ReturnType<typeof useRecipes>["recipes"] | null;
@@ -290,7 +258,7 @@ function TableDetail({
   // The inspection the panel could not open on (a dataset the API refuses,
   // reached by a door or by address): the page's own note, as the API
   // words it, with the page as shipped behind it.
-  const pageError = error ?? panel.state.openError;
+  const pageError = panel.state.openError;
   // While the panel is open the grid shows the answer's own rows with its
   // chosen columns tagged and its unreadable rows marked (live-preview.ts).
   const grid = livePreview(panel.state, table);
@@ -380,9 +348,13 @@ function TableDetail({
               className={styles.aux}
               title="Re-run the stored import"
               aria-label="Re-run the stored import"
-              data-busy={refreshing || undefined}
-              disabled={refreshing}
-              onClick={() => void refresh()}
+              data-busy={refresh.running || undefined}
+              // Off while it runs, and still where the focus can stand.
+              aria-disabled={refresh.running || undefined}
+              onClick={() => {
+                if (!refresh.running) refresh.start();
+              }}
+              data-refresh-table=""
             >
               <IconRefresh />
             </button>
@@ -420,11 +392,25 @@ function TableDetail({
       {pageError && (
         <ErrorNote
           message={pageError}
-          onDismiss={() => (error ? setError(null) : panel.controller.dismiss())}
+          onDismiss={() => panel.controller.dismiss()}
+        />
+      )}
+      {rereadError && <ErrorNote message={rereadError} onRetry={reread} />}
+
+      <RefreshStatus name={table.name} run={refresh.run} />
+      {refresh.note && (
+        <RefreshNote
+          name={table.name}
+          run={refresh.note}
+          rereading={rereading}
+          onAgain={() => andStayAtRefresh(() => refresh.start(refresh.note?.release))}
+          onReload={() => andStayAtRefresh(refresh.reload)}
+          onDismiss={() => andStayAtRefresh(refresh.dismiss)}
+          onOpen={(path) => router.push(path)}
         />
       )}
 
-      <p className={styles.provenance}>
+      {!refresh.running && <p className={styles.provenance}>
         {table.source === "postgis" ? (
           <PostgisProvenance table={table} />
         ) : (
@@ -445,8 +431,7 @@ function TableDetail({
         {own && table.source === "overture" && (
           <button
             className={styles.provenanceAct}
-            onClick={() => void refresh("latest")}
-            disabled={refreshing}
+            onClick={() => refresh.start("latest")}
             title="Move the stored recipe to the newest Overture release and re-import"
           >
             Update to latest release
@@ -455,7 +440,7 @@ function TableDetail({
         {table.importedAt && (
           <> · last run {formatExactTime(table.importedAt)}</>
         )}
-      </p>
+      </p>}
 
       <div className={styles.bodyRow}>
         {(panelOpen || opening) && (
@@ -516,6 +501,7 @@ function TableDetail({
                   name={table.qualifiedName}
                   crsAssumed={table.crsAssumed}
                   hasGeometry={table.geometryColumn !== null}
+                  file={table.file}
                 />
               )}
             </TabPanel>

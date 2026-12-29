@@ -1502,7 +1502,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/TableDetailScreen.module.css :: .aux:disabled",
+    "id": "src/components/TableDetailScreen.module.css :: .aux:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/TableDetailScreen.tsx :: TableDetail <ExportMenu.aux.trigger> {trigger}"

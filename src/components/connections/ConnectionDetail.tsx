@@ -31,7 +31,9 @@ import {
   serverAddress,
   shortServerVersion,
 } from "./connection-view";
+import { startRefresh, type RefreshRun } from "../table-page/refresh-runs";
 import { refreshSequentially } from "./refresh-sequentially";
+import { SnapshotRefreshNote, wasRefused } from "./SnapshotRefreshNote";
 import { formatExactTime, formatRelativeTime } from "../when";
 import styles from "./ConnectionDetail.module.css";
 
@@ -43,7 +45,7 @@ interface PageData {
 type RefreshState =
   | { kind: "refreshing" }
   | { kind: "done" }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; run: RefreshRun };
 
 /** Cancel abandons the wait; the server was not asked to stop,
  * which is out of scope, and that one surprise is named here once. */
@@ -197,7 +199,16 @@ export function ConnectionDetail({ id }: { id: string }) {
     }
   };
 
-  const refreshOne = async (name: string) => {
+  const forgetRefresh = (name: string) => {
+    setRefreshStates((current) => {
+      const { [name]: forgotten, ...rest } = current;
+      void forgotten;
+      return rest;
+    });
+  };
+
+  const refreshOne = async (snapshot: DataTable) => {
+    const { name } = snapshot;
     // One operation per row: a Refresh all reaching a row the user already
     // set refreshing must not clobber its controller with a second
     // request (review).
@@ -209,43 +220,26 @@ export function ConnectionDetail({ id }: { id: string }) {
       [name]: { kind: "refreshing" },
     }));
     try {
-      const response = await fetch(`/api/tables/${encodeURIComponent(name)}/refresh`, {
-        method: "POST",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(await readApiError(response));
-      const refreshed = (await response.json()) as DataTable;
-      setSavedSnapshots((current) =>
-        (current ?? snapshots).map((snapshot) =>
-          snapshot.name === name ? refreshed : snapshot,
-        ),
-      );
+      const { run, table: refreshed } = await startRefresh(snapshot, { signal: controller.signal });
+      if (refreshed) {
+        setSavedSnapshots((current) =>
+          (current ?? snapshots).map((row) => (row.name === name ? refreshed : row)),
+        );
+      } else if (run.outcome?.kind === "refreshed") {
+        // The answer got lost and the new data is there.
+        void refreshSnapshots();
+      }
       setRefreshStates((current) => ({
         ...current,
-        [name]: { kind: "done" },
+        [name]: run.outcome?.kind === "refreshed" ? { kind: "done" } : { kind: "failed", run },
       }));
-    } catch (error) {
-      if (controller.signal.aborted) {
-        // Cancelled is not failed: the row returns to its stored facts,
-        // and the reconciling read below picks up whatever the server
-        // finished anyway.
-        setRefreshStates((current) => {
-          const { [name]: cancelled, ...rest } = current;
-          void cancelled;
-          return rest;
-        });
-        setNotice(CANCELLED_NOTICE);
-        void refreshSnapshots();
-      } else {
-        setRefreshStates((current) => ({
-          ...current,
-          [name]: {
-            kind: "failed",
-            message: error instanceof Error ? error.message : "Refresh failed.",
-          },
-        }));
-      }
-      throw error;
+    } catch {
+      // Cancelled is not failed: the row returns to its stored facts,
+      // and the reconciling read below picks up whatever the server
+      // finished anyway.
+      forgetRefresh(name);
+      setNotice(CANCELLED_NOTICE);
+      void refreshSnapshots();
     } finally {
       if (rowAborts.current.get(name) === controller) {
         rowAborts.current.delete(name);
@@ -262,12 +256,7 @@ export function ConnectionDetail({ id }: { id: string }) {
     const controller = new AbortController();
     runAbort.current = controller;
     setRefreshingAll(true);
-    await refreshSequentially(
-      snapshots.map((snapshot) => snapshot.name),
-      refreshOne,
-      undefined,
-      controller.signal,
-    );
+    await refreshSequentially(snapshots, refreshOne, undefined, controller.signal);
     runAbort.current = null;
     setRefreshingAll(false);
   };
@@ -418,8 +407,8 @@ export function ConnectionDetail({ id }: { id: string }) {
                           <span className={styles.rowBusy} role="status">
                             <Spinner size={10} /> refreshing…
                           </span>
-                        ) : refresh?.kind === "failed" ? (
-                          <span data-failed title={refresh.message}>refresh failed</span>
+                        ) : refresh?.kind === "failed" && wasRefused(refresh.run) ? (
+                          <span data-failed>refresh failed</span>
                         ) : (
                           <>{formatCount(snapshot.rowCount)} rows · refreshed {snapshot.importedAt ? formatRelativeTime(snapshot.importedAt) : "never"}</>
                         )}
@@ -436,7 +425,7 @@ export function ConnectionDetail({ id }: { id: string }) {
                             action={`Refresh ${snapshot.name}`}
                             icon={<IconRefresh />}
                             disabled={refreshBlocked || refreshingAll}
-                            onClick={() => void refreshOne(snapshot.name).catch(() => {})}
+                            onClick={() => void refreshOne(snapshot)}
                           />
                         )}
                         <Link href={`/tables/${encodeURIComponent(snapshot.name)}`}>
@@ -444,7 +433,15 @@ export function ConnectionDetail({ id }: { id: string }) {
                         </Link>
                       </span>
                       {refresh?.kind === "failed" ? (
-                        <p className={styles.rowError} role="alert">{refresh.message}</p>
+                        <SnapshotRefreshNote
+                          name={snapshot.name}
+                          run={refresh.run}
+                          className={styles.rowError}
+                          onReload={() => {
+                            forgetRefresh(snapshot.name);
+                            void refreshSnapshots();
+                          }}
+                        />
                       ) : null}
                     </div>
                   );

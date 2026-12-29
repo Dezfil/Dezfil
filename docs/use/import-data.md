@@ -141,11 +141,11 @@ What people in your projects see of a connection: [Share and publish](share-and-
 Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
 
 1. Open the dataset from the **Data** page.
-2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** beside the dataset's name.
+2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data is unchanged.
 
-An Overture Maps dataset refreshes from its own release; for a newer one, click **Update to latest release** under its name.
+For a newer Overture Maps release, click **Update to latest release** under the dataset's name.
 
-A connection's page under **Connections** in the side menu refreshes its snapshots one by one or with **Refresh all**.
+A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
 An upload cannot be refreshed: a new version becomes a new dataset.
 

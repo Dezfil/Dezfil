@@ -1,6 +1,6 @@
 // The one test in this folder that mounts the screen and lets its effects run: the address's open
-// is a mount-time effect, and the page's re-read after an apply unmounts and remounts the detail
-// under the same address. A static render cannot see either. It mounts through react-dom's client
+// is a mount-time effect, and the page is read again after an apply under the same address. A
+// static render cannot see either. It mounts through react-dom's client
 // into the stored-tree host in./testing, in the suite's own node environment: no browser, no DOM
 // library.
 import { act } from "react";
@@ -149,7 +149,7 @@ describe("the dataset page, mounted", () => {
     expect(front()).toBe("Data preview");
   });
 
-  it("opens the panel once through the address; after Apply closes it, the re-read that remounts the detail leaves it closed", async () => {
+  it("opens the panel once through the address; after Apply closes it, the re-read leaves it closed", async () => {
     await act(async () => root.render(<TableDetailScreen name="trips" openGeometry />));
     expect(fake.reads).toHaveLength(1);
     await settle(fake.reads[0], read(before));
@@ -162,17 +162,17 @@ describe("the dataset page, mounted", () => {
     expect(apply?.disabled).toBe(false);
     await act(async () => { apply!.click(); await flush(); });
     expect(fake.sets).toHaveLength(1);
-    // Apply succeeds, the panel closes and the page re-reads, which
-    // renders the pending state and unmounts the detail.
+    // Apply succeeds, the panel closes and the page re-reads, with what the
+    // write answered on the screen meanwhile.
     await settle(fake.sets[0], { table: { ...after, geometryCandidates: [] } as unknown as GeometrySetResult["table"], revision: "r2", currentChoice: wkt, mode: "set", extent: [1, 2, 3, 4] });
     expect(dock(), "closed on apply").toBeNull();
     expect(fake.reads, "the page re-reads after apply").toHaveLength(2);
-    expect(container.textContent).toContain("Reading table");
-    // The re-read lands and the detail mounts again under the same address.
+    expect(container.textContent).not.toContain("Reading table");
+    expect(container.querySelector('[data-add-to-map="primary"]')).not.toBeNull();
     await settle(fake.reads[1], read(after));
     expect(container.querySelector("h1")?.textContent).toBe("trips");
     if (fake.inspects[1]) await settle(fake.inspects[1], inspection({ revision: "r2", geometryColumn: "geometry", geometryRecord: after.geometryRecord ?? null, currentChoice: wkt, mode: "set" }));
     expect(dock(), "the panel Apply closed stays closed once the re-read has landed").toBeNull();
-    expect(fake.client.inspect, "the address opens once per dataset, not once per mount").toHaveBeenCalledTimes(1);
+    expect(fake.client.inspect, "the address opens once per dataset, not once per reading").toHaveBeenCalledTimes(1);
   });
 });

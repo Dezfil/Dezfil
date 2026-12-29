@@ -34,11 +34,14 @@ export function TablePreviewMap({
   name,
   crsAssumed,
   hasGeometry,
+  file,
 }: {
   name: string;
   crsAssumed: boolean;
   /** Without geometry nothing is read: the map says so at once. */
   hasGeometry: boolean;
+  /** The data's file: another one is other data, read again in place. */
+  file?: string;
 }) {
   const [result, setResult] = useState<TableFeaturesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function TablePreviewMap({
     return () => {
       cancelled = true;
     };
-  }, [name, attempt, hasGeometry]);
+  }, [name, attempt, hasGeometry, file]);
 
   const shown = hasGeometry ? result : null;
   const readout = shown?.ok ? previewReadout(shown, crsAssumed) : null;

@@ -596,6 +596,13 @@ export const TABLE_INSPECTION_SCHEMAS = {
         properties: {
           columns: { $ref: "#/components/schemas/ColumnList" },
           preview: { type: "array", items: { type: "object" } },
+          refreshedWith: {
+            type: "integer",
+            minimum: 1,
+            description:
+              "How many other tables of the same import a refresh of this one replaces with it, for an OpenStreetMap import or a file with several layers. " +
+              "Absent when it is refreshed alone, and on another owner's table.",
+          },
         },
       },
     ],

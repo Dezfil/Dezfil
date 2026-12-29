@@ -751,6 +751,11 @@ test("refresh waits show live status and cancel stops the run", async ({
     const rerun = page.getByRole("button", { name: "Re-run the stored import" });
     await rerun.click();
     await fixture.waitForHeldRefresh();
+    // The page says what runs, and keeps showing the table.
+    await expect(page.locator("[data-refresh-status]")).toHaveText(
+      "Refreshing roads_snapshot. You can keep using it. It changes when all the new data is here.",
+    );
+    await expect(page.getByRole("tab", { name: "Data preview" })).toBeVisible();
     expect(
       await rerun
         .locator("svg")

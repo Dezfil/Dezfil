@@ -98,13 +98,13 @@
   transition: 0.12s;
 }
 
-.aux:hover:not(:disabled) {
+.aux:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--fg);
   background: var(--accent-dim);
   border-color: transparent;
 }
 
-.aux:disabled {
+.aux:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.55;
   cursor: default;
 }

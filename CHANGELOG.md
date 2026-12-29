@@ -31,11 +31,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- The API says how many tables of the same import a refresh of a table replaces with it
+  (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
   and when it was read (`readAt`).
 
 ### Changed
 
+- While a table is refreshed, its page says so and keeps showing it. A refresh that failed
+  says whether your data is unchanged and what to do next, such as opening the database
+  connection that failed, also after you went elsewhere in the app and came back. An answer
+  that got lost is no longer shown as nothing. A connection's page speaks the same way.
 - A table without geometry offers **Set geometry** once: beside the two columns that look
   like coordinates, or at the top of its page. The page opens on **Data preview**, and on
   the map as soon as the geometry is there.
