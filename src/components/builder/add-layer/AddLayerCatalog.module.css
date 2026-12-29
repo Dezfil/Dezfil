@@ -537,6 +537,29 @@
   color: var(--fg-muted);
 }
 
+/* The result's half before there is one. */
+.nothingRun {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* For a screen reader alone: the rows themselves are there to see. */
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Why the button beside it is off, after a run that showed it. */
 .blockNote {
   font-size: 12.5px;

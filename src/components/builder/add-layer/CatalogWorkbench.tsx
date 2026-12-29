@@ -8,9 +8,9 @@ import { CopyIcon } from "../../ui/icons";
 import { saverWords } from "../../document-states/saver";
 import { useCopied } from "../../document-states/use-copied";
 import { useUnsavedMap } from "../unsaved/marks";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { readApiFailure } from "../../api";
+import { formatCount, readApiFailure } from "../../api";
 import type { CatalogListing } from "./use-catalog-tables";
 import type { QueryResult } from "../../query-types";
 import { ResultGrid } from "../../ResultGrid";
@@ -74,6 +74,11 @@ interface Props {
  * commit, which stays on the explicit Add/Update action (spec decision
  * 6). Preview responses are fenced by run order and judged current only
  * against the exact text that ran.
+ *
+ * An existing layer opens on its data: its stored query runs once, and
+ * nothing typed after runs by itself. A run nobody waits for any more, since
+ * a newer one began or the window closed, is broken off, and with the
+ * request the server stops its query.
  */
 export function CatalogWorkbench({
   listing,
@@ -106,11 +111,14 @@ export function CatalogWorkbench({
   const [preview, setPreview] = useState<PreviewState>(IDLE_PREVIEW);
   const previewRef = useRef(preview);
   previewRef.current = preview;
+  const callRef = useRef<AbortController | null>(null);
 
   const runPreview = useCallback(
     (sqlText: string) => {
       const sql = sqlText.trim();
       if (sql === "") return;
+      callRef.current?.abort();
+      const { signal } = (callRef.current = new AbortController());
       const [begun, seq] = beginPreview(previewRef.current);
       setPreview(begun);
       void (async () => {
@@ -119,9 +127,11 @@ export function CatalogWorkbench({
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify(previewRequest(sqlText, mapId)),
+            signal,
           });
           const result = response.ok ? ((await response.json()) as QueryResult) : null;
           const failure = response.ok ? null : await readApiFailure(response);
+          if (signal.aborted) return;
           setPreview((s) =>
             settlePreview(s, {
               seq,
@@ -133,6 +143,7 @@ export function CatalogWorkbench({
             }),
           );
         } catch (e) {
+          if (signal.aborted) return;
           setPreview((s) =>
             settlePreview(s, {
               seq,
@@ -148,6 +159,12 @@ export function CatalogWorkbench({
     },
     [mapId],
   );
+  // `savedSql` is what the window opened with, so this is one run an opening.
+  // Before the first paint: the half never says that nothing was run.
+  useLayoutEffect(() => {
+    if (mode === "edit" && savedSql !== undefined) runPreview(savedSql);
+    return () => callRef.current?.abort();
+  }, [mode, savedSql, runPreview]);
 
   const dirty =
     mode === "edit" && savedSql !== undefined
@@ -158,7 +175,7 @@ export function CatalogWorkbench({
   // A preview refusal that Add or Update met too is said once, beside the
   // draft, where the action's outcome stands.
   const previewError =
-    settled?.error != null && !settled.dismissed && settled.error !== error ? settled.error : null;
+    settled?.error != null && settled.error !== error ? settled.error : null;
   const blockId = useId();
   const block = halted || busy ? null : commitBlock(preview, draft);
 
@@ -202,10 +219,10 @@ export function CatalogWorkbench({
         <div className={styles.runRow}>
           <button
             className={styles.ghostBtn}
-            disabled={preview.running || draft.trim() === ""}
+            disabled={draft.trim() === ""}
             onClick={() => runPreview(draft)}
           >
-            {preview.running ? "Running…" : "Run preview"} <kbd>⌘⏎</kbd>
+            Run preview <kbd>⌘⏎</kbd>
           </button>
           <button
             className={styles.primaryBtn}
@@ -242,11 +259,20 @@ export function CatalogWorkbench({
         )}
       </div>
       <div className={styles.wbResultsCol}>
-        {preview.running ? (
-          <p className={styles.stateHint} role="status">
-            <Spinner /> Running preview…
-          </p>
-        ) : settled === null ? null : settled.error !== null ? (
+        {/* One place that stands from the start, so that rows which come by
+            themselves are heard as the wait for them was. */}
+        <p className={preview.running ? styles.stateHint : styles.heard} role="status" data-preview-says>
+          {preview.running ? (
+            <>
+              <Spinner /> Running preview…
+            </>
+          ) : settled?.result ? (
+            `Preview ready: ${formatCount(settled.result.rowCount)} ${settled.result.rowCount === 1 ? "row" : "rows"}.`
+          ) : null}
+        </p>
+        {preview.running ? null : settled === null || settled.dismissed ? (
+          <p className={styles.nothingRun}>Run the preview to see the result here.</p>
+        ) : settled.error !== null ? (
           previewError === null ? null : (
             <ErrorNote
               message={previewError}

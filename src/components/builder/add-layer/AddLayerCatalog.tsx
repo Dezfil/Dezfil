@@ -394,7 +394,7 @@ export function AddLayerCatalog({
           <header className={styles.head}>
             <div className={styles.headTitle}>
               <strong>{title}</strong>
-              <small>Scoped to this layer. The map updates on save</small>
+              <small>The map changes when you press Update layer</small>
             </div>
             <IconButton
               className={styles.close}

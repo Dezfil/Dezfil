@@ -1,7 +1,7 @@
 // Builder correctness II: the browser-layer regressions for
 // (legend/timeline collision, builder and published viewer), (legend
 // drafts survive commit echoes), (pointer gestures release on cancel),
-// the workbench's no-uninvited-run contract, (text edits never recompute
+// Edit source's one run at opening, (text edits never recompute
 // widget values), (new-layer card is loading / failed-with-retry /
 // loaded — never dead), the compact-width accessible names, and the
 // Data-Explorer no-results state.
@@ -563,11 +563,9 @@ test("builder correctness II — the browser regressions", async ({
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
   });
 
-  await test.step("the edit workbench never runs SQL uninvited", async () => {
-    // The retired dock auto-ran the selected layer's SQL and held the
-    // answer. Its successor is stricter: opening a layer's source
-    // workbench issues NO query until Run preview is asked for — and
-    // reopening asks for nothing again.
+  await test.step("Edit source runs the stored query once at opening, and nothing else by itself", async () => {
+    // The window opens on the layer's data: one run of its stored query,
+    // at each opening. Everything after that is asked for.
     await page
       .getByRole("tablist", { name: "Builder panels" })
       .getByRole("tab", { name: "Layers" })
@@ -585,21 +583,26 @@ test("builder correctness II — the browser regressions", async ({
     await page.getByRole("menuitem", { name: "Edit source" }).click();
     const dialog = page.getByRole("dialog", { name: /Layer source/ });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("The map changes when you press Update layer")).toBeVisible();
+    const said = dialog.locator("[data-preview-says]");
+    await expect(said).toHaveText(/^Preview ready: [\d,]+ rows?\.$/, { timeout: 15_000 });
+    await expect(dialog.getByRole("table")).toBeVisible();
     await page.waitForTimeout(800);
-    expect(queryRequests).toBe(0);
+    expect(queryRequests).toBe(1);
     // An explicit run executes exactly once.
     await page.getByRole("button", { name: /Run preview/ }).click();
     await expect
       .poll(() => queryRequests, { timeout: 15_000 })
-      .toBe(1);
+      .toBe(2);
+    await expect(said).toHaveText(/^Preview ready:/, { timeout: 15_000 });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    // Reopening asks for nothing until asked.
+    // The next opening runs it again, once.
     await row.getByRole("button", { name: "Layer menu", exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit source" }).click();
-    await expect(page.getByRole("dialog", { name: /Layer source/ })).toBeVisible();
+    await expect(said).toHaveText(/^Preview ready:/, { timeout: 15_000 });
     await page.waitForTimeout(800);
-    expect(queryRequests).toBe(1);
+    expect(queryRequests).toBe(3);
     page.off("request", count);
     await page.keyboard.press("Escape");
   });

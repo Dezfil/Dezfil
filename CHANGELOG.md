@@ -43,6 +43,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In **Add layer** › **SQL query** and in **Edit source**, the button is off once
   **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
   column" or "Fix the query first", until the text changes.
+- **Edit source** shows the layer's data as soon as it opens: its query runs once by
+  itself. **Run preview** can start anew while a query runs, and closing the window stops
+  the query on the server.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their
