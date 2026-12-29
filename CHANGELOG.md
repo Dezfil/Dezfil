@@ -28,6 +28,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A node's panel has three parts, **Inputs**, **Parameters** and **Output**, and its run
   buttons stay in view at its foot. Whoever cannot change a workflow reads its settings as
   text instead of a locked form.
+- A node you click on the canvas glides out from under its panel, and back when you close
+  the panel. The names on the canvas are never drawn smaller than 11 px, and the hint of a
+  tile is shown whole.
+- **Sources** has three groups: **Your tables**, **Your tool outputs** and **Shared with
+  you**. Other people's copies of this workflow's results are no longer in the list.
+- While a run goes, each step in it says **Running** or **Waiting** on its tile. A step
+  whose result is not shared with you says **Not available to you**.
+- The question before a workflow is deleted says how many datasets stay.
 
 ### Fixed
 
