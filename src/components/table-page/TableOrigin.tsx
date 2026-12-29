@@ -79,7 +79,7 @@ export function TableOrigin({ table, own, recipes, onSettled, onUpdate, onChange
         {own && copiedFrom(table) ? (
           <PostgisProvenance table={table} />
         ) : from.length > LONG ? (
-          <span className={styles.long} data-hint={from} data-hint-always="">{from}</span>
+          <span className={styles.long} tabIndex={0} data-hint={from} data-hint-always="">{from}</span>
         ) : (
           from
         )}

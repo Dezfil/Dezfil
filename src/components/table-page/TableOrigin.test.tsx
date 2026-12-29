@@ -85,7 +85,10 @@ it("asks for neither tools nor connections where the lines need none, and cuts a
   await show({ table: { ...result, source: "url", sourceParams: { url }, inputs: null } as TableInspection, recipes: [] });
   expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   expect(lines()).toEqual([`Imported from ${url}`]);
-  expect(container.querySelector("[data-hint]")?.getAttribute("data-hint")).toBe(`Imported from ${url}`);
+  const cut = container.querySelector("[data-hint]");
+  expect(cut?.getAttribute("data-hint")).toBe(`Imported from ${url}`);
+  // Reachable by keyboard, and by a press on a phone.
+  expect(cut?.getAttribute("tabindex")).toBe("0");
   await show({ own: false, table: { ...result, source: "postgis", sourceParams: null, inputs: null } as TableInspection, recipes: [] });
   expect(lines()).toEqual(["Copied from a PostGIS database"]);
   expect(vi.mocked(fetch)).not.toHaveBeenCalled();

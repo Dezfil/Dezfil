@@ -15,12 +15,18 @@
   overflow-wrap: anywhere;
 }
 
-/* A long address or a long list of tables: three lines, then an ellipsis. */
+/* A long address or a long list of tables: three lines, then an ellipsis.
+   The hint has it whole, by the pointer and by keyboard; a press opens the
+   line itself, for a phone shows no hint. */
 .long {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+
+.long:focus:not(:focus-visible) {
+  -webkit-line-clamp: none;
 }
 
 .state {
