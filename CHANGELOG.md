@@ -16,7 +16,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is not available to you. Nothing becomes public by it.
 - The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
   `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
-  layer's extent answer as the published page's do.
+  layer's extent answer as the published page's do. For a draft it takes the mode and the
+  reader controls that publishing takes (`theme`, `viewerControls`).
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).

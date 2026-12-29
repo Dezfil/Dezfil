@@ -23,8 +23,9 @@ export const MAP_PREVIEW_PATHS = {
         "GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who " +
         "reaches the map and in the caller's own reach. Hidden layers are missing and feature properties " +
         "carry exactly each layer's effective published field set. A draft is shown with the settings that " +
-        "publishing it now would store: `theme`, and every reader control on. A published map is shown with " +
-        "its stored settings, so `theme` changes nothing there. A layer whose data the caller may not read " +
+        "publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them " +
+        "and under the same checks, so a choice can be looked at before the map is public. A published map is " +
+        "shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read " +
         "is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, " +
         "so they may see it. Nothing is written and nothing becomes public. No answer names a publication " +
         "or an address of one: tiles and the satellite style are named at the addresses a signed-in caller " +
@@ -46,6 +47,18 @@ export const MAP_PREVIEW_PATHS = {
           description:
             "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map " +
             "is shown in its stored mode whatever this says. Any other value is refused.",
+        },
+        {
+          name: "viewerControls",
+          in: "query",
+          required: false,
+          style: "deepObject",
+          explode: true,
+          schema: { $ref: "#/components/schemas/ViewerControls" },
+          description:
+            "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In " +
+            "the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown " +
+            "with its stored ones whatever this says. An unknown control, or a value other than true or false, is refused.",
         },
       ],
       responses: {
