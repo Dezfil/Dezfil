@@ -54,6 +54,22 @@ it("stays as typed when another table is picked", async () => {
   expect(createLayer).toHaveBeenLastCalledWith("Where it happens", "SELECT * FROM wf_district_rates", { kind: "console" });
 });
 
+it("stays as typed where a table picked in between has the same name", async () => {
+  await pick("collision_hotspots");
+  await form.type(field(), "Wf district rates");
+  await pick("wf_district_rates");
+  await pick("t2024_roads");
+  expect(named()).toBe("Wf district rates");
+});
+
+it("follows the next table picked again once the field was emptied", async () => {
+  await pick("collision_hotspots");
+  await form.type(field(), "Where it happens");
+  await form.type(field(), "");
+  await pick("t2024_roads");
+  expect(named()).toBe("T2024 roads");
+});
+
 it("falls back on the readable name when the field was emptied", async () => {
   await pick("wf_district_rates");
   await form.type(field(), "");

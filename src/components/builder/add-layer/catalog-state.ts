@@ -16,17 +16,20 @@ export function filterTables(
   return tables.filter((t) => t.name.toLowerCase().includes(q));
 }
 
-/** The name-follow rule: the automatic name tracks the picked table only
- * while the field is blank or still equal to the previous automatic value —
- * a name the user edited survives every later pick. Both are the readable
- * names that `layerNameFor` gives, never the tables' own. */
-export function followName(
-  current: string,
-  previousAuto: string | null,
-  auto: string,
-): string {
-  return current === "" || current === previousAuto ? auto : current;
+/** The layer's name in the window, and whether a person wrote it. */
+export interface LayerName {
+  text: string;
+  typed: boolean;
 }
+export const NO_NAME: LayerName = { text: "", typed: false };
+
+/** What a person makes of the field. Emptied, it is the picked table's again. */
+export const typeName = (text: string): LayerName => ({ text, typed: text.trim() !== "" });
+
+/** The name follows the table picked, by the readable name that `layerNameFor`
+ * gives it, until a person types one. A typed name stays, also where it reads
+ * the same as a table's. */
+export const followName = (name: LayerName, auto: string): LayerName => (name.typed ? name : { text: auto, typed: false });
 
 /**
  * A dataset as the map's SQL types it: a dataset of the map's SQL home by
@@ -85,8 +88,8 @@ export function previewRequest(sql: string, mapId?: string): { sql: string; writ
   return mapId ? { sql, writtenIn: { kind: "map", id: mapId } } : { sql };
 }
 
-/** The table-to-SQL carry (spec decision 4) follows the same ownership
- * rule as the name: seed only while the draft is blank or still a
+/** The table-to-SQL carry (spec decision 4), under an ownership rule as the
+ * name has one: seed only while the draft is blank or still a
  * previous automatic seed — never over the user's own SQL. */
 export function followSeed(
   draft: string,

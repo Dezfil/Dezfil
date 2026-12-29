@@ -3,6 +3,7 @@ import type { TableListing } from "../../api";
 import type { QueryResult } from "../../query-types";
 import {
   IDLE_PREVIEW,
+  NO_NAME,
   beginPreview,
   filterTables,
   followName,
@@ -10,6 +11,7 @@ import {
   impliedQuery,
   previewCurrency,
   settlePreview,
+  typeName,
 } from "./catalog-state";
 
 const listing = (name: string) => ({ name }) as TableListing;
@@ -35,19 +37,21 @@ describe("filterTables", () => {
   });
 });
 
-describe("followName", () => {
-  it("fills a blank field from the pick", () => {
-    expect(followName("", null, "Wind farms")).toBe("Wind farms");
+describe("the layer's name", () => {
+  it("follows each table picked until a person types one", () => {
+    const first = followName(NO_NAME, "Wind farms");
+    expect(first.text).toBe("Wind farms");
+    expect(followName(first, "Ports eu").text).toBe("Ports eu");
+    expect(followName(typeName("My layer"), "Ports eu").text).toBe("My layer");
   });
 
-  it("re-follows while still the previous automatic value", () => {
-    expect(followName("wind_farms", "wind_farms", "ports_eu")).toBe(
-      "ports_eu",
-    );
+  it("stays as typed where it reads the same as the name of a table picked in between", () => {
+    const typed = followName(typeName("Ports eu"), "Ports eu");
+    expect(followName(typed, "Wind farms").text).toBe("Ports eu");
   });
 
-  it("never overwrites a user-edited name", () => {
-    expect(followName("My layer", "wind_farms", "ports_eu")).toBe("My layer");
+  it("follows again once the field was emptied", () => {
+    for (const emptied of ["", "  "]) expect(followName(typeName(emptied), "Wind farms").text).toBe("Wind farms");
   });
 });
 
