@@ -157,6 +157,16 @@ test("a map's built-in style comes from the operator's host, whatever the choice
     expect(watch.outside()).toEqual([]);
     await context.close();
   });
+  await test.step("the reader's page over the builder, before the map is public", async () => {
+    const { context, page, watch } = await follows(first, { cookie, at: at.dark }, "dark");
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    const inPreview = page.locator(`[data-map-preview] [data-painted-basemap="${host.style("dark")}"]`);
+    await expect(inPreview).toHaveAttribute("data-map-idle", "");
+    await expectGround(inPreview, BUILT_IN_GROUNDS.dark);
+    expect(watch.outside()).toEqual([]);
+    await context.close();
+  });
   await test.step("a style an admin hid, on a map already on it", async () => {
     expectAnswer(await people.api("PATCH", "/api/instance/settings", { body: { "basemaps.dark": false } }), 200, "hide Dark");
     const { context, page } = await follows(first, { cookie, at: at.dark }, "dark");

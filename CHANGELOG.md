@@ -9,6 +9,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **Preview** in the Publish panel shows the page a map's readers would get, before the map
+  is public, on somebody else's map, and while published maps are paused. It opens over the
+  builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
+  as you left it. The page says when changes of yours are not in it, and names a layer that
+  is not available to you. Nothing becomes public by it.
+- The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
+  `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
+  layer's extent answer as the published page's do.
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).

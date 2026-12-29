@@ -8,7 +8,7 @@ import styles from "./SmallLayout.module.css";
  * tap where it is longer. The open name lies over what is under it, so that
  * nothing on the page moves.
  */
-export function SmallName({ name, ref }: { name: string; ref: Ref<HTMLElement> }) {
+export function SmallName({ name, ref }: { name: string; ref?: Ref<HTMLElement> }) {
   const clamped = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
@@ -36,7 +36,10 @@ export function SmallName({ name, ref }: { name: string; ref: Ref<HTMLElement> }
       if (!card.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      // Consumed: a preview must not close on the same press.
+      e.preventDefault();
+      setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);

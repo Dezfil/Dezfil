@@ -9,6 +9,7 @@ import { BASEMAPS } from "@/lib/test-support/basemaps";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 
 /**
  * A published map whose layer was refused for want of memory. The server may
@@ -56,7 +57,7 @@ async function open(first: LayerRenderData) {
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const reads = () => w.calls.filter((c) => c.method === "GET" && c.path === "/api/published/tok");
-  await step(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
+  await step(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
   const answer = (render: LayerRenderData) => step(() => reads().at(-1)!.ok(viewWith(render)));
   await answer(first);
   return {

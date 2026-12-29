@@ -5,6 +5,7 @@ import * as metadata from "@/lib/metadata/db";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { LayerDownloadControlProvider } from "@/components/builder/LayerDownloadControlProvider";
 import { MapBuilder } from "@/components/builder/MapBuilder";
+import { PreviewPageProvider } from "@/components/map-preview/preview-page";
 import { MapReader } from "@/components/reader/MapReader";
 import { ScreenDefaultsProvider } from "@/components/screen-defaults";
 import { MapOpeningProvider } from "@/components/map-opening";
@@ -60,10 +61,14 @@ async function mapPage(account: string, id = "M", search: { layer?: string } = {
   who.account = account;
   return (await MapPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(search) })) as ReactElement<Record<string, unknown>>;
 }
-/** The map screen inside the page's word on how it opens. */
-function opened(element: ReactElement<Record<string, unknown>>): { framed: unknown; screen: ReactElement<Record<string, unknown>> } {
+/** The map screen inside the page's word on how it opens, and, for a builder,
+ * what a preview of the map is told. */
+function opened(element: ReactElement<Record<string, unknown>>): { framed: unknown; screen: ReactElement<Record<string, unknown>>; preview?: Record<string, unknown> } {
   expect(element.type).toBe(MapOpeningProvider);
-  return { framed: element.props.framed, screen: element.props.children as ReactElement<Record<string, unknown>> };
+  const inner = element.props.children as ReactElement<Record<string, unknown>>;
+  if (inner.type !== PreviewPageProvider) return { framed: element.props.framed, screen: inner };
+  const { children, ...preview } = inner.props;
+  return { framed: element.props.framed, screen: children as ReactElement<Record<string, unknown>>, preview };
 }
 /** The screen a page opens, inside the providers around it. */
 function screenOf(page: ReactElement<Record<string, unknown>>): ReactElement<Record<string, unknown>> {
@@ -98,6 +103,15 @@ describe("a map's page", () => {
     expect(opened(screenOf(await mapPage("pat", "M", { layer: "landed" }))).framed).toBe(true);
     db.exec("UPDATE maps SET view_lng = 0, view_lat = 40, view_zoom = 1.3, view_pitch = 0, view_bearing = 0 WHERE id = 'M'");
     expect(await framed()).toEqual([true, true]);
+  });
+
+  // What a published page reads as it is served: whether a map still stands
+  // where every new one opens, and who runs the instance.
+  it("tells the builder's preview what a published page is told, and the reader nothing", async () => {
+    vi.stubEnv("DEZFIL_OPERATOR_URL", "https://maps.example/imprint");
+    expect(opened(screenOf(await mapPage("pat"))).preview).toEqual({ start: { lng: 0, lat: 40, zoom: 1.3 }, operatorPage: "https://maps.example/imprint" });
+    expect(opened(await mapPage("viv")).preview).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 
   it("gives a Viewer the builder on their own map filed in the project", async () => {

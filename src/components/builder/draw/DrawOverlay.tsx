@@ -20,6 +20,7 @@ import type { SelectedSketchGeometry } from "./use-draw-integration";
 import { circleRing, closeRing, rectangleRing } from "./draft-geometry";
 import { POINT_MARK_PX, selectionMarkFor } from "./selection-mark";
 import { SelectedMark } from "./SelectedMark";
+import { underPreview } from "../../map-preview/under-preview";
 import styles from "./draw.module.css";
 
 /**
@@ -218,6 +219,7 @@ export function DrawOverlay({
   useEffect(() => {
     if (!armedShape) return;
     const onKey = (e: KeyboardEvent) => {
+      if (underPreview()) return;
       if (e.key === "Enter" && vertexDraft) {
         e.preventDefault();
         finishVertexDraft(vertexDraft);

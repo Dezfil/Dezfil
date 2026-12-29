@@ -288,7 +288,8 @@ html[hidden] > * {
 
 /* A workspace that waits for its server longer than a moment stays hidden
    as it was, and draws the one line that says so. */
-html[data-waiting] body > :not([data-server-wait]) {
+html[data-waiting] body > :not([data-server-wait]),
+html[data-waiting] > [data-map-preview] {
   display: none !important;
 }
 
@@ -596,6 +597,34 @@ button:disabled {
   --surface-menu-fill-raised: var(--bg-raised);
   --surface-dialog-fill: var(--bg-panel);
   --surface-dialog-blur: none;
+}
+
+/* A published page by day over a workspace that may be dark, or wear a look:
+   the preview of a map. Its root is a default scope (look.css), which hands
+   back the tones a look sets; these are the rest of what the
+   dark mode sets, at the first block's values. */
+[data-look-default] > [data-view-theme="light"] {
+  color-scheme: light;
+
+  --warn: #975a19;
+  --warn-dim: rgba(151, 90, 25, 0.12);
+  --danger: #bb4434;
+  --danger-text: var(--danger);
+  --danger-dim: rgba(187, 68, 52, 0.1);
+  --health-ok: #0d7d5c;
+  --health-ok-bright: #0a6248;
+  --health-ok-dim: rgba(13, 125, 92, 0.12);
+  --health-ok-wash: #e2f2ec;
+  --on-health-ok: #ffffff;
+  --graticule: rgba(31, 44, 62, 0.05);
+  --verb-get: #1e7a52;
+  --verb-post: #2f66cc;
+  --code-keyword: #0a6248;
+  --code-function: #7c5cb0;
+  --code-string: #96571d;
+  --code-number: #2660a4;
+  --code-comment: #93a19c;
+  --code-operator: #5f6f6b;
 }
 
 /* ---- The quiet inks by day. The body darkens each Color's quiet and

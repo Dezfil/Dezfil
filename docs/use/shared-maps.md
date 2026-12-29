@@ -1,11 +1,12 @@
 ---
 title: "Maps with other people"
-summary: "What you can do with a map of a shared project, and what the map says when somebody else saved first or a layer is not shared with you."
+summary: "What you can do with a map of a shared project, what it says when somebody saved first or a layer is not shared with you, and how to preview its public page."
 read_when:
   - "a map says that somebody saved a newer version of it, and your changes are marked unsaved"
   - "a map says View only or Read-only for now"
   - "a layer of a shared map is not available to you"
   - "a map says that it could not save your last change"
+  - "you want to see a map's public page before the map is public"
 audience:
   - user
 checked: none
@@ -41,6 +42,22 @@ Your last changes are then not saved. They stay on the page, and each setting, l
 A layer reads a dataset, and that dataset may not be shared with you. The layer is then not drawn, and the map says that it is not available to you. Everybody the dataset is shared with sees the layer.
 
 Ask the map's owner to add the dataset to the project. An Editor can change the colors and sizes of such a layer all the same.
+
+## Preview the page readers would get
+
+You can look at a map's public page before the map is public.
+
+1. In the builder, click **Publish** at the top right. On someone else's map, the button reads **Draft** or **Published**.
+2. Click **Preview**. You should see the page over the builder, with the buttons its readers get.
+3. Click **Back to editing**, or press Escape. You should see the builder as you left it.
+
+A preview makes nothing public. It shows the map as it is saved:
+
+- Where you have changes that are not saved, a card beside the map's name says so.
+- A map that is not public yet opens in the light or dark mode you work in, as publishing it would store.
+- You see only what is available to you. The card names a layer that is missing for you, since readers may see it.
+
+On your own published map the panel has **Open** instead, which leads to the page itself. While published maps are paused it has **Preview**.
 
 ## Troubleshooting
 

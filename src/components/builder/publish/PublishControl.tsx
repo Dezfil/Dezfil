@@ -7,6 +7,7 @@ import {
   usePopoverDismiss,
 } from "@/components/ui/Popover";
 import { PauseIcon } from "@/components/ui/icons";
+import { usePreviewOpen } from "../../map-preview/preview-door";
 import { usePublishedPause } from "../../published-pause";
 import { useOtherOwner } from "../map-owner";
 import { OthersPublication } from "./OthersPublication";
@@ -47,6 +48,8 @@ export function PublishControl({
   const otherOwner = useOtherOwner(map);
   // The panel's Unpublish question is up: dismissal waits for it.
   const [held, setHeld] = useState(false);
+  // A preview opened from the panel comes back to it.
+  const previewed = usePreviewOpen();
   const [maxHeight, setMaxHeight] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -57,7 +60,7 @@ export function PublishControl({
     onClose: useCallback(() => setOpen(false), []),
     contentRef: popRef,
     triggerRef,
-    held,
+    held: held || previewed,
   });
 
   useLayoutEffect(() => {

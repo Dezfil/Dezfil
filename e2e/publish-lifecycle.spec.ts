@@ -92,8 +92,34 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   await saveSettled(page);
 
   let firstUrl = "";
-  await test.step("publish through the real UI yields a working link", async () => {
+  await test.step("the draft's reader page opens over the builder, and nothing becomes public by it", async () => {
     await page.getByRole("button", { name: "Publish", exact: true }).click();
+    const door = page.getByRole("button", { name: "Preview", exact: true });
+    const preview = page.locator("[data-map-preview]");
+    const back = preview.getByRole("button", { name: "Back to editing" });
+    await door.click();
+    await expect(preview.locator("[data-preview-card]")).toContainText("Preview. This is what readers see.");
+    await expect(preview.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(preview.getByText("made with Dezfil")).toBeVisible();
+    await expect(back).toBeFocused();
+    // Three ways lead back, and each leaves the panel as it was.
+    await back.click();
+    await expect(preview).toHaveCount(0);
+    await door.click();
+    await expect(back).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await door.click();
+    await expect(back).toBeFocused();
+    await page.goBack();
+    await expect(preview).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/maps/${mapId}$`));
+    const stored = (await (await page.request.get(`/api/maps/${mapId}`)).json()) as Record<string, unknown>;
+    expect(stored).toMatchObject({ id: mapId, publishToken: null });
+    // The panel stays open under it, for the publish that follows.
+  });
+
+  await test.step("publish through the real UI yields a working link", async () => {
     // The map's data is named before it is anybody's to see.
     await expect(page.getByText(`This map reads the dataset ${tableName}.`)).toBeVisible();
     await page.getByRole("button", { name: "Publish map" }).click();

@@ -68,6 +68,8 @@ export interface EvaluationContext {
   readonly resource?: { kind: "maps" | "recipes"; id: string };
   /** Present for a template's evaluation, whose home is the version. */
   readonly template?: TemplateHome;
+  /** Set where a signed-in person looks at a map as its readers would. */
+  readonly asPublished?: true;
 }
 
 export function isEvaluationContext(scope: unknown): scope is EvaluationContext {
@@ -119,6 +121,17 @@ export function mapEvaluation(scope: Scope, mapId: string, db: Database = metada
     return templateEvaluation(scope, home);
   }
   return context(scope, homeOf("maps", mapId, db) ?? scope.accountId, "resource", null, { kind: "maps", id: mapId });
+}
+
+/**
+ * A map's evaluation as its published page has it, for a signed-in person: the
+ * map's home, restricted to the datasets the map's own SQL names, but within
+ * this person's reach and never the owner's. A template's version holds
+ * nothing but what the template names, so its evaluation is that already.
+ */
+export function previewEvaluation(scope: AccountScope, mapId: string, db: Database = metadataDb()): EvaluationContext {
+  const evaluation = mapEvaluation(scope, mapId, db) as EvaluationContext;
+  return evaluation.template ? evaluation : Object.freeze({ ...evaluation, asPublished: true as const });
 }
 
 /** A workflow's evaluation: its steps bind in the workflow's home with the

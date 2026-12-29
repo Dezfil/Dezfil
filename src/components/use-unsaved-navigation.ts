@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { ACCOUNT_CHANGED_EVENT } from "./auth/private-state";
-import { takeTraversals } from "./auth/kept-traversals";
+import { takeTraversals, traversalCovered } from "./auth/kept-traversals";
 import { noteUnsaved } from "./unsaved-note";
 
 /** Native navigation owns the browser's unsaved-work warning, including Back:
@@ -26,7 +26,8 @@ export function useUnsavedNavigation(unsaved: boolean) {
       window.location.assign(link.href);
     };
     const pop = (event: Event) => {
-      if (retired) return;
+      // Closing what lies over the page is no step away from it.
+      if (retired || traversalCovered()) return;
       event.stopImmediatePropagation();
       window.location.reload();
     };

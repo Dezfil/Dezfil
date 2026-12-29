@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PinnedPopup } from "./canvas-pointer";
 import type { RenderedLayer } from "./MapCanvas";
+import { underPreview } from "../map-preview/under-preview";
 import { pickOwner } from "./pick-owner";
 
 /** How many canvases have a pop-up pinned right now. */
@@ -42,8 +43,13 @@ export function usePinnedPopup(layers: readonly RenderedLayer[]) {
   useEffect(() => {
     if (!open) return;
     pinnedCount += 1;
+    // One pinned on the builder's map stays while a preview lies over it, and
+    // one pinned on the preview's takes the press for itself.
+    const onPreview = underPreview();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPinned(null);
+      if (e.key !== "Escape" || underPreview() !== onPreview) return;
+      if (onPreview) e.preventDefault();
+      setPinned(null);
     };
     window.addEventListener("keydown", onKey);
     return () => {

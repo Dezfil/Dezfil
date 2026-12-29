@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { underPreview } from "../../map-preview/under-preview";
 import { assistantOwnsEscape } from "../assistant/escape-owner";
 import styles from "./RecipeDrawer.module.css";
 import { DRAWER_GUTTER, type RecipeDrawerState } from "./use-recipe-drawer";
@@ -52,7 +53,7 @@ export function RecipeDrawer({
   useEffect(() => {
     if (!state.open || hidden) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || underPreview()) return;
       // With focus inside the assistant pane the press is the pane's:
       // both may be open above the three-pane limit.
       if (assistantOwnsEscape(event.target)) return;

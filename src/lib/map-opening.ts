@@ -24,7 +24,11 @@ export function startingView(defaults: InstanceDefaults): Viewport {
  * and opens there.
  */
 export function opensFramed(viewport: Viewport, defaults: InstanceDefaults): boolean {
-  const start = startingView(defaults);
+  return atStart(viewport, startingView(defaults));
+}
+
+/** Whether a map still stands at the view it was made with. */
+export function atStart(viewport: Viewport, start: Viewport): boolean {
   return viewport.lng === start.lng && viewport.lat === start.lat && viewport.zoom === start.zoom
     && (viewport.pitch ?? 0) === 0 && (viewport.bearing ?? 0) === 0;
 }

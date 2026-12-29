@@ -47,6 +47,7 @@ import { TABLE_COLLECTION_PATHS, TABLE_RESOURCE_PATHS, TABLE_SCHEMAS, TABLE_INSP
 import { IMPORT_PATHS, IMPORT_SCHEMAS } from "./openapi-imports";
 import { CONNECTION_PATHS, CONNECTION_SCHEMAS } from "./openapi-connections";
 import { RECIPE_PATHS } from "./openapi-recipes";
+import { MAP_PREVIEW_PATHS, MAP_PREVIEW_SCHEMAS } from "./openapi-map-preview";
 import { MAP_COLLECTION_PATHS, MAP_RESOURCE_PATHS, MAP_RENDER_PATHS, MAP_PUBLISH_PATHS, MAP_DEPENDENCY_SCHEMAS, MAP_SCHEMAS, MAP_DETAIL_SCHEMAS } from "./openapi-maps";
 import { PROJECT_PATHS, PROJECT_DEPENDENCY_SCHEMAS, PROJECT_SCHEMAS } from "./openapi-projects";
 import { SHARING_PATHS, SHARING_SCHEMAS } from "./openapi-sharing";
@@ -665,6 +666,7 @@ export function buildOpenApiDocument() {
       ...MAP_RENDER_PATHS,
       ...LAYER_QUERY_PATHS,
       ...MAP_PUBLISH_PATHS,
+      ...MAP_PREVIEW_PATHS,
       ...PUBLICATION_ADMIN_PATHS,
       ...TABLE_CATALOGUE_PATHS,
       ...ASSISTANT_PATHS,
@@ -2923,6 +2925,7 @@ export function buildOpenApiDocument() {
             },
           },
         },
+        ...MAP_PREVIEW_SCHEMAS,
         ...TABLE_CATALOGUE_SCHEMAS,
         ...ASSISTANT_SCHEMAS,
       },

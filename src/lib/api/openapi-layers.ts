@@ -1,5 +1,7 @@
 import { layerSubject } from "./confirmation-subjects";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
+import { PREVIEW_FLAG } from "./openapi-map-preview";
+import { timelineWindow } from "./openapi-timeline-window";
 import { SQL_QUERY } from "./openapi-sql";
 import { CARRY_RULE, WRITTEN_IN_REF } from "./openapi-written-in";
 import { resultAccess } from "./openapi-result-access";
@@ -139,7 +141,10 @@ export const LAYER_RESOURCE_PATHS = {
         "Empty is a normal outcome of filtering, not a failure. A " +
         "client holding the layer's features whole can compute this " +
         "itself; it exists for the case it cannot — a tiled layer, " +
-        "whose features never reach the client entire.",
+        "whose features never reach the client entire. With `preview`, " +
+        "the extent is the one the map's published page would be given: " +
+        "`selections` and `timeline` state the reader's choices, and " +
+        "`dims` is refused.",
       tag: "Layers",
       tool: "layer_extent", mcp: LOCAL_READ,
       display: {"verb": "Read the extent of the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
@@ -160,6 +165,12 @@ export const LAYER_RESOURCE_PATHS = {
                     "Constraints in force beyond the layer's stored " +
                     "filters, in the canvas's dimension form.",
                 },
+                preview: PREVIEW_FLAG,
+                selections: {
+                  $ref: "#/components/schemas/WidgetSelections",
+                  description: "With `preview`: what a reader chose on the map's cards, keyed by widget id.",
+                },
+                timeline: timelineWindow("a map without a published timeline, and without `preview`,"),
               },
             },
           },
@@ -277,7 +288,10 @@ export const LAYER_QUERY_PATHS = {
         "clusters recount, with zero writes. Selections are " +
         "pre-resolved filters and pass the stored-filter validation; " +
         "other viz types enforce selections client-side and reject " +
-        "this call.",
+        "this call. With `preview`, the layer is drawn as the map's " +
+        "published page draws it: a selection may name only a published " +
+        "field or the field of a published widget, else " +
+        "field_not_published.",
       tag: "Layers",
       tool: false,
       effects: READ_ONLY,
@@ -293,6 +307,7 @@ export const LAYER_QUERY_PATHS = {
                   type: "array",
                   items: { $ref: "#/components/schemas/LayerFilter" },
                 },
+                preview: PREVIEW_FLAG,
               },
             },
           },

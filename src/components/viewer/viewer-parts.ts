@@ -11,6 +11,9 @@ import type { WidgetRail } from "../widgets/WidgetRail";
  */
 export interface ViewerParts {
   name: string;
+  /** What a preview of the page says beside the name. A published page has
+   * nothing there. */
+  card?: ReactNode;
   /** Tiles are still being made: the page says so beside the name. */
   preparing: boolean;
   /** What went wrong: a fit that could not be worked out, and the layers

@@ -1,5 +1,5 @@
-import type { PublicationScope } from "./publication-scope";
-import { publishedTileAccess } from "@/lib/tiles/access";
+import type { DatasetScope } from "@/lib/query/access";
+import { publishedTileAccess, type TileAccess } from "@/lib/tiles/access";
 import { publishedMessage } from "@/lib/api/error-catalogue";
 import type {
   CustomBasemap,
@@ -140,17 +140,35 @@ export async function getPublishedView(token: string, now: number, signal?: Abor
 /** The same with the tag it may be kept under, and without the view for a
  * reader who already holds it. */
 export function getPublishedAnswer(token: string, now: number, holds: Holds, signal?: AbortSignal): Promise<PublishedAnswer | null> {
-  return resolvePublishedAnswer(token, now, ({ map, layers, publishedTheme, viewerControls, scope }, says, signal) =>
-    assemblePublishedView(scope, map, layers, publishedTheme, viewerControls, token, says, signal), holds, signal);
+  return resolvePublishedAnswer(token, now, ({ scope, ...stored }, says, signal) =>
+    assembleView({ scope, token, tileAccess: (layerId) => publishedTileAccess(token, layerId) }, stored, says, signal), holds, signal);
 }
 
-async function assemblePublishedView(
-  scope: PublicationScope,
-  map: MapRecord,
-  layers: Layer[],
-  publishedTheme: PublishedTheme | null,
-  viewerControls: ViewerControls | null,
-  token: string,
+/** Who a view is assembled for. */
+export interface ViewReader {
+  /** Whose reach the map is drawn in. */
+  scope: DatasetScope;
+  /** The publication whose addresses the view names, or null for a signed-in
+   * person, who fetches tiles and styles at the app's own. */
+  token: string | null;
+  tileAccess: (layerId: string) => TileAccess;
+  /** Told what refused a layer. */
+  refused?: (layerId: string, error: unknown) => void;
+}
+
+/** A map as stored, with its publication's settings. */
+export interface StoredPublication {
+  map: MapRecord;
+  layers: Layer[];
+  publishedTheme: PublishedTheme | null;
+  viewerControls: ViewerControls | null;
+}
+
+/** The view of a map as stored: the one assembly behind a published page and
+ * behind the look at it before it is public (map-preview.ts). */
+export async function assembleView(
+  { scope, token, tileAccess, refused }: ViewReader,
+  { map, layers, publishedTheme, viewerControls }: StoredPublication,
   says: (outcome: Outcome) => void,
   signal?: AbortSignal,
 ): Promise<PublishedView> {
@@ -182,10 +200,11 @@ async function assemblePublishedView(
         // Once, before anything runs: a layer that is hidden or deleted while
         // the others are waited for fails in its own place. The readers then
         // find that the map has changed, and are answered from what it is now.
-        const tileAccess = publishedTileAccess(token, l.id);
+        const access = tileAccess(l.id);
         const drawn = await pressedQuery(turns, () => renderLayer(scope, l, signal, {
           published,
-          tileAccess,
+          tileAccess: access,
+          refused: (error) => refused?.(l.id, error),
           drawn: async (conn) => { steady = await settledLayers(conn, [l]); },
         }), (answer) => answer.error?.code, signal);
         const render = publishedRender(drawn.answer, token, l.id);
@@ -254,7 +273,7 @@ async function assemblePublishedView(
  * page must keep rendering.
  */
 async function publishedTimeline(
-  scope: PublicationScope,
+  scope: DatasetScope,
   timeline: MapTimeline | null,
   layers: Layer[],
   signal?: AbortSignal,
@@ -302,16 +321,16 @@ export function sanitizePublishedRender(
   };
 }
 
-/** A published page fetches tiles under its token, not the builder path
+/** A published page fetches tiles under its token, not the builder path:
  * rewrite a tiled render's URL template, keeping the cache-busting
  * version. */
 function publishedRender(
   render: LayerRenderData,
-  token: string,
+  token: string | null,
   layerId: string,
 ): LayerRenderData {
   render = sanitizePublishedRender(render);
-  if (!render.ok || !render.tiles?.url) return render;
+  if (token === null || !render.ok || !render.tiles?.url) return render;
   const version = render.tiles.url.split("?")[1];
   return {
     ...render,

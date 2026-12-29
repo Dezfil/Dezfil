@@ -1,0 +1,46 @@
+import type { ViewTheme } from "./view-theme";
+
+/**
+ * Where a page that shows a map to its readers asks for it. The page of a
+ * published link asks by the link's token. A preview of the same page asks
+ * the operations of somebody signed in, by the map's own id, and says in the
+ * body of each that it is one, so they answer as the link's would.
+ */
+export interface ViewAddresses {
+  /** The map itself. */
+  view: string;
+  /** The numbers on its cards. */
+  numbers: string;
+  /** A computed layer under a reader's choice, and how far a layer reaches:
+   * `{layer}` stands where the layer's id goes. */
+  drawing: string;
+  extent: string;
+  /** Set on a preview, whose every question goes out in a body that says so. */
+  preview?: true;
+}
+
+export function linkAddresses(token: string): ViewAddresses {
+  const base = `/api/published/${encodeURIComponent(token)}`;
+  return { view: base, numbers: `${base}/widget-values`, drawing: `${base}/render/{layer}`, extent: `${base}/extent/{layer}` };
+}
+
+/** `theme` is the mode a draft would be published in now. */
+export function previewAddresses(mapId: string, theme: ViewTheme): ViewAddresses {
+  const base = `/api/maps/${encodeURIComponent(mapId)}`;
+  return {
+    view: `${base}/preview?theme=${theme}`,
+    numbers: `${base}/widget-values`,
+    drawing: "/api/layers/{layer}/render",
+    extent: "/api/layers/{layer}/extent",
+    preview: true,
+  };
+}
+
+export const layerAddress = (address: string, layerId: string): string => address.replace("{layer}", encodeURIComponent(layerId));
+
+/** The body of a question a page asks, saying that a preview is what asks. */
+export const asksAs = (addresses: ViewAddresses, body: object): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(addresses.preview ? { ...body, preview: true } : body),
+});

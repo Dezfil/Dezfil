@@ -172,8 +172,13 @@
   margin-top: 10px;
 }
 
-.publishBtn {
+.publishBtn,
+.previewBtn {
   width: 100%;
+}
+
+.unpub .previewBtn {
+  margin-top: 8px;
 }
 
 /* The one sentence beside what the instance's rule on who may publish

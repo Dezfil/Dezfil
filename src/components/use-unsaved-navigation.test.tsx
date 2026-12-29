@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import { useUnsavedNavigation } from "./use-unsaved-navigation";
-import { traversalTaken, traversalTaker } from "./auth/kept-traversals";
+import { coverTraversals, traversalTaken, traversalTaker } from "./auth/kept-traversals";
 import { ACCOUNT_CHANGED_EVENT } from "./auth/private-state";
 
 /**
@@ -60,4 +60,22 @@ it("takes Back and Forward only while work is unsaved, and lets go once the acco
   expect(traversalTaken()).toBe(false);
   await act(async () => root.render(null));
   expect(traversalTaken()).toBe(false);
+});
+
+it("leaves a step that only closes what lies over the page to it, and takes every other", async () => {
+  await act(async () => root.render(<Page unsaved />));
+  let over = true;
+  const close = vi.fn(), letGo = coverTraversals(() => over, close);
+  const step = () => ({ type: "popstate", stopImmediatePropagation: vi.fn() });
+  const closing = step();
+  // The browser's own way to the page, and the private workspace's.
+  host.window.dispatchEvent(closing);
+  expect(closing.stopImmediatePropagation).not.toHaveBeenCalled();
+  traversalTaker()!(step() as unknown as Event);
+  expect(close).toHaveBeenCalledOnce();
+  expect(reload).not.toHaveBeenCalled();
+  over = false;
+  host.window.dispatchEvent(step());
+  expect(reload).toHaveBeenCalledOnce();
+  letGo();
 });
