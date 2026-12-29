@@ -13,6 +13,7 @@ import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
 import styles from "./FilterSection.module.css";
@@ -70,7 +71,7 @@ export function FilterSection({
   onQueryPreviewStart,
   onQueryPreviewEnd,
 }: Props) {
-  const [stats, setStats] = useState<Record<string, FieldStats>>({});
+  const { stats, now, read } = useFieldStats(layer);
   const filters = layer.filters;
   // Playback needs real features to window — aggregated cells have
   // none; their time filter keeps working without the dock.
@@ -94,33 +95,9 @@ export function FilterSection({
   const queryEndFor = (field: string) =>
     !liveSet.has(field) ? onQueryPreviewEnd : undefined;
 
-  // Every control draws on its field's stats (extent, distribution, or
-  // values); fetch stats for any filtered field we have not seeded yet.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      for (const f of filters) {
-        if (stats[f.field]) continue;
-        const response = await fetch(
-          `/api/layers/${layer.id}/fields/${encodeURIComponent(f.field)}`,
-        );
-        if (!response.ok || cancelled) continue;
-        const s = (await response.json()) as FieldStats;
-        if (!cancelled) setStats((prev) => ({ ...prev, [f.field]: s }));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [filters, layer.id, stats]);
-
   const addFilter = async (field: LayerField) => {
-    const response = await fetch(
-      `/api/layers/${layer.id}/fields/${encodeURIComponent(field.name)}`,
-    );
-    if (!response.ok) return;
-    const s = (await response.json()) as FieldStats;
-    setStats((prev) => ({ ...prev, [field.name]: s }));
+    const s = await read(field.name);
+    if (!s) return;
     const next: LayerFilter =
       s.kind === "numeric"
         ? { field: field.name, kind: "range", min: s.min, max: s.max }
@@ -197,7 +174,7 @@ export function FilterSection({
             {f.kind === "range" ? (
               <NumericControl
                 filter={f}
-                stats={stats[f.field]}
+                stats={stats(f.field)}
                 columnType={field?.type}
                 onChange={(next) => update(i, next)}
                 onLive={liveFor(f.field)}
@@ -210,7 +187,7 @@ export function FilterSection({
             ) : f.kind === "timerange" ? (
               <TimeControl
                 filter={f}
-                stats={stats[f.field]}
+                stats={stats(f.field)}
                 docked={
                   timeline?.layerId === layer.id && timeline.field === f.field
                 }
@@ -225,7 +202,8 @@ export function FilterSection({
             ) : (
               <ValuesControl
                 filter={f}
-                stats={stats[f.field]}
+                stats={stats(f.field)}
+                now={now(f.field)}
                 onChange={(next) => void update(i, next)}
               />
             )}
@@ -556,10 +534,13 @@ function TimeControl({
 function ValuesControl({
   filter,
   stats,
+  now,
   onChange,
 }: {
   filter: Extract<LayerFilter, { kind: "values" }>;
   stats?: FieldStats;
+  /** Whether those are the values the data has now, to count by. */
+  now: boolean;
   onChange: (f: LayerFilter) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -571,7 +552,7 @@ function ValuesControl({
   const long = options.length > LONG_VALUE_LIST;
   const q = query.trim().toLowerCase();
   const shown = q ? options.filter((v) => v.toLowerCase().includes(q)) : options;
-  const kept = keptValues(filter, stats);
+  const kept = keptValues(filter, now ? stats : undefined);
 
   const toggle = (value: string) => {
     const next = new Set(selected);
@@ -598,7 +579,7 @@ function ValuesControl({
   return (
     <div className={styles.values}>
       {kept && (
-        <p className={styles.kept} role="status">Keeps <b>{kept.count}</b> {kept.noun}</p>
+        <p className={styles.kept} role="status">{kept.verb} <b>{kept.count}</b> {kept.noun}</p>
       )}
       {long && (
         <div className={styles.valuesTools}>

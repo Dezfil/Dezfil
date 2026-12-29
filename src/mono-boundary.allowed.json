@@ -1210,7 +1210,7 @@
     "layer": "digits",
     "id": "src/components/builder/FilterSection.module.css :: .kept",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: ValuesControl <p.kept> \"Keeps\" {kept.noun}"
+      "src/components/builder/FilterSection.tsx :: ValuesControl <p.kept> {kept.verb} {kept.noun}"
     ],
     "inherits": [
       "src/components/builder/FilterSection.tsx :: ValuesControl <b> {kept.count}"

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bounds } from "@/lib/geo-bounds";
+import { rowsChanged } from "./filters/rows-changed";
 import { beingMade, fetchLayerRender, renderBounds } from "./render-data";
 import { RenderOrder, type Renders } from "./render-order";
 
@@ -54,6 +55,12 @@ export function useLayerRenders() {
     if (next) settle(next);
   }, [order, settle]);
 
+  /** The same for a layer whose rows changed under its query. */
+  const rereadRows = useCallback((layerId: string) => {
+    rowsChanged(layerId);
+    return refreshLayer(layerId);
+  }, [refreshLayer]);
+
   const replaceRenders = useCallback<ReplaceRenders>(async (layerIds, options = {}) => {
     if (layerIds.some((id) => !(id in rendersRef.current))) placedRef.current = null;
     const begun = order.replace(rendersRef.current, layerIds);
@@ -87,5 +94,5 @@ export function useLayerRenders() {
   }, [renders, refreshLayer]);
 
   const shown: { readonly current: Readonly<Renders> } = rendersRef;
-  return { renders, rendersRef: shown, refreshLayer, replaceRenders, removeRender, whenPlaced };
+  return { renders, rendersRef: shown, refreshLayer, rereadRows, replaceRenders, removeRender, whenPlaced };
 }

@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerField } from "@/lib/layer-fields";
 import type { LayerFilter } from "@/lib/viz";
 import { closePrivateState } from "../auth/private-state";
+import { DocumentEditorContext, type DocumentEditorPort } from "../document-editor-context";
 import { aLayer } from "../testing/a-map";
 import { mountForm } from "../testing/field-host";
 import { FilterSection } from "./FilterSection";
+import { useLayerRenders } from "./use-layer-renders";
 
 /** A filter on values, with what it keeps said over its list. */
 const TYPES = Array.from({ length: 12 }, (_, i) => `type ${i + 1}`);
@@ -55,10 +57,88 @@ describe("a filter on values", () => {
     expect(kept()).toEqual(["Keeps 10 of 12 values"]);
   });
 
+  it("says how many it leaves out where the field has more values than are listed", async () => {
+    answer = async () => Response.json({ field: "type", kind: "text", numeric: false, values: TYPES, truncated: true });
+    await open(["type 1", "type 2"], { exclude: true });
+    expect(kept()).toEqual(["Leaves out 2 values"]);
+  });
+
   it("says nothing before the values are read", async () => {
     answer = () => new Promise(() => {});
     await open(["type 1"]);
     expect(page.all("label")).toHaveLength(1);
     expect(kept()).toEqual([]);
+  });
+});
+
+/** A filter that keeps `a`, over data that changes under it. */
+describe("a filter whose data changed", () => {
+  const values = (...of: string[]) => Response.json({ field: "type", kind: "text", numeric: false, values: of, truncated: false });
+  const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/fields/")).length;
+  const listed = () => page.all("label").map((label) => label.textContent);
+  const query = (sql: string) => aLayer({ sql, filters: [{ field: "type", kind: "values", values: ["a"] }] });
+  const section = (sql: string) => <FilterSection layer={query(sql)} fields={[field]} onFilters={async () => true} />;
+  /** The next answer waits until it is let go. */
+  const hold = (...of: string[]) => {
+    let go = () => {};
+    const held = new Promise<void>((resolve) => { go = resolve; });
+    answer = async () => { await held; return values(...of); };
+    return async () => { go(); await page.settle(); };
+  };
+
+  it("counts nothing by the values of the old query, and asks for the new ones", async () => {
+    answer = async () => values("a", "b");
+    await page.render(section("SELECT * FROM old"));
+    await page.settle();
+    expect([kept(), listed()]).toEqual([["Keeps 1 of 2 values"], ["a", "b"]]);
+    const arrive = hold("b", "c");
+    await page.render(section("SELECT * FROM new"));
+    await page.settle();
+    expect(kept()).toEqual([]);
+    await arrive();
+    expect([kept(), listed()]).toEqual([["Keeps 0 of 2 values"], ["b", "c", "a"]]);
+  });
+
+  it("waits with asking until the server holds the new query", async () => {
+    answer = async () => values("a", "b");
+    let stored: ReturnType<typeof query> | null = query("SELECT * FROM old");
+    const shown = (sql: string) => (
+      <DocumentEditorContext.Provider value={{ settledLayer: () => stored } as unknown as DocumentEditorPort}>{section(sql)}</DocumentEditorContext.Provider>);
+    await page.render(shown("SELECT * FROM old"));
+    await page.settle();
+    expect(asked()).toBe(1);
+    stored = null;
+    await page.render(shown("SELECT * FROM new"));
+    await page.settle();
+    expect([asked(), kept()]).toEqual([1, []]);
+    answer = async () => values("b", "c");
+    stored = query("SELECT * FROM new");
+    await page.render(shown("SELECT * FROM new"));
+    await page.settle();
+    expect([asked(), kept()]).toEqual([2, ["Keeps 0 of 2 values"]]);
+  });
+
+  it("asks anew too when a shape is drawn into it and the query stays", async () => {
+    answer = async () => values("a", "b");
+    function Drawn() {
+      const { rereadRows } = useLayerRenders();
+      return <>{section("SELECT * FROM drawn")}<button onClick={() => void rereadRows(aLayer().id)}>draw</button></>;
+    }
+    await page.render(<Drawn />);
+    await page.settle();
+    const arrive = hold("a", "b", "c");
+    await page.press(page.button("draw"));
+    await page.settle();
+    expect(kept()).toEqual([]);
+    await arrive();
+    expect([kept(), listed()]).toEqual([["Keeps 1 of 3 values"], ["a", "b", "c"]]);
+  });
+
+  it("is not asked for its values again for a tick", async () => {
+    await open(TYPES);
+    tick("type 3").onChange!({});
+    await page.settle();
+    await page.press(page.button("None"));
+    expect([asked(), kept()]).toEqual([1, ["Keeps 0 of 12 values"]]);
   });
 });

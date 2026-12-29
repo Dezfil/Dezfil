@@ -125,7 +125,7 @@ function BuilderEditor({
   const [mapProjectId, setMapProjectId] = useState<string | null>(null);
   // Render answers, the tile poll and the one ordering rule every
   // answer passes before it is shown (use-layer-renders.ts).
-  const { renders, rendersRef, refreshLayer, replaceRenders, removeRender, whenPlaced } =
+  const { renders, rendersRef, refreshLayer, rereadRows, replaceRenders, removeRender, whenPlaced } =
     useLayerRenders();
   const [selectedId, setSelectedId] = useState<string | null>(initialLayerId);
   // Select mode's map half: a picked feature resolves to its owning
@@ -732,7 +732,7 @@ function BuilderEditor({
     reloadKey,
     reload,
     selectLayer: setSelectedId,
-    refreshLayer,
+    refreshLayer: rereadRows,
     layers: map?.layers ?? [],
     announce: showNotice,
     offerPickedLayer,

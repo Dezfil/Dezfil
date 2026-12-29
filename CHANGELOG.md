@@ -159,6 +159,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A layer's filters follow its data. After its query was changed, or a shape was drawn into
+  it, they kept offering the old values and ranges until the layer was closed and opened.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.
