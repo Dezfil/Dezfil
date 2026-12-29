@@ -24,7 +24,7 @@ order: 7
 
 ## Put your work in a project
 
-A project holds maps, workflows and datasets. The people you share it with reach everything filed in it. Work in no project stays private to its owner. To share one map and what it brings, give it a project of its own.
+A project holds maps, workflows and datasets. The people you share it with can open everything in it. Work in no project stays private to its owner. To share one map and what it brings, give it a project of its own.
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** and click **Create**. You should see the new project's card.
@@ -41,7 +41,7 @@ From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files t
 
 Only the project's owner shares it.
 
-1. On the project's page, click **Share**. On **Projects**, a card's **Share project** button opens the same dialog.
+1. On the project's page, click **Share**, or **Share project** on its card in **Projects**.
 2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
 3. Choose **Viewer** or **Editor** and click **Add**.
 
@@ -84,7 +84,7 @@ In the **Share** dialog, the project's owner can:
 - **Remove someone:** point at their row and click the cross. **Undo** at the bottom of the dialog puts them back. Nothing they own is deleted.
 - **Hand the project over:** click the new owner's role, pick **Make owner…** and confirm.
 
-After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner. The new owner needs an active account.
+After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner.
 
 To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. The question names which of your maps and workflows lose data. What you made there stays yours, and stays in it.
 

@@ -457,7 +457,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               }}
             />
           ) : (
-            <h1 ref={titleRef}>{record.name}</h1>
+            <h1 ref={titleRef} title={record.name}>{record.name}</h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
