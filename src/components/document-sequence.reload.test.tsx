@@ -24,7 +24,7 @@ import { WorkflowDocument } from "./workflow-canvas/workflow-document";
 
 /** Made a Viewer (or the owner deactivated), and removed from the project. */
 const ENDED = [
-  ["no longer theirs to change", 403, "forbidden", "You can view this but cannot make this change."],
+  ["no longer theirs to change", 403, "forbidden", "You are a Viewer here, so you can look but not change."],
   ["no longer reached", 404, "not_found", "The requested resource was not found."],
 ] as const;
 const STALE = [409, "stale_revision", "This item has changed. Reload it before trying again."] as const;

@@ -1,7 +1,9 @@
 import { accountMaterialAvailable } from "./account-deletion-admission";
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
+import { accountLabels } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
+import { frozenWords, ownerWords, PLAIN_REFUSAL, viewerWords } from "@/lib/refusal-words";
 import { parseTemplateDocumentId } from "@/lib/templates/ids";
 import { templateMapPart, templatePresent } from "@/lib/templates/resolver";
 import { resourceAbsent } from "./owned-resource";
@@ -19,7 +21,9 @@ import { requireAccountScope, type AccountScope } from "./scope";
  * Two refusals, and only two: an unreachable identity is refused exactly as a
  * missing one (the absent refusal), and a reachable one whose action the
  * standing does not permit is refused with the permission refusal, one plain
- * sentence with no detail. Admin rights grant nothing here.
+ * sentence that says who could do it. It names nobody but the resource's
+ * owner, whom everyone who reaches the resource already reads on it. Admin
+ * rights grant nothing here.
  *
  * A template's map and its layers belong to no account and are no rows: their
  * ids have a form of their own, and none is ever looked up in the store. Every
@@ -82,12 +86,14 @@ export const SCHEMA_MODULES: readonly string[] = [
   "src/lib/metadata/migrations-sharing.ts",
 ];
 
-/** The plain sentence of the permission refusal, on every surface. */
-export const PERMISSION_REFUSAL = "You can view this but cannot make this change.";
+/** The permission refusal where nothing more can be said: a template, filing
+ * into a project, somebody else's run. Every other one words itself from the
+ * action's rule, below. */
+export const PERMISSION_REFUSAL = PLAIN_REFUSAL;
 
 /** Reachable, but the action is not the caller's to take. */
-export function permissionRefused(): ApiError {
-  return new ApiError("forbidden", PERMISSION_REFUSAL, 403);
+export function permissionRefused(sentence = PERMISSION_REFUSAL): ApiError {
+  return new ApiError("forbidden", sentence, 403);
 }
 
 /** How the acting account stands to a reachable resource, strongest first. */
@@ -232,6 +238,9 @@ export interface ActionRule {
   by: readonly Relation[];
   /** "refuse": a deactivated owner's resource refuses the action for everyone. */
   frozen: "refuse" | "allow";
+  /** The act as its refusal says it: "Only Lena can …" for the owner's own,
+   * "You are a Viewer here, so you can look but not …" for any other. */
+  act: string;
 }
 const CONTENT: readonly Relation[] = ["owner", "project-owner", "editor"];
 const ANYONE: readonly Relation[] = ["owner", "project-owner", "editor", "viewer"];
@@ -242,44 +251,47 @@ const OWNER: readonly Relation[] = ["owner"];
  *
  * Maps: content changes (layers, styles, widgets, camera, legend, history and
  * undo, name, sketches drawn on the map) are the owner's, the project owner's
- * acting as an editor, and an editor's; publication settings (the token,
- * published fields, the widget publication toggle, the theme, the reader
- * controls), browser captures, deletion and transfer are the owner's. A
- * sketch's dataset is its drawer's own. Workflows: content changes and runs
- * likewise, deletion and transfer the owner's; a run reads a frozen space and
- * stays permitted. Datasets change, refresh and go only by their owner.
- * Projects: rename, note, dissolution, membership (adding, changing and
- * removing a project's people) and transfer are the owner's. Filing has its
- * own rules, below.
+ * acting as an editor, and an editor's; publishing, unpublishing and the
+ * publication's settings (published fields, the widget publication toggle, the
+ * theme, the reader controls), browser captures, deletion and transfer are the
+ * owner's. A sketch's dataset is its drawer's own. Workflows: content changes
+ * and runs likewise, deletion and transfer the owner's; a run reads a frozen
+ * space and stays permitted. Datasets change, refresh and go only by their
+ * owner, who alone is told what reads them. Projects: rename, note,
+ * dissolution, membership (adding, changing and removing a project's people)
+ * and transfer are the owner's. Filing has its own rules, below.
  */
 export const ACTION_RULES = {
   map: {
-    edit: { by: CONTENT, frozen: "refuse" },
-    publish: { by: OWNER, frozen: "refuse" },
-    capture: { by: OWNER, frozen: "refuse" },
-    sketch: { by: CONTENT, frozen: "refuse" },
-    delete: { by: OWNER, frozen: "refuse" },
-    transfer: { by: OWNER, frozen: "refuse" },
-    duplicate: { by: ANYONE, frozen: "allow" },
+    edit: { by: CONTENT, frozen: "refuse", act: "change" },
+    publish: { by: OWNER, frozen: "refuse", act: "publish this map" },
+    unpublish: { by: OWNER, frozen: "refuse", act: "unpublish this map" },
+    publication: { by: OWNER, frozen: "refuse", act: "change how this map is published" },
+    capture: { by: OWNER, frozen: "refuse", act: "change this map’s picture" },
+    sketch: { by: CONTENT, frozen: "refuse", act: "change" },
+    delete: { by: OWNER, frozen: "refuse", act: "delete this map" },
+    transfer: { by: OWNER, frozen: "refuse", act: "hand over this map" },
+    duplicate: { by: ANYONE, frozen: "allow", act: "copy it" },
   },
   workflow: {
-    edit: { by: CONTENT, frozen: "refuse" },
-    run: { by: CONTENT, frozen: "allow" },
-    delete: { by: OWNER, frozen: "refuse" },
-    transfer: { by: OWNER, frozen: "refuse" },
-    duplicate: { by: ANYONE, frozen: "allow" },
+    edit: { by: CONTENT, frozen: "refuse", act: "change" },
+    run: { by: CONTENT, frozen: "allow", act: "run it" },
+    delete: { by: OWNER, frozen: "refuse", act: "delete this workflow" },
+    transfer: { by: OWNER, frozen: "refuse", act: "hand over this workflow" },
+    duplicate: { by: ANYONE, frozen: "allow", act: "copy it" },
   },
   dataset: {
-    mutate: { by: OWNER, frozen: "refuse" },
-    refresh: { by: OWNER, frozen: "refuse" },
-    delete: { by: OWNER, frozen: "refuse" },
+    mutate: { by: OWNER, frozen: "refuse", act: "change this dataset" },
+    refresh: { by: OWNER, frozen: "refuse", act: "refresh this dataset" },
+    delete: { by: OWNER, frozen: "refuse", act: "delete this dataset" },
+    readers: { by: OWNER, frozen: "allow", act: "see what reads this dataset" },
   },
   project: {
-    rename: { by: OWNER, frozen: "refuse" },
-    note: { by: OWNER, frozen: "refuse" },
-    dissolve: { by: OWNER, frozen: "refuse" },
-    membership: { by: OWNER, frozen: "refuse" },
-    transfer: { by: OWNER, frozen: "refuse" },
+    rename: { by: OWNER, frozen: "refuse", act: "rename this project" },
+    note: { by: OWNER, frozen: "refuse", act: "change this project’s note" },
+    dissolve: { by: OWNER, frozen: "refuse", act: "delete this project" },
+    membership: { by: OWNER, frozen: "refuse", act: "change who this project is shared with" },
+    transfer: { by: OWNER, frozen: "refuse", act: "hand over this project" },
   },
 } as const satisfies Record<Family, Record<string, ActionRule>>;
 
@@ -306,6 +318,29 @@ export function requireCancellable(scope: AccountScope, runId: string, db: Datab
   return reached;
 }
 
+/** Why a standing does not permit an action, the reason that holds for most
+ * people first: nobody can change a frozen resource, only its owner may, or
+ * the caller only views it. Null when it is permitted. */
+type Bar = "frozen" | "owner" | "viewer";
+function barOf(reached: Reached, rule: ActionRule): Bar | null {
+  if (reached.frozen && rule.frozen === "refuse") return "frozen";
+  if (rule.by.includes(reached.relation)) return null;
+  return rule.by.every(relation => relation === "owner") ? "owner" : "viewer";
+}
+
+/** The permission refusal in words. */
+function refusalSentence(reached: Reached, rule: ActionRule, bar: Bar, db: Database): string {
+  if (bar === "viewer") return viewerWords(rule.act);
+  const owner = accountLabels([reached.ownerId], db).get(reached.ownerId);
+  if (!owner) return PERMISSION_REFUSAL;
+  return bar === "frozen" ? frozenWords(owner.name, FAMILY[reached.kind]) : ownerWords(owner.name, rule.act);
+}
+
+/** An action's rule, by the kind it is asked on. */
+function ruleOf<K extends ReachKind>(kind: K, action: ActionOf<K>): ActionRule {
+  return (ACTION_RULES[FAMILY[kind]] as Record<string, ActionRule>)[action as string];
+}
+
 /** The reachable resource when its standing permits the action: else the
  * absent refusal for an unreachable one, the permission refusal otherwise. */
 export function requirePermitted<K extends ReachKind>(scope: AccountScope, kind: K, id: string,
@@ -317,24 +352,18 @@ export function requirePermitted<K extends ReachKind>(scope: AccountScope, kind:
     throw resourceAbsent();
   }
   const reached = requireReachable(scope, kind, id, db);
-  const rule = (ACTION_RULES[FAMILY[kind]] as Record<string, ActionRule>)[action as string];
-  if (!rule.by.includes(reached.relation)) throw permissionRefused();
-  if (reached.frozen && rule.frozen === "refuse") throw permissionRefused();
+  const rule = ruleOf(kind, action), bar = barOf(reached, rule);
+  if (bar) throw permissionRefused(refusalSentence(reached, rule, bar, db));
   return reached;
 }
 
 /** Whether the acting account's standing permits the action now: the
- * permission rule as an answer rather than a refusal. An inactive account is
- * still refused, as everywhere. */
+ * permission rule as an answer rather than a refusal, so nobody's name is
+ * read for it. An inactive account is still refused, as everywhere. */
 export function isPermitted<K extends ReachKind>(scope: AccountScope, kind: K, id: string,
   action: ActionOf<K>, db: Database = metadataDb()): boolean {
-  try {
-    requirePermitted(scope, kind, id, action, db);
-    return true;
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return false;
-    throw error;
-  }
+  const reached = standing(scope, kind, id, db);
+  return reached !== null && barOf(reached, ruleOf(kind, action)) === null;
 }
 
 /** What a project can hold: maps and workflows at most once, datasets in any

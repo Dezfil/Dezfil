@@ -266,10 +266,19 @@
 
 .toggleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 4px;
   padding: 10px 2px 0;
   margin-top: 8px;
   border-top: 1px solid var(--divider);
+}
+
+.toggleNote {
+  flex-basis: 100%;
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--fg-muted);
 }
 
 .empty {

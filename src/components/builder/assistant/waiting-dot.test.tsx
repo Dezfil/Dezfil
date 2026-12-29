@@ -21,7 +21,7 @@ vi.mock("next/link", () => ({ default: ({ children, ...rest }: { children: React
 
 const door = (over: Partial<AssistantDoorProps> = {}): AssistantDoorProps => ({ open: false, triggerRef: createRef(), triggerProps: { "aria-expanded": false, "aria-controls": "pane" }, onToggle: () => {}, ...over });
 const phone = (assistant: AssistantDoorProps) => renderToStaticMarkup(<PhoneChrome map={{ id: "A", name: "Trams", layers: [] } as unknown as MapWithLayers} history={{ canUndo: false, canRedo: false }}
-  stale={false} onUndo={() => {}} onRedo={() => {}} assistant={assistant} tools={{ state: { open: false } as never, selectedLayerId: null, hidden: false }} onPublishChange={() => {}} />);
+  onUndo={() => {}} onRedo={() => {}} assistant={assistant} tools={{ state: { open: false } as never, selectedLayerId: null, hidden: false }} onPublishChange={() => {}} />);
 const button = (html: string) => /<button[^>]*data-assistant-door[^>]*>/.exec(html)![0];
 const NAMES = [
   [false, false, "Open assistant"], [true, false, "Close assistant"],

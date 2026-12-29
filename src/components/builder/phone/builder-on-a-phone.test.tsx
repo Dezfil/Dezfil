@@ -128,7 +128,6 @@ describe("what stands over the map on a phone", () => {
       <PhoneChrome
         map={{ name: "Cycling in Vale Novo", layers: [] } as never}
         history={history}
-        stale={false}
         onUndo={() => pressed.push("undo")}
         onRedo={() => pressed.push("redo")}
         assistant={{ open: false, triggerRef: { current: null }, triggerProps: { "aria-expanded": false, "aria-controls": "builder-assistant" }, onToggle: () => pressed.push("assistant") }}
@@ -139,7 +138,7 @@ describe("what stands over the map on a phone", () => {
     expect(named("Back to Maps")!.getAttribute("href")).toBe("/maps");
     expect(page.querySelector("h1")!.textContent).toBe("Cycling in Vale Novo");
     expect(page.textContent).toContain("Publish");
-    for (const name of ["Open assistant", "Tools", "Undo", "Redo"]) await press(named(name));
+    for (const name of ["Open assistant", "Tools", "Undo", "Nothing to redo"]) await press(named(name));
     // Redo has nothing to give back, so its button is off.
     expect(pressed).toEqual(["assistant", "tools for layer-1", "undo"]);
   });

@@ -701,6 +701,13 @@ export const MAP_SCHEMAS = {
         $ref: "#/components/schemas/Person",
         description: "The map's owner.",
       },
+      ownerDeactivated: {
+        type: "boolean",
+        description:
+          "The owner's account is deactivated. Nobody can change the " +
+          "map until an admin turns the account back on; everyone who " +
+          "reaches it can still copy it.",
+      },
       home: {
         type: "string",
         description:
@@ -709,7 +716,7 @@ export const MAP_SCHEMAS = {
           "at creation; duplication and transfer keep it.",
       },
     },
-    required: ["projectId", "owner", "home"],
+    required: ["projectId", "owner", "ownerDeactivated", "home"],
   },
   MapCreated: {
     allOf: [

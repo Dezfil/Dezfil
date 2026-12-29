@@ -13,7 +13,6 @@ import { stubProvider } from "@/lib/assistant/providers/stub";
 import type { DataTable } from "@/lib/metadata/tables";
 import { requireRequestAuth } from "./http";
 import { createApiToken } from "./credentials";
-import { PERMISSION_REFUSAL } from "./reach";
 import type { AccountScope } from "./scope";
 
 /**
@@ -120,10 +119,11 @@ describe("addressing a dataset on REST", () => {
     const before = { row: row(), bytes: await readFile(path.join(directory, tables["ada.roads"].file)) };
     const choice = { expectedRevision: "r", choice: { format: "pair", columns: ["lon", "lat"] } };
     for (const address of ["ada.roads", tables["ada.roads"].id]) {
-      for (const [suffix, method, body] of [["", "DELETE"], ["/refresh", "POST", {}], ["/geometry", "GET"], ["/geometry", "PUT", choice],
-        ["/geometry?expectedRevision=r", "DELETE"], ["/geometry/preview", "POST", choice]] as [string, string, unknown?][]) {
+      for (const [act, suffix, method, body] of [["delete", "", "DELETE"], ["refresh", "/refresh", "POST", {}], ["change", "/geometry", "GET"],
+        ["change", "/geometry", "PUT", choice], ["change", "/geometry?expectedRevision=r", "DELETE"],
+        ["change", "/geometry/preview", "POST", choice]] as [string, string, string, unknown?][]) {
         const refused = await rest("bob", `${at(address)}${suffix}`, method, body);
-        expect(refused, `${method} ${address}${suffix}`).toMatchObject({ status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } });
+        expect(refused, `${method} ${address}${suffix}`).toMatchObject({ status: 403, body: { error: { code: "forbidden", message: `Only ada can ${act} this dataset.` } } });
       }
     }
     const hidden = await rest("bob", at("ada.parks"), "DELETE"), missing = await rest("bob", at("ada.never_existed"), "DELETE");

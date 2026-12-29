@@ -11,7 +11,8 @@ import { doorName } from "../assistant/waiting-dot";
 import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
 import { PublishControl } from "../publish/PublishControl";
-import { historyControl, type SharedHistory } from "../shared-history";
+import { useSignedInSqlName } from "../../sharing/signed-in";
+import { historyControl, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
 import styles from "./PhoneChrome.module.css";
 
 /**
@@ -22,7 +23,8 @@ import styles from "./PhoneChrome.module.css";
 export function PhoneChrome({
   map,
   history,
-  stale,
+  saving = false,
+  off = null,
   onUndo,
   onRedo,
   assistant,
@@ -31,7 +33,10 @@ export function PhoneChrome({
 }: {
   map: MapWithLayers;
   history: SharedHistory;
-  stale: boolean;
+  /** A save is on its way. */
+  saving?: boolean;
+  /** Why Undo and Redo are off, when they are. */
+  off?: HistoryOff | null;
   onUndo: () => void;
   onRedo: () => void;
   assistant: AssistantDoorProps;
@@ -39,6 +44,11 @@ export function PhoneChrome({
   onPublishChange: () => void;
 }) {
   const door = toolsDoor(tools);
+  const me = useSignedInSqlName();
+  const step = (direction: HistoryDirection) => {
+    const { action, disabled } = historyControl(history, direction, { me, off, saving });
+    return { action, disabled };
+  };
   const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;
   return (
     <>
@@ -72,8 +82,8 @@ export function PhoneChrome({
             aria-pressed={door.shown}
             onClick={door.press}
           />
-          <StageButton {...historyControl(history, "undo", map, stale)} icon={<UndoIcon />} onClick={onUndo} />
-          <StageButton {...historyControl(history, "redo", map, stale)} icon={<RedoIcon />} onClick={onRedo} />
+          <StageButton {...step("undo")} icon={<UndoIcon />} onClick={onUndo} />
+          <StageButton {...step("redo")} icon={<RedoIcon />} onClick={onRedo} />
         </div>
       </div>
     </>

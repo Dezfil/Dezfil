@@ -35,6 +35,7 @@
           "name": "test-account",
           "sqlName": "test_account"
         },
+        "ownerDeactivated": false,
         "home": "test_account"
       }
     },

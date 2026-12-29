@@ -7,7 +7,7 @@ import { buildOpenApiDocument } from "@/lib/api/openapi";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { authenticateSession, createApiToken, issueSession } from "./credentials";
-import { ACTION_RULES, PERMISSION_REFUSAL } from "./reach";
+import { ACTION_RULES } from "./reach";
 
 /**
  * Transfer, through the ownership gate.
@@ -97,7 +97,7 @@ function snapshot() {
 const row = (table: string, id: string) => db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Record<string, unknown>;
 const without = (record: Record<string, unknown>, key: string) => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 const gate = () => db.prepare("SELECT * FROM ownership_transfer_gate").all();
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+const forbidden = (message: string) => ({ status: 403, body: { error: { code: "forbidden", message } } });
 const refusal = (message: string) => ({ status: 400, body: { error: { code: "invalid_request", message } } });
 
 describe("transferring a project", () => {
@@ -118,7 +118,7 @@ describe("transferring a project", () => {
     expect(await call("readProject", "ed", "P", undefined, "session", "GET")).toMatchObject({ status: 200, body: { role: "owner" } });
     const people = await call("people", "vi", "P", undefined, "session", "GET");
     expect((people.body as { people: { sqlName: string; role: string }[] }).people.slice(0, 1)).toEqual([expect.objectContaining({ sqlName: sqlName("ed"), role: "owner" })]);
-    expect(await call("project", "pat", "P", to("ed"))).toEqual(forbidden);
+    expect(await call("project", "pat", "P", to("ed"))).toEqual(forbidden("Only ed can hand over this project."));
   });
 
   it("goes to a viewer as well, who leaves the member list", async () => {
@@ -130,8 +130,8 @@ describe("transferring a project", () => {
   it("refuses its members by the permission shape and outsiders and admins by the absent one, with nothing changed", async () => {
     const before = snapshot();
     for (const account of ["ada", "vi"]) {
-      expect(await call("project", account, "P", to("ed")), account).toEqual(forbidden);
-      expect(await call("project", account, "P", to("ed"), "token"), account).toEqual(forbidden);
+      expect(await call("project", account, "P", to("ed")), account).toEqual(forbidden("Only pat can hand over this project."));
+      expect(await call("project", account, "P", to("ed"), "token"), account).toEqual(forbidden("Only pat can hand over this project."));
     }
     for (const account of ["bo", "out"]) {
       const missing = await call("project", account, "never", to("ed"));
@@ -200,8 +200,8 @@ describe("transferring a map or a workflow", () => {
     it("refuses everyone but its owner: reachers by the permission shape, outsiders and admins as absent", async () => {
       const before = snapshot();
       for (const account of ["pat", "ed", "vi"]) {
-        expect(await call(route, account, filed, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision), account).toEqual(forbidden);
-        expect(await call(route, account, filed, to("ed"), "token", undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision), account).toEqual(forbidden);
+        expect(await call(route, account, filed, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision), account).toEqual(forbidden(`Only ada can hand over this ${route}.`));
+        expect(await call(route, account, filed, to("ed"), "token", undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision), account).toEqual(forbidden(`Only ada can hand over this ${route}.`));
       }
       for (const account of ["bo", "out"]) {
         const missing = await call(route, account, "never", to("ed"), undefined, undefined, readEditRevision({ kind: route, id: "never" }, db)?.editRevision);
@@ -215,7 +215,7 @@ describe("transferring a map or a workflow", () => {
     it("is unavailable while its owner is deactivated, to the project's owner and the deactivated owner alike", async () => {
       db.prepare("UPDATE accounts SET status = 'deactivated' WHERE id = 'ada'").run();
       const before = snapshot();
-      expect(await call(route, "pat", filed, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision)).toEqual(forbidden);
+      expect(await call(route, "pat", filed, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision)).toEqual(forbidden(`ada’s account is deactivated, so nobody can change this ${route}.`));
       expect((await call(route, "ada", filed, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision)).status).toBe(401);
       expect(snapshot()).toEqual(before);
     });

@@ -34,7 +34,7 @@ test("server pictures land after style changes and viewers see attribution witho
     for (const theme of ["light", "dark"]) expect((await viewer.api.get(`${path}/thumbnail?theme=${theme}`)).status()).toBe(200);
     const read = await viewer.context.newPage(); await read.goto(`/maps/${map.id}`);
     await expect(read.locator("[data-last-changed]")).toContainText("Ada ·");
-    await expect(read.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
+    await expect(read.getByRole("button", { name: /undo/i })).toHaveCount(0);
     await expect(read.getByRole("button", { name: map.name, exact: true })).toHaveCount(0);
     await test.info().attach("reader-attribution", { body: await read.screenshot(), contentType: "image/png" });
     await read.goto(`/projects/${project}`);

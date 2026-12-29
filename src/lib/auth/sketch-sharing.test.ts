@@ -15,7 +15,6 @@ import { startStepRun } from "@/lib/operations/step-execution";
 import { getJob } from "@/lib/metadata/jobs";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
-import { PERMISSION_REFUSAL } from "./reach";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { MapRecord } from "@/lib/metadata/maps";
 import type { AccountScope } from "./scope";
@@ -92,7 +91,7 @@ async function drawn(account: string, layerId: string) {
   return (await call(account, route.render, `/api/layers/${layerId}/render`, { id: layerId }, "GET")).body as
     { ok: boolean; error?: { message: string }; geojson?: { features: unknown[] } };
 }
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+const forbidden = (message: string) => ({ status: 403, body: { error: { code: "forbidden", message } } });
 
 describe("a sketch drawn on someone else's map", () => {
   it("is the drawer's own dataset, filed in the map's project, named by the drawer's SQL name in the map's home", async () => {
@@ -126,7 +125,8 @@ describe("a sketch drawn on someone else's map", () => {
   });
 
   it("is refused to a viewer by the permission shape and to an outsider as absent", async () => {
-    expect(await draw("vi", readEditRevision({ kind: "map", id: map.id })!.editRevision)).toEqual(forbidden);
+    expect(await draw("vi", readEditRevision({ kind: "map", id: map.id })!.editRevision))
+      .toEqual(forbidden("You are a Viewer here, so you can look but not change."));
     expect((await draw("cyd", readEditRevision({ kind: "map", id: map.id })!.editRevision)).status).toBe(404);
     expect(db().prepare("SELECT count(*) AS n FROM data_tables WHERE source = 'sketch'").get()).toEqual({ n: 0 });
   });
@@ -137,8 +137,9 @@ describe("a sketch drawn on someone else's map", () => {
     for (const account of ["ada", "pat"]) {
       const address = `bob.${table}`;
       expect(await call(account, route.features, `/api/sketches/${address}/features`, { name: address }, "POST", { feature: point }), account)
-        .toEqual(forbidden);
-      expect(await call(account, route.sketch, `/api/sketches/${address}`, { name: address }, "DELETE"), account).toEqual(forbidden);
+        .toEqual(forbidden("Only bob can change this dataset."));
+      expect(await call(account, route.sketch, `/api/sketches/${address}`, { name: address }, "DELETE"), account)
+        .toEqual(forbidden("Only bob can change this dataset."));
       // Its features are read by whoever reaches it.
       const read = await call(account, route.features, `/api/sketches/${address}/features`, { name: address }, "GET");
       expect((read.body as { features: unknown[] }).features, account).toHaveLength(2);

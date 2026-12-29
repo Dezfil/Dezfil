@@ -39177,6 +39177,7 @@
                           "name": "Ana Diaz",
                           "sqlName": "ana_diaz"
                         },
+                        "ownerDeactivated": false,
                         "home": "ana_diaz",
                         "layerCount": 1,
                         "layerColors": [
@@ -39388,6 +39389,7 @@
                         "name": "Ana Diaz",
                         "sqlName": "ana_diaz"
                       },
+                      "ownerDeactivated": false,
                       "home": "ana_diaz"
                     }
                   }
@@ -45963,6 +45965,7 @@
                         "name": "Ana Diaz",
                         "sqlName": "ana_diaz"
                       },
+                      "ownerDeactivated": false,
                       "home": "ana_diaz"
                     }
                   }
@@ -46282,6 +46285,7 @@
                         "name": "Ana Diaz",
                         "sqlName": "ana_diaz"
                       },
+                      "ownerDeactivated": false,
                       "home": "ana_diaz"
                     }
                   }
@@ -61508,7 +61512,7 @@
                   "createMap": {
                     "summary": "Call the tool create_map",
                     "description": "Needs a token. Send Accept: application/json, text/event-stream; the answer arrives as one server-sent event holding the JSON-RPC response, the tool's result in structuredContent.",
-                    "value": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"6a3f8d20-4c1e-4b97-a2d5-8e9f0c1b3a74\\\",\\\"name\\\":\\\"Field notes\\\",\\\"viewport\\\":{\\\"lng\\\":0,\\\"lat\\\":40,\\\"zoom\\\":1.3},\\\"basemap\\\":null,\\\"customBasemap\\\":null,\\\"basemapLayers\\\":null,\\\"note\\\":null,\\\"legendCorner\\\":null,\\\"legendOrder\\\":null,\\\"timeline\\\":null,\\\"widgets\\\":[],\\\"widgetsPublished\\\":true,\\\"publishToken\\\":null,\\\"publishedAt\\\":null,\\\"published\\\":false,\\\"createdAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"updatedAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"editRevision\\\":\\\"9c41e07a5d2b4f8e8a6c1d3b7e05f2a4\\\",\\\"lastChangedAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"lastChangedBy\\\":{\\\"name\\\":\\\"Ana Diaz\\\",\\\"sqlName\\\":\\\"ana_diaz\\\"},\\\"projectId\\\":null,\\\"owner\\\":{\\\"name\\\":\\\"Ana Diaz\\\",\\\"sqlName\\\":\\\"ana_diaz\\\"},\\\"home\\\":\\\"ana_diaz\\\"}\"}],\"structuredContent\":{\"result\":{\"id\":\"6a3f8d20-4c1e-4b97-a2d5-8e9f0c1b3a74\",\"name\":\"Field notes\",\"viewport\":{\"lng\":0,\"lat\":40,\"zoom\":1.3},\"basemap\":null,\"customBasemap\":null,\"basemapLayers\":null,\"note\":null,\"legendCorner\":null,\"legendOrder\":null,\"timeline\":null,\"widgets\":[],\"widgetsPublished\":true,\"publishToken\":null,\"publishedAt\":null,\"published\":false,\"createdAt\":\"2026-10-20T09:00:02.875Z\",\"updatedAt\":\"2026-10-20T09:00:02.875Z\",\"editRevision\":\"9c41e07a5d2b4f8e8a6c1d3b7e05f2a4\",\"lastChangedAt\":\"2026-10-20T09:00:02.875Z\",\"lastChangedBy\":{\"name\":\"Ana Diaz\",\"sqlName\":\"ana_diaz\"},\"projectId\":null,\"owner\":{\"name\":\"Ana Diaz\",\"sqlName\":\"ana_diaz\"},\"home\":\"ana_diaz\"},\"history\":null},\"isError\":false},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+                    "value": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"6a3f8d20-4c1e-4b97-a2d5-8e9f0c1b3a74\\\",\\\"name\\\":\\\"Field notes\\\",\\\"viewport\\\":{\\\"lng\\\":0,\\\"lat\\\":40,\\\"zoom\\\":1.3},\\\"basemap\\\":null,\\\"customBasemap\\\":null,\\\"basemapLayers\\\":null,\\\"note\\\":null,\\\"legendCorner\\\":null,\\\"legendOrder\\\":null,\\\"timeline\\\":null,\\\"widgets\\\":[],\\\"widgetsPublished\\\":true,\\\"publishToken\\\":null,\\\"publishedAt\\\":null,\\\"published\\\":false,\\\"createdAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"updatedAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"editRevision\\\":\\\"9c41e07a5d2b4f8e8a6c1d3b7e05f2a4\\\",\\\"lastChangedAt\\\":\\\"2026-10-20T09:00:02.875Z\\\",\\\"lastChangedBy\\\":{\\\"name\\\":\\\"Ana Diaz\\\",\\\"sqlName\\\":\\\"ana_diaz\\\"},\\\"projectId\\\":null,\\\"owner\\\":{\\\"name\\\":\\\"Ana Diaz\\\",\\\"sqlName\\\":\\\"ana_diaz\\\"},\\\"ownerDeactivated\\\":false,\\\"home\\\":\\\"ana_diaz\\\"}\"}],\"structuredContent\":{\"result\":{\"id\":\"6a3f8d20-4c1e-4b97-a2d5-8e9f0c1b3a74\",\"name\":\"Field notes\",\"viewport\":{\"lng\":0,\"lat\":40,\"zoom\":1.3},\"basemap\":null,\"customBasemap\":null,\"basemapLayers\":null,\"note\":null,\"legendCorner\":null,\"legendOrder\":null,\"timeline\":null,\"widgets\":[],\"widgetsPublished\":true,\"publishToken\":null,\"publishedAt\":null,\"published\":false,\"createdAt\":\"2026-10-20T09:00:02.875Z\",\"updatedAt\":\"2026-10-20T09:00:02.875Z\",\"editRevision\":\"9c41e07a5d2b4f8e8a6c1d3b7e05f2a4\",\"lastChangedAt\":\"2026-10-20T09:00:02.875Z\",\"lastChangedBy\":{\"name\":\"Ana Diaz\",\"sqlName\":\"ana_diaz\"},\"projectId\":null,\"owner\":{\"name\":\"Ana Diaz\",\"sqlName\":\"ana_diaz\"},\"ownerDeactivated\":false,\"home\":\"ana_diaz\"},\"history\":null},\"isError\":false},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
                   }
                 }
               }
@@ -90062,6 +90066,10 @@
             "$ref": "#/components/schemas/Person",
             "description": "The map's owner."
           },
+          "ownerDeactivated": {
+            "type": "boolean",
+            "description": "The owner's account is deactivated. Nobody can change the map until an admin turns the account back on; everyone who reaches it can still copy it."
+          },
           "home": {
             "type": "string",
             "description": "The SQL name of the map's SQL home: the account whose datasets its plain table names mean, whoever reads it. Fixed at creation; duplication and transfer keep it."
@@ -90070,6 +90078,7 @@
         "required": [
           "projectId",
           "owner",
+          "ownerDeactivated",
           "home"
         ]
       },
@@ -90885,6 +90894,10 @@
                 "targetId": {
                   "type": "string"
                 },
+                "name": {
+                  "type": "string",
+                  "description": "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last."
+                },
                 "op": {
                   "type": "string",
                   "enum": [
@@ -90892,6 +90905,13 @@
                     "update",
                     "delete"
                   ]
+                },
+                "follows": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "On a step of the map that is only a part of adding or removing a layer: the widgets bound to the layer, or its place in the legend."
                 },
                 "createdAt": {
                   "type": "string",
@@ -90939,6 +90959,7 @@
                 "id",
                 "scope",
                 "targetId",
+                "name",
                 "op",
                 "author",
                 "createdAt"

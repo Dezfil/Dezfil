@@ -14,7 +14,7 @@ export { mapHistory, undoChange, redoChange, type MapWithHistory } from "./map-h
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { canReach, mayFileInto, requireFilingDestination, requirePermitted, requireReachable } from "@/lib/auth/reach";
 import { listReachableMaps } from "@/lib/metadata/map-queries";
-import { mapPresencesOf, type Presence } from "@/lib/reach-presence";
+import { mapPresencesOf, type MapPresence } from "@/lib/reach-presence";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { removeTileArtifacts } from "@/lib/tiles/build";
@@ -206,7 +206,7 @@ export function allMaps(scope: AccountScope): MapRecord[] {
  * project it is in (null = not in one), its owner and its SQL home. The
  * reference is deliberately not on MapRecord, so the published snapshot's
  * revision never observes a membership change. */
-export interface MapOverview extends MapRecord, Presence, DocumentFacts, PictureListing {
+export interface MapOverview extends MapRecord, Omit<MapPresence, "publishToken">, DocumentFacts, PictureListing {
   layerCount: number;
   layerColors: string[];
   hasThumbnail: boolean;
@@ -294,7 +294,7 @@ export function updateMap(
   // publication setting, the owner's alone, and on a live publication who
   // may publish decides it too.
   const prior = requireMapFor(scope, id, "edit");
-  if (mapWriteChangesPublication(prior, fields)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+  if (mapWriteChangesPublication(prior, fields)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
   const covered = Object.entries(fields).some(([key, value]) => key !== "viewport" && value !== undefined);
   const checkRevision = () => { if (covered) requireDocumentRevision(scope, { kind: "map", id, expectedRevision: opts.expectedRevision }); };
   const storedLayers = listLayers(id);
@@ -351,7 +351,7 @@ export function updateMap(
   }
   metadataDb().transaction(() => {
     const current = requireMapFor(scope, id, "edit");
-    if (mapWriteChangesPublication(current, fields)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+    if (mapWriteChangesPublication(current, fields)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
     checkRevision();
     // A basemap an admin hid is refused when this write would newly put it in
     // place, and so is a library style taken by its id that the library no

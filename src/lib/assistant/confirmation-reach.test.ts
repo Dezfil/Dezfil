@@ -71,11 +71,11 @@ const reply = (...toolCalls: ReturnType<typeof tool>[]) => ({ text: "", toolCall
 async function events(response: Response): Promise<AssistantEvent[]> { expect(response.status).toBe(200); return (await response.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); }
 
 it.each([
-  ["demoted to viewer", "UPDATE project_people SET role = 'viewer' WHERE account_id = 'test-account'", "forbidden"],
+  ["demoted to viewer", "UPDATE project_people SET role = 'viewer' WHERE account_id = 'test-account'", "forbidden", "You are a Viewer here, so you can look but not run it."],
   ["removed from the project", "DELETE FROM project_people WHERE account_id = 'test-account'", "not_found"],
   ["left as an editor", null, null],
   ["step SQL changed by another editor", "definition", "stale_revision"],
-])("checks the caller again when the confirmation resumes: %s", async (_label, change, code) => {
+])("checks the caller again when the confirmation resumes: %s", async (_label, change, code, words?: string) => {
   testAccountScope(undefined, "test-account");
   const ada = testAccountScope(undefined, "ada");
   const bo = testAccountScope(undefined, "bo");
@@ -97,7 +97,7 @@ it.each([
   const resumed = await events(await message(req("/api/assistant/messages", { resolution: { pending: parked!.id, approved: true } })));
   for (const run of listCascades(W)) { await cascadeSettled(run.id); await laneSettled(); }
   if (code) {
-    expect(resumed).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "run_recipe", ok: false, body: { error: expect.objectContaining({ code }) } }));
+    expect(resumed).toContainEqual(expect.objectContaining({ type: "tool_result", tool: "run_recipe", ok: false, body: { error: expect.objectContaining({ code, ...(words ? { message: words } : {}) }) } }));
     expect(listCascades(W)).toHaveLength(0);
   } else {
     // The control: still an editor, the approval starts the run.

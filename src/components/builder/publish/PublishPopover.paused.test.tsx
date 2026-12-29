@@ -11,7 +11,7 @@ import { PublishControl } from "./PublishControl";
  * The builder's Publish button and its panel while published maps are
  * paused: the button and the panel's first line say Paused, the link stays to
  * be copied and offers no way to open it, and the sentence of the pause
- * stands under it. The account and the map's reads are fakes.
+ * stands under it. This is the owner's panel. The account and the map's reads are fakes.
  */
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
 
@@ -20,9 +20,9 @@ const NOTICE: PublishedPause = { sentence: "Visitors see “Map unavailable” u
 const AUDIENCE = "Anyone with the link can view";
 const FUTURE = "Anyone with the link will be able to view";
 
-const map = (published: boolean, owner: boolean): MapWithLayers =>
+const map = (published: boolean): MapWithLayers =>
   ({ id: "m", name: "Station catchments", layers: [], updatedAt: "2026-10-08T00:00:00Z",
-    publishToken: published && owner ? "token-owner" : null, publishedAt: published ? "2026-10-01T00:00:00Z" : null, published }) as unknown as MapWithLayers;
+    publishToken: published ? "token-owner" : null, publishedAt: published ? "2026-10-01T00:00:00Z" : null, published }) as unknown as MapWithLayers;
 
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
@@ -54,9 +54,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(pause: PublishedPause | null, published = true, owner = true) {
+async function open(pause: PublishedPause | null, published = true) {
   await act(async () => root.render(
-    <PublishedPauseProvider initial={pause}><PublishControl map={map(published, owner)} onChange={() => {}} /></PublishedPauseProvider>));
+    <PublishedPauseProvider initial={pause}><PublishControl map={map(published)} onChange={() => {}} /></PublishedPauseProvider>));
   const word = trigger().textContent;
   await act(async () => { trigger().click(); });
   for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
@@ -96,12 +96,6 @@ describe("a published map in the builder while published maps are paused", () =>
       root = createRoot(container as unknown as Element);
     }
     expect(shown).toEqual(["Paste this into any page. The map stays live at this link.", "Paste this into any page. The map shows there once the pause is lifted."]);
-  });
-
-  it("says so to a project member, who is shown neither the link nor a way to the pause", async () => {
-    expect(await open({ sentence: "Until it is lifted.", link: null }, true, false)).toBe("Paused");
-    expect(text()).toContain("Nobody can open its link for nowUntil it is lifted.");
-    expect(links()).toEqual([]);
   });
 
   it("lets a draft be published, and says when its link will open", async () => {

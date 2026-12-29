@@ -231,7 +231,7 @@ describe("a template's map, read from its folder", () => {
       const map = read.body!;
       expect(map).toMatchObject({
         id: MAP, name: "Harbour stations", projectId: null, published: false, publishToken: null, publishedAt: null,
-        customBasemap: null, lastChangedAt: null, lastChangedBy: null,
+        customBasemap: null, lastChangedAt: null, lastChangedBy: null, ownerDeactivated: false,
         viewport: { lng: -0.12, lat: 51.505, zoom: 12 },
         legendOrder: [DISTRICTS, STATIONS],
       });

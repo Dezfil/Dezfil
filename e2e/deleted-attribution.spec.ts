@@ -67,12 +67,12 @@ test("deleted actors keep times on map and workflow cards, heads, both history h
         await page.goto(`/${surface}/${surface === "maps" ? fixture.mapId : fixture.recipeId}`);
         await checkFact(page.locator("header [data-last-changed]"), fixture.kind, (surface === "maps" ? fixture.map : fixture.recipe).lastChangedAt);
         if (surface === "maps") {
-          const label = fixture.kind === "deleted" ? "Deleted account" : fixture.kind === "unknown" ? "Unknown" : `${named.name} (${named.sqlName})`;
-          const undo = page.getByRole("button", { name: /^Undo ·/ });
-          await expect(undo).toHaveAttribute("data-hint", new RegExp(`^Undo · ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · Stations · add`));
+          const act = fixture.kind === "deleted" ? "a deleted account adding Stations" : fixture.kind === "unknown" ? "adding Stations" : "Named adding Stations";
+          const undo = page.getByRole("button", { name: `Undo ${act}`, exact: true });
+          await expect(undo).toHaveAttribute("data-hint", `Undo ${act} (⌘Z / Ctrl+Z)`);
           await undo.hover(); await page.screenshot({ path: info.outputPath(`${fixture.kind}-undo.png`) });
-          await undo.click(); const redo = page.getByRole("button", { name: /^Redo ·/ });
-          await expect(redo).toHaveAttribute("data-hint", new RegExp(`^Redo · ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ·`));
+          await undo.click(); const redo = page.getByRole("button", { name: `Redo ${act}`, exact: true });
+          await expect(redo).toHaveAttribute("data-hint", `Redo ${act} (⇧⌘Z / Ctrl+Y)`);
           await redo.hover(); await page.screenshot({ path: info.outputPath(`${fixture.kind}-redo.png`) });
           if (fixture.kind === "deleted") expect(await redo.getAttribute("data-hint")).not.toMatch(new RegExp(`${departing.name}|${departing.sqlName}`));
         } else {

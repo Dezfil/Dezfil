@@ -6,7 +6,7 @@
 // its one confirming sentence. Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { routeHouse } from "./support";
-import { closeAll, createProject, invitePerson, PERMISSION, runTag, share, type Person } from "./sharing-support";
+import { closeAll, createProject, invitePerson, refusedWith, runTag, share, type Person } from "./sharing-support";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: /^Share / });
 const members = (page: Page) => dialog(page).locator("[data-share-members]");
@@ -98,7 +98,7 @@ test("a project's owner shares it in one sheet and hands it over", async ({ brow
     await test.step("a Viewer's change of the people is refused, and changes nothing", async () => {
       const refused = await vic.api.put(`/api/projects/${projectId}/people/${cyd.sqlName}`, { data: { role: "viewer" } });
       expect(refused.status()).toBe(403);
-      expect(await refused.json()).toEqual(PERMISSION);
+      expect(await refused.json()).toEqual(refusedWith("Only Ada can change who this project is shared with."));
       const listed = await (await ada.api.get(`/api/projects/${projectId}/people`)).json();
       expect(listed.people.map((p: { sqlName: string }) => p.sqlName)).not.toContain(cyd.sqlName);
     });

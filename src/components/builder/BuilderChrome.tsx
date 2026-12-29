@@ -6,7 +6,7 @@ import { contributePath, releasePath } from "@/components/shell/path-model";
 import { useHeaderReach } from "@/components/shell/use-header-reach";
 import { createPortal } from "react-dom";
 import type { MapWithLayers } from "@/lib/metadata/maps";
-import type { SharedHistory } from "./shared-history";
+import { historyOff as offOf, type HistoryOff, type SharedHistory } from "./shared-history";
 import { SharedHistoryControls } from "./SharedHistoryControls";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
@@ -47,6 +47,7 @@ export function HeaderChrome({
   map,
   projectId,
   history,
+  historyOff,
   onUndo,
   onRedo,
   onRename,
@@ -62,6 +63,9 @@ export function HeaderChrome({
   /** The map's project; the shell's path reads it. */
   projectId: string | null;
   history: SharedHistory;
+  /** Why Undo and Redo are off, from a host that knows more of it than the
+   * sequence of writes does, such as who saved the newer version. */
+  historyOff?: HistoryOff | null;
   onUndo: () => void;
   onRedo: () => void;
   onRename: (name: string) => void;
@@ -115,9 +119,9 @@ export function HeaderChrome({
   const viewUrl = map.publishToken && !paused ? `/v/${map.publishToken}` : null;
 
   if (!mounted) return null;
-  const stale = editor?.sequence.stale || editor?.sequence.pending;
+  const saving = !!editor?.sequence.pending, off = historyOff ?? offOf(editor?.sequence);
   if (phone !== null) {
-    return <PhoneChrome map={map} history={history} stale={!!stale} onUndo={onUndo} onRedo={onRedo} assistant={assistant} tools={tools} onPublishChange={onPublishChange} />;
+    return <PhoneChrome map={map} history={history} saving={saving} off={off} onUndo={onUndo} onRedo={onRedo} assistant={assistant} tools={tools} onPublishChange={onPublishChange} />;
   }
   // The shell header owns the slot DOM; it exists once the layout mounted.
   const crumbSlot = document.getElementById("header-crumb-slot");
@@ -175,7 +179,7 @@ export function HeaderChrome({
 
   const leftActions = (
     <>
-      <SharedHistoryControls history={history} map={map} stale={stale} onUndo={onUndo} onRedo={onRedo} />
+      <SharedHistoryControls history={history} saving={saving} off={off} onUndo={onUndo} onRedo={onRedo} />
       <AssistantDoor {...assistant} className={styles.chromeBtn} />
       {viewUrl && (
         <a

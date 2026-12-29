@@ -5,7 +5,7 @@ import { testAccountRequest, testAccountScope } from "@/lib/test-support/account
 import { defaultStyle } from "@/lib/style/defaults";
 import { requireRequestAuth } from "./http";
 import { createApiToken } from "./credentials";
-import { PERMISSION_REFUSAL, requireFilingAddition, requireFilingRemoval, requirePermitted } from "./reach";
+import { requireFilingAddition, requireFilingRemoval, requirePermitted } from "./reach";
 
 /**
  * Who may change a project.
@@ -65,12 +65,12 @@ async function call(load: () => Promise<Record<string, unknown>>, method: string
   const handler = (await load())[method] as Handler;
   return handler(input(account, path, method, body, kind), { params: Promise.resolve({ id }) });
 }
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+const forbidden = (message: string) => ({ status: 403, body: { error: { code: "forbidden", message } } });
 const project = () => import("@/app/api/projects/[id]/route");
 const writes = [
-  { label: "rename the project", method: "PATCH", body: { name: "Renamed" }, effect: () => db.prepare("SELECT name FROM projects WHERE id = 'P'").get(), expected: { name: "Renamed" } },
-  { label: "edit the project's note", method: "PATCH", body: { note: "Changed" }, effect: () => db.prepare("SELECT note FROM projects WHERE id = 'P'").get(), expected: { note: "Changed" } },
-  { label: "dissolve the project", method: "DELETE", body: undefined,
+  { label: "rename the project", act: "rename this project", method: "PATCH", body: { name: "Renamed" }, effect: () => db.prepare("SELECT name FROM projects WHERE id = 'P'").get(), expected: { name: "Renamed" } },
+  { label: "edit the project's note", act: "change this project’s note", method: "PATCH", body: { note: "Changed" }, effect: () => db.prepare("SELECT note FROM projects WHERE id = 'P'").get(), expected: { note: "Changed" } },
+  { label: "dissolve the project", act: "delete this project", method: "DELETE", body: undefined,
     effect: () => [db.prepare("SELECT count(*) AS n FROM projects WHERE id = 'P'").get(), db.prepare("SELECT project_id FROM maps WHERE id = 'M'").get(),
       db.prepare("SELECT count(*) AS n FROM project_people").get()],
     expected: [{ n: 0 }, { project_id: null }, { n: 0 }] },
@@ -82,8 +82,8 @@ describe.each(writes)("$label", w => {
       const before = snapshot();
       const session = await call(project, w.method, account, "/api/projects/P", "P", w.body);
       const token = await call(project, w.method, account, "/api/projects/P", "P", w.body, "token");
-      expect({ status: session.status, body: await session.json() }).toEqual(forbidden);
-      expect({ status: token.status, body: await token.json() }).toEqual(forbidden);
+      expect({ status: session.status, body: await session.json() }).toEqual(forbidden(`Only pat can ${w.act}.`));
+      expect({ status: token.status, body: await token.json() }).toEqual(forbidden(`Only pat can ${w.act}.`));
       expect(snapshot()).toEqual(before);
     });
   }
@@ -110,8 +110,8 @@ describe("the project's owner and someone else's filed work", () => {
     const before = snapshot();
     const map = await call(() => import("@/app/api/maps/[id]/route"), "DELETE", "pat", "/api/maps/M", "M");
     const workflow = await call(() => import("@/app/api/recipes/[id]/route"), "DELETE", "pat", "/api/recipes/W", "W");
-    expect({ status: map.status, body: await map.json() }).toEqual(forbidden);
-    expect({ status: workflow.status, body: await workflow.json() }).toEqual(forbidden);
+    expect({ status: map.status, body: await map.json() }).toEqual(forbidden("Only ada can delete this map."));
+    expect({ status: workflow.status, body: await workflow.json() }).toEqual(forbidden("Only ada can delete this workflow."));
     expect(snapshot()).toEqual(before);
     expect(effects.thumbnail).not.toHaveBeenCalled();
   });

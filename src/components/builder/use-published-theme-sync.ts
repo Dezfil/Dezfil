@@ -19,6 +19,9 @@ import { readApiError } from "../api";
  * states only the theme, never the viewer-controls set, so a mode flip
  * cannot re-enable a control the author unchecked.
  *
+ * It is the map owner's to keep: anyone else who edits the map reads it
+ * without its publish token, and their flip sends nothing.
+ *
  * A theme is a change to the publication, so while the instance's rule on
  * who may publish holds the person back the flip sends nothing: the
  * server would refuse it, and the publish popover already says why.
@@ -58,7 +61,8 @@ export function usePublishedThemeSync({
     const previous = lastTheme.current;
     lastTheme.current = theme;
     if (previous === theme) return;
-    // Not published: the next publication will capture this mode anyway.
+    // Not published, or somebody else's: the next publication captures its
+    // owner's mode anyway.
     if (!mapId || !publishToken) return;
     if (heldRef.current) return;
     let cancelled = false;

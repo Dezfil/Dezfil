@@ -48,7 +48,8 @@
     "id": "src/components/builder/add-layer/AddLayerCatalog.module.css :: .homeLine code",
     "kind": "sql-name",
     "elements": [
-      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <code> {line.example}"
+      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <code> {line.mine}",
+      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <code> {line.whose}"
     ]
   },
   {

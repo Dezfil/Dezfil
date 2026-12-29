@@ -12,6 +12,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).
+- A map in the API, read or listed, says whether its owner's account is deactivated
+  (`ownerDeactivated`).
+- Each step in a map's history answer names the layer or map it changed (`name`), a
+  removed layer by the name it had.
 
 ### Changed
 
@@ -36,6 +40,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - While a run goes, each step in it says **Running** or **Waiting** on its tile. A step
   whose result is not shared with you says **Not available to you**.
 - The question before a workflow is deleted says how many datasets stay.
+- A change you may not make says who can make it: "Only Lena can publish this map.", "You
+  are a Viewer here, so you can look but not change.", or that nobody can while the
+  owner's account is deactivated. The API, the assistant and connected tools say the same.
+- The hints on **Undo** and **Redo** over a map are sentences, such as "Undo Jonas’s
+  change to Collisions". While a button is off, its hint says why first.
+- On a map that belongs to somebody else, the builder's publish button says **Draft** or
+  **Published** and its panel says who can publish the map or change how it is published.
+  It offers nothing you may not do, and **Show widgets on published view** is grayed out.
+- Where the plain names in a map's SQL are somebody else's, the line over the list of
+  tables says whose, and what the names of your own datasets start with.
 
 ### Fixed
 

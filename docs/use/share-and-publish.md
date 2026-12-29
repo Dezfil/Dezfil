@@ -182,7 +182,7 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **Publish map is grayed out.** The panel says why under the button, such as "Only admins can publish maps on this instance." An admin changes this in **Settings** › **Publishing** › **Who may publish**.
 
-**Publishing says "You can view this but cannot make this change."** The map belongs to someone else in the project. Ask its owner to publish it.
+**The button says Draft instead of Publish.** The map belongs to someone else in the project. Ask them to publish it: the panel has their name.
 
 **The person you want to add is not found: "No account with that name." or "No account with that email."** Type part of their name, or their whole email address. They need an active account: an invited person has one once they use their sign-in link.
 

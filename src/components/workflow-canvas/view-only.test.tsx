@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReactFlowProvider } from "@xyflow/react";
 import { describe, expect, it, vi } from "vitest";
-import { PERMISSION_REFUSAL } from "@/lib/auth/reach";
+import { PLAIN_REFUSAL, viewerWords } from "@/lib/refusal-words";
 import { CanvasNotices } from "./CanvasNotices";
 import { CanvasPane } from "./CanvasPane";
 import { CanvasSaveStatus } from "./CanvasSaveStatus";
@@ -10,7 +10,7 @@ import { HeaderHistory } from "./HeaderHistory";
 import { RunDock, RunWords } from "./RunDock";
 import { RunSection } from "./RunSection";
 import { canvasLock } from "./use-canvas-lock";
-import { VIEW_ONLY_REASON, ViewOnly } from "./view-only";
+import { useViewOnlyReason, ViewOnly } from "./view-only";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { TemplateCanvas } from "./template-canvas";
 import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-facts";
@@ -42,15 +42,23 @@ function asViewer(node: React.ReactNode, viewOnly = true, runs?: boolean) {
 }
 
 describe("the view-only canvas", () => {
-  it("says the API's own permission refusal as the reason nothing edits", () => {
-    expect(VIEW_ONLY_REASON).toBe(PERMISSION_REFUSAL);
+  it("says the API's own refusal as the reason nothing edits, to whom it says it", () => {
+    const Reason = () => useViewOnlyReason();
+    const reason = (over: Partial<WorkflowFacts> = {}, viewOnly = true, template = false) => asViewer(
+      <TemplateCanvas value={template ? { read: () => Promise.reject(new Error("unused")), pane: null } : null}>
+        <WorkflowFactsProvider value={facts(over)}><Reason /></WorkflowFactsProvider>
+      </TemplateCanvas>, viewOnly);
+    expect(reason()).toBe("You are a Viewer here, so you can look but not change.");
+    expect(reason({ ownerDeactivated: true })).toBe("Ilse’s account is deactivated, so nobody can change this workflow.");
+    expect(reason({}, true, true)).toBe(PLAIN_REFUSAL);
+    expect(reason({}, false)).toBe("");
   });
 
   it("holds the lock engaged with no unlock for a Viewer, and leaves the lock the Editor's to toggle", () => {
-    expect(canvasLock(true, false)).toEqual({ locked: true, reason: VIEW_ONLY_REASON, canToggle: false });
-    expect(canvasLock(true, true)).toEqual({ locked: true, reason: VIEW_ONLY_REASON, canToggle: false });
-    expect(canvasLock(false, false)).toEqual({ locked: false, reason: null, canToggle: true });
-    expect(canvasLock(false, true).canToggle).toBe(true);
+    expect(canvasLock(viewerWords(), false)).toEqual({ locked: true, reason: viewerWords(), canToggle: false });
+    expect(canvasLock(viewerWords(), true)).toEqual({ locked: true, reason: viewerWords(), canToggle: false });
+    expect(canvasLock(null, false)).toEqual({ locked: false, reason: null, canToggle: true });
+    expect(canvasLock(null, true).canToggle).toBe(true);
   });
 
   it("keeps the view controls on the stage and drops Arrange, the note tool and the lock", () => {
@@ -110,7 +118,7 @@ describe("the view-only canvas", () => {
     const pane = (viewOnly: boolean) => asViewer(
       <CanvasPane graph={{ members: [], edges: [], presentSourceCount: 0 }} tables={[]} operations={[]}
         onAddTool={() => {}} onAddSource={() => {}} onAddData={() => {}} isOverCanvas={() => false}
-        lockReason={viewOnly ? VIEW_ONLY_REASON : null} />,
+        lockReason={viewOnly ? viewerWords() : null} />,
       viewOnly,
     );
     const viewer = pane(true);

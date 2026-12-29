@@ -114,7 +114,8 @@ describe("a live publication's theme under who may publish", () => {
     expect(sentThemes()).toEqual([["/api/maps/m/publish", { theme: "dark" }]]);
   });
 
-  it("never sends for a map that is not published, under any rule", async () => {
+  // Everyone but the map's owner reads a published map without its link.
+  it("never sends for a map that is not published, nor for somebody else's, under any rule", async () => {
     await flip(null);
     expect(request).not.toHaveBeenCalled();
   });

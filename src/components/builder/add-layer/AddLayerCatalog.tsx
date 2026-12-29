@@ -245,8 +245,9 @@ export function AddLayerCatalog({
   const pickScope = useCallback((id: string) => {
     setScope(scopeOfRow(id));
   }, []);
-  // Names as the map's SQL types them: on someone else's map one's own
-  // datasets carry one's SQL name, and one line under the scope says so.
+  // Names as the map's SQL types them: where its home is somebody else's,
+  // one's own datasets start with one's SQL name, and one line under the
+  // scope says so.
   const me = useSignedInSqlName();
   const typed = useCallback((t: TableListing) => typedInHome(t, mapHome), [mapHome]);
   const listing: CatalogListing = {
@@ -254,7 +255,7 @@ export function AddLayerCatalog({
     scope,
     onScope: pickScope,
     typed,
-    homeLine: homeLine(mapHome, mapOwner, me, reads.offered ?? []),
+    homeLine: homeLine(mapHome, mapOwner, me),
   };
   const offered = reads.offered;
   const picked =

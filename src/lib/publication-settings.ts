@@ -11,7 +11,7 @@ import { getMap, type Layer, type MapRecord } from "@/lib/metadata/maps";
  * the publish operations; the widget publication toggle and a layer's
  * published fields also travel through ordinary edits and history. All five
  * are the map owner's to change, so a write that would change one asks for
- * the publish permission as well as the edit permission.
+ * the publication permission as well as the edit permission.
  */
 
 /**
@@ -19,7 +19,7 @@ import { getMap, type Layer, type MapRecord } from "@/lib/metadata/maps";
  * published, a write that changes one is refused when the instance's rule
  * excludes the acting account, as publishing it would be. A map that is not
  * published has no publication to change; publishing it is what the rule
- * decides then. Called beside the publish permission, inside the write.
+ * decides then. Called beside the publication permission, inside the write.
  */
 export function requireLivePublicationChange(scope: AccountScope, mapId: string, db: Database = metadataDb()): void {
   if (getMap(mapId, db)?.publishToken) requireRule(scope.accountId, "publishing.publish", db);

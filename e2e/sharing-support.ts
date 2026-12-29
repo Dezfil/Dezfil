@@ -6,7 +6,10 @@ import { randomUUID } from "node:crypto";
 import { expect, type APIRequestContext, type APIResponse, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 export const PASSWORD = "field notebooks at dawn";
-export const PERMISSION = { error: { code: "forbidden", message: "You can view this but cannot make this change." } };
+
+/** A refused change's answer, with the sentence that says who could make it. */
+export const refusedWith = (message: string) => ({ error: { code: "forbidden", message } });
+export const LOOKS = refusedWith("You are a Viewer here, so you can look but not change.");
 
 export interface Person {
   id: string;

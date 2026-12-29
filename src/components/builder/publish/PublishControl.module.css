@@ -34,6 +34,15 @@
     inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/* A draft of somebody else's: the same card in plain ink, since the panel
+   behind it has nothing to publish with. */
+.trigger[data-draft] {
+  color: var(--fg);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+}
+
 /* Published while nobody can open its link: the same card in the amber of a
    held state, with two bars before the word. */
 .trigger[data-paused] {

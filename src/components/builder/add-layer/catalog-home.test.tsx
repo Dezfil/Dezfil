@@ -11,8 +11,9 @@ import { AddLayerCatalog } from "./AddLayerCatalog";
  * The add-layer catalogue on a map whose SQL home is Ada's, opened by Bo:
  * it names each dataset as the map's SQL types it, Ada's by its plain name
  * and Bo's own with his SQL name, and one line under the scope names that
- * surprise. On Bo's own map nothing changes: Ada's carries her SQL name,
- * his own its plain name, and no line.
+ * surprise. The home decides, not who owns the map: a map that changed hands
+ * keeps the names it had. Where the home is Bo's, Ada's datasets carry her
+ * SQL name, his own have their plain name, and there is no line.
  */
 
 const catalogue = vi.hoisted(() => ({ listing: null as unknown }));
@@ -50,6 +51,8 @@ afterEach(() => {
 });
 
 const q = (selector: string) => host.document.querySelector(selector);
+/** What the line sets as it is typed in SQL. */
+const typedNames = () => q("[data-home-line]")!.querySelectorAll("code").map((code) => code.textContent);
 const rows = () => q('[aria-label="Tables"]')!.querySelectorAll("button").map((b) => b.getAttribute("aria-label"));
 async function open(home: string, owner: typeof ada) {
   await act(async () => {
@@ -74,7 +77,29 @@ describe("the catalogue's names on someone else's map", () => {
 
   it("carries the one line under the scope naming the surprise", async () => {
     await open("ada", ada);
-    expect(q("[data-home-line]")?.textContent).toBe("This map is Ada’s, so your own datasets carry your SQL name: bo.stations.");
+    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, Ada’s datasets have plain names. Yours start with bo.");
+    expect(typedNames()).toEqual(["bo."]);
+  });
+
+  it("names a third account by its SQL name, on Ada's map and on Bo's own", async () => {
+    for (const owner of [ada, bo]) {
+      await open("lena_fischer", owner);
+      expect(q("[data-home-line]")?.textContent, owner.name).toBe("In this map’s SQL, lena_fischer’s datasets have plain names. Yours start with bo.");
+      expect(typedNames(), owner.name).toEqual(["lena_fischer", "bo."]);
+      await act(async () => root.render(null));
+    }
+  });
+
+  it("stands on Bo's own map while its names are still Ada's", async () => {
+    await open("ada", bo);
+    expect(rows()).toEqual(["roads", "bo.stations"]);
+    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, ada’s datasets have plain names. Yours start with bo.");
+  });
+
+  it("is left out of the map Bo handed to Ada, whose names are still Bo's", async () => {
+    await open("bo", ada);
+    expect(rows()).toEqual(["ada.roads", "stations"]);
+    expect(q("[data-home-line]")).toBeNull();
   });
 
   it("seeds the SQL view with the typed name of the dataset picked", async () => {
@@ -99,8 +124,8 @@ describe("the catalogue's naming rules", () => {
     expect(typedInHome(table("roads", ada), null)).toBe("ada.roads");
   });
 
-  it("names a handed-over map's home by its SQL name, and an empty list by the SQL name alone", () => {
-    expect(homeLine("ada", bo, "bo", [])).toEqual({ lead: "This map reads ada’s datasets, so your own datasets carry your SQL name:", example: "bo" });
-    expect(homeLine("bo", bo, "bo", [])).toBeNull();
+  it("has no line without a map, or before anyone is known", () => {
+    expect(homeLine(null, ada, "bo")).toBeNull();
+    expect(homeLine("ada", ada, null)).toBeNull();
   });
 });

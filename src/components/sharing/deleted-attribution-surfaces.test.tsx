@@ -32,10 +32,10 @@ it("shares the italic setting between the two unnamed fact variants", () => {
 });
 it.each(["undo", "redo"] as const)("keeps the original author in the %s hint, with no deleted profile tooltip", direction => {
   for (const actor of actors) {
-    const target: HistoryTarget = { eligible: true, reason: null, steps: [{ id: "history", scope: "map", targetId: "map", op: "update", author: actor, createdAt: at }] };
+    const target: HistoryTarget = { eligible: true, reason: null, steps: [{ id: "history", scope: "map", targetId: "map", name: "Trams", op: "update", author: actor, createdAt: at }] };
     const history = { canUndo: true, canRedo: true, undoTarget: target, redoTarget: target };
-    const label = actor && "deleted" in actor ? "Deleted account" : actor ? "Ada Person (ada_person)" : "Unknown";
-    const action = `${direction === "undo" ? "Undo" : "Redo"} · ${label} · map · update`;
+    const change = actor && "deleted" in actor ? "a change to this map by a deleted account" : actor ? "Ada’s change to this map" : "a change to this map";
+    const action = `${direction === "undo" ? "Undo" : "Redo"} ${change}`;
     expect(historyControl(history, direction).action).toBe(action);
     expect(renderToStaticMarkup(<SharedHistoryControls history={history} onUndo={() => {}} onRedo={() => {}} />)).toContain(action);
     expect(target.steps[0].createdAt).toBe(at);

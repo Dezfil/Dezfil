@@ -118,7 +118,7 @@ async function admitReplay(scope: AccountScope, id: string, direction: "undo" | 
   const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
   // A replay that would change a publication setting is refused before any
   // SQL it restores is evaluated.
-  if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+  if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
   // A replay that would put back a basemap an admin hid, or a style address
   // this instance does not take now, is refused as choosing it anew.
   requireOfferedReplay(map, steps, direction);
@@ -144,7 +144,7 @@ async function applyHistory(
     // a live publication who may publish decides it too.
     const map = requireMapFor(scope, id, "edit");
     const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
-    if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+    if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
     requireOfferedReplay(map, steps, direction);
     if (admitted) recheckSaved(scope, ...admitted.saved);
     assertHistoryRefs(scope, id, steps, direction);

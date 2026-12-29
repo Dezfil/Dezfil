@@ -14,6 +14,7 @@ import { SortableCards } from "../widgets/SortableCards";
 import type { ReorderHandle } from "../reorder-a11y";
 import { GripIcon, PlusIcon } from "../ui/icons";
 import { SwitchRow } from "../ui/Switch";
+import { useOtherOwner } from "./map-owner";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import {
   draftOf,
@@ -63,6 +64,8 @@ export function WidgetsTab({
   onPublishedToggle: (on: boolean) => void;
 }) {
   const widgets = map.widgets;
+  // What a published map shows is its owner's to choose.
+  const otherOwner = useOtherOwner(map);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [fieldsByLayer, setFieldsByLayer] = useState<
     Record<string, LayerField[]>
@@ -351,8 +354,10 @@ export function WidgetsTab({
         <SwitchRow
           label="Show widgets on published view"
           checked={map.widgetsPublished}
+          disabled={otherOwner !== null}
           onChange={(e) => onPublishedToggle(e.target.checked)}
         />
+        {otherOwner !== null && <p className={styles.toggleNote}>Only {otherOwner} can change this.</p>}
       </div>
     </div>
   );

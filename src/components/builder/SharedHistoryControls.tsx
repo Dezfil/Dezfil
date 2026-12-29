@@ -1,13 +1,28 @@
 "use client";
-import type { MapWithLayers } from "@/lib/metadata/maps";
-import { historyControl, type SharedHistory } from "./shared-history";
+import { useSignedInSqlName } from "../sharing/signed-in";
+import { historyControl, type HistoryOff, type SharedHistory } from "./shared-history";
 import { IconButton } from "../ui/IconButton";
 import { UndoIcon, RedoIcon } from "../ui/icons";
 import styles from "./MapBuilder.module.css";
-export function SharedHistoryControls({ history, onUndo, onRedo, map, stale = false }: { history: SharedHistory; map?: MapWithLayers; stale?: boolean; onUndo: () => void; onRedo: () => void }) {
-  return <>{(["undo", "redo"] as const).map(direction => <IconButton key={direction}
-    className={`${styles.chromeBtn} ${styles.iconBtn}`} tone="chrome" hint {...historyControl(history, direction, map, stale)}
-    shortcut={direction === "undo" ? "⌘Z / Ctrl+Z" : "⇧⌘Z / Ctrl+Y"}
-    icon={direction === "undo" ? <UndoIcon /> : <RedoIcon />}
-    onClick={direction === "undo" ? onUndo : onRedo} />)}</>;
+
+const SHORTCUT = { undo: "⌘Z / Ctrl+Z", redo: "⇧⌘Z / Ctrl+Y" } as const;
+
+export function SharedHistoryControls({ history, onUndo, onRedo, saving = false, off = null }: {
+  history: SharedHistory;
+  onUndo: () => void;
+  onRedo: () => void;
+  /** A save is on its way. */
+  saving?: boolean;
+  /** Why neither works on this page now, when that is so. */
+  off?: HistoryOff | null;
+}) {
+  const me = useSignedInSqlName();
+  return <>{(["undo", "redo"] as const).map(direction => {
+    const { action, disabled, offered } = historyControl(history, direction, { me, off, saving });
+    return <IconButton key={direction}
+      className={`${styles.chromeBtn} ${styles.iconBtn}`} tone="chrome" hint action={action} disabled={disabled}
+      shortcut={offered ? SHORTCUT[direction] : undefined}
+      icon={direction === "undo" ? <UndoIcon /> : <RedoIcon />}
+      onClick={direction === "undo" ? onUndo : onRedo} />;
+  })}</>;
 }

@@ -28,7 +28,7 @@ afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAll
 
 const REFUSALS = [
   ["no longer reached", 404, "not_found", "The requested resource was not found."],
-  ["no longer theirs to change", 403, "forbidden", "You can view this but cannot make this change."],
+  ["no longer theirs to change", 403, "forbidden", "You are a Viewer here, so you can look but not change."],
 ] as const;
 
 /** The publication settings that travel through ordinary edits. Changing
@@ -38,7 +38,7 @@ const PUBLICATION = [
   ["the map's widget publication toggle", "/api/maps/m", { widgetsPublished: true }],
   ["a layer's published fields", "/api/layers/l", { publishedFields: ["label"] }],
 ] as const;
-const OWNERS_ALONE = [403, "forbidden", "You can view this but cannot make this change."] as const;
+const OWNERS_ALONE = [403, "forbidden", "Only Lena can change how this map is published."] as const;
 
 describe("the write sequence", () => {
   it.each(REFUSALS)("halts on a write refused as %s", async (_name, status, code, message) => {
@@ -62,7 +62,7 @@ describe("the write sequence", () => {
     w.pending("GET", "/api/layers/gone")[0].refuse(404, "not_found", "The requested resource was not found.");
     await read;
     const publish = sequence.writeFetch("/api/maps/m/publish", { method: "POST", body: "{}" });
-    w.pending("POST", "/api/maps/m/publish")[0].refuse(403, "forbidden", "You can view this but cannot make this change.");
+    w.pending("POST", "/api/maps/m/publish")[0].refuse(403, "forbidden", "Only Lena can publish this map.");
     await publish;
     // Another refusal of a write leaves it running too.
     const invalid = sequence.writeFetch("/api/maps/m", { method: "PATCH", body: "{}" });

@@ -2,7 +2,7 @@ import type { Database } from "better-sqlite3";
 import type { AccountScope } from "@/lib/auth/scope";
 import { reachableProjectIds, requireReachable } from "@/lib/auth/reach";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
-import { accountPeople, accountSqlNames, type PersonLabel } from "@/lib/metadata/accounts";
+import { accountPeople, accountSqlNames, inactiveAccounts, type PersonLabel } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
 import { mapStanding, type MapStanding } from "@/lib/metadata/map-queries";
 
@@ -46,19 +46,24 @@ export function presencesOf(scope: AccountScope, standings: readonly MapStanding
 }
 
 /**
- * A map's presence also withholds its publication's token from everyone but
- * the map's owner. The token is the link: holding it is being able to hand
- * the map out, and handing it out is the owner's act. Everyone who reaches
- * the map still reads that it is published, and since when, from the map
- * record. Every map response spreads this over the record, so the token is
- * null there for anyone else.
+ * A map's presence also says whether its owner's account is deactivated,
+ * which is why nobody can change the map then. And it withholds its
+ * publication's token from everyone but the map's owner. The token is the
+ * link: holding it is being able to hand the map out, and handing it out is
+ * the owner's act. Everyone who reaches the map still reads that it is
+ * published, and since when, from the map record. Every map response spreads
+ * this over the record, so the token is null there for anyone else.
  */
-export type MapPresence = Presence & { publishToken?: null };
+export type MapPresence = Presence & { ownerDeactivated: boolean; publishToken?: null };
 
 /** The presences of several admitted maps, in order. */
 export function mapPresencesOf(scope: AccountScope, standings: readonly MapStanding[], db: Database = metadataDb()): MapPresence[] {
-  return presencesOf(scope, standings, db).map((presence, i) =>
-    standings[i].ownerId === scope.accountId ? presence : { ...presence, publishToken: null });
+  const inactive = inactiveAccounts(standings.map(s => s.ownerId), db);
+  return presencesOf(scope, standings, db).map((presence, i) => {
+    const { ownerId } = standings[i];
+    const read = { ...presence, ownerDeactivated: inactive.has(ownerId) };
+    return ownerId === scope.accountId ? read : { ...read, publishToken: null };
+  });
 }
 
 /** A map's presence, for a caller who reaches it; else the absent refusal. */

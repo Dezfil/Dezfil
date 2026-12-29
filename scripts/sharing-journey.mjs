@@ -17,7 +17,11 @@ import { connect } from './mcp-process-probe.mjs';
 
 import { invite, signIn } from './sharing-journey-auth.mjs';
 import { exerciseProjectDepartures } from './sharing-departures.mjs';
-const PERMISSION = { error: { code: 'forbidden', message: 'You can view this but cannot make this change.' } };
+const permission = message => ({ error: { code: 'forbidden', message } });
+const FILING = permission('You can view this but cannot make this change.');
+const LOOKS = permission('You are a Viewer here, so you can look but not change.');
+const LOOKS_NOT_RUNS = permission('You are a Viewer here, so you can look but not run it.');
+const only = (owner, act) => permission(`Only ${owner} can ${act}.`);
 const unavailable = name => ({ error: { code: 'sql_error', message: `The dataset "${name}" is not available to you.` } });
 const missing = 'never-created-resource';
 const POINT = 'ST_Point(0, 0) AS geom';
@@ -257,23 +261,23 @@ export async function seedSharing(base) {
   ]);
   const before = await snapshot();
   const viewerWrites = [
-    ['rename the map', 'PATCH', `/api/maps/${map.id}`, { name: 'Viewer was here' }],
-    ['add a layer', 'POST', `/api/maps/${map.id}/layers`, { name: 'Viewer layer', sql: 'SELECT * FROM roads' }],
-    ['restyle a layer', 'PATCH', `/api/layers/${layers.roads}`, { name: 'Viewer roads' }],
-    ['delete the map', 'DELETE', `/api/maps/${map.id}`],
-    ['undo on the map', 'POST', `/api/maps/${map.id}/undo`],
-    ['publish the map', 'POST', `/api/maps/${map.id}/publish`],
-    ['unpublish the map', 'DELETE', `/api/maps/${map.id}/publish`],
-    ['run the workflow', 'POST', `/api/recipes/${recipe.id}/runs`, {}],
-    ['add a workflow step', 'POST', `/api/recipes/${recipe.id}/steps`, { operation: 'sql_step', parameters: { name: 'viewer_out', sql: 'SELECT 1 AS one' } }],
-    ['rename the workflow', 'PATCH', `/api/recipes/${recipe.id}`, { name: 'Viewer workflow' }],
-    ['delete the owner\'s dataset', 'DELETE', `/api/tables/${tables['ada.roads'].id}`],
-    ['file own dataset into the project', 'PATCH', `/api/projects/${project.id}/members`, { addTables: [tables['vic.roads'].id] }],
+    ['rename the map', 'PATCH', `/api/maps/${map.id}`, LOOKS, { name: 'Viewer was here' }],
+    ['add a layer', 'POST', `/api/maps/${map.id}/layers`, LOOKS, { name: 'Viewer layer', sql: 'SELECT * FROM roads' }],
+    ['restyle a layer', 'PATCH', `/api/layers/${layers.roads}`, LOOKS, { name: 'Viewer roads' }],
+    ['delete the map', 'DELETE', `/api/maps/${map.id}`, only('ada', 'delete this map')],
+    ['undo on the map', 'POST', `/api/maps/${map.id}/undo`, LOOKS],
+    ['publish the map, which is published', 'POST', `/api/maps/${map.id}/publish`, only('ada', 'change how this map is published')],
+    ['unpublish the map', 'DELETE', `/api/maps/${map.id}/publish`, only('ada', 'unpublish this map')],
+    ['run the workflow', 'POST', `/api/recipes/${recipe.id}/runs`, LOOKS_NOT_RUNS, {}],
+    ['add a workflow step', 'POST', `/api/recipes/${recipe.id}/steps`, LOOKS, { operation: 'sql_step', parameters: { name: 'viewer_out', sql: 'SELECT 1 AS one' } }],
+    ['rename the workflow', 'PATCH', `/api/recipes/${recipe.id}`, LOOKS, { name: 'Viewer workflow' }],
+    ['delete the owner\'s dataset', 'DELETE', `/api/tables/${tables['ada.roads'].id}`, only('ada', 'delete this dataset')],
+    ['file own dataset into the project', 'PATCH', `/api/projects/${project.id}/members`, FILING, { addTables: [tables['vic.roads'].id] }],
   ];
   for (const credential of [{ token: people.vic.token }, { cookie: people.vic.cookie }]) {
     const api = journeyApi(base, credential);
-    for (const [step, method, url, body] of viewerWrites) {
-      book.refused(`viewer: ${step} (${credential.token ? 'token' : 'session'})`, await api(method, url, body === undefined ? {} : { body }), 403, PERMISSION);
+    for (const [step, method, url, words, body] of viewerWrites) {
+      book.refused(`viewer: ${step} (${credential.token ? 'token' : 'session'})`, await api(method, url, body === undefined ? {} : { body }), 403, words);
     }
   }
   assert.equal(await snapshot(), before, 'every refused viewer write left the store as it was');
@@ -317,7 +321,8 @@ export async function seedSharing(base) {
     ['revoke the publication', 'DELETE', `/api/maps/${map.id}/publish`],
   ];
   for (const [step, method, url, body] of publicationWrites) {
-    book.refused(`editor: ${step}`, await eli(method, url, body === undefined ? {} : { body }), 403, PERMISSION);
+    book.refused(`editor: ${step}`, await eli(method, url, body === undefined ? {} : { body }), 403,
+      only('ada', method === 'DELETE' ? 'unpublish this map' : 'change how this map is published'));
   }
   assert.equal(expectStatus(await anonymous('GET', `/api/published/${publication}`), 200).layers.length, 4, 'the link survives every refused publication write');
 
@@ -364,8 +369,9 @@ export async function seedSharing(base) {
     expectStatus(await api('GET', `/api/projects/${project.id}`), 200, 'a frozen project stays reachable');
     assert.deepEqual(await drawn(api, layers.roads), ['ada_roads']);
   }
-  book.refused('editor: edit a frozen owner\'s map', await ada('PATCH', `/api/maps/${map.id}`, { body: { name: 'Frozen edit' } }), 403, PERMISSION);
-  book.refused('editor: file into a frozen project', await ada('PATCH', `/api/projects/${project.id}/members`, { body: { addTables: [tables['ada.parks'].id] } }), 403, PERMISSION);
+  book.refused('editor: edit a frozen owner\'s map', await ada('PATCH', `/api/maps/${map.id}`, { body: { name: 'Frozen edit' } }), 403,
+    permission('eli’s account is deactivated, so nobody can change this map.'));
+  book.refused('editor: file into a frozen project', await ada('PATCH', `/api/projects/${project.id}/members`, { body: { addTables: [tables['ada.parks'].id] } }), 403, FILING);
   book.absent('admin: membership of a frozen project', await adminApi('PUT', `/api/projects/${project.id}/people/vic`, { body: { role: 'editor' } }),
     await adminApi('PUT', `/api/projects/${missing}/people/vic`, { body: { role: 'editor' } }));
   await setStatus('eli', 'active');
@@ -447,6 +453,7 @@ export async function verifySharing(base, state, { wire, holdDirectory } = {}) {
         `${name}'s MCP catalogue tells the roads apart`);
       assert.deepEqual(await mcp.call('get_map', { id: ids.hiddenMap }, 'not_found'), await mcp.call('get_map', { id: missing }, 'not_found')); comparisons++;
       assert.deepEqual(await mcp.call('inspect_table', { name: 'ada.parks' }, 'not_found'), await mcp.call('inspect_table', { name: 'ada.never_imported' }, 'not_found')); comparisons++;
+      if (name === 'vic') assert.deepEqual(await mcp.call('run_recipe', { id: ids.recipe }, 'forbidden'), LOOKS_NOT_RUNS, 'a tool reads the sentence the page does');
     } finally { await mcp.client.close(); }
     if (wire) {
       for (const [sql, rows] of expectations(name)) {
@@ -459,8 +466,8 @@ export async function verifySharing(base, state, { wire, holdDirectory } = {}) {
 
   // The Viewer's writes stay refused, and the project export tells the two roads apart.
   const vic = journeyApi(base, { token: people.vic.token });
-  book.refused('viewer: rename the map', await vic('PATCH', `/api/maps/${ids.map}`, { body: { name: 'Viewer was here' } }), 403, PERMISSION);
-  book.refused('viewer: run the workflow', await vic('POST', `/api/recipes/${ids.recipe}/runs`, { body: {} }), 403, PERMISSION);
+  book.refused('viewer: rename the map', await vic('PATCH', `/api/maps/${ids.map}`, { body: { name: 'Viewer was here' } }), 403, LOOKS);
+  book.refused('viewer: run the workflow', await vic('POST', `/api/recipes/${ids.recipe}/runs`, { body: {} }), 403, LOOKS_NOT_RUNS);
   const exported = await vic('POST', `/api/projects/${ids.project}/export`, { body: { file: 'p', maps: [ids.map], workflows: [ids.recipe],
     datasets: [ids.tables['ada.roads'], ids.tables['eli.roads']] }, raw: true });
   assert.equal(exported.status, 200, 'the Viewer exports the project');

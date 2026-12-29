@@ -9,7 +9,6 @@ import { undoChange } from "@/lib/map-history";
 import { defaultStyle } from "@/lib/style/defaults";
 import { requireRequestAuth } from "./http";
 import { createApiToken } from "./credentials";
-import { PERMISSION_REFUSAL } from "./reach";
 
 /**
  * Who may write to a map, its layers, widgets and history.
@@ -95,6 +94,10 @@ interface Case {
   action: "edit" | "publish" | "delete" | "capture" | "sketch";
   method: string;
   target: "map" | "layer";
+  /** The owner's own act, as its refusal says it. */
+  act?: string;
+  /** The act travels through an edit, which a Viewer is refused first. */
+  throughEdit?: true;
   suffix: (id: string) => string;
   body?: unknown;
   load: () => Promise<Record<string, unknown>>;
@@ -118,12 +121,12 @@ const cases: Case[] = [
   { label: "set a custom basemap", action: "edit", method: "PATCH", target: "map", suffix: id => `/api/maps/${id}`,
     body: { customBasemap: { url: "https://styles.example.test/style.json" } }, load: route.map, status: 200,
     effect: () => value("SELECT json_extract(custom_basemap, '$.url') FROM maps WHERE id = 'M'"), expected: "https://styles.example.test/style.json" },
-  { label: "turn widget publication off", action: "publish", method: "PATCH", target: "map", suffix: id => `/api/maps/${id}`,
+  { label: "turn widget publication off", act: "change how this map is published", throughEdit: true, action: "publish", method: "PATCH", target: "map", suffix: id => `/api/maps/${id}`,
     body: { widgetsPublished: false }, load: route.map, status: 200, effect: () => value("SELECT widgets_published FROM maps WHERE id = 'M'"), expected: 0 },
   { label: "rename the layer and hide it", action: "edit", method: "PATCH", target: "layer", suffix: id => `/api/layers/${id}`,
     body: { name: "Streets", visible: false }, load: route.layer, status: 200,
     effect: () => db.prepare("SELECT name, visible FROM layers WHERE id = 'L'").get(), expected: { name: "Streets", visible: 0 } },
-  { label: "change the published fields", action: "publish", method: "PATCH", target: "layer", suffix: id => `/api/layers/${id}`,
+  { label: "change the published fields", act: "change how this map is published", throughEdit: true, action: "publish", method: "PATCH", target: "layer", suffix: id => `/api/layers/${id}`,
     body: { publishedFields: null }, load: route.layer, status: 200, effect: () => value("SELECT published_fields FROM layers WHERE id = 'L'"), expected: null },
   { label: "add a layer", action: "edit", method: "POST", target: "map", suffix: id => `/api/maps/${id}/layers`, body: { name: "Added", sql: "SELECT 2 AS w" },
     load: route.layers, status: 201, effect: () => value("SELECT count(*) FROM layers WHERE map_id = 'M'"), expected: 2 },
@@ -137,26 +140,26 @@ const cases: Case[] = [
   { label: "redo a content change", action: "edit", method: "POST", target: "map", suffix: id => `/api/maps/${id}/redo`, load: route.redo, status: 200,
     setup: async () => { updateMap(scope("ada"), "M", { name: "Changed by the owner" }, { expectedRevision: readEditRevision({ kind: "map", id: "M" })?.editRevision }); await undoChange(scope("ada"), "M", { expectedRevision: readEditRevision({ kind: "map", id: "M" })?.editRevision }); },
     effect: () => value("SELECT name FROM maps WHERE id = 'M'"), expected: "Changed by the owner" },
-  { label: "undo a widget publication change", action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/undo`, load: route.undo, status: 200,
+  { label: "undo a widget publication change", act: "change how this map is published", throughEdit: true, action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/undo`, load: route.undo, status: 200,
     setup: async () => { updateMap(scope("ada"), "M", { widgetsPublished: false }, { expectedRevision: readEditRevision({ kind: "map", id: "M" })?.editRevision }); },
     effect: () => value("SELECT widgets_published FROM maps WHERE id = 'M'"), expected: 1 },
-  { label: "redo a published-fields change", action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/redo`, load: route.redo, status: 200,
+  { label: "redo a published-fields change", act: "change how this map is published", throughEdit: true, action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/redo`, load: route.redo, status: 200,
     setup: async () => {
       const { updateLayer } = await import("@/lib/layer-service");
       await updateLayer(scope("ada"), "L", { publishedFields: null }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer("L")?.mapId ?? "missing") })?.editRevision });
       await undoChange(scope("ada"), "M", { expectedRevision: readEditRevision({ kind: "map", id: "M" })?.editRevision });
     },
     effect: () => value("SELECT published_fields FROM layers WHERE id = 'L'"), expected: null },
-  { label: "publish with a theme", action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/publish`, body: { theme: "light" },
+  { label: "publish with a theme", act: "change how this map is published", action: "publish", method: "POST", target: "map", suffix: id => `/api/maps/${id}/publish`, body: { theme: "light" },
     load: route.publish, status: 201, effect: () => value("SELECT published_theme FROM maps WHERE id = 'M'"), expected: "light" },
-  { label: "unpublish", action: "publish", method: "DELETE", target: "map", suffix: id => `/api/maps/${id}/publish`, load: route.publish, status: 200,
+  { label: "unpublish", act: "unpublish this map", action: "publish", method: "DELETE", target: "map", suffix: id => `/api/maps/${id}/publish`, load: route.publish, status: 200,
     effect: () => value("SELECT publish_token FROM maps WHERE id = 'M'"), expected: null },
-  { label: "refuse a retired browser capture", action: "capture", method: "PUT", target: "map", suffix: id => `/api/maps/${id}/thumbnail`, body: png,
+  { label: "refuse a retired browser capture", act: "change this map’s picture", action: "capture", method: "PUT", target: "map", suffix: id => `/api/maps/${id}/thumbnail`, body: png,
     load: route.thumbnail, status: 410, effect: () => effects.thumbnail.mock.calls.length, expected: 0 },
   { label: "draw a sketch", action: "sketch", method: "POST", target: "map", suffix: id => `/api/maps/${id}/sketches`,
     body: { feature: { kind: "point", geometry: { type: "Point", coordinates: [13.4, 52.5] } } }, load: route.sketches, status: 201,
     ownerOnlySuccess: false },
-  { label: "delete the map", action: "delete", method: "DELETE", target: "map", suffix: id => `/api/maps/${id}`, load: route.map, status: 204,
+  { label: "delete the map", act: "delete this map", action: "delete", method: "DELETE", target: "map", suffix: id => `/api/maps/${id}`, load: route.map, status: 204,
     effect: () => value("SELECT count(*) FROM maps WHERE id = 'M'"), expected: 0 },
 ];
 const permitted = (action: Case["action"]) => action === "edit" || action === "sketch" ? ["ada", "pat", "ed"] : ["ada"];
@@ -187,7 +190,9 @@ describe.each(cases)("$label", c => {
     it(`refuses ${account} by the permission shape, alike across session and token, with nothing changed`, async () => {
       await c.setup?.(); vi.clearAllMocks();
       const { session, token } = await refusal(c, account, target(c, "M"), target(c, "missing"));
-      expect(session).toEqual({ status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } });
+      const viewer = account === "vi" && (!c.act || c.throughEdit);
+      expect(session).toEqual({ status: 403, body: { error: { code: "forbidden",
+        message: viewer ? "You are a Viewer here, so you can look but not change." : `Only ada can ${c.act}.` } } });
       expect(token).toEqual(session);
     });
   }
@@ -222,7 +227,8 @@ describe("the resource-owner freeze", () => {
     for (const c of cases.filter(entry => entry.action === "edit" && !entry.setup)) {
       for (const account of ["pat", "ed", "vi"]) {
         const { session, token } = await refusal(c, account, target(c, "M"), target(c, "missing"));
-        expect(session, `${c.label} ${account}`).toEqual({ status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } });
+        expect(session, `${c.label} ${account}`).toEqual({ status: 403, body: { error: { code: "forbidden",
+          message: "ada’s account is deactivated, so nobody can change this map." } } });
         expect(token).toEqual(session);
       }
     }

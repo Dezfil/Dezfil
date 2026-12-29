@@ -374,7 +374,7 @@ async function exportTableWork(
 export async function removeTable(scope: AccountScope, address: string): Promise<void> {
   // Deletion is the owner's: another person's dataset is refused by the
   // permission shape, whichever address names it.
-  const table = requireOwnDataset(scope, address).table;
+  const table = requireOwnDataset(scope, address, "delete").table;
   const name = table.name;
   const dependents = ownedDependentLayerIds(scope, name);
   // Every set it was in advances its clock before the cascade removes

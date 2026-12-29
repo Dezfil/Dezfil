@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: Params) {
     const scope = requireRequestScope(request);
     // Refreshing is the owner's: another person's dataset is refused by the
     // permission shape, whichever address names it.
-    const name = requireOwnDataset(scope, (await params).name).table.name;
+    const name = requireOwnDataset(scope, (await params).name, "refresh").table.name;
     const body = (await largeJsonValue(request, () => null)) as {
       release?: unknown;
     } | null;

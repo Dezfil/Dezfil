@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/Popover";
 import { PauseIcon } from "@/components/ui/icons";
 import { usePublishedPause } from "../../published-pause";
+import { useOtherOwner } from "../map-owner";
+import { OthersPublication } from "./OthersPublication";
 import { PublishPopover } from "./PublishPopover";
 import styles from "./PublishControl.module.css";
 
@@ -23,7 +25,9 @@ export function panelMaxHeight(panelTop: number, windowHeight: number): number {
 /**
  * The header's publish surface: the toolbar trigger and the popover it
  * owns, extracted from the header chrome. While published maps are paused
- * the trigger of a published one says so. Dismissal is the kit's
+ * the trigger of a published one says so. On somebody else's map it only
+ * tells: a map not yet published reads Draft there, and the panel says who
+ * can publish it. Dismissal is the kit's
  * popover contract: an outside pointer or Escape closes, the trigger is
  * excluded so its own click does not close and reopen, and Escape hands
  * focus back to it. While the panel's Unpublish question is up, the panel
@@ -40,6 +44,7 @@ export function PublishControl({
 }) {
   const [open, setOpen] = useState(false);
   const paused = usePublishedPause() !== null && map.published;
+  const otherOwner = useOtherOwner(map);
   // The panel's Unpublish question is up: dismissal waits for it.
   const [held, setHeld] = useState(false);
   const [maxHeight, setMaxHeight] = useState<number | null>(null);
@@ -78,10 +83,11 @@ export function PublishControl({
         className={styles.trigger}
         data-published={map.published}
         data-paused={paused || undefined}
+        data-draft={(otherOwner !== null && !map.published) || undefined}
         onClick={() => setOpen((o) => !o)}
         {...popoverTriggerProps("publish-popover", open)}
       >
-        {paused ? <><PauseIcon />Paused</> : map.published ? "Published" : "Publish"}
+        {paused ? <><PauseIcon />Paused</> : map.published ? "Published" : otherOwner !== null ? "Draft" : "Publish"}
       </button>
       {open && (
         <div
@@ -90,7 +96,9 @@ export function PublishControl({
           className={styles.pop}
           style={maxHeight === null ? undefined : { maxHeight }}
         >
-          <PublishPopover map={map} onChange={onChange} onHold={setHeld} />
+          {otherOwner !== null
+            ? <OthersPublication map={map} owner={otherOwner} />
+            : <PublishPopover map={map} onChange={onChange} onHold={setHeld} />}
         </div>
       )}
     </div>

@@ -139,14 +139,19 @@ async function refusal(c: Case, account: string, p: Params, absent: Params) {
   expect(effects.admit).not.toHaveBeenCalled();
   return parsed;
 }
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+const forbidden = (message: string) => ({ status: 403, body: { error: { code: "forbidden", message } } });
+const REFUSED = {
+  content: "You are a Viewer here, so you can look but not change.",
+  run: "You are a Viewer here, so you can look but not run it.",
+  owner: "Only ada can delete this workflow.",
+};
 const refusedByPermission = (c: Case) => c.kind === "owner" ? ["pat", "ed", "vi"] : ["vi"];
 
 describe.each(cases)("$label", c => {
   for (const account of refusedByPermission(c)) {
     it(`refuses ${account} by the permission shape, alike across session and token, with nothing changed`, async () => {
       const { session, token } = await refusal(c, account, c.params, missing(c.params));
-      expect(session).toEqual(forbidden);
+      expect(session).toEqual(forbidden(REFUSED[c.kind]));
       expect(token).toEqual(session);
     });
   }
@@ -215,7 +220,7 @@ describe("cancelling a run", () => {
   it("refuses everyone but the initiator and the owner on the route", async () => {
     for (const [account, runId] of [["pat", "R"], ["ed", "R"], ["vi", "R"], ["pat", "RE"], ["vi", "RE"]]) {
       const { session, token } = await refusal(cancel, account, run(runId), missing(run(runId)));
-      expect(session, `${account} ${runId}`).toEqual(forbidden);
+      expect(session, `${account} ${runId}`).toEqual(forbidden(PERMISSION_REFUSAL));
       expect(token).toEqual(session);
       expect(value(`SELECT cancelled FROM cascade_runs WHERE id = '${runId}'`)).toBe(0);
     }
@@ -250,7 +255,7 @@ describe("the freeze on a deactivated owner's workflow", () => {
     const c = cases.find(entry => entry.kind === "content")!;
     for (const account of ["pat", "ed", "vi"]) {
       const { session, token } = await refusal(c, account, c.params, missing(c.params));
-      expect(session).toEqual(forbidden);
+      expect(session).toEqual(forbidden("ada’s account is deactivated, so nobody can change this workflow."));
       expect(token).toEqual(session);
     }
   });

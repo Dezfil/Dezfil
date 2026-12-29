@@ -49,7 +49,7 @@ export async function PATCH(request: Request, { params }: Params) {
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
     }
     // A publication setting is refused before anything is inspected.
-    if (mapWriteChangesPublication(current, body)) requireMapFor(scope, id, "publish");
+    if (mapWriteChangesPublication(current, body)) requireMapFor(scope, id, "publication");
     assertMapLayerRefs(current, listLayers(id), body);
     if (["name", "basemap", "customBasemap", "basemapLayers", "legendCorner", "legendOrder", "timeline", "widgets", "widgetsPublished", "layerOrder"].some(key => body[key] !== undefined)) {
       requireDocumentRevision(scope, { kind: "map", id, expectedRevision: request.headers.get("X-Edit-Revision") });
