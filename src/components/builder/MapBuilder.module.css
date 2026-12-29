@@ -330,7 +330,9 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  z-index: 6;
+  /* Over the layer that takes the clicks while a shape is drawn (at 6): the
+     map can still be zoomed then, and the pencil still ends the drawing. */
+  z-index: 7;
   transition:
     top var(--dur-panel) var(--ease-panel),
     left var(--dur-panel) var(--ease-panel);
@@ -788,7 +790,7 @@
 }
 
 :global(body[data-builder-phone]) .statusCorner:has([data-state-card]) {
-  z-index: 6;
+  z-index: 7;
   left: 12px;
   right: 12px;
 }

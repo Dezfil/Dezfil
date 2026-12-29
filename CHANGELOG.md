@@ -164,6 +164,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you ended it, and waits for them. It left them out, or did not come at all.
 - With the map in full screen the draw tools stand under the header, in the middle of the
   free map. They stood at its height, where its cards could cover them.
+- The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
+  one of them put a point on the map behind it.
 
 ## [0.12.0]
 

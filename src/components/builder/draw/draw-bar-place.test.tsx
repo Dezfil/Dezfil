@@ -37,6 +37,15 @@ it.each([["", "16px"], [FULL, "62px"], [PHONE, "68px"]])("has the corner under i
   expect(value(STAGE, ".statusCorner[data-under-draw-bar]", "--bar-room")).toBe("calc(var(--draw-bar-height, 75px) + 8px)");
 });
 
+it("leaves the map's buttons over the layer that takes the clicks", () => {
+  const at = (file: string, selector: string) => Number(value(file, selector, "z-index"));
+  const buttons = at(STAGE, ".stageAnchor");
+  expect(buttons).toBeGreaterThan(at(BAR, ".overlay"));
+  // The bar comes later in the page, so as high as the buttons is over them.
+  expect(at(BAR, ".dock")).toBeGreaterThanOrEqual(buttons);
+  expect(at(STAGE, `${PHONE}.statusCorner:has([data-state-card])`)).toBeGreaterThanOrEqual(buttons);
+});
+
 let leave = () => {};
 afterEach(() => { leave(); vi.unstubAllGlobals(); });
 

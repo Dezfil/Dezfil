@@ -329,11 +329,15 @@ test.describe("draw on the map", () => {
       expect(Math.abs(at.x + at.width / 2 - (stage.x + stage.width / 2)), `${width}: in the middle`).toBeLessThanOrEqual(1);
       expect(await lines(), `${width}`).toEqual({ tools, words });
     }
-    // Fullscreen: over the same spot of the map, and under the header. No
-    // tool is picked now, so the map's own buttons take the click.
+    // A tool is still picked, and the map's own buttons take the click.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await tool.click();
     await page.waitForTimeout(500);
+    const zoom = async () => Number(await page.locator("[data-status-zoom]").innerText());
+    const before = await zoom();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(zoom).toBeGreaterThan(before);
+    await expect(tool).toHaveAttribute("aria-pressed", "true");
+    // Fullscreen: over the same spot of the map, and under the header.
     const docked = (await stands("docked")).at;
     await page.getByRole("button", { name: "Fullscreen map" }).click();
     await page.waitForTimeout(700);
