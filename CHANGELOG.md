@@ -139,6 +139,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- Inside a tool, **Tools** has an arrow before it that says it is the way back. The
+  **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
 
 ### Fixed
 

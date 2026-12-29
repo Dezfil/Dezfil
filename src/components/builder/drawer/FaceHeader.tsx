@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "./FaceHeader.module.css";
-import { XIcon } from "../../ui/icons";
+import { BackIcon, XIcon } from "../../ui/icons";
 import { OperationGlyph } from "../../ui/operation-icons";
 
 /** The operation's mark and the group whose hue it wears: the drawing the
@@ -9,19 +9,17 @@ import { OperationGlyph } from "../../ui/operation-icons";
 export type FaceMark = { symbol: string; group: string };
 
 /**
- * One header row per drawer face (tools; a path of segments): where a
+ * One header row per face of the drawer, and the assistant pane's: where a
  * face has somewhere to return to, the word *Tools* stands as the way
- * back, quiet and pressable, and the face's own name follows it
- * underlined and in the accent; where it has nowhere to return to, the
- * single segment is the face's own name. The dismissal sits at the top
- * right on both.
+ * back, quiet and pressable behind its arrow, and the face's own name
+ * follows it underlined and in the accent; where it has nowhere to return
+ * to, the single segment is the face's own name. The dismissal sits at the
+ * top right on both, a face's own action just before it.
  *
  * **A path, not a tab strip.** The look is the inspector strip's, the
  * semantics are not: only the return is a control, and the segment that
  * names where you are stays a heading, so nothing here claims to switch
- * sibling panels. The assistant pane shares this row with `segments`
- * off: its title keeps the plain presentation it had, no underline and
- * no segment box (and the spec's out-of-scope line).
+ * sibling panels.
  *
  * The glyph before a tool's name is decoration, hidden from assistive
  * technology so the heading's accessible name stays the name alone. The
@@ -36,7 +34,6 @@ export function FaceHeader({
   onDismiss,
   dismissLabel = "Close the drawer",
   drawerDismiss = true,
-  segments = true,
   actions,
 }: {
   title: string;
@@ -55,16 +52,12 @@ export function FaceHeader({
    * pane reuses this header but is not the drawer, and must not double
    * that hook (its mounted-while-closed close broke strict locators). */
   drawerDismiss?: boolean;
-  /** The drawer's faces are a path of segments; the assistant pane is
-   * not, and keeps its plain title. */
-  segments?: boolean;
   /** A face's own header action, standing at the dismissal's weight just
    * before it (item 6: the assistant pane's clear control). */
   actions?: React.ReactNode;
 }) {
-  const drawing = emblem && <span className={styles.emblem} aria-hidden="true">{emblem}</span>;
   return (
-    <div className={segments ? `${styles.head} ${styles.path}` : styles.head} data-face-head>
+    <div className={styles.head} data-face-head>
       {onBack && (
         <button
           type="button"
@@ -73,13 +66,12 @@ export function FaceHeader({
           aria-label="Back to the tools"
           onClick={onBack}
         >
+          <BackIcon />
           Tools
         </button>
       )}
-      {!segments && <h3 className={styles.title}>{drawing}{title}</h3>}
-      {segments && (
       <h3 className={styles.current}>
-        {drawing}
+        {emblem && <span className={styles.emblem} aria-hidden="true">{emblem}</span>}
         {mark && (
           <span
             className={styles.mark}
@@ -94,17 +86,18 @@ export function FaceHeader({
           {title}
         </span>
       </h3>
-      )}
-      {actions}
-      <button
-        type="button"
-        className={styles.dismiss}
-        data-drawer-dismiss={drawerDismiss ? "true" : undefined}
-        aria-label={dismissLabel}
-        onClick={onDismiss}
-      >
-        <XIcon />
-      </button>
+      <div className={styles.ends} data-face-actions>
+        {actions}
+        <button
+          type="button"
+          className={styles.dismiss}
+          data-drawer-dismiss={drawerDismiss ? "true" : undefined}
+          aria-label={dismissLabel}
+          onClick={onDismiss}
+        >
+          <XIcon />
+        </button>
+      </div>
     </div>
   );
 }
