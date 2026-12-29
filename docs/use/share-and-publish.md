@@ -160,11 +160,11 @@ On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share
 |---|---|
 | **Shape** | **16:9**, **4:3**, **1:1**, or **Custom**: drag the preview's bottom or right edge |
 | **Size** | 1280, 1920 or 2560 pixels wide. Sizes over 4,096 pixels tall are grayed out |
-| **Title** | Up to 200 characters, in size **XS**, **S**, **M** or **L** |
-| **Legend** | **Include the legend**, and its size. It sits in the corner the map's legend uses |
-| **Widgets** | On a map with widgets, a switch for each one, and their size |
-| **Basemap** | The size of the basemap's labels and symbols, and **Labels**, **Roads**, **Borders**, **Buildings**, **Water** and **Land** on or off, except on an imagery basemap |
-| **Credit** | The size and corner of the map data credit. Every image carries it |
+| **Title** | Up to 200 characters, and its **Title size**: **XS**, **S**, **M** or **L** |
+| **Legend** | **Include the legend**, and **Legend size**. It sits in the corner the map's legend uses |
+| **Widgets** | On a map with widgets, a switch for each one, and **Widget size** |
+| **Basemap** | **Label and symbol size**, and **Labels**, **Roads**, **Borders**, **Buildings**, **Water** and **Land** on or off, except on an imagery basemap |
+| **Credit** | **Credit size**, and the corner of the map data credit. Every image carries it |
 
 The options change only the image. A new dialog opens at 1920 pixels wide and **4:3**; an admin changes that in **Settings** › **Publishing** › **Image export**.
 

@@ -40,6 +40,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The Publish panel says whose eyes a map's fields are for: **Fields readers can see**, and
   **Fields readers will see** before it is published. It said "Shared fields".
+- In **Export image**, each row of XS, S, M and L has its name before it, such as
+  **Legend size**.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their
