@@ -26,6 +26,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   wasn’t added.", then why.
 - Handing a project over has one name, **Make owner…**, in the new owner's role menu. It
   says what they can do then, and that only they can make you the owner again.
+- A project whose owner's account is deactivated says that it is read-only for now, and
+  what you can still do in it. Its empty lists give the same reason and offer nothing to
+  add.
+- An empty project says who fills it, for whoever cannot add to it.
+- The button on a project's page that opens the picker is named **Add items**.
 - When somebody saved a map before you, the map names them and what of yours is not saved.
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
   your changes one by one, with your texts to copy.

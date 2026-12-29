@@ -1067,7 +1067,7 @@ test("the project home: facts that drop zeros, only the sections with something,
       const labels = await acts.locator("button, [role=group]").evaluateAll((els) =>
         els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? ""),
       );
-      expect.soft(labels).toEqual(["Add to project", "Export project", "Share", "More"]);
+      expect.soft(labels).toEqual(["Add items", "Export project", "Share", "More"]);
     });
 
     await test.step("the switch under the head where the list screens keep it; the head's four controls at one height", async () => {
@@ -1103,7 +1103,7 @@ test("the project home: facts that drop zeros, only the sections with something,
         const acts = page.locator("[data-head-acts]");
         await expect(acts.getByRole("button", { name: "More", exact: true })).toBeVisible();
         const heights: number[] = [];
-        for (const name of ["Add to project", "Export project", "Share", "More"]) {
+        for (const name of ["Add items", "Export project", "Share", "More"]) {
           heights.push((await settle(acts.getByRole("button", { name, exact: true }))).height);
         }
         expect.soft(heights, `${viewport.width}: the four head controls at one height`).toEqual([heights[0], heights[0], heights[0], heights[0]]);
@@ -1281,7 +1281,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       // This reaches the empty head too: Add and the menu at one height (the
       // head does not animate; a direct read).
       const emptyActs = page.locator("[data-head-acts]");
-      const addH = (await emptyActs.getByRole("button", { name: "Add to project", exact: true }).boundingBox())!.height;
+      const addH = (await emptyActs.getByRole("button", { name: "Add items", exact: true }).boundingBox())!.height;
       const moreH = (await emptyActs.getByRole("button", { name: "More", exact: true }).boundingBox())!.height;
       expect.soft(Math.abs(addH - moreH), "the empty head's Add and menu at one height").toBeLessThanOrEqual(1);
       const plate = page.locator("[data-empty-plate]");
@@ -1581,7 +1581,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
           : route.fallback(),
       );
       await page.goto(`/projects/${home}`);
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
       await expect(dialog.getByText("Workspace read failed for the test.")).toBeVisible();
       await expect(dialog.locator("[data-tab-count]")).toHaveCount(0);
@@ -1592,7 +1592,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
     await test.step("the head's Add opens the window on Maps; the tabs count what is not in the project", async () => {
       await page.goto(`/projects/${home}`);
       await expect(page.getByRole("heading", { name: "Data", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("tab", { name: /^Maps/ })).toHaveAttribute("aria-selected", "true");
@@ -1682,7 +1682,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       expect(ids(tMapOnly)).toEqual([home]);
       expect(ids(tOut)).toEqual([home]);
       // Reopened, the picker no longer offers what joined.
-      await page.getByRole("button", { name: "Add to project", exact: true }).click();
+      await page.getByRole("button", { name: "Add items", exact: true }).click();
       const again = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
       await expect(again.locator("[data-picker-row]").filter({ hasText: P("Layered map") })).toHaveCount(0);
       await page.keyboard.press("Escape");

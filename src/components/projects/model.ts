@@ -19,6 +19,8 @@ export interface ProjectOverview {
   /** The project's owner and how the reader stands to it; a project the
    * reader owns says "owner". */
   owner?: { name: string; sqlName: string };
+  /** The owner's account is deactivated: nobody can add to the project. */
+  ownerDeactivated?: boolean;
   role?: "owner" | "editor" | "viewer";
   mapCount: number;
   publishedMapCount: number;

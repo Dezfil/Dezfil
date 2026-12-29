@@ -31,7 +31,9 @@ import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
 import { AttentionArea } from "./AttentionArea";
 import { EmptyHome } from "./EmptyHome";
+import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
+import { ReadOnlyNote } from "./ReadOnlyNote";
 import { HomeSections, type HomeView } from "./HomeSections";
 import { KindIcon } from "./ProjectPicture";
 import { ProjectCrumbTail } from "../shell/ProjectCrumbTail";
@@ -99,7 +101,7 @@ export function ProjectHomeScreen({ id, files, pictureBasemaps, rendererNotice }
   return <ProjectHomeVisit key={id} id={id} home={home} files={files} pictureBasemaps={pictureBasemaps} rendererNotice={rendererNotice} />;
 }
 
-function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: {
+function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, rendererNotice }: {
   id: string;
   home: ReturnType<typeof useProjectHome>;
   files: boolean;
@@ -156,6 +158,10 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   const [left, setLeft] = useState(false);
 
   const world = state.status === "ready" ? state.value : null;
+  // The page was served before the project was read: an owner deactivated
+  // since then takes the offers away as well.
+  const frozen = world?.record.ownerDeactivated === true;
+  const files = filesAsServed && !frozen;
   // Dialog callbacks belong to the render that opened them. A late result
   // must not post its notice in a different project or a later visit.
   const renderedAction = beginAction();
@@ -412,7 +418,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   const hasContent = maps.length + workflows.length + tables.length > 0;
   // How the reader stands to the project, as its read says: its owner
   // keeps the whole head; its people get the role line, and renaming, the
-  // note stay the owner's; a member's menu holds Leave. Add to project, the picker and the
+  // note stay the owner's; a member's menu holds Leave. Add items, the picker and the
   // empty home's offers follow whether the reader may file here now.
   const role = record.role ?? "owner";
   const owns = role === "owner";
@@ -508,11 +514,12 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
               ))}
             </div>
           )}
+          {frozen && <ReadOnlyNote owner={record.owner} role={role} />}
         </div>
         <div className={styles.headActs} data-head-acts>
           {files && (
             <Button size="chrome" onClick={() => setPicking(true)}>
-              <IconFolderPlus /> Add to project
+              <IconFolderPlus /> Add items
             </Button>
           )}
           {hasContent && (
@@ -654,7 +661,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
             pictureBasemaps={pictureBasemaps}
           />
         ) : !files ? (
-          <p className={gallery.empty}>This project is empty.</p>
+          <EmptyProject owner={record.owner} ownerDeactivated={frozen} />
         ) : (
           <EmptyHome
             projectId={id}

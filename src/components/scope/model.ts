@@ -59,6 +59,8 @@ export interface ScopeProject {
   name: string;
   role?: "owner" | "editor" | "viewer";
   owner?: { name: string; sqlName: string };
+  /** The owner's account is deactivated: nobody can add to the project. */
+  ownerDeactivated?: boolean;
 }
 
 /** The project that is picked, once the directory has it. */

@@ -48,6 +48,12 @@ for (const role of ["viewer", "editor"] as const) for (const frozen of [false, t
           await expect(page.locator(`[data-role-line="${role}"]`)).toContainText(owner.name);
           await expect(page.locator("[data-members-line]")).toHaveCount(0);
           await expect(page.getByText(other.name, { exact: false })).toHaveCount(0);
+          // Why nobody can add to it, only while its owner is deactivated.
+          const readOnly = page.locator("[data-project-read-only]");
+          if (frozen) {
+            await expect(readOnly).toHaveText(`Read-only for now. ${owner.name}’s account is deactivated, so nobody can change their maps and workflows or add to this project. ${
+              role === "editor" ? "You can still open the maps and run the workflows." : "You can still open the maps."}`);
+          } else await expect(readOnly).toHaveCount(0);
         }
         const opener = page.getByRole("button", { name: entrance === "home" ? "More" : `Leave ${name}`, exact: true });
         const open = async () => {

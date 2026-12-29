@@ -128,11 +128,52 @@
   height: 13px;
 }
 
+/* Why nobody can add: a quiet panel like the page's other notes. */
+.readOnly {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 640px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.readOnly b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.readOnly svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+}
+
 .headActs {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* On a phone the actions have a row of their own under the head. */
+@media (max-width: 700px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+
+  .headActs {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
 }
 
 .scroller {

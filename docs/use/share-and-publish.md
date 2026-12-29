@@ -3,7 +3,7 @@ title: "Share and publish"
 summary: "Share a project with people on your Dezfil, publish a map as a link anyone can open, embed it in a web page, or save it as a PNG image."
 read_when:
   - "you want people on your Dezfil to see or edit your maps, workflows and data, and to know what a Viewer or an Editor can do"
-  - "you want to change someone's role, remove them, hand a project over or leave one"
+  - "you want to change someone's role, remove them, hand a project over or leave one, or a project says Read-only for now"
   - "you want anyone with a link to see a map without an account, or to put the map on another web page"
   - "you want to choose which fields and controls a published map shows"
   - "you want a picture of a map for a report or slides, or a project's data, maps and workflows as files"
@@ -28,7 +28,7 @@ A project holds maps, workflows and datasets. The people you share it with reach
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** of up to 120 characters and click **Create**. You should see the new project's card.
-3. Open the project and click **Add to project**. The dialog has a tab each for **Maps**, **Workflows** and **Data**.
+3. Open the project and click **Add items**. The dialog has a tab each for **Maps**, **Workflows** and **Data**.
 4. Tick what you want and click the button that counts it, such as **Add 3 items**. You should see the items in the project's sections.
 
 A map or workflow sits in one project at most: adding it moves it from its old one. A dataset can be in several.
@@ -43,13 +43,13 @@ Only the project's owner shares it.
 
 1. On the project's page, click **Share**. On **Projects**, a card's **Share project** button opens the same dialog.
 2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
-3. Choose **Viewer** or **Editor** and click **Add**. A line under the field says what the role allows.
+3. Choose **Viewer** or **Editor** and click **Add**.
 
-You should see the person under **People with access**, and a line such as **Added Ana Diaz as Viewer.**
+You should see a line such as **Added Ana Diaz as Viewer.** and the person under **People with access**.
 
-The project appears on their **Projects** page, and its card shows your first name and their role. Dezfil sends no notice: tell them yourself.
+The project appears on their **Projects** page, and its card shows your first name and their role. Dezfil sends no notice.
 
-You can add only people with an active account on your Dezfil. An admin invites others on [Users](../self-host/users.md).
+You can add only people with an active account. An admin invites others on [Users](../self-host/users.md).
 
 ## What Viewers and Editors can do
 
@@ -78,17 +78,17 @@ In [SQL](sql.md), you write someone else's dataset with their SQL name in front,
 
 ## Change roles, remove people and hand a project over
 
-The project's owner does all of this in the **Share** dialog:
+In the **Share** dialog, the project's owner can:
 
 - **Change a role:** click the person's role and pick **Viewer** or **Editor**.
 - **Remove someone:** point at their row and click the cross. **Undo** at the bottom of the dialog puts them back. Nothing they own is deleted.
-- **Hand the project over:** click the new owner's role and pick **Make owner…**, then click the button with their name, such as **Make Jonas the owner**.
+- **Hand the project over:** click the new owner's role, pick **Make owner…** and confirm.
 
-After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner. Only an active member can receive a project.
+After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner. The new owner needs an active account.
 
-To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. What you made there stays yours and stays in the project.
+To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. What you made there stays yours, and stays in it.
 
-To delete a project you own, click **⋯**, pick **Delete project** and confirm. Only the project goes: its maps and workflows stay, in no project.
+To delete a project you own, click **⋯**, pick **Delete project** and confirm. Only the project goes: each item stays with its owner. Its people lose access to it.
 
 ## Publish a map
 
@@ -182,9 +182,11 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **Publish map is grayed out.** The panel says why under the button, such as "Only admins can publish maps on this instance." An admin changes this in **Settings** › **Publishing** › **Who may publish**.
 
-**The button says Draft instead of Publish.** The map belongs to someone else in the project. Ask them to publish it: the panel has their name.
+**The button says Draft instead of Publish.** The map belongs to someone else in the project. Ask them: the panel has their name.
 
-**The person you want to add is not found: "No account with that name." or "No account with that email."** Type part of their name, or their whole email address. They need an active account: an invited person has one once they use their sign-in link.
+**The project says "Read-only for now".** Its owner's account is deactivated, so nobody can add to it or change that owner's maps and workflows. An admin can turn the account back on.
+
+**The person you want to add is not found: "No account with that name." or "No account with that email."** An invited person is found once they use their sign-in link. Someone's email address must be whole.
 
 **The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**, such as `https://intranet.example.com`.
 
