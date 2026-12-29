@@ -34,6 +34,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A widget's row has the eye of a layer's row and a menu with **Widget options** and
+  **Delete widget**, as its card on the map has, in place of the bin. For a note the words
+  are **Note options** and **Delete note**, on its card too.
+- The kinds of widgets are called **Number**, **Categories**, **Histogram** and **Note**
+  wherever you read them. The API keeps `formula` and `category`.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their

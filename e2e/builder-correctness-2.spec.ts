@@ -763,19 +763,18 @@ test("builder correctness II — the browser regressions", async ({
       .getByRole("tablist", { name: "Builder panels" })
       .getByRole("tab", { name: "Widgets" })
       .click();
-    const deleteBtn = page
-      .locator('[class*="rowHead"]', { hasText: "Values" })
-      .locator('button[title="Delete widget"]');
-    await expect(deleteBtn).toBeVisible();
+    const rowMenu = page.getByRole("button", { name: "Widget menu for Values", exact: true });
+    await expect(rowMenu).toBeVisible();
     const box = (await handle.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x - 50, box.y + box.height / 2, { steps: 4 });
     await expect(card.locator('[class*="range"]')).toBeVisible();
     // The surface leaves the screen mid-gesture: the widget is deleted
-    // under the drag (a dispatched activation — the pointer stays down),
+    // under the drag (dispatched activations — the pointer stays down),
     // unmounting the card.
-    await deleteBtn.dispatchEvent("click");
+    await rowMenu.dispatchEvent("click");
+    await page.getByRole("menuitem", { name: "Delete widget" }).dispatchEvent("click");
     await expect(card).toBeHidden();
     // Later movement and release change nothing and commit nothing.
     await page.mouse.move(box.x - 150, box.y + box.height / 2, { steps: 4 });

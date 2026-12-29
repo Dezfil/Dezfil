@@ -5,7 +5,7 @@
 //
 // What it holds:
 //
-// - The thirteen menus compute one fill, edge, corner, inside space and
+// - The fourteen menus compute one fill, edge, corner, inside space and
 //   shadow; their rows one padding, corner, label and description, the
 //   description under the label; the row under the pointer and the row the
 //   keys stand on are green; every line is the divider tone.
@@ -119,7 +119,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 test.afterAll(async () => { await closeAll([bo]); });
 test.beforeEach(async ({ context }) => { await route(context); });
 
-/* ---- the thirteen, each with the way to it ---- */
+/* ---- the fourteen, each with the way to it ---- */
 
 interface Menu {
   name: string;
@@ -176,6 +176,14 @@ const MENUS: Menu[] = [
   },
   { name: "Layer", visit: builder, from: (page) => page.getByRole("button", { name: "Layer menu", exact: true }), sheet: menu(/^Layer menu for/) },
   { name: "Widget", visit: builder, from: (page) => page.getByRole("button", { name: "Widget menu", exact: true }), sheet: menu("Widget menu") },
+  {
+    name: "Widget row",
+    visit: async (page) => {
+      await builder(page);
+      await page.getByRole("tab", { name: "Widgets", exact: true }).click();
+    },
+    from: (page) => page.getByRole("button", { name: "Widget menu for Kind", exact: true }), sheet: menu("Widget menu for Kind"),
+  },
   {
     name: "Project filter", visit: async (page) => { await page.goto("/maps"); },
     from: (page) => page.getByRole("button", { name: "Filter by project", exact: true }), sheet: menu("Filter by project"),
@@ -293,7 +301,7 @@ const lit = (row: Locator) => row.evaluate((el) => {
   return { ground: getComputedStyle(el).backgroundColor, ink: getComputedStyle(words.parentElement!).color };
 });
 
-/** What the thirteen hold in common: 14 px corners, 5 px inside, a hairline and the lift. */
+/** What the fourteen hold in common: 14 px corners, 5 px inside, a hairline and the lift. */
 async function expectSheet(sheet: Locator, name: string): Promise<void> {
   const { shadow, ...is } = await drawn(sheet);
   expect.soft(is, `${name}: its sheet`).toEqual({
@@ -303,10 +311,10 @@ async function expectSheet(sheet: Locator, name: string): Promise<void> {
   expect.soft(cast.map(({ x, y, blur, spread, inset }) => ({ x, y, blur, spread, inset })), `${name}: its shadow`).toEqual([{ x: 0, y: 10, blur: 30, spread: 0, inset: false }]);
 }
 
-test("the thirteen menus are one sheet, one row and one line", async ({ page }) => {
+test("the fourteen menus are one sheet, one row and one line", async ({ page }) => {
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  expect(MENUS).toHaveLength(13);
+  expect(MENUS).toHaveLength(14);
   for (const one of MENUS) {
     await test.step(one.name, async () => {
       await one.visit(page);
