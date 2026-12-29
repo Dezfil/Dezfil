@@ -8,6 +8,7 @@ import {
   menuRows,
   parseScope,
   printedCount,
+  projectFact,
   scopeParam,
   scopeOfRow,
   scopeRows,
@@ -287,17 +288,41 @@ describe("the dataset Project cell", () => {
     expect(
       datasetProjectFact(["ghost", "b"], { kind: "all" }, names).text,
     ).toBe("Atlas, a project you’re not in");
-    expect(datasetProjectFact(["ghost"], { kind: "all" }, names)).toEqual({
-      text: "a project you’re not in",
-      none: false,
-    });
-    expect(
-      datasetProjectFact(["ghost", "wraith"], { kind: "all" }, names).text,
-    ).toBe("2 projects you’re not in");
     expect(
       datasetProjectFact(["a", "ghost"], { kind: "project", id: "a" }, names)
         .text,
     ).toBe("also in a project you’re not in");
+  });
+
+  const OUT = "The folder button takes it out";
+  it.each([
+    ["one it is not in", ["ghost"], "in a project you’re not in", `Its people still see this dataset. ${OUT}.`],
+    ["two", ["ghost", "wraith"], "in 2 projects you’re not in", `Their people still see this dataset. ${OUT}.`],
+    ["one beside a project with a name", ["ghost", "b"], "Atlas, a project you’re not in", `The people of a project you’re not in still see this dataset. ${OUT} of there.`],
+    ["two beside one", ["ghost", "b", "wraith"], "Atlas, 2 projects you’re not in", `The people of 2 projects you’re not in still see this dataset. ${OUT} of there.`],
+  ])("says who still sees a dataset in %s", (_what, ids, text, hint) => {
+    for (const kind of ["all", "unreached"] as const) expect(datasetProjectFact(ids, { kind }, names)).toEqual({ text, none: false, hint });
+  });
+
+  it("says it under a named scope of what the cell names, and gives no hint without one", () => {
+    const scope = { kind: "project", id: "a" } as const;
+    expect(datasetProjectFact(["a", "ghost"], scope, names).hint).toBe(`Its people still see this dataset. ${OUT}.`);
+    expect(datasetProjectFact(["a", "b"], scope, names)).not.toHaveProperty("hint");
+    expect(datasetProjectFact(["a", "b"], { kind: "all" }, names)).not.toHaveProperty("hint");
+  });
+});
+
+describe("the project on a card and in a map's row", () => {
+  const projects = [{ id: "a", name: "Berlin" }];
+  it("is its name, nothing for none, and one the reader is not in with who still sees the item", () => {
+    expect(projectFact("a", projects, "map")).toEqual({ text: "Berlin", said: "Project: Berlin", hint: null });
+    expect(projectFact(null, projects, "map")).toBeNull();
+    expect(projectFact("ghost", projects, "map")).toEqual({
+      text: "in a project you’re not in",
+      said: "In a project you’re not in. Its people still see this map. The folder button takes it out.",
+      hint: "Its people still see this map. The folder button takes it out.",
+    });
+    expect(projectFact("ghost", projects, "workflow")!.hint).toContain("this workflow");
   });
 });
 

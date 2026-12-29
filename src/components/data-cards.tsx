@@ -214,7 +214,7 @@ export function TableRow({
   /** Escape with focus on the row: an unfolded row closes its folder. */
   onEscape?: () => void;
   /** The Project column's fact: text, never a control. */
-  projectFact?: { text: string; none: boolean };
+  projectFact?: { text: string; none: boolean; hint?: string };
   /** Someone else's dataset: its owner, marked after the name. */
   owner?: PersonLabel | null;
 }) {
@@ -271,8 +271,14 @@ export function TableRow({
         <td
           className={gallery.projCell}
           data-none={projectFact.none || undefined}
+          data-hint={projectFact.hint}
+          data-hint-always={projectFact.hint && ""}
         >
-          {projectFact.text}
+          {projectFact.hint ? (
+            <span role="img" aria-label={`${projectFact.text}. ${projectFact.hint}`}>{projectFact.text}</span>
+          ) : (
+            projectFact.text
+          )}
         </td>
       )}
       <td className={gallery.numCell}>{formatRelativeTime(updatedAt(t))}</td>

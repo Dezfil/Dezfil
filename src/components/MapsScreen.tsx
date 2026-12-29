@@ -8,7 +8,6 @@ import type { MapOverview } from "./api";
 import { readApiError } from "./api";
 import {
   IconDuplicate,
-  IconFolder,
   IconFolderPlus,
   IconGrid,
   IconLink,
@@ -40,6 +39,7 @@ import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
+import { describedByTag, ProjectTag } from "./ProjectTag";
 import { PublishChip } from "./PublishChip";
 import { usePublishedPause } from "./published-pause";
 import { OwnerPill } from "./sharing/PeopleMarks";
@@ -65,35 +65,6 @@ function fetchMaps(scope?: string): Promise<MapOverview[]> {
       ? `/api/maps?project=${encodeURIComponent(scope)}`
       : "/api/maps";
   return readList("load the maps", path, undefined, { cache: "no-store" });
-}
-
-/** The passive project fact on a map's or workflow's card: the folder glyph
- * the page's project filter carries, then the name, read aloud as one
- * phrase. Never a control, never an id. Work in no project says nothing
- * here. One's own work can stay filed in a project one was removed from:
- * the directory has no name for it, and it is said as such rather than as
- * in no project. */
-export function ProjectTag({
-  projectId,
-  projects,
-}: {
-  projectId: string | null;
-  projects: { id: string; name: string }[];
-}) {
-  if (!projectId) return null;
-  const name = projects.find((p) => p.id === projectId)?.name;
-  const text = name ?? unreachedProjects(1);
-  return (
-    <span
-      className={gallery.projTag}
-      data-unreached={name ? undefined : true}
-      role="img"
-      aria-label={`Project: ${text}`}
-    >
-      <IconFolder />
-      <span className={gallery.projName}>{text}</span>
-    </span>
-  );
 }
 
 /** Whether this tab has drawn the page's cards already: on the way back they
@@ -593,6 +564,7 @@ export function MapsScreen({
                 role="link"
                 tabIndex={0}
                 aria-label={`Open ${m.name}`}
+                aria-describedby={describedByTag(m, world?.projects ?? [])}
                 className={gallery.cardLink}
                 onClick={() => router.push(`/maps/${m.id}`)}
                 onKeyDown={(e) => {
@@ -613,8 +585,10 @@ export function MapsScreen({
                     <PublishChip published={m.published} />
                     <LayerCount count={m.layerCount} colors={m.layerColors} />
                     <ProjectTag
+                      itemId={m.id}
                       projectId={m.projectId}
                       projects={world?.projects ?? []}
+                      noun="map"
                     />
                   </div>
                 </div>

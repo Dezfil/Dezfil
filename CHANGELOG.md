@@ -26,6 +26,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- On a card and in the **Data** list, your own work in a project you’re not in says who
+  still sees it there, and that the folder button takes it out.
 - In the project filter a project shared with you names its owner beside its name, such
   as "Kiezblocks by Ilse", and the number stands alone.
 - The **Share** dialog says what the picked role allows, and that the people are loading.

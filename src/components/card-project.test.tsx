@@ -110,6 +110,7 @@ function cardOf(name: string): { face: HostElement; footer: HostElement } {
 const screens = [
   {
     page: "Maps",
+    noun: "map",
     counted: true,
     filed: "Station catchments",
     loose: "Berth occupancy",
@@ -124,6 +125,7 @@ const screens = [
   },
   {
     page: "Workflows",
+    noun: "workflow",
     counted: false,
     filed: "Vessel density",
     loose: "Port calls",
@@ -170,7 +172,7 @@ describe("the Maps page's layer count", () => {
   });
 });
 
-describe.each(screens.map((s) => [s.page, s] as const))("the %s page's card footer", (_page, { counted, filed, loose, gone, render }) => {
+describe.each(screens.map((s) => [s.page, s] as const))("the %s page's card footer", (_page, { noun, counted, filed, loose, gone, render }) => {
   /** The footer's parts: the status pill, a map's layer count, then the project. */
   const parts = (footer: HostElement) => {
     const [pill, ...rest] = footer.children;
@@ -200,12 +202,25 @@ describe.each(screens.map((s) => [s.page, s] as const))("the %s page's card foot
     expect(face.querySelectorAll("path").some((p) => p.getAttribute("d") === FOLDER)).toBe(false);
   });
 
-  it("keeps the glyph for a project the reader is not in, said without its name", async () => {
+  it("keeps the glyph for a project the reader is not in, and says who still sees the item and the way out", async () => {
     await open(render());
-    const { rest: [tag] } = parts(cardOf(gone).footer);
-    expect(tag.getAttribute("aria-label")).toBe("Project: a project you’re not in");
-    expect(tag.textContent).toBe("a project you’re not in");
+    const hint = `Its people still see this ${noun}. The folder button takes it out.`;
+    const { face, footer } = cardOf(gone);
+    const { rest: [tag] } = parts(footer);
+    expect(tag.textContent).toBe("in a project you’re not in");
     expect(tag.querySelector("path")?.getAttribute("d")).toBe(FOLDER);
+    // Shown beside words that are in sight, and read aloud with them, also after the card's own name.
+    expect([tag.getAttribute("data-hint"), tag.hasAttribute("data-hint-always")]).toEqual([hint, true]);
+    expect(tag.getAttribute("aria-label")).toBe(`In a project you’re not in. ${hint}`);
+    expect(face.getAttribute("aria-describedby")).toBe(tag.getAttribute("id"));
+    // The button it names is on the card.
+    expect(face.parentElement!.querySelectorAll("button").map((b) => b.getAttribute("data-hint"))).toContain("Move to another project");
+  });
+
+  it("adds no hint and no second reading for a project the reader is in", async () => {
+    await open(render());
+    const { face, footer } = cardOf(filed);
+    expect([parts(footer).rest[0].hasAttribute("data-hint"), face.hasAttribute("aria-describedby")]).toEqual([false, false]);
   });
 
   it("sets the name on the pill's text line, one line only, the glyph 8px after the pill (or a map's count) and the name 5px after it", async () => {

@@ -18,7 +18,7 @@ import {
 } from "./gallery-icons";
 import { CardDelete } from "./CardDelete";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
-import { ProjectTag } from "./MapsScreen";
+import { describedByTag, ProjectTag } from "./ProjectTag";
 import { ScopeFilter } from "./scope/ScopeFilter";
 import { ListCount, ListHeading } from "./ListHeading";
 import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
@@ -478,6 +478,7 @@ export function WorkflowsScreen() {
                         role="link"
                         tabIndex={0}
                         aria-label={`Open ${w.name}`}
+                        aria-describedby={describedByTag(w, world?.projects ?? [])}
                         className={gallery.cardLink}
                         onClick={() => open(w.id)}
                         onKeyDown={(e) => {
@@ -520,8 +521,10 @@ export function WorkflowsScreen() {
                           <div className={gallery.cardChipsLine}>
                             <WorkflowStatusChip summary={w.summary} />
                             <ProjectTag
+                              itemId={w.id}
                               projectId={w.projectId}
                               projects={world?.projects ?? []}
+                              noun="workflow"
                             />
                           </div>
                         </div>

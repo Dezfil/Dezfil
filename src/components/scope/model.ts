@@ -195,6 +195,27 @@ export function unreachedProjects(count: number): string {
   return count === 1 ? "a project you’re not in" : `${count} projects you’re not in`;
 }
 
+/** Who still sees one's own work in projects one is not in. */
+export const stillSeen = (noun: string, count: number) => `${count === 1 ? "Its" : "Their"} people still see this ${noun}.`;
+
+/** The same with the way out, where a card or a row says that it is so. */
+const stillSeenHint = (noun: string, count: number) => `${stillSeen(noun, count)} The folder button takes it out.`;
+
+/** What a map's or a workflow's card and row say of the project it is in: the
+ * words drawn, the phrase read aloud for them, and a hint where the words
+ * leave open what they mean. Null for work in no project. */
+export function projectFact(
+  projectId: string | null,
+  projects: readonly { id: string; name: string }[],
+  noun: "map" | "workflow",
+): { text: string; said: string; hint: string | null } | null {
+  if (!projectId) return null;
+  const name = projects.find((p) => p.id === projectId)?.name;
+  if (name !== undefined) return { text: name, said: `Project: ${name}`, hint: null };
+  const hint = stillSeenHint(noun, 1);
+  return { text: `in ${unreachedProjects(1)}`, said: `In ${unreachedProjects(1)}. ${hint}`, hint };
+}
+
 /** Membership identities as words: the names the directory knows,
  * alphabetical so order asserts nothing, then any it does not know as
  * projects the reader is not in. */
@@ -215,26 +236,26 @@ export function membershipNames(
  * in..."); elsewhere every membership is
  * a peer, alphabetical so order asserts nothing; none reads unfiled, and
  * only none: a membership the directory cannot name is a project the
- * reader is not in. */
+ * reader is not in, and the hint says who sees it there. */
 export function datasetProjectFact(
   projectIds: string[],
   scope: ProjectScope,
   names: Map<string, string>,
-): { text: string; none: boolean } {
+): { text: string; none: boolean; hint?: string } {
   // Identity is the ID: names are legitimately non-unique, so the
   // scope is excluded BY ID before any name resolves — a same-named
   // sibling membership must survive into the label.
-  const nameOf = (ids: string[]) => membershipNames(ids, names);
   if (projectIds.length === 0) return { text: "not in a project", none: true };
-  if (scope.kind === "project") {
-    const others = nameOf(projectIds.filter((id) => id !== scope.id));
-    return others.length
-      ? { text: `also in ${others.join(", ")}`, none: false }
-      : { text: "", none: false };
-  }
-  const named = nameOf(projectIds);
-  if (named.length === 0) return { text: "not in a project", none: true };
-  return { text: named.join(", "), none: false };
+  const ids = scope.kind === "project" ? projectIds.filter((id) => id !== scope.id) : projectIds;
+  const said = membershipNames(ids, names);
+  if (said.length === 0) return { text: "", none: false };
+  const unreached = new Set(ids.filter((id) => !names.has(id))).size;
+  // Beside a project with a name, "its people" would be that one's.
+  const hint = said.length === 1
+    ? stillSeenHint("dataset", unreached)
+    : `The people of ${unreachedProjects(unreached)} still see this dataset. The folder button takes it out of there.`;
+  const before = scope.kind === "project" ? "also in " : unreached && said.length === 1 ? "in " : "";
+  return { text: before + said.join(", "), none: false, ...(unreached ? { hint } : {}) };
 }
 
 /** The New/Add tile's sub-line: the

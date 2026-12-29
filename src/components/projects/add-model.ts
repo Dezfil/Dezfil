@@ -1,4 +1,4 @@
-import { unreachedProjects, type ProjectScope } from "../scope/model";
+import { stillSeen, unreachedProjects, type ProjectScope } from "../scope/model";
 import type { PersonLabel } from "../sharing/people";
 
 /**
@@ -115,8 +115,7 @@ export const movesOnFiling = (subject: FilingSubject): boolean =>
 /** What the dialog says of one's own work that is still in projects the
  * reader is not in: where, and what follows. */
 export function notInNote(kind: SubjectKind, count: number): { where: string; rest: string } {
-  const one = count === 1;
-  const still = `${one ? "Its" : "Their"} people still see this ${kind}.`;
+  const still = stillSeen(kind, count);
   return {
     where: `In ${unreachedProjects(count)}.`,
     rest: kind === "dataset" ? still : `${still} Moving it also takes it out of there.`,
