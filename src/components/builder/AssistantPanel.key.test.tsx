@@ -116,6 +116,7 @@ describe("a personal key the provider rejects", () => {
       }
       if (url === "/api/assistant") return Response.json({ enabled: true, provider: "anthropic", model: "claude-sonnet-5", stepBudget: 8, instanceKey: false, payer: { kind: "own", provider: "anthropic", lastFour: saved!.slice(-4), savedAt: "2026-10-31T12:00:00.000Z" } });
       if (url === "/api/assistant/runs") return Response.json({ id: "run-1", state: "reserved", text: "", actions: [], incomplete: false }, { status: 201 });
+      if (url === "/api/assistant/runs/run-1") return Response.json({ id: "run-1", state: "failed", text: "", actions: [], incomplete: false, error: { code: "assistant_auth", message: "Your Anthropic key was rejected.", detail: "401 invalid x-api-key" } });
       if (url === "/api/assistant/messages") return new Response(`${JSON.stringify({ type: "error", code: "assistant_auth", message: "Your Anthropic key was rejected.", detail: "401 invalid x-api-key" })}\n${JSON.stringify({ type: "done", reason: "error" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
       return Response.json({ pending: [] });
     });
@@ -125,6 +126,8 @@ describe("a personal key the provider rejects", () => {
     await send("Colour the parks.");
     expect(container.textContent).toContain("Your Anthropic key was rejected.");
     expect(container.textContent).toContain("401 invalid x-api-key");
+    // Asking again would meet the same key.
+    expect(container.querySelectorAll("button").map((button) => button.textContent)).not.toContain("Try again");
 
     await click("Replace key");
     expect(keyField()).not.toBeNull();

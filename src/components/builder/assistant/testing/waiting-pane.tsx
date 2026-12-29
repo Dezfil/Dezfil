@@ -16,6 +16,18 @@ import { conversation } from "../conversation-store";
 
 const PAIR = { model: "claude-sonnet-5", effort: "high", defaulted: { model: true, effort: true } };
 export const lines = (...events: object[]) => new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(""), { headers: { "content-type": "application/x-ndjson" } });
+/** A reply that comes in pieces, for as long as the test says. */
+export function streaming() {
+  let out!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(controller) { out = controller; } });
+  return {
+    response: new Response(body, { headers: { "content-type": "application/x-ndjson" } }),
+    say: (...events: object[]) => { for (const event of events) out.enqueue(new TextEncoder().encode(`${JSON.stringify(event)}\n`)); },
+    end: () => out.close(),
+    /** The connection goes, or the browser gave the request up. */
+    cut: () => out.error(new TypeError("network error")),
+  };
+}
 export const refusal = (code: string, message: string, status: number) => Response.json({ error: { code, message } }, { status });
 
 export function asked(id: string, mapId: string | null, over: Partial<WaitingAction> = {}): WaitingAction {

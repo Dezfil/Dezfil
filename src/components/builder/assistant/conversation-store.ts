@@ -1,6 +1,6 @@
 import type { RunSnapshot, RunState, WaitingAction } from "@/lib/assistant/runs";
 import { emptyTurn, endedTurns, lostTurns, type LiveTurn, type Turn, type TurnOrigin } from "./assistant-turn-state";
-import type { PaneFailure } from "./assistant-words";
+import { note, type PaneFailure } from "./assistant-words";
 import { readRemembered, writeRemembered } from "./waiting-memory";
 import type { RememberedTurn } from "./waiting-turns";
 import { onPrivateReset, privateStateOpen } from "../../auth/private-state";
@@ -170,6 +170,9 @@ export class ConversationStore {
    * nothing is sent. Should the request turn out to wait for an answer, it is
    * ended as soon as that is read, whatever page is shown by then. */
   stopAfterFlight: string | null = null;
+  /** The requests this tab has stopped, until their end is read: the record
+   * says that one was interrupted, not by whom. */
+  readonly stopped = new Set<string>();
   /** One submission, resolution or recovery at a time. */
   locked = false;
   hold() { this.locked = true; this.looks += 1; this.set({ busy: true }); }
@@ -226,6 +229,11 @@ export class ConversationStore {
   announce(...sentences: string[]) {
     if (sentences.length) this.set((s) => ({ announcements: [...s.announcements, ...sentences] }));
   }
+  /** A line of the pane's own where nothing broke: grey, and said once. */
+  say(message: string) {
+    if (this.state.error?.message !== message) this.announce(message);
+    this.set({ error: { ...note(message), quiet: true } });
+  }
   set(patch: Partial<ConversationState> | ((state: ConversationState) => Partial<ConversationState>)) {
     if (!privateStateOpen()) return;
     const next = typeof patch === "function" ? patch(this.state) : patch;
@@ -250,7 +258,7 @@ export class ConversationStore {
   reset() {
     this.flight?.abort();
     this.state = initial();
-    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null;
+    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null; this.stopped.clear();
     for (const listener of this.listeners) listener();
   }
   resetForTests() { this.reset(); this.here = null; }

@@ -7,7 +7,7 @@ import { AssistantComposer } from "./assistant/AssistantComposer";
 import { AssistantTurn } from "./assistant/AssistantTurn";
 import { TurnAnnouncements } from "./assistant/TurnAnnouncements";
 import { failureWords, payerWords } from "./assistant/assistant-words";
-import { PaneFailureNote } from "./assistant/PaneFailureNote";
+import { PaneFailureNote, ReplyFailureNote } from "./assistant/PaneFailureNote";
 import { EntryChips } from "./assistant/EntryChips";
 import { composerWorking } from "./assistant/turn-phase";
 import { followEnd } from "./assistant/transcript-place";
@@ -38,7 +38,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
 }) {
   const { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput,
     busy, phase, streaming, announcements, live, error, setError, submit, resolve, recoveryId,
-    recover, stop, waitingUnread, answerRefused, forgetRefusal, markInserted, submitText } = useAssistantTurn(context, onMutate);
+    recover, stop, waitingUnread, answerRefused, forgetRefusal, forgetFailure, markInserted, submitText } = useAssistantTurn(context, onMutate);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replacingKey, setReplacingKey] = useState(false);
   const confirmPromptId = useId();
@@ -85,6 +85,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
   const models = status.models ?? [];
   const payer = payerWords(status);
   const ownKey = status.payer?.kind === "own" ? status.payer : null;
+  const replaceKey = ownKey && !replacingKey ? () => setReplacingKey(true) : undefined;
   const modelLine = payer ? `${status.model} · ${payer}` : status.model;
   const picker = pickerShown(models)
     ? <ModelPicker models={models} instanceModel={status.model} disabled={working || busy} bound={live.choice} payer={payer} />
@@ -109,7 +110,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
             station”.
           </p>
         )}
-        {views.map((view) => {
+        {views.map((view, index) => {
           const insertable = !view.live && context?.page === "sql" && view.origin?.page === "sql" && onInsert !== undefined;
           return (
             <AssistantTurn
@@ -123,14 +124,15 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
               onInsert={insertable && view.runId ? (index, sql) => markInserted(view.runId!, index, onInsert!(sql, (view.origin as { draft: string }).draft)) : undefined}
               refusal={answerRefused && view.runId === answerRefused.runId
                 ? <PaneFailureNote failure={answerRefused.failure} onDismiss={forgetRefusal} /> : undefined}
+              failure={view.failure && <ReplyFailureNote failure={view.failure} last={index === views.length - 1}
+                onDismiss={() => forgetFailure((turn) => turn.runId === view.runId)} onReplaceKey={replaceKey} />}
               confirmation={view.live ? { promptId: confirmPromptId, busy, resolve, below: error } : undefined}
             />
           );
         })}
 
         {error && (
-          <PaneFailureNote failure={error} onDismiss={() => setError(null)}
-            onReplaceKey={ownKey && !replacingKey ? () => setReplacingKey(true) : undefined} />
+          <PaneFailureNote failure={error} onDismiss={() => setError(null)} onReplaceKey={replaceKey} />
         )}
         {recoveryId && !busy && (
           <button className={styles.send} onClick={() => void recover()}>Check request outcome</button>
@@ -140,7 +142,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
 
       {replacingKey && ownKey ? (
         <KeyForm initialProvider={ownKey.provider as KeyProvider} onCancel={() => setReplacingKey(false)}
-          onSaved={() => { setReplacingKey(false); setError(null); setStatusAttempt((n) => n + 1); }} />
+          onSaved={() => { setReplacingKey(false); setError(null); forgetFailure((turn) => turn.failure?.code === "assistant_auth"); setStatusAttempt((n) => n + 1); }} />
       ) : (<>
         <EntryChips
           chips={entryChips(facts, empty)}

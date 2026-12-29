@@ -187,9 +187,9 @@ The person has no key and the server sees none. To give the instance one, in **S
 
 The provider refused the instance key. With OpenAI, the message names OpenAI. Create a new key, set it, and replace the container. A person's own key says **Your Anthropic key was rejected.** instead, and they replace it themselves.
 
-### Sending fails with "The Anthropic API request failed: Connection error."
+### A reply ends with "The assistant couldn’t answer."
 
-The server cannot reach the provider. With OpenAI, the message names OpenAI. The server, not the browser, calls `api.anthropic.com` or `api.openai.com` over HTTPS. Allow that connection from the host and the container's network.
+The model, its provider or the server failed, and **Technical detail** under it says how. With "The Anthropic API request failed: Connection error.", the server cannot reach the provider. With OpenAI, the message names OpenAI. The server, not the browser, calls `api.anthropic.com` or `api.openai.com` over HTTPS. Allow that connection from the host and the container's network.
 
 ### The check line says "This instance cannot take a picture of the map."
 

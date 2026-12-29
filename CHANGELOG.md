@@ -143,6 +143,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   choice there reads **Model’s own setting**, where it read **Default**.
 - What you said No to in the assistant, and what was dropped because you went on or
   stopped, has a grey cross. Red is left for what was refused or may have failed.
+- A reply of the assistant that you stopped says so in a grey line under it, and keeps
+  it. So does one that was interrupted, by leaving the page for example. A red box is
+  left for what broke: the pane says that the assistant couldn’t answer, with what the
+  provider said under **Technical detail**.
 
 ### Fixed
 
@@ -159,6 +163,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- A question whose reply the server no longer knows stays in the assistant's conversation.
+  The next message took its place.
+- When an answer on a card of the assistant is refused, the card that comes back says why.
 
 ## [0.12.0]
 

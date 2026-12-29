@@ -55,6 +55,8 @@ describe("settlement", () => {
   it("announces the outcomes the stream did not carry and the terminal outcome: a parked turn ended by Stop, a failure, an unavailable run", () => {
     const stoppedGate = { id: "confirmation:p1", tool: "delete_table", label: "Delete the table parks_raw", status: "refused" as const, inputs: [], omitted: false, decision: "superseded" as const, failure: { code: "stopped", message: "You stopped the request, so this was not done." } };
     expect(settlementAnnouncements([done], [done, stoppedGate], "interrupted")).toEqual(["Delete the table parks_raw: not done. You stopped the request, so this was not done.", "Request stopped."]);
+    expect(settlementAnnouncements([], [], "interrupted", "You stopped this reply.")).toEqual(["You stopped this reply."]);
+    expect(settlementAnnouncements([done], [done], "completed", "Some text was left out.")).toEqual(["Reply complete."]);
     expect(settlementAnnouncements([done], [done], "completed")).toEqual(["Reply complete."]);
     expect(settlementAnnouncements([], [], "failed")).toEqual(["Request failed."]);
     expect(terminalWords("unavailable")).toBe("Request unavailable.");

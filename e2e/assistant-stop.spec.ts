@@ -43,7 +43,8 @@ test.describe("Stop during execution, four cases, nothing admitted after", () =>
     await expect(turnView(page, runId).locator("[data-turn-answer]")).toContainText("Partial");
     await stopAndWatch(page, runId);
     await settleDoor(page);
-    await expect(pane(page).getByText("The request stopped.", { exact: false })).toBeVisible();
+    await expect(turnView(page, runId).locator("[data-turn-note]")).toHaveText("You stopped this reply.");
+    await expect(pane(page).locator("[role='alert']")).toHaveCount(0);
     await expect(composer(page)).toBeEnabled();
     const receipt = await api(page, "GET", `/api/assistant/runs/${runId}`) as { state: string; text: string };
     expect(receipt.state).toBe("interrupted");
@@ -101,6 +102,7 @@ test.describe("Stop during execution, four cases, nothing admitted after", () =>
     const line = turnView(page, runId).locator("[data-record-entry][data-tool='update_layer']");
     await expect(line).toHaveAttribute("data-status", "succeeded");
     await expect(line.getByRole("button")).toContainText("Updated the layer Settled after stop");
+    await expect(turnView(page, runId).locator("[data-turn-note]")).toHaveText("You stopped this reply. What it had already done stays.");
     await expect(turnView(page, runId).locator("[data-record-entry]")).toHaveCount(1);
     expect((await api(page, "GET", `/api/layers/${layerId}`) as { name: string }).name).toBe("Settled after stop");
     await page.waitForTimeout(400);

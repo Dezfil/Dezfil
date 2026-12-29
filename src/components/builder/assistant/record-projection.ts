@@ -2,6 +2,7 @@ import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { Observation } from "@/lib/assistant/observation";
 import type { ConfirmationRecord, Decision, HistoryAssociation, RecoveredLookFacts, RecoveryAction, RunReceipt } from "@/lib/assistant/runs";
+import { changedSomething } from "./assistant-event-metadata";
 import { downloadFor, type ActionDownload } from "./assistant-downloads";
 import { formatElapsed } from "./talking-about";
 
@@ -40,6 +41,8 @@ export interface RecordEntry {
   /** Not done because the person said No, went on or stopped. Nothing went
    * wrong with it, so its line is not red like a refusal's. */
   dropped?: true;
+  /** It ran and changed something, whatever became of the reply. */
+  changed?: true;
   download?: ActionDownload;
   /** A map check's facts, for the note and its inspection. */
   check?: CheckFacts;
@@ -135,6 +138,7 @@ export function entryFromResult(prior: RecordEntry | undefined, event: ResultEve
     ...(event.history ? { history: event.history } : {}),
     ...(event.decision ? { decision: event.decision } : {}),
     ...(event.decision === "declined" ? { dropped: true } : {}),
+    ...(changedSomething({ status, effects: event.effects }) ? { changed: true } : {}),
     ...(event.ok ? { download: prior?.download ?? downloadFor(event.tool, args ?? {}) } : {}),
     // A check's facts land with its result; its observation is awaited from
     // here, the offset filled by the live turn's state.
@@ -157,6 +161,7 @@ export function entryFromAction(action: RecoveryAction): RecordEntry {
     ...(action.history ? { history: action.history } : {}),
     ...(action.decision ? { decision: action.decision } : {}),
     ...(action.decision === "declined" ? { dropped: true } : {}),
+    ...(changedSomething(action) ? { changed: true } : {}),
     ...(status === "succeeded" && action.args ? { download: downloadFor(action.tool, action.args) } : {}),
     ...(action.render ? { check: checkFactsOf(action.render) } : {}),
     ...(action.observation ? { observation: action.observation } : {}),

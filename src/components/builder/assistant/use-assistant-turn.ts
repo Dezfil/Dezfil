@@ -5,8 +5,8 @@ import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
-import { answeredElsewhere, type PaneFailure } from "./assistant-words";
-import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
+import { NOT_STARTED, answeredElsewhere, type PaneFailure } from "./assistant-words";
+import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status, type Turn } from "./assistant-turn-state";
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
@@ -80,7 +80,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   useWaitingTurns({
     here, settled, input,
     putOnView: (receipt) => { store.active = store.turnOf(receipt.id); void applyReceipt(receipt, { silent: true }); },
-    unknown: (runId) => { lose(runId, true); },
+    unknown: (runId) => { lose(runId, { silent: true }); },
     // The document's own queue adopts the change before any later edit.
     refresh: () => { if (editor) void editor.turn(async () => {}).catch(() => {}); else onMutate(); },
   });
@@ -103,9 +103,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const current = store.active!;
     store.set({ recoveryId: current.id });
     const controller = new AbortController(); store.flight = controller;
-    /** The route answered this submission with a refusal of its own, so the
-     * person has been told why. */
-    let reported = false;
+    /** Why the route itself refused this, for the read below to place. */
+    let reported: PaneFailure | null = null;
     /** The person's answer was sent, and nothing has said yet that it came. */
     let answering = false;
     try {
@@ -124,12 +123,17 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       if (!response.ok) {
         const failure = await readApiFailure(response);
         if (failure.code === "stale_revision") editor?.sequence.halt();
-        reported = true;
         // Refused before anything took it. That it was answered already does
         // not say by whom.
         if (approves && !again && response.status < 500 && !answeredElsewhere(failure.code)) store.approving(current.id, false);
         if (response.status < 500) answering = false;
-        if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: { code: failure.code, message: failure.message } } });
+        const refused = { code: failure.code, message: failure.message };
+        if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: refused } });
+        else {
+          reported = refused;
+          // The card stands until its record is read, so the reason stands with it.
+          if (payload.resolution) store.set({ error: refused });
+        }
         throw new RequestError(failure.code, failure.message, response.status);
       }
       // The provisional message stays where it was sent; the turn's own
@@ -164,22 +168,20 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
           if (next.pending && event.type === "confirm_required") store.waits({ ...next.pending, mapId: current.mapId ?? null, message: current.message });
           // The region hears each event as it is applied, whatever the render cadence.
           store.announce(...eventAnnouncements(next, event));
-          if (event.type === "error") store.set({ error: { code: event.code, message: event.message, ...(event.detail ? { detail: event.detail } : {}) } });
         }
       }
-    } catch (e) {
+    } catch {
       // The action may have run. Its card comes back only when the record says
       // that it waits still, never for a second press in the dark.
       if (answering) replace({ ...store.get().live, pending: null });
-      // Why an answer was not taken stands in its own turn already.
-      if (store.get().answerRefused?.runId !== current.id) store.set({ error: failed(e, "The assistant connection was interrupted.") });
     } finally {
       if (store.flight === controller) store.flight = null;
     }
     // A closed stream does not prove completion. Always reconcile with the
     // server-owned receipt, including a stream lost before its first event.
-    try { await readOutcome(current.id, reported); }
-    catch (e) { store.set({ error: failed(e, "Check the request outcome to recover this turn.") }); }
+    // What broke is the receipt's to say, once and in its own turn.
+    try { await readOutcome(current.id, { reported, cut: controller.signal.aborted }); }
+    catch (e) { store.set({ error: reported ?? failed(e, "Check the request outcome to recover this turn.") }); }
   }, [applyReceipt, readOutcome, replace, store, editor]);
 
   /** The flight's end, read through a ref: it is defined with Stop below. */
@@ -254,7 +256,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       // No run was reserved: the provisional message goes back to the
       // draft, so the words stand in one place and a retry is deliberate.
       if (messageAfterFailure(store.active, message) === "draft") { replace(emptyTurn()); store.set({ input: message }); }
-      store.set({ error: failed(e, "The request couldn't be reserved.") });
+      // Stopped, or the page left: a browser has words of its own for that.
+      if (reserving.signal.aborted) store.say(NOT_STARTED); else store.set({ error: failed(e, "The request couldn't be reserved.") });
     }
     finally { if (store.flight === reserving) store.flight = null; if (!handedOff) afterFlightRef.current(); }
   }, [context, here, replace, status, store, stream]);
@@ -275,7 +278,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const abandon = useCallback(async (runId: string) => {
     if (store.locked) return;
     const { live } = store.get();
-    store.hold(); store.set({ error: null });
+    store.hold(); store.set({ error: null }); store.stopped.add(runId);
     store.stoppedPending = live.runId === runId && live.pending ? live.pending.id
       : store.remembered.find((turn) => turn.runId === runId)?.actionId ?? null;
     store.active = store.turnOf(runId);
@@ -303,6 +306,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     if (live.pending && !busy) return abandon(live.pending.runId);
     const id = store.active?.id ?? null;
     store.stopAfterFlight = id;
+    if (id) store.stopped.add(id);
     if (id && !live.pending) void json(`${runPath(id)}/cancel`, { method: "POST" }).catch(() => {});
     store.flight?.abort();
   }, [abandon, store]);
@@ -326,7 +330,12 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const markInserted = useCallback((runId: string, index: number, outcome: InsertOutcome) => {
     store.set((s) => ({ turns: s.turns.map((t) => t.role === "assistant" && t.runId === runId ? { ...t, inserted: { ...t.inserted, [index]: outcome } } : t) }));
   }, [store]);
+  /** The red box of a failed reply goes, by its × or because the key that was
+   * refused has been replaced. */
+  const forgetFailure = useCallback((of: (turn: Turn) => boolean) => {
+    store.set((s) => ({ turns: s.turns.map((t) => t.failure && of(t) ? { ...t, failure: undefined } : t) }));
+  }, [store]);
   return { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput, busy, phase, announcements,
     live, streaming: live.segment !== undefined, error, setError,
-    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), markInserted };
+    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), forgetFailure, markInserted };
 }

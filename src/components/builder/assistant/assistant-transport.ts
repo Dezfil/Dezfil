@@ -1,5 +1,5 @@
 import { readApiFailure } from "../../api";
-import type { PaneFailure } from "./assistant-words";
+import { note, type PaneFailure } from "./assistant-words";
 
 /**
  * The pane's transport helpers, shared by the turn hook and the recovery
@@ -21,8 +21,7 @@ export async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** The pane's own note, or a thrown failure with its code preserved. */
-export const note = (message: string): PaneFailure => ({ code: "pane", message });
+/** A thrown failure with its code preserved. */
 export const failed = (e: unknown, fallback: string): PaneFailure =>
   e instanceof RequestError ? { code: e.code, message: e.message } : e instanceof Error ? { code: "internal", message: e.message } : note(fallback);
 

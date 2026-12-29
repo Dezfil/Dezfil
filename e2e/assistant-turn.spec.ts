@@ -686,8 +686,13 @@ test.describe("task 13: error termination", () => {
     const runId = await sendAndIdentify(page, "Rename, then fail");
     const view = turnView(page, runId);
     await expect(view.locator("[data-record-entry][data-tool='update_layer']")).toHaveAttribute("data-status", "succeeded");
-    await expect(pane(page).locator("[role='alert']")).toBeVisible({ timeout: 15_000 });
-    expect(await pane(page).locator("[role='alert']").innerText()).toMatch(/provider|model/i);
+    const broke = view.locator("[data-reply-failure][role='alert']");
+    await expect(broke).toBeVisible({ timeout: 15_000 });
+    await expect(broke.getByText("The assistant couldn’t answer.", { exact: true })).toBeVisible();
+    // What the provider said is one click away.
+    await expect(broke.locator("details")).not.toHaveAttribute("open", /.*/);
+    await broke.getByText("Technical detail", { exact: true }).click();
+    await expect(broke.locator("details")).toContainText(/provider|model|API/i);
     await expect(composer(page)).toBeEnabled();
     await expect(pane(page).locator("[data-slot-control]")).toHaveAttribute("data-slot-control", "send");
     await expect(view.locator("[data-record-entry]")).toHaveCount(1);
@@ -776,7 +781,7 @@ test.describe("the status region", () => {
       "Working on your message.",
       /Confirmation required\. Publish [^?]+\? Anyone with the link can view its published data, unless published maps are paused\./,
       /Publish [^:]+: not done\. You stopped the request, so this was not done\./,
-      "Request stopped.",
+      "You stopped this reply.",
     ]));
   });
 });
