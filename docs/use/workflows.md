@@ -194,15 +194,11 @@ To take one node out, click **Remove node** at the foot of its panel. The dialog
 
 **Nothing on the canvas moves or links, and it says "Canvas locked".** Click **unlock**. A reload also starts the canvas unlocked.
 
-**The canvas says "Couldn’t confirm that the run started".** The connection broke before the answer came, so the run may be going. Click **Look again**: it reads the runs and starts nothing.
+**The canvas says "Couldn’t confirm that the run started".** The connection broke, so the run may be going. Click **Look again**: it starts nothing.
 
-**The canvas says that somebody "saved a newer version of this workflow".** Your page holds the version before it, so your last changes are not saved. They stay on the canvas, marked **Unsaved**. Click **Reload…** to see each of them. Copy the text you want to keep, click **Drop my changes and reload**, then make the changes again.
+**The canvas says "Couldn’t save your last change".** The change is only on your page. Click **Try again**.
 
-**The canvas says "Couldn’t save your last change".** The change is on your page and not on the server. Click **Try again**. While the server is only busy, the page tries again by itself.
-
-**The canvas says "Read-only for now".** The account of the workflow's owner is deactivated. An admin can turn it back on. Until then nobody can change the workflow, and its Editors can still run it. **Make a copy** gives you a workflow of your own.
-
-**A panel says "You can view this but cannot make this change."** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**.
+**A panel says "You can view this but cannot make this change."** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**. [Workflows with other people](shared-workflows.md) says more.
 
 ## Next steps
 
