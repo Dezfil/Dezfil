@@ -1,8 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useHeaderMin } from "./header-min";
-import { affordableReach, applyYield, measureRow, rowItems } from "./affordable-reach";
+import { affordableReach, measureRow, rowItems } from "./affordable-reach";
+import { useOpenMap } from "./open-map";
 
 /**
  * The shell's header card: sized by its content, as before,
@@ -13,7 +15,8 @@ import { affordableReach, applyYield, measureRow, rowItems } from "./affordable-
  * shrink, so the floor gives way before they would leave the viewport,
  * re-measured as the row, its items and their contents change. A sibling
  * that yields (the builder's search field) narrows for the reach first,
- * by no more than the card needs.
+ * by no more than the card needs. Over an open map the stylesheet has an
+ * order of its own for what is cut when the row is short.
  */
 export function HeadCard({
   className,
@@ -23,20 +26,18 @@ export function HeadCard({
   children: ReactNode;
 }) {
   const paneRight = useHeaderMin();
+  const openMap = useOpenMap(usePathname());
   const ref = useRef<HTMLDivElement>(null);
   const [minWidth, setMinWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const card = ref.current;
     if (paneRight === null || !card) {
-      if (card) applyYield(card, null, null);
       setMinWidth(null);
       return;
     }
     const measure = () => {
       const row = measureRow(card);
-      const reach = row ? affordableReach(paneRight, row) : null;
-      applyYield(card, row, reach);
-      setMinWidth(reach);
+      setMinWidth(row ? affordableReach(paneRight, row) : null);
     };
     measure();
     const row = card.parentElement;
@@ -60,13 +61,13 @@ export function HeadCard({
     return () => {
       sizes.disconnect();
       contents?.disconnect();
-      applyYield(card, null, null);
     };
-  }, [paneRight]);
+  }, [paneRight, openMap]);
   return (
     <div
       ref={ref}
       className={className}
+      data-open-map={openMap || undefined}
       style={minWidth !== null ? { minWidth } : undefined}
     >
       {children}

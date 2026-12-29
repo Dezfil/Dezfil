@@ -44,7 +44,7 @@ const RESERVATION_VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
 ];
-/** Past the name's 300 px cap on both surfaces: the card is sized by its
+/** Past the name's cap on both surfaces: the card is sized by its
  * content there, so the reservation shows as clearance rather than as an
  * overshoot. */
 const LONG_PATH = `Regional accessibility of primary care practices by public transport, weekday morning peak ${runId}`;
@@ -63,7 +63,7 @@ const api = (page: Page, method: string, path: string, body?: unknown, basis?: E
     { method, path, body, basis },
   );
 
-const card = (page: Page) => page.locator("header > div").first();
+const card = (page: Page) => page.locator('header [class*="headCard"]');
 
 /** The card's insets, read from the rendered text as own check
  * reads them: the left inset to the glyph box of the P of Dezfil, the
@@ -73,7 +73,7 @@ const card = (page: Page) => page.locator("header > div").first();
  * invisible. What it can prove is the clearance the reservation left. */
 const insets = (page: Page) =>
   page.evaluate(() => {
-    const cardEl = document.querySelector("header > div")!;
+    const cardEl = document.querySelector('header [class*="headCard"]')!;
     const brand = cardEl.querySelector('a[href="/"]')!;
     const nav = cardEl.querySelector('nav[aria-label="Breadcrumb"]')!;
     const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT);

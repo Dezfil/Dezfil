@@ -96,7 +96,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 2. Click **Fields this will share** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
 3. Click **Publish map**.
 
-You should see **Published**, the link, **Copy link** and **Open**. **Preview** in the top bar opens the published page.
+You should see **Published**, the link, **Copy link** and **Open**.
 
 Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 

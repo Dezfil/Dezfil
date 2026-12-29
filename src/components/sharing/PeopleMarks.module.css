@@ -11,6 +11,12 @@
   color: var(--fg-muted);
 }
 
+/* Whole, except where the place it stands in bounds it. */
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ownerPill {
   display: inline-flex;
   align-items: center;

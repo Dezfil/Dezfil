@@ -281,7 +281,7 @@ export function ReaderStage({
   return (
     <>
       {besidePanel ? null : (
-        <PlainCrumbTail facts={acceptedDocumentFacts(map)} name={map.name} owner={(map as { owner?: PersonLabel }).owner} />
+        <PlainCrumbTail openMap facts={acceptedDocumentFacts(map)} name={map.name} owner={(map as { owner?: PersonLabel }).owner} />
       )}
       <MapPresentation
         stage={stage}

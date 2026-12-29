@@ -122,6 +122,7 @@ export const MEMBERS: Member[] = [
   m(STEP.chrome, "glass-chrome", LAYOUT, ".headCard", GLASS, "the header card"),
   m(STEP.chrome, "glass-chrome", LAYOUT, ".rail", GLASS, "the side rail at rest"),
   m(STEP.chrome, "glass-chrome", C + "builder/MapBuilder.module.css", ".chromeBtn", GLASS, "the header card's buttons"),
+  m(STEP.chrome, "glass-chrome", C + "builder/MapBuilder.module.css", ".historyPair", GLASS, "the card Undo and Redo share"),
   m(STEP.chrome, "glass-chrome", C + "WorkflowScreen.module.css", ".histBtn", GLASS, "the workflow header's undo and redo"),
   m(STEP.chrome, "glass-chrome", C + "theme.module.css", ".toggle", GLASS, "the theme button"),
   m(STEP.chrome, "glass-chrome", C + "builder/search/SearchControl.module.css", ".field", GLASS, "the search field"),

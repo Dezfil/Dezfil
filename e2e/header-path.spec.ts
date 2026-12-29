@@ -304,7 +304,9 @@ test("the path, the titles, the instance name and the re-measure", async ({
     await title(page).toBe(`${MAP_RENAMED} · ${PROJECT_A} · ${INSTANCE}`);
 
     // Client-side navigation to a list: no name, no project residue.
-    await crumbs(page).getByRole("link", { name: "Maps", exact: true }).click();
+    // The path over an open map has no link to the list; the rail does.
+    await expect(crumbs(page).getByRole("link", { name: "Maps", exact: true })).toHaveCount(0);
+    await railLink(page, "Maps").click();
     await expect(page).toHaveURL(/\/maps$/);
     await title(page).toBe(`Maps · ${INSTANCE}`);
     await expect(
@@ -349,10 +351,11 @@ test("the path, the titles, the instance name and the re-measure", async ({
     ]) {
       await page.setViewportSize(viewport);
       // A full load per width: the API-set instance name also proves the
-      // chip and title read persisted state, not the live event.
+      // title reads persisted state, not the live event. The chip stays
+      // away over an open map.
       await page.goto(`/maps/${filedMapId}`);
       await title(page).toBe(`${MAP_120} · ${PROJECT_120} · ${INSTANCE_80}`);
-      await expect(chip(page)).toHaveText(INSTANCE_80);
+      await expect(chip(page)).toHaveCount(0);
       await saveSettled(page);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -403,7 +406,6 @@ test("the builder's header card reaches the layer pane's right edge at both widt
   await page.goto("/");
   await api(page, "PATCH", "/api/settings", { instanceName: null });
   const shortMapId = await createMap(page, MAP_SHORT);
-  const card = page.locator("header > div").first();
   const pane = page
     .getByRole("tab", { name: "Layers" })
     .locator("xpath=ancestor::aside[1]");
@@ -416,7 +418,7 @@ test("the builder's header card reaches the layer pane's right edge at both widt
     await page.goto(`/maps/${shortMapId}`);
     await title(page).toBe(`${MAP_SHORT} · Dezfil`);
     await expect(pane).toBeVisible();
-    const c = (await card.boundingBox())!;
+    const c = (await card(page).boundingBox())!;
     const p = (await pane.boundingBox())!;
     builderRight = c.x + c.width;
     expect(
@@ -426,7 +428,7 @@ test("the builder's header card reaches the layer pane's right edge at both widt
   }
   await page.goto("/maps");
   await title(page).toBe("Maps · Dezfil");
-  const listCard = (await card.boundingBox())!;
+  const listCard = (await card(page).boundingBox())!;
   expect(
     listCard.x + listCard.width,
     "off the builder the card shrinks to its content again",
@@ -436,7 +438,8 @@ test("the builder's header card reaches the layer pane's right edge at both widt
 // The card reaches the pane on every surface that has one ----
 
 const RECIPE_SHORT = `W${runId}`;
-// Past the pane-aligned width and short of the name's 300 px cap.
+// Past the pane-aligned width and short of the name's cap (300 px on
+// the canvas, more over an open map).
 // Re-spaced, with the mid margin below. The card used to carry ~74 px
 // of reserved status width, and the ladder this step climbs — aligned,
 // then past the pane, then stopped at the name's cap — was spaced
@@ -450,7 +453,7 @@ const RECIPE_MID = `Catchments near tram stations ${runId}`;
 const RECIPE_LONG = `Regional accessibility of primary care practices by public transport, weekday morning peak ${runId}`;
 const RECIPE_LONGER = `${RECIPE_LONG} draft v3`;
 
-const card = (page: Page) => page.locator("header > div").first();
+const card = (page: Page) => page.locator('header [class*="headCard"]');
 const headerActions = (page: Page) =>
   page.locator("header > div").nth(1).locator("button, a");
 const railLink = (page: Page, name: string) =>
@@ -468,7 +471,7 @@ const railLink = (page: Page, name: string) =>
  * link 8 px), which is why an element box would not evidence this. */
 const insets = (page: Page) =>
   page.evaluate(() => {
-    const cardEl = document.querySelector("header > div")!;
+    const cardEl = document.querySelector('header [class*="headCard"]')!;
     const brand = cardEl.querySelector('a[href="/"]')!;
     const nav = cardEl.querySelector('nav[aria-label="Breadcrumb"]')!;
     const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT);
@@ -627,7 +630,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`/maps/${filedId}`);
     await title(page).toBe(`${MAP_120} · ${PROJECT_120} · ${INSTANCE_80}`);
-    await expect(chip(page)).toHaveText(INSTANCE_80);
+    await expect(chip(page)).toHaveCount(0);
     await expect(builderPane).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -635,7 +638,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     expect(overflow, "no horizontal overflow").toBe(0);
     const actions = headerActions(page);
     const count = await actions.count();
-    expect(count, "the published builder's actions are there").toBeGreaterThanOrEqual(6);
+    expect(count, "the published builder's actions are there").toBeGreaterThanOrEqual(5);
     for (let i = 0; i < count; i++) {
       const box = (await actions.nth(i).boundingBox())!;
       expect(box, `action ${i} has a box`).not.toBeNull();

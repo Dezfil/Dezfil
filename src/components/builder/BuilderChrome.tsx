@@ -11,8 +11,6 @@ import { SharedHistoryControls } from "./SharedHistoryControls";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
 import { TextInput } from "../ui/Field";
-import { PreviewIcon } from "../ui/icons";
-import { usePublishedPause } from "../published-pause";
 import { AssistantDoor, type AssistantDoorProps } from "./assistant/AssistantDoor";
 import { PublishDoor } from "./PublishDoor";
 import type { LayerRenderData } from "@/lib/layer-service";
@@ -114,10 +112,6 @@ export function HeaderChrome({
     document.querySelector<HTMLElement>("[data-builder-pane]"),
   );
 
-  // While published maps are paused the page behind the link opens for nobody.
-  const paused = usePublishedPause() !== null;
-  const viewUrl = map.publishToken && !paused ? `/v/${map.publishToken}` : null;
-
   if (!mounted) return null;
   const saving = !!editor?.sequence.pending, off = historyOff ?? offOf(editor?.sequence);
   if (phone !== null) {
@@ -131,7 +125,6 @@ export function HeaderChrome({
 
   const crumbTail = (
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
       {editing ? (
         <TextInput
           tier="place"
@@ -157,12 +150,9 @@ export function HeaderChrome({
         />
       ) : (
         <button
-          className={styles.name}
-          /* **The name, then what clicking does**. The button truncates
-             — at 300 px always, and sooner now that the header card yields
-             before the actions do — so the tooltip has to be able to say what
-             was cut off. A tooltip that only said "Rename map" left a
-             truncated name with nowhere to be read in full. */
+          className={`${styles.name} ${styles.mapName}`}
+          /* The name, then what clicking does: a very long name is cut, and
+             the tooltip is where it can be read whole. */
           title={`Rename ${map.name}`}
           onClick={() => {
             setValue(map.name);
@@ -181,19 +171,6 @@ export function HeaderChrome({
     <>
       <SharedHistoryControls history={history} saving={saving} off={off} onUndo={onUndo} onRedo={onRedo} />
       <AssistantDoor {...assistant} className={styles.chromeBtn} />
-      {viewUrl && (
-        <a
-          className={styles.chromeBtn}
-          href={viewUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Preview"
-          data-hint="Preview"
-        >
-          <PreviewIcon />
-          <span>Preview</span>
-        </a>
-      )}
     </>
   );
 
