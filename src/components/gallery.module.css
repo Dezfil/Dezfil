@@ -83,6 +83,13 @@
   transition: background var(--dur-micro) ease;
 }
 
+/* The gallery's own icons carry no size: without one they draw 0 by 0. */
+.primary svg:not([width]) {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
 .primary:hover:not(:disabled) {
   background: var(--accent-bright);
   color: var(--on-accent);
