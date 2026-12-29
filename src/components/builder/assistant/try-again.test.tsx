@@ -250,6 +250,15 @@ describe("what it asks about", () => {
     await pane.show(...text("SELECT 2", T1));
     expect(await about()).toEqual(text("SELECT 2", T1)[0]);
   });
+  it("is the statement that was selected then, whatever is selected now", async () => {
+    const two = (selection: string, draft = "SELECT 1; SELECT 2"): [AssistantContext, PageFacts] => { const [context, facts] = text(draft, T1); return [{ ...context, selection } as AssistantContext, facts]; };
+    await pane.show(...two("SELECT 1"));
+    await pane.send(QUESTION);
+    await pane.show(...two("SELECT 2", "SELECT 7; SELECT 2"));
+    expect(offered()).toBe(false);
+    await pane.show(...two("SELECT 2"));
+    expect(await about()).toEqual(two("SELECT 1")[0]);
+  });
   it("is the node it was asked about, and goes with it", async () => {
     await pane.show(...step("s1", "s1", "s2"));
     await pane.send(QUESTION);

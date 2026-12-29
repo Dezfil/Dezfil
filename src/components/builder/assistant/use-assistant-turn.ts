@@ -299,7 +299,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const abandon = useCallback(async (runId: string) => {
     if (store.locked) return;
     const { live } = store.get();
-    store.hold(); store.set({ error: null }); store.stopped.add(runId);
+    store.hold(); store.set({ error: null }); store.stopping(runId);
     store.stoppedPending = live.runId === runId && live.pending ? live.pending.id
       : store.remembered.find((turn) => turn.runId === runId)?.actionId ?? null;
     store.active = store.turnOf(runId);
@@ -327,8 +327,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     if (live.pending && !busy) return abandon(live.pending.runId);
     const id = store.active?.id ?? null;
     store.stopAfterFlight = id;
-    if (id) store.stopped.add(id);
-    if (id && !live.pending) void json(`${runPath(id)}/cancel`, { method: "POST" }).catch(() => {});
+    if (id) store.stopping(id);
+    if (id && !live.pending) store.cancelling = json<RunSnapshot>(`${runPath(id)}/cancel`, { method: "POST" }).then((record) => store.cancelAnswered(record), () => null);
     store.flight?.abort();
   }, [abandon, store]);
   /** A Stop kept while a flight was under way runs as soon as its request is

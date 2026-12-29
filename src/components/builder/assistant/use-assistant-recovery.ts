@@ -5,15 +5,18 @@ import { mayAskAgain } from "./ask-again";
 import { requiresRefresh } from "./assistant-event-metadata";
 import { NOT_STARTED, STILL_SETTLING, TRIMMED, note, type PaneFailure } from "./assistant-words";
 import { completedTurns, emptyTurn, goneTurns, lostTurns, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
-import { turnEnd } from "./turn-ending";
+import { endedNote, turnEnd } from "./turn-ending";
 import { mergeLiveDetail, wordCutReads, wordStoppedGate } from "./record-projection";
 import { settlementAnnouncements } from "./turn-announcements";
-import { conversation } from "./conversation-store";
+import { conversation, type ActiveTurn } from "./conversation-store";
 import { failed, json, RequestError, runPath } from "./assistant-transport";
 
 /** A request that was cut off ends a moment later: how long to wait before
  * each further look, until the pane says that it is still settling. */
 const SETTLING_LOOKS_MS = [120, 380, 900];
+/** How long the answer to a Stop is waited for before the first look. */
+const CANCEL_MS = 1_000;
+const pause = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
 
 /**
  * The recovery state (observational recovery): a run's documented receipt
@@ -29,6 +32,28 @@ export function useAssistantRecovery(
   const store = conversation;
   const { recoveryId, onMutate, replace } = deps;
 
+  /** Put a record on view, over what this tab saw of its request. The receipt
+   * keeps no result body: a refusal's own text stays from the stream this tab
+   * saw. The turn's message and run stay on the live turn: a parked or
+   * still-settling turn keeps its view. A gate this pane's Stop ended is worded
+   * for a stopped request, and a read that the end cut off for what it was. */
+  const takeUp = useCallback((receipt: RunSnapshot, current: ActiveTurn, atStop: ReadonlySet<string> | undefined) => {
+    const streamed = store.get().live;
+    const read = recoveredTurn(receipt);
+    const recovered = { ...read, actions: wordCutReads(wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), atStop, receipt), runId: receipt.id,
+      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId, ...(current.about ? { about: current.about } : {}) };
+    replace(recovered);
+    return { streamed, recovered };
+  }, [replace, store]);
+  /** A look at a request that still runs. The next one may find a server that
+   * knows nothing of it any more, so what this one says is kept at once. */
+  const keep = useCallback((receipt: RunSnapshot) => {
+    const { active } = store;
+    if (active?.id !== receipt.id || receipt.state !== "running") return;
+    const { streamed, recovered } = takeUp(receipt, active, undefined);
+    store.announce(...settlementAnnouncements(streamed.actions, recovered.actions, receipt.state));
+  }, [store, takeUp]);
+
   /** `reported`: why the route itself refused what was sent. `cut`: this tab
    * ended the stream, by Stop or by leaving the page. `silent`: the pane read
    * this by itself, so the page's own note and its document are left as they are. */
@@ -38,7 +63,7 @@ export function useAssistantRecovery(
     // A card taken up from the list brings the words that asked with it.
     const current = receipt.pending ? { ...active, message: receipt.pending.message, mapId: receipt.pending.mapId } : active;
     if (receipt.pending) store.waits(receipt.pending); else store.waitsNoLonger(receipt.id);
-    const stopped = store.stopped.has(receipt.id);
+    const atStop = store.stopped.get(receipt.id), stopped = atStop !== undefined;
     if (receipt.state !== "running") store.stopped.delete(receipt.id);
     if (receipt.state === "reserved") {
       // Nothing was bound. Release the unused slot and restore the draft, so
@@ -52,21 +77,12 @@ export function useAssistantRecovery(
       return;
     }
     store.replaced = null;
-    const streamed = store.get().live;
-    const shown = streamed.runId === receipt.id;
+    const shown = store.get().live.runId === receipt.id;
     // The refusal of this turn's answer stands in it and says enough.
     const told = store.get().answerRefused?.runId === receipt.id;
     const checking = store.get().recoveryId === receipt.id;
-    const read = recoveredTurn(receipt);
-    // The receipt keeps no result body: a refusal's own text stays from the
-    // stream this tab saw. The turn's message and run stay on the live
-    // turn: a parked or still-settling turn keeps its view. A gate this
-    // pane's Stop ended is worded for a stopped request, and a read that the
-    // end cut off for what it was.
-    const recovered = { ...read, actions: wordCutReads(wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), streamed.actions, receipt), runId: receipt.id,
-      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId, ...(current.about ? { about: current.about } : {}) };
+    const { streamed, recovered } = takeUp(receipt, current, atStop);
     store.stoppedPending = null;
-    replace(recovered);
     if (!silent && requiresRefresh(receipt.actions)) onMutate();
     if (receipt.state === "running") {
       if (silent && checking) return;
@@ -94,17 +110,22 @@ export function useAssistantRecovery(
     if (receipt.pending && receipt.incomplete) store.say(TRIMMED);
     // A card that is back says nothing of why its answer was not taken.
     else if (!silent || checking) store.set({ error: receipt.pending ? reported : null });
-  }, [onMutate, replace, store]);
+  }, [onMutate, replace, store, takeUp]);
 
   /** The server does not know this request. Its turn ends here, with a line
-   * that is true whatever became of it. */
+   * that is true whatever became of it, or with what broke, where the route or
+   * the stream had said so. */
   const lose = useCallback((runId: string, { reported = null, silent = false }: { reported?: PaneFailure | null; silent?: boolean } = {}) => {
     const known = store.remembered.find((turn) => turn.runId === runId);
     const { live, recoveryId: checking } = store.get(), shown = live.runId === runId;
     // One that this tab has never shown leaves nothing to finish.
     if (silent && !known && !shown) return;
     const turn = store.turnOf(runId), held = shown ? live : emptyTurn();
-    const lost = known ? lostTurns(turn, held, known.approved === true) : goneTurns(turn, held, store.stopped.has(runId), reported ?? undefined);
+    // After the stream has said what broke, nothing waits or runs any more.
+    const reason = known && !held.broke ? undefined : reported ?? held.broke;
+    const again = !reported && mayAskAgain(held.broke, held.actions) ? turn.about : undefined;
+    const lost = known && !reason ? lostTurns(turn, held, known.approved === true)
+      : goneTurns(turn, held, reason ? { failure: reason, ...(again ? { about: again } : {}) } : { note: endedNote(store.stopped.has(runId), held.actions) });
     store.forget(runId); store.waitsNoLonger(runId); store.stopped.delete(runId);
     store.active = null; store.replaced = null;
     store.set((s) => ({ turns: [...s.turns.filter((turn) => turn.runId !== runId), ...lost], recoveryId: null, ...(shown ? { live: emptyTurn() } : {}), ...(silent && checking !== runId ? {} : { error: null }) }));
@@ -114,10 +135,13 @@ export function useAssistantRecovery(
 
   const readOutcome = useCallback(async (id: string, how: { reported?: PaneFailure | null; cut?: boolean } = {}) => {
     try {
+      const answered = how.cut ? await Promise.race([store.cancelling, pause(CANCEL_MS)]) : null;
+      if (answered) keep(answered);
       let receipt = await json<RunSnapshot>(runPath(id));
       for (const wait of how.cut ? SETTLING_LOOKS_MS : []) {
         if (receipt.state !== "running") break;
-        await new Promise((resolve) => setTimeout(resolve, wait));
+        keep(receipt);
+        await pause(wait);
         receipt = await json<RunSnapshot>(runPath(id));
       }
       await applyReceipt(receipt, how);
@@ -125,7 +149,7 @@ export function useAssistantRecovery(
       if (!(e instanceof RequestError && e.status === 404)) throw e;
       lose(id, how);
     }
-  }, [applyReceipt, lose]);
+  }, [applyReceipt, keep, lose, store]);
 
   const recover = useCallback(async (id = recoveryId ?? undefined) => {
     if (!id || store.locked) return;

@@ -212,14 +212,15 @@ export function wordStoppedGate(entries: RecordEntry[], pendingId: string | null
     : entry);
 }
 
-/** A read that was still running when the request was ended: the record holds
- * it as refused, though nobody refused it. Only a pane that saw it run can
- * tell the two apart. A change is another matter: it is never cut off. */
-export function wordCutReads(settled: RecordEntry[], shown: RecordEntry[], receipt: Pick<RunReceipt, "state" | "actions">): RecordEntry[] {
+/** A read that the request's end cut off: the record holds it as refused, like
+ * one the server did refuse. It is called cut off only where something says so,
+ * the stream's own words or the server's answer to Stop, which names what ran
+ * at that moment (`atStop`). That this tab had not heard of its end yet says
+ * nothing. A change is another matter: it is never cut off. */
+export function wordCutReads(settled: RecordEntry[], atStop: ReadonlySet<string> | undefined, receipt: Pick<RunReceipt, "state" | "actions">): RecordEntry[] {
   if (receipt.state !== "interrupted") return settled;
   const reads = new Set(receipt.actions.flatMap((action) => action.status === "refused" && action.effects?.readOnly && action.decision !== "declined" ? [action.id] : []));
-  const running = new Set(shown.flatMap((entry) => entry.status === "running" ? [entry.id] : []));
-  return settled.map((entry) => reads.has(entry.id) && (running.has(entry.id) || entry.failure?.code === CUT_OFF.code)
+  return settled.map((entry) => reads.has(entry.id) && (atStop?.has(entry.id) || entry.failure?.code === CUT_OFF.code)
     ? { ...entry, failure: CUT_OFF, dropped: true }
     : entry);
 }

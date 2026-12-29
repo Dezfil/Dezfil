@@ -69,13 +69,8 @@ describe("a finished turn without a word of its own", () => {
 describe("a request the server no longer knows", () => {
   const running = { id: "c1", tool: "update_layer", label: "Updated the layer Parks", status: "running" as const, inputs: [], omitted: false };
   it("keeps what this tab saw of it, and leaves the end of an action open", () => {
-    const [question, reply] = goneTurns({ id: "r", message: "Rename it" }, { ...emptyTurn(), text: "I will", actions: [running] }, false);
+    const [question, reply] = goneTurns({ id: "r", message: "Rename it" }, { ...emptyTurn(), text: "I will", actions: [running] }, { note: "This reply was interrupted." });
     expect(question).toMatchObject({ role: "user", text: "Rename it" });
     expect(reply).toMatchObject({ text: "I will", note: "This reply was interrupted.", entries: [{ id: "c1", status: "uncertain" }] });
-  });
-  it("gives the server's own reason where there was one", () => {
-    const reason = { code: "assistant_run_unavailable", message: "Gone." };
-    expect(goneTurns({ id: "r", message: "Rename it" }, emptyTurn(), false, reason).at(-1)).toMatchObject({ failure: reason });
-    expect(goneTurns({ id: "r", message: "Rename it" }, emptyTurn(), false, reason).at(-1)).not.toHaveProperty("note");
   });
 });

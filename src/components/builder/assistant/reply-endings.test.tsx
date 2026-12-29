@@ -103,6 +103,52 @@ describe("a reply the person stopped", () => {
     expect(pane.turns()).toEqual([expect.stringContaining(`${YOU} ${STAYS}`)]);
     expect(pane.text()).not.toContain("still settling");
   });
+  it("keeps what one look has told when the next one finds the request gone", async () => {
+    await pane.send("Rename it");
+    reply.say({ type: "tool_call", id: "c1", tool: "update_layer", args: {}, label: "Updated the layer Parks" });
+    await pane.settle();
+    let looks = 0;
+    pane.server.answer = (method, url) => {
+      if (url === `${RUN}/cancel`) return refusal("internal", "Out of order", 500);
+      return method === "GET" && url === RUN && ++looks === 1 ? Response.json(record({ text: "Renamed it.", actions: [CHANGE] })) : undefined;
+    };
+    pane.server.forgetAll();
+    await stop();
+    await later(150);
+    await pane.settle();
+    expect(looks).toBe(2);
+    expect(pane.turns()).toEqual([expect.stringMatching(new RegExp(`Renamed it\\.${YOU} ${STAYS}$`))]);
+    expect(pane.container.querySelector("[data-record-entry]")?.getAttribute("data-status")).toBe("succeeded");
+    expect(pane.text()).not.toContain("uncertain");
+  });
+  it("keeps what the answer to the Stop has told, too", async () => {
+    await pane.send("Rename it");
+    pane.server.answer = (_method, url) => url === `${RUN}/cancel` ? Response.json(record({ text: "Renamed it.", actions: [CHANGE] })) : undefined;
+    pane.server.forgetAll();
+    await stop();
+    expect(pane.turns()).toEqual([expect.stringMatching(new RegExp(`Renamed it\\.${YOU} ${STAYS}$`))]);
+  });
+  it.each<[string, "attempted" | "refused" | null, string | null, string]>([
+    ["cut a read off that still ran", "attempted", "true", "The read was interrupted before completion."],
+    ["came after the server had refused the read", "refused", null, "The action was refused."],
+    ["has no answer that could tell", null, null, "The action was refused."],
+  ])("is grey on a read only where it is known to be cut off: the Stop %s", async (_how, status, dropped, words) => {
+    await pane.send("Count the parks");
+    // This tab saw it begin, and hears of its end from the record alone.
+    reply.say({ type: "tool_call", id: "q1", tool: "run_sql", args: {}, label: "Ran a query" });
+    await pane.settle();
+    const read = (status: RecoveryAction["status"]): RecoveryAction => ({ id: "q1", tool: "run_sql", label: "Ran a query", status, effects: { readOnly: true, writes: [] } });
+    pane.server.answer = (_method, url) => {
+      if (url !== `${RUN}/cancel`) return undefined;
+      pane.server.hold(record({ state: "interrupted", actions: [read("refused")] }));
+      return status ? Response.json(record({ actions: [read(status)] })) : refusal("internal", "Out of order", 500);
+    };
+    await stop();
+    const line = pane.container.querySelector("[data-record-entry]")!;
+    expect(line.getAttribute("data-dropped")).toBe(dropped);
+    expect(line.textContent).toContain(words);
+    expect(pane.turns()[0]).toContain(YOU);
+  });
   it("says nothing of a Stop that came too late", async () => {
     await pane.send("Count the parks");
     end = { state: "completed", text: "Twelve." };
@@ -203,6 +249,29 @@ describe("a reply that broke", () => {
     expect(note().querySelector("details")?.textContent).toBe(`Technical detail${OVERLOADED.message}\n\n${OVERLOADED.detail}`);
     expect(pane.text()).not.toContain("(no reply)");
     expect(pane.text().split(BROKE)).toHaveLength(2);
+  });
+  it("keeps the reason the stream gave when the record is gone by then", async () => {
+    await pane.send("Count the parks");
+    pane.server.forgetAll();
+    reply.say({ type: "message", text: "There are" }, { type: "error", ...OVERLOADED }, { type: "done", reason: "error" });
+    reply.end();
+    await pane.settle();
+    expect(pane.turns()).toEqual([`Count the parksThere are${note().textContent}`]);
+    expect(note().querySelector("p")?.textContent).toBe(BROKE);
+    expect(note().querySelector("details")?.textContent).toContain(OVERLOADED.message);
+    expect(pane.text()).not.toContain(UNKNOWN);
+    // Nothing had been done, so it can be asked again.
+    expect(pane.button("Try again")).not.toBeNull();
+  });
+  it("offers no second try when the record is gone and an action had run", async () => {
+    await pane.send("Rename it");
+    pane.server.forgetAll();
+    reply.say({ type: "tool_call", id: "c1", tool: "update_layer", args: {}, label: "Updated the layer Parks" },
+      { type: "tool_result", id: "c1", tool: "update_layer", ok: true, body: {}, outcome: "succeeded", label: "Updated the layer Parks", effects: CHANGE.effects }, { type: "error", ...OVERLOADED });
+    reply.end();
+    await pane.settle();
+    expect(note().querySelector("p")?.textContent).toBe(BROKE);
+    expect(pane.button("Try again")).toBeNull();
   });
   it("counts the provider's own limit as its failure", async () => {
     await breaks({ error: { code: "assistant_provider", message: "Your Anthropic account has no credit left." } });

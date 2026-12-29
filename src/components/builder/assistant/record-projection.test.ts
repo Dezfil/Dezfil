@@ -103,22 +103,25 @@ describe("what was dropped is told apart from what was refused", () => {
   const running = entryFromCall({ type: "tool_call", id: "a", tool: "run_sql", args: {} });
   const refusedLive = entryFromResult(running, { type: "tool_result", id: "a", tool: "run_sql", ok: false, outcome: "refused", body: { error: { code: "sql_error", message: "No column area." } } });
   const cutLive = entryFromResult(running, { type: "tool_result", id: "a", tool: "run_sql", ok: false, outcome: "refused", body: { error: { code: "assistant_action_interrupted", message: "The read was interrupted before completion." } } });
-  const after = (state: RunState, effects: ActionEffects | undefined, shown: RecordEntry[], status: "refused" | "uncertain" = "refused") => {
+  const AT_STOP = new Set(["a"]);
+  const after = (state: RunState, effects: ActionEffects | undefined, shown: RecordEntry[], atStop?: ReadonlySet<string>, status: "refused" | "uncertain" = "refused") => {
     const actions = [{ id: "a", tool: "run_sql", status, ...(effects ? { effects } : {}) }];
-    return wordCutReads(mergeLiveDetail(actions.map(entryFromAction), shown), shown, { state, actions })[0];
+    return wordCutReads(mergeLiveDetail(actions.map(entryFromAction), shown), atStop, { state, actions })[0];
   };
   const CUT = { code: "assistant_action_interrupted", message: "The read was interrupted before completion." };
-  it("a read that was running when the request was ended was cut off, and nobody refused it", () => {
-    expect(after("interrupted", read, [running])).toMatchObject({ status: "refused", dropped: true, failure: CUT });
+  it("a read that ran as the Stop reached the server, or that the stream calls cut off, was refused by nobody", () => {
+    expect(after("interrupted", read, [running], AT_STOP)).toMatchObject({ status: "refused", dropped: true, failure: CUT });
     expect(after("interrupted", read, [cutLive])).toMatchObject({ dropped: true, failure: CUT });
   });
   it.each([
     ["a read refused before the end", after("interrupted", read, [refusedLive]), "sql_error"],
     ["a read this page never saw run", after("interrupted", read, []), "refused"],
+    ["a read this page saw begin, and heard no more of", after("interrupted", read, [running]), "refused"],
+    ["a read that had ended as the Stop reached the server", after("interrupted", read, [running], new Set(["b"])), "refused"],
     ["a read lost in a request that broke", after("failed", read, [cutLive]), "assistant_action_interrupted"],
-    ["a change", after("interrupted", write, [running]), "refused"],
-    ["an action of which nothing is declared", after("interrupted", undefined, [running]), "refused"],
-    ["a change whose end is not known", after("interrupted", write, [running], "uncertain"), "assistant_action_uncertain"],
+    ["a change", after("interrupted", write, [running], AT_STOP), "refused"],
+    ["an action of which nothing is declared", after("interrupted", undefined, [running], AT_STOP), "refused"],
+    ["a change whose end is not known", after("interrupted", write, [running], AT_STOP, "uncertain"), "assistant_action_uncertain"],
   ])("stays red: %s", (_what, entry, code) => {
     expect(entry.dropped).toBeUndefined();
     expect(entry.failure?.code).toBe(code);

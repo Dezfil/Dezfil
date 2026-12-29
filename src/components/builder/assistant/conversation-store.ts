@@ -175,8 +175,18 @@ export class ConversationStore {
    * ended as soon as that is read, whatever page is shown by then. */
   stopAfterFlight: string | null = null;
   /** The requests this tab has stopped, until their end is read: the record
-   * says that one was interrupted, not by whom. */
-  readonly stopped = new Set<string>();
+   * says that one was interrupted, not by whom. With each, the actions that
+   * ran as the Stop reached the server. */
+  readonly stopped = new Map<string, ReadonlySet<string>>();
+  stopping(runId: string) { if (!this.stopped.has(runId)) this.stopped.set(runId, new Set()); }
+  /** The server's answer to the last Stop, or null where none came. */
+  cancelling: Promise<RunSnapshot | null> | null = null;
+  /** It answers a Stop as things stand at that moment. */
+  cancelAnswered(record: RunSnapshot): RunSnapshot {
+    const ran = record.state === "running" ? record.actions.filter((action) => action.status === "attempted").map((action) => action.id) : [];
+    if (this.stopped.has(record.id)) this.stopped.set(record.id, new Set([...this.stopped.get(record.id)!, ...ran]));
+    return record;
+  }
   /** The failed reply whose question is being asked again: it comes back if
    * that question turns out never to have been taken. */
   replaced: Turn[] | null = null;
@@ -277,7 +287,7 @@ export class ConversationStore {
   reset() {
     this.flight?.abort();
     this.state = initial();
-    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null; this.stopped.clear(); this.replaced = null; this.pressed = -Infinity;
+    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null; this.stopped.clear(); this.cancelling = null; this.replaced = null; this.pressed = -Infinity;
     for (const listener of this.listeners) listener();
   }
   resetForTests() { this.reset(); this.here = null; }

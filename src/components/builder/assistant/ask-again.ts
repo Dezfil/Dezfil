@@ -18,17 +18,18 @@ import { waitingOn } from "./waiting-turns";
 export type About =
   | { page: "builder"; mapId: string; layerId: string | null }
   | { page: "workflow"; recipeId: string; stepId: string | null; runId: string | null }
-  | { page: "sql"; draft: string; text?: symbol };
+  | { page: "sql"; draft: string; text?: symbol; selection: string | null };
 
 export function aboutOf(context: AssistantContext | undefined, facts: PageFacts | undefined): About | undefined {
   if (!context) return undefined;
   if (context.page === "builder") return { page: "builder", mapId: context.mapId, layerId: context.selectedLayerId };
   if (context.page === "workflow") return { page: "workflow", recipeId: context.recipeId, stepId: context.selectedStepId, runId: context.lastRunId };
-  return { page: "sql", draft: context.draft, ...(facts?.page === "sql" ? { text: facts.text } : {}) };
+  return { page: "sql", draft: context.draft, selection: context.selection, ...(facts?.page === "sql" ? { text: facts.text } : {}) };
 }
 
 /** The same thing in its present state, or null where it is gone: another
- * page, a layer or a node that was removed, another text in the editor. */
+ * page, a layer or a node that was removed, another text in the editor, or a
+ * selected statement that no longer stands in it as it was. */
 export function stillAbout(about: About, context: AssistantContext | undefined, facts: PageFacts | undefined): AssistantContext | null {
   if (about.page === "builder") {
     if (context?.page !== "builder" || context.mapId !== about.mapId) return null;
@@ -42,13 +43,14 @@ export function stillAbout(about: About, context: AssistantContext | undefined, 
   }
   if (context?.page !== "sql") return null;
   const same = context.draft === about.draft || (about.text !== undefined && facts?.page === "sql" && facts.text === about.text);
-  return same ? context : null;
+  if (!same || (about.selection !== null && !context.draft.includes(about.selection))) return null;
+  return { ...context, selection: about.selection };
 }
 
 /** Whether the reply broke, and left nothing behind: each action only read, or
  * was refused. One that changed something, was handed to a job, or whose end
  * or effect is not known would perhaps be done twice. */
-export function mayAskAgain(failure: PaneFailure | undefined, actions: Pick<RecoveryAction, "status" | "effects">[]): boolean {
+export function mayAskAgain(failure: PaneFailure | undefined, actions: { status: string; effects?: RecoveryAction["effects"] }[]): boolean {
   return failure !== undefined && broke(failure)
     && actions.every(({ status, effects }) => status === "refused" || (status === "succeeded" && effects?.readOnly === true));
 }

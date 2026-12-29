@@ -35,7 +35,7 @@ const map = (layer: string | null, mapId = "m1"): AssistantContext => ({ page: "
 const layers = (...layerIds: string[]): PageFacts => ({ page: "builder", mapName: "M", selectedLayerName: null, layerIds });
 const flow = (step: string | null, run: string | null = null, recipeId = "w1"): AssistantContext => ({ page: "workflow", recipeId, selectedStepId: step, lastRunId: run });
 const steps = (...stepIds: string[]): PageFacts => ({ page: "workflow", workflowName: "W", selectedStepLabel: null, run: null, stepIds });
-const sql = (draft: string): AssistantContext => ({ page: "sql", draft, selection: null, lastExecution: null });
+const sql = (draft: string, selection: string | null = null): AssistantContext => ({ page: "sql", draft, selection, lastExecution: null });
 const T1 = Symbol("text"), T2 = Symbol("text");
 const editor = (draft: string, text?: symbol): PageFacts => ({ page: "sql", draft, edited: false, execution: null, text });
 
@@ -57,6 +57,11 @@ describe("what it is about", () => {
     ["the text, with another one opened", [sql("SELECT 1"), editor("SELECT 1", T1)], [sql("SELECT 2"), editor("SELECT 2", T2)], null],
     ["the text, brought back word for word", [sql("SELECT 1"), editor("SELECT 1", T1)], [sql("SELECT 1"), editor("SELECT 1", T2)], sql("SELECT 1")],
     ["two texts that no page has marked", [sql("SELECT 1"), undefined], [sql("SELECT 2"), editor("SELECT 2")], null],
+    ["the selected statement, still selected", [sql("SELECT 1; SELECT 2", "SELECT 1"), editor("", T1)], [sql("SELECT 1; SELECT 2", "SELECT 1"), editor("", T1)], sql("SELECT 1; SELECT 2", "SELECT 1")],
+    ["the selected statement, with another one selected now", [sql("SELECT 1; SELECT 2", "SELECT 1"), editor("", T1)], [sql("SELECT 1; SELECT 2", "SELECT 2"), editor("", T1)], sql("SELECT 1; SELECT 2", "SELECT 1")],
+    ["the selected statement, with nothing selected and the text edited around it", [sql("SELECT 1; SELECT 2", "SELECT 1"), editor("", T1)], [sql("SELECT 1; SELECT 3"), editor("", T1)], sql("SELECT 1; SELECT 3", "SELECT 1")],
+    ["the selected statement, edited since", [sql("SELECT 1; SELECT 2", "SELECT 1"), editor("", T1)], [sql("SELECT 7; SELECT 2"), editor("", T1)], null],
+    ["the whole text, with a statement selected now", [sql("SELECT 1; SELECT 2"), editor("", T1)], [sql("SELECT 1; SELECT 2", "SELECT 2"), editor("", T1)], sql("SELECT 1; SELECT 2")],
     ["no page at all", [map(null), layers()], [undefined, undefined], null],
   ])("%s", (_what, asked, now, context) => { expect(stillAbout(aboutOf(...asked)!, ...now)).toEqual(context); });
   it("is nothing where the page says nothing of itself", () => { expect(aboutOf(undefined, undefined)).toBeUndefined(); });

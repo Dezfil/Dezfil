@@ -1,6 +1,6 @@
 import type { ModelKnowledge } from "@/lib/assistant/model-knowledge";
 import type { ModelChoice } from "./model-choice";
-import { endedNote, turnEnd, type TurnEnd } from "./turn-ending";
+import { turnEnd, type TurnEnd } from "./turn-ending";
 import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
@@ -62,6 +62,9 @@ export interface LiveTurn {
   /** The turn's record entries, in order. */
   actions: RecordEntry[];
   pending: PendingReceipt | null;
+  /** What the stream said broke, should the record be gone by the time it is
+   * read. Otherwise the record says it. */
+  broke?: PaneFailure;
   segment?: { id: string; start: number };
 }
 export const emptyTurn = (): LiveTurn => ({ text: "", actions: [], pending: null });
@@ -75,6 +78,7 @@ export function receiveEvent(state: LiveTurn, event: AssistantEvent, runId: stri
   if (event.type === "message") return { ...state, segment: undefined,
     text: event.messageId && state.segment?.id === event.messageId
       ? state.text.slice(0, state.segment.start) + event.text : state.text + (state.text ? "\n\n" : "") + event.text };
+  if (event.type === "error") return { ...state, broke: { code: event.code, message: event.message, ...(event.detail ? { detail: event.detail } : {}) } };
   if (event.type === "confirm_required") return { ...state, pending: { ...event, runId } };
   if (event.type === "tool_call") return { ...state, actions: [...state.actions, entryFromCall(event)] };
   if (event.type === "tool_result") {
@@ -132,10 +136,9 @@ export const LOST_NOTE = "The server no longer holds this request. The action it
 export function lostTurns(turn: { id: string; message: string; origin?: TurnOrigin }, live: LiveTurn, approved: boolean): Turn[] {
   return completedTurns(turn.id, turn.message, unfinished(live), turn.origin, { note: approved ? UNCERTAIN.message : LOST_NOTE });
 }
-/** The same for a request that was under way: all this tab knows is that it is
- * over, unless the server gave a reason. */
-export function goneTurns(turn: { id: string; message: string; origin?: TurnOrigin }, live: LiveTurn, stopped: boolean, reason?: PaneFailure): Turn[] {
-  return completedTurns(turn.id, turn.message, unfinished(live), turn.origin, reason ? { failure: reason } : { note: endedNote(stopped, live.actions) });
+/** The same for a request that was under way, with what this tab knows of its end. */
+export function goneTurns(turn: { id: string; message: string; origin?: TurnOrigin }, live: LiveTurn, end: TurnEnd & Pick<Turn, "about">): Turn[] {
+  return completedTurns(turn.id, turn.message, unfinished(live), turn.origin, end);
 }
 const unfinished = (live: LiveTurn): LiveTurn =>
   ({ ...live, actions: live.actions.map((entry) => entry.status === "running" ? { ...entry, status: "uncertain" as const, failure: UNCERTAIN } : entry) });
