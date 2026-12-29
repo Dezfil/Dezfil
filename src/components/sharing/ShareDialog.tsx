@@ -82,8 +82,8 @@ export function ShareDialog({
   const inFlight = useRef(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [note, setNote] = useState<{ text: string; reload?: boolean } | null>(null);
-  // Who the hand-over is for, and which press opened it.
-  const [handOver, setHandOver] = useState<{ to: string; press: number } | null>(null);
+  // Who the hand-over is for, whose menu opened it, and by which press.
+  const [handOver, setHandOver] = useState<{ to: string; from: string; press: number } | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const members = useRef<HTMLDivElement>(null);
   const resultsId = useId();
@@ -238,7 +238,7 @@ export function ShareDialog({
 
   /** Put away, its focus goes back to the menu it was opened from. */
   const cancelHandOver = () => {
-    const row = members.current?.querySelector<HTMLElement>(`[data-member="${handOver?.to}"]`);
+    const row = members.current?.querySelector<HTMLElement>(`[data-member="${handOver?.from}"]`);
     setHandOver(null);
     row?.querySelector("button")?.focus();
   };
@@ -392,7 +392,7 @@ export function ShareDialog({
                   busy={busy}
                   onRole={(to) => change(person, to)}
                   onRemove={() => remove(person)}
-                  onHandOver={() => setHandOver((now) => ({ to: person.sqlName, press: (now?.press ?? 0) + 1 }))}
+                  onHandOver={() => setHandOver((now) => ({ to: person.sqlName, from: person.sqlName, press: (now?.press ?? 0) + 1 }))}
                 >
                   {person.role === "owner" && recipient && (
                     <HandOver

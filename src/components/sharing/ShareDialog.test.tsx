@@ -301,9 +301,13 @@ describe("the share dialog", () => {
   });
 
   it("takes the focus into the hand-over, and gives it back to the person's menu when it is put away", async () => {
+    people = [...people, person("dee", "Dee Nakamura", "viewer")];
     await open();
     await makeOwner("bo");
-    expect(doc().activeElement).toBe(q("[data-hand-over]")!.querySelector("select"));
+    const picker = q("[data-hand-over]")!.querySelector("select")!;
+    expect(doc().activeElement).toBe(picker);
+    // Whoever is picked meanwhile, the menu that opened it is the way back.
+    await act(async () => handler(picker, "onChange")({ target: { value: "dee" } }));
     await click(button("Cancel"));
     expect(q("[data-hand-over]")).toBeNull();
     expect(doc().activeElement).toBe(button("Bo Lindqvist, Editor"));

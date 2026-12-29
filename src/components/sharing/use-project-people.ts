@@ -138,6 +138,8 @@ export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string,
     return () => {
       round = -1;
       window.removeEventListener(PEOPLE_CHANGED_EVENT, again);
+      // Asked for again later, they are asked of the server again.
+      setAnswers(new Map());
     };
   }, [key]);
   return useMemo(
