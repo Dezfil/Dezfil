@@ -752,15 +752,17 @@
 }
 
 /* A card needs the width the buttons at both sides leave no room for: it
-   stands over them, between the row with the map's name and the panel. */
+   stands over them, between the row with the map's name and the panel. The
+   buttons at the right are outside the stage (at 7), so the stage goes over
+   them for as long; what is empty in it lets a finger through. */
+:global(body[data-builder-phone]) .canvasCol:has(.statusCorner [data-state-card]) {
+  z-index: 8;
+}
+
 :global(body[data-builder-phone]) .statusCorner:has([data-state-card]) {
   z-index: 6;
   left: 12px;
   right: 12px;
-}
-
-:global(body[data-builder-phone="side"]) .statusCorner:has([data-state-card]) {
-  right: 360px;
 }
 
 :global(body[data-builder-phone]) .stateCards {
