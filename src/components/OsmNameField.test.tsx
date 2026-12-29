@@ -14,7 +14,7 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
-const mine = { displayName: "Ada", sqlName: "ada" }, theirs = { displayName: "Bo", sqlName: "bo" };
+const mine = { name: "Ada", sqlName: "ada" }, theirs = { name: "Bo", sqlName: "bo" };
 let page: ReturnType<typeof mountForm>;
 let tables: () => Response;
 let sent: Record<string, unknown>[];
