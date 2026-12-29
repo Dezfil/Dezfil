@@ -56,7 +56,7 @@ import {
 } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { LayerRowMenu } from "./layer-row/LayerRowMenu";
-import { measureFromRow, usePressedRowStays, useRowAtTop } from "./layer-row/row-at-top";
+import { measureFromRow, usePressedRowStays, useRowAtTop, useTopRowPress } from "./layer-row/row-at-top";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 import panel from "./panel.module.css";
 import styles from "./LayerList.module.css";
@@ -281,6 +281,7 @@ export function LayerList({
   // drop; without this guard it would toggle the card's selection.
   const justDraggedRef = useRef(false);
   const keepInPlace = usePressedRowStays(selectedId);
+  const pressRow = useTopRowPress();
   // The drag overlay portals into document.body, which only exists
   // client-side; this resolves false during SSR/hydration, true after.
   const mounted = useSyncExternalStore(
@@ -424,8 +425,11 @@ export function LayerList({
                           // picker takes the card before selection does,
                           // success and refusal alike.
                           if (offerLayer(layer)) return;
-                          keepInPlace(e.currentTarget.closest("li")!);
-                          onSelect(selected ? null : layer.id);
+                          const card = e.currentTarget.closest("li")!;
+                          pressRow(card, e.detail, () => {
+                            keepInPlace(card);
+                            onSelect(selected ? null : layer.id);
+                          });
                         }}
                         onDoubleClick={() => {
                           setRenameValue(layer.name);

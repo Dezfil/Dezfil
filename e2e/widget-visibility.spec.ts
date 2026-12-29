@@ -213,6 +213,8 @@ test("a row's menu opens its editor and deletes it, by keyboard, and Undo brings
   await expect(title).toHaveValue("Riders by day");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
+  // Undo takes changes that follow each other within three seconds as one, and the widgets were just made.
+  await page.waitForTimeout(3_200);
   // Delete from the middle hands the focus to the next row, from the end to Add widget.
   await page.getByRole("button", { name: "Widget menu for By kind", exact: true }).focus();
   await page.keyboard.press("Enter");
