@@ -840,9 +840,9 @@ async function openVisualization(page, layer) {
  * first map's cities, three, so the By country widget lists it first. */
 const WIDGET_LEFT_OUT = "United States of America";
 
-/** The draw tools' dock, and the line under the map that explains the
+/** The bar over the map while drawing, and the line in it that explains the
  * polygon tool once it is picked. */
-const DRAW_DOCK = '[role=toolbar][aria-label="Draw tools"]';
+const DRAW_BAR = "[data-draw-bar]";
 const POLYGON_LINE = '[role=status]:has-text("Click to place vertices")';
 
 const USE_MAPS_SCENES = [
@@ -957,7 +957,7 @@ const USE_MAPS_SCENES = [
   {
     // Drawing on the first map: the draw tools with Draw a polygon picked,
     // three vertices placed and the polygon left open, and the line under
-    // the map. Nothing is saved: a session's layer and dataset are made by
+    // the tools. Nothing is saved: a session's layer and dataset are made by
     // its first finished shape. The frame is the map's window, so its
     // controls, legend, status bar and credit show whole. Draw and the
     // polygon tool get a click event rather than the pointer, so neither
@@ -981,14 +981,12 @@ const USE_MAPS_SCENES = [
       const draw = page.getByRole("button", { name: "Draw", exact: true, disabled: false });
       await draw.waitFor();
       await draw.dispatchEvent("click");
-      const dock = page.locator(DRAW_DOCK);
-      await dock.getByRole("button", { name: "Draw a polygon" }).dispatchEvent("click");
-      const line = page.locator(POLYGON_LINE);
-      await line.waitFor();
-      const top = await dock.boundingBox();
-      const bottom = await line.boundingBox();
-      const middle = top.x + top.width / 2;
-      for (const [x, y] of [[middle - 170, top.y + top.height + 140], [middle + 150, top.y + top.height + 100], [middle + 40, bottom.y - 120]]) {
+      const bar = page.locator(DRAW_BAR);
+      await bar.getByRole("button", { name: "Draw a polygon" }).dispatchEvent("click");
+      await bar.locator(POLYGON_LINE).waitFor();
+      const map = await page.locator("[data-drag-canvas]").boundingBox();
+      const middle = map.x + map.width / 2;
+      for (const [x, y] of [[middle - 170, map.y + 204], [middle + 150, map.y + 164], [middle + 40, map.y + map.height - 206]]) {
         await page.mouse.click(x, y);
       }
       await page.locator("svg[data-armed] circle").nth(2).waitFor();

@@ -1,6 +1,13 @@
 "use client";
 
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { useLingering } from "../ui/use-lingering";
 import { StageButton, StageStack } from "../map/StageStack";
 import { DrawDock } from "./draw/DrawDock";
@@ -85,6 +92,10 @@ export function BuilderStageControls({
   // does not flash unreadably. The counter
   // itself is untouched, and an idle chip is still height-zero.
   const savingWords = useLingering(saving, SAVE_STATUS_EXIT_MS);
+  const pencilRef = useRef<HTMLButtonElement>(null);
+  // The draw bar takes the top line while it is open, as high as its words
+  // need: what the corner says stands under it.
+  const [barHeight, setBarHeight] = useState<number | null>(null);
   return (
     <>
       {/* The stage stack (shared with the published view). Zoom, north
@@ -128,6 +139,7 @@ export function BuilderStageControls({
             session can always be finished. A phone's builder has the whole
             screen and no drawing, so it has neither button. */}
           {(!phone || draw.mode.open) && <StageButton
+            ref={pencilRef}
             action={draw.mode.open ? "Finish drawing" : "Draw"}
             icon={<PencilIcon />}
             aria-pressed={draw.mode.open}
@@ -143,7 +155,12 @@ export function BuilderStageControls({
           lifetime. Neither suppresses the other — choosing between them
           would hide an in-flight save behind a notice's four seconds, or
           spend a notice's whole hold behind a save. */}
-      <SaveStatusCorner className={styles.statusCorner} data-save-status-corner data-beside-dock={draw.mode.open || undefined}>
+      <SaveStatusCorner
+        className={styles.statusCorner}
+        style={barHeight === null ? undefined : ({ "--draw-bar-height": `${barHeight}px` } as CSSProperties)}
+        data-save-status-corner
+        data-under-draw-bar={draw.mode.open || undefined}
+      >
         <div className={styles.stateCards}>{cards}</div>
         <SaveStatusChip
           channels={[
@@ -169,8 +186,9 @@ export function BuilderStageControls({
           ]}
         />
       </SaveStatusCorner>
-      {/* The draw surface: overlay beneath, dock and pill above; all
-          three read the draw-mode store. */}
+      {/* The draw surface: overlay beneath, the bar at the top and the
+          pill of a shape selected without drawing above; all three read
+          the draw-mode store. */}
       <DrawOverlay
         camera={drawCamera}
         commit={draw.session.commit}
@@ -178,12 +196,14 @@ export function BuilderStageControls({
         selectedGeometry={draw.selectedRing}
         onMoveVertex={draw.moveVertex}
       />
-      <DrawDock />
-      <DrawPill
+      <DrawDock
         committedCount={draw.session.session?.committed.length ?? 0}
         layerName={draw.session.session?.layerName ?? null}
         onDeleteSelected={(sel) => void draw.session.deleteFeature(sel)}
+        onHeight={setBarHeight}
+        pencilRef={pencilRef}
       />
+      <DrawPill onDeleteSelected={(sel) => void draw.session.deleteFeature(sel)} />
     </>
   );
 }

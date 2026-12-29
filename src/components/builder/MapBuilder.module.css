@@ -340,7 +340,9 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  z-index: 6;
+  /* Over the layer that takes the clicks while a shape is drawn (at 6): the
+     map can still be zoomed then, and the pencil still ends the drawing. */
+  z-index: 7;
   transition:
     top var(--dur-panel) var(--ease-panel),
     left var(--dur-panel) var(--ease-panel);
@@ -503,7 +505,7 @@
    follows the stack into fullscreen for the same reason the stack moves
    there: to clear the floating header and inspector. */
 .statusCorner {
-  top: 16px;
+  top: calc(16px + var(--bar-room, 0px));
   left: calc(16px + var(--stage-stack-left));
   /* The band the chip may use: from the stack's line to the stage's own
      inset, so a long message wraps inside the map rather than running
@@ -520,7 +522,7 @@
    buttons stay in reach. The padding is the shadow's room, which a scrolling
    box would cut off. */
 .stateCards {
-  --state-room: calc(100vh - 62px - var(--gutter) - 48px);
+  --state-room: calc(100vh - 62px - var(--gutter) - 48px - var(--bar-room, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -537,15 +539,14 @@
   overflow-y: auto;
 }
 
-/* The open draw dock stands in the middle of the same line, 352 px wide:
-   a message wraps beside it and not under it. */
-.statusCorner[data-beside-dock] {
-  right: calc(50% + 184px);
-  min-width: 120px;
+/* The open draw bar takes the same line, and more of it the more its words
+   say. The corner stands under the bar, whose height the page measures. */
+.statusCorner[data-under-draw-bar] {
+  --bar-room: calc(var(--draw-bar-height, 75px) + 8px);
 }
 
 :global(body[data-map-full]) .statusCorner {
-  top: 62px;
+  top: calc(62px + var(--bar-room, 0px));
   left: calc(var(--stage-left) + var(--stage-stack-left));
 }
 
@@ -775,7 +776,7 @@
 
 /* Between the two columns of buttons. */
 :global(body[data-builder-phone]) .statusCorner {
-  top: 68px;
+  top: calc(68px + var(--bar-room, 0px));
   left: 68px;
   right: 68px;
 }
@@ -799,13 +800,13 @@
 }
 
 :global(body[data-builder-phone]) .statusCorner:has([data-state-card]) {
-  z-index: 6;
+  z-index: 7;
   left: 12px;
   right: 12px;
 }
 
 :global(body[data-builder-phone]) .stateCards {
-  --state-room: calc(100dvh - 68px - var(--builder-clear) - 24px);
+  --state-room: calc(100dvh - 68px - var(--builder-clear) - 24px - var(--bar-room, 0px));
 }
 
 :global(body[data-builder-phone]) .previewBadge {

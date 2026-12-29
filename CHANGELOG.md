@@ -156,6 +156,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- While you draw on a map, one bar at the top holds the tools, what the picked tool does
+  and **Done**, which ends drawing. A line with two points or more, or a polygon with
+  three or more, is finished by it first. The words stood at the bottom of the map, and
+  nothing named the way out while a tool was picked.
+- What a map says of its saves stands under that bar. It was squeezed in beside the tools.
 
 ### Fixed
 
@@ -174,6 +179,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- The notice that a drawing is saved counts the shapes that were still being saved when
+  you ended it, and waits for them. It left them out, or did not come at all.
+- With the map in full screen the draw tools stand under the header, in the middle of the
+  free map. They stood at its height, where its cards could cover them.
+- The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
+  one of them put a point on the map behind it.
 
 ## [0.12.0]
 
