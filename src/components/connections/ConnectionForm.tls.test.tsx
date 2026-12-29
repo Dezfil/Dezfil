@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { HookHarness } from "../workflow-canvas/hook-harness";
-vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(), useState: (await import("../workflow-canvas/hook-harness")).hookReact.useState }));
+vi.mock("react", async (original) => {
+  const { useState, useRef, useEffect } = (await import("../workflow-canvas/hook-harness")).hookReact;
+  return { ...await original<typeof import("react")>(), useState, useRef, useEffect };
+});
 import { FieldMessage, TextInput } from "@/components/ui/Field";
 import { ConnectionForm } from "./ConnectionForm";
 

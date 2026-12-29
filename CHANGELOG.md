@@ -31,6 +31,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- A PostGIS connection URL with `channel_binding=require` works. Dezfil leaves that part out,
+  and turns on **Require SSL** and the check of the server's certificate in its place, also
+  beside `sslmode=require`. In the form both stay on while the URL stands in the field. The
+  API refuses such a URL together with `ssl: false` or `sslVerify: false`, and its answer
+  names what was left out (`leftOut`). Such a URL was refused before.
 
 ### Changed
 
@@ -139,6 +144,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- The connection form marks everything that is missing at once, each at its own field, and
+  takes you to the first.
 
 ### Fixed
 

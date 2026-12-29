@@ -8,13 +8,15 @@ import { ERROR_RESPONSE, op, jsonOk, pathParam } from "./openapi-helpers";
 import { HTTP_API_GUIDE_URL } from "@/lib/docs-site";
 
 const PROTECTION_INPUT_CONTRACT =
-  " Both string forms refuse unsupported protection requests before source contact or " +
-  "explicit-field overrides. Nonempty options, service and min_protocol_version are refused. " +
-  "Every occurrence is checked, with case-insensitive inventory " +
+  " channel_binding=require is left out, and SSL and the certificate check stand in its place: " +
+  "refused with ssl or sslVerify false, or a mode without SSL. " +
+  "Both string forms refuse unsupported protection requests before source contact or " +
+  "explicit-field overrides. " +
+  "Every occurrence is checked, with case-insensitive " +
   "names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: " +
-  "This connection string uses the unsupported protection parameter channel_binding; " +
+  "This connection string uses the unsupported protection parameter sslrootcert; " +
   "Dezfil supports connection fields, SSL and the certificate check. The first refused " +
-  "parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. " +
+  "parameter's name replaces sslrootcert; the SSL-mode refusal wins. " +
   "Saved connections are not rechecked because their original string was never stored. " +
   `See ${HTTP_API_GUIDE_URL} (Connections) for parameter dispositions.`;
 
@@ -93,7 +95,7 @@ export const CONNECTION_PATHS = {
                   type: "boolean",
                   description:
                     SSL_VERIFY + " Omitted, it is true with SSL, unless the " +
-                    "url says sslmode=require.",
+                    "url says sslmode=require without channel_binding=require.",
                 },
               },
               required: ["name"],
@@ -178,7 +180,8 @@ export const CONNECTION_PATHS = {
                 sslVerify: {
                   type: "boolean",
                   description:
-                    SSL_VERIFY + " Omitted, a url with verify-full turns it on " +
+                    SSL_VERIFY + " Omitted, a url with verify-full or " +
+                    "channel_binding=require turns it on " +
                     "and a saved true stays: false alone turns it off.",
                 },
               },
@@ -511,6 +514,14 @@ export const CONNECTION_SCHEMAS = {
         description:
           "The most recently observed PostGIS version, or null when " +
           "none has been observed or PostGIS was absent.",
+      },
+      leftOut: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Only in the answer to a create or an update whose url asked for something " +
+          "Dezfil cannot use: what was left out, as in channel_binding=require. " +
+          "SSL and the certificate check are on in its place.",
       },
     },
   },

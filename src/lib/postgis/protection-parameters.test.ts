@@ -30,7 +30,8 @@ const inventory: [string, string[], string[]][] = [
   ["options", ["-c default_transaction_read_only=on", "-c role=reader", "-c row_security=on", "-c statement_timeout=1000"], []],
   ["service", ["restricted"], []],
   ["min_protocol_version", ["TLSv1.2"], []],
-  ["channel_binding", ["require", "surprise", "PREFER"], ["prefer", "disable"]],
+  // channel_binding=require is read, not refused: channel-binding.test.ts.
+  ["channel_binding", ["surprise", "PREFER"], ["prefer", "disable"]],
   ["ssl_min_protocol_version", ["TLSv1.2"], []],
   ["ssl_max_protocol_version", ["TLSv1.3"], []],
   ["gssencmode", ["require", "surprise"], ["prefer", "disable"]],
@@ -144,16 +145,16 @@ for (const [form, string] of Object.entries(forms)) {
       }
       it.each(["verify-full", "require", "prefer"])("refuses supplied trust with sslmode=%s", (mode) => refuses([["sslmode", mode], ["sslrootcert", "/private/root.pem"]], "sslrootcert"));
       it.each([
-        ["Channel_Binding", "require", "channel_binding"],
+        ["Channel_Binding", "surprise", "channel_binding"],
         ["SSLROOTCERT", "/distinctive/root.pem", "sslrootcert"],
         ["ChAnNeL_BiNdInG", "PREFER", "channel_binding"],
       ])("refuses mixed-case protection name %s with canonical copy", (key, value, canonical) => refuses([[key, value]], canonical, overrides));
       it.each([false, true])("cannot hide a mixed-case occurrence with a permissive repeat, reverse=%s", (reverse) => {
-        const entries: Entries = [["Channel_Binding", "require"], ["channel_binding", "prefer"]];
+        const entries: Entries = [["GssEncMode", "require"], ["gssencmode", "prefer"]];
         if (reverse) entries.reverse();
-        return refuses(entries, "channel_binding");
+        return refuses(entries, "gssencmode");
       });
-      it("names the first mixed-case refusal", () => refuses([["GssEncMode", "require"], ["CHANNEL_BINDING", "require"]], "gssencmode"));
+      it("names the first mixed-case refusal", () => refuses([["GssEncMode", "require"], ["SSLCERT", "/distinctive/client.pem"]], "gssencmode"));
       it("retains empty and permissive values with mixed-case names", async () => {
         const { response } = await send(string([["SSLROOTCERT", ""], ["Channel_Binding", "prefer"]]));
         expect(response.status).toBe(operation === "create" ? 201 : 200);
@@ -161,7 +162,7 @@ for (const [form, string] of Object.entries(forms)) {
         expect(io.read).toHaveBeenCalledTimes(2);
       });
       it.each([false, true])("preserves SSL refusal priority, reverse=%s", async (reverse) => {
-        const entries: Entries = [["channel_binding", "require"], ["sslmode", "verify-ca"]];
+        const entries: Entries = [["gssencmode", "require"], ["sslmode", "verify-ca"]];
         if (reverse) entries.reverse();
         const { response, before } = await send(string(entries), overrides);
         noContact(); expect(response.status).toBe(400);
@@ -169,17 +170,17 @@ for (const [form, string] of Object.entries(forms)) {
         expect(rows()).toEqual(before);
       });
       it.each([false, true])("names the first refused parameter, reverse=%s", (reverse) => {
-        const entries: Entries = [["channel_binding", "require"], ["gssencmode", "require"]];
+        const entries: Entries = [["require_auth", "scram-sha-256"], ["gssencmode", "require"]];
         if (reverse) entries.reverse();
-        return refuses(entries, reverse ? "gssencmode" : "channel_binding");
+        return refuses(entries, reverse ? "gssencmode" : "require_auth");
       });
       it("cannot hide values through URI encoding or key-value quoting and escaping", async () => {
         const url = form === "uri"
-          ? "postgres://new:distinctive-password@new.example.org/next?%63hannel_binding=%72equire&channel_binding="
-          : "host=new.example.org dbname=next user=new password=distinctive-password CHANNEL_BINDING='re\\quire' channel_binding=''";
+          ? "postgres://new:distinctive-password@new.example.org/next?%67ssencmode=%72equire&gssencmode="
+          : "host=new.example.org dbname=next user=new password=distinctive-password GSSENCMODE='re\\quire' gssencmode=''";
         const { response, before } = await send(url, overrides);
         noContact(); expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ error: { code: "invalid_request", message: refusal("channel_binding") } });
+        expect(await response.json()).toEqual({ error: { code: "invalid_request", message: refusal("gssencmode") } });
         expect(rows()).toEqual(before);
       });
       it("accepts valid explicit fields and emits the chosen SSL setting", async () => {
@@ -191,22 +192,22 @@ for (const [form, string] of Object.entries(forms)) {
       });
       if (form === "libpq") {
         it("refuses an unquoted protection value before contact", async () => {
-          const { response, before } = await send("host=new.example.org dbname=next user=new password=distinctive-password channel_binding=require", overrides);
+          const { response, before } = await send("host=new.example.org dbname=next user=new password=distinctive-password gssencmode=require", overrides);
           noContact();
           expect(response.status).toBe(400);
-          expect(await response.json()).toEqual({ error: { code: "invalid_request", message: refusal("channel_binding") } });
+          expect(await response.json()).toEqual({ error: { code: "invalid_request", message: refusal("gssencmode") } });
           expect(rows()).toEqual(before);
         });
       }
       if (form === "uri") {
         it.each([
-          ["/next?application_name=a#b&channel_binding=require", "channel_binding"],
+          ["/next?application_name=a#b&gssencmode=require", "gssencmode"],
           ["/next#x?sslrootcert=/distinctive/root.pem", "sslrootcert"],
           ["/next?channel_binding=prefer#require", "channel_binding"],
-          ["/next?application_name=a#b&Channel_Binding=require&channel_binding=prefer", "channel_binding"],
+          ["/next?application_name=a#b&GssEncMode=require&gssencmode=prefer", "gssencmode"],
           ["/next?application_name=a#b&gssencmode=require&channel_binding=require", "gssencmode"],
-          ["/next?channel_bi\nnding=require", "channel_binding"],
-          ["/next?application_name=a#b&channel_bi\nnding=require", "channel_binding"],
+          ["/next?gssenc\nmode=require", "gssencmode"],
+          ["/next?application_name=a#b&gssenc\nmode=require", "gssencmode"],
         ])("cannot hide protection parameters behind a hash in %s", async (suffix, name) => {
           const { response, before } = await send(`postgres://new:distinctive-password@new.example.org${suffix}`, overrides);
           noContact();

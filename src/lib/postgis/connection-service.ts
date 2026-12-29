@@ -10,7 +10,8 @@ import { connectionPassword, getConnection, insertConnection, renameConnection, 
 import { listPostgisSnapshots } from "@/lib/metadata/tables";
 import { reachedTableProjectIds } from "@/lib/metadata/owned-tables";
 import { testConnection, browseRemoteTables, type ConnectionHealth } from "./access";
-import { ConnectionInputError, connectionEndpointsEqual, resolveCreateConnectionInput, resolveUpdateConnectionInput, type ConnectionEndpoint } from "./connection-input";
+import { certificateHelp } from "./certificate-failure";
+import { ConnectionInputError, connectionEndpointsEqual, connectionLeftOut, resolveCreateConnectionInput, resolveUpdateConnectionInput, type ConnectionEndpoint } from "./connection-input";
 import { requireTarget } from "./import";
 import { recordConnectionFailure, recordConnectionHealth } from "./status";
 
@@ -47,6 +48,19 @@ function savedPassword(scope: AccountScope, id: string): string {
   try { return connectionPassword(scope, id) ?? UNREADABLE; }
   catch { return UNREADABLE; }
 }
+/** The answer to a stored request says what its connection string asked for
+ * and did not get as asked. */
+type StoredConnection = PgConnection & { leftOut?: string[] };
+const answering = (connection: PgConnection, leftOut: string[]): StoredConnection =>
+  leftOut.length ? { ...connection, leftOut } : connection;
+async function testRequested(target: Parameters<typeof testConnection>[0], leftOut: string[]): Promise<ConnectionHealth> {
+  try { return await testConnection(target); }
+  catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const help = certificateHelp(error.message, leftOut);
+    throw help === error.message ? error : new ApiError(error.code, help, error.status);
+  }
+}
 /** Pointing a connection at another host, port or database reaches a new
  * source, as adding one does; its name, user, password and encryption do not. */
 function pointsElsewhere(stored: ConnectionEndpoint & { database: string }, next: ConnectionEndpoint & { database: string }): boolean {
@@ -55,13 +69,15 @@ function pointsElsewhere(stored: ConnectionEndpoint & { database: string }, next
 /** Who may add connections is refused before the test reaches the typed
  * source, and decided again inside the write, so a rule saved while the test
  * ran is the one that holds. */
-export async function createConnection(scope: AccountScope, input: unknown, signal?: AbortSignal) {
+export async function createConnection(scope: AccountScope, input: unknown, signal?: AbortSignal): Promise<StoredConnection> {
   return withTrustedMutation({ kind: "interactive-read", name: "PostGIS connection", signal }, async operation => {
     requireAccountScope(scope);
     requireRule(scope.accountId, "connections.create");
-    const values = resolveInput(() => resolveCreateConnectionInput(jsonBody(input)));
+    const body = jsonBody(input);
+    const values = resolveInput(() => resolveCreateConnectionInput(body));
+    const leftOut = connectionLeftOut(body);
     const candidate = { id: randomUUID(), ...values };
-    const health = await testConnection(candidate);
+    const health = await testRequested(candidate, leftOut);
     const db = metadataDb();
     const connection = db.transaction(() => {
       requireRule(scope.accountId, "connections.create", db);
@@ -69,21 +85,23 @@ export async function createConnection(scope: AccountScope, input: unknown, sign
       return insertConnection(scope, candidate, db);
     }).immediate();
     operation.markCommitted();
-    return answerStored(scope, connection, health);
+    return answering(answerStored(scope, connection, health), leftOut);
   });
 }
-export async function editConnection(scope: AccountScope, id: string, input: unknown, signal?: AbortSignal) {
+export async function editConnection(scope: AccountScope, id: string, input: unknown, signal?: AbortSignal): Promise<StoredConnection> {
   return withTrustedMutation({ kind: "interactive-read", name: "PostGIS connection", signal }, async operation => {
     const current = requireConnection(scope, id);
-    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(jsonBody(input), { ...current, password: savedPassword(scope, id) }));
+    const body = jsonBody(input);
+    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(body, { ...current, password: savedPassword(scope, id) }));
+    const leftOut = connectionLeftOut(body);
     if (pointsElsewhere(current, values)) requireRule(scope.accountId, "connections.create");
     if (passwordReentryRequired) throw new ApiError("connection_password_required", ERROR_CATALOGUE.connection_password_required, 400);
     if (!connectivityChanged) {
       if (values.name !== current.name) renameConnection(scope, id, values.name);
-      return requireConnection(scope, id);
+      return answering(requireConnection(scope, id), leftOut);
     }
     if (values.password === UNREADABLE) throw new ApiError("connection_password_required", "The instance's encryption key cannot read the saved password. Enter the password again.", 400);
-    const health = await testConnection(values);
+    const health = await testRequested(values, leftOut);
     const db = metadataDb();
     const written = db.transaction(() => {
       const stored = getConnection(scope, id, db);
@@ -94,7 +112,7 @@ export async function editConnection(scope: AccountScope, id: string, input: unk
       return updated;
     }).immediate();
     operation.markCommitted();
-    return answerStored(scope, written, health);
+    return answering(answerStored(scope, written, health), leftOut);
   });
 }
 export function removeConnection(scope: AccountScope, id: string): void {

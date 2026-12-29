@@ -51,7 +51,7 @@ for (const operation of ["create", "update"] as const) {
         : `host=mcp-private-host.example.org dbname=gis user=reader password=mcp-distinctive-password ${parameter}='${value}'`;
       const args = { name: "Candidate", ...(operation === "update" ? { id: "saved" } : {}) };
       try {
-        for (const [parameter, value] of [["channel_binding", "require"], ["sslrootcert", "/distinctive/mcp-certificate.pem"], ["oauth_scope", "distinctive-mcp-scope"]]) {
+        for (const [parameter, value] of [["gssencmode", "require"], ["sslrootcert", "/distinctive/mcp-certificate.pem"], ["oauth_scope", "distinctive-mcp-scope"]]) {
           const result = await client.callTool({ name: `${operation}_postgis_connection`, arguments: { ...args, url: string(parameter, value), host: "override.example.org", password: "mcp-override-secret", ssl: false } });
           const expected = { error: { code: "invalid_request", message: `This connection string uses the unsupported protection parameter ${parameter}; Dezfil supports connection fields, SSL and the certificate check.` } };
           expect.soft(result.isError).toBe(true);

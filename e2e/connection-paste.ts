@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.";
+const refusal = "This connection string uses the unsupported protection parameter oauth_scope; Dezfil supports connection fields, SSL and the certificate check.";
 export const refusedConnectionStrings = {
   uri: "postgres://changed:browser-refused-password@refused.example.org:6543/changed?channel_binding=require&oauth_scope=browser-refused-scope&sslmode=require",
   libpq: "host=refused.example.org port=6543 dbname=changed user=changed password=browser-refused-password channel_binding='require' oauth_scope='browser-refused-scope' sslmode=require",
@@ -48,6 +48,16 @@ export async function exerciseRefusedConnectionPaste(
   expect(fixture.submitted.at(-1)).toMatchObject({ host: "prior.example.org", port: "5433", database: "prior", username: "reader", password: "browser-prior-password", ssl: false });
   expect(fixture.submitted.at(-1)).not.toHaveProperty("url");
   await expect(scope.getByRole("alert")).toContainText("Prior source failure.");
+  // A string that asks for channel binding fills the form and holds both switches.
+  await url.fill("postgres://bound:browser-bound-password@bound.example.org/bound?sslmode=require&channel_binding=require");
+  await expect(notice).toHaveText("Dezfil can’t use channel_binding=require and left it out. The server’s certificate is checked instead.");
+  await expect(url).not.toHaveAttribute("aria-invalid");
+  await expect(scope.getByLabel("Host", { exact: true })).toHaveValue("bound.example.org");
+  for (const name of ["Require SSL for this connection", "Check the server's certificate"]) {
+    await expect(scope.getByLabel(name)).toBeChecked();
+    await expect(scope.getByLabel(name)).toBeDisabled();
+    await expect(scope.getByLabel(name)).toHaveAccessibleDescription("On, because this URL asks for a protected connection.");
+  }
   await url.fill("postgres://corrected:browser-corrected-password@corrected.example.org/corrected?sslmode=require&channel_binding=prefer");
   await expect(notice).toHaveCount(0);
   await expect(scope.getByRole("alert")).toHaveCount(0);

@@ -23,7 +23,7 @@ curl -s http://localhost:3000/api/account -H "Authorization: Bearer <YOUR_TOKEN>
 ```
 
 - `http://localhost:3000` is the address you open Dezfil at. Behind your own domain, use that address, such as `https://maps.example.com`.
-- `/api/account` is the operation: it reads the account the token belongs to.
+- `/api/account` reads the account the token belongs to.
 - `Authorization: Bearer` carries the token. [Make a token](#make-a-token) shows how to get one.
 
 ```json title="Output"
@@ -34,7 +34,7 @@ Paths carry no version number. Request bodies are JSON, except a file upload, wh
 
 Answers are JSON, except the files you download, such as exports, tiles and map pictures, and the assistant's reply, which streams as lines of JSON. A `204` answer, such as a deleted map's, has no body.
 
-The [operation reference](https://dezfil.io/docs/api/reference/) lists every operation with its parameters, body and answers. It is built from [`openapi.json`](openapi.json), an OpenAPI 3.1 description you can give to a client generator or an agent.
+The [operation reference](https://dezfil.io/docs/api/reference/) lists every operation with its parameters, body and answers. It is built from [`openapi.json`](openapi.json), an OpenAPI 3.1 description for a client generator or an agent.
 
 Your instance serves the same description at `/api/openapi.json`, and shows it as a reference at `/developer`. Both need you signed in.
 
@@ -57,7 +57,7 @@ Your instance serves the same description at `/api/openapi.json`, and shows it a
 
 Both act as your account, with its rights. A change sent with the session cookie must carry an `Origin` header with the instance's own address, as the app's pages do, or it answers `403 forbidden`.
 
-A token works from any script or program that reaches the instance. A web page on another site can't call the API, since the instance allows no cross-origin requests.
+A web page on another site can't call the API: the instance allows no cross-origin requests.
 
 A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and, unless [public access is paused](../self-host/configuration/rules.md#pause-public-access), a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
 
@@ -294,8 +294,9 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/maps/no-such-map -H "Aut
 - `sslmode=verify-full` requires SSL and a certificate a trusted authority issued for the host. `require` requires SSL alone. `prefer`, `disable` and `allow` don't.
 - Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. A saved check goes only with `sslVerify: false`: dropping SSL alone is refused.
 - `verify-ca`, an unknown mode, or two different modes are refused.
+- `channel_binding=require` is left out, with SSL and the certificate check on in its place; `leftOut` in the answer names it. With `ssl` or `sslVerify` false, a mode without SSL or a second value, it is refused.
 
-Some parameters ask for a protection Dezfil can't give. A string that gives one a value not listed here is refused before any contact:
+Some parameters ask for a protection Dezfil can't give. A value not listed here is refused before any contact:
 
 | Parameter | Values Dezfil accepts and leaves out |
 |---|---|
@@ -312,8 +313,8 @@ Some parameters ask for a protection Dezfil can't give. A string that gives one 
 | `scram_client_key`, `scram_server_key` | none |
 | `oauth_issuer`, `oauth_client_id`, `oauth_client_secret`, `oauth_scope` | none |
 
-- An empty value counts as left out. Names match in any case, and every time a name appears counts, so a later value can't hide a refused one.
-- The answer is `400 invalid_request`: "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check." The first refused parameter's name stands in place of `channel_binding`.
+- An empty value counts as left out. Names match in any case, and a later value can't hide a refused one.
+- The answer is `400 invalid_request`: "This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check." `sslrootcert` stands for the first refused parameter.
 
 ## Next steps
 

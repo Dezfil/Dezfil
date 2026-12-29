@@ -4,7 +4,7 @@
  * as the API, while persistence and source contact stay server-side.
  */
 
-import { unsupportedProtection } from "./protection-parameters";
+import { CHANNEL_BINDING, channelBinding, unsupportedProtection } from "./protection-parameters";
 
 export interface ConnectionValues {
   name: string;
@@ -28,6 +28,9 @@ export interface ParsedConnectionUrl {
   ssl?: boolean;
   /** Stated by verify-full and by require, which asks for SSL alone. */
   sslVerify?: boolean;
+  /** What the string asks for that Dezfil cannot use. With an entry here
+   * `ssl` and `sslVerify` are true, and stand in its place. */
+  leftOut?: string[];
 }
 
 export interface ConnectionEndpoint {
@@ -73,13 +76,32 @@ function sslMode(modes: string[]): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"
   return SSL_MODES[mode];
 }
 
-function assertProtections(entries: Iterable<[string, string]>): void {
+type Protections = Pick<ParsedConnectionUrl, "ssl" | "sslVerify" | "leftOut">;
+
+/** What a string asks of the connection's protection, or why it is refused.
+ * Every occurrence is read, whatever a later one says. */
+function protections(modes: string[], entries: [string, string][]): Protections {
+  const ssl = sslMode(modes);
   const name = unsupportedProtection(entries);
   if (name) {
     throw new ConnectionInputError(
       `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`,
     );
   }
+  const binding = channelBinding(entries);
+  if (!binding) return ssl;
+  if (binding === "disputed") {
+    throw new ConnectionInputError("This connection string gives channel_binding two different values. Keep one.");
+  }
+  // Modes are read again from every entry: one that the mode's own reading
+  // passes over, in capitals or behind a hash, still contradicts.
+  const weaker = (mode: string) => Object.hasOwn(SSL_MODES, mode) && !SSL_MODES[mode].ssl;
+  if (ssl.ssl === false || entries.some(([key, value]) => key.toLowerCase() === "sslmode" && weaker(value.toLowerCase()))) {
+    throw new ConnectionInputError(
+      `This connection string contradicts itself: ${CHANNEL_BINDING} asks for a protected connection, and its sslmode does not require SSL. Use sslmode=verify-full, or take ${CHANNEL_BINDING} out.`,
+    );
+  }
+  return { ssl: true, sslVerify: true, leftOut: [CHANNEL_BINDING] };
 }
 
 function parseKeyValue(text: string): { values: Record<string, string>; modes: string[]; entries: [string, string][] } | null {
@@ -131,19 +153,18 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
       if (!/^postgres(?:ql)?:$/.test(parsed.protocol) || !parsed.hostname) {
         throw new Error("invalid");
       }
-      const ssl = sslMode(parsed.searchParams.getAll("sslmode"));
       // A raw # does not terminate a libpq query. Inspect all protection
       // occurrences from the normalized URL, retaining its whitespace handling
       // and the shipped field and SSL-mode parsing.
       const queryAt = parsed.href.indexOf("?");
-      assertProtections(new URLSearchParams(queryAt < 0 ? "" : parsed.href.slice(queryAt + 1)));
+      const entries = [...new URLSearchParams(queryAt < 0 ? "" : parsed.href.slice(queryAt + 1))];
       return {
         host: parsed.hostname,
         port: parsed.port || undefined,
         database: decode(parsed.pathname.replace(/^\//, "")),
         username: decode(parsed.username),
         password: decode(parsed.password),
-        ...ssl,
+        ...protections(parsed.searchParams.getAll("sslmode"), entries),
       };
     } catch (error) {
       if (error instanceof ConnectionInputError) throw error;
@@ -156,15 +177,13 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
     throw new ConnectionInputError("That does not look like a Postgres URL.");
   }
   const { values, modes, entries } = parsed;
-  const ssl = sslMode(modes);
-  assertProtections(entries);
   return {
     host: values.host,
     port: values.port,
     database: values.dbname ?? values.database ?? "",
     username: values.user ?? values.username ?? "",
     password: values.password ?? "",
-    ...ssl,
+    ...protections(modes, entries),
   };
 }
 
@@ -192,7 +211,18 @@ function parsedUrl(input: Input): ParsedConnectionUrl {
   if (typeof input.url !== "string" || !input.url.trim()) {
     throw new ConnectionInputError("That does not look like a Postgres URL.");
   }
-  return parseConnectionUrl(input.url);
+  const parsed = parseConnectionUrl(input.url);
+  if (parsed.leftOut && (input.ssl === false || input.sslVerify === false)) {
+    throw new ConnectionInputError(
+      `The connection string asks for a protected connection with ${CHANNEL_BINDING}, so SSL and the certificate check stay on. Leave ssl and sslVerify out, or take ${CHANNEL_BINDING} out of the string.`,
+    );
+  }
+  return parsed;
+}
+
+/** What a request's connection string asks for that Dezfil left out. */
+export function connectionLeftOut(input: Input): string[] {
+  return parsedUrl(input).leftOut ?? [];
 }
 
 function portValue(input: Input, fromUrl: ParsedConnectionUrl, fallback: number): number {
