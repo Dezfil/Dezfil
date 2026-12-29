@@ -13,6 +13,7 @@ import { CanvasMinimap } from "./CanvasMinimap";
 import { CanvasNotices, type CanvasNotice } from "./CanvasNotices";
 import { useCanvasOpening } from "./canvas-opening";
 import { CanvasPane } from "./CanvasPane";
+import { EmptyCanvas } from "./EmptyCanvas";
 import { CanvasFurniture, bandReserve, freeRectOf } from "./CanvasFurniture";
 import { canvasHelperLayout, fitHelper } from "./assistant-layout";
 import type { WorkflowAssistant } from "./WorkflowAssistantHost";
@@ -436,12 +437,7 @@ function Canvas({
         </WorkflowStage>
         <CanvasNotices notice={notice} locked={lock.locked} onUnlock={lock.unlock} />
         {minimapShown ? <CanvasMinimap edges={graph.edges} /> : null}
-        {empty ? (
-          <p className={styles.emptyNote}>
-            <b>No nodes yet</b>
-            This workflow is empty.
-          </p>
-        ) : null}
+        {empty ? <EmptyCanvas /> : null}
       </div>
       <CanvasPane
         graph={graph}

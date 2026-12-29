@@ -50,7 +50,7 @@ const CEILINGS = {
   // use-canvas-editing beside the lock, how it opens (the view and the
   // minimap's rule) for canvas-opening, and how it moves by itself for
   // use-canvas-view.
-  "src/components/workflow-canvas/WorkflowCanvas.tsx": 487,
+  "src/components/workflow-canvas/WorkflowCanvas.tsx": 483,
 };
 
 let failed = false;

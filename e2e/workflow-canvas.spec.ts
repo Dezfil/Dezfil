@@ -474,6 +474,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await page.goto(`/workflows/${bare}`);
     await settled(page);
     await expect(page.getByText("No nodes yet")).toBeVisible();
+    await expect(page.getByText("Drag a table from Sources onto the canvas, then a tool from Tools.")).toBeVisible();
     await expect(nodes(page)).toHaveCount(0);
     await readThenWriteBrowserSetup(page, `/api/recipes/${bare}`, () => ({ method: "PUT", path: `/api/recipes/${bare}/layout`, body: { sources: { [other]: { x: 40, y: 40 } } } })).then(result => result.json);
     await page.reload();
