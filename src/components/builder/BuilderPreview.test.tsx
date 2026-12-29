@@ -1,4 +1,4 @@
-import { act, useEffect } from "react";
+import { act, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
@@ -17,7 +17,7 @@ import { wire } from "../workflow-canvas/fetch-wire";
 import { BuilderPreview } from "./BuilderPreview";
 import { PublishControl } from "./publish/PublishControl";
 import { NOTHING_UNSAVED, useUnsavedMap } from "./unsaved/marks";
-import type { useBuilderMutations } from "./use-builder-mutations";
+import { useBuilderMutations } from "./use-builder-mutations";
 
 /**
  * [Preview] in the Publish panel, the page it opens over the builder, and the
@@ -73,8 +73,20 @@ function Editor({ widget }: { widget: MapWidget | null }) {
   return null;
 }
 
-async function builder({ me = LENA, shown = map(), mutations = {}, widget = null }: {
-  me?: typeof LENA; shown?: MapWithLayers; mutations?: Partial<Mutations>; widget?: MapWidget | null;
+/** The builder's own saves in the place of a stand-in for them, so that a
+ * failure counts here however they keep it. */
+function Saves({ stored, tell, children }: { stored: MapWithLayers; tell: (saves: Mutations) => void; children: (held: MapWithLayers, saves: Mutations) => ReactNode }) {
+  const [held, setMap] = useState<MapWithLayers | null>(stored);
+  const rendersRef = useRef({});
+  const saves = useBuilderMutations({ mapId: stored.id, map: held, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
+  const { applyMapResponse } = saves;
+  useEffect(() => { applyMapResponse(stored as MapWithLayers & { editRevision: string }, false, Infinity); }, [applyMapResponse, stored]);
+  useEffect(() => { tell(saves); });
+  return children(held!, saves);
+}
+
+async function builder({ me = LENA, shown = map(), mutations = {}, widget = null, saving = false }: {
+  me?: typeof LENA; shown?: MapWithLayers; mutations?: Partial<Mutations>; widget?: MapWidget | null; saving?: boolean;
 } = {}) {
   const host = installDomHost();
   const steps: (() => void)[] = [];
@@ -108,17 +120,16 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const sequence = new DocumentSequence("m");
+  const built = (held: MapWithLayers, saves: Mutations) => (
+    <BuilderPreview map={held} mutations={saves} unsaved={NOTHING_UNSAVED} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS}>
+      <main><PublishControl map={held} onChange={() => {}} /><Editor widget={widget} /></main>
+    </BuilderPreview>
+  );
+  let saves!: Mutations;
   const draw = (now: Partial<Mutations>) => step(() => root.render(
     <SignedIn account={me}>
-      <BuilderPreview
-        map={shown}
-        mutations={{ sequence, stale: false, pendingSaves: 0, savedMap: null, legendLive: {}, failures: {}, ...now } as unknown as Mutations}
-        unsaved={NOTHING_UNSAVED}
-        basemapUrl={BASEMAPS[0].url}
-        basemaps={BASEMAPS}
-      >
-        <main><PublishControl map={shown} onChange={() => {}} /><Editor widget={widget} /></main>
-      </BuilderPreview>
+      {saving ? <Saves stored={shown} tell={(now) => { saves = now; }}>{built}</Saves>
+        : built(shown, { sequence, stale: false, pendingSaves: 0, savedMap: null, legendLive: {}, failures: {}, ...now } as unknown as Mutations)}
     </SignedIn>,
   ));
   await draw(mutations);
@@ -126,7 +137,9 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   const button = () => page.querySelector("[data-map-preview-open]");
   const over = () => host.document.documentElement.children.find((el) => el.hasAttribute("data-map-preview")) ?? null;
   return {
-    host, page, sequence, draw, button, over,
+    host, page, sequence, draw, button, over, step,
+    saves: () => saves,
+    pending: w.pending,
     press: () => step(() => { button()!.focus(); button()!.click(); }),
     asked: () => w.calls.map((c) => `${c.method} ${c.path}`).filter((c) => /preview|published\//.test(c)),
     answer: (body: ViewData) => step(() => w.calls.filter((c) => c.path.includes("/preview")).at(-1)!.ok(body)),
@@ -145,6 +158,8 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
     entry: () => at,
   };
 }
+
+type Built = Awaited<ReturnType<typeof builder>>;
 
 describe("[Preview] in the Publish panel", () => {
   const live = map({ published: true, publishedAt: "2026-09-01T00:00:00Z" });
@@ -290,5 +305,17 @@ describe("the card beside the map's name", () => {
     // Said once to whoever cannot see the card, and nothing beside it says it again.
     expect(b.over()!.querySelector("[data-state-news]")?.textContent).toBe(words);
     expect(b.over()!.querySelector("[data-layer-failed]")).toBeNull();
+  });
+
+  it.each([
+    ["the map", (b: Built) => void b.saves().patchMap({ note: "Out of date" }), "/api/maps/m"],
+    ["a layer", (b: Built) => void b.saves().patchLayer("collisions", { name: "Crashes" }), "/api/layers/collisions"],
+  ])("counts a save of %s that the server refused, however the builder keeps it", async (_, change, path) => {
+    const b = await builder({ saving: true });
+    await b.step(() => change(b));
+    await b.step(() => b.pending("PATCH", path)[0].refuse(400, "invalid_request", "This change is not valid."));
+    await b.press();
+    await b.answer(view());
+    expect(b.says()).toBe(UNSAVED);
   });
 });
