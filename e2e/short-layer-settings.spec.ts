@@ -72,6 +72,8 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
     const same = () => map.evaluate(() => (window as { __same?: boolean }).__same === true);
 
     await test.step("on, by keyboard: the map in the other tab follows with no load", async () => {
+      // A key pressed before React has the switch in hand is forgotten.
+      await expect.poll(() => toggle.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$")))).toBe(true);
       await toggle.focus();
       await settings.keyboard.press("Space");
       await expect(toggle).toBeChecked();
