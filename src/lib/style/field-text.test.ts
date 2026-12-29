@@ -35,12 +35,12 @@ describe("a number in the pop-up and the hint", () => {
 });
 
 describe("a field whose numbers name something", () => {
-  it.each(["id", "ID", "osm_id", "osmId", "OSMId", "OBJECTID", "country code", "code", "tag-key", "zip", "ZIP5", "Postcode", "postCode", "plz", "PLZ2024", "plz_2024", "year", "built_year", "Jahr", "gemeindeschlüssel key", "date"])("knows %s", (field) => {
+  it.each(["id", "ID", "osm_id", "osmId", "OSMId", "OBJECTID", "country code", "code", "tag-key", "zip", "ZIP5", "Postcode", "postCode", "plz", "PLZ2024", "plz_2024", "year", "built_year", "Jahr", "gemeindeschlüssel key", "date", "h3", "H3_index", "cell", "geohash"])("knows %s", (field) => {
     expect(namesSomething(field)).toBe(true);
   });
 
   // The word has to stand by itself: a part of a longer one says nothing.
-  it.each(["population", "paid", "grid", "width", "valid", "monkeys", "years", "encoded", "number_of_people", "idle", "zipper", "Σ", ""])("counts with %s", (field) => {
+  it.each(["population", "paid", "grid", "width", "valid", "monkeys", "years", "encoded", "number_of_people", "idle", "zipper", "bach3", "h30", "cell_count", "Σ", ""])("counts with %s", (field) => {
     expect(namesSomething(field)).toBe(false);
   });
 });

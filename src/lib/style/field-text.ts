@@ -16,7 +16,12 @@ const NAMING_WORDS = new Set([
   "year", "yr", "jahr", "date", "datum",
   "ags", "ars", "fips", "nuts", "isbn", "ean", "gtin",
   "phone", "tel", "telefon", "fax",
+  "geohash", "quadkey",
 ]);
+
+/** The index of a hexagon: the digit belongs to the word, and the tools
+ * here call the whole field `cell`. */
+const HEXAGON = /(?<![\p{L}\p{N}])h3(?!\p{N})|^cell$/iu;
 
 /** A field's name in words: apart at every sign that is no letter or digit,
  * between letters and digits, and at the humps of camelCase. */
@@ -35,7 +40,7 @@ function words(field: string): string[] {
  * year, by the field's whole name or one word of it. The data itself does not
  * say which a number is. */
 export function namesSomething(field: string): boolean {
-  return words(field).some((word) => NAMING_WORDS.has(word));
+  return HEXAGON.test(field) || words(field).some((word) => NAMING_WORDS.has(word));
 }
 
 /** A number with commas in a whole part of five digits or more. The digits
