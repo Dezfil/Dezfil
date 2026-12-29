@@ -141,38 +141,38 @@
       "scene": "first-map-finished",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 130708
+      "bytes": 129950
     },
     {
       "file": "start/first-map-finished.webp",
       "scene": "first-map-finished",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 159152
+      "bytes": 158496
     },
     {
       "file": "start/first-map-publish.dark.webp",
       "scene": "first-map-publish",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
-      "width": 1112,
-      "height": 472,
-      "bytes": 18262,
+      "version": "0.12.0",
+      "date": "2026-12-29",
+      "width": 1088,
+      "height": 548,
+      "bytes": 21696,
       "crop": {
-        "x": 884,
+        "x": 896,
         "y": 0,
-        "width": 556,
-        "height": 236
+        "width": 544,
+        "height": 274
       }
     },
     {
@@ -180,16 +180,16 @@
       "scene": "first-map-publish",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
-      "width": 1112,
-      "height": 472,
-      "bytes": 21162,
+      "version": "0.12.0",
+      "date": "2026-12-29",
+      "width": 1088,
+      "height": 548,
+      "bytes": 23946,
       "crop": {
-        "x": 884,
+        "x": 896,
         "y": 0,
-        "width": 556,
-        "height": 236
+        "width": 544,
+        "height": 274
       }
     },
     {
@@ -265,22 +265,22 @@
       "scene": "what-is-dezfil-data",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 136834
+      "bytes": 136908
     },
     {
       "file": "start/what-is-dezfil-data.webp",
       "scene": "what-is-dezfil-data",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 161472
+      "bytes": 161518
     },
     {
       "file": "start/what-is-dezfil-home.dark.webp",
@@ -381,7 +381,7 @@
       "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 159226
+      "bytes": 159198
     },
     {
       "file": "start/what-is-dezfil-workflow.webp",
@@ -392,29 +392,29 @@
       "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 143392
+      "bytes": 143518
     },
     {
       "file": "use/assistant-builder.dark.webp",
       "scene": "assistant-builder",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 181728
+      "bytes": 181140
     },
     {
       "file": "use/assistant-builder.webp",
       "scene": "assistant-builder",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 200400
+      "bytes": 199700
     },
     {
       "file": "use/assistant-confirm.dark.webp",
@@ -557,33 +557,33 @@
       "scene": "build-a-map-builder",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 167642
+      "bytes": 166932
     },
     {
       "file": "use/build-a-map-builder.webp",
       "scene": "build-a-map-builder",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 196508
+      "bytes": 195888
     },
     {
       "file": "use/build-a-map-draw.dark.webp",
       "scene": "build-a-map-draw",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 1976,
       "height": 1648,
-      "bytes": 116324,
+      "bytes": 115324,
       "crop": {
         "x": 438,
         "y": 62,
@@ -596,11 +596,11 @@
       "scene": "build-a-map-draw",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 1976,
       "height": 1648,
-      "bytes": 140838,
+      "bytes": 137420,
       "crop": {
         "x": 438,
         "y": 62,
@@ -613,22 +613,22 @@
       "scene": "build-a-map-hex-bins",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 144390
+      "bytes": 143774
     },
     {
       "file": "use/build-a-map-hex-bins.webp",
       "scene": "build-a-map-hex-bins",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 168192
+      "bytes": 167412
     },
     {
       "file": "use/import-data-add-data.dark.webp",
@@ -652,11 +652,11 @@
       "scene": "import-data-add-data",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 1616,
       "height": 820,
-      "bytes": 41280,
+      "bytes": 41266,
       "crop": {
         "x": 316,
         "y": 245,
@@ -827,11 +827,11 @@
       "scene": "settings-maps-list",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2704,
       "height": 832,
-      "bytes": 52858,
+      "bytes": 58612,
       "crop": {
         "x": 80,
         "y": 128,
@@ -844,11 +844,11 @@
       "scene": "settings-maps-list",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2704,
       "height": 832,
-      "bytes": 58640,
+      "bytes": 64386,
       "crop": {
         "x": 80,
         "y": 128,
@@ -861,11 +861,11 @@
       "scene": "share-and-publish-export-image",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2736,
       "height": 1736,
-      "bytes": 133722,
+      "bytes": 133354,
       "crop": {
         "x": 36,
         "y": 16,
@@ -878,11 +878,11 @@
       "scene": "share-and-publish-export-image",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2736,
       "height": 1736,
-      "bytes": 152502,
+      "bytes": 152358,
       "crop": {
         "x": 36,
         "y": 16,
@@ -929,16 +929,16 @@
       "scene": "share-and-publish-share-dialog",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 1176,
-      "height": 848,
-      "bytes": 25794,
+      "height": 940,
+      "bytes": 33656,
       "crop": {
         "x": 426,
-        "y": 238,
+        "y": 215,
         "width": 588,
-        "height": 424
+        "height": 470
       }
     },
     {
@@ -946,16 +946,16 @@
       "scene": "share-and-publish-share-dialog",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 1176,
-      "height": 848,
-      "bytes": 25878,
+      "height": 940,
+      "bytes": 33776,
       "crop": {
         "x": 426,
-        "y": 238,
+        "y": 215,
         "width": 588,
-        "height": 424
+        "height": 470
       }
     },
     {
@@ -1191,11 +1191,11 @@
       "scene": "widgets-and-tools-tool-form",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 732,
       "height": 1696,
-      "bytes": 37384,
+      "bytes": 37386,
       "crop": {
         "x": 426,
         "y": 50,
@@ -1208,11 +1208,11 @@
       "scene": "widgets-and-tools-tool-form",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 732,
       "height": 1696,
-      "bytes": 39140,
+      "bytes": 39156,
       "crop": {
         "x": 426,
         "y": 50,
@@ -1225,22 +1225,22 @@
       "scene": "widgets-and-tools-widgets",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 138152
+      "bytes": 137526
     },
     {
       "file": "use/widgets-and-tools-widgets.webp",
       "scene": "widgets-and-tools-widgets",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 165998
+      "bytes": 165362
     },
     {
       "file": "use/workflows-canvas.dark.webp",
@@ -1251,7 +1251,7 @@
       "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 97288
+      "bytes": 98086
     },
     {
       "file": "use/workflows-canvas.webp",
@@ -1262,7 +1262,7 @@
       "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 93722
+      "bytes": 93594
     },
     {
       "file": "use/workflows-node-panel.dark.webp",
