@@ -99,6 +99,7 @@ test("the path, the titles, the instance name and the re-measure", async ({
     database: "harbour",
     username: "dezfil_ro",
     ssl: true,
+    sslVerify: false,
     createdAt: "2026-08-31T08:00:00.000Z",
     status: "connected",
     lastCheckedAt: "2026-08-31T08:00:00.000Z",
@@ -330,13 +331,13 @@ test("the path, the titles, the instance name and the re-measure", async ({
   });
 
   let token = "";
-  await test.step("the published viewer shows no chip, no segment, an unchanged title", async () => {
+  await test.step("the published viewer shows no chip and no segment, and its title names the map alone", async () => {
     token = await publishMap(page, filedMapId);
     await page.goto(`/v/${token}`);
     await expect(page.getByText(MAP_RENAMED).first()).toBeVisible({
       timeout: 30_000,
     });
-    await title(page).toBe("Dezfil");
+    await title(page).toBe(`${MAP_RENAMED} · Dezfil`);
     await expect(chip(page)).toHaveCount(0);
     await expect(page.getByText(PROJECT_120)).toHaveCount(0);
     await expect(page.getByText(INSTANCE, { exact: true })).toHaveCount(0);
@@ -438,8 +439,9 @@ test("the builder's header card reaches the layer pane's right edge at both widt
 // The card reaches the pane on every surface that has one ----
 
 const RECIPE_SHORT = `W${runId}`;
-// Past the pane-aligned width and short of the name's cap (300 px on
-// the canvas, more over an open map).
+// Past the pane-aligned width and short of the name's cap, 300 px on
+// the canvas. Over an open map the path is shorter and the name has no cap
+// but the bar's room, so what passes the pane there is a longer name.
 // Re-spaced, with the mid margin below. The card used to carry ~74 px
 // of reserved status width, and the ladder this step climbs — aligned,
 // then past the pane, then stopped at the name's cap — was spaced
@@ -449,6 +451,7 @@ const RECIPE_SHORT = `W${runId}`;
 // px wide, not 125. The relations the step asserts are unchanged; what
 // they are asserted with fits the card the path actually needs.
 const RECIPE_MID = `Catchments near tram stations ${runId}`;
+const MAP_MID = `Catchments near tram stations and their bus stops ${runId}`;
 // Past the cap, twice: the two must lay out the same width.
 const RECIPE_LONG = `Regional accessibility of primary care practices by public transport, weekday morning peak ${runId}`;
 const RECIPE_LONGER = `${RECIPE_LONG} draft v3`;
@@ -573,22 +576,24 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
 
   await test.step("a path too long for the aligned width grows the card past the pane; a longer one stops at the name's cap; the clearance holds throughout", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const cases: [string, string, (name: string) => Promise<unknown>, ReturnType<Page["locator"]>][] = [
+    const cases: [string, string, string, (name: string) => Promise<unknown>, ReturnType<Page["locator"]>][] = [
       [
         "workflow canvas",
         `/workflows/${recipeId}`,
+        RECIPE_MID,
         (name) => readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "PATCH", path: `/api/recipes/${recipeId}`, body: { name } })).then(result => result.json),
         canvasPane,
       ],
       [
         "builder",
         `/maps/${mapId}`,
+        MAP_MID,
         (name) => patchMap(page, mapId, { name }),
         builderPane,
       ],
     ];
-    for (const [surface, route, rename, pane] of cases) {
-      await rename(RECIPE_MID);
+    for (const [surface, route, middle, rename, pane] of cases) {
+      await rename(middle);
       await page.goto(route);
       const mid = await edges(page, pane);
       expect(

@@ -542,7 +542,7 @@ const widgetsSwitchKnob: Member = {
 /** A basemap's card not in use: the one in use takes the accent as its own. */
 const basemapCard: Member = {
   role: "block", what: "a basemap's card in the Basemap tab",
-  at: (p) => p.locator('[data-builder-pane] button[class*="BasemapPanel-module"][class*="__card"][data-active="false"]').first(),
+  at: (p) => p.locator('[data-builder-pane] button[data-active="false"]:has([data-style])').first(),
 };
 const toolsDrawer: Member = { role: "glass-panel", what: "the Tools drawer", at: (p) => p.locator("[data-recipe-drawer]") };
 const toolResult: Member = { role: "block", what: "a tool's result block", at: (p) => p.locator("[data-recipe-drawer] [data-result-section]") };

@@ -434,7 +434,7 @@ async function readBlocks(page: Page, theme: Theme, where: string): Promise<void
   await inspectorTab(page, "Basemap");
   await expectMember({
     kind: "block", what: "a basemap's card not in use", corner: CORNER.lg,
-    at: (p) => p.locator('[data-builder-pane] button[class*="BasemapPanel-module"][class*="__card"][data-active="false"]').first(),
+    at: (p) => p.locator('[data-builder-pane] button[data-active="false"]:has([data-style])').first(),
   }, page, theme, where);
   await inspectorTab(page, "Layers");
   if ((await page.locator('[data-layer-list] li[data-selected="true"]').count()) === 0) await page.locator("[data-layer-list] [data-layer-select]").first().click();
