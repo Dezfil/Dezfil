@@ -1479,6 +1479,12 @@ textarea.kit-field-field {
   color: var(--danger);
 }
 
+/* What to know about a field where nothing is wrong with it. */
+.kit-field-message[data-tone="warn"],
+.kit-field-message[data-tone="warn"] svg {
+  color: var(--warn);
+}
+
 /* What a message says to a reader who does not see it. It stands before
    there is a message, so the first one is heard, and out of the flow, so it
    never adds a gap. */
