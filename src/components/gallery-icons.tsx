@@ -67,9 +67,12 @@ export const IconLink = () => (
   </Stroke>
 );
 
+/** Publish: the globe the builder's publish panel marks a public map with, at
+ * the gallery's weight. An arrow that points up reads as an upload. */
 export const IconPublish = () => (
   <Stroke>
-    <path d="M12 19V5M5 12l7-7 7 7" />
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z" />
   </Stroke>
 );
 

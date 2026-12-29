@@ -7,6 +7,7 @@ import { WorkflowsScreen } from "./WorkflowsScreen";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
 import { datasetProjectFact } from "./scope/model";
 import { SignedIn } from "./sharing/signed-in";
+import { GlobeIcon } from "./ui/icons";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -200,6 +201,17 @@ describe("one's own work still filed in a project one is not in", () => {
       expect(html, name).not.toContain("not in a project");
       expect(html, name).toMatch(new RegExp(`aria-label="[^"]*project[^"]*: ${name}"`, "i"));
     }
+  });
+});
+
+describe.each(["grid", "list"] as const)("Publish on a draft of one's own (%s)", (layout) => {
+  it("has the publish panel's globe for its sign, and keeps its name and hint", () => {
+    lists.view = layout;
+    lists.world = { projects, all: [], scoped: [map("m-bo", "Berth occupancy", bo)] };
+    const html = asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
+    const button = /<button data-hint="Publish map" aria-label="Publish Berth occupancy".*?<\/button>/.exec(html)![0];
+    const figure = (drawn: string) => drawn.match(/<(circle|path)[^>]*>/g);
+    expect(figure(button)).toEqual(figure(renderToStaticMarkup(<GlobeIcon />)));
   });
 });
 
