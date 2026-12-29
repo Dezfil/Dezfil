@@ -11,6 +11,14 @@
   --stage-stack-left: 0px;
 }
 
+/* A window too narrow for the widget column beside what this page says at the
+   top left: the column starts under it. */
+@media (max-width: 770px) {
+  :global(body[data-map-reader]) {
+    --rail-lead: var(--reader-lead, 0px);
+  }
+}
+
 /* The control stack: top right, flush with the stage's inset. */
 .stack {
   position: absolute;

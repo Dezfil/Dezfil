@@ -1,6 +1,6 @@
 /** How far the widget column gives way to what the reader's page says over
  * the map, where a window is too narrow for both side by side
- * (Widgets.module.css). As a ref: it measures the box while it stands there. */
+ * (MapReader.module.css). As a ref: it measures the box while it stands there. */
 export function leadRoom(box: HTMLElement | null): (() => void) | undefined {
   if (!box || typeof ResizeObserver === "undefined") return;
   const { style } = document.body;

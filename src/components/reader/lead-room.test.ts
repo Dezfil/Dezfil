@@ -26,8 +26,10 @@ it("keeps the widget column under what stands over the map, as tall as that is a
 });
 
 it("is read by the column on narrow windows alone", () => {
-  const sheet = readFileSync("src/components/widgets/Widgets.module.css", "utf8");
-  const uses = sheet.split("--reader-lead").length - 1, narrow = /@media \(max-width: 770px\) \{\s*:global\(body\[data-map-reader\]\) \.rail \{([^}]*)\}/.exec(sheet)?.[1] ?? "";
-  expect(narrow.split("--reader-lead").length - 1).toBe(2);
-  expect(uses).toBe(2);
+  const own = readFileSync("src/components/reader/MapReader.module.css", "utf8"), shared = readFileSync("src/components/widgets/Widgets.module.css", "utf8");
+  const narrow = /@media \(max-width: 770px\) \{\s*:global\(body\[data-map-reader\]\) \{([^}]*)\}/.exec(own)?.[1] ?? "";
+  expect(narrow).toContain("--rail-lead: var(--reader-lead, 0px);");
+  expect(own.split("--rail-lead").length - 1).toBe(1);
+  const rail = /:global\(body\[data-map-reader\]\) \.rail \{([^}]*)\}/.exec(shared)?.[1] ?? "";
+  expect(rail.split("--rail-lead, 0px").length - 1).toBe(2);
 });
