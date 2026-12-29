@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { StageButton } from "../../map/StageStack";
 import { Button } from "../../ui/Button";
+import { handFocusBack } from "../../ui/focus-for-now";
 import {
   CursorIcon,
   DrawCircleIcon,
@@ -66,7 +68,8 @@ export function DrawDock({
   onDeleteSelected: (selection: DrawSelection) => void;
   /** Hears how high the bar stands, for what keeps clear of it. */
   onHeight?: (height: number) => void;
-  /** The button that opens drawing: it takes the focus over from Done. */
+  /** The button that opens drawing. It takes the focus over from Done
+   * pressed by keyboard, where it is still there. */
   pencilRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const mode = useDrawMode();
@@ -108,9 +111,11 @@ export function DrawDock({
               if (e.key === "Enter") e.stopPropagation();
             }}
             onClick={(e) => {
-              finishDraw();
-              // Pressed by keyboard, it leaves with the focus on it.
-              if (e.detail === 0) pencilRef?.current?.focus();
+              // The bar leaves with the focus on it, and in a window that
+              // became a phone's the pencil leaves too. So the page is
+              // drawn first, and the focus goes to what is there then.
+              flushSync(finishDraw);
+              if (e.detail === 0) handFocusBack(pencilRef?.current ?? null);
             }}
           >
             Done

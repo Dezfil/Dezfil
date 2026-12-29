@@ -2,15 +2,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { cssRules } from "../../testing/css-rules";
-import { HostElement, installDomHost } from "../../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../../testing/dom-host";
 import { SaveWatch } from "../../save-again";
 import { BuilderStageControls } from "../BuilderStageControls";
-import { openDraw, resetDraw } from "./draw-mode";
+import { openDraw, resetDraw, useDrawMode } from "./draw-mode";
 
 /**
  * Where the draw bar stands: in the middle of the stage and never over the
  * map's buttons, with what the map says of its saves under it and not
- * behind it.
+ * behind it. And where the focus goes when it leaves.
  */
 
 const BAR = "src/components/builder/draw/draw.module.css", STAGE = "src/components/builder/MapBuilder.module.css";
@@ -73,4 +73,42 @@ it("hands the bar's height to the corner, only while the bar is there", async ()
   expect(corner().style["--draw-bar-height"]).toBe("93px");
   await show(false);
   expect(corner().hasAttribute("data-under-draw-bar")).toBe(false);
+});
+
+function Page() {
+  const draw = { mode: useDrawMode(), session: { session: null, waiting: [] }, selectedRing: null };
+  return (
+    <main>
+      <h1>Harbours</h1>
+      <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false} onMapFull={() => {}}
+        drawCamera={{} as never} draw={draw as never} saving={false} saves={new SaveWatch()} notice={null} />
+    </main>
+  );
+}
+
+it.each([
+  ["the pencil", 1280, "Draw", 0],
+  ["the map's name, where the pencil left with the bar", 700, null, 0],
+  ["nothing, when Done is clicked", 1280, null, 1],
+])("hands the focus from Done to %s", async (_where, width, pencil, detail) => {
+  const host = installDomHost();
+  const frame = Object.assign(host.document.documentElement, { clientWidth: 1280, clientHeight: 800 });
+  const root = createRoot(host.document.body.appendChild(host.document.createElement("div")) as unknown as Element);
+  leave = () => { act(() => { resetDraw(); root.unmount(); }); host.uninstall(); };
+  const named = (name: string) =>
+    host.document.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === name || b.textContent === name) ?? null;
+  await act(async () => root.render(<Page />));
+  await act(async () => openDraw());
+  // The window gets narrow while drawing is on.
+  await act(async () => { frame.clientWidth = width; host.window.dispatchEvent({ type: "resize" }); });
+  expect(named("Finish drawing")).not.toBeNull();
+  await act(async () => {
+    named("Done")!.dispatchEvent(Object.assign(new HostEvent("click", { bubbles: true, cancelable: true }), { detail }));
+  });
+  expect(named("Done")).toBeNull();
+  expect(named("Draw") === null).toBe(width < 760);
+  const holds = host.document.activeElement;
+  if (detail > 0) expect(holds).toBeNull();
+  else expect(holds).toBe(pencil ? named(pencil) : host.document.querySelector("h1"));
+  if (holds) expect(holds.isConnected).toBe(true);
 });
