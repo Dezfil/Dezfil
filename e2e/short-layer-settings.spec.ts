@@ -133,14 +133,13 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
       expect(await same()).toBe(true);
     });
 
-    await test.step("a refused write changes neither page", async () => {
+    await test.step("a refused write says why in the row and changes no panel", async () => {
       await settings.route("**/api/settings", (route) => route.request().method() === "PATCH"
         ? route.fulfill({ status: 400, json: { error: { code: "invalid_request", message: "look.layerPanel: Expected one of full, short." } } })
         : route.continue());
       await toggle.click();
       await expect(settings.locator("#set-layer-panel")).toContainText("Expected one of full, short.");
-      await expect(toggle).toBeChecked();
-      expect(await rootLook(map)).toEqual({ "data-look-layerpanel": "short" });
+      for (const page of [settings, map]) expect(await rootLook(page)).toEqual({ "data-look-layerpanel": "short" });
       await settings.unroute("**/api/settings");
     });
 
