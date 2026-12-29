@@ -176,16 +176,16 @@ export function conditionWords(step: WorkflowStep): string[] {
   return words;
 }
 
+/** Where the node's result comes from, or null where the reader is not told:
+ * one that is there and not theirs to see names no run. */
+function resultOf(step: WorkflowStep): string | null {
+  if (step.templateResult) return "the template's result";
+  if (step.lastSuccessAt) return `last successful run ${formatRelativeTime(step.lastSuccessAt)}`;
+  return step.conditions.includes("output_unavailable") ? null : "never run successfully";
+}
+
 export function disclosureOf(step: WorkflowStep, label: string, outputName: string): string {
-  const parts = [label];
-  if (outputName) parts.push(outputName);
-  parts.push(conditionWords(step).join(", "));
-  parts.push(
-    step.lastSuccessAt
-      ? `last successful run ${formatRelativeTime(step.lastSuccessAt)}`
-      : "never run successfully",
-  );
-  return parts.join(" · ");
+  return [label, outputName, conditionWords(step).join(", "), resultOf(step)].filter(Boolean).join(" · ");
 }
 
 /**

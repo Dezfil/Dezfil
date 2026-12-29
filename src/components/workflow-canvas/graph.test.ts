@@ -255,6 +255,15 @@ describe("the canvas graph", () => {
     const never = graph([step({ id: "n", operation: "buffer", parameters: { input: "stations", name: "n_out" }, reads: ["stations"] })]).members.find((m) => m.kind === "node");
     expect(never?.kind === "node" && never.disclosure).toBe("Buffer · n_out · never run · never run successfully");
   });
+
+  it("says of a template's result, and of one the reader cannot see, nothing about a run", () => {
+    const said = (over: Partial<WorkflowStep>) => {
+      const n = graph([step({ id: "n", operation: "buffer", parameters: { input: "stations", name: "n_out" }, reads: ["stations"], ...over })]).members.find((m) => m.kind === "node");
+      return n?.kind === "node" ? n.disclosure : null;
+    };
+    expect(said({ conditions: ["current"], condition: "current", templateResult: { template: "busy", version: 1 } })).toBe("Buffer · n_out · up to date · the template's result");
+    expect(said({ conditions: ["output_unavailable"], condition: "output_unavailable" })).toBe("Buffer · n_out · output not available");
+  });
 });
 
 /** a step whose operation the catalog does not serve
