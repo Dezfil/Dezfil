@@ -31,9 +31,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- **Settings** › **Appearance** has a last card, **Extras**, with a switch that starts off:
+  **Short layer settings**. With it on, a layer's settings show only the types that fit the
+  layer and say why the others are missing, and the sections you rarely change start closed
+  and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
+  a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
+  `short`.
+- A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
+  a closed **Filters** section says how many filters are in it, as in "Filters · 1".
 
 ### Changed
 
+- While a layer is open in the map builder, its row stays at the top of the panel as its
+  settings are scrolled, so its name, its eye and its menu are at hand and a click on it
+  closes the layer. The row stays in view when the layer closes.
+- A layer that is still being read says "Loading…" in its row, where three dots stood.
+- A widget's row has the eye of a layer's row and a menu with **Widget options** and
+  **Delete widget**, as its card on the map has, in place of the bin. For a note the words
+  are **Note options** and **Delete note**, on its card too.
+- The kinds of widgets are called **Number**, **Categories**, **Histogram** and **Note**
+  wherever you read them. The API keeps `formula` and `category`.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their
@@ -155,9 +172,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   layer.
 - A pop-up with more than the map has room for scrolls inside, by finger and by keyboard.
 - A click on the preview of an image export opens no pop-up.
+- While you draw on a map, one bar at the top holds the tools, what the picked tool does
+  and **Done**, which ends drawing. A line with two points or more, or a polygon with
+  three or more, is finished by it first. The words stood at the bottom of the map, and
+  nothing named the way out while a tool was picked.
+- What a map says of its saves stands under that bar. It was squeezed in beside the tools.
 
 ### Fixed
 
+- A layer's filters follow its data. After its query was changed, or a shape was drawn into
+  it, they kept offering the old values and ranges until the layer was closed and opened.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.
@@ -173,6 +197,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   away after a second.
 - The green color a place has under the pointer goes when the pointer leaves the map. The
   last place stayed green. The place an open pop-up is about keeps its own color.
+- The notice that a drawing is saved counts the shapes that were still being saved when
+  you ended it, and waits for them. It left them out, or did not come at all.
+- With the map in full screen the draw tools stand under the header, in the middle of the
+  free map. They stood at its height, where its cards could cover them.
+- The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
+  one of them put a point on the map behind it.
 
 ## [0.12.0]
 

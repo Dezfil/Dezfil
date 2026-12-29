@@ -1,0 +1,123 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { cssRules } from "../../testing/css-rules";
+import { HostElement, HostEvent, installDomHost } from "../../testing/dom-host";
+import { SaveWatch } from "../../save-again";
+import { BuilderStageControls } from "../BuilderStageControls";
+import { openDraw, resetDraw, useDrawMode } from "./draw-mode";
+
+/**
+ * Where the draw bar stands: in the middle of the stage and never over the
+ * map's buttons, with what the map says of its saves under it and not
+ * behind it. And where the focus goes when it leaves.
+ */
+
+const BAR = "src/components/builder/draw/draw.module.css", STAGE = "src/components/builder/MapBuilder.module.css";
+const value = (file: string, selector: string, name: string) =>
+  cssRules(file).filter((rule) => rule.selector === selector)
+    .map(({ body }) => new RegExp(`(?:^|;)\\s*${name}:\\s*([^;]+)`).exec(body)?.[1].replace(/\s+/g, " ").trim()).find(Boolean);
+const FULL = ":global(body[data-map-full]) ", PHONE = ":global(body[data-builder-phone]) ";
+
+it("starts where the corner beside the buttons starts, and leaves as much at the other side", () => {
+  const beside = value(STAGE, ".statusCorner", "left");
+  expect(beside).toBe("calc(16px + var(--stage-stack-left))");
+  expect([value(BAR, ".dock", "left"), value(BAR, ".dock", "right")]).toEqual([beside, beside]);
+  // As wide as its words ask for, up to that room.
+  expect([value(BAR, ".dock", "width"), value(BAR, ".dock", "margin-inline")]).toEqual(["fit-content", "auto"]);
+  for (const part of [".dockTools", ".dockGroup"]) expect(value(BAR, part, "flex-wrap"), part).toBe("wrap");
+  // Fullscreen: the same room between the floating panels.
+  expect(value(BAR, `${FULL}.dock`, "left")).toBe(value(STAGE, `${FULL}.statusCorner`, "left"));
+  expect(value(BAR, `${FULL}.dock`, "right")).toBe("calc(var(--stage-right) + var(--stage-stack-left))");
+});
+
+it.each([["", "16px"], [FULL, "62px"], [PHONE, "68px"]])("has the corner under it, by its own height: %s", (page, top) => {
+  expect(value(BAR, `${page}.dock`, "top")).toBe(top);
+  expect(value(STAGE, `${page}.statusCorner`, "top")).toBe(`calc(${top} + var(--bar-room, 0px))`);
+  expect(value(STAGE, ".statusCorner[data-under-draw-bar]", "--bar-room")).toBe("calc(var(--draw-bar-height, 75px) + 8px)");
+});
+
+it("leaves the map's buttons over the layer that takes the clicks", () => {
+  const at = (file: string, selector: string) => Number(value(file, selector, "z-index"));
+  const buttons = at(STAGE, ".stageAnchor");
+  expect(buttons).toBeGreaterThan(at(BAR, ".overlay"));
+  // The bar comes later in the page, so as high as the buttons is over them.
+  expect(at(BAR, ".dock")).toBeGreaterThanOrEqual(buttons);
+  expect(at(STAGE, `${PHONE}.statusCorner:has([data-state-card])`)).toBeGreaterThanOrEqual(buttons);
+});
+
+let leave = () => {};
+afterEach(() => { leave(); vi.unstubAllGlobals(); });
+
+// The map's own overlay is not under test.
+vi.mock("./DrawOverlay", () => ({ DrawOverlay: () => null }));
+
+it("hands the bar's height to the corner, only while the bar is there", async () => {
+  const host = installDomHost();
+  const tell: (() => void)[] = [];
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private readonly fn: () => void) {}
+    observe(el: HostElement) { if (el.hasAttribute("data-draw-bar")) { Object.assign(el, { offsetHeight: 93 }); tell.push(this.fn); } }
+    disconnect() {}
+  });
+  Object.assign(host.document.documentElement, { clientWidth: 1280, clientHeight: 800 });
+  const page = host.document.createElement("div");
+  host.document.body.appendChild(page);
+  const root = createRoot(page as unknown as Element);
+  leave = () => { act(() => { resetDraw(); root.unmount(); }); host.uninstall(); };
+  const show = (open: boolean) => act(async () => {
+    if (open) openDraw(); else resetDraw();
+    const draw = { mode: { open, tool: null, selected: null }, session: { session: null, waiting: [] }, selectedRing: null };
+    root.render(
+      <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false} onMapFull={() => {}}
+        drawCamera={null} draw={draw as never} saving={false} saves={new SaveWatch()} notice={null} />,
+    );
+  });
+  const corner = () => page.querySelector("[data-save-status-corner]")!;
+  await show(false);
+  expect(corner().hasAttribute("data-under-draw-bar")).toBe(false);
+  await show(true);
+  await act(async () => tell.forEach((fn) => fn()));
+  expect(corner().hasAttribute("data-under-draw-bar")).toBe(true);
+  expect(corner().style["--draw-bar-height"]).toBe("93px");
+  await show(false);
+  expect(corner().hasAttribute("data-under-draw-bar")).toBe(false);
+});
+
+function Page() {
+  const draw = { mode: useDrawMode(), session: { session: null, waiting: [] }, selectedRing: null };
+  return (
+    <main>
+      <h1>Harbours</h1>
+      <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false} onMapFull={() => {}}
+        drawCamera={{} as never} draw={draw as never} saving={false} saves={new SaveWatch()} notice={null} />
+    </main>
+  );
+}
+
+it.each([
+  ["the pencil", 1280, "Draw", 0],
+  ["the map's name, where the pencil left with the bar", 700, null, 0],
+  ["nothing, when Done is clicked", 1280, null, 1],
+])("hands the focus from Done to %s", async (_where, width, pencil, detail) => {
+  const host = installDomHost();
+  const frame = Object.assign(host.document.documentElement, { clientWidth: 1280, clientHeight: 800 });
+  const root = createRoot(host.document.body.appendChild(host.document.createElement("div")) as unknown as Element);
+  leave = () => { act(() => { resetDraw(); root.unmount(); }); host.uninstall(); };
+  const named = (name: string) =>
+    host.document.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === name || b.textContent === name) ?? null;
+  await act(async () => root.render(<Page />));
+  await act(async () => openDraw());
+  // The window gets narrow while drawing is on.
+  await act(async () => { frame.clientWidth = width; host.window.dispatchEvent({ type: "resize" }); });
+  expect(named("Finish drawing")).not.toBeNull();
+  await act(async () => {
+    named("Done")!.dispatchEvent(Object.assign(new HostEvent("click", { bubbles: true, cancelable: true }), { detail }));
+  });
+  expect(named("Done")).toBeNull();
+  expect(named("Draw") === null).toBe(width < 760);
+  const holds = host.document.activeElement;
+  if (detail > 0) expect(holds).toBeNull();
+  else expect(holds).toBe(pencil ? named(pencil) : host.document.querySelector("h1"));
+  if (holds) expect(holds.isConnected).toBe(true);
+});

@@ -40,9 +40,9 @@ const CEILINGS = {
   // deletion cascade, field/schema/statistics queries, creation, access, rendering and slider previews,
   // and the write admission.
   "src/lib/layer-service.ts": 10,
-  // The style panel. Extractions so far: the icon picker, the Label
+  // The style panel. Extractions so far: the type grid, the icon picker, the Label
   // section and the hover-field sections.
-  "src/components/builder/StylePanel.tsx": 943,
+  "src/components/builder/StylePanel.tsx": 885,
   // The parameter form, after the catalog-driven parameter controls left
   // for parameter-controls so the workflow canvas composes the same rows.
   "src/components/builder/drawer/ParameterForm.tsx": 427,

@@ -1,11 +1,12 @@
 // Draw on the map — the browser proof of the flow criteria: the pencil
-// opens the dock, shape tools commit real rows through the overlay, the
+// opens the bar, shape tools commit real rows through the overlay, the
 // card counts mixed contents honestly, Escape unwinds one level per
-// press and closing announces the saved layer, a selected polygon's
-// vertex handles move one vertex durably, the pill's delete removes one
-// row, the owner's menu names the cascade and the cascade leaves
-// nothing, and the published view carries no draw affordance. Pixel
-// baselines for the dock and pill land in both themes.
+// press and closing announces the saved layer, Done keeps what stands of
+// a draft, a selected polygon's vertex handles move one vertex durably,
+// the pill's delete removes one row, the owner's menu names the cascade
+// and the cascade leaves nothing, and the published view carries no draw
+// affordance. The bar keeps clear of the map's buttons at every width,
+// and its pixel baselines land in both themes.
 //
 // Environment: the documented verification gate — run with
 // DEZFIL_BASE_URL at an isolated instance.
@@ -54,6 +55,9 @@ async function sketchRing(
   }, table);
 }
 
+/** The bar over the map while drawing is on: the tools, Done and the words. */
+const drawBar = (page: Page) => page.locator("[data-draw-bar]");
+
 test.describe("draw on the map", () => {
   test("a session mints data, edits a vertex, and cascades away", async ({
     page,
@@ -66,15 +70,17 @@ test.describe("draw on the map", () => {
     await page.goto(`/maps/${mapId}`);
     await basemapSettled(page);
 
-    // The pencil is the last stage control; it opens the dock.
+    // The pencil is the last stage control; it opens the bar.
     const pencil = page.getByRole("button", { name: "Draw", exact: true });
     await expect(pencil).toBeVisible({ timeout: 30_000 });
     await pencil.click();
     const dock = page.getByRole("toolbar", { name: "Draw tools" });
     await expect(dock).toBeVisible();
     await expect(
-      page.getByText("Pick a tool. This session’s shapes become one layer"),
+      drawBar(page).getByText("Pick a tool. This session’s shapes become one layer"),
     ).toBeVisible();
+    await expect(dock.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    await expect(page.getByText("Esc closes")).toHaveCount(0);
 
     // A polygon: three vertices, Enter finishes; the card arrives named.
     await dock.getByRole("button", { name: "Draw a polygon" }).click();
@@ -114,11 +120,16 @@ test.describe("draw on the map", () => {
     const ringBefore = await sketchRing(page, sketch.table);
 
     // Selecting the polygon shows its handles; dragging one moves that
-    // vertex durably — id, kind and vertex count hold.
+    // vertex durably — id, kind and vertex count hold. Without drawing it
+    // has a pill of its own, whose Done lets go of it.
     await page.mouse.click(800, 350);
-    await expect(
-      page.getByText("drag a handle to move a vertex"),
-    ).toBeVisible({ timeout: 15_000 });
+    const words = page.getByText("drag a handle to move a vertex");
+    await expect(words).toBeVisible({ timeout: 15_000 });
+    await expect(drawBar(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(words).toHaveCount(0);
+    await page.mouse.click(800, 350);
+    await expect(words).toBeVisible({ timeout: 15_000 });
     const handle = page.getByRole("button", { name: "Move vertex 2" });
     await expect(handle).toBeVisible();
     const box = (await handle.boundingBox())!;
@@ -216,6 +227,124 @@ test.describe("draw on the map", () => {
           !e.url?.includes(`/api/tables/${sketch.table}`),
       ),
     ).toEqual([]);
+  });
+
+  test("Done keeps what stands of a draft, once and in the same dataset, also over a slow save", async ({
+    page,
+    context,
+  }) => {
+    const consoleErrors = trackConsole(page);
+    // The server takes its time with the shapes: none is stored before the
+    // test lets go.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await routeHouse(context, {
+      handler: async (route) => {
+        const request = route.request();
+        if (request.method() === "POST" && /\/(sketches|features)$/.test(new URL(request.url()).pathname))
+          await held;
+        return false;
+      },
+    });
+    await page.goto("/");
+    const mapId = await createMap(page, `Draw done ${runId}`);
+    await patchMap(page, mapId, {
+      viewport: { lng: 13.4, lat: 52.52, zoom: 12 },
+    });
+    await page.goto(`/maps/${mapId}`);
+    await basemapSettled(page);
+    const pencil = page.getByRole("button", { name: "Draw", exact: true });
+    await pencil.click();
+    const bar = drawBar(page);
+    const done = bar.getByRole("button", { name: "Done", exact: true });
+
+    // A point is on its way when Done is pressed over a line of two points.
+    // Both land in one dataset, and the words count both.
+    await bar.getByRole("button", { name: "Draw points" }).click();
+    await page.mouse.click(760, 340);
+    await bar.getByRole("button", { name: "Draw a line" }).click();
+    await page.mouse.click(700, 400);
+    await page.mouse.click(900, 400);
+    await done.click();
+    await expect(bar).toHaveCount(0);
+    await expect(page.locator("[data-waiting]")).toHaveCount(2);
+    release();
+    await expect(page.getByText(/Sketch saved · 2 shapes/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Sketch saved · 1 shape /)).toHaveCount(0);
+    const [sketch, ...others] = await mapSketches(page, mapId);
+    expect(others).toEqual([]);
+    expect((await sketchFeatures(page, sketch.table)).map((f) => f.kind).sort()).toEqual(["line", "point"]);
+
+    // One point of a line is no shape: it goes, and nothing is stored. By
+    // keyboard one Enter is enough, and the pencil has the focus after it.
+    await pencil.click();
+    await bar.getByRole("button", { name: "Draw a line" }).click();
+    await page.mouse.click(700, 460);
+    await done.press("Enter");
+    await expect(bar).toHaveCount(0);
+    await expect(pencil).toBeFocused();
+    expect(await mapSketches(page, mapId)).toHaveLength(1);
+    expect(await sketchFeatures(page, sketch.table)).toHaveLength(2);
+
+    expect(
+      consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),
+    ).toEqual([]);
+  });
+
+  test("the bar stands in the middle and clear of the map's buttons at every width", async ({
+    page,
+    context,
+  }) => {
+    await routeHouse(context);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const mapId = await createMap(page, `Draw room ${runId}`);
+    await page.goto(`/maps/${mapId}`);
+    await basemapSettled(page);
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    const bar = drawBar(page);
+    const tool = bar.getByRole("button", { name: "Draw a polygon" });
+    await tool.click();
+    // How many lines the tools and the words take where the room gets less.
+    const lines = () =>
+      bar.evaluate((el) => {
+        const tops = new Set([...el.querySelectorAll("[role=toolbar] button")].map((b) => Math.round(b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2)));
+        return { tools: tops.size, words: Math.round((el.querySelector("[role=status]")!.clientHeight - 8) / 18) };
+      });
+    const stands = async (where: string) => {
+      const at = (await bar.boundingBox())!;
+      const stage = (await page.locator("[data-drag-canvas]").boundingBox())!;
+      const buttons = (await page.locator('[data-builder-buttons="left"]').boundingBox())!;
+      expect(at.x, `${where}: right of the map's buttons`).toBeGreaterThanOrEqual(buttons.x + buttons.width);
+      expect(at.x + at.width, `${where}: inside the map`).toBeLessThanOrEqual(stage.x + stage.width);
+      expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth), `${where}: nothing is cut`).toBe(0);
+      return { at, stage };
+    };
+    for (const [width, tools, words] of [[1440, 1, 1], [1180, 1, 1], [1000, 1, 2], [900, 2, 2]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(500);
+      const { at, stage } = await stands(`${width}`);
+      expect(Math.abs(at.x + at.width / 2 - (stage.x + stage.width / 2)), `${width}: in the middle`).toBeLessThanOrEqual(1);
+      expect(await lines(), `${width}`).toEqual({ tools, words });
+    }
+    // A tool is still picked, and the map's own buttons take the click.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(500);
+    const zoom = async () => Number(await page.locator("[data-status-zoom]").innerText());
+    const before = await zoom();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(zoom).toBeGreaterThan(before);
+    await expect(tool).toHaveAttribute("aria-pressed", "true");
+    // Fullscreen: over the same spot of the map, and under the header.
+    const docked = (await stands("docked")).at;
+    await page.getByRole("button", { name: "Fullscreen map" }).click();
+    await page.waitForTimeout(700);
+    const full = (await stands("fullscreen")).at;
+    expect(Math.abs(full.x - docked.x)).toBeLessThanOrEqual(1);
+    const header = (await page.locator('header [class*="headCard"]').boundingBox())!;
+    expect(full.y).toBeGreaterThanOrEqual(header.y + header.height);
   });
 
   test("the pencil waits for the map, so a shape drawn the moment the builder opens is kept", async ({
@@ -335,7 +464,7 @@ test.describe("draw on the map", () => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`dock and pill match their ${theme} baselines`, async ({
+  test(`the draw bar matches its ${theme} baseline`, async ({
     page,
     context,
   }) => {
@@ -354,13 +483,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByText("Click to place vertices", { exact: false }),
     ).toBeVisible();
-    await expect(dock).toHaveScreenshot(`draw-dock-${theme}.png`, {
-      animations: "disabled",
-      stylePath: path.join(FIXTURES_DIR, "stage-stack-screenshot.css"),
-    });
-    await expect(
-      page.getByRole("status").filter({ hasText: "Polygon" }),
-    ).toHaveScreenshot(`draw-pill-${theme}.png`, {
+    await expect(drawBar(page)).toHaveScreenshot(`draw-bar-${theme}.png`, {
       animations: "disabled",
       stylePath: path.join(FIXTURES_DIR, "stage-stack-screenshot.css"),
     });
@@ -370,7 +493,7 @@ for (const theme of ["light", "dark"] as const) {
 // — a selected drawn shape looks selected, whatever its kind. One case
 // per kind: it draws the kind under test and a companion, arms the
 // select tool, and measures the selection on the rendered overlay — not
-// on the pill, which already named every kind on main — then deletes by
+// on the words, which already named every kind on main — then deletes by
 // the control and, after redrawing, by the key, asserting that the
 // selected identifier and no other is what went. Against main the point,
 // line, rectangle and circle cases go red at the mark; polygon and
@@ -535,7 +658,7 @@ async function sketchFeatures(
 const featureIds = async (page: Page, table: string) =>
   (await sketchFeatures(page, table)).map((f) => f.id).sort();
 
-/** Click a drawn shape with the select tool armed and wait for the pill
+/** Click a drawn shape with the select tool armed and wait for the words
  * to name it — the precondition, which main already meets, not the
  * evidence. The click repeats slowly (never inside a double-click) in
  * case the layer's refresh had not painted the shape yet. */
@@ -631,7 +754,7 @@ for (const kind of Object.keys(KIND_NAME) as SketchKind[]) {
     // The first commit mints the layer, and the builder re-frames the
     // data on that reload (the load handler's fit-to-bounds); appends
     // and deletes do not reload. So an anchor polygon goes first, the
-    // camera settles on it, the anchor leaves through the pill, and only
+    // camera settles on it, the anchor leaves through Delete, and only
     // then are the measured shapes drawn: from here the screen positions
     // hold. The stage's middle is inside the framed anchor.
     await placement("polygon", 800, 320).draw(page, dock);
@@ -671,10 +794,11 @@ for (const kind of Object.keys(KIND_NAME) as SketchKind[]) {
       page.getByRole("button", { name: /^Move vertex \d+$/ }),
     ).toHaveCount(expectedHandles);
 
-    // selecting another moves the mark; Done clears it.
+    // selecting another moves the mark; picking a tool, here letting go
+    // of the select tool, clears it.
     await selectAt(page, other.at, KIND_NAME[companion]);
     await expectMarkOver(page, other.extent, `${companion} (companion)`);
-    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await dock.getByRole("button", { name: "Select a drawn shape" }).click();
     await expect(page.locator(SELECTION_MARK)).toHaveCount(0);
 
     // Criterion 3 by the control: the selected identifier goes, the
