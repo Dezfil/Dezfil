@@ -1,6 +1,8 @@
 import { readApiError, readOperations, readTables } from "../api";
+import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { serverUnreachable } from "../failure-copy";
 import { STALE_MESSAGE } from "../document-sequence";
+import type { LastChange } from "../sharing/LastChanged";
 import type { WorkflowListing } from "../workflow-model";
 import type { LayoutRead } from "./placement";
 
@@ -13,6 +15,11 @@ export async function fetchWorkflow(id: string): Promise<WorkflowListing> {
   }
   if (!response.ok) throw new Error(await readApiError(response));
   return ((await response.json()) as { recipe: WorkflowListing }).recipe;
+}
+
+/** Who changed the workflow last, and when. */
+export async function fetchWorkflowChange(id: string): Promise<LastChange> {
+  return acceptedDocumentFacts(await fetchWorkflow(id));
 }
 
 export async function fetchLayout(id: string): Promise<LayoutRead> {
