@@ -26,24 +26,12 @@ import {
 } from "@/lib/od";
 import type { MapTimeline } from "@/lib/timeline";
 import type { HeatmapControlField } from "@/lib/heatmap-quality";
-import {
-  vizTile,
-  type LayerRenderData,
-} from "./render-data";
-import { CollapsibleSection } from "./CollapsibleSection";
+import type { LayerRenderData } from "./render-data";
+import { CollapsibleSection, ShortPanelProvider } from "./CollapsibleSection";
+import { useLayerPanelMode } from "./layer-panel-mode";
 import { SwitchRow } from "../ui/Switch";
 import { HoverFieldsSections } from "./style-panel/HoverFieldsSections";
 import { FilterSection } from "./FilterSection";
-import {
-  VizPointsIcon,
-  VizArcIcon,
-  VizLineIcon,
-  VizClusterIcon,
-  VizIconIcon,
-  VizHexbinIcon,
-  VizGridIcon,
-  VizHeatmapIcon,
-} from "../ui/icons";
 import { IconPicker } from "./style-panel/IconPicker";
 import { LabelSection } from "./style-panel/LabelSection";
 import { PanelFailureNotes } from "./style-panel/PanelFailureNotes";
@@ -52,9 +40,10 @@ import { PaintControls } from "./style-panel/PaintControls";
 import { SizeControl } from "./style-panel/SizeControl";
 import { CellSizeRow } from "./style-panel/size-rows";
 import { ColorRow, SelectRow, SliderRow } from "./style-panel/rows";
-import { geometryTile } from "./style-panel/geometry-tile";
+import { VizTypes } from "./style-panel/VizTypes";
+import { labelWords, openAtFirst, paintWords, strokeWords, typeWords } from "./style-panel/section-words";
 import { LayerFields, UnsavedField } from "./unsaved/marks";
-import { DRAWN_AS, panelSections } from "./unsaved/layer-fields";
+import { panelSections } from "./unsaved/layer-fields";
 import styles from "./StylePanel.module.css";
 
 export interface StylePanelProps {
@@ -111,20 +100,6 @@ export interface StylePanelProps {
 }
 
 
-const VIZ_TYPES: {
-  key: LayerViz["type"];
-  icon: React.ReactNode;
-}[] = [
-  { key: "points", icon: <VizPointsIcon /> },
-  { key: "arc", icon: <VizArcIcon /> },
-  { key: "line", icon: <VizLineIcon /> },
-  { key: "cluster", icon: <VizClusterIcon /> },
-  { key: "icon", icon: <VizIconIcon /> },
-  { key: "hexbin", icon: <VizHexbinIcon /> },
-  { key: "grid", icon: <VizGridIcon /> },
-  { key: "heatmap", icon: <VizHeatmapIcon /> },
-];
-
 /** Fresh scale ranges when a size channel first goes data-driven (px). */
 const DEFAULT_RADIUS_RANGE: [number, number] = [4, 28];
 const DEFAULT_WIDTH_RANGE: [number, number] = [1, 8];
@@ -170,7 +145,7 @@ export function StylePanel({
   const {
     busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
-    setStrokePaint, stylingFields, filterableFields, numericBase, numericStyling, od,
+    setStrokePaint, stylingFields, filterableFields, fieldsKnown, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,
     previewAggregation, commitAggregation, changeAggregateFn, patchElevation,
     changeElevationFn, changeHeightBy, extrudes, label, setLabelAttribute, setCellLabels,
@@ -193,55 +168,22 @@ export function StylePanel({
     !heatmap &&
     (kind === "line" || kind === "polygon" || kind === "mixed" || od);
   const sections = panelSections(kind, viz);
+  const short = useLayerPanelMode() === "short";
 
   return (
-    <LayerFields layer={layer}><div className={styles.panel}>
+    <LayerFields layer={layer}><ShortPanelProvider value={short ? openAtFirst(kind, viz) : null}><div className={styles.panel}>
       <PanelFailureNotes
         renderError={render && !render.ok ? (render.error ?? null) : null}
         channelError={channelError}
         onDismissChannelError={dismissChannelError}
       />
 
-      {/* Visualization (type grid on every layer): unsupported tiles
-          disable with a reason; opacity stays last. */}
-      <CollapsibleSection layerId={layer.id} name="viz" label="Visualization" owns={sections.viz}>
-        <div className={styles.segments}>
-          {VIZ_TYPES.map((t) => {
-            // A non-points viz renders cells/paths, but its BASE stays
-            // point data — the geometry tile and the point-family tiles
-            // describe the base, not the current render.
-            const baseKind = viz.type === "points" ? kind : "point";
-            const face =
-              { ...t, label: DRAWN_AS[t.key], ...(t.key === "points" ? geometryTile(baseKind) : null) };
-            const state = vizTile(kind, t.key, {
-              tiled,
-              odPossible: odPossible(odColumns),
-              pointBase: viz.type !== "points",
-            });
-            return (
-              <button
-                key={t.key}
-                className={styles.segment}
-                data-active={viz.type === t.key}
-                disabled={!state.available}
-                data-hint={state.available ? undefined : state.reason}
-                data-hint-always={state.available ? undefined : ""}
-                aria-describedby={
-                  state.available ? undefined : `viz-reason-${t.key}`
-                }
-                onClick={() => switchViz(t.key)}
-              >
-                {face.icon}
-                {face.label}
-                {!state.available && state.reason && (
-                  <span id={`viz-reason-${t.key}`} hidden>
-                    {state.reason}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {/* Visualization (type grid on every layer); opacity stays last. */}
+      <CollapsibleSection layerId={layer.id} name="viz" label="Visualization" owns={sections.viz} set={typeWords(viz.type, kind)}>
+        <VizTypes
+          source={`${layer.id}\n${layer.sql}`} type={viz.type} kind={kind} tiled={tiled}
+          odPossible={odPossible(odColumns)} fieldsKnown={fieldsKnown} short={short} onType={switchViz}
+        />
 
         {aggregated && (
           <>
@@ -737,7 +679,7 @@ export function StylePanel({
       {/* Fill — lines have no area; heatmaps draw density, not fills;
           cluster bubbles pick their color in the cluster pane */}
       {kind !== "line" && !heatmap && viz.type !== "cluster" && (
-        <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill}>
+        <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill} set={paintWords(fill)}>
           <PaintControls
             paint={fill} field={aggregated ? "viz.fill" : "style.fill"}
             fields={stylingFields}
@@ -776,7 +718,7 @@ export function StylePanel({
           constant outline */}
       {!heatmap && viz.type !== "icon" && viz.type !== "cluster" && (
         <CollapsibleSection
-          layerId={layer.id} name="stroke" owns={sections.stroke}
+          layerId={layer.id} name="stroke" owns={sections.stroke} set={strokeWords(style, viz, extrudes)}
           label={kind === "line" ? "Stroke" : "Outline"}
         >
           {extrudes ? (
@@ -892,7 +834,7 @@ export function StylePanel({
 
       {/* Labels — heatmaps have no discrete unit to label */}
       {!heatmap && (
-        <CollapsibleSection layerId={layer.id} name="label" label="Label" owns={sections.label}>
+        <CollapsibleSection layerId={layer.id} name="label" label="Label" owns={sections.label} set={labelWords(label, viz)}>
           <LabelSection
             label={label}
             aggregated={aggregated}
@@ -938,6 +880,6 @@ export function StylePanel({
         />
       )}
 
-    </div></LayerFields>
+    </div></ShortPanelProvider></LayerFields>
   );
 }

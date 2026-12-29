@@ -265,7 +265,7 @@ export function useStyleEditing({
   return {
     busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
-    setStrokePaint, stylingFields, filterableFields, numericBase, numericStyling, od,
+    setStrokePaint, stylingFields, filterableFields, fieldsKnown: fields !== null, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,
     previewAggregation, commitAggregation, changeAggregateFn, patchElevation,
     changeElevationFn, changeHeightBy, extrudes, label, setLabelAttribute, setCellLabels,

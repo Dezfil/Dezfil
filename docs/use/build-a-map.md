@@ -79,7 +79,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 
 ## 3. Style a layer
 
-A new layer's style panel is open under its card. For another layer, click its name in the list. Click a section's title to fold it away, and the layer's name again to close the panel.
+A new layer's style panel is open under its card. Click a layer's name to open or close its panel, and a section's title to fold it away. [Short layer settings](settings.md#show-less-of-a-layers-settings) shows less.
 
 A new layer starts in one color, the next in your instance's color cycle. The panel's sections depend on the layer's geometry and type:
 

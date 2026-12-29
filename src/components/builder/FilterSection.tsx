@@ -13,6 +13,7 @@ import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { filterTally, filterWords } from "./style-panel/section-words";
 import styles from "./FilterSection.module.css";
 
 interface Props {
@@ -139,7 +140,10 @@ export function FilterSection({
   );
 
   return (
-    <CollapsibleSection layerId={layer.id} name="filters" label="Filters" owns={["filters", "timeline"]}>
+    <CollapsibleSection
+      layerId={layer.id} name="filters" label="Filters" owns={["filters", "timeline"]}
+      tally={filterTally(filters)} set={filterWords(filters)}
+    >
 
       {filters.map((f, i) => {
         const field = fields.find((x) => x.name === f.field);

@@ -3,6 +3,7 @@
 import type { Layer } from "@/lib/metadata/maps";
 import { CollapsibleSection } from "../CollapsibleSection";
 import { SwitchRow } from "../../ui/Switch";
+import { fieldWords } from "./section-words";
 import styles from "../StylePanel.module.css";
 
 /**
@@ -45,7 +46,7 @@ function FieldsSection({
     onChange(fields.map((f) => f.name).filter((n) => current.has(n)));
   };
   return (
-    <CollapsibleSection layerId={layerId} name={name} label={label} owns={[name]}>
+    <CollapsibleSection layerId={layerId} name={name} label={label} owns={[name]} set={fieldWords(stored)}>
       <SwitchRow
         className={styles.checkRow}
         checked={auto}

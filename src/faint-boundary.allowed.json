@@ -1208,12 +1208,12 @@
     "id": "src/components/builder/StylePanel.module.css :: .segment:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <button.segment> {face.label}",
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <button.segment> {face.label}",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Classified\"",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Continuous\""
     ],
     "inside": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <span> {state.reason}"
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <span> {state.reason}"
     ]
   },
   {

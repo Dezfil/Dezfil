@@ -21570,7 +21570,7 @@
     "/api/settings": {
       "get": {
         "summary": "Workspace settings",
-        "description": "The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups datasets and its look (color, contrast, typeface, background, corners, side menu and panels), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
+        "description": "The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups datasets and its look (color, contrast, typeface, background, corners, side menu, panels and how short a layer's settings are), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
         "tags": [
           "System"
         ],
@@ -21615,7 +21615,8 @@
                         "corners": "rounded",
                         "rail": "hover",
                         "panels": "glass",
-                        "transparency": "clear"
+                        "transparency": "clear",
+                        "layerPanel": "full"
                       }
                     }
                   }
@@ -21937,6 +21938,15 @@
                         ],
                         "default": "clear",
                         "description": "Transparency. How much of the map shows through Liquid's cards and panels: clear, medium or firm. Only while Panels is Liquid."
+                      },
+                      "layerPanel": {
+                        "type": "string",
+                        "enum": [
+                          "full",
+                          "short"
+                        ],
+                        "default": "full",
+                        "description": "Short layer settings. How much of a layer's settings the map builder shows at first. With full, every type and every section, open. With short, only the types that fit the layer, and the sections rarely changed start closed and say what is set."
                       }
                     }
                   }
@@ -21990,7 +22000,8 @@
                         "corners": "rounded",
                         "rail": "hover",
                         "panels": "glass",
-                        "transparency": "clear"
+                        "transparency": "clear",
+                        "layerPanel": "full"
                       }
                     }
                   }
@@ -86212,6 +86223,15 @@
                 ],
                 "default": "clear",
                 "description": "Transparency. How much of the map shows through Liquid's cards and panels: clear, medium or firm. Only while Panels is Liquid."
+              },
+              "layerPanel": {
+                "type": "string",
+                "enum": [
+                  "full",
+                  "short"
+                ],
+                "default": "full",
+                "description": "Short layer settings. How much of a layer's settings the map builder shows at first. With full, every type and every section, open. With short, only the types that fit the layer, and the sections rarely changed start closed and say what is set."
               }
             },
             "required": [
@@ -86222,7 +86242,8 @@
               "corners",
               "rail",
               "panels",
-              "transparency"
+              "transparency",
+              "layerPanel"
             ]
           }
         },

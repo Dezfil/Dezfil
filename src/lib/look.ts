@@ -1,27 +1,28 @@
 import { accountChoices } from "@/lib/settings/account";
 
 /**
- * One account's look: eight picks, each an account choice in the settings
+ * One account's look: nine picks, each an account choice in the settings
  * catalogue, whose first value is today's look and the default. The look
  * is the person's screen only. It is kept with the account, read whole
  * (every pick at a value this version offers), and stamped on the
- * document's root as one `data-look-<pick>` attribute per pick that
- * differs from the default, which the look's stylesheets turn into token
- * overrides.
+ * document's root as one `data-look-<pick>` attribute (the pick in small
+ * letters, as an attribute's name is) per pick that differs from the
+ * default, which the look's stylesheets turn into token overrides and the
+ * pages that work another way by it read.
  *
  * Data only, and safe for a browser bundle: the server reads an account's
  * stored look through its preferences, and the page stamps a new pick with
  * the same attribute map.
  */
-export const LOOK_KEYS = ["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency"] as const;
+export const LOOK_KEYS = ["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency", "layerPanel"] as const;
 export type LookKey = (typeof LOOK_KEYS)[number];
 export type Look = { readonly [K in LookKey]: string };
 
-export type LookAttributes = { readonly [K in LookKey as `data-look-${K}`]?: string };
+export type LookAttributes = { readonly [K in LookKey as `data-look-${Lowercase<K>}`]?: string };
 
 /** Every attribute a look can put on the root, so a stamp removes what no longer applies. */
 export const LOOK_ATTRIBUTES = ["data-look-color", "data-look-contrast", "data-look-font", "data-look-background",
-  "data-look-corners", "data-look-rail", "data-look-panels", "data-look-transparency"] as const satisfies readonly (keyof LookAttributes)[];
+  "data-look-corners", "data-look-rail", "data-look-panels", "data-look-transparency", "data-look-layerpanel"] as const satisfies readonly (keyof LookAttributes)[];
 
 /** The values a pick offers, today's first. */
 export function lookChoices(key: LookKey): readonly string[] {
@@ -51,5 +52,5 @@ export function normalizeLook(stored: unknown): Look {
 export function lookAttributes(look: Partial<Record<LookKey, unknown>>): LookAttributes {
   const read = normalizeLook(look);
   return Object.fromEntries(LOOK_KEYS.filter(key => read[key] !== lookChoices(key)[0])
-    .map(key => [`data-look-${key}`, read[key]])) as LookAttributes;
+    .map(key => [`data-look-${key.toLowerCase()}`, read[key]])) as LookAttributes;
 }

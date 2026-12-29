@@ -31,6 +31,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- **Settings** › **Appearance** has a last card, **Extras**, with a switch that starts off:
+  **Short layer settings**. With it on, a layer's settings show only the types that fit the
+  layer and say why the others are missing, and the sections you rarely change start closed
+  and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
+  a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
+  `short`.
 
 ### Changed
 
