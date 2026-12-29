@@ -1,0 +1,59 @@
+---
+title: "Maps with other people"
+summary: "What you can do with a map of a shared project, and what the map says when somebody else saved first or a layer is not shared with you."
+read_when:
+  - "a map says that somebody saved a newer version of it, and your changes are marked unsaved"
+  - "a map says View only or Read-only for now"
+  - "a layer of a shared map is not available to you"
+  - "a map says that it could not save your last change"
+audience:
+  - user
+checked: none
+order: 3
+---
+
+A map in a project is open to the people of the project. Its owner adds them in the project's **Share** dialog, as [Share and publish](share-and-publish.md) shows.
+
+## Who can do what
+
+| You are | On the map |
+|---|---|
+| The owner or an **Editor** | You change the map in the builder. |
+| A **Viewer** | You look at it. The map says **View only**. |
+
+Where the map cannot be changed, **Make a copy** gives you a map of your own.
+
+## When somebody else saved first
+
+Two people can have one map open. The first save wins, and the second person's map says who it was: "Jonas saved a newer version of this map".
+
+Your last changes are then not saved. They stay on the page, and each setting, layer and tab they are in is marked **unsaved**.
+
+1. Click **Reload…**. You should see each change you would lose.
+2. Click **Copy SQL**, **Copy title** or **Copy text** beside what you want to keep.
+3. Click **Drop my changes and reload**. You should see the version the other person saved.
+4. Make your changes again.
+
+**Not now** closes the question and keeps everything on the page.
+
+## When you don't see a layer
+
+A layer reads a dataset, and that dataset may not be shared with you. The layer is then not drawn, and the map says that it is not available to you. Everybody the dataset is shared with sees the layer.
+
+Ask the map's owner to add the dataset to the project. An Editor can change the colors and sizes of such a layer all the same.
+
+## Troubleshooting
+
+**The map says "Couldn’t save your last change".** The card says why, and what went back to how it was before. Make the change again. **Dismiss** puts the card away.
+
+**The map says "Read-only for now".** The account of the map's owner is deactivated, so nobody can change the map. An admin can turn the account back on.
+
+**The map says "You can no longer edit this map".** You were made a **Viewer**, or taken out of the project. Click **Reload…** and copy what you want to keep.
+
+**The map says that you saved a newer version somewhere else.** You changed the map in another window, or through the assistant or a script. Click **Reload…** to continue from that version.
+
+## Next steps
+
+- Change how the map looks: [Build a map](build-a-map.md).
+- Work on a workflow together: [Workflows with other people](shared-workflows.md).
+- Show a map to anyone, without an account: [Share and publish](share-and-publish.md).

@@ -14,7 +14,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { MAP_SHOT_STYLE, tiltDiagnostic, listAnswered } from "./support";
-import { failSave, SAVE_FAILED } from "./save-faults";
+import { failSave, MAP_SAVE_FAILED } from "./save-faults";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -518,9 +518,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .toBe(true);
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
-    await expect(
-      page.getByText(SAVE_FAILED),
-    ).toBeVisible();
+    await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
     await expect(opacity).toHaveValue("1");
     // Pixel-settle polls get a patient window: under machine load the
     // restyle + repaint can take well past the default 15s (observed flake).
@@ -940,9 +938,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .toBe(true);
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
-    await expect(
-      page.getByText(SAVE_FAILED),
-    ).toBeVisible();
+    await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
     await expect(maxThumb).toHaveValue(authoritativeMax);
     await expect
       .poll(async () => (await mapShot()).equals(allCells), { timeout: 30_000 })
@@ -1287,9 +1283,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .poll(async () => !(await mapShot()).equals(authoritativeTimeMap))
       .toBe(true);
     await page.mouse.up();
-    await expect(
-      page.getByText(SAVE_FAILED),
-    ).toBeVisible();
+    await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
     await expect(startThumb).toHaveAttribute(
       "aria-valuenow",
       authoritativeStart!,

@@ -190,7 +190,7 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out, widen the map or use fullscreen.
 
-**The builder says "This item has changed. Reload it before trying again."** The map changed after you opened it, for example by an Editor. Click **Reload**, then **Copy SQL** to keep SQL you have not saved, then **Reload** again.
+**A shared map says that somebody saved a newer version, or that a layer is not available to you.** [Maps with other people](shared-maps.md) says what to do.
 
 ## Next steps
 

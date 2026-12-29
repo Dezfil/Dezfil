@@ -2,8 +2,7 @@ import { readThenWriteRequestSetup } from "./edit-basis";
 // A Viewer's map and workflow: the map opens in the reader inside the
 // workspace shell, with the map, legend and widgets and nothing that edits,
 // and no shortcut writes anything; a layer reading a dataset the Viewer
-// cannot reach fails in the shipped failure note with the product's own
-// sentence; the workflow opens on the drawn view-only canvas with no unlock
+// cannot reach is named, with whom to ask for it; the workflow opens on the drawn view-only canvas with no unlock
 // and no run, a node's panel in facts. An Editor of the same project gets
 // the builder and the canvas that edit, which is what makes the Viewer's
 // absences mean something. Run against a fresh scratch instance.
@@ -64,10 +63,13 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       await expect(page.getByRole("textbox", { name: "Map name" })).toHaveCount(0);
       await expect(page.getByRole("textbox", { name: "Layer name" })).toHaveCount(0);
 
-      // The missing-dataset note: the layer reading an unfiled dataset fails
-      // with the product's own sentence, the drawn one does not.
-      await expect(page.getByText(`Parks: The dataset "parks_${tag}" is not available to you.`, { exact: true })).toBeVisible();
-      await expect(page.getByText(/^Roads: /)).toHaveCount(0);
+      // Why nothing here can be changed, and the way to a map that can.
+      await expect(page.locator('[data-standing="view-only"]')).toContainText("View only");
+      await expect(page.locator('[data-standing="view-only"]').getByRole("button", { name: "Make a copy" })).toBeVisible();
+      // The layer that reads an unfiled dataset is no error: it says whom to
+      // ask. The drawn one is not named.
+      await expect(page.locator("[data-reader-layers-hidden]")).toHaveText("Parks is not available to you. Ask Ada, who owns this map.");
+      await expect(page.locator("[data-reader-states]")).not.toContainText("Roads");
 
       // No shortcut saves anything: the builder's keys pressed on the stage
       // and the page send no write, and the map is as it was.
