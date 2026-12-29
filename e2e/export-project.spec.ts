@@ -533,10 +533,10 @@ test("the review lists every file in a scrolling frame, and one dataset format f
   await test.step("the format choice: GeoParquet by default with the stored size; GeoJSON changes the subtitle and every extension, the non-spatial one to .csv, and claims no size", async () => {
     const format = d.getByLabel("Dataset format");
     await expect(format).toHaveValue("geoparquet");
-    await expect(d.getByText(/Datasets as GeoParquet/)).toBeVisible();
+    await expect(d.getByText(/The datasets, as GeoParquet, can be uploaded/)).toBeVisible();
     await expect(d.getByRole("button", { name: /^Download \S/ })).toBeVisible();
     await format.selectOption("geojson");
-    await expect(d.getByText(/Datasets as GeoJSON/)).toBeVisible();
+    await expect(d.getByText(/The datasets, as GeoJSON/)).toBeVisible();
     await expect(d.getByText(`${names.point}.geojson`)).toBeAttached();
     await expect(d.getByText(`${names.none}.csv`)).toBeAttached();
     await expect(d.getByText(`${names.point}.parquet`)).toHaveCount(0);
