@@ -1,6 +1,7 @@
 import type { PendingReceipt } from "@/lib/assistant/runs";
 import type { ActionDownload } from "./assistant-downloads";
-import type { LiveTurn, Turn, TurnOrigin } from "./assistant-turn-state";
+import { replyText, type LiveTurn, type Turn, type TurnOrigin } from "./assistant-turn-state";
+import type { PaneFailure } from "./assistant-words";
 import type { InsertOutcome } from "./ProposalBlock";
 import type { RecordEntry } from "./record-projection";
 
@@ -23,6 +24,7 @@ export interface TurnView {
   downloads?: ActionDownload[];
   inserted?: Record<number, InsertOutcome>;
   note?: string;
+  failure?: PaneFailure;
   live: boolean;
 }
 
@@ -40,12 +42,12 @@ export function turnViews(turns: Turn[], live: LiveTurn): TurnView[] {
     const turn = turns[index];
     const next = turns[index + 1];
     if (turn.role === "user" && next?.role === "assistant" && next.runId === turn.runId) {
-      views.push({ key: turn.runId ?? `turn-${index}`, runId: turn.runId, message: turn.text, origin: next.origin ?? turn.origin, text: next.text, entries: next.entries ?? [], pending: null, downloads: next.downloads, inserted: next.inserted, note: next.note, live: false });
+      views.push({ key: turn.runId ?? `turn-${index}`, runId: turn.runId, message: turn.text, origin: next.origin ?? turn.origin, text: replyText(next), entries: next.entries ?? [], pending: null, downloads: next.downloads, inserted: next.inserted, note: next.note, failure: next.failure, live: false });
       index += 2;
       continue;
     }
     if (turn.role === "assistant") {
-      views.push({ key: turn.runId ?? `turn-${index}`, runId: turn.runId, origin: turn.origin, text: turn.text, entries: turn.entries ?? [], pending: null, downloads: turn.downloads, inserted: turn.inserted, note: turn.note, live: false });
+      views.push({ key: turn.runId ?? `turn-${index}`, runId: turn.runId, origin: turn.origin, text: replyText(turn), entries: turn.entries ?? [], pending: null, downloads: turn.downloads, inserted: turn.inserted, note: turn.note, failure: turn.failure, live: false });
     } else {
       views.push({ key: turn.runId ? `${turn.runId}:message` : `turn-${index}`, runId: turn.runId, message: turn.text, origin: turn.origin, text: "", entries: [], pending: null, live: false });
     }

@@ -13,7 +13,7 @@ import type { TurnPhase } from "./turn-phase";
  * taken — that is a rule, not an omission, and it is checked.
  */
 
-export type FocusPlace = "input" | "slot" | "card" | "picker" | "pane" | "elsewhere";
+export type FocusPlace = "input" | "slot" | "card" | "picker" | "failure" | "pane" | "elsewhere";
 export type FocusLanding = "input" | "slot" | null;
 
 /** Classify the element focus landed on. The picker is read before the pane
@@ -25,6 +25,7 @@ export function focusPlace(target: Element | null, isInput: boolean, isSlot: boo
   if (!target) return "elsewhere";
   if (target.closest("[data-confirmation]")) return "card";
   if (target.closest("[data-model-choice]")) return "picker";
+  if (target.closest("[data-reply-failure]")) return "failure";
   if (target.closest("[data-assistant-pane]")) return "pane";
   return "elsewhere";
 }
@@ -62,8 +63,8 @@ export function focusLanding(before: TurnPhase, phase: TurnPhase, focused: Focus
   // the next key they press must not reach a button.
   if (phase === "parked" && before === "idle") return null;
   // Submission disabled the composer, the picker included, under the
-  // person's focus: Stop takes it.
-  if (working(phase) && before === "idle" && (focused === "input" || focused === "picker")) return "slot";
+  // person's focus, or Try again left with its reply: Stop takes it.
+  if (working(phase) && before === "idle" && (focused === "input" || focused === "picker" || focused === "failure")) return "slot";
   // Confirm or Cancel removed the card's control under their focus and a
   // continuation started: Stop takes it.
   if (phase === "executing" && before === "parked" && focused === "card") return "slot";

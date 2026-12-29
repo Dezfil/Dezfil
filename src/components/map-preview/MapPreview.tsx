@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import type { BasemapStyle } from "@/lib/basemap";
 import { atStart } from "@/lib/map-opening";
-import type { Viewport } from "@/lib/metadata/maps";
+import type { ViewerControls, Viewport } from "@/lib/metadata/maps";
 import { handFocusBack } from "../ui/focus-for-now";
 import { StateNews } from "../ui/StateCard";
 import { PublishedNotice } from "../viewer/PublishedNotice";
@@ -33,11 +33,12 @@ const missingIn = (view: ViewData | null) =>
  * the root of a published page, Dezfil's own tones by day whatever look and
  * mode the workspace has; the inner one is the page.
  */
-export function MapPreview({ mapId, name, theme: composing, ready, unsaved, from, basemapUrl, basemaps, onBack }: {
+export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemapUrl, basemaps, onBack }: {
   mapId: string;
   name: string;
-  /** The mode the map is composed in, which publishing a draft would store. */
-  theme: ViewTheme;
+  /** What publishing a draft would store now: the mode it opens in, and what
+   * its readers can do. A published map is shown with its own. */
+  choices: { theme: ViewTheme; viewerControls: ViewerControls };
   /** No save is on its way: what is stored is what the builder shows. */
   ready: boolean;
   /** The builder holds changes that are not stored. */
@@ -80,10 +81,10 @@ export function MapPreview({ mapId, name, theme: composing, ready, unsaved, from
 
   // As they were when the preview was opened. A save that begins under it (an
   // assistant's, still at work) does not take the page away again.
-  const [theme] = useState(composing);
+  const [{ theme, viewerControls }] = useState(choices);
   const [asked, setAsked] = useState(ready);
   if (ready && !asked) setAsked(true);
-  const addresses = useMemo(() => previewAddresses(mapId, theme), [mapId, theme]);
+  const addresses = useMemo(() => previewAddresses(mapId, theme, viewerControls), [mapId, theme, viewerControls]);
   const { start, operatorPage } = usePreviewPage();
   const framed = useCallback((opening: Viewport) => start !== null && atStart(opening, start), [start]);
 

@@ -10,12 +10,15 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 const runId = Date.now().toString(36);
 const tableName = `dtruth_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 
 const fixtureCsv = [
   "name,cat,val,lon,lat",
@@ -193,7 +196,7 @@ test("dashboard answers are current, updating, or visibly failed — never silen
       .getByRole("button", { name: "Add layer", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: tableName }).first(),
+      page.getByRole("button", { name: layerName }).first(),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -381,7 +384,7 @@ test("dashboard answers are current, updating, or visibly failed — never silen
     await expect(page.locator("body")).not.toContainText("secret_col");
     // The legend does not advertise the failed layer: its name appears
     // exactly once on the page — in the failed state itself.
-    await expect(page.getByText(tableName)).toHaveCount(1);
+    await expect(page.getByText(layerName)).toHaveCount(1);
     fault = "none";
   });
 

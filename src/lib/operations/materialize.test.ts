@@ -327,6 +327,44 @@ describe("the dry run describes what the run will produce", () => {
     const { dryRun } = await import("./materialize");
     expect((await dryRun(testAccountScope(), "SELECT id FROM big")).rowCount).toBe(2500);
   });
+
+  const EMPTY = "ST_GeomFromText('POLYGON EMPTY')";
+  it.each([
+    ["one shape", "(ST_Point(1,2))", 1, 1],
+    ["many shapes", "(ST_Point(1,2)), (ST_Point(3,4))", 2, 2],
+    ["a shape of several parts once", "(ST_GeomFromText('MULTIPOINT ((1 2), (3 4))'))", 1, 1],
+    ["shapes of several kinds", "(ST_Point(1,2)), (ST_GeomFromText('LINESTRING (1 2, 3 4)'))", 2, 2],
+    ["no shape where there is no geometry", "(ST_Point(1,2)), (NULL)", 2, 1],
+    ["no shape where the geometry is empty", `(ST_Point(1,2)), (${EMPTY})`, 2, 1],
+    ["none at all", `(NULL::GEOMETRY), (${EMPTY})`, 2, 0],
+  ])("counts %s", async (_, rows, rowCount, shapeCount) => {
+    await seedTable("shaped", `SELECT * FROM (VALUES ${rows}) t(geom)`);
+    const { dryRun } = await import("./materialize");
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM shaped")).toMatchObject({ rowCount, shapeCount, counts: "counted" });
+  });
+
+  it("names the kind of the shapes it counts, and keeps the class of the dataset beside it", async () => {
+    await seedTable("mostly", `SELECT * FROM (VALUES (ST_Point(1,2)), (${EMPTY})) t(geom)`);
+    await seedTable("hollow", `SELECT * FROM (VALUES (${EMPTY})) t(geom)`);
+    const { dryRun } = await import("./materialize");
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM mostly"))
+      .toMatchObject({ rowCount: 2, shapeCount: 1, shapeType: "POINT", geometryType: "POINT+POLYGON" });
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM hollow"))
+      .toMatchObject({ shapeCount: 0, shapeType: null, geometryType: "POLYGON", geometry: "classified" });
+  });
+
+  it("is not misled by a result's own columns", async () => {
+    await seedTable("named", "SELECT * FROM (VALUES ('a', 1, 2, ST_Point(1,2)), ('b', 3, 4, NULL)) t(kind, n, shapes, geom)");
+    const { dryRun } = await import("./materialize");
+    expect(await dryRun(testAccountScope(), "SELECT * FROM named")).toMatchObject({ rowCount: 2, shapeCount: 1, geometryType: "POINT" });
+  });
+
+  it("counts no shapes in a table and in a result without rows", async () => {
+    await seedTable("plain", "SELECT 1 AS id, ST_Point(1,2) AS geom");
+    const { dryRun } = await import("./materialize");
+    expect(await dryRun(testAccountScope(), "SELECT id FROM plain")).toMatchObject({ rowCount: 1, shapeCount: 0, geometry: "none" });
+    expect(await dryRun(testAccountScope(), "SELECT geom FROM plain WHERE false")).toMatchObject({ rowCount: 0, shapeCount: 0 });
+  });
 });
 
 describe("the two defects the cross-model review found", () => {

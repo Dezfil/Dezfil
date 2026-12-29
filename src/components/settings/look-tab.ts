@@ -38,7 +38,25 @@ export interface SegmentRow {
   readonly under: { readonly key: PicturePick; readonly value: string };
 }
 
-export type LookRow = PictureRow | SegmentRow;
+/** The picks the tab draws as switches: today's way of working, off, or
+ * another one, on. A pick is one of these when it offers two values, today's
+ * first. */
+export const SWITCH_PICKS = ["layerPanel"] as const satisfies readonly LookKey[];
+export type SwitchPick = (typeof SWITCH_PICKS)[number];
+
+/** A pick drawn as a switch, with what turning it on does under its label. */
+export interface SwitchRow {
+  readonly key: SwitchPick;
+  readonly label: string;
+  readonly about: string;
+  readonly id: string;
+  readonly keys: string;
+}
+
+export type LookRow = PictureRow | SegmentRow | SwitchRow;
+
+/** A switch's value while it is on, and while it is off. */
+export const switchValue = (key: SwitchPick, on: boolean): string => lookChoices(key)[on ? 1 : 0];
 
 /** Whether a row is in sight while its card shows these values: always,
  * unless it belongs under another pick's value. */
@@ -55,7 +73,8 @@ export interface LookCard {
 /** The cards, top to bottom: Color leads, as it changes the most. Panels
  * leads the second card, Transparency under it while Panels is Liquid,
  * then Background. A card left with one row keeps
- * its place and names only what it holds. */
+ * its place and names only what it holds. Extras, the last, holds the
+ * switches: ways of working that are off until somebody wants them. */
 export const LOOK_CARDS: readonly LookCard[] = [
   { id: "appearance-color", title: "Color and contrast", rows: [
     { key: "color", label: "Color", id: "set-color",
@@ -77,6 +96,11 @@ export const LOOK_CARDS: readonly LookCard[] = [
     { key: "corners", label: "Corners", id: "set-corners", keys: "radius rounded soft edges" },
     { key: "rail", label: "Side menu", id: "set-side-menu", keys: "rail sidebar navigation hover labels icons pin expanded open" },
   ] },
+  { id: "appearance-extras", title: "Extras", rows: [
+    { key: "layerPanel", label: "Short layer settings", id: "set-layer-panel",
+      about: "Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.",
+      keys: "map builder style panel compact simple fewer types visualization sections collapsed closed folded" },
+  ] },
 ];
 
 const CHOICE_LABELS: Readonly<Record<LookKey, Readonly<Record<string, string>>>> = {
@@ -88,6 +112,7 @@ const CHOICE_LABELS: Readonly<Record<LookKey, Readonly<Record<string, string>>>>
   rail: { hover: "Opens on hover", open: "Always open", icons: "Icons only" },
   panels: { glass: "Glass", liquid: "Liquid", paper: "Paper" },
   transparency: { clear: "Clear", medium: "Medium", firm: "Firm" },
+  layerPanel: { full: "Off", short: "On" },
 };
 
 /** A choice as the tab names it. */
@@ -149,7 +174,7 @@ export function lookUnit(card: LookCard, kept: Look, writer: LookWriter): SaveUn
 export interface LookTab { readonly units: readonly SaveUnit[]; readonly reset: LookReset }
 
 /**
- * The tab's four cards and its tab-wide reset over the one writer. A card
+ * The tab's cards and its tab-wide reset over the one writer. A card
  * queues its own writes before they reach the writer, so the reset and its
  * Undo join that queue first: every change a card made before them and
  * has not sent yet is superseded, since they write each pick themselves,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { popupPlace, popupWidth } from "./popup-in-frame";
+import { popupHeight, popupPlace, popupWidth } from "./popup-in-frame";
 
 /**
  * Where a pop-up stands on a small page: over its point and centred on it,
@@ -39,6 +39,15 @@ describe("a pop-up on a small page", () => {
   it("is no wider than the room beside the buttons, down to a width one can read", () => {
     expect(popupWidth(phone)).toBe(318);
     expect(popupWidth({ ...phone, right: 284, buttons: { right: 106, bottom: 256 } })).toBe(180);
+  });
+
+  it("is no higher than the room between the name and the foot", () => {
+    expect(popupHeight(phone)).toBe(844 - 56 - 12);
+    // At its highest it fills that room exactly, wherever its point is.
+    const full = { width: 200, height: popupHeight(phone) };
+    const { below, up } = popupPlace({ x: 195, y: 300 }, full, phone);
+    expect(below).toBe(true);
+    expect(300 + 14 - up).toBe(56 + 6);
   });
 
   it("goes under a point with no room between it and the name", () => {

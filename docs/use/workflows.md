@@ -57,9 +57,9 @@ Click the **Filter rows** tile. Its panel opens at the right of the canvas.
 2. Set **Comparison** to **greater_than**.
 3. Type `10000000` in **Value**.
 
-![The Filter rows panel: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, the dataset name world_cities_filter_rows, and Would make with 15 rows](../images/use/workflows-node-panel.webp)
+![The Filter rows panel: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, the dataset name world_cities_filter_rows, and Preview with Makes 15 points](../images/use/workflows-node-panel.webp)
 
-You should see **15 rows · Points** under **Would make**. Dezfil tries the node on your data while you set it, so you see what it makes before you run it.
+You should see **Makes 15 points** under **Preview**. Dezfil tries the node on your data while you set it, so you see what it makes before you run it.
 
 Every change saves as you make it. **Dataset name** under **Output** is the name the result gets in **Data**. Change it before the first run: after that, the dataset keeps its name.
 

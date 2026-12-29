@@ -1,9 +1,10 @@
 // Widget visibility: the eye button kept by a field ruling
-// — named for its widget, its pressed state carrying hidden — whose
+// — named for what it does and for its widget — whose
 // pointer and keyboard operation changes visibility and nothing else:
 // not the row's expansion, not the tab-level publication setting.
-// Persistence through reload, honest published inclusion, and kind-word
-// captions.
+// Persistence through reload, honest published inclusion, the kinds by
+// the names a person reads, and the row's menu: its editor, and Delete
+// with the focus going on to what is left and Undo bringing it back.
 //
 // Environment: the documented gate (isolated server, fresh data dir).
 // Run with DEZFIL_BASE_URL at the server.
@@ -28,7 +29,7 @@ const table = `wsw_${runId}`;
 const WIDE = { width: 1440, height: 900 };
 test.use({ viewport: WIDE });
 
-const KINDS = ["note", "formula", "category", "histogram"] as const;
+const KINDS = ["Note", "Number", "Categories", "Histogram"] as const;
 
 async function seedMap(page: Page) {
   await page.goto("/maps");
@@ -132,25 +133,23 @@ test("the eye button flips exactly one truth, by pointer and by keyboard", async
     page.locator("[data-widget-row] small"),
   ).toHaveText([...KINDS]);
 
-  // Every row carries its named eye button (pressed = hidden); no
+  // Every row carries its named eye button; no
   // switch sits inside a widget row — the tab-level published switch
   // is the tab's only one.
   await expect(
     page.locator("[data-widget-row]").getByRole("switch"),
   ).toHaveCount(0);
-  for (const title of ["Notes", "Total", "By kind", "Riders"]) {
-    await expect(
-      page.getByRole("button", { name: `Hide ${title}` }),
-    ).toHaveAttribute("aria-pressed", "false");
+  for (const name of ["Hide note Notes", "Hide widget Total", "Hide widget By kind", "Hide widget Riders"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
 
   // Pointer: one click hides exactly that widget; the row stays
   // collapsed and the tab-level publication setting stays true.
   const riderHead = page.getByRole("button", { name: "Riders widget" });
-  await page.getByRole("button", { name: "Hide Riders" }).click();
+  await page.getByRole("button", { name: "Hide widget Riders" }).click();
   await expect(
-    page.getByRole("button", { name: "Show Riders" }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("button", { name: "Show widget Riders" }),
+  ).toHaveAttribute("data-hint", "Show widget");
   await expect(riderHead).toHaveAttribute("aria-expanded", "false");
   await expect
     .poll(async () => (await widgetsField(page, mapId)).visible["w-hist"])
@@ -167,17 +166,13 @@ test("the eye button flips exactly one truth, by pointer and by keyboard", async
     .getByRole("tablist", { name: "Builder panels" })
     .getByRole("tab", { name: "Widgets" })
     .click();
-  await expect(
-    page.getByRole("button", { name: "Show Riders" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Show widget Riders" })).toBeVisible();
 
   // Keyboard: Enter on the focused button shows it again, and the row
   // it sits in still does not expand.
-  await page.getByRole("button", { name: "Show Riders" }).focus();
+  await page.getByRole("button", { name: "Show widget Riders" }).focus();
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("button", { name: "Hide Riders" }),
-  ).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Hide widget Riders" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Riders widget" }),
   ).toHaveAttribute("aria-expanded", "false");
@@ -188,6 +183,54 @@ test("the eye button flips exactly one truth, by pointer and by keyboard", async
   expect(
     consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),
   ).toEqual([]);
+});
+
+test("a row's menu opens its editor and deletes it, by keyboard, and Undo brings it back", async ({ page }) => {
+  test.setTimeout(240_000);
+  const consoleErrors = trackConsole(page);
+  const { mapId } = await seedMap(page);
+  await page.goto(`/maps/${mapId}`);
+  await page.getByRole("tablist", { name: "Builder panels" }).getByRole("tab", { name: "Widgets" }).click();
+  const rows = page.locator("[data-widget-head]");
+  await expect(rows).toHaveCount(4);
+
+  // The note's menu calls it a note, and the bin is gone from every row.
+  await page.getByRole("button", { name: "Note menu for Notes", exact: true }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Note options", "Delete note"]);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-widget-row]").getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+
+  // Widget options opens the row's own editor, and asked again keeps what is typed.
+  const menu = page.getByRole("button", { name: "Widget menu for Riders", exact: true });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Riders widget" })).toHaveAttribute("aria-expanded", "true");
+  const title = page.locator("[data-widget-form]").getByLabel("Title");
+  await title.fill("Riders by day");
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Widget options" }).click();
+  await expect(title).toHaveValue("Riders by day");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Delete from the middle hands the focus to the next row, from the end to Add widget.
+  await page.getByRole("button", { name: "Widget menu for By kind", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Riders widget" })).toBeFocused();
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Add widget" })).toBeFocused();
+  await expect.poll(async () => Object.keys((await widgetsField(page, mapId)).visible)).toEqual(["w-note", "w-formula"]);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(page.getByRole("button", { name: "Riders widget" })).toBeVisible();
+
+  expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
 });
 
 test("a refreshed published view includes a widget exactly when its eye is open", async ({
@@ -201,7 +244,7 @@ test("a refreshed published view includes a widget exactly when its eye is open"
     .getByRole("tablist", { name: "Builder panels" })
     .getByRole("tab", { name: "Widgets" })
     .click();
-  await page.getByRole("button", { name: "Hide By kind" }).click();
+  await page.getByRole("button", { name: "Hide widget By kind" }).click();
   await expect
     .poll(async () => (await widgetsField(page, mapId)).visible["w-category"])
     .toBe(false);

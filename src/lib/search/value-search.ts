@@ -1,4 +1,5 @@
 import { QueryResultTooLarge } from "@/lib/api/errors";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { namedSql } from "@/lib/query/named-sql";
@@ -79,7 +80,7 @@ export async function searchValues(
         // non-numeric, non-time type "text" (booleans, lists, structs);
         // search must not.
         const textColumns = columns.filter((c) => c.type === "VARCHAR");
-        const geometry = columns.find((c) => c.type.startsWith("GEOMETRY"));
+        const geometry = columns.find((c) => isGeometryColumn(c.type));
         if (textColumns.length === 0 || !geometry) continue;
 
         // One scan, the first matching field per feature — one row per

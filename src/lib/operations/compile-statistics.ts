@@ -7,7 +7,7 @@ import { boundedEvaluation } from "@/lib/query/bounded";
 import { h3Ready } from "@/lib/duckdb";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
-import type { CompiledRun } from "./compile";
+import type { CompiledVerb } from "./compile";
 import {
   assumedCrsOf,
   columnsOf,
@@ -230,7 +230,7 @@ export async function compileStatisticsVerb(
   operation: OperationDef,
   params: Record<string, unknown>,
   requireName: boolean,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const label = operation.label;
   const name = str(params, "name");
   if (requireName && !name) required(label, "name");

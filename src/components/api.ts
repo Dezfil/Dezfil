@@ -15,6 +15,9 @@ export interface ApiErrorBody {
     message: string;
     /** A sql_error's place in the submitted SQL, 1-based. */
     position?: { line: number; column: number };
+    /** The query itself is wrong: it cannot be read, or it names what is not
+     * there. Without it the same query may work another time. */
+    queryAtFault?: true;
     /** The answer was not the app's own, such as a proxy's page, so nothing
      * is known of what the server did. Set here, never by the server. */
     unread?: true;

@@ -398,7 +398,8 @@ test.describe("2 and 3: recovery cases, the interleaved edit, and the words the 
     await page.reload();
     await page.waitForSelector("[data-map-layer]");
     await openPane(page);
-    await expect(pane(page).getByText("This request is no longer available. It will not be repeated.", { exact: false })).toBeVisible({ timeout: 15_000 });
+    // The message the tab kept stays, with a line that is true whatever became of it.
+    await expect(pane(page).locator("[data-turn]")).toHaveText("GoneThis reply was interrupted.", { timeout: 15_000 });
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("dezfil.assistant.active"))).toBeNull();
     expect(provider.captures).toHaveLength(3);
   });
@@ -418,11 +419,8 @@ test.describe("2 and 3: recovery cases, the interleaved edit, and the words the 
     expect(refusal).not.toMatch(TRANSPORT);
     // 4g stream: the fixture has no reply left, so the provider fails mid-run.
     await send(page, "Say something with no script");
-    const note = pane(page).locator("[role='alert'], [data-error-note]").first();
-    await expect(pane(page).getByText(/provider|model/i).first()).toBeVisible({ timeout: 15_000 });
-    const paneText = await pane(page).innerText();
-    expect(paneText).not.toMatch(TRANSPORT);
-    void note;
+    await expect(pane(page).getByText("The assistant couldn’t answer.", { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect(await pane(page).innerText()).not.toMatch(TRANSPORT);
     // 4g HTTP: a refusal before the message starts, here by the two messages a
     // person may have set aside and not sent. The limits on what runs and waits
     // have cases of their own beside the waiting actions.

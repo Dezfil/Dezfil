@@ -383,10 +383,10 @@ test.describe("census checks", () => {
         page.getByRole("button", { name: "Reorder Riders", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Hide Riders" }),
+        page.getByRole("button", { name: "Hide widget Riders" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Delete widget Riders" }),
+        page.getByRole("button", { name: "Widget menu for Riders" }),
       ).toBeVisible();
       // The histogram handles carry the widget title too.
       await expect(

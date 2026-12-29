@@ -7,6 +7,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
+import { VectorTile } from "@mapbox/vector-tile";
+import { PbfReader } from "pbf";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName, updateTableData } from "@/lib/metadata/tables";
 import { getTileRecord, upsertTileRecord } from "@/lib/metadata/tiles";
@@ -26,6 +29,7 @@ import {
   tileFingerprint,
 } from "./build";
 import { tileArchivePath } from "./paths";
+import { readTile } from "./serve";
 import { datasetInputs } from "@/lib/test-support/tile-evidence";
 import { NO_INPUTS } from "@/lib/query/evaluation-inputs";
 
@@ -192,6 +196,29 @@ describe("tile builds", () => {
     expect(tileFingerprint("SELECT * FROM other_things", [], "", NO_INPUTS)).toBe(
       tileFingerprint("SELECT * FROM other_things", [], "", NO_INPUTS),
     );
+  });
+
+  it("numbers a place the same in every tile it is cut into, and adds no field for it", async () => {
+    const wide = { ...input(), sql: "SELECT name, category, riders, ST_Buffer(geometry, 16) AS geometry FROM stations" };
+    ensureTiles(privateTileAccess(testAccountScope(), layerId), wide);
+    await tileBuildsSettled();
+    expect(getTileRecord(layerId)!.state).toBe("ready");
+
+    // Circles of 16 degrees around Berlin lie in all of these tiles.
+    const numbers = new Map<string, Set<number | undefined>>();
+    for (const [x, y] of [[4, 2], [4, 3], [4, 1], [3, 2]]) {
+      const bytes = Buffer.from((await readTile(layerId, 3, x, y))!);
+      const features = new VectorTile(new PbfReader(bytes[0] === 0x1f ? gunzipSync(bytes) : bytes)).layers.features;
+      expect(features.length).toBeGreaterThan(0);
+      for (let i = 0; i < features.length; i++) {
+        const { id, properties } = features.feature(i);
+        expect(Object.keys(properties).sort()).toEqual(["category", "name", "riders"]);
+        const name = String(properties.name);
+        numbers.set(name, (numbers.get(name) ?? new Set()).add(id));
+      }
+    }
+    expect([...numbers.values()].map((ids) => ids.size)).toEqual([1, 1, 1, 1]);
+    expect(new Set([...numbers.values()].flatMap((ids) => [...ids]))).toEqual(new Set([1, 2, 3, 4]));
   });
 
   it("a ready archive is reused, not rebuilt", async () => {

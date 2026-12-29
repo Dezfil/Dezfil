@@ -37,8 +37,9 @@ export function outcomeWords(entry: RecordEntry): string {
   return `${entry.label}: ${word}${detail}${detail.endsWith(".") ? "" : "."}`;
 }
 
-export function terminalWords(state: RunState): string | null {
-  return OUTCOME_WORDS[state] ?? null;
+/** `line` is the turn's own line on how it ended, which says it better. */
+export function terminalWords(state: RunState, line?: string): string | null {
+  return (state === "interrupted" && line) || (OUTCOME_WORDS[state] ?? null);
 }
 
 /** What one stream event announces, read from the turn it produced. */
@@ -58,9 +59,9 @@ export function eventAnnouncements(next: LiveTurn, event: AssistantEvent): strin
 /** What settlement announces: the outcomes the stream did not carry
  * (a gate ended by Stop, a result lost with the stream) and the turn's
  * terminal outcome. */
-export function settlementAnnouncements(streamed: RecordEntry[], settled: RecordEntry[], state: RunState): string[] {
+export function settlementAnnouncements(streamed: RecordEntry[], settled: RecordEntry[], state: RunState, line?: string): string[] {
   const seen = new Map(streamed.map((entry) => [entry.id, entry.status]));
   const out = settled.filter((entry) => entry.status !== "running" && seen.get(entry.id) !== entry.status).map(outcomeWords);
-  const terminal = terminalWords(state);
+  const terminal = terminalWords(state, line);
   return terminal ? [...out, terminal] : out;
 }

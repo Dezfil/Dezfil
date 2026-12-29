@@ -3,12 +3,11 @@ import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, closedSql, foldName, namesWithin, selectNode, type SqlNode } from "./sql-tree";
 import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT, sqlRejected } from "@/lib/api/errors";
 import { isOutOfMemory } from "./bounded";
-import { sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
+import { DatasetUnavailable, refusedForItsText, sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
 import { readOnlySql } from "./guard";
 import { classifyReference, writtenReference } from "./reference-forms";
-import { unavailableDataset } from "./bindings";
 import { isCteReference } from "./references";
 import { mountPlanOf, type MountPlan, type QualifiedBinding } from "./mount-plan";
 import { CATALOGUE_READERS } from "./catalogue-policy";
@@ -56,7 +55,9 @@ function syntheticName(synthetics: Synthetics, plan: MountPlan, binding: { synth
  * console keeps the engine's generic unknown-table refusal. Neither says
  * whether the dataset exists or whose it would be. */
 function unbound(plan: MountPlan, parts: readonly string[]): ApiError {
-  return plan.purpose === "resource" ? unavailableDataset(writtenReference(parts)) : new ApiError("sql_error", UNKNOWN_TABLE_MESSAGE, 400);
+  return plan.purpose === "resource"
+    ? new DatasetUnavailable(writtenReference(parts), QUERY_AT_FAULT)
+    : new ApiError("sql_error", UNKNOWN_TABLE_MESSAGE, 400, QUERY_AT_FAULT);
 }
 
 /** Whether a name binds to a relation this connection has: the engine's own
@@ -100,7 +101,7 @@ async function refuseUnbound(conn: DuckDBConnection, plan: MountPlan | undefined
  * there, and a listing holds the names of whoever runs it. */
 function catalogueWithheld(plan: MountPlan): ApiError {
   return plan.withheld === "workflow"
-    ? new ApiError("sql_rejected", "A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.", 400)
+    ? sqlRejected("A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.")
     : new ApiError("catalogue_not_published", ERROR_CATALOGUE.catalogue_not_published, 400);
 }
 
@@ -307,6 +308,7 @@ export async function namedSql(conn: DuckDBConnection, sql: string): Promise<str
     return await closedSql(conn, synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled);
   } catch (error) {
     if (error instanceof ApiError || isOutOfMemory(error)) throw error;
-    throw sqlError(error);
+    // What a name is worked out from here stands in the text itself.
+    throw sqlError(error, refusedForItsText(error) ? QUERY_AT_FAULT : {});
   }
 }

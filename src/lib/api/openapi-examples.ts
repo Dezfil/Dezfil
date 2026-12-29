@@ -228,7 +228,7 @@ export const WORKED_EXAMPLES: WorkedExamples = {
       summary: "Query a dataset that does not exist",
       description: "Needs a token. No dataset need exist: the answer is the error.",
       request: json({ sql: "SELECT * FROM no_such_dataset" }),
-      response: answer("400", { error: { code: "sql_error", message: "The query refers to an unknown table.", position: { line: 1, column: 15 } } }),
+      response: answer("400", { error: { code: "sql_error", message: "The query refers to an unknown table.", position: { line: 1, column: 15 }, queryAtFault: true } }),
     },
     valueTooLarge: {
       summary: "Query one value over 2 MiB",

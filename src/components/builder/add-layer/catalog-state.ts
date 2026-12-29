@@ -1,5 +1,6 @@
 import { firstName } from "@/lib/first-name";
 import type { TableListing } from "../../api";
+import { resultIsMappable } from "../../query-promote";
 import type { QueryResult } from "../../query-types";
 import { tableReference } from "../../sql/sql-draft";
 
@@ -15,17 +16,20 @@ export function filterTables(
   return tables.filter((t) => t.name.toLowerCase().includes(q));
 }
 
-/** The name-follow rule (spec decision 3, the panel's behavior kept):
- * the automatic name tracks the picked table only while the field is
- * blank or still equal to the previous automatic value — a name the
- * user edited survives every later pick. */
-export function followName(
-  current: string,
-  previousAuto: string | null,
-  pickedTable: string,
-): string {
-  return current === "" || current === previousAuto ? pickedTable : current;
+/** The layer's name in the window, and whether a person wrote it. */
+export interface LayerName {
+  text: string;
+  typed: boolean;
 }
+export const NO_NAME: LayerName = { text: "", typed: false };
+
+/** What a person makes of the field. Emptied, it is the picked table's again. */
+export const typeName = (text: string): LayerName => ({ text, typed: text.trim() !== "" });
+
+/** The name follows the table picked, by the readable name that `layerNameFor`
+ * gives it, until a person types one. A typed name stays, also where it reads
+ * the same as a table's. */
+export const followName = (name: LayerName, auto: string): LayerName => (name.typed ? name : { text: auto, typed: false });
 
 /**
  * A dataset as the map's SQL types it: a dataset of the map's SQL home by
@@ -84,8 +88,8 @@ export function previewRequest(sql: string, mapId?: string): { sql: string; writ
   return mapId ? { sql, writtenIn: { kind: "map", id: mapId } } : { sql };
 }
 
-/** The table-to-SQL carry (spec decision 4) follows the same ownership
- * rule as the name: seed only while the draft is blank or still a
+/** The table-to-SQL carry (spec decision 4), under an ownership rule as the
+ * name has one: seed only while the draft is blank or still a
  * previous automatic seed — never over the user's own SQL. */
 export function followSeed(
   draft: string,
@@ -106,6 +110,11 @@ export interface PreviewSettled {
   sql: string;
   result: QueryResult | null;
   error: string | null;
+  /** The server said that the text itself is wrong, and not what it read or
+   * how busy it was. */
+  queryAtFault?: boolean;
+  /** The note about the failure was closed. What the run said still holds. */
+  dismissed?: boolean;
   ms: number | null;
 }
 
@@ -152,4 +161,27 @@ export function previewCurrency(
     return state.settled?.error ? "current" : "none";
   }
   return state.settled.sql === draft ? "current" : "stale";
+}
+
+/** Close the note about a failed run. The run stays known, since the text it
+ * was about is no better for it. */
+export function dismissFailure(state: PreviewState): PreviewState {
+  return state.settled === null || state.settled.error === null
+    ? state
+    : { ...state, settled: { ...state.settled, dismissed: true } };
+}
+
+export const NO_GEOMETRY = "No geometry column";
+export const FIX_THE_QUERY = "Fix the query first";
+
+/**
+ * Why the text in the editor cannot become a layer, as far as its own run
+ * showed, or null where it may be tried: another text, nothing run yet, or a
+ * failure that says nothing about the text, such as a time limit.
+ */
+export function commitBlock(state: PreviewState, draft: string): string | null {
+  const settled = state.settled;
+  if (settled === null || settled.sql !== draft) return null;
+  if (settled.result !== null) return resultIsMappable(settled.result) ? null : NO_GEOMETRY;
+  return settled.queryAtFault ? FIX_THE_QUERY : null;
 }

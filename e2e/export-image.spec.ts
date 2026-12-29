@@ -292,6 +292,10 @@ return fetch(`/api/layers/${layerId}`, {
             .getByRole("radio", { name: "S", exact: true }),
         ).toHaveAttribute("aria-checked", "true");
       }
+      // Each row says what it sizes before its steps.
+      for (const name of ["Legend size", "Widget size", "Label and symbol size", "Credit size"]) {
+        await expect(page.getByText(name, { exact: true })).toBeVisible();
+      }
 
       // Reframe INSIDE the preview: drag right so the data shifts left.
       const frame = page.locator("[data-export-card] canvas").first();

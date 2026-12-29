@@ -341,9 +341,9 @@ test("shapes drawn while the server is busy stay on the map and are stored in th
   await page.mouse.click(820, 380);
   await expect(page.locator("[data-waiting]")).toHaveCount(2);
   await expect(waitingLine(page)).toHaveText("Not saved yet. Trying again…");
-  // The words stand beside the open dock, not under it.
-  const chip = (await page.locator("[data-save-status-chip]").boundingBox())!, dock = (await page.getByRole("toolbar", { name: "Draw tools" }).boundingBox())!;
-  expect(chip.x + chip.width).toBeLessThan(dock.x);
+  // The words stand below the open bar, not behind it.
+  const chip = (await page.locator("[data-save-status-chip]").boundingBox())!, bar = (await page.locator("[data-draw-bar]").boundingBox())!;
+  expect(chip.y).toBeGreaterThan(bar.y + bar.height);
   await page.waitForTimeout(4_000);
   await expect(page.locator("[data-waiting]")).toHaveCount(2);
   await expect(page.getByText(/could not be saved|Request failed|The server is busy/)).toHaveCount(0);

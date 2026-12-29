@@ -72,6 +72,19 @@ describe("the action record", () => {
       expect(html).toContain(`>${sentence}</span>`);
     }
   });
+  it("marks what the person dropped beside its status, and no refusal", () => {
+    const html = renderToStaticMarkup(<AssistantRecord layerDataDownloads={port} entries={[
+      entry({ id: "no", status: "refused", decision: "declined", dropped: true, failure: { code: "declined", message: "You cancelled it, so this was not done." } }),
+      entry({ id: "refused", status: "refused", failure: { code: "sql_error", message: "No column area." } }),
+    ]} />);
+    const [no, refused] = html.split('data-record-entry="').slice(1);
+    expect(no).toMatch(/data-status="refused" data-dropped="true"/);
+    expect(refused).toContain('data-status="refused"');
+    expect(refused).not.toContain("data-dropped");
+    // Told in words as well, not by the color alone.
+    for (const line of [no, refused]) expect(line).toContain('aria-label="not done"');
+    expect(no).toContain("You cancelled it, so this was not done.");
+  });
   it("renders nothing for an empty record and keeps the omitted note ready", () => {
     expect(renderToStaticMarkup(<AssistantRecord layerDataDownloads={port} entries={[]} />)).toBe("");
     expect(OMITTED_NOTE).not.toContain("—");

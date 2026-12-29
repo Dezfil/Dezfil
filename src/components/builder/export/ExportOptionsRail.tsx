@@ -13,7 +13,6 @@ import type { Corner } from "@/lib/corners";
 import {
   EXPORT_MAX_DIMENSION,
   EXPORT_WIDTH_PRESETS,
-  SIZE_STEPS,
   type ExportImageDefinition,
   type SizeStep,
 } from "@/lib/export/image-definition";
@@ -22,6 +21,7 @@ import { ChoiceGroup } from "../../ui/ChoiceGroup";
 import { CornerPicker } from "../../ui/CornerPicker";
 import { SwitchRow } from "../../ui/Switch";
 import { ASPECT_PRESETS, type AspectKey } from "./aspect";
+import { SizeRow } from "./SizeRow";
 import styles from "./ExportImageCard.module.css";
 
 /**
@@ -33,11 +33,6 @@ import styles from "./ExportImageCard.module.css";
  * The rail edits the definition and one card-level choice (which
  * map-size step is selected); it owns no state of its own.
  */
-
-const STEP_CHOICES = SIZE_STEPS.map((s) => ({
-  value: s,
-  label: s.toUpperCase(),
-}));
 
 export function ExportOptionsRail({
   def,
@@ -205,8 +200,8 @@ export function ExportOptionsRail({
         />
         {def.title && (
           <div className={styles.subControl}>
-            <ChoiceGroup
-              label="Title size"
+            <SizeRow
+              name="Title size"
               value={def.title.size}
               onChange={(size: SizeStep) =>
                 setDef((d) => ({
@@ -214,9 +209,6 @@ export function ExportOptionsRail({
                   title: d.title ? { ...d.title, size } : d.title,
                 }))
               }
-              className={styles.seg}
-              itemClassName={styles.segItem}
-              choices={STEP_CHOICES}
             />
           </div>
         )}
@@ -251,15 +243,12 @@ export function ExportOptionsRail({
             className={styles.subControl}
             data-off={!def.legend.visible || undefined}
           >
-            <ChoiceGroup
-              label="Legend size"
+            <SizeRow
+              name="Legend size"
               value={def.legend.size}
               onChange={(size: SizeStep) =>
                 setDef((d) => ({ ...d, legend: { ...d.legend, size } }))
               }
-              className={styles.seg}
-              itemClassName={styles.segItem}
-              choices={STEP_CHOICES}
             />
             {/* The legend sits where the builder's Legend tab put it —
                 the in-preview drag retired. */}
@@ -300,16 +289,13 @@ export function ExportOptionsRail({
             className={styles.subControl}
             data-off={def.widgets.length === 0 || undefined}
           >
-            <ChoiceGroup
-              label="Widget size"
+            <SizeRow
+              name="Widget size"
               value={def.widgetSize ?? "m"}
               disabled={def.widgets.length === 0}
               onChange={(widgetSize: SizeStep) =>
                 setDef((d) => ({ ...d, widgetSize }))
               }
-              className={styles.seg}
-              itemClassName={styles.segItem}
-              choices={STEP_CHOICES}
             />
           </div>
         </section>
@@ -324,17 +310,12 @@ export function ExportOptionsRail({
         {/* The map-size step lives with the thing it changes (field
             round, directive 3): it scales the basemap's labels, roads
             and detail, and nothing of the author's own data. */}
-        <ChoiceGroup
-          label="Basemap label and symbol size"
+        <SizeRow
+          name="Label and symbol size"
+          heard="Basemap label and symbol size"
           value={mapStep}
           onChange={onMapStep}
-          className={styles.seg}
-          itemClassName={styles.segItem}
-          choices={STEP_CHOICES.map((c) => ({
-            ...c,
-            disabled: Boolean(mapStepReasons[c.value]),
-            title: mapStepReasons[c.value],
-          }))}
+          unavailable={mapStepReasons}
         />
         {mapStepReasons[mapStep] ? (
           <p className={styles.hint}>{mapStepReasons[mapStep]}</p>
@@ -367,8 +348,8 @@ export function ExportOptionsRail({
 
       <section className={styles.sec}>
         <h5>Credit</h5>
-        <ChoiceGroup
-          label="Credit size"
+        <SizeRow
+          name="Credit size"
           value={creditSize}
           onChange={(size: SizeStep) =>
             setDef((d) => ({
@@ -376,9 +357,6 @@ export function ExportOptionsRail({
               credit: { corner: d.credit?.corner ?? "bottom-right", size },
             }))
           }
-          className={styles.seg}
-          itemClassName={styles.segItem}
-          choices={STEP_CHOICES}
         />
         <div className={styles.subControl}>
           <CornerPicker

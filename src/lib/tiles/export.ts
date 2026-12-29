@@ -26,6 +26,14 @@ function ident(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+/** The column that numbers the places, named unlike any the layer has. */
+function numberColumn(taken: string[]): string {
+  const names = new Set(taken.map((name) => name.toLowerCase()));
+  let name = "place_number";
+  while (names.has(name)) name += "_";
+  return name;
+}
+
 export interface ExportInput {
   sql: string;
   filters: LayerFilter[];
@@ -39,7 +47,9 @@ export interface ExportInput {
 
 /** Export to `outFile` (inside the scratch directory) and return the number
  * of features written. NULL geometries are dropped, matching the inline
- * render path. */
+ * render path. Every feature gets a running number as its id, which its parts
+ * keep in every tile they are cut into, so the map can tell that they are one
+ * place. It is no property: the layer's fields stay the ones listed. */
 export async function exportGeoJsonSeq(
   scope: DatasetScope,
   input: ExportInput,
@@ -53,11 +63,12 @@ export async function exportGeoJsonSeq(
       const source = filteredSql(compiledSql, input.filters);
       const geom = ident(input.geometryColumn);
       const target = outFile.replace(/'/g, "''");
-      const selectList = [...input.columns.map(ident), geom].join(", ");
+      const number = numberColumn([...input.columns, input.geometryColumn]);
+      const selectList = [`row_number() OVER () AS ${ident(number)}`, ...input.columns.map(ident), geom].join(", ");
       try {
         const reader = await conn.runAndReadAll(
           `COPY (SELECT ${selectList} FROM (${source}) AS q WHERE ${geom} IS NOT NULL)
-           TO '${target}' WITH (FORMAT gdal, DRIVER 'GeoJSONSeq')`,
+           TO '${target}' WITH (FORMAT gdal, DRIVER 'GeoJSONSeq', LAYER_CREATION_OPTIONS ('ID_FIELD=${number}'))`,
         );
         const row = reader.getRowObjects()[0] as Record<string, unknown>;
         return Number(Object.values(row ?? {})[0] ?? 0);

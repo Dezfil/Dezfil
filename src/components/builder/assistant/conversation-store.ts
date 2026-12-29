@@ -1,6 +1,7 @@
 import type { RunSnapshot, RunState, WaitingAction } from "@/lib/assistant/runs";
+import type { About } from "./ask-again";
 import { emptyTurn, endedTurns, lostTurns, type LiveTurn, type Turn, type TurnOrigin } from "./assistant-turn-state";
-import type { PaneFailure } from "./assistant-words";
+import { note, type PaneFailure } from "./assistant-words";
 import { readRemembered, writeRemembered } from "./waiting-memory";
 import type { RememberedTurn } from "./waiting-turns";
 import { onPrivateReset, privateStateOpen } from "../../auth/private-state";
@@ -23,6 +24,9 @@ export interface ActiveTurn {
   origin?: TurnOrigin;
   /** The map the message was sent from, or null. */
   mapId?: string | null;
+  /** What it was sent about. Not in the locator: after a reload nothing is
+   * offered to be asked again. */
+  about?: About;
 }
 
 export interface ConversationState {
@@ -149,7 +153,7 @@ export class ConversationStore {
   turnOf(runId: string): ActiveTurn {
     if (this.current?.id === runId) return this.current;
     const { live } = this.state, known = this.known.find((turn) => turn.runId === runId);
-    if (live.runId === runId) return { id: runId, message: live.message ?? known?.message ?? "", origin: live.origin, mapId: live.mapId ?? known?.mapId };
+    if (live.runId === runId) return { id: runId, message: live.message ?? known?.message ?? "", origin: live.origin, mapId: live.mapId ?? known?.mapId, ...(live.about ? { about: live.about } : {}) };
     return known ? { id: runId, message: known.message, origin: { page: "builder" }, mapId: known.mapId } : { id: runId, message: "" };
   }
   /** The request in flight or awaiting its outcome read. Assigning it
@@ -170,6 +174,25 @@ export class ConversationStore {
    * nothing is sent. Should the request turn out to wait for an answer, it is
    * ended as soon as that is read, whatever page is shown by then. */
   stopAfterFlight: string | null = null;
+  /** The requests this tab has stopped, until their end is read: the record
+   * says that one was interrupted, not by whom. With each, the actions that
+   * ran as the Stop reached the server. */
+  readonly stopped = new Map<string, ReadonlySet<string>>();
+  stopping(runId: string) { if (!this.stopped.has(runId)) this.stopped.set(runId, new Set()); }
+  /** The server's answer to the last Stop, or null where none came. */
+  cancelling: Promise<RunSnapshot | null> | null = null;
+  /** It answers a Stop as things stand at that moment. */
+  cancelAnswered(record: RunSnapshot): RunSnapshot {
+    const ran = record.state === "running" ? record.actions.filter((action) => action.status === "attempted").map((action) => action.id) : [];
+    if (this.stopped.has(record.id)) this.stopped.set(record.id, new Set([...this.stopped.get(record.id)!, ...ran]));
+    return record;
+  }
+  /** The failed reply whose question is being asked again: it comes back if
+   * that question turns out never to have been taken. */
+  replaced: Turn[] | null = null;
+  /** The last press that can fail at once and leave Try again under the same
+   * finger: on a card, or on Try again itself. */
+  pressed = -Infinity;
   /** One submission, resolution or recovery at a time. */
   locked = false;
   hold() { this.locked = true; this.looks += 1; this.set({ busy: true }); }
@@ -222,9 +245,22 @@ export class ConversationStore {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   };
+  /** The message was never taken. Its words go back to the box, or, asked
+   * again, its failed reply back to its place: the box may hold other words by
+   * then. */
+  giveBack(message: string) {
+    const failed = this.replaced;
+    this.replaced = null;
+    this.set((s) => ({ live: emptyTurn(), ...(failed ? { turns: [...s.turns, ...failed] } : { input: message }) }));
+  }
   /** Add sentences to the status region's list. */
   announce(...sentences: string[]) {
     if (sentences.length) this.set((s) => ({ announcements: [...s.announcements, ...sentences] }));
+  }
+  /** A line of the pane's own where nothing broke: grey, and said once. */
+  say(message: string) {
+    if (this.state.error?.message !== message) this.announce(message);
+    this.set({ error: { ...note(message), quiet: true } });
   }
   set(patch: Partial<ConversationState> | ((state: ConversationState) => Partial<ConversationState>)) {
     if (!privateStateOpen()) return;
@@ -245,12 +281,13 @@ export class ConversationStore {
    * effort are not the conversation's and are left alone.
    */
   clear() {
+    this.replaced = null;
     this.set({ turns: [], live: emptyTurn(), input: "", announcements: [], error: null, answerRefused: null });
   }
   reset() {
     this.flight?.abort();
     this.state = initial();
-    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null;
+    this.current = null; writeLocator(null); this.known = []; writeRemembered([]); this.restored = false; this.flight = null; this.locked = false; this.stoppedPending = null; this.stopAfterFlight = null; this.stopped.clear(); this.cancelling = null; this.replaced = null; this.pressed = -Infinity;
     for (const listener of this.listeners) listener();
   }
   resetForTests() { this.reset(); this.here = null; }

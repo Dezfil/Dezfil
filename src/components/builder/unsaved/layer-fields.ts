@@ -30,7 +30,7 @@ const canonical = (value: unknown): string =>
 export const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 
 /** As a slider's row writes it. */
-const plain = (value: number) => String(Number(value.toFixed(2)));
+export const plain = (value: number) => String(Number(value.toFixed(2)));
 const isNumber = (value: unknown): value is number => typeof value === "number";
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 

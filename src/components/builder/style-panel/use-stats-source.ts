@@ -12,16 +12,17 @@ export function distributionSource(sql: string, filters: unknown, viz: LayerViz)
   return JSON.stringify([sql, filters, cells]);
 }
 
-const sourceOf = (layer: Layer) => distributionSource(layer.sql, layer.filters, layer.viz);
+const shownSource = (layer: Layer) => distributionSource(layer.sql, layer.filters, layer.viz);
 
 /**
  * The source of the values a layer shows, and whether the server holds it
  * yet. An edit to the SQL, the filters or the aggregation shows at once
  * but saves later, and a statistics read asked in between would answer
  * for the values before it; a paint edit leaves the source as the server
- * holds it, so a read already answered stays good through its save.
+ * holds it, so a read already answered stays good through its save. Whoever
+ * reads the values of less than all that names its own source.
  */
-export function useStatsSource(layer: Layer): { source: string; settled: boolean } {
+export function useStatsSource(layer: Layer, sourceOf: (layer: Layer) => string = shownSource): { source: string; settled: boolean } {
   const editor = useContext(DocumentEditorContext);
   // The accepted layer is unavailable while the layer has edits in flight;
   // the source it last held stands until it is available again.

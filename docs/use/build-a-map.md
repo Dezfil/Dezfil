@@ -29,9 +29,9 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 
 1. Under **Sources**, click **Tables**.
 2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** in the filter above it for the rest.
-3. Click **Add layer**. **Layer name** takes the dataset's name; change it first if you like.
+3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**. Change it first if you like.
 
-You should see the dialog close and a new card at the top of the layer list, with its style panel open.
+You should see a new card at the top of the layer list, with its style panel open.
 
 :::
 
@@ -56,7 +56,7 @@ You should see the new layer at the top of the list. [Query with SQL](sql.md) co
 1. Under **Import**, click **Files**, **Overture Maps**, **OpenStreetMap** or **PostGIS**.
 2. Upload, query or connect as [Import data](import-data.md) describes.
 
-You should see a layer for each table with geometry that the import makes, and a notice such as **Added world_cities to this map**.
+You should see a layer for each table with geometry that the import makes, and a notice such as **Added World cities to this map**.
 
 :::
 
@@ -68,18 +68,18 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 
 | To | Do this |
 |---|---|
-| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend. |
+| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend, and a pop-up about one of its features closes. |
 | Zoom to a layer | Click **Zoom to layer**, the target beside the eye. **Fit to data**, in the map's controls, shows every visible layer. |
 | Change the order | Drag the card by its grip. With the keyboard, focus the grip, press Space, move with the arrow keys and press Space again. |
-| Rename a layer | Double-click its name, replace the old name with the new one and press Enter. |
-| Change its query | **More actions** › **Edit source**. Edit the SQL and click **Update layer**. |
+| Rename a layer | Double-click its name, type the new one and press Enter. |
+| Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
 | Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. Its dataset stays under **Data**. |
 
 ## 3. Style a layer
 
-A new layer's style panel is open under its card. For another layer, click its name in the list. Click a section's title to fold it away, and the layer's name again to close the panel.
+A new layer's style panel is open under its card. Click a layer's name to open or close its panel, and a section's title to fold it away. [Short layer settings](settings.md#show-less-of-a-layers-settings) shows less.
 
 A new layer starts in one color, the next in your instance's color cycle. The panel's sections depend on the layer's geometry and type:
 
@@ -89,9 +89,9 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. |
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
-| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. The layer's query stays as it is. |
+| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |
 | **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. |
-| **Pop-up** | The fields shown when you click a feature. |
+| **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
 
@@ -174,11 +174,11 @@ Drag the rows to change the legend's order. **Reset order** returns it to the or
 
 ## 6. Draw on the map
 
-1. Click **Draw**, the pencil last in the map's controls. You should see the draw tools at the top of the map, and **Pick a tool. This session’s shapes become one layer** at the bottom.
+1. Click **Draw**, the pencil last in the map's controls. You should see the draw tools at the top of the map, with **Pick a tool. This session’s shapes become one layer** under them.
 2. Point at a tool to read its name, click it and draw, as the table below shows. You should see each shape stay as you finish it, and the first one add a layer named **Sketch** to the list.
-3. Click **Finish drawing**, the pencil again, or press Escape until the tools close. You should see a notice such as **Sketch saved · 3 shapes · world_cities_sketch**.
+3. Click **Done**. You should see a notice such as **Sketch saved · 3 shapes · world_cities_sketch**.
 
-![Drawing on the map: the draw tools at the top with Draw a polygon selected, a polygon of three vertices half drawn over the map, and the line at the bottom that explains the tool](../images/use/build-a-map-draw.webp)
+![Drawing on the map: the draw tools at the top with Draw a polygon selected, a polygon of three vertices half drawn over the map, and the line that explains the tool](../images/use/build-a-map-draw.webp)
 
 | Tool | How to draw |
 |---|---|
@@ -190,15 +190,15 @@ Drag the rows to change the legend's order. **Reset order** returns it to the or
 | **Draw freehand** | Press and drag. Letting go closes the shape. |
 | **Move the map** | Drag to pan and scroll to zoom, without drawing. |
 
-While you draw a line or a polygon, Backspace removes the last vertex. While the tools are open, ⌘Z (Ctrl+Z) removes the latest shape.
+While you draw a line or a polygon, Backspace removes the last vertex. While the tools are open, ⌘Z (Ctrl+Z) removes the latest shape. **Done** also finishes a line or polygon you are drawing; Escape drops it.
 
 Each drawing session makes its own layer: **Sketch**, then **Sketch 2**, and so on. Its shapes are kept in a dataset named after the map, such as `world_cities_sketch`.
 
-To change a shape, click it on the map with **Select a drawn shape**, or while no tool is picked. You should see its kind, such as **Polygon**, at the bottom of the map, with **Delete** and **Done**.
+To change a shape, click it on the map with **Select a drawn shape**, or while no tool is picked. You should see its kind, such as **Polygon**, with **Delete**.
 
 - **Delete**, or Backspace, removes the shape.
 - On a polygon or a freehand shape, drag a handle to move a vertex.
-- **Done** lets go of the shape.
+- **Done** lets go of the shape and closes the tools.
 
 **More actions** › **Delete layer + dataset…** on a sketch layer deletes its shapes too.
 
@@ -214,7 +214,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 ```
 
-**Add layer stays grayed out after you pick a dataset.** The dataset has no geometry column, as the dialog says. If the dialog offers **Set geometry**, click it to give the dataset one on its page. Then open your map again and add the dataset from **Add layer** › **Tables**.
+**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it to give the dataset one on its page. Then add it again.
 
 **A layer's card says error.** Click the card: its style panel says what went wrong. Fix the query with **More actions** › **Edit source**.
 

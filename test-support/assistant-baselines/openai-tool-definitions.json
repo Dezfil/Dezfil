@@ -1,6 +1,6 @@
 {
   "count": 164,
-  "overall": "03c5a840e15139fef92c9a8b6ecde09e56a8bf2d8750023e052608598b6b1d8f",
+  "overall": "aacdff633221afce7e460e678f1a3bca7a94087ab9ac8ea0922f1e15f6351e73",
   "tools": {
     "sign_everyone_out": "853678677242a39c4dffbd1ebad2fe8a7c00712d95146ffff3579094e6ec90ad",
     "get_account": "bd37f5c2eb19d2ede33cb10152a53d49e4029a871d9950f51d3671001efdfb66",
@@ -42,8 +42,8 @@
     "list_palettes": "bdb201e29724dcbeb61221b575a22f2c352617ecda86bf461658ec5032bd2282",
     "create_palette": "4b89fd44be901427d23dcabc09b068f794172a638f85b6f4c8c7108ebca071aa",
     "delete_palette": "23f98c710298e44c8bb070b3c5b611575be08f7b70318a6c4d0d9c1940d44ced",
-    "get_settings": "9fd70f4a7bf9e2ae04d3aa06a3a4c5aa99ed862594fa89069f9daac9bbc60ce9",
-    "update_settings": "7965177dedad7d4a9104554767696d03fa8f0254a079c8016856b6d0bde5731e",
+    "get_settings": "8fe4ea6be8facc90d49920e947807c8759ac525a52b33980c3dc6993602ee512",
+    "update_settings": "d223e3e6f1282ad58b1c8270d872a259e665b6960e7515614f19c60ba54957c2",
     "get_api_description": "76c7f149ac2deac951f7897629b43221ed9bcb16babb5787da58aae78db9334c",
     "list_tables": "e3125dd12375f3d87744f40c3545ebc7d6170be9b8959b0660b2c9a5ab10f582",
     "upload_table": "7cffb94fcb8f82f59cb22e539103da3aa4fcba69f6f25421fa34d104fb6582d6",
@@ -161,7 +161,7 @@
     "publish_map": "0d91a7ab31c505b95f7fd305962a90a86e13cd22bf3dfb139043221b58b94381",
     "unpublish_map": "df45cd95354511ebf34b9408f4665d5cb41ed808c3fac6f10af97a5fb8e39e11",
     "get_published_fields": "cbe80e94072837d133fd24102363fd75f5300d1d3512ef74c0079c6c507782ed",
-    "preview_map": "7859b203a0c3486a7d33ad8283086a071e9fda9202c97d67b5f09afd7c4a5cfe",
+    "preview_map": "c9b1631442ada8e5f77e363bde3952eba88e0afa2f24facd1450d87fb92ed001",
     "revoke_inactive_publication": "d6827629d18d24e008a96dc803dd211864c770d61e43f5b5dba48e4171ff191d",
     "read_table_catalogue": "58aeb7710bd268a1e429b554ba0f81edd3e20f680dba4771d81e1717789f9ec0",
     "view_published_map": "a9c8420dbe25cd2e776be66a7a4111bf6ed32aad40877acf10ec09e0b65be297",

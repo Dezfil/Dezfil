@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { namedSql } from "@/lib/query/named-sql";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import { recordedInputs } from "@/lib/query/evaluation-inputs";
 import { tiledRender, errored } from "./tiles/render";
 import type { TileAccess } from "./tiles/access";
@@ -187,7 +188,7 @@ export async function layerAnswer(
         column_type: string;
       }[]
     ).map((c) => ({ name: c.column_name, type: c.column_type }));
-    const rawGeomCol = columns.find((c) => c.type.startsWith("GEOMETRY"));
+    const rawGeomCol = columns.find((c) => isGeometryColumn(c.type));
     if (!rawGeomCol) {
       return errored(
         layer.id,

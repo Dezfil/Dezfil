@@ -1,10 +1,9 @@
 "use client";
 import { useEditorRequest } from "../../document-editor-context";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { isUntitled } from "@/lib/map-name";
 import type { MapWithLayers } from "@/lib/metadata/maps";
-import { useTheme } from "@/components/theme";
 import { PauseSentence, usePublishedPause } from "@/components/published-pause";
 import { useInstanceRule, useRuleRefusal } from "@/components/use-instance-rules";
 import { PAUSE_LEAD } from "@/lib/publish/published-pause";
@@ -24,178 +23,15 @@ import {
   PauseIcon,
 } from "@/components/ui/icons";
 import { PreviewButton } from "../../map-preview/preview-door";
+import { useDraft } from "./draft-choices";
+import { fieldsHeading, fieldsUnread } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
+import { ReaderControls } from "./ReaderControls";
+import { ReaderOptions } from "./ReaderOptions";
 import { UnpublishQuestion } from "./UnpublishQuestion";
+import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
 import styles from "./PublishPopover.module.css";
-
-interface PublishState {
-  token: string;
-  publishedAt: string;
-}
-
-interface ViewerControls {
-  tilt: boolean;
-  fit: boolean;
-  theme: boolean;
-  basemap: boolean;
-  coords: boolean;
-}
-
-interface PublicationState extends PublishState {
-  theme: "light" | "dark";
-  viewerControls: ViewerControls;
-}
-
-/** The five optional controls — the four stack controls in the order
- * they appear, so the checklist reads down the map's own column, then
- * the attribution strip's coordinate readout. */
-const CONTROL_ROWS: { key: keyof ViewerControls; label: string }[] = [
-  { key: "tilt", label: "3D tilt" },
-  { key: "fit", label: "Fit to data" },
-  { key: "theme", label: "Light / dark" },
-  { key: "basemap", label: "Basemap picker" },
-  { key: "coords", label: "Cursor coordinates" },
-];
-
-/**
- * What readers can do with a published map, and which mode it opens in.
- * Both are publication state, so they update the live link in place — no
- * republish, no new token.
- *
- * Zoom and point north are deliberately absent: a map a reader cannot
- * navigate reads as broken, so they are not the author's to remove.
- */
-export function ReaderControls({
-  mapId,
-  publishedAt,
-  locked,
-  onError,
-}: {
-  mapId: string;
-  /** Changes when the map is published anew — refetches then. */
-  publishedAt: string | null;
-  /** Not this person's to change, by the instance's rule on who may publish
-   * or because the map is somebody else's: shown, not changed. */
-  locked: boolean;
-  onError?: (message: string) => void;
-}) {
-  const request = useEditorRequest();
-  const [state, setState] = useState<PublicationState | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Publication writes are ordered, one at a time (the discipline). Each
-  // one sends the whole setting, so two in flight can land in either
-  // order and an older payload can undo a newer choice — and a write that
-  // overtakes an Unpublish would republish the map under a fresh token.
-  // The queue makes the last click the last write; the controls disable
-  // while it drains, so the author never gets ahead of the record.
-  const queue = useRef<Promise<void>>(Promise.resolve());
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(`/api/maps/${mapId}/publish`);
-        if (!response.ok || response.status === 204) return;
-        const data = (await response.json()) as PublicationState;
-        if (!cancelled) setState(data);
-      } catch {
-        // A settings read that fails leaves the section absent rather
-        // than showing controls whose state we cannot vouch for.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [mapId, publishedAt]);
-
-  const update = (body: Record<string, unknown>, previous: PublicationState) => {
-    setBusy(true);
-    queue.current = queue.current.then(async () => {
-      try {
-        const response = await request(`/api/maps/${mapId}/publish`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (!response.ok) {
-          // Reconcile to what the author had before this write, not to a
-          // captured older image: the queue means nothing else moved.
-          setState(previous);
-          onError?.(await readApiError(response));
-        }
-      } catch {
-        setState(previous);
-        onError?.("The published map could not be updated.");
-      } finally {
-        setBusy(false);
-      }
-    });
-  };
-
-  if (!state) return null;
-
-  const setTheme = (theme: "light" | "dark") => {
-    setState({ ...state, theme });
-    update({ theme }, state);
-  };
-  const setControl = (key: keyof ViewerControls, on: boolean) => {
-    const viewerControls = { ...state.viewerControls, [key]: on };
-    setState({ ...state, viewerControls });
-    update({ viewerControls }, state);
-  };
-
-  return (
-    <div className={styles.reader}>
-      <div className={styles.readerRow}>
-        <span className={styles.readerLabel}>Opens in</span>
-        <div className={styles.modes} role="group" aria-label="Opens in">
-          {(["light", "dark"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={styles.mode}
-              aria-pressed={state.theme === mode}
-              disabled={busy || locked}
-              onClick={() => setTheme(mode)}
-            >
-              {mode === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
-      </div>
-      <span className={styles.readerLabel}>Readers can</span>
-      <div className={styles.controlList}>
-        {/* Zoom and north are permanent viewer controls: the list
-            carries the fact itself — checked, not disableable. */}
-        {(["Zoom", "North"] as const).map((label) => (
-          <Checkbox
-            key={label}
-            className={styles.controlRow}
-            label={label}
-            checked
-            disabled
-            title="Always available"
-            onChange={() => {}}
-          />
-        ))}
-        {CONTROL_ROWS.map(({ key, label }) => (
-          <Checkbox
-            key={key}
-            className={styles.controlRow}
-            label={label}
-            checked={state.viewerControls[key]}
-            disabled={busy || locked}
-            onChange={(e) => setControl(key, e.currentTarget.checked)}
-          />
-        ))}
-      </div>
-      <p className={styles.readerNote}>
-        Changes reach the live link on the next load.
-      </p>
-    </div>
-  );
-}
 
 interface LayerFieldsStatement {
   layerId: string;
@@ -237,7 +73,7 @@ function summarize(layers: LayerFieldsStatement[]): string {
 export function SharedFields({
   mapId,
   revision,
-  heading,
+  published,
   filteredRows,
   locked,
   readOnly = false,
@@ -248,8 +84,8 @@ export function SharedFields({
    * refreshes while the popover is open, so it keeps matching the
    * wire. */
   revision: string;
-  /** "Shared fields" once published; the future tense before. */
-  heading: string;
+  /** Readers have the fields already, or will once the map is published. */
+  published: boolean;
   /** Readers receive rows that a filter on the map hides. */
   filteredRows: boolean;
   /** Held by the instance's rule on who may publish: shown, not changed. */
@@ -272,14 +108,14 @@ export function SharedFields({
         response = await fetch(`/api/maps/${mapId}/published-fields`);
       } catch {
         // The voice rule (R10): a user sentence, not the engine's.
-        throw new Error("The shared fields couldn't be loaded.");
+        throw new Error(fieldsUnread(published));
       }
       if (!response.ok) throw new Error(await readApiError(response));
       const body = (await response.json()) as {
         layers: LayerFieldsStatement[];
       };
       return body.layers;
-    }, [mapId]),
+    }, [mapId, published]),
     `${mapId}|${revision}`,
   );
 
@@ -418,7 +254,7 @@ export function SharedFields({
         <span className={styles.fieldsCaret} data-open={open || undefined}>
           <CaretIcon />
         </span>
-        {heading}
+        {fieldsHeading(published)}
         {shown !== null && (
           <span className={styles.fieldsCount}>{summarize(shown)}</span>
         )}
@@ -585,7 +421,8 @@ export function sharedFieldsRevision(map: MapWithLayers): string {
 /** The popover's content for the map's owner, rebuilt to the ratified
  * direction: the link is the hero, the audience lives inside it,
  * shared fields keep one quiet row, and the footer holds the
- * destructive exit. */
+ * destructive exit. Under a draft's button stands what its readers will be
+ * able to do, and the one request that publishes the map takes it along. */
 export function PublishPopover({
   map,
   onChange,
@@ -597,8 +434,6 @@ export function PublishPopover({
    * content keeps its dismissal for the question. */
   onHold?: (held: boolean) => void;
 }) {
-  const request = useEditorRequest();
-  const [busy, setBusy] = useState(false);
   // A map nobody has named asks for its name here, with the present one to
   // type over. An emptied field keeps it.
   const [name, setName] = useState(map.name);
@@ -606,7 +441,7 @@ export function PublishPopover({
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "embed">("main");
   const [asking, setAsking] = useState(false);
-  const { theme } = useTheme();
+  const draft = useDraft(map);
   useLayoutEffect(() => {
     if (!asking) return;
     onHold?.(true);
@@ -632,42 +467,11 @@ export function PublishPopover({
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/v/${map.publishToken}`
     : null;
 
+  const send = usePublish(map, draft, onChange);
   const publish = async () => {
-    setBusy(true);
     setError(null);
-    let changed = false;
-    try {
-      const chosen = name.trim();
-      if (isUntitled(map.name) && chosen && chosen !== map.name) {
-        const renamed = await request(`/api/maps/${map.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: chosen }),
-        });
-        if (!renamed.ok) {
-          setError(await readApiError(renamed));
-          return;
-        }
-        changed = true;
-      }
-      // The publication captures the mode being composed in.
-      const response = await request(`/api/maps/${map.id}/publish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme }),
-      });
-      if (!response.ok) {
-        setError(await readApiError(response));
-        return;
-      }
-      changed = true;
-      const state = (await response.json()) as PublishState;
-      const link = `${window.location.origin}/v/${state.token}`;
-      if (await copyText(link)) flagCopied();
-    } finally {
-      setBusy(false);
-      if (changed) onChange();
-    }
+    const token = await send(name);
+    if (token && await copyText(`${window.location.origin}/v/${token}`)) flagCopied();
   };
 
   const copy = async () => {
@@ -735,7 +539,7 @@ export function PublishPopover({
             <SharedFields
               mapId={map.id}
               revision={revision}
-              heading="Shared fields"
+              published
               filteredRows={sendsFilteredRows(map)}
               locked={!!refusal}
               onLayerChange={onChange}
@@ -745,6 +549,7 @@ export function PublishPopover({
               mapId={map.id}
               publishedAt={map.publishedAt}
               locked={!!refusal}
+              why={refusal}
               onError={setError}
             />
             <div className={styles.rule} />
@@ -778,15 +583,15 @@ export function PublishPopover({
       ) : (
         <>
           <div className={styles.head}>
-            {errorNote}
-            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={busy} onChange={setName} onEnter={() => void publish()} />}
+            {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
+            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setName} onEnter={() => void publish()} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
                 size="chrome"
                 className={styles.publishBtn}
                 onClick={() => void publish()}
-                busy={busy}
+                busy={draft.publishing}
                 disabled={!!refusal}
               >
                 {copied ? "Link copied" : "Publish map"}
@@ -805,11 +610,13 @@ export function PublishPopover({
             <SharedFields
               mapId={map.id}
               revision={revision}
-              heading="Fields this will share"
+              published={false}
               filteredRows={sendsFilteredRows(map)}
               locked={false}
               onLayerChange={onChange}
             />
+            <div className={styles.rule} />
+            <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />
           </div>
         </>
       )}

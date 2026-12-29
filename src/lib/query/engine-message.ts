@@ -1,5 +1,5 @@
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { projectionRejection } from "./projection-policy";
 
 /**
@@ -79,8 +79,8 @@ export const UNKNOWN_TABLE_MESSAGE = "The query refers to an unknown table.";
 export class DatasetUnavailable extends ApiError {
   /** The reference as it was written. */
   readonly written: string;
-  constructor(written: string) {
-    super("sql_error", `The dataset "${written}" is not available to you.`, 400);
+  constructor(written: string, extra: Record<string, unknown> = {}) {
+    super("sql_error", `The dataset "${written}" is not available to you.`, 400, extra);
     this.written = written;
   }
 }
@@ -97,6 +97,26 @@ const PRIVATE_PATH = /(?:^|[\s"'(:])(?:\/(?!\s)|[a-z]:[\\/]|\\\\|~[\\/])[^\s"')]
 
 function fileDiagnostic(message: string): boolean {
   return FILE_DIAGNOSTIC.test(message) || QUOTED_PARQUET_PATH.test(message);
+}
+
+/** The kinds of error the engine reads and binds a statement with. */
+const TEXT_ERROR = /^(?:Parser|Syntax|Binder|Catalog) Error:/i;
+/** A dataset replaced since it was mounted, which the engine calls a binder's
+ * error too. */
+const VIEW_CHANGED = /^Binder Error: Contents of view were altered/i;
+const ABSENT_NAME = /^Catalog Error:\s*Table with name ([\s\S]*?) does not exist/i;
+
+/** Whether the engine refused a statement for its text, by the engine's own
+ * kind of error. Asked of the first reading only, which binds the names and
+ * works on no row. A dataset whose file could not be mounted (`unread`, by
+ * view name) is missing to the engine, though the query names it rightly. */
+export function refusedForItsText(error: unknown, unread: ReadonlySet<string> = new Set()): boolean {
+  if (!(error instanceof Error)) return false;
+  const message = stripStatementQuote(error.message);
+  if (TOO_DEEP.test(message)) return true;
+  if (!TEXT_ERROR.test(message) || VIEW_CHANGED.test(message) || fileDiagnostic(message)) return false;
+  const absent = ABSENT_NAME.exec(message)?.[1].replaceAll('"', "").toLowerCase();
+  return absent === undefined || ![...unread].some((view) => absent === view || absent.endsWith(`.${view}`));
 }
 
 const AMBIGUOUS_TABLE = /^((?:Binder Error: )?)Ambiguous reference to table "([\s\S]*?)" \((?:use: |duplicate alias )[\s\S]*\)$/;
@@ -140,7 +160,8 @@ export function engineRefusal(error: unknown): ApiError | null {
 }
 
 /** One coded failure at the evaluation boundary, including consumers that do
- * not have their own catch. Existing input positions survive only as numbers. */
+ * not have their own catch. Existing input positions survive only as numbers,
+ * and what says that the text is at fault only as that. */
 export function normalizeEngineError(error: unknown): unknown {
   rethrowStorageFailure(error);
   if (error instanceof DatasetUnavailable) return error;
@@ -151,7 +172,8 @@ export function normalizeEngineError(error: unknown): unknown {
   const position = error instanceof ApiError ? error.extra.position as Partial<SqlPosition> | undefined : undefined;
   const extra = position && Number.isInteger(position.line) && Number.isInteger(position.column) && position.line! > 0 && position.column! > 0
     ? { position: { line: position.line, column: position.column } } : {};
-  return new ApiError("sql_error", safeEngineMessage(error.message), error instanceof ApiError ? error.status : 400, extra);
+  const fault = error instanceof ApiError && error.extra.queryAtFault === true ? QUERY_AT_FAULT : {};
+  return new ApiError("sql_error", safeEngineMessage(error.message), error instanceof ApiError ? error.status : 400, { ...extra, ...fault });
 }
 
 /** Convert a native failure without discarding its policy classification

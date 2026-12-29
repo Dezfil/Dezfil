@@ -7,6 +7,7 @@ import {
   WIDGET_UNIT_MAX,
   WIDGET_NOTE_MAX,
   WIDGET_FORMATS,
+  WIDGET_KINDS,
   type WidgetAgg,
   type WidgetFormat,
   type WidgetType,
@@ -35,13 +36,6 @@ function tileIcon(paths: ReactNode): ReactNode {
     </svg>
   );
 }
-
-const TYPE_LABELS: Record<WidgetType, string> = {
-  formula: "Formula",
-  category: "Category",
-  histogram: "Histogram",
-  note: "Note",
-};
 
 const TYPE_ICONS: Record<WidgetType, ReactNode> = {
   formula: tileIcon(<path d="M9.5 4 7.5 20M16.5 4l-2 16M4 9.5h16M4 14.5h16" />),
@@ -114,7 +108,7 @@ export function WidgetDraftEditor({
                 </span>
               )}
               {TYPE_ICONS[t]}
-              {TYPE_LABELS[t]}
+              {WIDGET_KINDS[t]}
             </button>
           );
         })}

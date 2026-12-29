@@ -5,6 +5,7 @@ import { HeadCard } from "@/components/shell/HeadCard";
 import { ShellTitle } from "@/components/shell/ShellTitle";
 import { RailShell } from "@/components/RailShell";
 import { HintLayer } from "@/components/ui/HintLayer";
+import { OtherTabsLook } from "@/components/look/OtherTabsLook";
 import { PanelLens } from "@/components/look/PanelLens";
 import { AccountRail } from "@/components/AccountRail";
 import { ThemeProvider, ThemeToggle } from "@/components/theme";
@@ -77,6 +78,7 @@ export default async function WorkspaceLayout({
       </main>
       <HintLayer />
       <PanelLens />
+      <OtherTabsLook />
     </ThemeProvider>
     </PublishedPauseProvider>
     </SignedIn>
