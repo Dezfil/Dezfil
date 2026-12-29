@@ -32,7 +32,7 @@ import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
@@ -188,7 +188,7 @@ export function MapsScreen({
         body: JSON.stringify({
           name: UNTITLED_MAP,
           // The provisional default: a named scope files at birth;
-          // All and Not-in-a-project keep today's unfiled creation.
+          // under any other pick the new map is in no project.
           ...(scope.kind === "project" ? { projectId: scope.id } : {}),
         }),
       });
@@ -713,7 +713,11 @@ export function MapsScreen({
               x.id === mapId && x.projectId !== null && projectIds.includes(x.projectId)
                 ? { ...x, projectId: null }
                 : x;
-            mutate((w) => ({ ...w, all: w.all.map(out), scoped: w.scoped.map(out) }));
+            mutate((w) => ({
+              ...w,
+              all: w.all.map(out),
+              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
+            }));
             if (refusal) setActionError(refusal);
             else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
             void refresh().catch(() => {});

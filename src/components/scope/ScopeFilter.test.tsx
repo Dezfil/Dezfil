@@ -6,7 +6,8 @@ import { ScopeFilter, ScopeMenuRows } from "./ScopeFilter";
 /**
  * The project filter's shared group: one's own projects first, then the
  * projects shared with one under a rule headed "Shared with you", each
- * with its owner's first name; Not in a project stays last. The projects
+ * with its owner beside it; then what is in no project and, while there is any,
+ * what is in one the reader is not in. The projects
  * directory says each project's owner and the reader's role.
  */
 
@@ -28,7 +29,24 @@ describe("the project filter's shared group", () => {
       ["quay", 0, null],
       ["berlin", 2, "Ada"],
       ["none", 1, null],
+      ["unreached", 0, null],
     ]);
+  });
+
+  it("says who owns a shared project beside its name, and leaves the number alone at the end", () => {
+    const html = renderToStaticMarkup(<ScopeMenuRows rows={rows} scope={{ kind: "all" }} onPick={() => {}} />);
+    const said = html.split("<button").map((row) => row.slice(row.indexOf(">") + 1).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|"));
+    expect(said.find((row) => row.includes("Berlin housing study"))).toContain("|Berlin housing study| |by Ada|2|");
+    expect(said.find((row) => row.includes("Port traffic"))).toContain("|Port traffic|1|");
+  });
+
+  it("ends on what is in a project the reader is not in, under the same line as Not in a project", () => {
+    const some = scopeRows([...items, { p: "gone" }], projects, (m: { p: string | null }) => (m.p ? [m.p] : []));
+    const html = renderToStaticMarkup(<ScopeMenuRows rows={some} scope={{ kind: "unreached" }} onPick={() => {}} />);
+    expect(html.match(/role="separator"/g)).toHaveLength(2);
+    expect(html.indexOf("In a project you’re not in")).toBeGreaterThan(html.indexOf("Not in a project"));
+    expect(html.split("<button").at(-1)).toContain('aria-current="true"');
+    expect(renderToStaticMarkup(<ScopeMenuRows rows={rows} scope={{ kind: "all" }} onPick={() => {}} />)).not.toContain("you’re not in");
   });
 
   it("draws a line and the group's heading before the first shared project, and a line before the unfiled row", () => {
@@ -60,6 +78,7 @@ describe("what a screen reader has of the filter", () => {
   it("is the picked project in the button's name, and none under All projects", () => {
     expect(drawn({ kind: "project", id: "port" })).toContain('aria-label="Filter by project: Port traffic"');
     expect(drawn({ kind: "none" })).toContain('aria-label="Filter by project: Not in a project"');
+    expect(drawn({ kind: "unreached" })).toContain('aria-label="Filter by project: In a project you’re not in"');
     expect(drawn({ kind: "project", id: "gone" })).toContain('aria-label="Filter by project: This project"');
     expect(drawn({ kind: "all" })).toContain('aria-label="Filter by project"');
   });

@@ -1,30 +1,35 @@
 /**
  * The project scope's shared model: the address vocabulary mirrors the
  * documented listing query — omission is All projects, `none` is Not in
- * a project, a non-empty identity is that project, and an empty value
+ * a project, `unreached` is one's own work in a project one is not in, any
+ * other non-empty value is that project's identity, and an empty value
  * stays invalid (it is sent through and refused, never silently
  * widened). Counts and the heading's second line derive here,
  * membership treated many-to-many with no preference.
  */
 
+import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { firstName } from "../sharing/people";
 
 export type ProjectScope =
   | { kind: "all" }
   | { kind: "none" }
+  | { kind: "unreached" }
   | { kind: "project"; id: string }
   | { kind: "invalid" };
 
 export function parseScope(raw: string | null): ProjectScope {
   if (raw === null) return { kind: "all" };
   if (raw === "") return { kind: "invalid" };
-  if (raw === "none") return { kind: "none" };
+  if (raw === NO_PROJECT) return { kind: "none" };
+  if (raw === UNREACHED_PROJECT) return { kind: "unreached" };
   return { kind: "project", id: raw };
 }
 
 /** The address value to write; null removes the parameter (All). */
 export function scopeParam(scope: ProjectScope): string | null {
-  if (scope.kind === "none") return "none";
+  if (scope.kind === "none") return NO_PROJECT;
+  if (scope.kind === "unreached") return UNREACHED_PROJECT;
   if (scope.kind === "project") return scope.id;
   return null;
 }
@@ -42,7 +47,7 @@ export const SCOPE_READS = { projects: "projects", all: "all", picked: "picked" 
 export const ALL_SCOPE = "";
 
 export interface ScopeRow {
-  id: string; // ALL_SCOPE | "none" | a project id
+  id: string; // ALL_SCOPE | NO_PROJECT | UNREACHED_PROJECT | a project id
   name: string;
   /** None until a whole list has said how many: a 0 is only ever a known 0. */
   count: number | null;
@@ -74,8 +79,7 @@ export function pickedProject(
 
 /** The scope a row of the filter stands for. */
 export function scopeOfRow(id: string): ProjectScope {
-  if (id === ALL_SCOPE) return { kind: "all" };
-  return id === "none" ? { kind: "none" } : { kind: "project", id };
+  return id === ALL_SCOPE ? { kind: "all" } : parseScope(id);
 }
 
 /** What a row prints beside its name, on the control's face and in its
@@ -93,23 +97,32 @@ export function printedCount(row: {
   return row.id === ALL_SCOPE ? null : row.count;
 }
 
-/** The popover's rows: All, the reader's own projects, the projects
- * shared with them (each with its owner's first name), and Not in a
- * project; zero counts included. `membershipOf` returns every project an
- * item is in; empty means unfiled. A dataset therefore counts in each of
- * its projects and as unfiled only with none. What has not been read yet is
- * null: without the items the rows stand without counts, and without the
- * projects the two rows that need no name stand alone. */
+/** What the rows that are no project read, and a project that has no name. */
+const FACE = { all: "All projects", none: "Not in a project", unreached: "In a project you’re not in", project: "This project" };
+
+/** The filter's rows: All, the reader's own projects, the projects
+ * shared with them (each with its owner's first name), Not in a
+ * project, and what is in a project they are not in; zero counts included.
+ * `membershipOf` returns every project an item is in; empty means unfiled. A
+ * dataset therefore counts in each of its projects that has a row, once in
+ * the last row however many it is in that have none, and as unfiled only with
+ * none at all: no item is in no row. What has not been read yet is null:
+ * without the items the rows stand without counts, and without the projects
+ * the rows that need no name stand alone and nobody can say what is in a
+ * project that has none. */
 export function scopeRows<T>(
   items: T[] | null,
   projects: ScopeProject[] | null,
   membershipOf: (item: T) => string[],
 ): ScopeRow[] {
   const perProject = new Map<string, number>();
+  const reached = projects && new Set(projects.map((p) => p.id));
   let unfiled = 0;
+  let unreached = 0;
   for (const item of items ?? []) {
     const memberships = membershipOf(item);
     if (memberships.length === 0) unfiled += 1;
+    if (reached && inUnreached(memberships, reached)) unreached += 1;
     for (const id of memberships) {
       perProject.set(id, (perProject.get(id) ?? 0) + 1);
     }
@@ -123,11 +136,28 @@ export function scopeRows<T>(
   };
   const named = projects ?? [];
   return [
-    { id: ALL_SCOPE, name: "All projects", count: items && items.length },
+    { id: ALL_SCOPE, name: FACE.all, count: items && items.length },
     ...named.filter((p) => !sharedWithReader(p)).map(row),
     ...named.filter(sharedWithReader).map(row),
-    { id: "none", name: "Not in a project", count: items && unfiled },
+    { id: NO_PROJECT, name: FACE.none, count: items && unfiled },
+    { id: UNREACHED_PROJECT, name: FACE.unreached, count: items && reached && unreached },
   ];
+}
+
+/** The rows the menu lists. The one for projects the reader is not in is there
+ * only while something is in it: most people never have any. */
+export const menuRows = (rows: readonly ScopeRow[]): ScopeRow[] =>
+  rows.filter((row) => row.id !== UNREACHED_PROJECT || !!row.count);
+
+/** Whether one of an item's projects is one the reader is not in. */
+const inUnreached = (projectIds: readonly string[], reached: ReadonlySet<string>) => projectIds.some((id) => !reached.has(id));
+
+/** Whether an item in these projects still belongs under what is picked, among
+ * the projects the reader is in: a list lets go at once of what leaves it. */
+export function inScope(scope: ProjectScope, projectIds: readonly string[], projects: readonly { id: string }[]): boolean {
+  if (scope.kind === "project") return projectIds.includes(scope.id);
+  if (scope.kind === "none") return projectIds.length === 0;
+  return scope.kind !== "unreached" || inUnreached(projectIds, new Set(projects.map((p) => p.id)));
 }
 
 /** The active row for the control's face. A project that has no row, since
@@ -138,11 +168,9 @@ export function activeRow(
   scope: ProjectScope,
 ): { id: string | null; name: string; count: number | null } {
   if (scope.kind === "invalid") return { id: null, name: "This project", count: null };
-  const id = scope.kind === "project" ? scope.id : scope.kind === "none" ? "none" : ALL_SCOPE;
+  const id = scopeParam(scope) ?? ALL_SCOPE;
   const row = rows.find((r) => r.id === id);
-  if (row) return row;
-  if (scope.kind === "project") return { id, name: "This project", count: null };
-  return { id, name: scope.kind === "none" ? "Not in a project" : "All projects", count: null };
+  return row ?? { id, name: FACE[scope.kind], count: null };
 }
 
 /** The heading's second line: a scope names itself and what it holds, an
@@ -155,6 +183,7 @@ export function headingLine(
   total: number,
 ): string | null {
   if (scope.kind === "project") return `${total} in ${scopeName ?? "this project"}`;
+  if (scope.kind === "unreached") return `${total} in ${unreachedProjects(1)}`;
   return scope.kind === "none" ? `${total} not in a project` : null;
 }
 
@@ -210,14 +239,16 @@ export function datasetProjectFact(
 
 /** The New/Add tile's sub-line: the
  * scope the new object will take under a named or unfiled scope, else the
- * list's own unscoped sentence. One model for the three lists. */
+ * list's own unscoped sentence. Nothing can be put into a project one is not
+ * in, so what is made while those are picked is in none, and the tile says
+ * so. One model for the three lists. */
 export function tileSubLine(
   kind: "map" | "workflow" | "data",
   scope: ProjectScope,
   scopeName: string | null,
 ): string {
   if (scope.kind === "project") return `in ${scopeName ?? "this project"}`;
-  if (scope.kind === "none") return "not in a project";
+  if (scope.kind === "none" || scope.kind === "unreached") return "not in a project";
   if (kind === "map") return "Start from a blank map";
   if (kind === "workflow") return "Start from a blank canvas";
   return "Upload a file or import from a source";

@@ -21,7 +21,7 @@ import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ProjectTag } from "./MapsScreen";
 import { ScopeFilter } from "./scope/ScopeFilter";
 import { ListCount, ListHeading } from "./ListHeading";
-import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
@@ -315,7 +315,11 @@ export function WorkflowsScreen() {
               x.id === workflowId && x.projectId !== null && projectIds.includes(x.projectId)
                 ? { ...x, projectId: null }
                 : x;
-            mutate((w) => ({ ...w, all: w.all.map(out), scoped: w.scoped.map(out) }));
+            mutate((w) => ({
+              ...w,
+              all: w.all.map(out),
+              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
+            }));
             if (refusal) setActionError(refusal);
             else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
             void reload().catch(() => {});

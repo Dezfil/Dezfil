@@ -21,9 +21,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The API's lists of maps, workflows and datasets take `project=unreached` beside
   `project=none`. It keeps your own work in a project you cannot open, such as one you
   left.
+- The project filter has a row for your own work in a project you’re not in, while there
+  is any, so its numbers add up.
 
 ### Changed
 
+- In the project filter a project shared with you names its owner beside its name, such
+  as "Kiezblocks by Ilse", and the number stands alone.
 - The **Share** dialog says what the picked role allows, and that the people are loading.
   A change that did not go through says first what did not happen, such as "Ilse Brandt
   wasn’t added.", then why.

@@ -41,6 +41,7 @@ import {
   scopeOfRow,
   scopeRows,
   headingLine,
+  inScope,
   pickedProject,
   tileSubLine,
   unreachedProjects,
@@ -142,8 +143,8 @@ export function TablesScreen({
   const world = listState.status === "ready" ? listState.value : null;
   const tables = world?.scoped ?? null;
   // The import context: a named scope files every import made from this
-  // page into it, the way the project home's dialog does; All projects
-  // and Not in a project file nothing.
+  // page into it, the way the project home's dialog does; any other pick
+  // files nothing.
   const scopeProjectId = scope.kind === "project" ? scope.id : null;
   const projectNames = useMemo(
     () => new Map((world?.projects ?? []).map((x) => [x.id, x.name])),
@@ -537,7 +538,11 @@ export function TablesScreen({
               t.id === tableId
                 ? { ...t, projectIds: t.projectIds.filter((id) => !projectIds.includes(id)) }
                 : t;
-            mutate((w) => ({ ...w, all: w.all.map(out), scoped: w.scoped.map(out) }));
+            mutate((w) => ({
+              ...w,
+              all: w.all.map(out),
+              scoped: w.scoped.map(out).filter((t) => inScope(scope, t.projectIds, w.projects)),
+            }));
             if (refusal) setActionError(refusal);
             else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
             void refresh().catch(() => {});

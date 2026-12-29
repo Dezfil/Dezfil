@@ -1,6 +1,6 @@
 import { firstName } from "@/lib/first-name";
 import { failureKind, saysNotFound, type FailureFacts, type FailureKind } from "./read-failure";
-import { pickedProject, SCOPE_READS, type ProjectScope } from "./scope/model";
+import { pickedProject, SCOPE_READS, unreachedProjects, type ProjectScope } from "./scope/model";
 import type { KnownScopes } from "./scope/use-scope-world";
 import type { Async } from "./ui/AsyncState";
 import type { ListShown } from "./ui/ListArea";
@@ -23,7 +23,7 @@ interface PageWords {
    * say it in their own way. */
   empty?: { heading: string; sentence: string; add: string };
   /** The same behind the project filter. */
-  scoped?: { inside: string; goes: string; outside: string; every: string; all: string };
+  scoped?: { inside: string; goes: string; outside: string; every: string; reached: string; all: string };
 }
 
 const WORDS = {
@@ -40,6 +40,7 @@ const WORDS = {
       goes: "A new map you make here goes into this project.",
       outside: "No maps outside a project",
       every: "Every map you can open is in a project.",
+      reached: "Every map you can open is in a project you’re in, or in none.",
       all: "Show all maps",
     },
   },
@@ -60,6 +61,7 @@ const WORDS = {
       goes: "New data you add here goes into this project.",
       outside: "No data outside a project",
       every: "All the data you can open is in a project.",
+      reached: "All the data you can open is in projects you’re in, or in none.",
       all: "Show all data",
     },
   },
@@ -76,6 +78,7 @@ const WORDS = {
       goes: "A new workflow you make here goes into this project.",
       outside: "No workflows outside a project",
       every: "Every workflow you can open is in a project.",
+      reached: "Every workflow you can open is in a project you’re in, or in none.",
       all: "Show all workflows",
     },
   },
@@ -221,6 +224,10 @@ function emptyList(words: PageWords, empty: NonNullable<PageWords["empty"]>, at:
   }
   if (scoped && at.scope?.picked.kind === "none" && at.scope.elsewhere) {
     return { is: "empty", heading: scoped.outside, sentence: scoped.every, button: add };
+  }
+  // Nothing can be added there, so the way on is the whole list.
+  if (scoped && at.scope?.picked.kind === "unreached" && at.scope.elsewhere) {
+    return { is: "empty", heading: `${scoped.inside} ${unreachedProjects(1)}`, sentence: scoped.reached, button: { does: "all", says: scoped.all } };
   }
   return { is: "empty", heading: empty.heading, sentence: empty.sentence, button: add };
 }

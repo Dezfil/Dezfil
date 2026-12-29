@@ -68,6 +68,7 @@ const PAGES = {
     none: "No maps match",
     all: "Show all maps",
     inside: "No maps in Port traffic yet",
+    reached: "No maps in a project you’re not in",
     /** A chip that leaves some of the list, or none of it. */
     chip: "Published",
   },
@@ -87,6 +88,7 @@ const PAGES = {
     none: "No data matches",
     all: "Show all data",
     inside: "No data in Port traffic yet",
+    reached: "No data in a project you’re not in",
     chip: "Files · 2",
   },
   Workflows: {
@@ -104,6 +106,7 @@ const PAGES = {
     none: "No workflows match",
     all: "Show all workflows",
     inside: "No workflows in Port traffic yet",
+    reached: "No workflows in a project you’re not in",
     chip: "Needs attention",
   },
   Projects: {
@@ -429,5 +432,51 @@ describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project 
     await press(page.all);
     await form.settle();
     expect([shows(), focused(), face()]).toEqual(["list", "h1", "All projects"]);
+  });
+
+  /** One's own item, still filed in a project one is no longer in. */
+  const left = (name: string) => ({ ...(page.item(name) as object), projectId: "gone", projectIds: ["gone"] });
+  const line = () => form.one("[data-list-heading]").querySelector("p")!.textContent;
+  const openUnreached = async () => {
+    answers(page, [page.item("Quays"), left("Roads")]);
+    says[page.picked("unreached")] = json(page.body([left("Roads")]));
+    await open(page, { kind: "unreached" });
+  };
+
+  it("shows what is in a project one is not in, and says so on the filter and under the title", async () => {
+    await openUnreached();
+    expect([shows(), face(), line()]).toEqual(["list", "In a project you’re not in· 1", "1 in a project you’re not in"]);
+    const place = form.one("[data-list-shows]").textContent;
+    expect([place.includes("Roads"), place.includes("Quays")]).toEqual([true, false]);
+  });
+
+  it("offers the whole list when the last one leaves it", async () => {
+    await openUnreached();
+    const { id } = page.item("Roads") as { id: string };
+    says[`/api/maps/${id}/dependencies`] = says[`/api/recipes/${id}/dependencies`] = json({ datasets: [] });
+    says["PATCH /api/projects/gone/members"] = json({});
+    // The read that follows is held: the list lets go on its own.
+    await form.press(form.all("button").find((b) => /to a(nother)? project: Roads$/.test(b.getAttribute("aria-label") ?? ""))!);
+    await form.settle();
+    for (const url of [page.list, page.picked("unreached")]) delete says[url];
+    await form.press(form.button("Take it out"));
+    await form.settle();
+    expect([shows(), heading(), buttons(), away()]).toEqual(["empty", page.reached, [page.all], true]);
+    expect(face()).toBe("In a project you’re not in· 0");
+    says[page.list] = json(page.body([page.item("Quays"), page.item("Roads")]));
+    await press(page.all);
+    await form.settle();
+    expect([shows(), face(), focused()]).toEqual(["list", "All projects", "h1"]);
+  });
+});
+
+describe("a new map while the maps in a project one is not in are picked", () => {
+  it("is made in no project", async () => {
+    answers(Maps, [{ ...Maps.item("Roads"), projectId: "gone" }]);
+    says[Maps.picked("unreached")] = json([{ ...Maps.item("Roads"), projectId: "gone" }]);
+    await open(Maps, { kind: "unreached" });
+    await form.press(form.one("[data-list-heading]").querySelector("button")!);
+    const [, init] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === "POST")!;
+    expect(JSON.parse(String(init!.body))).not.toHaveProperty("projectId");
   });
 });

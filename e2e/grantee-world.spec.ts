@@ -52,7 +52,7 @@ test("an Editor and a Viewer see the shared project as theirs to use, never to o
         const shared = rows.findIndex((text) => text.includes(project));
         expect(own).toBeGreaterThanOrEqual(0);
         expect(shared).toBeGreaterThan(own);
-        expect(rows[shared]).toContain("Ada");
+        expect(rows[shared]).toContain("by Ada");
         await page.keyboard.press("Escape");
       });
 

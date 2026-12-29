@@ -132,22 +132,30 @@
       "row, ticked: All projects",
       "row: Port traffic 1",
       "words: Shared with you",
-      "row: Berlin housing study Ada 2",
+      "row: Berlin housing study by Ada 2",
       "row: Not in a project 1"
     ],
     "one project": [
       "row: All projects",
       "row, ticked: Port traffic 1",
       "words: Shared with you",
-      "row: Berlin housing study Ada 2",
+      "row: Berlin housing study by Ada 2",
       "row: Not in a project 1"
     ],
     "not in a project": [
       "row: All projects",
       "row: Port traffic 1",
       "words: Shared with you",
-      "row: Berlin housing study Ada 2",
+      "row: Berlin housing study by Ada 2",
       "row, ticked: Not in a project 1"
+    ],
+    "in a project the reader is not in": [
+      "row: All projects",
+      "row: Port traffic 1",
+      "words: Shared with you",
+      "row: Berlin housing study by Ada 2",
+      "row: Not in a project 1",
+      "row, ticked: In a project you’re not in 1"
     ]
   },
   "Role in Share": {

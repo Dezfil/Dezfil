@@ -141,6 +141,18 @@ describe("the catalog's filter across the browser's states", () => {
     });
   });
 
+  it("offers what is in a project the reader is not in, and says when nothing is left there", () => {
+    const gone = table("gone_one", ["p-a", "p-gone"]);
+    const picked = (all: TableListing[], offered: TableListing[]) =>
+      render({ world: { projects: PROJECTS, all }, offered, scope: { kind: "unreached" } });
+    const some = picked([...ALL, gone], [gone]);
+    expect(face(some)).toEqual({ present: true, name: "In a project you’re not in", count: "· 1" });
+    expect(some).toContain("gone_one");
+    const none = picked(ALL, []);
+    expect(face(none)).toEqual({ present: true, name: "In a project you’re not in", count: "· 0" });
+    expect(none).toContain("No tables in a project you’re not in.");
+  });
+
   it("keeps the count on a named face whose project holds every dataset", () => {
     const everything = [table("one", ["p-a"]), table("two", ["p-a"])];
     expect(

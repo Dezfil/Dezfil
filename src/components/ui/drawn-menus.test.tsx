@@ -125,8 +125,8 @@ const projects = [
   { id: "berlin", name: "Berlin housing study", role: "editor" as const, owner: ada },
   { id: "port", name: "Port traffic", role: "owner" as const, owner: bo },
 ];
-const filter = (scope: ProjectScope) => (
-  <ScopeFilter rows={scopeRows([{ p: "berlin" }, { p: "berlin" }, { p: "port" }, { p: null }], projects, (m) => (m.p ? [m.p] : []))}
+const filter = (scope: ProjectScope, more: string[] = []) => (
+  <ScopeFilter rows={scopeRows([{ p: "berlin" }, { p: "berlin" }, { p: "port" }, { p: null }, ...more.map((p) => ({ p }))], projects, (m) => (m.p ? [m.p] : []))}
     scope={scope} onPick={nothing} />
 );
 const share = (
@@ -231,6 +231,7 @@ const MENUS: Record<string, Record<string, State>> = {
     "all projects": { draw: () => filter({ kind: "all" }) },
     "one project": { draw: () => filter({ kind: "project", id: "port" }) },
     "not in a project": { draw: () => filter({ kind: "none" }) },
+    "in a project the reader is not in": { draw: () => filter({ kind: "unreached" }, ["gone"]) },
   },
   "Role in Share": {
     "an editor": { draw: () => share, trigger: "Bo Lindqvist, Editor" },
