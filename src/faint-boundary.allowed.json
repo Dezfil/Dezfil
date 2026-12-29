@@ -188,14 +188,12 @@
     "elements": [
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <AssistantDoor.chromeBtn.onHeader>",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <ExportControl.chromeBtn.trigger> {trigger}",
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <a.chromeBtn>",
       "src/components/builder/SharedHistoryControls.tsx :: SharedHistoryControls <IconButton.chromeBtn.hint.iconBtn>",
       "src/components/builder/drawer/ToolsControl.tsx :: ToolsControl <button.chromeBtn.trigger>",
       "src/components/sql/SqlAssistantHost.tsx :: SqlAssistantHost <AssistantDoor.chromeBtn.onHeader>",
       "src/components/workflow-canvas/WorkflowAssistantHost.tsx :: WorkflowAssistantDoor <AssistantDoor.chromeBtn.onHeader>"
     ],
     "inherits": [
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <span> \"Preview\"",
       "src/components/builder/assistant/AssistantDoor.tsx :: AssistantDoor <span> \"Assistant\"",
       "src/components/builder/drawer/ToolsControl.tsx :: ToolsControl <span.word> \"Tools\""
     ]
@@ -205,7 +203,6 @@
     "id": "src/components/builder/MapBuilder.module.css :: .crumbSep",
     "kind": "ornament",
     "elements": [
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <span.crumbSep> \"/\"",
       "src/components/shell/PlainCrumbTail.tsx :: PlainCrumbTail <span.crumbSep> \"/\"",
       "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <span.crumbSep> \"/\""
     ]

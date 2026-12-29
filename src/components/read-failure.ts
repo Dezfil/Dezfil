@@ -45,11 +45,17 @@ export async function refusedRead(response: Response): Promise<ReadFailure> {
 }
 
 /** Read an address, or throw what failed. `doing` completes "Couldn't …"
- * for a server that does not answer. */
-export async function readJson<T>(doing: string, url: string, init?: RequestInit): Promise<T> {
+ * for a server that does not answer. `ask` is for a read that is patient with
+ * a busy server. */
+export async function readJson<T>(
+  doing: string,
+  url: string,
+  init?: RequestInit,
+  ask: (url: string, init?: RequestInit) => Promise<Response> = fetch,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, init);
+    response = await ask(url, init);
   } catch {
     throw new ReadFailure(serverUnreachable(doing), SILENT);
   }

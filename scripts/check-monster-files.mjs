@@ -24,7 +24,7 @@ const CEILINGS = {
   // presentation and the effective basemap; and the panel with its tabs,
   // which is a card on a phone. The thumbnail capture has since
   // left the builder altogether: card pictures are made on the server.
-  "src/components/builder/MapBuilder.tsx": 1020,
+  "src/components/builder/MapBuilder.tsx": 1008,
   // The map canvas. Extractions so far: capture, the text sublayer, the
   // basemap content-group lifecycle, tiled-layer construction, pointer
   // interaction, camera constraints, the shared paint readout, overlay

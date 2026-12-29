@@ -14,6 +14,7 @@ import { SortableCards } from "../widgets/SortableCards";
 import type { ReorderHandle } from "../reorder-a11y";
 import { GripIcon, PlusIcon } from "../ui/icons";
 import { SwitchRow } from "../ui/Switch";
+import { useUnsavedNote } from "../unsaved-note";
 import { useOtherOwner } from "./map-owner";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import {
@@ -69,6 +70,7 @@ export function WidgetsTab({
   // What a published map shows is its owner's to choose.
   const otherOwner = useOtherOwner(map);
   const [draft, setDraft] = useState<Draft | null>(null);
+  useUnsavedNote(draft !== null);
   const [fieldsByLayer, setFieldsByLayer] = useState<
     Record<string, LayerField[]>
   >({});

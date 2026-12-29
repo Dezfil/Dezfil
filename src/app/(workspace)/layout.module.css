@@ -28,12 +28,24 @@
   pointer-events: none;
 }
 
-:global(body[data-map-full]) .topbar > *,
-:global(body[data-canvas-full]) .topbar > * {
+:global(body[data-map-full]) :is(.lead > *, .actions),
+:global(body[data-canvas-full]) :is(.lead > *, .actions) {
   pointer-events: auto;
 }
 
-/* **Compressible, and the only thing here that is**.
+/* The row's left part: the card with the path, the builder's search, who last
+   changed the item and the mark of a pause. It takes what the actions leave,
+   and its parts give way to one another inside it. */
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter);
+  flex: 1 1 0;
+  min-width: 0;
+  container: path / inline-size;
+}
+
+/* **Compressible, and nearly the only thing here that is**.
 
    The row is a flex line: this card, then the actions pushed right. Nothing in
    it could shrink — the card had no `min-width`, so its breadcrumb held full
@@ -145,6 +157,108 @@
 .crumbSep {
   color: var(--fg-faint);
   font-size: 12px;
+}
+
+/* ---- the path over an open map ----
+
+   The map's name is what one looks for up here, so it is cut last. When the
+   row is short its parts give way in this order: the project's name, down to a
+   few letters; the search, down to its least; who last changed the map, down to
+   the clock; the map's name.
+
+   The card's basis is its least width with the map's name whole, where only
+   the project's name is cut, and it grows from there into the room that is
+   left. Without that room the others shrink first: each factor is a million
+   times the next one's, so the next one moves only when the one before it has
+   reached its least. Inside the card the same holds for the project's name and
+   the map's. */
+.headCard[data-open-map] {
+  --project-least: 72px;
+  width: min-content;
+  max-width: max-content;
+  flex: 1 1 auto;
+}
+
+.headCard[data-open-map] ~ [id="header-actions-start"] > * {
+  flex-shrink: 1000000000000;
+}
+
+.headCard[data-open-map] ~ [id="header-attribution-slot"] > * {
+  flex-shrink: 1000000;
+  min-width: 17px;
+}
+
+/* A grid, because its least and its widest are two widths: a few letters, and
+   the whole name. A flex item that is cut has only one, its text's. */
+.crumbs[data-open-map] .crumbLink {
+  display: grid;
+  grid-template-columns: minmax(var(--project-least), max-content) max-content;
+  align-items: center;
+  flex: 0 1000000 auto;
+  min-width: auto;
+  overflow: visible;
+}
+
+.crumbs[data-open-map] .crumbLink[data-short] {
+  grid-template-columns: max-content max-content;
+}
+
+/* Whose project it is and as what one is in it, by a first name of any length. */
+.crumbs[data-open-map] [data-people="shared"] {
+  max-width: 160px;
+}
+
+/* The room is the row's, whatever the window has beside it. Here the mark of a
+   shared project keeps its sign and gives up its words, which its hint and the
+   link's name still say. */
+@container path (max-width: 799px) {
+  .headCard[data-open-map] {
+    --project-least: 44px;
+  }
+
+  .crumbs[data-open-map] [data-people="shared"] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* No room for all of them: beside a search, who last changed the map goes, and
+   so does the shared project's mark. The owner's face stands beside the map's
+   name. */
+@container path (max-width: 599px) {
+  .headCard[data-open-map] {
+    --project-least: 28px;
+  }
+
+  .headCard[data-open-map] ~ [id="header-actions-start"] > * {
+    min-width: 120px;
+  }
+
+  .headCard[data-open-map] ~ [id="header-actions-start"]:not(:empty) ~ [id="header-attribution-slot"] > * {
+    display: none;
+  }
+
+  .crumbs[data-open-map] .crumbLink:has([data-people="shared"]) {
+    gap: 0;
+  }
+
+  .crumbs[data-open-map] [data-people="shared"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A phone's width: the map's name has the card to itself. */
+@container path (max-width: 439px) {
+  .crumbs[data-open-map] > :is(.crumbLink, .crumbSep),
+  .headCard[data-open-map] ~ [id="header-attribution-slot"] > * {
+    display: none;
+  }
 }
 
 .actions {

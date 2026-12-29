@@ -39,7 +39,8 @@ originating projects are listed here as they are used:
   values are published by Vega under BSD-3-Clause. Tab10 colors
   (src/lib/style/palette-data.ts).
 - Feather Icons (MIT, © 2013–2023 Cole Bemis) — settings gear outline
-  (src/components/NavLinks.tsx).
+  (src/components/NavLinks.tsx) and the wrench of Tools
+  (src/components/ui/operation-icons.tsx).
 - Natural Earth (public domain) — 1:110m land coastlines, rendered into the
   workspace shell background sheets (public/shell-sheet-light.svg,
   public/shell-sheet-dark.svg), their recoloured variants

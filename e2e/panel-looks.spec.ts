@@ -542,14 +542,14 @@ const widgetsSwitchKnob: Member = {
 /** A basemap's card not in use: the one in use takes the accent as its own. */
 const basemapCard: Member = {
   role: "block", what: "a basemap's card in the Basemap tab",
-  at: (p) => p.locator('[data-builder-pane] button[class*="BasemapPanel-module"][class*="__card"][data-active="false"]').first(),
+  at: (p) => p.locator('[data-builder-pane] button[data-active="false"]:has([data-style])').first(),
 };
 const toolsDrawer: Member = { role: "glass-panel", what: "the Tools drawer", at: (p) => p.locator("[data-recipe-drawer]") };
 const toolResult: Member = { role: "block", what: "a tool's result block", at: (p) => p.locator("[data-recipe-drawer] [data-result-section]") };
 const toolPicker: Member = { role: "block", what: "a tool's input picker", at: (p) => p.locator("[data-recipe-drawer] [data-parameter-form] input[type='search']").first().locator("xpath=..") };
 const talkingChip: Member = { role: "block", what: "a chip of what the Assistant is talking about", at: (p) => p.locator('[data-assistant-pane][data-open="true"] [data-talking-about] [data-chip]').first() };
-/** The header's quiet text: the section's link in the breadcrumb. */
-const crumbLink = (p: Page) => p.locator("header").getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").last();
+/** What the header draws in the quiet ink on every page, over a map too. */
+const quietInHeader = (p: Page) => p.locator("header").getByRole("button", { name: "Switch between dark and light theme" });
 
 /** The Preview's pieces on Appearance, each read as the role it plays in the builder. */
 const previewPiece = (piece: string, role: Role, what: string): Member => ({
@@ -1009,8 +1009,8 @@ for (const theme of THEMES) {
       });
       await test.step(`the header's and a map button's quiet text read at the stepped ink (${theme})`, async () => {
         const want = stepped(theme);
-        await expect(crumbLink(page)).toBeVisible();
-        for (const [name, el] of [["the header's breadcrumb link", crumbLink(page)], ["the map's Zoom in button", zoomIn.at(page)]] as const) {
+        await expect(quietInHeader(page)).toBeVisible();
+        for (const [name, el] of [["the header's theme button", quietInHeader(page)], ["the map's Zoom in button", zoomIn.at(page)]] as const) {
           const seen = await el.evaluate((node) => getComputedStyle(node).color);
           expect(sameColour(colour(seen), want), `${name}: ${seen}, want ${fmt(want)}`).toBe(true);
         }
@@ -1062,7 +1062,7 @@ for (const theme of THEMES) {
           await expectMember(page, legendEntry, theme, under, `the builder at ${step}`);
           await inspectorTab(page, "Layers");
           const want = stepped(theme, step);
-          for (const [name, el] of [["the header's breadcrumb link", crumbLink(page)], ["the map's Zoom in button", zoomIn.at(page)]] as const) {
+          for (const [name, el] of [["the header's theme button", quietInHeader(page)], ["the map's Zoom in button", zoomIn.at(page)]] as const) {
             await settle.poll(async () => {
               const seen = await el.evaluate((node) => getComputedStyle(node).color);
               return sameColour(colour(seen), want) ? "" : `${seen}, want ${fmt(want)}`;
@@ -1225,8 +1225,8 @@ for (const theme of THEMES) {
         await expect.poll(() => traces(page), { message: "the builder after Glass" }).toEqual(NO_TRACE);
         expect(await boxes(page, onBuilder), "the builder's boxes after Glass").toEqual(builderBefore);
         for (const m of BUILDER) await expectMember(page, m, theme, GLASS, "the builder after Glass");
-        const crumb = await crumbLink(page).evaluate((node) => getComputedStyle(node).color);
-        expect(sameColour(colour(crumb), quiet(theme)), `the header's quiet text after Glass: ${crumb}`).toBe(true);
+        const ink = await quietInHeader(page).evaluate((node) => getComputedStyle(node).color);
+        expect(sameColour(colour(ink), quiet(theme)), `the header's quiet ink after Glass: ${ink}`).toBe(true);
       });
       expectQuiet(errors);
     } finally {

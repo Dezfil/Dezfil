@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import styles from "@/app/(workspace)/layout.module.css";
+import { useOpenMap } from "@/components/shell/open-map";
 import { usePathObject } from "@/components/shell/path-model";
 import { useProjectFact } from "@/components/shell/use-project-name";
 import { PeopleChip } from "@/components/sharing/PeopleMarks";
@@ -244,9 +245,11 @@ export function sectionFor(pathname: string): { href: string; label: string } {
 /* The header card's breadcrumb: the
    wordmark is the root — the Workspace segment is retired — then the
    project when an object page contributes one, then the section, then
-   a slot the page fills with its own tail (the bold, editable name). */
+   a slot the page fills with its own tail (the bold, editable name).
+   Over an open map the section is left out: the map's name needs the room. */
 export function HeaderCrumbs() {
   const pathname = usePathname();
+  const openMap = useOpenMap(pathname);
   const section = sectionFor(pathname);
   const object = usePathObject(pathname);
   const project = useProjectFact(object?.projectId ?? null);
@@ -263,17 +266,18 @@ export function HeaderCrumbs() {
       ? peopleMark(project, people.get(object.projectId))
       : null;
   return (
-    <nav className={styles.crumbs} aria-label="Breadcrumb">
+    <nav className={styles.crumbs} aria-label="Breadcrumb" data-open-map={openMap || undefined}>
       {project !== null && object?.projectId && (
         <>
           <Link
             href={`/projects/${object.projectId}`}
             className={styles.crumbLink}
             data-shared={mark ? "" : undefined}
+            data-short={project.name.length <= SHORT || undefined}
           >
-            {mark ? (
+            {mark || openMap ? (
               <>
-                <span className={styles.crumbText}>{project.name}</span>
+                <span className={styles.crumbText} title={openMap ? project.name : undefined}>{project.name}</span>
                 <PeopleChip mark={mark} />
               </>
             ) : (
@@ -283,12 +287,16 @@ export function HeaderCrumbs() {
           <span className={styles.crumbSep}>/</span>
         </>
       )}
-      <Link href={section.href} className={styles.crumbLink}>
-        {section.label}
-      </Link>
+      {!openMap && (
+        <Link href={section.href} className={styles.crumbLink}>
+          {section.label}
+        </Link>
+      )}
       <span id="header-crumb-slot" className={styles.slot} />
     </nav>
   );
 }
 
 const NO_IDS: readonly string[] = [];
+/** A project's name of so many letters is not cut: that would gain nothing. */
+const SHORT = 6;

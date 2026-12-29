@@ -12,11 +12,12 @@ import { HeaderCrumbs } from "./NavLinks";
 
 type Fact = { name: string; role?: "owner" | "editor" | "viewer"; owner?: { name: string; sqlName: string } };
 const state = vi.hoisted(() => ({
+  path: "/maps/m1",
   object: null as { name: string; projectId: string | null } | null,
   facts: new Map<string, Fact>(),
   people: new Map<string, { name: string; sqlName: string; role: "owner" | "editor" | "viewer"; deactivated: boolean }[]>(),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/maps/m1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => state.path }));
 vi.mock("@/components/shell/path-model", () => ({ usePathObject: () => state.object }));
 vi.mock("@/components/shell/use-project-name", () => ({
   useProjectFact: (id: string | null) => (id ? (state.facts.get(id) ?? null) : null),
@@ -66,5 +67,48 @@ describe("the header path's project segment", () => {
     const html = renderToStaticMarkup(<HeaderCrumbs />);
     expect(html).not.toContain("/projects/");
     expect(html).not.toContain("data-people");
+  });
+});
+
+describe("the path over an open map", () => {
+  const path = (address: string, object: typeof state.object) => {
+    state.path = address;
+    state.object = object;
+    state.facts = new Map([["berlin", { name: "Berlin cycling safety", role: "editor", owner: ada }]]);
+    const html = renderToStaticMarkup(<HeaderCrumbs />);
+    return { html, words: html.replace(/<title>.*?<\/title>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() };
+  };
+  const filed = { name: "Cyclist collisions 2025", projectId: "berlin" };
+
+  it("holds the project with its mark and no section, and says a cut project's name in its hint", () => {
+    const { html, words } = path("/maps/m1", filed);
+    expect(words).toBe("Berlin cycling safety by Ada · Editor /");
+    expect(html).toContain('title="Berlin cycling safety"');
+    expect(html).toContain('title="by Ada · Editor"');
+    expect(html).toContain("<nav");
+    expect(html).toMatch(/<nav[^>]*data-open-map/);
+  });
+
+  it("is the map's name alone in no project: no section and no separator before it", () => {
+    expect(path("/maps/m1", { name: "Scratch", projectId: null }).words).toBe("");
+  });
+
+  it.each([
+    ["a map that has not opened, or broke", "/maps/m1", null, "Maps"],
+    ["the list of maps", "/maps", null, "Maps"],
+    ["an open workflow", "/workflows/w1", filed, "Berlin cycling safety by Ada · Editor / Workflows"],
+    ["a dataset", "/tables/t1", filed, "Berlin cycling safety by Ada · Editor / Data"],
+  ])("leaves %s with its section", (_page, address, object, words) => {
+    const shown = path(address, object);
+    expect(shown.words).toBe(words);
+    expect(shown.html).not.toContain("data-open-map");
+  });
+
+  it("marks a project's name of a few letters, which is not cut", () => {
+    state.path = "/maps/m1";
+    state.object = { name: "Scratch", projectId: "quay" };
+    state.facts = new Map([["quay", { name: "Quays", role: "owner", owner: bo }]]);
+    expect(renderToStaticMarkup(<HeaderCrumbs />)).toContain("data-short");
+    expect(path("/maps/m1", filed).html).not.toContain("data-short");
   });
 });

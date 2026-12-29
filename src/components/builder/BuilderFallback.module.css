@@ -1,28 +1,34 @@
-/* The builder's stand-in states, moved out of MapBuilder's
-   module with the component. */
-
-.fatal {
-  padding: 90px 24px 40px 110px;
-  color: var(--fg-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* The focus rests on the words while a map opens again, so its ring goes
+   around them and not around the page. */
+.words {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 .back {
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-  color: var(--fg-muted);
+  display: none;
+}
+
+/* On a phone the builder's page has neither the bar nor the rail, and the
+   place has the whole screen. */
+:global(body[data-builder-phone]) .place {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: 10px 16px 24px;
+}
+
+:global(body[data-builder-phone]) .back {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  height: 44px;
+  padding-right: 12px;
+  color: var(--fg-muted);
+  font-size: var(--text-body);
 }
 
 .back svg {
   transform: rotate(90deg);
-}
-
-/* On a phone nothing stands at the left of it. */
-:global(body[data-builder-phone]) .fatal {
-  padding: 24px 16px;
 }

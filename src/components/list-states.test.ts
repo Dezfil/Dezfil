@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listShown, type ListAt, type ListPage } from "./list-states";
+import { listShown, openingShown, type ListAt, type ListPage } from "./list-states";
 import type { FailureFacts } from "./read-failure";
 import type { ProjectScope } from "./scope/model";
 import type { NothingShown } from "./ui/ListArea";
@@ -161,5 +161,21 @@ describe("no match", () => {
     expect(read(page, { left: 0, chip: true })).toEqual([filter, `Clear the filter to see all 4 ${many}.`, "Clear filter"]);
     expect(read(page, { ...typed, held: 1 })[1]).toBe(`Check the spelling, or clear the search to see the only ${one}.`);
     expect(read(page, { left: 0, chip: true, held: 1 })[1]).toBe(`Clear the filter to see the only ${one}.`);
+  });
+});
+
+describe("a map that is opened", () => {
+  it("opens, then is there", () => {
+    expect(openingShown(pending)).toEqual({ is: "loading", sentence: "Opening the map…" });
+    expect(openingShown(ready)).toEqual({ is: "list" });
+  });
+
+  it.each([
+    ["no answer at all", { status: null, code: null, words: null }, "The server can't be reached. Check your connection, then try again.", null],
+    ["busy", { status: 503, code: null, words: "Not yet." }, "The server is busy. Try again in a moment.", "Not yet."],
+    ["too long", { status: 504, code: null, words: null }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
+    ["anything else", {}, "Something went wrong on the server. Try again in a moment.", "The store is closed."],
+  ] as [string, Partial<FailureFacts>, string, string | null][])("did not open: %s", (_what, facts, sentence, detail) => {
+    expect(openingShown(failed(facts))).toEqual({ is: "failed", heading: "This map didn’t open", sentence, button: { does: "again", says: "Try again" }, detail });
   });
 });

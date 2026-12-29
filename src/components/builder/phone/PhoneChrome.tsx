@@ -10,7 +10,7 @@ import type { AssistantDoorProps } from "../assistant/AssistantDoor";
 import { doorName } from "../assistant/waiting-dot";
 import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
-import { PublishControl } from "../publish/PublishControl";
+import { PublishDoor } from "../PublishDoor";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import { historyControl, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
 import styles from "./PhoneChrome.module.css";
@@ -59,7 +59,7 @@ export function PhoneChrome({
         <h1 className={styles.title} title={map.name}>
           <span>{map.name}</span>
         </h1>
-        <PublishControl map={map} onChange={onPublishChange} />
+        <PublishDoor map={map} onChange={onPublishChange} />
       </div>
       <div className={styles.right} data-builder-buttons="right">
         <div className={stack.stageStack}>

@@ -18,7 +18,7 @@ import styles from "./theme.module.css";
 
 export type Theme = "dark" | "light";
 
-const STORAGE_KEY = "dezfil-theme";
+export const THEME_STORAGE_KEY = "dezfil-theme";
 
 function readTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (next === "dark") document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Storage may be unavailable (private mode); the toggle still applies.
     }

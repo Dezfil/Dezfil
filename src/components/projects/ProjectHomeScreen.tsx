@@ -20,6 +20,7 @@ import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { skippedNotice, skipTone } from "../skipped-members";
+import { useUnsavedNote } from "../unsaved-note";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -149,6 +150,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   const [exportNote, setExportNote] = useState<string | { text: string; tone: NoticeTone } | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  useUnsavedNote(nameDraft !== null || noteDraft !== null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // After a successful delete the route is dead: nothing repaints while
