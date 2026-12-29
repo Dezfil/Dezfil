@@ -622,7 +622,7 @@ export function MapsScreen({
                 aria-describedby={m.projectId ? projectTagId(m.id) : undefined}
               >
                 <span className={`${gallery.colThumb} ${gallery.rowThumb}`}>
-                  <MapStrip map={m} place={i} />
+                  <MapStrip map={m} place={i} small />
                 </span>
                 <span className={gallery.colName}>
                   <span className={gallery.rowName}>{m.name}</span>

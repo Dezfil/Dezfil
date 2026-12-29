@@ -167,8 +167,7 @@ export function WorkflowCard({
     <CardFrame kind="workflow">
       <CardLink label={`Open ${w.name}`} href={`/workflows/${w.id}`}>
         <div className={gallery.strip} style={{ height: stripHeight }} data-strip>
-          {/* No nodes, no graph to draw: the chart-paper placeholder an
-              empty map's card shows, not a blank picture. */}
+          {/* No nodes, no graph to draw: the chart paper alone. */}
           {w.steps.length > 0 ? <WorkflowThumb steps={w.steps} groupOf={groupOf} /> : <MapPlaceholder />}
           <span className={gallery.overlay}>
             <b>

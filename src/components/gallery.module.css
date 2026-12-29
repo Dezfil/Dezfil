@@ -450,6 +450,31 @@
   content: none;
 }
 
+/* A map without a picture: the sign, and the words where there is room, in
+   the middle of the chart paper and over its fade. */
+.noPicture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+}
+
+.noPicture svg {
+  width: 20px;
+  height: 20px;
+}
+
+.noPicture[data-no-picture="sign"] svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* A map template's place over its picture: a small glass label on the
    workspace's overlay surface. */
 .placeLabel {

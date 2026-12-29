@@ -128,7 +128,7 @@ function RowContent({
       </span>
       <span className={styles.pic}>
         {it.kind === "map" ? (
-          <MapStrip map={it.map} />
+          <MapStrip map={it.map} small />
         ) : it.kind === "workflow" ? (
           <WorkflowThumb steps={it.workflow.steps} groupOf={groupOf} compact />
         ) : (

@@ -486,8 +486,8 @@ export function WorkflowsScreen() {
                         }}
                       >
                         <div className={gallery.strip} style={{ height: 148 }}>
-                          {/* No nodes, no graph to draw: the chart-paper
-                              placeholder an empty map's card shows. */}
+                          {/* No nodes, no graph to draw: the chart paper
+                              alone. */}
                           {w.steps.length > 0 ? (
                             <WorkflowThumb steps={w.steps} groupOf={groupOf} />
                           ) : (

@@ -68,7 +68,7 @@ export function ProjectPicture({
           >
             <span className={styles.art}>
               {item.kind === "map" ? (
-                <MapStrip map={item.map} />
+                <MapStrip map={item.map} small />
               ) : (
                 <WorkflowThumb
                   steps={item.workflow.steps}

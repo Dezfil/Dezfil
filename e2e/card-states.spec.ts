@@ -77,7 +77,7 @@ type Theme = (typeof THEMES)[number];
 /** The marks' fill, which a decoded picture is searched for. */
 const KELP = [26, 93, 74] as const;
 const VIEW = { lng: 13.4, lat: 52.52, zoom: 10, pitch: 0, bearing: 0 };
-/** Today's placeholder: the chart paper every card strip draws under its picture. */
+/** The chart paper every card strip draws under its picture. */
 const PLACEHOLDER = 'svg[viewBox="0 0 320 190"]';
 const NOTICE = "No map pictures: this instance has no renderer. Settings · System says how to set one.";
 const STATIONS = readFileSync(path.join(FIXTURES_DIR, "stations.csv"), "utf8");
@@ -467,14 +467,16 @@ const addressed = (src: string | null) => {
 
 const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 
-/** Every card of the map shows today's placeholder and no picture. */
-async function expectPlaceholder(page: Page, map: Probe): Promise<Locator> {
+/** Every card of the map shows the chart paper and no picture: alone while a
+ * picture is on its way, and with the sign that there is none after that. */
+async function expectPlaceholder(page: Page, map: Probe, says: "waiting" | "none"): Promise<Locator> {
   let strips!: Locator;
   await expect(async () => {
     strips = await markStrips(page, map);
     for (const strip of await strips.all()) {
       await expect(strip.locator(PLACEHOLDER)).toBeVisible({ timeout: 1_000 });
       await expect(strip.locator("img")).toHaveCount(0, { timeout: 1_000 });
+      await expect(strip.locator("[data-no-picture]")).toHaveCount(says === "none" ? 1 : 0, { timeout: 1_000 });
     }
   }).toPass({ timeout: 20_000 });
   return strips;
@@ -644,7 +646,7 @@ test.describe("card states with a renderer", () => {
         for (const host of HOSTS) {
           await test.step(`${host.name}, ${theme}`, async () => {
             await visit(page, host, places, theme, map);
-            const strips = await expectPlaceholder(page, map);
+            const strips = await expectPlaceholder(page, map, "waiting");
             if (host.dialog) await onWholePixels(page, strips.first());
             await expect(strips.first()).toHaveScreenshot(`waiting-${host.name}-${theme}.png`);
             await expect(page.locator("[data-renderer-notice]")).toHaveCount(0);
@@ -664,7 +666,7 @@ test.describe("card states with a renderer", () => {
       });
 
       await visit(page, MAPS_GRID, places, "light", map);
-      await expectPlaceholder(page, map);
+      await expectPlaceholder(page, map, "waiting");
       await markDocument(page);
       await waiting.stop();
     } finally {
@@ -804,11 +806,11 @@ test.describe("card states with a renderer", () => {
 
     // First, while this browser has never loaded the picture, so no copy of
     // it can stand in for the refused load.
-    await test.step("a picture that fails to load in the browser shows the placeholder", async () => {
+    await test.step("a picture that fails to load in the browser says that there is none", async () => {
       const address = `**/api/maps/${pictured.id}/thumbnail**`;
       await page.route(address, (route) => route.fulfill({ status: 500, body: "" }));
       await visit(page, MAPS_GRID, places, "light", pictured);
-      await expectPlaceholder(page, pictured);
+      await expectPlaceholder(page, pictured, "none");
       await consumeExpected(errors, new RegExp(`/api/maps/${pictured.id}/thumbnail`), /500/);
       await page.unroute(address);
     });
@@ -823,14 +825,14 @@ test.describe("card states with a renderer", () => {
         await visit(page, MAPS_GRID, places, "light", pictured);
         await markDocument(page);
         await expectPicture(page, pictured, first.pictureVersion, "light");
-        await expectPlaceholder(page, never);
+        await expectPlaceholder(page, never, "waiting");
         await expectState(api, pictured, "failed", 90_000);
         await expectState(api, never, "failed", 90_000);
         await noneWaiting(api);
         await expectStopsAsking(page, asks, "the gallery once its cards have failed");
         await expectSameDocument(page);
         await expectPicture(page, pictured, first.pictureVersion, "light");
-        await expectPlaceholder(page, never);
+        await expectPlaceholder(page, never, "none");
       });
 
       for (const theme of THEMES) {
@@ -838,7 +840,7 @@ test.describe("card states with a renderer", () => {
           await test.step(`${host.name}, ${theme}`, async () => {
             await visit(page, host, places, theme, pictured);
             await expectPicture(page, pictured, first.pictureVersion, theme);
-            await expectPlaceholder(page, never);
+            await expectPlaceholder(page, never, "none");
           });
         }
       }
@@ -904,7 +906,7 @@ test.describe("card states with no renderer", () => {
             await page.goto(at.path);
             await expect(cardOf(page, map)).toBeVisible();
             await ensureTheme(page, theme);
-            await expectPlaceholder(page, map);
+            await expectPlaceholder(page, map, "none");
             const line = page.locator("[data-renderer-notice]");
             await expect(line).toHaveCount(1);
             await expect(line).toHaveText(NOTICE);
@@ -920,7 +922,7 @@ test.describe("card states with no renderer", () => {
 
       await test.step("nothing asks again, and the line leads to System, which reads Not found", async () => {
         await page.goto("/maps");
-        await expectPlaceholder(page, map);
+        await expectPlaceholder(page, map, "none");
         await expectNoAsks(page, asks, "the gallery whose map has no renderer");
         await page.locator("[data-renderer-notice]").getByRole("link", { name: "Settings · System" }).click();
         await expect(page).toHaveURL(/\/settings\/system#sys-renderer$/);
@@ -935,7 +937,7 @@ test.describe("card states with no renderer", () => {
         await test.step(`a member on ${at.name}`, async () => {
           await seen.goto(at.path);
           await expect(cardOf(seen, memberMap)).toBeVisible();
-          await expectPlaceholder(seen, memberMap);
+          await expectPlaceholder(seen, memberMap, "none");
           await expect(seen.locator("[data-renderer-notice]")).toHaveCount(0);
         });
       }

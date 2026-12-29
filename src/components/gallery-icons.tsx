@@ -370,8 +370,9 @@ export function DataMotif({ kinds }: { kinds: GeometryKind[] }) {
   );
 }
 
-/** Neutral placeholder for a map card whose snapshot doesn't exist yet:
- * a quiet graticule with a compass rose — chart paper, no fake data. */
+/** What stands under every card picture, and alone while there is none: chart
+ * paper, a quiet graticule with nothing drawn on it, so that it is never taken
+ * for a picture of something. */
 export function MapPlaceholder({ ref }: { ref?: Ref<SVGSVGElement> }) {
   return (
     <svg
@@ -383,18 +384,6 @@ export function MapPlaceholder({ ref }: { ref?: Ref<SVGSVGElement> }) {
     >
       <g stroke="currentColor" opacity=".18">
         <path d="M0 47h320M0 95h320M0 143h320M64 0v190M128 0v190M192 0v190M256 0v190" />
-      </g>
-      <g
-        stroke="currentColor"
-        strokeWidth="1.4"
-        fill="none"
-        opacity=".45"
-        strokeLinecap="round"
-      >
-        <circle cx="160" cy="95" r="26" />
-        <circle cx="160" cy="95" r="3" />
-        <path d="M160 61v14M160 115v14M126 95h14M180 95h14" />
-        <path d="m160 69 6 20-6 32-6-32z" opacity=".7" />
       </g>
     </svg>
   );
