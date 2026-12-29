@@ -9,7 +9,6 @@ import { RecipeEditor } from "./use-recipe-edits";
 import { useWorkflowRun } from "./use-workflow-run";
 import { usePanelDraft } from "./use-panel-draft";
 import { useRunConfirm } from "./use-run-confirm";
-import { savedWhisper } from "./save-whisper";
 import { wire } from "./fetch-wire";
 import type { SaveState } from "./use-layout-saves";
 import type { WorkflowStep } from "../workflow-model";
@@ -204,14 +203,6 @@ describe("owned failures", () => {
     expect(c.w.pending("PATCH", patch)[0].body).toEqual({ parameters: { distance: 99 } });
     c.w.pending("PATCH", patch)[0].ok({ step: stepOf("a", { distance: 99 }), applied: "active" }); await c.w.settle();
     expect(await c.editor.settled()).toBeNull();
-  });
-
-  it.each(["same-owner Saved", "undo recovered"])("%s preserves the coordinator's outstanding Retry", (emitter) => {
-    const retry = vi.fn(); const failed: SaveState = { kind: "failed", message: "offline", retry };
-    const notice = { owner: "recipe" as const, text: "Couldn’t save", tone: "bad" as const, action: { label: "Retry", run: retry } };
-    // Undo's read failure holds its own Retry before its recovered emitter.
-    const current = emitter === "undo recovered" ? { ...notice, action: { label: "Retry", run: vi.fn() } } : notice;
-    expect(savedWhisper(current, "recipe", failed)).toEqual(notice);
   });
 
   it.each(["node", "all"])("%s Run waiting for a save fails closed; accepted pending control settles", async (mode) => {

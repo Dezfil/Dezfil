@@ -2,7 +2,7 @@ import { accountLabels } from "@/lib/metadata/accounts";
 import { documentFacts, type DocumentFacts } from "@/lib/metadata/document-facts";
 import type { DatasetScope } from "@/lib/query/access";
 import type { AccountScope } from "@/lib/auth/scope";
-import { canReach } from "@/lib/auth/reach";
+import { canReach, reachableDatasetIds, requireReachable } from "@/lib/auth/reach";
 import { latestStepAttempt, type OperationJob } from "@/lib/metadata/owned-jobs";
 import { reachedEdgesForStep, type LineageEdge } from "@/lib/metadata/lineage";
 import {
@@ -18,7 +18,7 @@ import { workflowEvaluation } from "@/lib/query/context";
 import { namespaceFor } from "@/lib/query/namespace";
 import { presencesOf, type Presence } from "@/lib/reach-presence";
 import { metadataDb } from "@/lib/metadata/db";
-import { runnerOutput } from "@/lib/metadata/recipe-outputs";
+import { runnerOutput, runnersOutputs } from "@/lib/metadata/recipe-outputs";
 import {
   deriveConditions,
   type ConditionEdge,
@@ -83,6 +83,9 @@ export interface StepView {
   /** The described run's output as the reader may follow it, naming its
    * runner and run; null when there is none to show. */
   output?: (OutputLink & DescribedRun) | null;
+  /** The other runners' latest outputs of the step that the reader reaches,
+   * the newest first: each is its runner's own dataset. */
+  otherOutputs?: (OutputLink & DescribedRun)[];
   condition: StepCondition;
   /** The step's most recent run, whatever became of it; null if it never ran. */
   latestAttempt: OperationJob | null;
@@ -104,6 +107,9 @@ export interface RecipeView {
   /** The project it is filed in as its reader reaches it, its owner and its
    * SQL home. */
   presence: Presence;
+  /** Its owner's account is deactivated: nobody can change it until the
+   * account is back, and whoever may run it still can. */
+  ownerDeactivated: boolean;
   context: ReaderContext;
 }
 
@@ -244,8 +250,20 @@ function describedOutput(scope: AccountScope, step: RecipeStep, described: { acc
   return link ? { ...link, ...described.run } : null;
 }
 
+/** What the step's other runners made last, where the reader reaches it. An
+ * output out of reach, or gone, is left out with its runner: its name and
+ * who made it are its dataset's to tell. */
+function otherOutputs(step: RecipeStep, reachable: ReadonlySet<string>): (OutputLink & DescribedRun)[] {
+  const rows = runnersOutputs(step.id).filter((row) => row.id !== step.outputTableId && reachable.has(row.id));
+  const labels = accountLabels(rows.map((row) => row.runnerId));
+  return rows.flatMap(({ runnerId, id, name, runId, jobId }) => {
+    const runner = labels.get(runnerId);
+    return runner ? [{ id, name, runner, runId, jobId }] : [];
+  });
+}
+
 export async function readRecipe(scope: AccountScope, recipeId: string): Promise<RecipeView> {
-  const { recipe, standing, steps, runs, copied, facts, evaluation, namespace, edgesByStep, attempts } = metadataDb().transaction(() => {
+  const { recipe, standing, steps, runs, copied, others, ownerDeactivated, facts, evaluation, namespace, edgesByStep, attempts } = metadataDb().transaction(() => {
     const recipe = requireRecipe(scope, recipeId), standing = recipeStanding(recipeId)!;
     const { steps, runs, copied } = describedSteps(scope, listSteps(scope, recipeId), standing.ownerId);
     const evaluation = workflowEvaluation(scope, recipeId);
@@ -256,7 +274,9 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     const edgesByStep = new Map<string, ConditionEdge[]>(steps.map((step) =>
       [step.id, reachedEdgesForStep(scope, step.id, reachable, undefined, runs.get(step.id)?.accountId ?? null)]));
     const attempts = new Map(steps.map((step) => [step.id, latestStepAttempt(scope, step.id)]));
-    return { recipe, standing, steps, runs, copied, evaluation, namespace, edgesByStep, attempts,
+    const others = new Map(steps.map((step) => [step.id, otherOutputs(step, reachable)]));
+    const ownerDeactivated = requireReachable(scope, "workflow", recipeId).frozen;
+    return { recipe, standing, steps, runs, copied, others, ownerDeactivated, evaluation, namespace, edgesByStep, attempts,
       facts: documentFacts({ kind: "workflow", id: recipeId }) };
   })();
   // A reader whose own space is the workflow's home reads its names as their
@@ -281,6 +301,9 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     }
   }
 
+  // The reads above took their time: a dataset that was taken out of reach or
+  // deleted meanwhile is not named, nor whoever made it.
+  const reaches = reachableDatasetIds(scope);
   const views: StepView[] = steps.map((step) => ({
     step,
     templateResult: copied.get(step.id) ?? null,
@@ -288,6 +311,7 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     // The described run's output, followed by whoever reaches it; a gone one
     // is told to whoever recorded it, the workflow's owner or its runner.
     output: describedOutput(scope, step, runs.get(step.id) ?? null, standing.ownerId),
+    otherOutputs: (others.get(step.id) ?? []).filter((output) => reaches.has(output.id)),
     condition: conditions.get(step.id)!,
     latestAttempt: attempts.get(step.id) ?? null,
     edges: edgesByStep.get(step.id) ?? [],
@@ -300,6 +324,7 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     steps: views,
     summary: summarizeRecipe(views, artifacts),
     presence: presencesOf(scope, [standing])[0],
+    ownerDeactivated,
     context: {
       link: linkFilter(scope, [standing.ownerId]),
       reachesMap: (mapId) => canReach(scope, "map", mapId),

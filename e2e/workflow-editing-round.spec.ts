@@ -506,7 +506,7 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     expect((await readRecipe(page, w.id)).steps.length).toBe(steps);
   });
 
-  await test.step("a failed layout write leaves one node and Retry stores its position once", async () => {
+  await test.step("a failed layout write leaves one node and Try again stores its position once", async () => {
     const steps = (await readRecipe(page, w.id)).steps.length;
     await selectTile(page, w.bufName);
     await page.locator("[data-flow-area]").focus();
@@ -516,11 +516,11 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     await page.route("**/api/recipes/*/layout", (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await page.keyboard.press("ControlOrMeta+v");
     await expect.poll(async () => (await readRecipe(page, w.id)).steps.length).toBe(steps + 1);
-    const retry = page.getByRole("button", { name: "Retry" });
+    const retry = page.locator("[data-failed-save]").getByRole("button", { name: "Try again" });
     await expect(retry).toBeVisible({ timeout: 10_000 });
     await page.unroute("**/api/recipes/*/layout");
-    // The whisper re-renders as its state settles; the click goes to the button as it stands.
-    await page.evaluate(() => (Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Retry") as HTMLElement | undefined)?.click());
+    // The card re-renders as its state settles; the click goes to the button as it stands.
+    await page.evaluate(() => document.querySelector<HTMLElement>("[data-failed-save] button")?.click());
     await page.waitForTimeout(800);
     expect((await readRecipe(page, w.id)).steps.length).toBe(steps + 1);
     const pasted = (await readRecipe(page, w.id)).steps[steps];

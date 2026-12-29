@@ -831,6 +831,7 @@
       "src/components/sql/HistoryList.tsx :: HistoryList <IconButton.hint.iconBtn.rowAct> #2",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <IconButton.dismiss.hint.iconBtn>",
       "src/components/ui/IconButton.tsx :: IconButton <button.hint.iconBtn>",
+      "src/components/ui/StateCard.tsx :: StateCard <IconButton.close.hint.iconBtn>",
       "src/components/workflow-canvas/CanvasStage.tsx :: CanvasStage <StageButton.hint.iconBtn.lockBtn.stageBtn>",
       "src/components/workflow-canvas/HeaderHistory.tsx :: HeaderHistory <IconButton.hint.histBtn.iconBtn>",
       "src/components/workflow-canvas/HeaderHistory.tsx :: HeaderHistory <IconButton.hint.histBtn.iconBtn> #2"
@@ -1573,6 +1574,14 @@
   },
   {
     "layer": "opacity",
+    "id": "src/components/ui/StateCard.module.css :: .chipAction:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/ui/StateCard.tsx :: StateChip <button.chipAction> {action.label}"
+    ]
+  },
+  {
+    "layer": "opacity",
     "id": "src/components/ui/Switch.module.css :: .switch:disabled",
     "kind": "disabled",
     "elements": [
@@ -1641,7 +1650,6 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <fieldset.inert> #3"
     ],
     "inside": [
-      "src/components/builder/UnsavedFields.tsx :: UnsavedMark <span.mark> {children}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\"",
@@ -1654,7 +1662,7 @@
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <div.numberList> {Array.from({ length: slots }, (_, index",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberProblem <FieldMessage> {own ?? refusal}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)} {mark}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldMessage> {refusal}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
@@ -1692,6 +1700,7 @@
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
+      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <NotSavedMark.fieldMark.mark> \"Unsaved\"",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
       "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Inputs\"",

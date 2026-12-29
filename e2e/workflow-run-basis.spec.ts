@@ -5,6 +5,8 @@ import { closeAll, createProject, invitePerson, runTag, share, type Person } fro
 import { routeHouse } from "./support";
 
 const STALE = "This item has changed. Reload it before trying again.";
+/** What the canvas says of it, naming who saved. */
+const NEWER = "Bo saved a newer version of this workflow";
 type Position = { x: number; y: number };
 type Layout = { editRevision: string; steps: Record<string, Position>; sources: Record<string, Position>; notes: unknown[] };
 type Recipe = { editRevision: string; steps: { id: string; parameters: { sql: string }; proposedParameters: { sql: string } | null }[] };
@@ -160,9 +162,9 @@ async function expectStaleLayout(page: Page, id: string, editRevision: string, a
   expect(response.status()).toBe(409);
   expect(await response.json()).toEqual({ error: { code: "stale_revision", message: STALE } });
   const chip = page.locator("[data-save-status-corner]");
-  await expect(chip).toContainText(STALE);
-  await expect(chip.getByRole("button", { name: "Reload", exact: true })).toBeVisible();
-  await expect(chip.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+  await expect(chip).toContainText(NEWER);
+  await expect(chip.getByRole("button", { name: "Reload…", exact: true })).toBeVisible();
+  await expect(chip.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);
   await expect(chip.getByText("Saved", { exact: true })).toHaveCount(0);
   return response.request().postDataJSON() as Layout;
 }
@@ -174,25 +176,25 @@ async function recoverLayout(page: Page, api: APIRequestContext, workflow: Workf
   const assertDraft = async () => {
     for (const id of changed) await expect.poll(() => position(page, id)).toEqual(draft.steps[id]);
     expect((await readLayout(api, workflow.id)).steps).toEqual(before.steps);
-    await expect(chip).toContainText(STALE);
+    await expect(chip).toContainText(NEWER);
   };
   await assertDraft();
   const writeCount = writes.length;
   await page.waitForTimeout(1200);
   expect(writes).toHaveLength(writeCount);
 
-  await chip.getByRole("button", { name: "Reload", exact: true }).click();
+  await chip.getByRole("button", { name: "Reload…", exact: true }).click();
   const notice = chip.locator("[data-stale-recovery]");
-  await expect(notice).toContainText(/discard/i);
-  await expect(notice).toContainText(/unsaved/i);
+  await expect(notice).toContainText("Reload and drop your changes?");
+  await expect(notice.locator("[data-state-list] li")).toHaveCount(changed.length);
+  await expect(notice.locator("[data-state-list] li").first()).toContainText("Moved.");
   await notice.getByRole("button", { name: "Not now", exact: true }).click();
   await assertDraft();
   expect(writes).toHaveLength(writeCount);
 
-  await chip.getByRole("button", { name: "Reload", exact: true }).click();
-  await notice.getByRole("button", { name: "Reload", exact: true }).click();
+  await chip.getByRole("button", { name: "Reload…", exact: true }).click();
+  await notice.getByRole("button", { name: "Drop my changes and reload" }).click();
   await expect(notice).toHaveCount(0);
-  await expect(chip.getByText(STALE, { exact: true })).toHaveCount(0);
   for (const id of [workflow.upstream, workflow.downstream]) await expect.poll(() => position(page, id)).toEqual(before.steps[id]);
   await page.waitForTimeout(1200);
   expect(writes).toHaveLength(writeCount);

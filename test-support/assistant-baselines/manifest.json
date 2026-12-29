@@ -32,7 +32,7 @@
   },
   "mcpListing": {
     "file": "mcp-tools-list.json",
-    "sha256": "cea2f67c760c212f66a70a3f1bc7f614f6359253da5259a6c49fc1b27bb64600"
+    "sha256": "8d0ac686aa955a9d47f81a442616c463d8af2340578326aecc7b3c07baabb3c2"
   },
   "identities": {
     "file": "identities.json",

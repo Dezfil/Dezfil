@@ -69,6 +69,12 @@ Do things in the app: data, maps, SQL, workflows and sharing.
   - read when: you want to repeat the same analysis steps on a dataset without doing them by hand each time; you want to filter, join, buffer or summarize data and keep the result as a dataset; you want to see a step's result as a table or on a map, or add it to a map; you changed a node or its data, or a node says it is edited, stale, failed or cannot run; you can open a workflow someone shared but cannot change or run it
   - audience: user
 
+- [Workflows with other people](use/shared-workflows.md)
+  - path: `docs/use/shared-workflows.md`
+  - summary: What you can do in a workflow of a shared project, and what the canvas says when somebody else saved first or nobody can change it.
+  - read when: a workflow says that somebody saved a newer version of it, and your changes are marked unsaved; a workflow says View only or Read-only for now; you want your own copy of a workflow that belongs to someone else
+  - audience: user
+
 - [Templates](use/templates.md)
   - path: `docs/use/templates.md`
   - summary: Open a finished map or workflow example, see how it is made and where its data comes from, and make a copy of your own to change.

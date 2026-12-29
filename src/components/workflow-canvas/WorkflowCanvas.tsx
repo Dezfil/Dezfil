@@ -20,7 +20,6 @@ import { RemovalDialog } from "./RemovalDialog";
 import { removalPlan } from "./removal-model";
 import { WorkflowStage } from "./WorkflowStage";
 import { CanvasStage } from "./CanvasStage";
-import type { Whisper } from "./save-whisper";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { type Positions } from "./arrange";
@@ -74,7 +73,7 @@ export interface WorkflowCanvasProps {
   tables: TableListing[];
   operations: OperationDef[];
   onSaveState: (state: SaveState) => void;
-  /** The frame's whisper for the recipe: a failed undo offers Retry through it, as any edit's failure does. */
+  /** The saves' words for the recipe: a failed undo is tried again through them, as any edit's failure is. */
   onEditState: (state: SaveState) => void;
   /** The record's two buttons live in the workspace header beside the
    * theme toggle, as the builder's do (word after, -08-29); the canvas
@@ -96,10 +95,6 @@ export interface WorkflowCanvasProps {
   /** The results band found a dataset the listing still held gone: the
    * screen re-reads the listing. */
   onListingStale: () => void;
-  /** The screen's owner-keyed save whisper: the canvas draws
-   * it on its own stage; every owner, timer and rule stays the
-   * screen's. */
-  whisper: Whisper | null;
   /** The assistant: the screen owns its door; the canvas decides what an open pane does here and mounts it. */
   assistant: WorkflowAssistant;
   recipeName: string;
@@ -132,7 +127,6 @@ function Canvas({
   addSourceRequest,
   runner,
   onListingStale,
-  whisper,
   assistant,
   recipeName,
 }: WorkflowCanvasProps) {
@@ -432,7 +426,6 @@ function Canvas({
           locked={gate.locked} noteMode={notesCtl.mode.on} noteActions={notesCtl.actions}
           isValidConnection={isValidConnection} onConnect={onConnect} onConnectEnd={onConnectEnd}
           onReconnectStart={onReconnectStart} onReconnect={onReconnect} onReconnectEnd={onReconnectEnd}
-          whisper={whisper}
           controls={<CanvasStage
             view={view}
             onView={onView}

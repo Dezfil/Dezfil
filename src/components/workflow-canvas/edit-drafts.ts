@@ -13,6 +13,9 @@ export interface UnresolvedDraft {
   refusals?: Record<string, string>;
   local?: boolean;
 }
+/** Refusals of the whole document, or of nothing yet: the canvas's card says
+ * them once. Only what is wrong with a value stands at its field. */
+const SAID_ELSEWHERE = new Set(["unsaved_draft", "stale_revision", "page_ended", "forbidden", "not_found"]);
 /** Node-owned records outlive panels. A landing may resolve only the
  * revision it sent; a successor's draft remains visible until it lands. */
 export class EditDrafts {
@@ -25,7 +28,9 @@ export class EditDrafts {
   stamp = (outcome: Rejected): EditRejection => ({ outcome, order: ++this.order });
   get = (id: string): UnresolvedDraft | null => this.records.get(id) ?? null;
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
-  private changed() { for (const fn of this.listeners) fn(); }
+  /** Moves with every change, for a reader of the whole. */
+  version = 0;
+  private changed() { this.version += 1; for (const fn of this.listeners) fn(); }
   offer(id: string, parameters: Record<string, unknown>, field?: string): number {
     const revision = ++this.revision;
     const previous = this.records.get(id);
@@ -56,7 +61,7 @@ export class EditDrafts {
     this.failures.set(key, { ...this.stamp(outcome), state: outcome.kind === "failed" ? { ...outcome, retry } : null });
     const draft = this.records.get(key);
     if (draft && draft.revision === revision) {
-      const refusals = outcome.kind === "refused" && outcome.code !== "unsaved_draft" && draft.field
+      const refusals = outcome.kind === "refused" && !SAID_ELSEWHERE.has(outcome.code) && draft.field
         ? { ...draft.refusals, [draft.field]: outcome.message } : draft.refusals;
       this.records.set(key, { ...draft, outcome, refusals });
     }
@@ -77,4 +82,6 @@ export class EditDrafts {
     const state = [...this.failures.values()].reverse().find((f) => f.state)?.state;
     return state?.kind === "failed" ? state : null;
   };
+  /** How each failed save is sent again, oldest first. */
+  retries = (): (() => void)[] => [...this.failures.values()].flatMap(({ state }) => (state?.kind === "failed" ? [state.retry] : []));
 }

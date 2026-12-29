@@ -308,6 +308,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fieldMark {
+  margin-left: 8px;
+}
+
+/* Under the name and the output: a place or a setting not saved yet. */
+.tMark {
+  margin-top: 3px;
+}
+
 /* The disclosure: every condition true of it and its last run, shown on
    hover and keyboard focus, and always in the accessible tree */
 .disclosure {
@@ -1568,7 +1577,7 @@ span.chip {
   padding: 8px 18px 16px;
 }
 
-/* The frame's run chrome: Run all, the dock and the plan. */
+/* The frame's run chrome: Run all or Cancel, the run's words, the plan. */
 .runChrome {
   display: inline-flex;
   align-items: center;
@@ -1581,6 +1590,7 @@ span.chip {
 .runChrome .runAction[data-run-action] {
   font-family: var(--font-display);
   font-weight: 600;
+  min-width: 96px;
   padding: 0 15px;
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-float);
@@ -1607,38 +1617,6 @@ span.chip {
 .runDock b {
   color: var(--fg);
   font-weight: 600;
-}
-
-.runDock[data-tone="bad"] {
-  color: var(--danger);
-  background: var(--danger-dim);
-}
-
-.dockAction {
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-}
-
-.dockAction:hover {
-  background: var(--bg-hover);
-}
-
-.dockAction:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.dockAction svg {
-  width: 12px;
-  height: 12px;
 }
 
 .spin {

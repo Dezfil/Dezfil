@@ -513,8 +513,10 @@ test("the builder: both channels at the chip, live together and on their own lif
 
 const canvasPaneOf = (page: Page) => page.locator("[data-canvas-pane]");
 const whisperChip = (page: Page) => chipOf(page, "whisper");
-const retryInChip = (page: Page) =>
-  whisperChip(page).getByRole("button", { name: "Retry" });
+/** A save that failed stands in a card, over the chip's own line. */
+const failedCard = (page: Page) => page.locator("[data-save-status-corner] [data-failed-save]");
+const tryAgain = (page: Page) =>
+  failedCard(page).getByRole("button", { name: "Try again" });
 const addATool = async (page: Page) => {
   await page.keyboard.press("Escape");
   await canvasPaneOf(page).getByRole("tab", { name: /^Tools/ }).click();
@@ -552,9 +554,6 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
     await renameTo(page, name, renamed);
     await expectChipOn(page, "whisper", "Saved");
     await expect(whisperChip(page)).not.toHaveAttribute("data-tone", "bad");
-    expect
-      .soft(await whisperChip(page).locator("button").count(), "a rename carries no Retry")
-      .toBe(0);
     await expectNotInTheCard(page, "Saved");
     await expect
       .poll(() => whisperChip(page).getAttribute("data-on"), {
@@ -564,7 +563,7 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
       .toBe(null);
   });
 
-  await test.step("a rename that fails: the server's own words, in the danger tone, with no Retry", async () => {
+  await test.step("a rename that fails: a card with the name that is not saved, which sends it again", async () => {
     await page.route(`**/api/recipes/${id}`, (route) =>
       route.request().method() === "PATCH"
         ? route.fulfill({
@@ -577,21 +576,22 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
         : route.continue(),
     );
     await renameTo(page, renamed, `${renamed} again`);
-    await expectChipOn(page, "whisper", "The name could not be filed.");
-    await expect(whisperChip(page)).toHaveAttribute("data-tone", "bad");
-    expect
-      .soft(await whisperChip(page).locator("button").count(), "a failed rename carries no Retry")
-      .toBe(0);
+    const card = page.locator("[data-save-status-corner] [data-failed-rename]");
+    await expect(card).toContainText("Couldn’t save the new name");
+    await expect(card).toContainText(`“${renamed} again” is not saved. The workflow is still called “${renamed}”.`);
+    await expect.poll(() => whisperChip(page).getAttribute("data-on")).toBe(null);
+    // No expiry: the name stands there until it is saved or put away.
+    await page.waitForTimeout(5_000);
+    await expect(card).toBeVisible();
     await page.unroute(`**/api/recipes/${id}`);
-    await expect
-      .poll(() => whisperChip(page).getAttribute("data-on"), {
-        message: "a failed rename clears on its four seconds",
-        timeout: 9_000,
-      })
-      .toBe(null);
+    await card.getByRole("button", { name: "Try again" }).click();
+    await expect(card).toHaveCount(0);
+    await expect(
+      page.locator('nav[aria-label="Breadcrumb"]').getByRole("button", { name: `${renamed} again`, exact: true }),
+    ).toBeVisible();
   });
 
-  await test.step("a recipe write: Saved; then its failure, with a Retry that works by pointer", async () => {
+  await test.step("a recipe write: Saved; then its failure, with a Try again that works by pointer", async () => {
     await addATool(page);
     await expectChipOn(page, "whisper", "Saved");
     await expect
@@ -603,32 +603,31 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
       route.request().method() === "POST" ? route.abort() : route.continue(),
     );
     await addATool(page);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(whisperChip(page)).toHaveAttribute("data-tone", "bad");
-    await expect(retryInChip(page)).toBeVisible();
-    await expectNotInTheCard(page, "Couldn’t save");
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
+    await expectNotInTheCard(page, "Couldn’t save your last change");
     // No expiry: it stands until something replaces it.
     await page.waitForTimeout(5_000);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
 
     await page.unroute(cut);
     const before = ((await api(page, "GET", `/api/recipes/${id}`)) as {
       recipe: { steps: unknown[] };
     }).recipe.steps.length;
-    await retryInChip(page).click();
+    await tryAgain(page).click();
     await expect
       .poll(
         async () =>
           ((await api(page, "GET", `/api/recipes/${id}`)) as {
             recipe: { steps: unknown[] };
           }).recipe.steps.length,
-        { message: "the pointer's Retry sent the write again" },
+        { message: "the pointer's Try again sent the write again" },
       )
       .toBe(before + 1);
   });
 
-  await test.step("a layout write: Saved; then its failure, with a Retry that works by keyboard", async () => {
+  await test.step("a layout write: Saved; then its failure, with a Try again that works by keyboard", async () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Arrange by dependency" }).click();
     await expectChipOn(page, "whisper", "Saved");
@@ -641,22 +640,22 @@ test("the workflow: every producer speaks at the chip, with its own tone, hold a
       route.request().method() === "PUT" ? failSave(route) : route.continue(),
     );
     await page.getByRole("button", { name: "Arrange by dependency" }).click();
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
     await page.unroute(cut);
     // The keyboard's own road to the same control: focus it and press.
     const wrote = page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes(`/api/recipes/${id}/layout`),
     );
-    await retryInChip(page).focus();
+    await tryAgain(page).focus();
     expect
       .soft(
         await page.evaluate(
           () => document.activeElement?.textContent?.trim() ?? null,
         ),
-        "Retry takes keyboard focus",
+        "Try again takes keyboard focus",
       )
-      .toBe("Retry");
+      .toBe("Try again");
     await page.keyboard.press("Enter");
     await wrote;
   });
@@ -759,19 +758,19 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     const armed = Date.now();
     layoutMode = "fail";
     await arrange().click();
-    await expectChipOn(page, "whisper", /Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     layoutMode = "pass";
     const inside = Date.now() - armed;
     console.log(`cancellation: the failure landed ${inside} ms after the Saved armed its 1400 ms expiry`);
     expect
       .soft(inside, "the failure landed inside the expiry it must cancel")
       .toBeLessThan(1_400);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(tryAgain(page)).toBeVisible();
     // Past the Saved's own 1.4 s: without the cancellation the earlier
     // timer belongs to this same owner and would take the failure.
     await page.waitForTimeout(2_500);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
   });
 
   await test.step("an owner's timer clears only that owner's message", async () => {
@@ -780,13 +779,13 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     );
     await arrange().click();
     await expectChipOn(page, "whisper", "Saved");
-    // Inside the layout's 1.4 s, a recipe failure takes the chip. The
-    // layout's timer then fires and must leave it alone.
+    // Inside the layout's 1.4 s, a recipe save fails. The layout's timer
+    // then fires and must leave the failure alone.
     await addCentroid().click();
-    await expectChipOn(page, "whisper", /Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await page.waitForTimeout(2_000);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
     await page.unroute(stepsRoute);
   });
 
@@ -855,22 +854,17 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     releaseLayout?.();
     await wrote;
     layoutMode = "pass";
-    await expectChipOn(page, "whisper", "The name could not be filed.");
+    const card = page.locator("[data-save-status-corner] [data-failed-rename]");
+    await expect(card).toContainText(`“${name} four” is not saved.`);
     await page.unroute(nameRoute);
-    console.log(`preserved: after the layout success the chip reads ${JSON.stringify(await whisperChip(page).textContent())}`);
-    await expectChipOn(page, "whisper", "The name could not be filed.");
-    expect
-      .soft(
-        (await whisperChip(page).textContent()) ?? "",
-        "the success did not speak over it",
-      )
-      .not.toContain("Saved");
-    await expect
-      .poll(() => whisperChip(page).getAttribute("data-on"), { timeout: 9_000 })
-      .toBe(null);
+    // The layout's success is said beside it and takes nothing from it.
+    await page.waitForTimeout(2_000);
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(card).toHaveCount(0);
   });
 
-  await test.step("an outstanding recipe-draft failure takes priority over a success, restores its own Retry, and arms no success expiry", async () => {
+  await test.step("an outstanding failure of one step stands through every other success, with its own Try again", async () => {
     // A second node, so a later recipe success can land on one step
     // while the other's draft failure is still outstanding.
     await page.keyboard.press("Escape");
@@ -896,8 +890,8 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
       route.request().method() === "PATCH" ? failSave(route) : route.continue(),
     );
     await field.fill(`draft_failure_${runId}`);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
     await page.unroute(stepRoute);
 
     const wrote = page.waitForResponse(
@@ -906,27 +900,22 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     await page.keyboard.press("Escape");
     await arrange().click();
     await wrote;
-    // The success is answered by the outstanding draft failure, with its
-    // own Retry — and no 1.4 s expiry is armed behind it.
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    // The layout is stored, and the step still is not.
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
     await page.waitForTimeout(2_500);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
 
-    // The no-expiry half needs a success of the SAME owner: a layout
-    // success arms a layout timer, which the per-owner rule would have
-    // discarded anyway, so it cannot tell an armed expiry from none. A
-    // recipe success while the other step's draft failure still stands
-    // can: an expiry armed here belongs to the owner of the message on
-    // screen, and would take its Retry away 1.4 s later.
+    // A success of the same owner: another step is stored while this one's
+    // failure still stands.
     const other = await selectNode(1);
     await other.fill(`draft_success_${runId}`);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
     await page.waitForTimeout(2_500);
-    await expectChipOn(page, "whisper", /Couldn.t save/);
-    await expect(retryInChip(page)).toBeVisible();
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
+    await expect(tryAgain(page)).toBeVisible();
   });
 });
 
@@ -969,7 +958,7 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
       await page.keyboard.press("Escape");
       failLayout = true;
       await page.getByRole("button", { name: "Arrange by dependency" }).click();
-      await expectChipOn(page, "whisper", /Couldn.t save/);
+      await expect(failedCard(page)).toContainText("Couldn’t save your last change");
       failLayout = false;
 
       await lockBtn().click();
@@ -980,7 +969,7 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
       // The transient above the pill, both inside the stack, the stack
       // at the flow area's foot and centred on it — and the save chip
       // neither in it nor near it.
-      await retryInChip(page).click();
+      await tryAgain(page).click();
       await expect(transient).toContainText("Canvas locked. Unlock to edit.");
       // Named before the geometry is read, so a pill a transient replaced
       // fails as the defect it is rather than as a missing box.
@@ -1246,7 +1235,7 @@ test("the chip wears the reference's face on both surfaces", async ({
     await page.waitForTimeout(300);
   });
 
-  await test.step("the workflow's whisper, in both tones", async () => {
+  await test.step("the workflow's whisper, and a card in its place where a save failed", async () => {
     await page.goto(`/workflows/${recipeId}`);
     await expect(page.locator("[data-canvas-stage]")).toBeVisible();
     await renameTo(page, name, `${name} filed`);
@@ -1268,12 +1257,10 @@ test("the chip wears the reference's face on both surfaces", async ({
         : route.continue(),
     );
     await renameTo(page, `${name} filed`, `${name} again`);
-    await expectChipOn(page, "whisper", "The name could not be filed.");
-    const bad = await faceOfTheChip(page, "whisper");
-    console.log(`the canvas's chip, danger tone: ink ${bad.color}, ${bad.transform}, track ${bad.letterSpacing}`);
-    expect.soft(bad.color, "the danger tone takes the danger ink").toBe(bad.danger);
-    expect.soft(bad.transform, "and its words as they are written").toBe("none");
-    expect.soft(bad.letterSpacing, "with no letters spread apart").toBe("normal");
+    const card = page.locator("[data-failed-rename]");
+    await expect(card).toContainText("Couldn’t save the new name");
+    await expect(card).toContainText(`“${name} again” is not saved. The workflow is still called “${name} filed”.`);
+    await expect(chipOf(page, "whisper"), "the chip says nothing beside it").toHaveText("");
     await page.unroute(`**/api/recipes/${recipeId}`);
   });
 });

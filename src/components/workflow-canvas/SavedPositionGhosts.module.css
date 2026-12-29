@@ -1,1 +1,18 @@
-.ghost { position: absolute; width: 72px; height: 72px; border-radius: var(--radius-card); border: 1.5px dashed color-mix(in srgb, var(--fg-faint-palette) 70%, transparent); pointer-events: none; }
+/* Where the server still has a tile that was moved here and not saved. */
+.ghost {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0 6px;
+  border-radius: var(--radius-card);
+  border: 1.5px dashed color-mix(in srgb, var(--fg-faint-palette) 70%, transparent);
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--fg-muted);
+  pointer-events: none;
+}

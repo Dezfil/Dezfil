@@ -1,56 +1,54 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { SaveStatusChip, SaveStatusCorner } from "../ui/SaveStatusChip";
 import { SaveWatch } from "../save-again";
 import { useSaveLine } from "../use-save-line";
-import type { Whisper } from "./save-whisper";
+import { RunCards } from "./RunCards";
+import { SaveCards } from "./SaveCards";
+import { StaleCard } from "./StaleCard";
+import { StandingState } from "./StandingState";
+import type { UnsavedChange } from "./unsaved-changes";
 import { useViewOnly } from "./view-only";
 import { useCanvasRecovery } from "./WorkflowRecovery";
-import { CanvasStaleStatus } from "./CanvasStaleStatus";
+import { useWorkflowStates } from "./workflow-states";
 import styles from "./CanvasSaveStatus.module.css";
 
 /** Where a canvas has no document of its own, nothing waits. */
 const NOTHING = new SaveWatch();
 
 /**
- * The workflow's save status on its own stage: one chip at the canvas's
- * top-left overlay corner, carrying whatever the screen's owner-keyed
- * whisper currently holds — a rename, a layout or recipe save, a
- * stopped import — with its tone and its Retry.
+ * What state the workflow is in, at the canvas's top-left overlay corner:
+ * work that is not saved first, then the run, then what the page always is
+ * for this reader. What passes by itself (Saving…, Saved, an import that
+ * stopped) is the one line under them.
  *
- * The whisper's owners, timers and replacement rules stay with the
- * screen that has always kept them; this is where their result is read.
- * The canvas's own bottom notices and its lock pill are a different
- * concern (the operation's status, not the document's) and are not
- * touched.
+ * The canvas's own bottom notices and its lock pill are a different concern
+ * (the operation's status, not the document's) and are not touched.
  */
-export function CanvasSaveStatus({ whisper }: { whisper: Whisper | null }) {
-  // A Viewer's page saves nothing; the chip says so where saving would show.
+export function CanvasSaveStatus({ changes = [], covered = 0 }: {
+  /** What this page holds that the server does not. */
+  changes?: readonly UnsavedChange[];
+  /** What an open panel and the assistant take of the canvas on the right. */
+  covered?: number;
+}) {
   const { stale, document } = useCanvasRecovery();
+  const { whisper, failedSave, failedRename } = useWorkflowStates();
   const viewOnly = useViewOnly();
   // An edit that had to wait for the server has its own line, in place of
-  // the whisper's "Saving…" and "Saved".
+  // the whisper's "Saving…" and "Saved". A card that tries again says so.
   const { line } = useSaveLine(document?.saves ?? NOTHING);
-  if (line.on && whisper && !whisper.tone && whisper.owner !== "import") whisper = null;
+  const quiet = whisper !== null && whisper.owner !== "import"
+    && (stale || line.on || (whisper.saving && (whisper.owner === "rename" ? failedRename : failedSave)?.trying));
   return (
-    <SaveStatusCorner className={styles.canvasCorner} data-save-status-corner>
-      {stale ? <CanvasStaleStatus /> : <SaveStatusChip
-        channels={viewOnly ? [{ key: "view-only", message: { text: "View only" } }] : [
-          {
-            key: "whisper",
-            announce: true,
-            message:
-              whisper === null
-                ? null
-                : {
-                    text: whisper.text,
-                    tone: whisper.tone,
-                    action: whisper.action,
-                  },
-          },
-          line,
-        ]}
-      />}
+    <SaveStatusCorner className={styles.canvasCorner} style={{ "--covered": `${covered}px` } as CSSProperties} data-save-status-corner>
+      {stale ? <StaleCard changes={changes} /> : <SaveCards changes={changes} />}
+      <RunCards />
+      {viewOnly ? <StandingState /> : null}
+      <SaveStatusChip channels={[
+        { key: "whisper", announce: true, message: whisper && !quiet ? { text: whisper.text } : null },
+        ...(stale ? [] : [line]),
+      ]} />
     </SaveStatusCorner>
   );
 }

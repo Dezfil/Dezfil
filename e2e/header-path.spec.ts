@@ -697,29 +697,32 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
     await expect.poll(theme, { message: "the theme toggle is pressable at 480" }).not.toBe(was);
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
-    // The run dock's refusal, at a width where the aligned card fits
-    // before the text appears and not after: the floor must follow.
+    // The run's words, at a width where the aligned card fits before they
+    // come and not after: the floor must follow.
     await page.setViewportSize({ width: 900, height: 600 });
+    await readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "POST", path: `/api/recipes/${recipeId}/steps`,
+      body: { operation: "sql_step", parameters: { name: `header_words_${runId}`, sql: "SELECT 1 AS one" } } }));
     await page.goto(`/workflows/${recipeId}`);
     const before = await edges(page, canvasPane);
     expect(
       Math.abs(before.cardRight - before.paneRight),
-      "at 900 the card is aligned before the refusal",
+      "at 900 the card is aligned before a run",
     ).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Run all" }).click();
-    await expect(page.locator("[data-run-refusal]")).toBeVisible();
+    await page.locator("[data-confirm-run]").click();
+    await expect(page.locator("[data-run-dock]")).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
     await expect
       .poll(async () => (await card(page).boundingBox())!.width, {
-        message: "the card yields to the refusal text",
+        message: "the card yields to the run's words",
       })
       .toBeLessThan(before.cardWidth - 20);
     const after = (await card(page).boundingBox())!;
-    console.log(`workflow canvas at 900: card ${before.cardWidth.toFixed(1)} before the refusal, ${after.width.toFixed(1)} after`);
-    await inside("workflow canvas at 900 with the refusal", 900);
-    await expectClearance(page, "workflow canvas at 900 with the refusal");
-    await page.getByRole("button", { name: "Dismiss" }).click();
+    console.log(`workflow canvas at 900: card ${before.cardWidth.toFixed(1)} before the run, ${after.width.toFixed(1)} after`);
+    await inside("workflow canvas at 900 with the run's words", 900);
+    await expectClearance(page, "workflow canvas at 900 with the run's words");
+    await page.reload();
     await expect.poll(async () => (await card(page).boundingBox())!.width, {
-      message: "the floor returns once the refusal is dismissed",
+      message: "the floor returns once the words are gone",
     }).toBeGreaterThan(before.cardWidth - 1);
   });
 

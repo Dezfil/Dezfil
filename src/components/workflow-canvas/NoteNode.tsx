@@ -7,7 +7,7 @@ import { useNoteActions } from "./note-actions";
 import { NOTE_MIN } from "./note-geometry";
 import { NOTE_TEXT_MAX, noteOpeningText, notePlaceholder, readNoteText } from "./note-text";
 import type { NoteFlowNode } from "./to-flow";
-import { UnsavedMark } from "../builder/UnsavedFields";
+import { NotSavedMark } from "../ui/StateCard";
 import styles from "./NoteNode.module.css";
 
 /**
@@ -56,7 +56,7 @@ export function NoteNode({ id, data, selected, dragging }: NodeProps<NoteFlowNod
       />
       {label || data.unsaved ? (
         <span className={styles.label} data-note-label>
-          {label}{data.unsaved && <UnsavedMark />}
+          {label}{data.unsaved && <NotSavedMark className={styles.mark} />}
         </span>
       ) : null}
       {editing ? (

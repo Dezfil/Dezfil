@@ -77,6 +77,8 @@ export function stepPayload(view: StepView & { context?: ReaderContext; facts?: 
     output: view.output !== undefined
       ? view.output
       : context.link(step.outputTableId ? { id: step.outputTableId, name: step.outputTableName ?? "" } : null),
+    // Whose other copies of this result there are, within the reader's reach.
+    otherOutputs: view.otherOutputs ?? [],
     condition: condition.primary,
     conditions: condition.conditions,
     causes: condition.causes,
@@ -102,6 +104,7 @@ export function recipePayload(view: RecipeView) {
     // The project only when the reader reaches it.
     projectId: view.presence.projectId,
     owner: view.presence.owner,
+    ownerDeactivated: view.ownerDeactivated,
     home: view.presence.home,
     createdAt: view.recipe.createdAt,
     updatedAt: view.recipe.updatedAt,

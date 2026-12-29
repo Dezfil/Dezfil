@@ -186,14 +186,14 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
     await page.emulateMedia({ reducedMotion: null });
   });
 
-  await test.step("a failed save keeps the arrangement and Retry writes it", async () => {
+  await test.step("a failed save keeps the arrangement and Try again writes it", async () => {
     await page.route("**/api/recipes/*/layout", (route) =>
       route.request().method() === "PUT" ? failSave(route) : route.continue(),
     );
     const beforeBox = (await member(page, `${table}_two`).boundingBox())!;
     await dragBy(page, member(page, `${table}_two`), 0, 120);
-    await expect(page.getByText("Couldn’t save")).toBeVisible();
-    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(page.locator("[data-failed-save]")).toContainText("Couldn’t save your last change");
+    const retry = page.locator("[data-failed-save]").getByRole("button", { name: "Try again" });
     await expect(retry).toBeVisible();
     const held = (await member(page, `${table}_two`).boundingBox())!;
     expect(held.y).toBeGreaterThan(beforeBox.y + 60);

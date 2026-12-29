@@ -31,7 +31,7 @@ import { RunSection } from "./RunSection";
 import { OutputFacts } from "./OutputFacts";
 import { useCanvasRecovery } from "./WorkflowRecovery";
 import { useTemplateCanvas } from "./template-canvas";
-import { UnsavedMark } from "../builder/UnsavedFields";
+import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
@@ -79,6 +79,11 @@ export function NodePanel({
   // The draft, the debounce, the flush and Discard edit: the panel's own
   // hook (where a field's focus session is minted).
   const { values, refusals, set, discard, sent, setInvalid } = usePanelDraft({ step, operation, effective });
+
+  /** The mark beside a field's name, once saving has stopped and the field
+   * holds something the server does not. */
+  const unsaved = (name: string) =>
+    stale && JSON.stringify(values[name] ?? null) !== JSON.stringify(effective[name] ?? null) ? <NotSavedMark className={styles.fieldMark} /> : null;
 
   // An unsettled member of the run in flight is read-only until it settles: the run callout says
   // why; the controls are inert.
@@ -221,7 +226,7 @@ export function NodePanel({
               return (
                 <div key={input.name} className={styles.sec}>
                   <FieldLabel htmlFor={`input-${input.name}`}>
-                    {input.label}{stale && values[input.name] !== effective[input.name] && <UnsavedMark />}
+                    {input.label}{unsaved(input.name)}
                   </FieldLabel>
                   <div className={styles.inputPick}>
                     <InputPicker
@@ -293,13 +298,13 @@ export function NodePanel({
               .filter((p) => p.name !== "name" && parameterRelevant(p, values))
               .map((parameter) => (
                 <div key={parameter.name}>
-                  {stale && JSON.stringify(values[parameter.name]) !== JSON.stringify(effective[parameter.name]) && <UnsavedMark />}
                   <ParameterRow
                     parameter={parameter}
                     value={values[parameter.name]}
                     ofInputTable={tableFor(parameter)}
                     givenColumns={template ? savedColumns(values[parameter.name]) : undefined}
                     refusal={refusals[parameter.name]}
+                    mark={unsaved(parameter.name)}
                     onChange={(value) => {
                       const next = { ...values, [parameter.name]: value };
                       const valid = outOfBounds(operation, next).length === 0;
@@ -318,7 +323,7 @@ export function NodePanel({
           <fieldset className={styles.inert} disabled={inert} data-inert={inert || undefined} aria-describedby={lockReason ? "panel-lock-reason" : undefined}>
           <div className={styles.sec}>
             <FieldLabel htmlFor="output-name">
-              Dataset name{stale && values.name !== effective.name && <UnsavedMark />}
+              Dataset name{unsaved("name")}
             </FieldLabel>
             <TextInput
               {...fieldError(nameWrong, "output-name-problem")}

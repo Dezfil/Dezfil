@@ -477,9 +477,9 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await page.keyboard.press("Escape");
     await pane(page).getByRole("tab", { name: /^Tools/ }).click();
     await pane(page).getByRole("button", { name: "Add Centroid" }).click();
-    await expect(page.getByText(/Couldn.t save/)).toBeVisible();
+    await expect(page.locator("[data-failed-save]")).toBeVisible();
     await expect.poll(async () => (await readRecipe(page, id)).steps.filter((s) => s.operation === "centroid").length).toBe(1);
-    await page.getByRole("button", { name: "Retry" }).click();
+    await page.locator("[data-failed-save]").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     const recipe = await readRecipe(page, id);
     expect(recipe.steps.filter((s) => s.operation === "centroid")).toHaveLength(1);

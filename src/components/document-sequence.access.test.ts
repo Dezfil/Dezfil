@@ -200,7 +200,7 @@ describe("what a halted editor says", () => {
     // Run asks for the plan first; the refusal is said at the action.
     await flow.value.askRun(null); flow.render();
     expect(flow.value.refusal?.message).toBe(says);
-    expect(await h.value.plan()).toEqual({ refused: `Couldn't save the change, so nothing started. ${says}` });
+    expect(await h.value.plan()).toEqual({ refused: `Couldn't save the change, so nothing started. ${says}`, code: "save_failed", retryable: false });
     expect(await h.value.start({ members: ["n"] })).toEqual({ kind: "save_failed", message: says });
     expect(await h.value.runNode("n")).toEqual({ kind: "save_failed", message: says });
     expect(w.calls).toHaveLength(1);

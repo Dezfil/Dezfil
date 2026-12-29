@@ -7,7 +7,7 @@ import { GeometryGlyph } from "../ui/operation-icons";
 import type { SourceFlowNode } from "./to-flow";
 import { OUT_HANDLE } from "./to-flow";
 import { NAME_GAP, SQUARE, SQUARE_RIGHT } from "./tile-geometry";
-import { UnsavedMark } from "../builder/UnsavedFields";
+import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
@@ -39,7 +39,7 @@ export function SourceNode({ data, selected, dragging, isConnectable }: NodeProp
       <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
         <span className={styles.srcName}>{m.name}</span>
         <span className={`${styles.tOut} ${styles.tOutCount}`}>{m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : ""}</span>
-        {data.unsavedPosition && <UnsavedMark>unsaved position</UnsavedMark>}
+        {data.unsaved && <NotSavedMark className={styles.tMark} />}
       </span>
       <Handle
         type="source"

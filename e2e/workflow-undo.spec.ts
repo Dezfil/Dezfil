@@ -266,9 +266,11 @@ async function openFromList(page: Page, name: string) {
  * whisper stands now, and the scope every assertion below reads it in —
  * a page-wide text match would pass with the status in the wrong place. */
 const statusChip = (page: Page) => page.locator('[data-save-status="whisper"]');
-const retryBtn = (page: Page) => statusChip(page).getByRole("button", { name: "Retry" });
-/** The whisper re-renders as its state settles; the click goes to the button as it stands. */
-const clickRetry = (page: Page) => page.evaluate(() => (Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Retry") as HTMLElement | undefined)?.click());
+/** The card about a save that failed, with the button that sends it again. */
+const failedCard = (page: Page) => page.locator("[data-failed-save]");
+const retryBtn = (page: Page) => failedCard(page).getByRole("button", { name: "Try again" });
+/** The card re-renders as its state settles; the click goes to the button as it stands. */
+const clickRetry = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>("[data-failed-save] button")?.click());
 
 /** The fixtures: points, polygons and a table without geometry; a workflow
  * whose Buffer reads the points and whose Filter rows reads the Buffer,
@@ -669,14 +671,14 @@ test("layout steps: Arrange, a drag, arrow runs, every note step, a source, Arra
     await undo(page);
     expect((await (await staleResponse).json()).error.code).toBe("stale_revision");
     const recovery = page.locator("[data-stale-recovery]");
-    await expect(recovery).toContainText("This item has changed. Reload it before trying again.");
-    await expect(recovery.getByRole("button", { name: "Retry" })).toHaveCount(0);
-    await expect(wrapper(page, w.buf).getByText("unsaved position", { exact: true })).toBeVisible();
+    await expect(recovery).toContainText("a newer version of this workflow", { ignoreCase: true });
+    await expect(failedCard(page)).toHaveCount(0);
+    await expect(wrapper(page, w.buf).locator("[data-unsaved]")).toBeVisible();
     expect(positionsOf(await readLayout(page, w.id))).toEqual(positionsOf(accepted));
     const sent = writes.length;
-    await recovery.getByRole("button", { name: "Reload", exact: true }).click();
-    await expect(recovery).toContainText("Reload discards your unsaved values.");
-    await recovery.getByRole("button", { name: "Reload", exact: true }).click();
+    await recovery.getByRole("button", { name: "Reload…", exact: true }).click();
+    await expect(recovery).toContainText("Reload and drop your changes?");
+    await recovery.getByRole("button", { name: "Drop my changes and reload" }).click();
     await expect(recovery).toHaveCount(0);
     await expect(wrapper(page, w.filt)).toHaveCount(0);
     await expect(undoBtn(page)).toBeDisabled();
@@ -1305,7 +1307,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     const dragged = (await readLayout(page, id)).steps[buf];
     await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await undo(page);
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     expect(await wrapper(page, buf).evaluate((el) => (el as HTMLElement).style.transform)).toBe(placeBefore);
     expect((await readLayout(page, id)).steps[buf]).toEqual(dragged);
@@ -1323,7 +1325,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     const cutStep = `**/api/recipes/${id}/steps/${fast}**`;
     await page.route(cutStep, (route) => (["PATCH", "DELETE"].includes(route.request().method()) ? failSave(route) : route.continue()));
     await undo(page);
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     await expect(undoBtn(page)).toBeEnabled();
     expect(await liveSqlOf(fast)).toBe(`SELECT name AS z FROM ${points}`);
@@ -1343,7 +1345,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await page.route(cutRead, (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
     await undo(page);
     await expect(notice(page)).toContainText("Not undone");
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     await expect(undoBtn(page)).toBeEnabled();
     await page.unroute(cutRead);
@@ -1366,7 +1368,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
       return route.abort();
     });
     await undo(page);
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     await page.unroute(`**/api/recipes/${id}/steps`);
     await clickRetry(page);
@@ -1388,11 +1390,11 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect(statusChip(page)).toHaveText("Saved");
     await page.route(`**/api/recipes/${id}/layout`, (route) => (route.request().method() === "PUT" ? failSave(route) : route.continue()));
     await undo(page);
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     // Past the fade the earlier save armed: the failure must still stand.
     await page.waitForTimeout(1800);
-    await expect(statusChip(page)).toContainText(/Couldn.t save/);
+    await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
     await page.unroute(`**/api/recipes/${id}/layout`);
     await clickRetry(page);
@@ -1490,15 +1492,15 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     expect((await (await staleResponse).json()).error.code).toBe("stale_revision");
     await expect(notice(page)).toHaveText("Not undone: This item has changed. Reload it before trying again.");
     const recovery = page.locator("[data-stale-recovery]");
-    await expect(recovery).toContainText("This item has changed. Reload it before trying again.");
-    await expect(recovery.getByRole("button", { name: "Reload", exact: true })).toBeVisible();
+    await expect(recovery).toContainText("a newer version of this workflow", { ignoreCase: true });
+    await expect(recovery.getByRole("button", { name: "Reload…", exact: true })).toBeVisible();
     await expect(retryBtn(page)).toHaveCount(0);
     expect(await distanceOf()).toBe(400);
 
     const writesBeforeReload = requests.filter(r => r.method() !== "GET").length;
-    await recovery.getByRole("button", { name: "Reload", exact: true }).click();
-    await expect(recovery).toContainText("Reload discards your unsaved values.");
-    await recovery.getByRole("button", { name: "Reload", exact: true }).click();
+    await recovery.getByRole("button", { name: "Reload…", exact: true }).click();
+    await expect(recovery).toContainText("Reload and drop your changes?");
+    await recovery.getByRole("button", { name: "Drop my changes and reload" }).click();
     await expect(recovery).toHaveCount(0);
     await settled(page);
     await selectTile(page, bufName);

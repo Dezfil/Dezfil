@@ -258,8 +258,8 @@ test("Run all: the confirmation, the run across the tiles and the dock, the outc
     const empty = await newRecipe(page, `Empty ${runId}`);
     await page.goto(`/workflows/${empty}`);
     await settled(page);
-    await runAll(page).click();
-    await expect(page.locator("[data-run-refusal]")).toContainText("Nothing to run yet");
+    await expect(runAll(page)).toBeDisabled();
+    await expect(runAll(page)).toHaveAttribute("title", "Nothing to run yet. Add a node first.");
     expect(await listRuns(page, empty)).toEqual([]);
   });
 
@@ -509,10 +509,9 @@ for (const mode of ["node", "all"] as const) {
         if (mode === "node") await panel(page).locator("[data-run-node]").click();
         else { await runAll(page).click(); await confirmDialog(page).locator("[data-confirm-run]").click(); }
       };
-      const notice = () => mode === "node" ? panel(page).locator("[data-run-refusal]") : page.locator("[data-run-chrome] [data-run-refusal]");
-      // The canvas's own save status chip (it was the header card's
-      // whisper, found as the page's first polite live region).
-      const whisper = page.locator('[data-save-status="whisper"]').filter({ hasText: "Couldn’t save" });
+      const notice = () => mode === "node" ? panel(page).locator("[data-run-refusal]") : page.locator("[data-save-status-corner] [data-run-refusal]");
+      // The canvas's own card about the save.
+      const failed = page.locator("[data-failed-save]");
       await test.step("the completed failure/refusal, or failure while Run waits, starts nothing", async () => {
         if (seedKind === "pending failure") {
           await expect.poll(() => release !== null).toBe(true);
@@ -520,7 +519,7 @@ for (const mode of ["node", "all"] as const) {
         } else {
           await expect.poll(() => answered).toBe(1);
           if (seedKind === "refused") await expect(panel(page).locator("[data-refusal='sql']")).toHaveText("This SQL edit was refused.");
-          else await expect(whisper).toBeVisible();
+          else await expect(failed).toBeVisible();
           await pressRun();
         }
         await expect(notice()).toContainText("Couldn't save the change, so nothing started.");
@@ -529,24 +528,26 @@ for (const mode of ["node", "all"] as const) {
         expect(starts).toBe(0);
       });
       await test.step("another node saves; close and reopen preserve the value and its recovery", async () => {
+        // Two cards stand over the canvas's corner now: the one about the run can go.
+        if (mode === "all") await notice().getByRole("button", { name: "Close", exact: true }).click();
         await selectTile(page, otherName);
         await panel(page).getByLabel(/^SQL/).fill(`SELECT name, riders FROM ${stations}`);
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === b)?.parameters as Json)?.sql).toBe(`SELECT name, riders FROM ${stations}`);
-        if (seedKind !== "refused") await expect(whisper.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+        if (seedKind !== "refused") await expect(failed.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
         await selectTile(page, name); await panel(page).getByRole("button", { name: "Close panel", exact: true }).click();
         await expect(panel(page)).toHaveCount(0); await selectTile(page, name);
         await expect(panel(page).getByLabel(/^SQL/)).toHaveValue(unsaved);
         if (seedKind === "refused") await expect(panel(page).locator("[data-refusal='sql']")).toHaveText("This SQL edit was refused.");
-        else await expect(whisper.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+        else await expect(failed.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
         await pressRun(); await expect(notice()).toContainText("Couldn't save the change, so nothing started.");
         expect(starts).toBe(0); expect(await listRuns(page, id)).toEqual([]);
       });
-      await test.step("accepted Retry or field correction starts once and output proves the accepted value", async () => {
+      await test.step("accepted Try again or field correction starts once and output proves the accepted value", async () => {
         blocked = false;
         const expected = seedKind === "refused" ? 100 : 99;
         const acceptedSql = `SELECT name, ${expected} AS marked FROM ${stations}`;
         if (seedKind === "refused") await panel(page).getByLabel(/^SQL/).fill(acceptedSql);
-        else await whisper.getByRole("button", { name: "Retry", exact: true }).click();
+        else await failed.getByRole("button", { name: "Try again", exact: true }).click();
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === a)?.parameters as Json)?.sql).toBe(acceptedSql);
         await expect(panel(page).getByLabel(/^SQL/)).toHaveValue(acceptedSql);
         await expect(panel(page).getByText("This SQL edit was refused.", { exact: true })).toHaveCount(0);

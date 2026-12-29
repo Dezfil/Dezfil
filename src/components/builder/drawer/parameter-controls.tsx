@@ -39,10 +39,13 @@ export function ParameterRow({
   ofInputTable,
   givenColumns,
   refusal,
+  mark,
   onChange,
 }: {
   parameter: OperationParameter;
   value: unknown;
+  /** Stands beside the setting's name: that its value is not saved. */
+  mark?: ReactNode;
   /** The table whose columns a field parameter names. */
   ofInputTable: string | null;
   /** The columns to offer as they are, read from no table: what a
@@ -80,6 +83,7 @@ export function ParameterRow({
         note={parameter.unit === "metres" ? "(m)" : parameter.unit === "minutes" ? "(min)" : undefined}
       >
         {parameterTitle(parameter.name)}
+        {mark}
       </FieldLabel>
       <div className={styles.control}>
         <Checked
