@@ -14,7 +14,7 @@ import { ProjectsScreen } from "./ProjectsScreen";
  * glyph with a count on a project one shares, the owner and one's role on a
  * project shared with one, nothing on a project only its owner reaches. A
  * project someone else owns offers Export and Leave; renaming, sharing and
- * dissolving stay its owner's. The owner's Share action opens the share
+ * deleting stay its owner's. The owner's Share action opens the share
  * dialog on that project, and a hand-over made there is said on the page.
  */
 
@@ -166,11 +166,13 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     root.render(<SignedIn account={bo}><ProjectsScreen /></SignedIn>);
   });
 
-  it("says what stays when a project is deleted, in the words of the menu", async () => {
+  it("says who loses access when a project is deleted, or that others may while its people are not known", async () => {
     await mount();
+    const stays = "Every map, workflow and dataset in it stays with its owner.";
     await click(button("Delete Port traffic"));
-    const armed = button("Really delete Port traffic? Its maps, workflows and data stay, unfiled");
-    expect(armed?.textContent).toBe("Delete? Its maps and data stay");
+    expect(button(`Really delete Port traffic? 2 people lose access to it. ${stays}`)?.textContent).toBe("Delete? 2 people lose access");
+    await click(button("Delete Quay survey"));
+    expect(button(`Really delete Quay survey? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
   });
 
   it("carries the home departure notice for one Projects visit", async () => {
@@ -259,8 +261,7 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
   it("says a hand-over in the page's status line and re-reads the projects", async () => {
     await mount();
     await click(button("Share Port traffic"));
-    const ownerMenu = q('[data-member="bo"]')!.querySelector("[data-menu]")!;
-    await click(ownerMenu.querySelector('[role="menuitem"]'));
+    await click(q('[data-member="ada"]')!.querySelectorAll('[role="menuitem"]').find((item) => item.textContent === "Make owner…"));
     await click(q("[data-hand-over-confirm]"));
     expect(calls).toContain("POST /api/projects/port/transfer");
     expect(q("[data-share-dialog]")).toBeNull();

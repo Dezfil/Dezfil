@@ -291,12 +291,12 @@ test("the Projects list and the project home", async ({
 
     // The ghost tile is the same flow; duplicates are allowed.
     await page
-      .getByRole("button", { name: /New project A name, nothing else/ })
+      .getByRole("button", { name: /New project Keep maps and data together, and share them/ })
       .click();
     await createViaDialog(page, P2);
     await expect(cardNamed(page, P2)).toBeVisible();
     await page
-      .getByRole("button", { name: /New project A name, nothing else/ })
+      .getByRole("button", { name: /New project Keep maps and data together, and share them/ })
       .click();
     await createViaDialog(page, P3);
     await expect(cardNamed(page, P3)).toBeVisible();
@@ -445,7 +445,7 @@ test("the Projects list and the project home", async ({
       .toEqual({ view: "grid", sort: "updated" });
   });
 
-  await test.step("the unfiled summary matches the API's own unfiled counts", async () => {
+  await test.step("the line on what is in no project matches the API's own counts", async () => {
     // One unfiled map guarantees the strip appears; the exact numbers
     // come from the server's answers, residue included, so the
     // assertion holds the SCREEN's counting on any instance.
@@ -657,11 +657,14 @@ test("the Projects list and the project home", async ({
     await expect(callout2).toBeVisible();
   });
 
-  await test.step("dissolution from the home: stated, confirmed, returned to Projects", async () => {
+  await test.step("deletion from the home: stated, confirmed, returned to Projects", async () => {
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Delete project" }).click();
     await expect(
-      page.getByText("its maps and workflows stay, unfiled", { exact: false }),
+      page.getByRole("dialog", { name: "Delete project" }).getByText(
+        "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.",
+        { exact: true },
+      ),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Delete project", exact: true })

@@ -36,6 +36,7 @@ import { PicturePoll } from "./PicturePoll";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
 import { LeaveProjectDialog, ownsFiledWork } from "./projects/LeaveProjectDialog";
 import { useDepartureNotice } from "./projects/departure-notice";
+import { deleteQuestion } from "./projects/project-words";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
   filterProjects,
@@ -60,8 +61,8 @@ import styles from "./ProjectsScreen.module.css";
 
 /* The Projects list: cards or rows over the composed reads, the picture
    by count, the counts that drop zeros, name-only creation, in-place
-   rename, dissolution with its consequence stated, and the unfiled
-   summary. View and sort persist through the workspace settings like
+   rename, deletion with its consequence stated, and the line on what is
+   in no project. View and sort persist through the workspace settings like
    the sibling lists. */
 
 const NAME_MAX = 120;
@@ -286,8 +287,8 @@ export function ProjectsScreen({
           method: "DELETE",
         });
         if (!response.ok) throw new Error(await readApiError(response));
-        // Dissolution: the project goes; maps and workflows unfile; a
-        // shared dataset keeps its other memberships — the quiet refresh
+        // The project goes; its maps and workflows are in none; a dataset
+        // stays in its other projects. The quiet refresh
         // below reads the server truth the client cannot derive.
         mutate((w: ProjectsWorld) => ({
           ...w,
@@ -349,6 +350,7 @@ export function ProjectsScreen({
   const acts = (p: ProjectOverview, rowStyle: string) => {
     // Members export what they can read or end their own grant.
     const owned = !p.role || p.role === "owner";
+    const asks = deleteQuestion(p.name, people.get(p.id));
     return (
       <span className={rowStyle}>
         {owned && (
@@ -403,9 +405,9 @@ export function ProjectsScreen({
         {owned && (
           <CardDelete
             label={`Delete ${p.name}`}
-            armedLabel={`Really delete ${p.name}? Its maps, workflows and data stay, unfiled`}
+            armedLabel={asks.label}
             hint="Delete project"
-            question="Delete? Its maps and data stay"
+            question={asks.question}
             disabled={deletingId === p.id}
             onConfirm={() => deleteProject(p.id)}
           />
@@ -428,7 +430,7 @@ export function ProjectsScreen({
         <PlusIcon />
       </span>
       <b>New project</b>
-      <small>A name, nothing else</small>
+      <small className={styles.tileLine}>Keep maps and data together, and share them</small>
     </button>
   );
 
@@ -572,7 +574,7 @@ export function ProjectsScreen({
                   <span>
                     <b>Not in a project:</b> {count(unfiled.maps, "map")} ·{" "}
                     {count(unfiled.workflows, "workflow")} ·{" "}
-                    {count(unfiled.datasets, "dataset")}. They work the same.
+                    {count(unfiled.datasets, "dataset")}
                   </span>
                 </div>
               )}
@@ -649,7 +651,7 @@ export function ProjectsScreen({
         >
           <div className={styles.dialogHead}>
             <strong>New project</strong>
-            <small>A name, nothing else.</small>
+            <small>A project keeps maps, workflows and data together. It is also what you share with people.</small>
           </div>
           <NameField
             label="Name"

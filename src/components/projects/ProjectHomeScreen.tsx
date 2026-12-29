@@ -23,13 +23,13 @@ import { skippedNotice, skipTone } from "../skipped-members";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
-import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Spinner } from "../Spinner";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
 import { AttentionArea } from "./AttentionArea";
+import { DeleteProjectDialog } from "./DeleteProjectDialog";
 import { EmptyHome } from "./EmptyHome";
 import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
@@ -746,38 +746,13 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         />
       )}
       {confirmingDelete && (
-        <Dialog
-          label="Delete project"
-          onClose={() => {
-            if (!deleting) setConfirmingDelete(false);
-          }}
-          className={styles.dialog}
-        >
-          <div className={styles.dialogHead}>
-            <strong>Delete {record.name}?</strong>
-            <small>
-              The project dissolves: its maps and workflows stay, unfiled; a
-              dataset shared with another project keeps that membership.
-              Nothing is deleted but the project itself.
-            </small>
-          </div>
-          <div className={styles.dialogFoot}>
-            <Button
-              variant="quiet"
-              onClick={() => setConfirmingDelete(false)}
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void dissolve()}
-              busy={deleting}
-            >
-              Delete project
-            </Button>
-          </div>
-        </Dialog>
+        <DeleteProjectDialog
+          projectId={id}
+          projectName={record.name}
+          deleting={deleting}
+          onClose={() => setConfirmingDelete(false)}
+          onDelete={() => void dissolve()}
+        />
       )}
     </div>
   );

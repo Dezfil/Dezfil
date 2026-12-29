@@ -388,7 +388,8 @@
     "id": "src/components/projects/EmptyHome.module.css :: .plateGlyph",
     "kind": "non-text",
     "elements": [
-      "src/components/projects/EmptyHome.tsx :: EmptyHome <span.plateGlyph>"
+      "src/components/projects/EmptyHome.tsx :: EmptyHome <span.plateGlyph>",
+      "src/components/projects/EmptyProject.tsx :: EmptyProject <span.plateGlyph>"
     ]
   },
   {
@@ -709,7 +710,7 @@
       "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
       "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\"",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <input.pickInput>",
-      "src/components/sharing/ShareDialog.tsx :: ShareDialog <span.token> {person.name}",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <span.token>",
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.searchInput>",
       "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
       "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <kbd> \"/\"",
@@ -1287,7 +1288,7 @@
       "src/components/MapsScreen.tsx :: MapsScreen <b> \"New map\"",
       "src/components/MapsScreen.tsx :: MapsScreen <small> {tileSubLine( \"map\", scope, scope.kind =",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <b> \"New project\"",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <small> \"A name, nothing else\"",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <small.tileLine> \"Keep maps and data together, and share ",
       "src/components/TablesScreen.tsx :: TablesScreen <b> \"Add data\"",
       "src/components/TablesScreen.tsx :: TablesScreen <small> {tileSubLine(\"data\", scope, scopeProject",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <b> \"New workflow\"",
@@ -1541,6 +1542,7 @@
       "src/components/builder/publish/PublishPopover.tsx :: SharedFields <Button.btn.resetBtn> \"Reset to automatic\"",
       "src/components/projects/RecentList.tsx :: FilingRow <Button.add.btn> {moves ? \"Move\" : \"Add\"}",
       "src/components/set-geometry/ProposalStrip.tsx :: ProposalStrip <Button.btn.door> \"Set geometry\"",
+      "src/components/sharing/HandOver.tsx :: HandOver <Button.btn.handOverBtn>",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
@@ -1549,7 +1551,8 @@
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
     ],
     "inside": [
-      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.goLabel> {foot.label}"
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.goLabel> {foot.label}",
+      "src/components/sharing/HandOver.tsx :: HandOver <span> {words.button}"
     ]
   },
   {

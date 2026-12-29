@@ -30,6 +30,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   what you can still do in it. Its empty lists give the same reason and offer nothing to
   add.
 - An empty project says who fills it, for whoever cannot add to it.
+- The question before a shared project is deleted names who loses access to it. On
+  **Projects**, the second press says how many people do.
+- The **Projects** page and its **New project** dialog say what a project is for.
 - The button on a project's page that opens the picker is named **Add items**.
 - When somebody saved a map before you, the map names them and what of yours is not saved.
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists

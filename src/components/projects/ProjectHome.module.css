@@ -1,6 +1,6 @@
 /* The project home: the heading with the
    note and stats line, page 13's denser 264px card metric, the data
-   rows' project-specific columns, and the dissolution dialog. */
+   rows' project-specific columns, and the dialogs to delete and to leave. */
 
 .screen {
   display: flex;
@@ -228,7 +228,7 @@
   min-width: 0;
 }
 
-/* ---- the dissolution dialog ---- */
+/* ---- the dialogs to delete and to leave ---- */
 
 .dialog {
   width: min(460px, 100%);
@@ -252,6 +252,12 @@
   color: var(--fg-muted);
   font-size: 12px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dialogHead b {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 .dialogFoot {
