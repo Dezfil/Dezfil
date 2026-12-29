@@ -36,5 +36,5 @@ export function useSaveLine(saves: SaveWatch): { waiting: boolean; line: SaveSta
   const [last, setLast] = useState(words);
   if (words !== null && words !== last) setLast(words);
   const shown = useLingering(on, SAVE_STATUS_EXIT_MS);
-  return { waiting, line: { key: "waiting", on, announce: true, message: shown && last !== null ? { text: words ?? last } : null } };
+  return { waiting, line: { key: "waiting", on, announce: true, message: shown && last !== null ? { text: words ?? last, ...(waiting ? { tone: "warn" as const } : {}) } : null } };
 }
