@@ -11,9 +11,24 @@ import { requireOfferedReplay } from "./basemap-rule";
 import { admitHistoryTarget } from "./history-admission-cache";
 
 export interface HistoryTarget {
-  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; op: HistoryStep["op"]; author: AccountActor | null; createdAt: string }[];
+  /** Each step with the thing it changed: `name` is the map's or the layer's
+   * name now, and for a layer that is not on the map the one it had. */
+  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; author: AccountActor | null; createdAt: string }[];
   eligible: boolean;
   reason: string | null;
+}
+
+/** What each step's target is called: the name it has now, or, for a layer a
+ * step takes off the map or puts back, the one its recorded row carries. A
+ * later update in the same gesture reads it from there too. */
+function targetNames(map: MapRecord, layers: Layer[], steps: HistoryStep[]): string[] {
+  const names = new Map<string, string>();
+  for (const step of steps) {
+    const recorded = step.op === "update" ? undefined : (step.before ?? step.after)?.name;
+    if (step.scope === "layer" && typeof recorded === "string") names.set(step.targetId, recorded);
+  }
+  for (const layer of layers) names.set(layer.id, layer.name);
+  return steps.map(step => step.scope === "map" ? map.name : names.get(step.targetId) ?? "Layer");
 }
 
 /** Explain the complete contiguous target using the same admission rules as
@@ -21,8 +36,9 @@ export interface HistoryTarget {
 export async function historyTarget(scope: AccountScope, map: MapRecord, layers: Layer[], steps: HistoryStep[], direction: "undo" | "redo", revision: string): Promise<HistoryTarget | null> {
   if (!steps.length) return null;
   const labels = accountActors(steps.map(step => step.authorId));
+  const names = targetNames(map, layers, steps);
   const target: HistoryTarget = {
-    steps: steps.map(step => ({ id: step.id, scope: step.scope, targetId: step.targetId, op: step.op,
+    steps: steps.map((step, i) => ({ id: step.id, scope: step.scope, targetId: step.targetId, name: names[i], op: step.op,
       author: step.authorId ? labels.get(step.authorId) ?? null : null, createdAt: step.createdAt })),
     eligible: true, reason: null,
   };

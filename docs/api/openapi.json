@@ -90885,6 +90885,10 @@
                 "targetId": {
                   "type": "string"
                 },
+                "name": {
+                  "type": "string",
+                  "description": "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had."
+                },
                 "op": {
                   "type": "string",
                   "enum": [
@@ -90939,6 +90943,7 @@
                 "id",
                 "scope",
                 "targetId",
+                "name",
                 "op",
                 "author",
                 "createdAt"

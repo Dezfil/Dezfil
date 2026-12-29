@@ -136,10 +136,12 @@ export const HISTORY_SCHEMAS = {
             reason: { type: ["string", "null"], description: "The refusal reason, or null when eligible." },
             steps: { type: "array", items: { type: "object", properties: {
               id: { type: "string" }, scope: { type: "string", enum: ["map", "layer"] },
-              targetId: { type: "string" }, op: { type: "string", enum: ["add", "update", "delete"] },
+              targetId: { type: "string" },
+              name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had." },
+              op: { type: "string", enum: ["add", "update", "delete"] },
               createdAt: { type: "string", format: "date-time" },
               author: ACCOUNT_ACTOR_SCHEMA,
-            }, required: ["id", "scope", "targetId", "op", "author", "createdAt"] } },
+            }, required: ["id", "scope", "targetId", "name", "op", "author", "createdAt"] } },
           }, required: ["eligible", "reason", "steps"],
         },
         History: {

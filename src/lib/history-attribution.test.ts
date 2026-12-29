@@ -51,6 +51,30 @@ it("exposes original actors and whole-group replay eligibility to reached reader
   await expect(undoChange(editor, map.id, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision })).rejects.toThrow();
   expect(db.prepare("SELECT * FROM maps").all()).toEqual(before);
 });
+it("names what every step changed: by its name now, and a removed layer by the one it had", async () => {
+  const { owner, editor, map } = fixture();
+  const { createLayer } = await import("./layer-creation");
+  const { removeLayer } = await import("./layer-removal");
+  const { updateLayer } = await import("./layer-service");
+  const basis = () => ({ expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+  const named = async (direction: "undoTarget" | "redoTarget") =>
+    (await mapHistory(editor, map.id))[direction]?.steps.map(step => [step.op, step.scope, step.name]);
+  const layer = await createLayer(owner, map.id, { name: "Hotspots", sql: "SELECT ST_Point(1, 2) AS geom" }, basis());
+  expect(await named("undoTarget")).toEqual([["add", "layer", "Hotspots"]]);
+  await updateLayer(owner, layer.id, { name: "Hotspots 2025" }, basis());
+  expect(await named("undoTarget")).toEqual([["update", "layer", "Hotspots 2025"]]);
+  updateMap(owner, map.id, { name: "Renamed", legendOrder: [layer.id] }, basis());
+  expect(await named("undoTarget")).toEqual([["update", "map", "Renamed"]]);
+  // The removal takes the layer's place in the legend with it, one gesture.
+  await removeLayer(editor, layer.id, basis());
+  expect(await named("undoTarget")).toEqual([["delete", "layer", "Hotspots 2025"], ["update", "map", "Renamed"]]);
+  await undoChange(owner, map.id, basis());
+  expect(await named("redoTarget")).toEqual([["update", "map", "Renamed"], ["delete", "layer", "Hotspots 2025"]]);
+  // Back before the layer was added: what Redo would add is named by its row.
+  for (let i = 0; i < 3; i++) await undoChange(owner, map.id, basis());
+  expect(await named("redoTarget")).toEqual([["add", "layer", "Hotspots"]]);
+  expect((await mapHistory(editor, map.id)).undoTarget).toBeNull();
+});
 it("keeps unknown historical authors and reports SQL admission failure before replay", async () => {
   const { owner, editor, map } = fixture();
   const { createLayer } = await import("./layer-creation");
