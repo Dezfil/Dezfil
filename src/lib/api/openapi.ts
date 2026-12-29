@@ -44,6 +44,7 @@ import { ENGINE_UNREADY } from "@/lib/system/readiness-reasons";
 import { TOKEN_LENGTH } from "@/lib/publish/token";
 import { EXPORT_IMAGE_DEFINITION_SCHEMA } from "@/lib/export/image-definition";
 import { TABLE_COLLECTION_PATHS, TABLE_RESOURCE_PATHS, TABLE_SCHEMAS, TABLE_INSPECTION_SCHEMAS } from "./openapi-tables";
+import { IMPORT_AREA_PATHS, IMPORT_AREA_SCHEMA } from "./openapi-import-area";
 import { IMPORT_PATHS, IMPORT_SCHEMAS } from "./openapi-imports";
 import { CONNECTION_PATHS, CONNECTION_SCHEMAS } from "./openapi-connections";
 import { RECIPE_PATHS } from "./openapi-recipes";
@@ -365,6 +366,7 @@ export function buildOpenApiDocument() {
       },
       ...TABLE_COLLECTION_PATHS,
       ...IMPORT_PATHS,
+      ...IMPORT_AREA_PATHS,
       ...CONNECTION_PATHS,
       ...TABLE_RESOURCE_PATHS,
       "/api/operations": {
@@ -1112,6 +1114,7 @@ export function buildOpenApiDocument() {
             },
             renderCapFeatures: { type: "integer" },
             previewRows: { type: "integer" },
+            importAreaKm2: IMPORT_AREA_SCHEMA,
             geocoderConfigured: {
               type: "boolean",
               description:

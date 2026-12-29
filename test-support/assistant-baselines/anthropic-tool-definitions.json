@@ -1,6 +1,6 @@
 {
-  "count": 164,
-  "overall": "421a45166f2a1143676d6dc58359535c3324e4054cac494ff8952472f6b72baa",
+  "count": 165,
+  "overall": "121228614e9d1c60767f9bcb184934f3f96f8eef9c0a5e4d020bd60d79c7a861",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -58,6 +58,7 @@
     "import_table_from_osm": "002cafd259c38239b6d90eb77661f0f8d0979eed5bc06446332e0d008fb01d7a",
     "run_osm_query": "fcf825b78e2704a3fd62b0fdfb8b2b6032de24d4141e29b13d778b62972f2831",
     "list_overture_releases": "28357d533ec22c5f46b9d3e32cd3d4db1fe5fd6f375b5447cbc2eb260836e50f",
+    "read_import_start_area": "4671eee056f2074e6b1d86d91dcfe825075243d9a02db88264d50d43a7bb8755",
     "list_postgis_connections": "80e3edde25c6297e0d46dc869d635d5ec764c848ed801a9abae247b525ee7345",
     "create_postgis_connection": "b3b11fc8a073342466c067df0b22c8f76c0e37e52d7d9ae09d16abf8356e237a",
     "update_postgis_connection": "32f6ce7e8ead1bfdf8a49bd62662160371a8d97835e9d6188c497ef685a400a4",

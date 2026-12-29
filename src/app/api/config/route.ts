@@ -43,6 +43,9 @@ export async function GET(request: Request) {
       palettes: PALETTES,
       renderCapFeatures: limits.renderCapFeatures,
       previewRows: limits.previewRows,
+      // The largest area one import may cover, so that a page can say so
+      // before it asks. An Overture theme takes a share of its own.
+      importAreaKm2: { overture: limits.overtureMaxKm2, osm: limits.osmMaxKm2 },
       // Configured-or-not only: the URL itself — which may carry a key —
       // never reaches the browser.
       geocoderConfigured: geocoderConfigured(),

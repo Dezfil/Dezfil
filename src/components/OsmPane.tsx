@@ -4,18 +4,20 @@ import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DataTable } from "./api";
 import { readApiError } from "./api";
-import { bboxAreaKm2 } from "@/lib/bbox";
 import {
   OSM_PRESETS,
   parseSelector,
   buildOverpassQl,
+  namesMapArea,
   suggestStem,
   selectorLabel,
   type OsmArea,
 } from "@/lib/osm/query";
 import type { AreaSemantics } from "@/lib/overture/query";
 import { TAG_SUGGESTIONS } from "@/lib/osm/tags";
+import { areaLine } from "./area-line";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
+import { QueryAreaLine } from "./QueryAreaLine";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { QueryDrawer } from "./QueryDrawer";
 import { Spinner } from "./Spinner";
@@ -36,6 +38,7 @@ import { overpassLanguage } from "./overpass-language";
 import drawerStyles from "./QueryDrawer.module.css";
 import styles from "./OsmPane.module.css";
 import { serverUnreachable } from "./failure-copy";
+import { useImportStart } from "./use-import-start";
 
 const MiniMap = dynamic(() => import("./MiniMap"), { ssr: false });
 /* CodeMirror loads lazily — shared with the workspace and workbench. */
@@ -75,11 +78,6 @@ const PRESET_ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-function formatKm2(area: number): string {
-  if (area >= 100) return `${Math.round(area).toLocaleString()} km²`;
-  return `${area.toFixed(1)} km²`;
-}
-
 export function OsmPane({
   initialViewport,
   onTableCreated,
@@ -87,6 +85,8 @@ export function OsmPane({
 }: Props) {
   const [mode, setMode] = useState<QueryAreaMode>("rect");
   const [shape, setShape] = useState<DrawnShape | null>(null);
+  const { limits, start } = useImportStart({ initialViewport, projectId });
+  const [zoomFirst, setZoomFirst] = useState(false);
   const miniMode: AreaMode = mode === "layer" ? "pick" : (mode as AreaMode);
   // Overpass natively returns intersecting features — the OSM default.
   const [semantics, setSemantics] = useState<AreaSemantics>("intersect");
@@ -123,6 +123,29 @@ export function OsmPane({
   }, [selectors, area]);
 
   const detached = customQl !== null;
+  // A query that names its own area has nothing to do with the map's, unless
+  // only what lies inside the map's area is to be kept.
+  const ownArea = customQl !== null && !namesMapArea(customQl) && semantics !== "within";
+  const line = areaLine({
+    way: mode as "view" | "rect" | "draw" | "layer",
+    box: shape?.bbox ?? null,
+    limitKm2: limits.osm,
+    zoomFirst: mode === "rect" && zoomFirst,
+    ownArea,
+  });
+  const nothingToAsk = !line.fits || (!detached && selectors.length === 0);
+  /** What the preview and the import ask for, alike. */
+  const request = useMemo(() => ({
+    ...(customQl !== null ? { ql: customQl } : { selectors: entries }),
+    ...(ownArea || !shape
+      ? {}
+      : shape.kind === "polygon"
+        ? { ring: shape.ring }
+        : shape.kind === "feature"
+          ? { geometry: shape.geometry }
+          : { bbox: shape.bbox }),
+    semantics,
+  }), [customQl, entries, ownArea, shape, semantics]);
 
   const syncName = useCallback(
     (nextEntries: string[]) => {
@@ -177,31 +200,18 @@ export function OsmPane({
     };
   } | null>(null);
   const [running, setRunning] = useState(false);
-  const runKey = JSON.stringify({
-    body: detached ? { ql: customQl } : { selectors: entries },
-    shape,
-    semantics,
-  });
+  const runKey = JSON.stringify(request);
   const runResult = runBox?.key === runKey ? runBox.data : null;
 
   const runQuery = useCallback(async () => {
-    if (running || !shape) return;
-    if (!detached && selectors.length === 0) return;
+    if (running || nothingToAsk) return;
     setRunning(true);
     setError(null);
     try {
       const response = await fetch("/api/imports/osm/preview", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...(detached ? { ql: customQl } : { selectors: entries }),
-          ...(shape.kind === "polygon"
-            ? { ring: shape.ring }
-            : shape.kind === "feature"
-              ? { geometry: shape.geometry }
-              : { bbox: shape.bbox }),
-          semantics,
-        }),
+        body: runKey,
       });
       if (!response.ok) {
         setError(await readApiError(response));
@@ -221,20 +231,10 @@ export function OsmPane({
     } finally {
       setRunning(false);
     }
-  }, [
-    running,
-    shape,
-    detached,
-    customQl,
-    selectors.length,
-    entries,
-    semantics,
-    runKey,
-  ]);
+  }, [running, nothingToAsk, runKey]);
 
   const importNow = useCallback(async () => {
-    if (busy || !shape) return;
-    if (!detached && selectors.length === 0) return;
+    if (busy || nothingToAsk) return;
     setBusy(true);
     setError(null);
     try {
@@ -242,13 +242,7 @@ export function OsmPane({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          ...(detached ? { ql: customQl } : { selectors: entries }),
-          ...(shape.kind === "polygon"
-            ? { ring: shape.ring }
-            : shape.kind === "feature"
-              ? { geometry: shape.geometry }
-              : { bbox: shape.bbox }),
-          semantics,
+          ...request,
           ...(name.trim() ? { name: name.trim() } : {}),
           ...(projectId !== null ? { projectId } : {}),
         }),
@@ -266,20 +260,7 @@ export function OsmPane({
     } finally {
       setBusy(false);
     }
-  }, [
-    busy,
-    shape,
-    detached,
-    customQl,
-    selectors.length,
-    entries,
-    semantics,
-    name,
-    onTableCreated,
-    projectId,
-  ]);
-
-  const areaKm2 = shape ? bboxAreaKm2(shape.bbox) : null;
+  }, [busy, nothingToAsk, request, name, onTableCreated, projectId]);
 
   return (
     <div className={styles.split}>
@@ -288,6 +269,9 @@ export function OsmPane({
           initialViewport={initialViewport}
           mode={miniMode}
           onShape={setShape}
+          start={start}
+          limitKm2={limits.osm}
+          onZoomFirst={setZoomFirst}
           preview={runResult?.geojson ?? null}
         />
 
@@ -350,14 +334,14 @@ export function OsmPane({
           >
             <div className={styles.sectT}>Query Area</div>
             <QueryAreaPicker value={mode} onChange={setMode} />
-            <div className={styles.areaChip}>
-              <span>
-                {mode === "layer" && shape?.kind === "feature"
-                  ? `Feature from ${shape.source}`
-                  : "Selected area"}
-              </span>
-              <b>{areaKm2 === null ? "—" : formatKm2(areaKm2)}</b>
-            </div>
+          </div>
+          {/* Outside the form: with a query of one's own the map still moves
+              the area, and the line says what counts. */}
+          <QueryAreaLine
+            line={line}
+            from={mode === "layer" && shape?.kind === "feature" && !ownArea ? shape.source : undefined}
+          />
+          <div className={styles.formPart} data-disabled={formDisabled(disclosure) || undefined} inert={formDisabled(disclosure) || undefined}>
             <div className={styles.semantics}>
               <AreaSemanticsToggle
                 value={semantics}
@@ -490,8 +474,7 @@ export function OsmPane({
                 running ||
                 busy ||
                 actionsDisabled(disclosure) ||
-                !shape ||
-                (!detached && selectors.length === 0)
+                nothingToAsk
               }
             >
               {running ? "Running…" : "Run Query"}
@@ -503,8 +486,7 @@ export function OsmPane({
                 busy ||
                 running ||
                 actionsDisabled(disclosure) ||
-                !shape ||
-                (!detached && selectors.length === 0)
+                nothingToAsk
               }
             >
               {busy ? "Querying OpenStreetMap…" : "Import as table"}

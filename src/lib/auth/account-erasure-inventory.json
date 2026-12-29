@@ -3053,6 +3053,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-import-area.ts#IMPORT_AREA_PATHS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-imports.ts#IMPORT_PATHS": {
       "stores": [
         "memory:immutable-configuration"

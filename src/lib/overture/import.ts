@@ -20,6 +20,7 @@ import { measureArtifact, type ArtifactMeta } from "@/lib/ingest/ingest";
 import {
   OVERTURE_THEMES,
   isOvertureTheme,
+  themeAreaLimit,
   type OvertureTheme,
 } from "./catalogue";
 import { latestOvertureRelease, isValidRelease } from "./releases";
@@ -102,7 +103,7 @@ const ISO_STATE = /^[A-Z]{2}-[A-Z0-9]{1,3}$/i;
 /** Refuse oversized selections before any remote read (the budget
  * applies to the scope's extent however it was given). */
 export function assertAreaWithinBudget(theme: OvertureTheme, bbox: Bbox): void {
-  const budget = limits.overtureMaxKm2 * OVERTURE_THEMES[theme].budgetFactor;
+  const budget = themeAreaLimit(theme, limits.overtureMaxKm2);
   const area = bboxAreaKm2(bbox);
   if (area > budget) {
     throw new ApiError(

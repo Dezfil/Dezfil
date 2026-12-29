@@ -110,6 +110,12 @@ export function buildOverpassQl(
   return `${settingsLine(env)}\n(\n${lines.join("\n")}\n);\nout geom;`;
 }
 
+/** Whether a query of a person's own stands for the area on the map. One that
+ * does not names its area itself, and the map's has no part in it. */
+export function namesMapArea(ql: string): boolean {
+  return ql.includes("{{bbox}}");
+}
+
 /** Leading Overpass settings statement, e.g. [out:xml][timeout:900]; */
 const SETTINGS_PREFIX = /^\s*(\[[^\]\n]*\]\s*)+;/;
 
@@ -125,7 +131,7 @@ export function applyEnvelope(
   bbox?: Bbox | null,
 ): string {
   let body = rawQl.trim().replace(SETTINGS_PREFIX, "").trim();
-  if (body.includes("{{bbox}}")) {
+  if (namesMapArea(body)) {
     if (!bbox) {
       throw new Error(
         "The query uses {{bbox}} but no area is selected. Pick an area or inline coordinates.",

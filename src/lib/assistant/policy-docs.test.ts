@@ -31,8 +31,9 @@ import { POLICY_REFUSAL_CODE } from "./policy";
  * one's own, and an admin's removal of another's. A person's own AI key adds
  * its read, its save and its removal, which MCP has and the in-app assistant
  * does not. What reads a table adds one read, offered to the owner before a
- * delete. The preview of the page a map's readers would get adds one read. */
-const GENERATED_TOOLS = 167;
+ * delete. The preview of the page a map's readers would get adds one read,
+ * and where an area to import starts one. */
+const GENERATED_TOOLS = 168;
 
 describe("the page action policy is documented", () => {
   const document = buildOpenApiDocument();

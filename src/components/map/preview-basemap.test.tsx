@@ -83,7 +83,7 @@ async function open(kind: "features" | "area", basemaps: PreviewBasemaps | null)
   let flip = () => {};
   const Flip = () => { const { toggle } = useTheme() as unknown as { toggle: () => void }; flip = toggle; return null; };
   const point = { type: "Point" as const, coordinates: [1, 2] };
-  const map = kind === "features" ? <FeaturePreviewMap geojson={point} /> : <MiniMap mode="view" onShape={onShape} />;
+  const map = kind === "features" ? <FeaturePreviewMap geojson={point} /> : <MiniMap mode="view" onShape={onShape} start={null} limitKm2={null} />;
   const root = createRoot(host.document.body as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   await act(async () => root.render(

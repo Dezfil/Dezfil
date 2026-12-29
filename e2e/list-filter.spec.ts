@@ -640,6 +640,11 @@ test("Data: imports under a project scope join it, said on the tile and in the d
       const request = route.request();
       const method = request.method();
       const pathname = new URL(request.url()).pathname;
+      // The project has no data with a place yet: an area to import.
+      if (pathname === "/api/imports/start-area") {
+        await json(route, { area: [13.1, 52.35, 13.75, 52.68] });
+        return true;
+      }
       if (pathname === "/api/imports/overture/releases") {
         await json(route, { releases: ["2026-08.0"] });
         return true;

@@ -22,6 +22,8 @@ import attribution from "./map/maplibre-attribution.module.css";
 import previewMap from "./map/FeaturePreviewMap.module.css";
 import { attemptTablePreviewWebGLMap } from "./map/table-preview-webgl";
 import { attachPreviewStyle, previewStyle, usePreviewGround, type PreviewGround } from "./map/preview-basemap";
+import { ZOOM_FIRST } from "./area-line";
+import { MIN_SIZE, rectBox, useRectStart, type RectStart } from "./mini-map-start";
 
 export interface MiniViewport {
   lng: number;
@@ -52,6 +54,13 @@ interface Props {
   initialViewport?: MiniViewport | null;
   mode: AreaMode;
   onShape: (shape: DrawnShape | null) => void;
+  /** Where the rectangle starts; null until that is known. */
+  start: RectStart | null;
+  /** The most one import may cover, as far as it is known. */
+  limitKm2: number | null;
+  /** Told when the map shows too much for a first rectangle, and when it
+   * does not any more. */
+  onZoomFirst?: (zoomFirst: boolean) => void;
   /** Run Query results: a GeoJSON FeatureCollection drawn
    * as an overlay in every mode; null clears it. */
   preview?: unknown;
@@ -60,15 +69,6 @@ interface Props {
   focus?: Bbox | null;
 }
 
-interface RectFractions {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-const DEFAULT_RECT: RectFractions = { x0: 0.18, y0: 0.16, x1: 0.82, y1: 0.84 };
-const MIN_SIZE = 0.08;
 const EDGE = 0.02;
 const MAX_POLY_POINTS = 500;
 
@@ -150,6 +150,9 @@ export function MiniMap({
   initialViewport,
   mode,
   onShape,
+  start,
+  limitKm2,
+  onZoomFirst,
   preview,
   focus,
 }: Props) {
@@ -158,13 +161,14 @@ export function MiniMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   /** Moves the map to the other theme's style. */
   const showGroundRef = useRef<((ground: PreviewGround) => void) | null>(null);
-  const [rect, setRect] = useState<RectFractions>(DEFAULT_RECT);
   const [poly, setPoly] = useState<Ring>([]);
   /** Draw mode: false while collecting points; true once finished. */
   const [finalized, setFinalized] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [ready, setReady] = useState(false);
+  const { rect, setRect, zoomFirst, touch, leave } = useRectStart({ map: mapRef, container: containerRef, ready, mode: normalized, start, limitKm2 });
+  useEffect(() => { onZoomFirst?.(zoomFirst); }, [zoomFirst, onZoomFirst]);
   // A browser that cannot start the renderer: the mini map says so in its
   // own place instead of throwing out of its effect and taking the dialog
   // and the page with it.
@@ -271,19 +275,8 @@ export function MiniMap({
       });
       return;
     }
-    const { width, height } = container.getBoundingClientRect();
     const r = rectRef.current;
-    const nw = map.unproject([r.x0 * width, r.y0 * height]);
-    const se = map.unproject([r.x1 * width, r.y1 * height]);
-    onShapeRef.current({
-      kind: "bbox",
-      bbox: [
-        Math.max(-180, Math.min(nw.lng, se.lng)),
-        Math.max(-90, Math.min(nw.lat, se.lat)),
-        Math.min(180, Math.max(nw.lng, se.lng)),
-        Math.min(90, Math.max(nw.lat, se.lat)),
-      ],
-    });
+    onShapeRef.current(r && { kind: "bbox", bbox: rectBox(map, container, r) });
   }, []);
 
   const reproject = useCallback(() => {
@@ -491,6 +484,7 @@ export function MiniMap({
     });
     map.on("styledata", () => syncLayers());
     map.on("moveend", emit);
+    map.on("movestart", (e) => { if ((e as { originalEvent?: unknown }).originalEvent) touch(); });
     map.on("move", () => reproject());
     map.on("mousemove", (e) => {
       if (modeRef.current !== "draw" || finalizedRef.current) return;
@@ -506,6 +500,7 @@ export function MiniMap({
       if (m === "draw") {
         if (finalizedRef.current || spaceRef.current) return;
         if (polyRef.current.length >= MAX_POLY_POINTS) return;
+        touch();
         setPoly((current) => [...current, [e.lngLat.lng, e.lngLat.lat]]);
         return;
       }
@@ -668,6 +663,7 @@ export function MiniMap({
   useEffect(() => {
     if (!ready || !focusKey) return;
     const [w, s, e, n] = focusKey.split(",").map(Number);
+    leave();
     mapRef.current?.fitBounds(
       [
         [w, s],
@@ -675,7 +671,7 @@ export function MiniMap({
       ],
       { padding: 40, duration: 700, maxZoom: 12 },
     );
-  }, [focusKey, ready]);
+  }, [focusKey, ready, leave]);
 
   // The cursor states the interaction: crosshair to draw, hand to pan,
   // pointer to pick.
@@ -731,6 +727,7 @@ export function MiniMap({
             Math.max(EDGE, (ev.clientY - bounds.top) / bounds.height),
           );
           setRect((r) => {
+            if (!r) return r;
             const next = { ...r };
             if (corner === "nw" || corner === "sw")
               next.x0 = Math.min(fx, r.x1 - MIN_SIZE);
@@ -759,7 +756,7 @@ export function MiniMap({
           window.removeEventListener("pointercancel", onEnd);
         };
       },
-    [],
+    [setRect],
   );
 
   const startVertexDrag = useCallback(
@@ -875,7 +872,7 @@ export function MiniMap({
       : normalized === "view"
         ? "Importing everything in the current view"
         : normalized === "rect"
-          ? "Drag the corners; pan and zoom the map to reposition"
+          ? rect ? "Drag the corners; pan and zoom the map to reposition" : zoomFirst ? ZOOM_FIRST : null
           : normalized === "pick"
             ? picked
               ? `Selected a polygon from ${picked.source}. Click another to change`
@@ -916,7 +913,7 @@ export function MiniMap({
       }}
     >
       <div ref={containerRef} className={`${styles.map} ${attribution.themed}`} />
-      {mode === "rect" && (
+      {mode === "rect" && rect && (
         <div
           className={styles.rect}
           style={{

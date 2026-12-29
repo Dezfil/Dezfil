@@ -36,6 +36,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   beside `sslmode=require`. In the form both stay on while the URL stands in the field. The
   API refuses such a URL together with `ssl: false` or `sslVerify: false`, and its answer
   names what was left out (`leftOut`). Such a URL was refused before.
+- The API and connected tools can read where an area to import starts, around your data or
+  a project's: `GET /api/imports/start-area`, the tool `read_import_start_area`. The
+  runtime configuration says how large an area one import may cover (`importAreaKm2`).
 
 ### Changed
 
@@ -148,6 +151,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   takes you to the first.
 - The connection form is the same in **Add data**, on **Connections** and when you change a
   connection: its fields stand in two rows where there is room.
+- The area in **Overture Maps** and **OpenStreetMap** starts around your data, the
+  project's where you opened the window in one, or in what a map shows, never larger than
+  one import may cover. Without data the map shows the world and asks you to zoom in. The
+  line under **Query Area** says how much is chosen of how much, and what is too big is
+  said there, before anything is asked. An OpenStreetMap query that names its own area is
+  no longer held to the map's.
 
 ### Fixed
 

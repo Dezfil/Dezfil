@@ -1332,13 +1332,13 @@
     "id": "src/components/OsmPane.module.css :: .formPart[data-disabled]",
     "kind": "disabled",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <div.formPart>"
+      "src/components/OsmPane.tsx :: OsmPane <div.formPart>",
+      "src/components/OsmPane.tsx :: OsmPane <div.formPart> #2"
     ],
     "inside": [
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <button> \"Entirely inside\"",
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <button> \"Touching the area\"",
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <p.note> \"crossing the edge are included.\" {edgeN",
-      "src/components/OsmPane.tsx :: OsmPane <b> {areaKm2 === null ? \"—\" : formatKm2(area",
       "src/components/OsmPane.tsx :: OsmPane <button.preset> {PRESET_ICONS[p.key]} {p.label}",
       "src/components/OsmPane.tsx :: OsmPane <button> \"×\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Query Area\"",
@@ -1347,7 +1347,6 @@
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
       "src/components/OsmPane.tsx :: OsmPane <small> \"Lands split by geometry:\" \"_points / _l",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
-      "src/components/OsmPane.tsx :: OsmPane <span> {mode === \"layer\" && shape?.kind === \"fe",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
       "src/components/OsmPane.tsx :: OsmPane <FieldLabel> \"Table name\"",

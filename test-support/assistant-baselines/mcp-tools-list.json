@@ -1,6 +1,6 @@
 {
-  "count": 167,
-  "overall": "1fd51fc793c9452cb7ff58912382df3800df376b7c7b4f54c56d93da1a71e517",
+  "count": 168,
+  "overall": "b0eadd2511dcfd12b0aa646ab3e377b91a6e8a3044a95227cc662aadacf977c2",
   "tools": {
     "sign_everyone_out": "7db70a18e4ace6ac263fc0ff09448e2ebd66c180cc3db145c4bbbe15a60f132a",
     "get_account": "bdb509f7c0b7dd82b52b9cdd2aa6604f0c178f38eb22d8277fbab536ce86eb52",
@@ -41,7 +41,7 @@
     "preview_table_geometry": "6884507fa51b0989d86bcdd2534c96043fee4413e4597786e88fceb0c9bf267b",
     "list_geometry_projections": "cdf11f09286d9af09753a8dc36588275c8f3475412ba4aeddd98227a909ccd25",
     "check_health": "0cf0f533e5e09dd52b8d45e2873a1f291ab335ade4e3d471424c5a1ad795d58a",
-    "get_config": "9319e80d908daf5cb0535db7139f3b9a5fd2753340367b798a5efbec3debe527",
+    "get_config": "ea3a6a436de3de1565139642fdf35ea6e594586c2353724f3d93f27e6244e81a",
     "list_palettes": "5a47a8393621b7520755454eb9b6216af281f7c8314fb800865165256c2c0080",
     "create_palette": "440af3bcc7aeb04570a3b95d4cddacd26d3c501511b1b8e5cc5869664f7f901d",
     "delete_palette": "216da87db81059ef1b35a96bdc8ba8929f47dd57615d4024dabca1ddc444508f",
@@ -61,6 +61,7 @@
     "import_table_from_osm": "51818c27a95af1b9b4a86c7badcf7948e7cde7a652eb12808ad9b9114499e5a1",
     "run_osm_query": "03f66c7d46c6ae6de65b9f3090dde1ad57c2808369b860588d1ea3087e929275",
     "list_overture_releases": "0dc6986f8f51c13a17a8fdd876c1936500b1635dd1dd9558315b540e802dce57",
+    "read_import_start_area": "376bb6539ec40c46a2e9634a4e6a6a8ba4feac5df4ce79bd811339ce7aaa34fb",
     "list_postgis_connections": "6f8487373a54139a96695b193e6959a6bd648e0ab54f59d8d89c5e042d7de209",
     "create_postgis_connection": "8305265afbdce01e99c68ad2a86c379f7e12b2098f81d68a59b70e2bec7168ce",
     "update_postgis_connection": "ee1eece171d7fcf4ba2b9832c11c9425bb77f516d5f446cd2e8cbb23ebcd51f8",
