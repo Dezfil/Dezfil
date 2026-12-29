@@ -35,7 +35,8 @@ export function RunWords({ runner }: { runner: WorkflowRunner }) {
 
 /**
  * The primary action at the header's far right: *Run all* until a run is in
- * flight, *Cancel* while one is.
+ * flight, *Cancel* while one is. The spinner stands where the icon was, and
+ * both have one width, so the buttons beside it stay where they are.
  */
 export function RunDock({ runner, onRunAll, empty = false }: {
   runner: WorkflowRunner;
@@ -60,7 +61,7 @@ export function RunDock({ runner, onRunAll, empty = false }: {
           disabled={phase === "cancelling"}
           data-run-action="cancel"
         >
-          <XIcon /> Cancel
+          {phase !== "cancelling" && <XIcon />} Cancel
         </Button>
       ) : (
         <Button
@@ -73,7 +74,7 @@ export function RunDock({ runner, onRunAll, empty = false }: {
           title={empty ? NOTHING_TO_RUN : undefined}
           data-run-action="run-all"
         >
-          <PlayIcon /> Run all
+          {phase !== "starting" && <PlayIcon />} Run all
         </Button>
       )}
     </span>

@@ -1590,6 +1590,7 @@ span.chip {
 .runChrome .runAction[data-run-action] {
   font-family: var(--font-display);
   font-weight: 600;
+  min-width: 96px;
   padding: 0 15px;
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-float);
