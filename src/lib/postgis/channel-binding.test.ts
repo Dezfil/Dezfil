@@ -4,7 +4,7 @@ import path from "node:path";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import {
-  ASKED, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, SECRETS, STARTS, STRING_FORMS, outcomeOf, tableCases, withMode,
+  ASKED, MODES_TOGETHER, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, SECRETS, STARTS, STRING_FORMS, outcomeOf, tableCases, withMode,
   type Start, type StringForm,
 } from "@/lib/test-support/connection-string-cases";
 
@@ -102,6 +102,16 @@ describe.each(callers)("a connection string through %s", (_caller, through) => {
       }
     }
   }), 120_000);
+
+  it.each(forms)("saves a new connection as the modes in its string come to, as %s", (form) => through(async (send) => {
+    for (const { string, row } of MODES_TOGETHER) {
+      begin("new");
+      const { body } = await send("new", { url: STRING_FORMS[form](string) });
+      const { outcome } = tableCases(false).find((one) => one.mode === row[form] && one.start === "new")!;
+      expect(outcomeOf(body as { ssl: boolean; sslVerify: boolean }), JSON.stringify(string)).toBe(outcome);
+      expect(rows().map((one) => outcomeOf({ ssl: one.ssl === 1, sslVerify: one.ssl_verify === 1 }))).toEqual([outcome]);
+    }
+  }));
 
   it.each(forms)("says why it refuses, reaches nothing and repeats nothing, as %s", (form) => through(async (send) => {
     const logs = (["log", "info", "warn", "error", "debug"] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}));

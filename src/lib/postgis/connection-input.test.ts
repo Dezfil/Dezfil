@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASKED, MODE_NAMES, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, STRING_FORMS, STARTS, asks, outcomeOf, tableCases, withMode,
+  ASKED, MODE_NAMES, MODES_TOGETHER, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, STRING_FORMS, STARTS, asks, outcomeOf, tableCases, withMode,
   type Entries, type Start, type StringForm, type TableCase,
 } from "@/lib/test-support/connection-string-cases";
 import { ConnectionInputError, connectionLeftOut, resolveCreateConnectionInput, resolveUpdateConnectionInput } from "./connection-input";
@@ -39,6 +39,15 @@ describe("what a connection string and the caller's own choice lead to", () => {
         expect(connectionLeftOut({ url, ...one.own })).toEqual(asked ? ["channel_binding=require"] : []);
       }
     }
+  });
+
+  it.each(forms.flatMap((form) => MODES_TOGETHER.map((one) => ({ form, ...one }))))("reads $string as the mode it comes to, as $form", ({ form, string, row }) => {
+    for (const one of tableCases(false).filter(({ mode }) => mode === row[form])) {
+      expect(outcome(read(one.start, { url: STRING_FORMS[form](string), ...one.own })), JSON.stringify(one)).toBe(one.outcome);
+    }
+    // Beside channel binding nothing is left out for any of them, and a weaker one contradicts.
+    const weaker = string.some(([, value]) => value === "disable");
+    for (const start of STARTS) expect(outcome(read(start, { url: STRING_FORMS[form]([...string, ...ASKED[0]]) }))).toBe(weaker ? "x" : "V");
   });
 
   it.each(forms)("says why a request that turns a protection off is refused, as %s", (form) => {

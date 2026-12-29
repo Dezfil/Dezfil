@@ -62,6 +62,18 @@ export const ASKED: Entries[] = [
 ];
 export const NOT_ASKED: Entries[] = [[], [["channel_binding", "prefer"]], [["channel_binding", "disable"]], [["Channel_Binding", ""]]];
 
+/** Several modes, or an empty one, and the table's row they come to in each
+ * form. An empty mode is none, and does not make one that Postgres does not
+ * know in a URL count for less. Among keywords every spelling is the same. */
+export const MODES_TOGETHER: { string: Entries; row: Record<"URL" | "keywords", string> }[] = [
+  { string: [["sslmode", ""]], row: { URL: "", keywords: "" } },
+  { string: [["SSLMODE", "require"], ["sslmode", ""]], row: { URL: "", keywords: "require" } },
+  { string: [["sslmode", ""], ["SslMode", "disable"]], row: { URL: "", keywords: "disable" } },
+  { string: [["sslmode", ""], ["SSLMODE", "verify-full"]], row: { URL: "verify-full", keywords: "verify-full" } },
+  { string: [["SSLMODE", ""], ["sslmode", "require"], ["sslmode", ""]], row: { URL: "require", keywords: "require" } },
+  { string: [["SSLMODE", "require"], ["sslmode", "require"]], row: { URL: "require", keywords: "require" } },
+];
+
 const TWO_VALUES = "This connection string gives channel_binding two different values. Keep one.";
 const NOT_A_VALUE = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.";
 const CONTRADICTION = "This connection string contradicts itself: channel_binding=require asks for a protected connection, and its sslmode does not require SSL. Use sslmode=verify-full, or take channel_binding=require out.";

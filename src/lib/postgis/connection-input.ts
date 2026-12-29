@@ -81,8 +81,9 @@ function sslMode(entries: Entries): Pick<ParsedConnectionUrl, "ssl" | "sslVerify
     );
   }
   // In another spelling, which Postgres does not know in a URL, a mode can
-  // contradict and can ask for more, but no check is left out for it.
-  return mode === "verify-full" || entries.some(([key]) => key === "sslmode") ? SSL_MODES[mode] : {};
+  // contradict and can ask for more, but no check is left out for it. An
+  // empty one in small letters beside it is no mode either.
+  return mode === "verify-full" || entries.some(([key, value]) => key === "sslmode" && value !== "") ? SSL_MODES[mode] : {};
 }
 
 type Protections = Pick<ParsedConnectionUrl, "ssl" | "sslVerify" | "leftOut">;
