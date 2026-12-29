@@ -223,7 +223,7 @@ An undo step's `author` and a workflow run's `runner` take the same three forms.
 
 ## Who may do what
 
-A token reaches what its account reaches: your own work, and everything filed in the projects shared with you. A project's `role` names how you stand to it.
+A token reaches what its account reaches: your own work, and everything filed in the projects shared with you. A project's `role` names how you stand to it. While its `ownerDeactivated` is `true`, nobody can add to it.
 
 | You are | You read | You change |
 |---|---|---|

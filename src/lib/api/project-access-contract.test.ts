@@ -32,12 +32,15 @@ it("documents the archive's per-owner dataset entries and the homes its document
   expect(exporting).toContain("No connection facts travel");
 });
 
-it("documents the owner and the caller's role on every project shape, and a shared project as a filter value", () => {
-  const schemas = buildOpenApiDocument().components.schemas as unknown as Record<string, { properties?: Record<string, { enum?: string[] }>; required?: string[] }>;
-  expect(schemas.Project.required).toEqual(expect.arrayContaining(["owner", "role"]));
+it("documents the owner, whether they are active and the caller's role on every project shape, and a shared project as a filter value", () => {
+  const schemas = buildOpenApiDocument().components.schemas as unknown as Record<string, { properties?: Record<string, { type?: string; enum?: string[] }>; required?: string[] }>;
+  expect(schemas.Project.required).toEqual(expect.arrayContaining(["owner", "ownerDeactivated", "role"]));
+  expect(schemas.Project.properties!.ownerDeactivated.type).toBe("boolean");
   expect(schemas.Project.properties!.role.enum).toEqual(["owner", "editor", "viewer"]);
   for (const name of ["list_projects", "get_project", "create_project", "update_project"]) {
-    expect(JSON.stringify(buildTools().find(tool => tool.name === name)!.outputSchema), name).toContain("\"viewer\"");
+    const answer = JSON.stringify(buildTools().find(tool => tool.name === name)!.outputSchema);
+    expect(answer, name).toContain("\"viewer\"");
+    expect(answer, name).toContain("\"ownerDeactivated\"");
   }
   const document = buildOpenApiDocument() as unknown as { paths: Record<string, { get: { parameters: { name: string; description: string }[] } }> };
   for (const path of ["/api/maps", "/api/tables", "/api/recipes"]) {

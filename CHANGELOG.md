@@ -14,6 +14,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   ones you can reach (`otherOutputs`).
 - A map in the API, read or listed, says whether its owner's account is deactivated
   (`ownerDeactivated`).
+- A project in the API, read or listed, says whether its owner's account is deactivated
+  (`ownerDeactivated`).
 - Each step in a map's history answer names the layer or map it changed (`name`), a
   removed layer by the name it had.
 

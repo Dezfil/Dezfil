@@ -31,15 +31,19 @@ export function requireProject(scope: AccountScope, id: string, db: Database = m
 /** A reached project, with its owner and how the acting account stands to it. */
 export interface ReachedProject extends projects.ProjectRecord {
   owner: PersonLabel;
+  /** The owner's account is not active: the project takes no change and
+   * nothing new from anyone. */
+  ownerDeactivated: boolean;
   role: "owner" | "editor" | "viewer";
 }
-type ReachedProjectRow = ProjectRow & { owner_name: string; owner_sql_name: string; owner_picture_version: string | null; role: ReachedProject["role"] };
-const REACHED_PROJECT_SELECT = `SELECT p.*, a.name AS owner_name, a.sql_name AS owner_sql_name, a.picture_version AS owner_picture_version,
+type ReachedProjectRow = ProjectRow & { owner_name: string; owner_sql_name: string; owner_picture_version: string | null; owner_status: string; role: ReachedProject["role"] };
+const REACHED_PROJECT_SELECT = `SELECT p.*, a.name AS owner_name, a.sql_name AS owner_sql_name, a.picture_version AS owner_picture_version, a.status AS owner_status,
     CASE WHEN p.owner_id = @me THEN 'owner' ELSE pp.role END AS role
   FROM projects p JOIN accounts a ON a.id = p.owner_id
   LEFT JOIN project_people pp ON pp.project_id = p.id AND pp.account_id = @me`;
 const reachedProjectOf = (row: ReachedProjectRow): ReachedProject =>
-  ({ ...projects.projectFromRow(row), owner: personLabel(row.owner_name, row.owner_sql_name, row.owner_picture_version), role: row.role });
+  ({ ...projects.projectFromRow(row), owner: personLabel(row.owner_name, row.owner_sql_name, row.owner_picture_version),
+    ownerDeactivated: row.owner_status !== "active", role: row.role });
 
 /** The projects an account reaches, most recent first: its own, and every
  * project it belongs to, each with its owner and the account's role. */
