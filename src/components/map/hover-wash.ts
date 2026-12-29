@@ -36,27 +36,9 @@ export function endHoverOnLeaving(instance: maplibregl.Map, overlay: MapLibreOve
   return () => { instance.off("mouseout", left); };
 }
 
-const where = ({ layer, index, object, ...info }: PickingInfo): string => {
-  const tile = (info as { tile?: { index: { x: number; y: number; z: number } } }).tile?.index;
-  return [layer?.id, (object as { id?: unknown } | undefined)?.id ?? index, tile?.z, tile?.x, tile?.y].join(" ");
-};
-
-/** Keeps the wash off the clicked place, told of every place under the
- * pointer. Deck washes a place once, as the pointer reaches it, so it is
- * taken off once, and laid on again should the pop-up close meanwhile. */
-export function washKeeper() {
-  let bare: string | null = null;
-  return {
-    under(info: PickingInfo, clicked: boolean) {
-      const at = info.object ? where(info) : null;
-      if (clicked) {
-        if (bare === at) return;
-        bare = at;
-        info.layer?.updateAutoHighlight({ ...info, picked: false, color: null, object: null });
-      } else {
-        if (bare !== null && bare === at) info.layer?.updateAutoHighlight(info);
-        bare = null;
-      }
-    },
-  };
+/** Takes the wash off the clicked place. Deck lays it anew at every move of
+ * the pointer, also within one place, just before it tells of the move: so it
+ * is taken off at every move, before anything of it is drawn. */
+export function takeWashOff(info: PickingInfo): void {
+  info.layer?.updateAutoHighlight({ ...info, picked: false, color: null, object: null });
 }

@@ -138,6 +138,10 @@ test("a click on a published map says which place it is, and draws a line around
   await expect(card).toHaveText(/^Districts\s*Westend\s*population\s*385,748\s*code\s*10115$/);
   await expect.poll(() => alongTheEdge(page, west, DARK)).toBeGreaterThan(0);
   expect(await hasOwnColor(page, west, WEST), "the clicked place keeps its color").toBe(true);
+  // The pointer moves on inside of it.
+  await page.mouse.move(middle(west).x + 40, middle(west).y + 60, { steps: 4 });
+  await page.waitForTimeout(300);
+  expect(await hasOwnColor(page, west, WEST), "and has it under a moving pointer").toBe(true);
 
   // Another place: the card and the line move there.
   await page.mouse.click(middle(east).x, middle(east).y);

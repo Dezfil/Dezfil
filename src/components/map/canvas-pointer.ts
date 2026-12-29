@@ -2,7 +2,7 @@ import type * as maplibregl from "maplibre-gl";
 import type { PickingInfo } from "@deck.gl/core";
 import type { MutableRefObject } from "react";
 import { isPlace, placeOf, type ClickedPlace } from "./clicked-place";
-import { washKeeper } from "./hover-wash";
+import { takeWashOff } from "./hover-wash";
 import { pickOwner } from "./pick-owner";
 import { hintRows, popupCard, type FieldRow, type PopupCard } from "./popup-card";
 import type { RenderedLayer } from "./MapCanvas";
@@ -103,8 +103,6 @@ export function pointerHandlers(ctx: PointerContext): {
     setPinned,
   } = ctx;
 
-  const wash = washKeeper();
-
   const onHover = (info: PickingInfo) => {
     const { object, x, y } = info;
     const layerId = info.layer?.id;
@@ -115,7 +113,7 @@ export function pointerHandlers(ctx: PointerContext): {
     const owner = pickOwner(layersRef.current, layerId);
     const place = pinnedRef.current?.place;
     const onPlace = place !== undefined && isPlace(info, owner, place);
-    wash.under(info, onPlace);
+    if (onPlace) takeWashOff(info);
     // The pinned pop-up already says everything about its feature —
     // no tooltip shadowing it.
     if (!object || !interactive || !owner || onPlace) {
@@ -195,7 +193,7 @@ export function pointerHandlers(ctx: PointerContext): {
       return;
     }
     setHover(null);
-    wash.under(info, true);
+    takeWashOff(info);
     const [x, y] = clampToView(instance, info.x, info.y);
     setPinned({ lng: coord[0], lat: coord[1], x, y, place: placeOf(info, owner), card });
   };

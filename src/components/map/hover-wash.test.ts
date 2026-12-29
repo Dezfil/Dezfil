@@ -5,7 +5,9 @@ import type { MapLibreOverlay } from "@deck.gl/maplibre";
 // Deck's own picker, which the package does not hand out.
 import DeckPicker from "../../../node_modules/@deck.gl/core/dist/lib/deck-picker.js";
 import { defaultStyle } from "@/lib/style/defaults";
-import { endHover, HOVER_WASH, JUST_OFF_THE_MAP, washKeeper } from "./hover-wash";
+import { pointerHandlers, type PinnedPopup } from "./canvas-pointer";
+import { endHover, HOVER_WASH, JUST_OFF_THE_MAP, takeWashOff } from "./hover-wash";
+import type { RenderedLayer } from "./MapCanvas";
 import { createTiledLayer } from "./tiled-layer";
 
 /**
@@ -73,46 +75,41 @@ describe("the wash on the clicked place", () => {
   const color = new Uint8Array([6, 0, 0]);
   const pick = (layer: unknown, index: number, more: object = {}) =>
     ({ layer, index, picked: true, color, object: { properties: {} }, x: 0, y: 0, pixelRatio: 1, ...more }) as unknown as PickingInfo;
-  /** A layer that says which place it is told to wash. */
-  const layer = (id = "L") => ({ id, updateAutoHighlight: vi.fn() });
-  const told = (one: ReturnType<typeof layer>) => one.updateAutoHighlight.mock.calls.map(([info]) => (info.picked ? "on" : "off"));
 
-  it("is taken off once, however long the pointer moves there", () => {
-    const L = layer();
-    const wash = washKeeper();
-    for (let i = 0; i < 3; i++) wash.under(pick(L, 5), true);
-    expect(told(L)).toEqual(["off"]);
-    expect(L.updateAutoHighlight.mock.calls[0][0]).toMatchObject({ color: null, object: null, index: 5 });
-  });
-
-  it("is taken off again when the pointer comes back, and in the next tile of the place", () => {
-    const L = layer();
-    const wash = washKeeper();
-    const tile = (x: number) => ({ object: { id: 12, properties: {} }, tile: { index: { x, y: 0, z: 4 } } });
-    wash.under(pick(L, 5), true);
-    wash.under(pick(L, 6), false);
-    wash.under(pick(L, 5), true);
-    wash.under(pick(L, 2, tile(1)), true);
-    wash.under(pick(L, 8, tile(2)), true);
-    expect(told(L)).toEqual(["off", "off", "off", "off"]);
-  });
-
-  it("is laid again on the same place once the pop-up has closed under a resting pointer", () => {
-    const L = layer();
-    const wash = washKeeper();
-    wash.under(pick(L, 5), true);
-    wash.under(pick(L, 5), false);
-    wash.under(pick(L, 5), false);
-    expect(told(L)).toEqual(["off", "on"]);
-  });
-
-  it("is none of its business on every other place", () => {
-    const L = layer();
-    const wash = washKeeper();
-    wash.under(pick(L, 1), false);
-    wash.under(pick(null, -1, { object: undefined, picked: false }), false);
-    wash.under(pick(L, 2), false);
-    expect(told(L)).toEqual([]);
+  it("is taken off at every move of the pointer, for deck lays it anew at every one", () => {
+    const told: string[] = [];
+    const place = { properties: { name: "Mitte" } };
+    const layer = {
+      id: "L", props: { id: "L", pickable: true, operation: "draw" }, parent: null,
+      getPickingInfo: ({ info }: { info: PickingInfo }) => ({ ...info, object: info.index === 5 ? place : { properties: {} } }),
+      updateAutoHighlight: ({ picked, index }: PickingInfo) => { told.push(`${picked ? "on" : "off"} ${index}`); },
+    };
+    const canvasContext = { cssToDeviceRatio: () => 1, cssToDevicePixels: ([x, y]: [number, number]) => ({ x, y, width: 1, height: 1 }) };
+    const picker = new DeckPicker({ getDefaultCanvasContext: () => canvasContext } as never) as unknown as Picker;
+    let row = 5;
+    const read = () => ({ pickedColors: new Uint8Array([row, 0, 0, 1]), decodePickingColor: () => ({ pickedLayer: layer, pickedObjectIndex: row }) });
+    Object.assign(picker, { _resizeBuffer: () => {}, _drawAndSampleSync: read, _drawAndSample: read, pickingFBO: { width: 800, height: 600 } });
+    const handlers = pointerHandlers({
+      instance: { getCanvas: () => ({ style: {} }) }, interactive: true, isDragging: () => false,
+      pinnedRef: { current: { place: { owner: "L", properties: place.properties } } as unknown as PinnedPopup },
+      layersRef: { current: [{ id: "L", tooltip: [] } as unknown as RenderedLayer] },
+      setHover: () => {}, setPinned: () => {},
+    } as unknown as Parameters<typeof pointerHandlers>[0]);
+    /** One move: deck's own answer, then what it tells the canvas. */
+    const moved = (x: number) => {
+      told.length = 0;
+      const { result } = picker.pickObject({
+        layers: [layer], views: {}, viewports: [new WebMercatorViewport({ width: 800, height: 600 })], canvasContext, onViewportActive: () => {}, effects: [],
+        x, y: 10, radius: 0, depth: 1, mode: "hover", unproject3D: false,
+      }) as { result: PickingInfo[] };
+      for (const info of result) handlers.onHover(info);
+      return [...told];
+    };
+    expect([moved(10), moved(11), moved(12)]).toEqual(Array(3).fill(["on 5", "off 5"]));
+    row = 6;
+    expect(moved(13), "another place").toEqual(["on 6"]);
+    row = 5;
+    expect(moved(14)).toEqual(["on 5", "off 5"]);
   });
 
   /** The place a deck layer's shader is told to wash; undefined untold. */
@@ -128,7 +125,7 @@ describe("the wash on the clicked place", () => {
     const info = pick(icons, 5);
     icons.updateAutoHighlight(info);
     expect(washed()).toBe(color);
-    washKeeper().under(info, true);
+    takeWashOff(info);
     expect(washed()).toBeNull();
   });
 
@@ -140,7 +137,7 @@ describe("the wash on the clicked place", () => {
     const info = pick(features, 5, { featureType });
     features.updateAutoHighlight(info);
     expect(washed[parts.findIndex((part) => part.id === id)]()).toBe(color);
-    washKeeper().under(info, true);
+    takeWashOff(info);
     for (const at of washed) expect(at() ?? null).toBeNull();
   });
 
@@ -152,7 +149,7 @@ describe("the wash on the clicked place", () => {
     const info = pick(tiles, 1, { object: place(12) });
     tiles.updateAutoHighlight(info);
     expect([washedRow([place(3), place(12)]), washedRow([place(12)]), washedRow([place(3)])]).toEqual([1, 0, -1]);
-    washKeeper().under(info, true);
+    takeWashOff(info);
     expect(washedRow([place(3), place(12)])).toBe(-1);
     // Tiles made before places had numbers are not washed at all.
     tiles.updateAutoHighlight(pick(tiles, 0, { object: place() }));
