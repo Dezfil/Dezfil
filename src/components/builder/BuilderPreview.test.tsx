@@ -16,7 +16,8 @@ import type { ViewData } from "../viewer/PublishedView";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BuilderPreview } from "./BuilderPreview";
 import { PublishControl } from "./publish/PublishControl";
-import { NOTHING_UNSAVED, useUnsavedMap } from "./unsaved/marks";
+import { NOTHING_UNSAVED, useUnsavedMap, type UnsavedOnMap } from "./unsaved/marks";
+import { useMapStates } from "./unsaved/use-map-states";
 import { useBuilderMutations } from "./use-builder-mutations";
 
 /**
@@ -75,14 +76,14 @@ function Editor({ widget }: { widget: MapWidget | null }) {
 
 /** The builder's own saves in the place of a stand-in for them, so that a
  * failure counts here however they keep it. */
-function Saves({ stored, tell, children }: { stored: MapWithLayers; tell: (saves: Mutations) => void; children: (held: MapWithLayers, saves: Mutations) => ReactNode }) {
+function Saves({ stored, tell, children }: { stored: MapWithLayers; tell: (saves: Mutations) => void; children: (held: MapWithLayers, saves: Mutations, unsaved: UnsavedOnMap) => ReactNode }) {
   const [held, setMap] = useState<MapWithLayers | null>(stored);
   const rendersRef = useRef({});
   const saves = useBuilderMutations({ mapId: stored.id, map: held, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
   const { applyMapResponse } = saves;
   useEffect(() => { applyMapResponse(stored as MapWithLayers & { editRevision: string }, false, Infinity); }, [applyMapResponse, stored]);
   useEffect(() => { tell(saves); });
-  return children(held!, saves);
+  return children(held!, saves, useMapStates(stored.id, saves, held).unsaved);
 }
 
 async function builder({ me = LENA, shown = map(), mutations = {}, widget = null, saving = false }: {
@@ -120,8 +121,8 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const sequence = new DocumentSequence("m");
-  const built = (held: MapWithLayers, saves: Mutations) => (
-    <BuilderPreview map={held} mutations={saves} unsaved={NOTHING_UNSAVED} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS}>
+  const built = (held: MapWithLayers, saves: Mutations, unsaved: UnsavedOnMap = NOTHING_UNSAVED) => (
+    <BuilderPreview map={held} mutations={saves} unsaved={unsaved} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS}>
       <main><PublishControl map={held} onChange={() => {}} /><Editor widget={widget} /></main>
     </BuilderPreview>
   );

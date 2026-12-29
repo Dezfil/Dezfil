@@ -31,13 +31,13 @@ export function BuilderPreview({ unsaved, children, ...built }: Built & { unsave
     <UnsavedMapProvider value={told}>
       <PreviewDoorProvider value={door}>
         {children}
-        {door.open && <OpenPreview {...built} widget={widget} door={door} />}
+        {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
       </PreviewDoorProvider>
     </UnsavedMapProvider>
   );
 }
 
-function OpenPreview({ map, mutations, basemapUrl, basemaps, widget, door }: Built & { widget: MapWidget | null; door: PreviewDoor }) {
+function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, door }: Built & { listed: UnsavedOnMap["changes"]; widget: MapWidget | null; door: PreviewDoor }) {
   const { theme } = useTheme();
   const { sequence, stale, pendingSaves, savedMap, legendLive, failures } = mutations;
   // The preview shows what is stored, so a save on its way goes first: the
@@ -54,7 +54,7 @@ function OpenPreview({ map, mutations, basemapUrl, basemaps, widget, door }: Bui
       name={map.name}
       theme={theme}
       ready={idle && (stale || pendingSaves === 0)}
-      unsaved={notStored({ saved: savedMap, held: map, typed: legendLive, open: widget, failures })}
+      unsaved={notStored({ listed, saved: savedMap, held: map, typed: legendLive, open: widget, failures })}
       from={door.from}
       basemapUrl={basemapUrl}
       basemaps={basemaps}
