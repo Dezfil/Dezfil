@@ -317,16 +317,43 @@ describe("a query of one's own", () => {
     expect(posts().at(-1)!.body).toEqual({ ql: "nwr[leisure=park](48.8,2.2,48.9,2.4);out geom;", semantics: "intersect" });
   });
 
-  it("with an area of its own works where the map has none yet", async () => {
+  it("with an area of its own works where the map has none", async () => {
     answers["/api/imports/start-area"] = { area: null };
     await open("osm");
-    expect(off()).toEqual([true, true]);
-    await move(10);
-    await press("Buildings");
+    expect({ line: line(), rectangle: rectangle(), off: off() }).toEqual({ line: ZOOM_FIRST, rectangle: false, off: [true, true] });
     await press("Edit query");
     await act(async () => editor.change!("rel(62422);out geom;"));
     await press("Use query");
-    expect({ line: line(), off: off() }).toEqual({ line: OWN_AREA, off: [false, false] });
+    expect({ line: line(), rectangle: rectangle(), off: off() }).toEqual({ line: OWN_AREA, rectangle: false, off: [false, false] });
+    await press(PREVIEW);
+    expect(posts().at(-1)).toEqual({ path: "/api/imports/osm/preview", body: { ql: "rel(62422);out geom;", semantics: "intersect" } });
+  });
+
+  it("starts from the chosen tags with the area left open where the map has none", async () => {
+    answers["/api/imports/start-area"] = { area: null };
+    await open("osm");
+    await press("Buildings");
+    await press("Edit query");
+    expect(editor.value).toContain('  nwr["amenity"="restaurant"]({{bbox}});\n  nwr["building"]({{bbox}});\n');
+    // It stands for the map's area, which there has to be first.
+    await press("Use query");
+    expect({ line: line(), off: off() }).toEqual({ line: ZOOM_FIRST, off: [true, true] });
+    await move(10);
+    expect(off()).toEqual([false, false]);
+    await press(PREVIEW);
+    expect(posts().at(-1)!.body).toMatchObject({ ql: expect.stringContaining("{{bbox}}"), bbox: expect.any(Array) });
+  });
+
+  it("can be written without a single tag", async () => {
+    answers["/api/imports/start-area"] = { area: null };
+    await open("osm");
+    await press("Remove amenity=restaurant");
+    await press("Edit query");
+    expect(editor.value).toBe("");
+    expect(page.button("Use query").disabled, "nothing is no query").toBe(true);
+    await act(async () => editor.change!("rel(62422);out geom;"));
+    await press("Use query");
+    expect(off()).toEqual([false, false]);
   });
 
   it("keeps the map's area when only what lies inside it is wanted", async () => {

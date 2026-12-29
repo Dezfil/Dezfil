@@ -82,7 +82,8 @@ function openRing(ring: Ring): Ring {
     : ring;
 }
 
-function areaFilters(area: OsmArea): string[] {
+function areaFilters(area: OsmArea | null): string[] {
+  if (!area) return [MAP_AREA];
   if ("geometry" in area) {
     return geometryParts(area.geometry).map((part) =>
       overpassPoly(openRing(part.outer)),
@@ -91,12 +92,16 @@ function areaFilters(area: OsmArea): string[] {
   return ["ring" in area ? overpassPoly(area.ring) : overpassBbox(area.bbox)];
 }
 
+/** Stands for the area on the map in a query of a person's own. */
+const MAP_AREA = "{{bbox}}";
+
 /** Compile selectors + area into the canonical query (spec: the form
  * teaches the query language by showing its work). A multi-part geometry
- * emits one statement per selector and part — the union block merges them. */
+ * emits one statement per selector and part — the union block merges them.
+ * Without an area its place stays open, for a person to go on from. */
 export function buildOverpassQl(
   selectors: Selector[],
-  area: OsmArea,
+  area: OsmArea | null,
   env: EnvelopeSettings,
 ): string {
   const filters = areaFilters(area);
@@ -113,7 +118,7 @@ export function buildOverpassQl(
 /** Whether a query of a person's own stands for the area on the map. One that
  * does not names its area itself, and the map's has no part in it. */
 export function namesMapArea(ql: string): boolean {
-  return ql.includes("{{bbox}}");
+  return ql.includes(MAP_AREA);
 }
 
 /** Leading Overpass settings statement, e.g. [out:xml][timeout:900]; */
@@ -137,7 +142,7 @@ export function applyEnvelope(
         "The query uses {{bbox}} but no area is selected. Pick an area or inline coordinates.",
       );
     }
-    body = body.split("{{bbox}}").join(overpassBbox(bbox));
+    body = body.split(MAP_AREA).join(overpassBbox(bbox));
   }
   if (/\{\{[^}]*\}\}/.test(body)) {
     throw new Error(

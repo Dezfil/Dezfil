@@ -120,7 +120,7 @@ export function OsmPane({
   }, [shape]);
 
   const generatedQl = useMemo(() => {
-    if (selectors.length === 0 || !area) return null;
+    if (selectors.length === 0) return null;
     return buildOverpassQl(selectors, area, PREVIEW_ENV);
   }, [selectors, area]);
 
@@ -439,7 +439,7 @@ export function OsmPane({
             )}
             <button
               className={styles.queryBtn}
-              disabled={disclosure.open || (!detached && !generatedQl)}
+              disabled={disclosure.open}
               onClick={() =>
                 setDisclosure((d) => openDisclosure(d, generatedQl))
               }
