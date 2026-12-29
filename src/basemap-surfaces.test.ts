@@ -104,6 +104,10 @@ const SHOWN_IN: Record<string, Record<string, string>> = {
   },
   "src/components/viewer/PublishedView.tsx": {
     "src/app/v/[token]/page.tsx": "a published map's link and its embed",
+    "src/components/map-preview/MapPreview.tsx": "the reader's page over the builder, before it is public",
+  },
+  "src/components/map-preview/MapPreview.tsx": {
+    "src/components/builder/BuilderPreview.tsx": "the builder's Preview",
   },
   "src/components/map/FeaturePreviewMap.tsx": {
     "src/components/TablePreviewMap.tsx": "the map of a dataset",
