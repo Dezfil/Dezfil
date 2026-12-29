@@ -38,7 +38,7 @@ import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
-  datasetWord,
+  deleteWords,
   matchesQuery,
   nodeWord,
   passesFilter,
@@ -202,7 +202,7 @@ export function WorkflowsScreen() {
   // The card and the list row are themselves what opens a workflow, so the
   // actions carry no second control that does the same.
   const quickActions = (w: WorkflowListing, rowStyle: string) => {
-    const live = w.summary.liveOutputs;
+    const words = deleteWords(w.summary.liveOutputs);
     const mine = othersOwner(w) === null;
     return (
       <span className={rowStyle}>
@@ -234,12 +234,8 @@ export function WorkflowsScreen() {
             label={`Delete ${w.name}`}
             armedLabel={`Confirm deleting ${w.name}`}
             hint="Delete workflow"
-            armedHint={
-              live > 0
-                ? `Click again to delete. Its ${live} ${datasetWord(live)} stay in Data.`
-                : "Click again to delete. It has no datasets that would stay."
-            }
-            question={`Delete? ${live} stay`}
+            armedHint={words.hint}
+            question={words.question}
             disabled={busyId === w.id}
             onConfirm={() => deleteWorkflow(w)}
           />
@@ -578,7 +574,7 @@ export function WorkflowsScreen() {
                         <span className={gallery.colState}>
                           <WorkflowStatusChip summary={w.summary} />
                         </span>
-                        <span className={`${gallery.colWhen} ${gallery.num}`}>
+                        <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
                           <LastChanged value={w} />
                         </span>
                         <span className={gallery.colActs} />

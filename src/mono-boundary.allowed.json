@@ -1403,7 +1403,7 @@
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last changed\"",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last changed\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen>",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\"",
@@ -1454,7 +1454,7 @@
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.num> {m.layerCount}",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.num> {formatBytes(folder.bytes)}",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.nodes}",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.nodes} #2",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.sources}",
