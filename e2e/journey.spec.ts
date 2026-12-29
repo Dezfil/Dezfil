@@ -14,7 +14,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { MAP_SHOT_STYLE, tiltDiagnostic, listAnswered } from "./support";
-import { failSave, MAP_SAVE_FAILED } from "./save-faults";
+import { failSave, MAP_SAVE_FAILED, takeBack } from "./save-faults";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -498,8 +498,8 @@ test("the core loop through the real UI", async ({ page, context }) => {
     const opacity = page.getByRole("slider", { name: "Layer opacity" });
     await expect(opacity).toHaveValue("1");
 
-    // A refused save must unwind the appearance draft, reconcile
-    // to durable state, and leave the very next gesture usable.
+    // A refused save keeps the new opacity on the page until it is taken
+    // back, which returns the exact map, and leaves the next gesture usable.
     const settled = await mapShot();
     let failNextPatch = true;
     const fail = async (route: import("@playwright/test").Route) => {
@@ -519,6 +519,8 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
     await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
+    await expect(opacity).not.toHaveValue("1");
+    await takeBack(page.locator("[data-map-error]"));
     await expect(opacity).toHaveValue("1");
     // Pixel-settle polls get a patient window: under machine load the
     // restyle + repaint can take well past the default 15s (observed flake).
@@ -698,8 +700,8 @@ test("the core loop through the real UI", async ({ page, context }) => {
         width: canvasBox!.width - MAP_SHOT_INSET * 2,
         height: canvasBox!.height - MAP_SHOT_INSET * 2,
       });
-    // A rejected release restores both the control and the authoritative
-    // full-quality surface; the transient drag still never writes.
+    // A rejected release stays on the control until it is taken back, which
+    // restores the full-quality surface; the transient drag still never writes.
     const settled = await mapShot();
     let rejectNextPatch = true;
     const reject = async (route: import("@playwright/test").Route) => {
@@ -725,6 +727,8 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .toBe(true);
     await page.mouse.up();
     await expect(page.locator("[data-map-error]")).toContainText("forced failure.");
+    await expect(intensity).not.toHaveValue("1");
+    await takeBack(page.locator("[data-map-error]"));
     await expect(intensity).toHaveValue("1");
     await expect
       .poll(async () => (await mapShot()).equals(settled), { timeout: 30_000 })
@@ -918,9 +922,10 @@ test("the core loop through the real UI", async ({ page, context }) => {
     expect(beforeBreaks).toBeDefined();
     const allCells = await mapShot();
 
-    // Query-shaping recovery meets a refused save too. The failed
-    // gesture must clear its worker preview, restore exact cells and breaks,
-    // and permit the same control to succeed immediately without a reload.
+    // Query-shaping recovery meets a refused save too. Only the server can
+    // count the cells anew: the failed gesture clears its worker preview, the
+    // map draws the stored cells and breaks, and the control keeps the value
+    // until it is taken back. Then it succeeds without a reload.
     let failNextPatch = true;
     const fail = async (route: import("@playwright/test").Route) => {
       if (failNextPatch && route.request().method() === "PATCH") {
@@ -939,10 +944,12 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await page.mouse.up();
     await expect.poll(() => patches).toBe(1);
     await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
-    await expect(maxThumb).toHaveValue(authoritativeMax);
+    await expect(maxThumb).not.toHaveValue(authoritativeMax);
     await expect
       .poll(async () => (await mapShot()).equals(allCells), { timeout: 30_000 })
       .toBe(true);
+    await takeBack(page.locator("[data-map-error]"));
+    await expect(maxThumb).toHaveValue(authoritativeMax);
     await expect(page.getByText("Approximate preview")).toHaveCount(0);
     // A refusal stored nothing: the exact cells come back from the render
     // already held, with no render request.
@@ -1256,10 +1263,10 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .toBeNull();
     await saveSettled(page);
 
-    // A timeline release follows the same rollback contract as the filter
-    // row. Refuse the PATCH, then prove the live window and GPU filter
-    // return to authoritative state before the same handle succeeds without
-    // a reload.
+    // A timeline release follows the same contract as the filter row. Refuse
+    // the PATCH: the window stays where it was let go. Taken back, the live
+    // window and the GPU filter return to what is stored, and the same handle
+    // succeeds without a reload.
     const startThumb = timeline.getByRole("slider", { name: "Window start" });
     const authoritativeStart = await startThumb.getAttribute("aria-valuenow");
     expect(authoritativeStart).not.toBeNull();
@@ -1284,6 +1291,11 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .toBe(true);
     await page.mouse.up();
     await expect(page.locator("[data-map-error]")).toContainText(MAP_SAVE_FAILED);
+    await expect(startThumb).not.toHaveAttribute(
+      "aria-valuenow",
+      authoritativeStart!,
+    );
+    await takeBack(page.locator("[data-map-error]"));
     await expect(startThumb).toHaveAttribute(
       "aria-valuenow",
       authoritativeStart!,

@@ -119,12 +119,14 @@ const identified = (value: unknown[]): value is (RecordValue & { id: string })[]
 /** Capture a field change relative to the displayed value, then apply only
  * those changes to the accepted predecessor. IDs preserve unrelated widget
  * edits and additions; discriminator changes replace their entire variant. */
-export function fieldIntent<T>(before: T, after: T): (accepted: T) => T {
+export function fieldIntent<T>(before: T, after: T,
+  /** How one part of the field is compared: by its own parts, as told here. */
+  part: (before: unknown, after: unknown, key: string) => (accepted: unknown) => unknown = (was, is) => fieldIntent(was, is)): (accepted: T) => T {
   if (equal(before, after)) return (accepted) => accepted;
   if (Array.isArray(before) && Array.isArray(after) && identified(before) && identified(after)) {
     const old = new Map(before.map((v) => [v.id, v]));
     const next = new Map(after.map((v) => [v.id, v]));
-    const edits = new Map(after.map((v) => [v.id, fieldIntent(old.get(v.id), v)]));
+    const edits = new Map(after.map((v) => [v.id, part(old.get(v.id), v, v.id)]));
     const reordered = !equal(before.filter((v) => next.has(v.id)).map((v) => v.id), after.filter((v) => old.has(v.id)).map((v) => v.id));
     return (accepted) => {
       const current = Array.isArray(accepted) && identified(accepted) ? accepted : before;
@@ -150,19 +152,15 @@ export function fieldIntent<T>(before: T, after: T): (accepted: T) => T {
   if (record(before) && record(after) && before.type === after.type) {
     const removed = Object.keys(before).filter((key) => !Object.hasOwn(after, key));
     const edits = Object.entries(after).filter(([key, value]) => !equal(before[key], value))
-      .map(([key, value]) => [key, fieldIntent(before[key], value)] as const);
+      .map(([key, value]) => [key, part(before[key], value, key)] as const);
     return (accepted) => {
-      const result: RecordValue = { ...(record(accepted) ? accepted : before) };
+      // An edit made in one variant has nothing to stand on in another: where
+      // the switch to it was never stored, it brings the variant along.
+      const result: RecordValue = { ...(record(accepted) && accepted.type === before.type ? accepted : before) };
       for (const key of removed) delete result[key];
       for (const [key, apply] of edits) result[key] = apply(result[key]);
       return result as T;
     };
   }
   return () => after;
-}
-
-/** PATCH composition retains only the submitted top-level fields. */
-export function patchIntent<T extends object>(before: T | null | undefined, patch: Record<string, unknown>): (accepted: T | null) => Record<string, unknown> {
-  const entries = Object.entries(patch).map(([key, value]) => [key, fieldIntent((before as RecordValue | null)?.[key], value)] as const);
-  return (accepted) => Object.fromEntries(entries.map(([key, apply]) => [key, apply((accepted as RecordValue | null)?.[key])]));
 }

@@ -141,7 +141,7 @@ it("keeps the layer draft after a stale refusal, once a read shows another chang
   expect(c.fetch.mock.calls.filter(([path]) => path === "/api/maps/m")).toHaveLength(1);
 });
 
-it("takes a refused layer edit off the screen, keeps its failure line, and draws a later gesture over what the server stores", async () => {
+it("keeps a refused layer edit drawn, and stores a later gesture without it", async () => {
   const c = setup();
   const refused = c.h.value.commit("b", { opacity: 0.6 });
   // Made while the refused edit is in flight, over the drawn 0.6.
@@ -150,12 +150,10 @@ it("takes a refused layer edit off the screen, keeps its failure line, and draws
   c.w.pending("PATCH", "/api/layers/b")[0].refuse(400, "invalid_request", "The layer style could not be stored.");
   expect(await refused).toBe(false);
   await c.w.settle();
-  // A refusal stores nothing: the refused opacity leaves the screen, and
-  // the later gestures stay drawn over the server's layer.
-  expect(c.opacity("b")).toBe("1");
+  expect(c.opacity("b")).toBe("0.6");
   expect(c.style("b").pointRadius).toBe(4);
   expect(c.opacity("a")).toBe("0.75");
-  expect(c.h.render().failures["layer:b"]).toMatch(/^The layer style could not be stored\. .+ is back as it was before\.$/);
+  expect(c.h.render().kept?.lanes).toMatchObject([{ lane: "layer:b", reason: "The layer style could not be stored." }]);
   const next = c.w.pending("PATCH", "/api/layers/b")[0];
   expect(next.body).toEqual({ style: { opacity: 1, pointRadius: 4 } });
   expect(next.headers.get("X-Edit-Revision")).toBe("seen");
@@ -164,14 +162,14 @@ it("takes a refused layer edit off the screen, keeps its failure line, and draws
   await c.w.settle();
   c.w.pending("PATCH", "/api/layers/a")[0].ok({ ...c.initial.layers[0], style: { opacity: 0.75 }, editRevision: "other" });
   expect(await other).toBe(true);
-  // The answers are what the map shows; nothing of the refusal returns.
-  expect(c.opacity("b")).toBe("1");
-  expect(c.style("b").pointRadius).toBe(4);
-  expect(c.opacity("a")).toBe("0.75");
+  // The answers are under what the map shows; what was refused stands over them.
+  expect([c.opacity("b"), c.style("b").pointRadius, c.opacity("a")]).toEqual(["0.6", 4, "0.75"]);
+  c.h.render(); c.h.value.dismissKept("layer:b");
+  expect([c.opacity("b"), c.style("b").pointRadius]).toEqual(["1", 4]);
   expect(c.h.value.drafts.hasLayer("b")).toBe(false);
 });
 
-it("takes a refused widget off the screen with the queued edit built on it, while an unrelated queued change waits for its own answer", async () => {
+it("keeps a refused widget with the edit made of it since, which sends nothing, while an unrelated queued change is stored", async () => {
   const c = setup();
   const note = (id: string, text: string) => ({ id, type: "note", title: "Note", note: text, visible: true, layerId: null, field: null, agg: "count", aggField: null, unit: null, format: null });
   c.h.value.applyMapResponse({ ...c.initial, widgets: [note("kept", "kept")] } as unknown as MapWithLayers, false, Infinity);
@@ -187,15 +185,20 @@ it("takes a refused widget off the screen with the queued edit built on it, whil
   c.w.pending("PATCH", "/api/maps/m")[0].refuse(400, "invalid_request", "widgets[1] is not a widget this map can hold.");
   expect(await refused).toBe(false);
   await c.w.settle();
-  // Both widget writes leave the screen; the rename is still drawn.
-  expect(c.map().widgets.map(w => (w as { note: string }).note)).toEqual(["kept"]);
-  expect(c.map().name).toBe("Renamed");
-  expect(c.h.render().failures.map).toBe("widgets[1] is not a widget this map can hold. The widgets are back as they were before.");
-  c.w.pending("PATCH", "/api/maps/m")[0].ok({ ...c.initial, widgets: [note("kept", "kept")], editRevision: "unchanged" });
+  // The server has no such note to edit: the edit changes what is kept.
   expect(await edited).toBe(true);
-  await c.w.settle();
-  c.w.pending("PATCH", "/api/maps/m")[0].ok({ ...c.initial, name: "Renamed", widgets: [note("kept", "kept")], editRevision: "renamed" });
+  const notes = () => c.map().widgets.map(w => (w as { note: string }).note);
+  expect([notes(), c.map().name]).toEqual([["kept", "second"], "Renamed"]);
+  expect(c.h.render().kept?.lanes).toMatchObject([{ lane: "map", count: 1, reason: "widgets[1] is not a widget this map can hold." }]);
+  const next = c.w.pending("PATCH", "/api/maps/m");
+  expect(next.map(call => call.body)).toEqual([{ name: "Renamed" }]);
+  next[0].ok({ ...c.initial, name: "Renamed", widgets: [note("kept", "kept")], editRevision: "renamed" });
   expect(await renamed).toBe(true);
-  expect(c.map().widgets.map(w => (w as { note: string }).note)).toEqual(["kept"]);
-  expect(c.map().name).toBe("Renamed");
+  expect([notes(), c.map().name]).toEqual([["kept", "second"], "Renamed"]);
+  // Sent again it is the note as it was last written.
+  c.h.render(); const again = c.h.value.drafts.again("map"); await c.w.settle();
+  expect(c.w.pending("PATCH", "/api/maps/m")[0].body).toEqual({ widgets: [note("kept", "kept"), note("added", "second")] });
+  c.w.pending("PATCH", "/api/maps/m")[0].ok({ ...c.initial, name: "Renamed", widgets: [note("kept", "kept"), note("added", "second")], editRevision: "noted" });
+  await again;
+  expect([notes(), c.h.render().kept]).toEqual([["kept", "second"], null]);
 });

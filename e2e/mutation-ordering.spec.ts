@@ -6,7 +6,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { failSave, MAP_SAVE_FAILED } from "./save-faults";
+import { failSave, MAP_SAVE_FAILED, sendAgain, STILL_HERE, takeBack } from "./save-faults";
 import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -351,11 +351,12 @@ test("mutations order, recover, and tell the truth", async ({
     };
     let clean = await refuseNext();
     await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await expect(mapBanner).toContainText(`${MAP_SAVE_FAILED}the basemap is back as it was before.`);
+    await expect(mapBanner).toContainText(`${MAP_SAVE_FAILED}The new basemap is ${STILL_HERE}`);
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await clean();
-    // The refused edit left the page and was never stored.
+    // The refused edit was never stored, and the page still holds it.
     await expect.poll(async () => (await readMap(page)).basemap).toBe("light");
+    await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("data-active", "true");
 
     // A successful LAYER save must not clear it: that arbitrary coupling
     // was the defect.
@@ -367,21 +368,23 @@ test("mutations order, recover, and tell the truth", async ({
     await saveSettled(page);
     await expect(mapBanner).toBeVisible();
 
-    // Its own lane's next success clears it.
-    await page.getByRole("tab", { name: "Basemap" }).click();
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await saveSettled(page);
+    // Sent again from the card, it is stored and the card goes.
+    await sendAgain(mapBanner);
     await expect(mapBanner).toBeHidden();
+    expect((await readMap(page)).basemap).toBe("dark");
 
-    // And a standing failure can simply be dismissed.
+    // And it can be taken back, which shows what is stored.
+    await page.getByRole("tab", { name: "Basemap" }).click();
     clean = await refuseNext();
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect(mapBanner).toBeVisible();
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await clean();
 
-    await mapBanner.getByRole("button", { name: "Dismiss" }).click();
+    await takeBack(mapBanner);
     await expect(mapBanner).toBeHidden();
+    await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("data-active", "true");
+    expect((await readMap(page)).basemap).toBe("dark");
   });
 
   await test.step("layer banners are owned per layer", async () => {
@@ -430,7 +433,7 @@ test("mutations order, recover, and tell the truth", async ({
     // A successful save on the OTHER layer leaves the banner standing.
     // (The value anchors prove the panel switched before the fill: the
     // first layer sits at 0.8 from the ownership step, the failed one
-    // rolled back to 1.)
+    // at the 0.6 that is not stored.)
     await page
       .getByRole("button", { name: new RegExp(`^${tableName}`) })
       .click();
@@ -444,8 +447,8 @@ test("mutations order, recover, and tell the truth", async ({
     await page
       .getByRole("button", { name: new RegExp(`^${secondLayer}`) })
       .click();
-    await expect(opacity).toHaveValue("1");
-    await opacity.fill("0.6");
+    await expect(opacity).toHaveValue("0.6");
+    await opacity.fill("0.65");
     await opacity.blur();
     await saveSettled(page);
     await expect(layerBanner).toBeHidden();
@@ -488,25 +491,25 @@ test("mutations order, recover, and tell the truth", async ({
     await page.locator('[data-add-type="note"]').click();
     await page.getByRole("textbox", { name: "Text" }).fill("refused");
     await page.getByRole("button", { name: "Add note", exact: true }).click();
-    await expect(page.locator("[data-map-error][data-lane='map']")).toContainText(`${MAP_SAVE_FAILED}the widgets are back as they were before.`);
+    await expect(page.locator("[data-map-error][data-lane='map']")).toContainText(`${MAP_SAVE_FAILED}Your changes to a note are ${STILL_HERE}`);
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await page.unroute(/\/api\/maps\/[^/]+$/, fail);
 
-    // Only the refused edit is gone: the accepted one survives on screen
-    // and durably — the rollback did not overshoot.
+    // Only the refused note is not stored: the accepted one is, and taking
+    // the refused one back leaves it alone.
     await expect
       .poll(async () => (await readMap(page)).widgets.length)
       .toBe(2);
     await expect(
       page.locator('[data-widget-card="note"]', { hasText: "accepted" }),
     ).toBeVisible();
+    const refused = page.locator('[data-widget-card="note"]', { hasText: "refused" });
+    await expect(refused).toBeVisible();
+    await takeBack(page.locator("[data-map-error][data-lane='map']"));
+    await expect(refused).toHaveCount(0);
     await expect(
-      page.locator('[data-widget-card="note"]', { hasText: "refused" }),
-    ).toHaveCount(0);
-    await page
-      .locator("[data-map-error][data-lane='map']")
-      .getByRole("button", { name: "Dismiss" })
-      .click();
+      page.locator('[data-widget-card="note"]', { hasText: "accepted" }),
+    ).toBeVisible();
   });
 
   await test.step("an unreachable server loses no edit, and stores it once it is back", async () => {

@@ -35,8 +35,11 @@ it("says that an edit waits, after a minute since when, and at last that it is s
   expect(said()[0]).toBe("Not saved yet. Trying again…");
   await pass(1);
   expect(said()).toEqual(["Not saved since 14:32. Trying again…", true]);
+  // Amber while it is not saved, and quiet once it is.
+  expect(line().getAttribute("data-tone")).toBe("warn");
   act(() => save.end(true));
   expect(said()).toEqual(["Saved", true]);
+  expect(line().getAttribute("data-tone")).toBeNull();
   await pass(4_000);
   // The words stay while the line closes on them.
   expect(said()).toEqual(["Saved", false]);

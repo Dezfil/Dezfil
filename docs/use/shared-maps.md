@@ -61,7 +61,7 @@ On your own published map the panel has **Open** instead, which leads to the pag
 
 ## Troubleshooting
 
-**The map says "Couldn’t save your last change".** The card says why, and what went back to how it was before. Make the change again. **Dismiss** puts the card away.
+**The map says "Couldn’t save your last change".** The card says why. Your change is still on the page, marked **unsaved**, and nowhere else. **Try again** sends it once more. **Dismiss** takes it back, and the map shows what is stored. A new cell size, a query or a color by another field appears on the map once it is saved.
 
 **The map says "Read-only for now".** The account of the map's owner is deactivated, so nobody can change the map. An admin can turn the account back on.
 

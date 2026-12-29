@@ -9,6 +9,8 @@ export interface DocumentEditorPort {
   turn: (work: () => Promise<void>) => Promise<void>;
   /** A layer's accepted state, unavailable while it has outstanding edits. */
   settledLayer?: (layerId: string) => Layer | null;
+  /** Whether a change of a layer was refused and stands on the page. */
+  keepsLayer?: (layerId: string) => boolean;
 }
 export const DocumentEditorContext = createContext<DocumentEditorPort | null>(null);
 /** Descendant write surfaces participate in their editor's document sequence. */

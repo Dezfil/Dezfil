@@ -13,11 +13,12 @@ import styles from "./SaveStatusChip.module.css";
 export const SAVE_STATUS_EXIT_MS = 450;
 
 /** One transient status message, as its producer already words it: the
- * text, the danger tone the workflow's failures wear, and the one action
+ * text, its tone (amber for what is not saved, red for a failure, quiet
+ * without one), and the one action
  * a workflow layout or recipe failure carries. */
 export interface SaveStatusMessage {
   text: string;
-  tone?: "bad";
+  tone?: "warn" | "bad";
   action?: { label: string; run: () => void };
   actions?: { label: string; run: () => void; disabled?: boolean }[];
 }

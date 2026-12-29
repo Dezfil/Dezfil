@@ -46,7 +46,7 @@ it("lists what was changed after the refusal too, and starts each gesture from w
   h.unmount();
 });
 
-it("puts one failed save back and names it, while another stands", async () => {
+it("keeps each failed save on the page under its own layer, and takes back one while the other stands", async () => {
   const { w, h, shown } = builder();
   const first = h.value.patchLayer("collisions", { visible: false }), second = h.value.patchLayer("gaps", { visible: false });
   await w.settle();
@@ -55,13 +55,13 @@ it("puts one failed save back and names it, while another stands", async () => {
   w.pending("PATCH", "/api/layers/gaps")[0].refuse(500, "internal", "boom"); await w.settle();
   // It broke over the save, so it is asked whether it stored it.
   w.pending("GET", "/api/maps/map")[0].ok({ ...h.value.serverMapRef.current }); await second;
-  expect(h.render().failures).toEqual({
-    "layer:collisions": "No. Collisions is back as it was before.",
-    "layer:gaps": "The server had a problem, so Lane gaps is back as it was before.",
-  });
-  expect([h.value.failureTitles["layer:gaps"]!.nth, h.value.failureTitles["layer:collisions"]!.nth]).toEqual([2, 1]);
-  h.value.clearFailure("layer:gaps");
-  expect(Object.keys(h.render().failures)).toEqual(["layer:collisions"]);
-  expect([shown("collisions"), shown("gaps")]).toEqual([true, true]);
+  expect(h.render().kept!.lanes).toEqual([
+    { lane: "layer:collisions", layerId: "collisions", count: 1, reason: "No.", nth: 1, trying: false },
+    { lane: "layer:gaps", layerId: "gaps", count: 1, reason: null, nth: 2, trying: false },
+  ]);
+  expect([shown("collisions"), shown("gaps")]).toEqual([false, false]);
+  h.value.dismissKept("layer:gaps");
+  expect(h.render().kept!.lanes.map(({ lane }) => lane)).toEqual(["layer:collisions"]);
+  expect([shown("collisions"), shown("gaps")]).toEqual([false, true]);
   h.unmount();
 });
