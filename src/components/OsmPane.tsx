@@ -13,16 +13,18 @@ import {
   selectorLabel,
   type OsmArea,
 } from "@/lib/osm/query";
+import { osmStem } from "@/lib/osm/table-names";
 import type { AreaSemantics } from "@/lib/overture/query";
 import { TAG_SUGGESTIONS } from "@/lib/osm/tags";
 import { areaLine } from "./area-line";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
+import { OsmNameField } from "./OsmNameField";
 import { QueryAreaLine } from "./QueryAreaLine";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { QueryDrawer } from "./QueryDrawer";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox, FieldLabel, TextInput } from "./ui/Field";
+import { FieldBox } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import {
   FORM_DRIVEN,
@@ -402,26 +404,16 @@ export function OsmPane({
                 ))}
               </datalist>
             </FieldBox>
-
-            <div className={styles.field}>
-              <FieldLabel htmlFor="osm-name">Table name</FieldLabel>
-              <TextInput
-                tier="place"
-                id="osm-name"
-                className={styles.mono}
-                value={name}
-                spellCheck={false}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setNameEdited(true);
-                }}
-              />
-              <small>
-                Lands split by geometry: {name || "stem"}_points / _lines /
-                _polygons, non-empty classes only, refreshed together.
-              </small>
-            </div>
           </div>
+          {/* Its own part: a query of one's own is named too. */}
+          <OsmNameField
+            value={name}
+            stem={osmStem(name, detached ? null : selectors)}
+            onChange={(value) => {
+              setName(value);
+              setNameEdited(true);
+            }}
+          />
 
           {error && (
             <ErrorNote message={error} onDismiss={() => setError(null)} />

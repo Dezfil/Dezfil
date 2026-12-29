@@ -109,7 +109,7 @@ Under **Area rule**, **Entirely inside** keeps only features fully inside the ar
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
 5. Click **Import as table**. You should see the dialog close and up to three new datasets.
 
-You get up to three: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, a column for each tag key you asked for, such as `amenity`, and all its tags in a `tags` column.
+**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, a column for each tag key you asked for, such as `amenity`, and all its tags in a `tags` column.
 
 To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area; without it, the query sets its own.
 

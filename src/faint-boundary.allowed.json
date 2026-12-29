@@ -739,7 +739,7 @@
       "src/components/ui/Field.tsx :: Textarea <textarea.field>",
       "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
       "src/components/NameField.tsx :: NameField <TextInput.field.input>",
-      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/OsmNameField.tsx :: OsmNameField <TextInput.field.input>",
       "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>",
       "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
       "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…",
@@ -1345,13 +1345,9 @@
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Quick queries\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Tags\"",
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <small> \"Lands split by geometry:\" \"_points / _l",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
-      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
-      "src/components/OsmPane.tsx :: OsmPane <FieldLabel> \"Table name\"",
-      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
-      "src/components/ui/Field.tsx :: FieldLabel <small> {note}"
+      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
     ]
   },
   {

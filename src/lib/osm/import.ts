@@ -29,7 +29,6 @@ import {
   applyEnvelope,
   parseSelector,
   promotedKeys,
-  suggestStem,
   type Selector,
   type EnvelopeSettings,
   type OsmArea,
@@ -58,6 +57,7 @@ import {
   type SplitResult,
   type WithinShape,
 } from "./geometry";
+import { OSM_CLASSES, osmStem, osmTableName } from "./table-names";
 
 /**
  * OSM import: query the administrator's Overpass endpoint once, assemble
@@ -65,8 +65,6 @@ import {
  * sharing a name stem — one provenance unit (shared group id, one stored
  * query, one refresh).
  */
-
-const CLASSES: GeometryClass[] = ["points", "lines", "polygons"];
 
 function envelope(): EnvelopeSettings {
   return {
@@ -201,10 +199,7 @@ export function resolveOsmRequest(request: OsmImportRequest): ResolvedOsm {
       ring,
       geometry,
       semantics,
-      stem:
-        typeof request.name === "string" && request.name.trim()
-          ? request.name.trim()
-          : "osm_import",
+      stem: osmStem(request.name, null),
       promoted: ["name"],
     };
   }
@@ -249,10 +244,7 @@ export function resolveOsmRequest(request: OsmImportRequest): ResolvedOsm {
     ring,
     geometry,
     semantics,
-    stem:
-      typeof request.name === "string" && request.name.trim()
-        ? request.name.trim()
-        : suggestStem(selectors),
+    stem: osmStem(request.name, selectors),
     promoted: promotedKeys(selectors),
   };
 }
@@ -386,7 +378,7 @@ export async function importOsm(
     // it.
     let inFlight: string | null = null;
     try {
-      for (const cls of CLASSES) {
+      for (const cls of OSM_CLASSES) {
         if (split[cls].length === 0) continue;
         const id = randomUUID();
         const relFile = path.join("tables", `${id}.parquet`);
@@ -436,7 +428,7 @@ export async function importOsm(
         created.push(
           db.transaction(() => {
             operation.assertCanCommit();
-            const table = registerTable(scope, record, `${resolved.stem}_${cls}`, db);
+            const table = registerTable(scope, record, osmTableName(resolved.stem, cls), db);
             if (projectId) fileOwnedTable(scope, table.id, projectId, db);
             return table;
           })(),

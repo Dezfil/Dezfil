@@ -293,9 +293,9 @@ test("OSM: the real import road through the Overpass seam", async ({
     await dialog.getByText("OpenStreetMap", { exact: true }).first().click();
     const drawer = page.getByRole("region", { name: "Overpass query" });
     await expect(drawer).toBeHidden();
-    // Name it while the form is still live — an armed custom query
-    // detaches the form, name field included.
+    // The names the tables will get stand under the field.
     await page.locator("#osm-name").fill(customName);
+    await expect(dialog.locator("#osm-name-note li")).toHaveText([`${customName}_points`, `${customName}_lines`, `${customName}_polygons`]);
     const runBtn = page.getByRole("button", { name: "Run Query", exact: true });
     const importBtn = page.getByRole("button", {
       name: "Import as table",
