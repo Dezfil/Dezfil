@@ -162,6 +162,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   where the field can now be used.
 - **Run Query** in **Overture Maps** and **OpenStreetMap** reads **Preview on map**, and
   "Loading preview…" while it runs. **Run query** on the **SQL** page stays.
+- On a phone, **Add data** and **Add layer** show the sources in a row over the form, and
+  the map of an import over its fields.
 
 ### Fixed
 
