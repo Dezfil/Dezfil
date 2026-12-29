@@ -1,6 +1,7 @@
 import { namedSql } from "@/lib/query/named-sql";
 import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import { boundedEvaluation, EvaluationCancelled } from "@/lib/query/bounded";
 import { effectiveSql, wrappable } from "@/lib/query/compile";
 import { inspectLayerGeometry } from "@/lib/layer-geometry";
@@ -129,7 +130,7 @@ async function describeBase(
           kind: fieldKind(c.type),
         })),
       geometryColumns: columns
-        .filter((c) => c.type.startsWith("GEOMETRY"))
+        .filter((c) => isGeometryColumn(c.type))
         .map((c) => c.name),
     };
   }, { signal, scope, again: true });

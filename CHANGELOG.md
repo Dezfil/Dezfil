@@ -156,6 +156,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
+  layer and be exported. A result with only the kind, or with a list of shapes, is no
+  longer offered as a layer or as GeoJSON.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.

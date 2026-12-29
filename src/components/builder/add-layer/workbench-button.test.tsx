@@ -59,6 +59,7 @@ describe.each([["add", "Add layer"], ["edit", "Update layer"]] as const)("the bu
 
   it.each([
     ["rows without a geometry column", rows("INTEGER", "VARCHAR"), "No geometry column"],
+    ["the kind of a shape and a list of shapes, which are no geometry", rows("GEOMETRY_TYPE", "GEOMETRY[]"), "No geometry column"],
     ["a grammar slip", refused(400, "sql_error", { position: { line: 1, column: 8 }, queryAtFault: true }), "Fix the query first"],
     ["a column that is not there", refused(400, "sql_error", { queryAtFault: true }), "Fix the query first"],
     ["a table one may not read", refused(400, "sql_error", { queryAtFault: true }), "Fix the query first"],
@@ -77,6 +78,7 @@ describe.each([["add", "Add layer"], ["edit", "Update layer"]] as const)("the bu
   it.each([
     ["rows with a geometry column", rows("INTEGER", "GEOMETRY('OGC:CRS84')")],
     ["a damaged file", refused(400, "sql_error")],
+    ["a value in the data that is not accepted", refused(400, "sql_rejected")],
     ["a time limit", refused(408, "query_timeout")],
     ["a busy server", refused(429, "query_busy")],
     ["an answer that is not the app’s", () => new Response("<html>", { status: 502 })],

@@ -2,6 +2,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import { readBudgetedRows } from "./budget-reader";
 import { ResultBudget, jsonBytes } from "./result-budget";
 import { limits } from "@/lib/limits";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { namedSql } from "./named-sql";
 import { wrappable } from "./compile";
@@ -80,14 +81,11 @@ export async function executeQuery(
       ) as { name: string; type: string }[];
 
       // Preview geometry as text, not raw bytes: WKT by default, GeoJSON
-      // when asked — parsed below so the wire carries objects. The
-      // engine's own type name: a geometry is GEOMETRY, or GEOMETRY with
-      // its CRS in parentheses. GEOMETRY_TYPE is a different type — the
-      // enum a geometry's kind is reported in, a text value the text
-      // functions do not take — and the former prefix match wrapped it
-      // into a binder error. Lists and fixed arrays also keep their own type.
+      // when asked — parsed below so the wire carries objects. A geometry's
+      // kind and lists of shapes keep their own type: the text functions do
+      // not take them.
       const geometryColumns = columns
-        .filter((c) => /^GEOMETRY(?:\(.*\))?$/.test(c.type))
+        .filter((c) => isGeometryColumn(c.type))
         .map((c) => c.name);
       const textOf = encoding === "geojson" ? "ST_AsGeoJSON" : "ST_AsText";
       const replace = geometryColumns.length
