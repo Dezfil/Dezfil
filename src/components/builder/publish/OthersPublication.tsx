@@ -7,7 +7,8 @@ import { StateBlock } from "@/components/ui/StateCard";
 import { PAUSE_LEAD } from "@/lib/publish/published-pause";
 import { PreviewButton } from "../../map-preview/preview-door";
 import { sendsFilteredRows } from "./filtered-rows";
-import { Audience, PublishedSince, ReaderControls, sharedFieldsRevision, SharedFields } from "./PublishPopover";
+import { Audience, PublishedSince, sharedFieldsRevision, SharedFields } from "./PublishPopover";
+import { ReaderControls } from "./ReaderControls";
 import styles from "./PublishPopover.module.css";
 
 /**
@@ -73,7 +74,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
         />
         {fields("Shared fields")}
         <div className={styles.rule} />
-        <ReaderControls mapId={map.id} publishedAt={map.publishedAt} locked />
+        <ReaderControls mapId={map.id} publishedAt={map.publishedAt} locked why={`Only ${owner} can change this`} />
       </div>
     </div>
   );

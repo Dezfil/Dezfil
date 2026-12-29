@@ -70,7 +70,7 @@ afterEach(() => {
 });
 
 const settle = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); }); };
-const field = () => host.document.querySelector('[aria-describedby]');
+const field = () => host.document.querySelector('input[aria-describedby]');
 const props = (element: HostElement) =>
   (element as unknown as Record<string, Record<string, (event: unknown) => void>>)[Object.keys(element).find(name => name.startsWith("__reactProps$"))!];
 const type = (value: string) => act(async () => props(field()!).onChange({ target: { value } }));

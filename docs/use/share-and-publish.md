@@ -94,7 +94,8 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 1. Open the map in the builder and click **Publish** at the top right.
 2. Click **Fields this will share** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
-3. Click **Publish map**.
+3. Under **Opens in** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
+4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
 
@@ -104,16 +105,16 @@ By default, a layer shares the fields its style, filters and widgets need, marke
 
 A layer drawn as cells, such as hex bins, shares only the cells' computed values.
 
-**Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get).
+**Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get), with your choices.
 
 ![The publish panel of a published map, under its link: the Shared fields row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
-To change what readers can do, click **Published** at the top right. The link stays:
+To change what readers get later, click **Published** at the top right. The link stays:
 
-- **Opens in**: **Light** or **Dark**. A map opens in the mode you published it in, and follows when you switch the app's theme in its builder.
+- **Opens in**: **Light** or **Dark**. It starts as the mode the app is in. A published map follows when you switch the app's theme in its builder.
 - **Readers can**: untick **3D tilt**, **Fit to data**, **Light / dark**, **Basemap picker** or **Cursor coordinates**. All are on at first, and **Zoom** and **North** always stay.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, opening in your current mode, with every control on.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, and the choices start anew.
 
 What readers see instead of the map:
 

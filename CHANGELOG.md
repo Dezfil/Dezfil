@@ -14,6 +14,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
   as you left it. The page says when changes of yours are not in it, and names a layer that
   is not available to you. Nothing becomes public by it.
+- The Publish panel of a draft has **Opens in** and **Readers can** too, so you choose them
+  before the map is public. **Publish map** takes them along, and **Preview** shows the page
+  with them.
 - The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
   `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
   layer's extent answer as the published page's do. For a draft it takes the mode and the
