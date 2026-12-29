@@ -143,6 +143,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
 - While a tool runs, its button names it, such as "Running Buffer…", with a ring you can
   see, and a screen reader says so once.
+- A tool that failed for no reason you can act on says which tool it was, that your
+  settings are kept, and has the server's words under **Technical detail**. When the
+  connection is lost while it runs, the form asks on for a minute, then says to look in
+  **Data** before you run it again. When the dataset was made and its layer was not, the
+  drawer names the dataset.
 
 ### Fixed
 

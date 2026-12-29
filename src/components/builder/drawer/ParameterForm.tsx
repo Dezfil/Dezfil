@@ -23,6 +23,7 @@ import { OutputName } from "./OutputName";
 import { ParameterRow } from "./parameter-controls";
 import { RunFoot } from "./RunFoot";
 import { TablePicker } from "./TablePicker";
+import type { RunFailure } from "./use-author-step";
 import { useDryRun, type DryRunGate, type DryRunPreview } from "./use-dry-run";
 import { filteredSql } from "@/lib/query/compile";
 import type { LayerFilter } from "@/lib/viz";
@@ -61,6 +62,8 @@ export interface AuthoredStep {
    * retired: a mappable result becomes a layer in the same gesture,
    * always, and the server's own boundary decides mappability. */
   displayName: string;
+  /** The form that asks, for what is said of its settings afterwards. */
+  form: symbol;
 }
 
 export function ParameterForm({
@@ -70,7 +73,7 @@ export function ParameterForm({
   mapId,
   originLayer,
   running,
-  error,
+  failure,
   onRun,
   onDirtyChange,
 }: {
@@ -83,7 +86,7 @@ export function ParameterForm({
   originLayer: { id: string; name: string; sql: string; filters?: unknown[] } | null;
   /** The tool that runs now, by its label; null while none does. */
   running: string | null;
-  error: string | null;
+  failure: RunFailure | null;
   onRun: (step: AuthoredStep) => void;
   /** Whether the form holds edits, so a dismissal can be tested against the
    * rider that says it raises no blocking confirmation. */
@@ -93,6 +96,7 @@ export function ParameterForm({
     () => (originLayer ? tablesNamedIn(originLayer.sql, tables) : []),
     [originLayer, tables],
   );
+  const [form] = useState(() => Symbol(operation.id));
   const firstInput = operation.inputs[0];
   const [params, setParams] = useState<Record<string, unknown>>(() => {
     const start = initialParameters(operation);
@@ -372,13 +376,15 @@ export function ParameterForm({
         gate={gate}
         shown={shown}
         running={running}
-        error={error}
+        failure={failure}
+        form={form}
         onRun={() =>
           onRun({
             operation: operation.id,
             parameters: { ...sent, name },
             ...(layerSql && originLayer ? { fromLayerId: originLayer.id } : {}),
             displayName,
+            form,
           })
         }
       />

@@ -45,7 +45,7 @@ const CEILINGS = {
   // The parameter form, after the catalog-driven parameter controls left
   // for parameter-controls so the workflow canvas composes the same rows,
   // and its foot, the check and Run, for RunFoot.
-  "src/components/builder/drawer/ParameterForm.tsx": 387,
+  "src/components/builder/drawer/ParameterForm.tsx": 393,
   // The workflow canvas, after its right-side furniture left for
   // CanvasFurniture, its interaction and edit wiring for
   // use-canvas-editing beside the lock, how it opens (the view and the

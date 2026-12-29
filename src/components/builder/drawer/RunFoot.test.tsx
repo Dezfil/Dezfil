@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountForm } from "@/components/testing/field-host";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import { RunFoot, runningWords } from "./RunFoot";
+import type { RunFailure } from "./use-author-step";
 import type { DryRunGate } from "./use-dry-run";
 
 let form: ReturnType<typeof mountForm>;
@@ -10,8 +11,10 @@ afterEach(() => form.unmount());
 
 const preview = { rowCount: 3, geometry: "classified", geometryType: "POLYGON", warnings: [] } as const;
 const answered: DryRunGate = { state: "ready", preview: { ...preview, warnings: [] } };
+const FORM = Symbol("this form");
+const failed: RunFailure = { tool: "Buffer", form: FORM, end: { kind: "failed", detail: "An unexpected server error occurred." } };
 const draw = (running: string | null, over: Partial<Parameters<typeof RunFoot>[0]> = {}) =>
-  form.render(<RunFoot waitingFor={null} complete gate={answered} shown={answered.preview} running={running} error={null} onRun={() => {}} {...over} />);
+  form.render(<RunFoot waitingFor={null} complete gate={answered} shown={answered.preview} running={running} failure={null} form={FORM} onRun={() => {}} {...over} />);
 const run = () => form.one("[data-form-run]");
 
 describe("a tool that runs", () => {
@@ -42,7 +45,7 @@ describe("a tool that runs", () => {
     await draw("Buffer");
     await form.settle();
     expect(places()).toEqual([runningWords("Buffer")]);
-    await draw("Buffer", { error: null });
+    await draw("Buffer", { failure: null });
     await form.settle();
     expect(places()).toEqual([runningWords("Buffer")]);
     await draw(null);
@@ -67,16 +70,39 @@ describe("the focus after a run", () => {
     await form.press(run());
     await draw("Buffer");
     run().blur();
-    await draw(null, { error: "It failed." });
+    await draw(null, { failure: failed });
     expect(form.document.activeElement).toBe(run());
   });
 
   it("stays where the person went meanwhile", async () => {
-    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running={null} error={null} onRun={() => {}} /></>);
+    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running={null} failure={null} form={FORM} onRun={() => {}} /></>);
     await form.press(run());
-    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running="Buffer" error={null} onRun={() => {}} /></>);
+    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running="Buffer" failure={null} form={FORM} onRun={() => {}} /></>);
     form.one("input").focus();
-    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running={null} error="It failed." onRun={() => {}} /></>);
+    await form.render(<><input /><RunFoot waitingFor={null} complete gate={answered} shown={null} running={null} failure={failed} form={FORM} onRun={() => {}} /></>);
     expect(form.document.activeElement).toBe(form.one("input"));
+  });
+});
+
+describe("what is said of a run that failed", () => {
+  const note = () => form.one("[data-form-error]");
+
+  it("stands by the button and interrupts, with the server's words closed behind it", async () => {
+    await draw(null, { failure: failed });
+    expect(note().getAttribute("role")).toBe("alert");
+    expect(note().textContent).toBe("Buffer didn’t finish. Your settings are kept, so you can run it again.Technical detailAn unexpected server error occurred.");
+    expect(form.one("details").hasAttribute("open")).toBe(false);
+    expect(run().disabled).toBe(false);
+  });
+
+  it("speaks of no settings in the form of another tool", async () => {
+    await draw(null, { failure: { ...failed, form: Symbol("an earlier form") } });
+    expect(note().textContent).toContain("Buffer didn’t finish.");
+    expect(note().textContent).not.toContain("settings");
+  });
+
+  it("is the server's sentence alone where that says what to do", async () => {
+    await draw(null, { failure: { ...failed, end: { kind: "refused", words: "A table named “a” already exists." } } });
+    expect(note().textContent).toBe("A table named “a” already exists.");
   });
 });

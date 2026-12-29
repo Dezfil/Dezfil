@@ -139,7 +139,8 @@ export function DrawerContents({
             geometryType: outcome.geometryType,
             spatial: outcome.spatial,
             layerName: outcome.layerName,
-            notice: outcome.notice ?? "",
+            notice: outcome.notice,
+            end: outcome.end,
           },
         });
       });
@@ -167,7 +168,7 @@ export function DrawerContents({
           title={face.operation.label}
           mark={markOf(face.operation)}
           onBack={() => {
-            authoring.clearError();
+            authoring.clearFailure();
             setFace({ kind: "picking" });
           }}
           onDismiss={() => onDone?.()}
@@ -189,7 +190,7 @@ export function DrawerContents({
             : null
         }
             running={authoring.running}
-            error={authoring.error}
+            failure={authoring.failure}
             onRun={run}
           />
         </FaceBody>

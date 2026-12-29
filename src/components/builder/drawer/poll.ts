@@ -12,7 +12,7 @@
  * rather than only the last.
  */
 export interface PollOptions<T> {
-  read: () => Promise<T>;
+  read: (signal?: AbortSignal) => Promise<T>;
   done: (value: T) => boolean;
   /** Reported for every reading, terminal or not. */
   onReading?: (value: T) => void;
@@ -21,7 +21,17 @@ export interface PollOptions<T> {
    * itself is unaffected — it is in the lane, and its outcome stays readable. */
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** How long to ask on after an answer was lost, and which failures are
+   * that. The time starts anew with every answer that comes. Without it the
+   * first failure ends the poll. */
+  patience?: { forMs: number; lost: (cause: unknown) => boolean };
 }
+
+/** Between two questions while no answer comes. */
+const LOST_INTERVAL_MS = 2_000;
+/** How long one question may stay without an answer: a cut line says nothing
+ * by itself for minutes. */
+const LOST_AFTER_MS = 10_000;
 
 export class PollAbandoned extends Error {
   constructor() {
@@ -40,15 +50,41 @@ export async function pollUntilTerminal<T>({
   intervalMs = 700,
   timeoutMs = 15 * 60 * 1000,
   signal,
+  patience,
 }: PollOptions<T>): Promise<T> {
   const deadline = Date.now() + timeoutMs;
+  let lostSince: number | null = null;
+  const goOn = () => {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  };
+  const pause = async (ms: number) => {
+    goOn();
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    goOn();
+  };
   for (;;) {
-    const value = await read();
+    let value: T;
+    try {
+      value = await read(patience ? heardFor(LOST_AFTER_MS, signal) : signal);
+    } catch (cause) {
+      goOn();
+      if (!patience?.lost(cause)) throw cause;
+      lostSince ??= Date.now();
+      if (Date.now() - lostSince >= patience.forMs) throw cause;
+      await pause(LOST_INTERVAL_MS);
+      continue;
+    }
+    lostSince = null;
     onReading?.(value);
     if (done(value)) return value;
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    goOn();
     if (Date.now() > deadline) throw new PollAbandoned();
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    await pause(intervalMs);
   }
+}
+
+/** Ends with the poll, or when no answer came in time. */
+function heardFor(ms: number, signal?: AbortSignal): AbortSignal {
+  const late = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, late]) : late;
 }

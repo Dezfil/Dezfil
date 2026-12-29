@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ErrorNote } from "../../ui/ErrorNote";
 import { Button } from "../../ui/Button";
 import { StateNews } from "../../ui/StateCard";
 import { resultKindWord } from "../../geometry-class";
+import { RunEndNote } from "./RunEndNote";
+import type { RunFailure } from "./use-author-step";
 import type { DryRunGate, DryRunPreview } from "./use-dry-run";
 import styles from "./RunFoot.module.css";
 
@@ -21,7 +22,8 @@ export function RunFoot({
   gate,
   shown,
   running,
-  error,
+  failure,
+  form,
   onRun,
 }: {
   /** What the form still needs, as a sentence; null when nothing is absent. */
@@ -34,7 +36,10 @@ export function RunFoot({
   /** The tool that runs now, by its label. It may be another one than this
    * form's, started before the panel was closed and opened again. */
   running: string | null;
-  error: string | null;
+  /** What went wrong with the last run, whichever form asked for it. */
+  failure: RunFailure | null;
+  /** This form. */
+  form: symbol;
   onRun: () => void;
 }) {
   const ready = complete && gate.state === "ready";
@@ -84,7 +89,7 @@ export function RunFoot({
       {/* **A refusal renders where the user is looking** — beside
           the action that was refused, with every entered value preserved and
           the same form retryable. */}
-      {error && <ErrorNote message={error} data-form-error />}
+      {failure && <RunEndNote end={failure.end} tool={failure.tool} kept={failure.form === form} data-form-error />}
 
       <StateNews of={running} words={words} />
       <Button

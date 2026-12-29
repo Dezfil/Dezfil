@@ -103,7 +103,7 @@ describe("the surfaces that show a kind as a fact", () => {
       <TablePicker tables={[table("MULTIPOLYGON")]} recipes={[]} accepts={["polygon"]} value="stations" onPick={() => {}} label="Table" />,
     );
     expect(text(picked)).toContain("1,234 features · Polygons");
-    const made: RunSuccess = { tool: "Buffer", table: "stations_buffer", rows: 12, geometryType: "MULTIPOLYGON", spatial: true, layerName: null, notice: "Done." };
+    const made: RunSuccess = { tool: "Buffer", table: "stations_buffer", rows: 12, geometryType: "MULTIPOLYGON", spatial: true, layerName: null, notice: "Done.", end: null };
     expect(text(renderToStaticMarkup(<SuccessFace made={made} onRunAnother={() => {}} onDone={() => {}} />))).toContain("12 rows · Polygons");
     const face = (m: RunSuccess) => text(renderToStaticMarkup(<SuccessFace made={m} onRunAnother={() => {}} onDone={() => {}} />));
     expect(face({ ...made, geometryType: null, spatial: false })).toContain("12 rows · No geometry");
