@@ -20,11 +20,11 @@ import styles from "./PublishPopover.module.css";
  */
 export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: string }) {
   const pause = usePublishedPause();
-  const fields = (heading: string) => (
+  const fields = (
     <SharedFields
       mapId={map.id}
       revision={sharedFieldsRevision(map)}
-      heading={heading}
+      published={map.published}
       filteredRows={sendsFilteredRows(map)}
       locked
       readOnly
@@ -41,7 +41,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
         </div>
         <div className={styles.scroll} data-publish-scroll>
           <div className={styles.rule} />
-          {fields("Fields this will share")}
+          {fields}
         </div>
       </div>
     );
@@ -72,7 +72,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
           title={`Only ${owner} can change this`}
           text={`The settings below and unpublishing are up to ${owner}. Ask ${owner} for the link.`}
         />
-        {fields("Shared fields")}
+        {fields}
         <div className={styles.rule} />
         <ReaderControls mapId={map.id} publishedAt={map.publishedAt} locked why={`Only ${owner} can change this`} />
       </div>

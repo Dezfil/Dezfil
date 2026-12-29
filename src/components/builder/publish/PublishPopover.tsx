@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/icons";
 import { PreviewButton } from "../../map-preview/preview-door";
 import { useDraftChoices } from "./draft-choices";
+import { fieldsHeading, fieldsUnread } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
 import { ReaderControls } from "./ReaderControls";
 import { ReaderOptions } from "./ReaderOptions";
@@ -76,7 +77,7 @@ function summarize(layers: LayerFieldsStatement[]): string {
 export function SharedFields({
   mapId,
   revision,
-  heading,
+  published,
   filteredRows,
   locked,
   readOnly = false,
@@ -87,8 +88,8 @@ export function SharedFields({
    * refreshes while the popover is open, so it keeps matching the
    * wire. */
   revision: string;
-  /** "Shared fields" once published; the future tense before. */
-  heading: string;
+  /** Readers have the fields already, or will once the map is published. */
+  published: boolean;
   /** Readers receive rows that a filter on the map hides. */
   filteredRows: boolean;
   /** Held by the instance's rule on who may publish: shown, not changed. */
@@ -111,14 +112,14 @@ export function SharedFields({
         response = await fetch(`/api/maps/${mapId}/published-fields`);
       } catch {
         // The voice rule (R10): a user sentence, not the engine's.
-        throw new Error("The shared fields couldn't be loaded.");
+        throw new Error(fieldsUnread(published));
       }
       if (!response.ok) throw new Error(await readApiError(response));
       const body = (await response.json()) as {
         layers: LayerFieldsStatement[];
       };
       return body.layers;
-    }, [mapId]),
+    }, [mapId, published]),
     `${mapId}|${revision}`,
   );
 
@@ -257,7 +258,7 @@ export function SharedFields({
         <span className={styles.fieldsCaret} data-open={open || undefined}>
           <CaretIcon />
         </span>
-        {heading}
+        {fieldsHeading(published)}
         {shown !== null && (
           <span className={styles.fieldsCount}>{summarize(shown)}</span>
         )}
@@ -574,7 +575,7 @@ export function PublishPopover({
             <SharedFields
               mapId={map.id}
               revision={revision}
-              heading="Shared fields"
+              published
               filteredRows={sendsFilteredRows(map)}
               locked={!!refusal}
               onLayerChange={onChange}
@@ -645,7 +646,7 @@ export function PublishPopover({
             <SharedFields
               mapId={map.id}
               revision={revision}
-              heading="Fields this will share"
+              published={false}
               filteredRows={sendsFilteredRows(map)}
               locked={false}
               onLayerChange={onChange}

@@ -93,7 +93,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 ## Publish a map
 
 1. Open the map in the builder and click **Publish** at the top right.
-2. Click **Fields this will share** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
+2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
 3. Under **Opens in** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
 4. Click **Publish map**.
 
@@ -101,13 +101,13 @@ You should see **Published**, the link, **Copy link** and **Open**.
 
 Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 
-By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its pop-ups show. **Reset to automatic** restores the default. Once published, the row reads **Shared fields**.
+By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its pop-ups show. **Reset to automatic** restores the default. Once published, the row reads **Fields readers can see**.
 
 A layer drawn as cells, such as hex bins, shares only the cells' computed values.
 
 **Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get), with your choices.
 
-![The publish panel of a published map, under its link: the Shared fields row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
+![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
 To change what readers get later, click **Published** at the top right. The link stays:
 
