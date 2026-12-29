@@ -1652,9 +1652,9 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/projects/ProjectHome.module.css :: .exportNote",
+    "id": "src/components/projects/ProjectNotice.module.css :: .text",
     "elements": [
-      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <p.exportNote> {typeof exportNote === \"string\" ? export"
+      "src/components/projects/ProjectNotice.tsx :: ProjectNotice <p.text> {note.text}"
     ]
   },
   {
@@ -1669,13 +1669,6 @@
       "src/components/projects/RecentList.tsx :: RowContent <span> {whereLine(it.where)}",
       "src/components/sharing/LastChanged.tsx :: LastChanged <span.fact.head> {head ? <span className={styles.headText",
       "src/components/sharing/LastChanged.tsx :: LastChanged <span.headText> {label}"
-    ]
-  },
-  {
-    "layer": "digits",
-    "id": "src/components/ProjectsScreen.module.css :: .exportNote",
-    "elements": [
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <p.exportNote> {exportNote}"
     ]
   },
   {

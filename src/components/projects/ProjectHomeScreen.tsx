@@ -45,7 +45,9 @@ import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
 import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { useSignedInSqlName } from "../sharing/signed-in";
-import { LeaveProjectDialog, ownsFiledWork } from "./LeaveProjectDialog";
+import { LeaveProjectDialog } from "./LeaveProjectDialog";
+import { ownPages } from "./leaving";
+import { ProjectNotice } from "./ProjectNotice";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
 import {
@@ -153,6 +155,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   // After a successful delete the route is dead: nothing repaints while
   // the navigation lands.
   const [left, setLeft] = useState(false);
@@ -454,7 +457,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               }}
             />
           ) : (
-            <h1>{record.name}</h1>
+            <h1 ref={titleRef}>{record.name}</h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
@@ -570,9 +573,11 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         />
       )}
       {!exportNote ? null : typeof exportNote === "string" || exportNote.tone === "ok" ? (
-        <p className={styles.exportNote} role="status">
-          {typeof exportNote === "string" ? exportNote : exportNote.text}
-        </p>
+        <ProjectNotice
+          note={typeof exportNote === "string" ? { text: exportNote } : exportNote}
+          landing={titleRef}
+          onDismiss={() => setExportNote(null)}
+        />
       ) : (
         <ErrorNote tone={exportNote.tone} message={exportNote.text} onDismiss={() => setExportNote(null)} />
       )}
@@ -735,11 +740,12 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <LeaveProjectDialog
           projectId={id}
           projectName={record.name}
-          ownsWork={ownsFiledWork(state.value, id, me)}
+          own={ownPages(state.value, id, me)}
+          tables={tables}
           onClose={() => setLeaving(false)}
-          onDone={(notice) => {
+          onDone={(note) => {
             if (!ownsAction(renderedAction)) return;
-            departure.remember(notice);
+            departure.remember(note);
             setLeft(true);
             router.push("/projects");
           }}

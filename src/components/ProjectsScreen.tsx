@@ -34,7 +34,9 @@ import { readPictureListing } from "./picture-poll";
 import { useLimitMark } from "./use-instance-rules";
 import { PicturePoll } from "./PicturePoll";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
-import { LeaveProjectDialog, ownsFiledWork } from "./projects/LeaveProjectDialog";
+import { LeaveProjectDialog } from "./projects/LeaveProjectDialog";
+import { ownPages, type ProjectNote } from "./projects/leaving";
+import { ProjectNotice } from "./projects/ProjectNotice";
 import { useDepartureNotice } from "./projects/departure-notice";
 import { deleteQuestion } from "./projects/project-words";
 import { useSignedInSqlName } from "./sharing/signed-in";
@@ -104,7 +106,8 @@ export function ProjectsScreen({
   const limit = useLimitMark("projects", world ? `${world.projects.length} ${nameProblem?.words}` : null);
   const [creating, setCreating] = useState(false);
   const [exporting, setExporting] = useState<{ id: string; name: string } | null>(null);
-  const [exportNote, setExportNote] = useState<string | null>(departureNotice);
+  // How the last act on a project went: left, exported or handed over.
+  const [note, setNote] = useState<ProjectNote | null>(departureNotice);
   useEffect(() => clearDeparture(), [clearDeparture]);
   const [leaving, setLeaving] = useState<ProjectOverview | null>(null);
   // The share dialog, the owner's, opened from a card's Share action.
@@ -516,6 +519,8 @@ export function ProjectsScreen({
         </div>
       </div>
 
+      {note && <ProjectNotice note={note} landing={titleRef} onDismiss={() => setNote(null)} />}
+
       <div className={gallery.scroller}>
         <ListArea
           shown={place}
@@ -584,11 +589,6 @@ export function ProjectsScreen({
       </div>
       {world && settled && <PictureRendererNotice shown={rendererNotice} />}
 
-      {exportNote && (
-        <p className={styles.exportNote} role="status">
-          {exportNote}
-        </p>
-      )}
       {exporting && (
         <ExportProjectDialog
           projectId={exporting.id}
@@ -596,7 +596,7 @@ export function ProjectsScreen({
           onClose={() => setExporting(null)}
           onDone={(message) => {
             setExporting(null);
-            setExportNote(message);
+            setNote({ text: message });
           }}
         />
       )}
@@ -604,12 +604,13 @@ export function ProjectsScreen({
         <LeaveProjectDialog
           projectId={leaving.id}
           projectName={leaving.name}
-          ownsWork={ownsFiledWork(world, leaving.id, me)}
+          own={ownPages(world, leaving.id, me)}
+          tables={world.tables}
           onClose={() => setLeaving(null)}
-          onDone={(notice) => {
+          onDone={(left) => {
             mutate((current) => ({ ...current, projects: current.projects.filter(p => p.id !== leaving.id) }));
             setLeaving(null);
-            setExportNote(notice);
+            setNote(left);
             setDepartures((n) => n + 1);
             refresh().catch(() => retry());
           }}
@@ -632,7 +633,7 @@ export function ProjectsScreen({
             // Handed over: the card re-reads as its new Editor's.
             setSharing(null);
             invalidateProjects();
-            setExportNote(sentence);
+            setNote({ text: sentence });
             refresh().catch(() => {
               /* A failed re-read keeps what is shown; the next load
                  reads the truth */

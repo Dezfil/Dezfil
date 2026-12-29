@@ -62,8 +62,8 @@ DEZFIL_DATA_DIR=$(mktemp -d "$PWD/.claude/test-data/leave-browser-XXXXXX") \
   DEZFIL_BASE_URL=http://127.0.0.1:3391 npx playwright test e2e/project-leave.spec.ts
 ```
 
-The four cases exercise Viewer/Editor and live/frozen owners, each across grid,
-list and home. Record browser results only from an observed run, retaining
+Four cases exercise Viewer/Editor and live/frozen owners, each across grid, list
+and home; the fifth leaves with data at stake and with broken and lost answers. Record browser results only from an observed run, retaining
 `test-results` screenshots:
 
 1. In Projects, reveal the member's card bundle: Export then the exit glyph,
@@ -75,12 +75,16 @@ list and home. Record browser results only from an observed run, retaining
    dialog. Read: “You will no longer see this project or work you could access
    only through it. Its owner can add you again.” With owned work, also read:
    “What you created here stays yours and stays in the project. You still find
-   it in your own lists.” No request has been sent.
+   it in your own lists.” Where a map or workflow of the member's reads data that
+   only this project shares with them, the dialog then names it. No request to
+   leave has been sent.
 4. Tab reaches Cancel; Shift+Tab wraps to Leave project; Tab wraps to Cancel.
    Cancel and Escape both close without a request and restore the entrance.
 5. Confirm with Enter. Exactly one Leave request succeeds. The project
-   disappears; home returns to Projects with “You left <name>.”; bundle
-   departure focuses Search projects. Reopening the old URL shows the absent
+   disappears; home returns to Projects. The note under the search row reads
+   “You left <name>.” With owned work it adds where that is still found, with a
+   link to the first of these pages; its cross puts it away. Bundle departure
+   focuses Search projects. Reopening the old URL shows the absent
    state. Owned maps still report the project identity for withdrawal.
 6. Open Maps and its project filter. The departed project is absent and the
    independent project remains. Owned maps still appear in the list. Open

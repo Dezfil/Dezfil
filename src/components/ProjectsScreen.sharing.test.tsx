@@ -21,6 +21,9 @@ import { ProjectsScreen } from "./ProjectsScreen";
 const view = vi.hoisted(() => ({ value: "grid" as "grid" | "list", peopleAsked: [] as string[][] }));
 const spies = vi.hoisted(() => ({ push: vi.fn(), invalidateProjects: vi.fn(), refresh: vi.fn(async () => {}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: spies.push }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
 vi.mock("./use-view-prefs", async (original) => ({
   ...(await original<typeof import("./use-view-prefs")>()),
@@ -179,7 +182,7 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     function Visit() {
       const { remember } = useDepartureNotice();
       const [projects, show] = useState(false);
-      return <><button onClick={() => { remember("You left Berlin housing study."); show(true); }}>Arrive</button>
+      return <><button onClick={() => { remember({ text: "You left Berlin housing study." }); show(true); }}>Arrive</button>
         <button onClick={() => show(value => !value)}>Navigate</button>{projects && <ProjectsScreen />}</>;
     }
     await act(async () => root.render(<SignedIn account={bo}><Visit /></SignedIn>));
@@ -206,6 +209,38 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     expect(q('p[role="status"]')?.textContent).toBe("You left Berlin housing study.");
     expect(spies.invalidateProjects).toHaveBeenCalled();
     expect(spies.refresh).toHaveBeenCalled();
+  });
+
+  it("says above the list where one's own work is found after leaving, and lets one put that away", async () => {
+    const shown = world.value as ProjectsWorld;
+    const own = { projectId: "berlin", owner: bo, layerCount: 0, updatedAt: "2026-09-02T00:00:00Z", layerColors: [] };
+    world.value = {
+      ...shown,
+      maps: [{ ...own, id: "m", name: "Rents" } as unknown as ProjectsWorld["maps"][number]],
+      tables: [{ id: "t", name: "rents", projectIds: ["berlin"], owner: bo } as unknown as ProjectsWorld["tables"][number]],
+    };
+    try {
+      await mount();
+      await click(button("Leave Berlin housing study"));
+      await click(host.document.querySelectorAll("button").find((b) => b.textContent === "Leave project"));
+      const notice = q("[data-project-notice]")!;
+      expect(notice.querySelector('p[role="status"]')?.textContent)
+        .toBe("You left Berlin housing study. Your own work stays in it, and you still find it in Maps and Data.");
+      const link = notice.querySelector("a");
+      expect([link?.textContent, link?.getAttribute("href")]).toEqual(["Open Maps", "/maps"]);
+      // Under the search row and over the list.
+      const rows = notice.parentElement!.childNodes as HostElement[];
+      const at = rows.indexOf(notice);
+      expect(rows[at - 1].querySelector('input[aria-label="Search projects"]')).not.toBeNull();
+      expect(rows[at + 1].querySelector('button[aria-label="Export Port traffic"]')).not.toBeNull();
+      const cross = notice.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Dismiss")!;
+      cross.focus();
+      await click(cross);
+      expect(q("[data-project-notice]")).toBeNull();
+      expect(host.document.activeElement).toBe(q("h1"));
+    } finally {
+      world.value = shown;
+    }
   });
 
   it("moves focus to search after a departure, only once the confirmation has released the page", async () => {
@@ -265,7 +300,7 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     await click(q("[data-hand-over-confirm]"));
     expect(calls).toContain("POST /api/projects/port/transfer");
     expect(q("[data-share-dialog]")).toBeNull();
-    expect(q('p[role="status"]')?.textContent).toBe("Ada Okafor owns Port traffic now.");
+    expect(q("[data-project-notice]")?.querySelector('p[role="status"]')?.textContent).toBe("Ada Okafor owns Port traffic now.");
     expect(spies.invalidateProjects).toHaveBeenCalled();
     expect(spies.refresh).toHaveBeenCalled();
   });

@@ -27,7 +27,7 @@ order: 7
 A project holds maps, workflows and datasets. The people you share it with reach everything filed in it. Work in no project stays private to its owner. To share one map and what it brings, give it a project of its own.
 
 1. Open **Projects** in the side menu and click **New project**.
-2. Type a **Name** of up to 120 characters and click **Create**. You should see the new project's card.
+2. Type a **Name** and click **Create**. You should see the new project's card.
 3. Open the project and click **Add items**. The dialog has a tab each for **Maps**, **Workflows** and **Data**.
 4. Tick what you want and click the button that counts it, such as **Add 3 items**. You should see the items in the project's sections.
 
@@ -86,7 +86,7 @@ In the **Share** dialog, the project's owner can:
 
 After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner. The new owner needs an active account.
 
-To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. What you made there stays yours, and stays in it.
+To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. The question names which of your maps and workflows lose data. What you made there stays yours, and stays in it.
 
 To delete a project you own, click **⋯**, pick **Delete project** and confirm. Only the project goes: each item stays with its owner. Its people lose access to it.
 
@@ -186,7 +186,7 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **The project says "Read-only for now".** Its owner's account is deactivated, so nobody can add to it or change that owner's maps and workflows. An admin can turn the account back on.
 
-**The person you want to add is not found: "No account with that name." or "No account with that email."** An invited person is found once they use their sign-in link. Someone's email address must be whole.
+**The person you want to add is not found: "No account with that name." or "No account with that email."** An invited person is found once they use their sign-in link.
 
 **The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**, such as `https://intranet.example.com`.
 

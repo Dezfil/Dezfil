@@ -235,11 +235,13 @@
   flex-direction: column;
 }
 
+/* Long names make a long text: it scrolls, and the buttons stay. */
 .dialogHead {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 16px 18px 12px;
+  overflow-y: auto;
 }
 
 .dialogHead strong {
@@ -260,24 +262,26 @@
   font-weight: 600;
 }
 
+/* What leaving costs, told when it has been found out. */
+.losing {
+  display: block;
+}
+
+.losing:not(:empty) {
+  margin-top: 6px;
+}
+
+.dialogNote {
+  flex: none;
+  margin: 0 18px;
+}
+
 .dialogFoot {
   display: flex;
+  flex: none;
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 18px 16px;
-}
-
-/* The export outcome: the host owns the notice the
-   closing dialog cannot keep. */
-.exportNote {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
-  font-size: var(--text-body);
-  color: var(--fg-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The ⋯ menu: its trigger takes the secondary button's dress at the

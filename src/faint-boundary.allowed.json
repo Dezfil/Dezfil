@@ -824,6 +824,7 @@
       "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn>",
       "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
       "src/components/map/StageStack.tsx :: StageStack <StageButton.compassBtn.hint.iconBtn.stageBtn>",
+      "src/components/projects/ProjectNotice.tsx :: ProjectNotice <IconButton.dismiss.hint.iconBtn>",
       "src/components/set-geometry/SetGeometryControls.tsx :: SetGeometryControls <IconButton.hint.iconBtn.swap>",
       "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <IconButton.hint.iconBtn.rowAct>",
