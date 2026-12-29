@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   cardCounts,
-  contentsWords,
   filterProjects,
   isEmptyProject,
   projectPictures,
@@ -117,10 +116,7 @@ describe("counts that drop zeros", () => {
     expect(cardCounts(partial, 0).size).toBe("≥ 2 KB");
   });
 
-  it("words each non-zero kind for the list, and names emptiness", () => {
-    expect(contentsWords(overview({ mapCount: 1, tableCount: 2 }), 0)).toEqual(["1 map", "2 datasets"]);
-    expect(contentsWords(overview({ mapCount: 0, tableCount: 0 }), 1)).toEqual(["1 workflow"]);
-    expect(contentsWords(overview({}), 0)).toEqual([]);
+  it("names emptiness", () => {
     expect(isEmptyProject(overview({}), 0)).toBe(true);
     expect(isEmptyProject(overview({}), 1)).toBe(false);
   });

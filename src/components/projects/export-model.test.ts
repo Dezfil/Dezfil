@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { MapOverview, TableListing } from "../api";
+import type { WorkflowListing } from "../workflow-model";
 import {
   datasetSub,
+  exportLine,
+  exportRows,
   footerStatus,
   groupSmall,
   mapRowMeta,
@@ -18,8 +22,11 @@ import {
 const ds = (over: Partial<ExportDatasetRow>): ExportDatasetRow => ({
   id: "t1",
   name: "stations",
+  qualifiedName: over.name ?? "stations",
+  owner: null,
   sizeBytes: 1024,
   source: "upload",
+  madeBy: null,
   projectIds: ["p1"],
   geometryColumn: "geometry",
   geometryType: "POINT",
@@ -33,19 +40,85 @@ describe("row facts and sub-line precedence", () => {
     expect(workflowRowMeta({ id: "w", name: "W", nodeCount: 4 })).toBe("4 nodes");
   });
 
+  const names = new Map([
+    ["p1", "Berlin"],
+    ["p2", "Atlas"],
+    ["p3", "Harbor"],
+  ]);
+  const sub = (over: Partial<ExportDatasetRow>) => {
+    const { owner, text } = datasetSub(ds(over), "p1", names);
+    return `${owner ? `[${owner}]` : ""}${text}`;
+  };
+
   it("shared wins over result; several memberships list alphabetically", () => {
-    const names = new Map([
-      ["p1", "Berlin"],
-      ["p2", "Atlas"],
-      ["p3", "Harbor"],
-    ]);
-    expect(datasetSub(ds({ source: "operation" }), "p1", names)).toBe(
-      "a result; its workflow makes it again",
+    expect(sub({ source: "operation", madeBy: "workflow", projectIds: ["p1", "p3", "p2"] })).toBe(
+      "also in Atlas, Harbor, included as a copy",
     );
-    expect(
-      datasetSub(ds({ source: "operation", projectIds: ["p1", "p3", "p2"] }), "p1", names),
-    ).toBe("also in Atlas, Harbor, included as a copy");
-    expect(datasetSub(ds({}), "p1", names)).toBe("");
+    expect(sub({})).toBe("");
+  });
+
+  it("says what calculated a dataset, and no more than the page knows", () => {
+    expect(sub({ source: "operation", madeBy: "workflow" })).toBe("Made by a workflow");
+    expect(sub({ source: "operation", madeBy: "tool" })).toBe("Made with a tool");
+    expect(sub({ source: "operation" })).toBe("A calculated result");
+  });
+
+  it("says whose dataset it is in front of the rest, or alone", () => {
+    const owner = "Jonas Weber";
+    expect(sub({ owner, source: "operation", madeBy: "workflow" })).toBe("[Jonas Weber]’s · Made by a workflow");
+    expect(sub({ owner, projectIds: ["p1", "p2"] })).toBe("[Jonas Weber]’s · also in Atlas, included as a copy");
+    expect(sub({ owner })).toBe("[Jonas Weber]’s dataset");
+  });
+});
+
+describe("the project's members, from the listings", () => {
+  const lena = { name: "Lena Vogel", sqlName: "lena" };
+  const jonas = { name: "Jonas Weber", sqlName: "jonas" };
+  const table = (id: string, name: string, owner: typeof lena, source = "upload") =>
+    ({
+      id, name, qualifiedName: owner === lena ? name : `${owner.sqlName}.${name}`, owner, source,
+      sizeBytes: 10, projectIds: ["p1"], geometryColumn: null, geometryType: null,
+    }) as unknown as TableListing;
+  const recipe = (id: string, origin: "workflow" | "builder", projectId: string | null, steps: unknown[]) =>
+    ({ id, name: id, origin, projectId, steps }) as unknown as WorkflowListing;
+  const rows = exportRows({
+    projectId: "p1",
+    maps: [{ id: "m1", name: "Survey", layerCount: 2, publishedAt: "2026-10-01" }] as unknown as MapOverview[],
+    tables: [
+      table("t1", "rates", lena, "operation"), table("t2", "rates", jonas, "operation"), table("t3", "buffers", lena, "operation"),
+      table("t4", "saved", lena, "operation"), table("t5", "gaps", jonas), table("t6", "hulls", lena, "operation"),
+    ],
+    recipes: [
+      recipe("rates", "workflow", "p1", [{ output: { id: "t1" }, otherOutputs: [{ id: "t2" }] }, { output: null }]),
+      recipe("buffers", "builder", null, [{ output: { id: "t3" } }]),
+      recipe("elsewhere", "workflow", "p2", [{ output: { id: "t6" } }]),
+    ],
+    me: "lena",
+  });
+
+  it("are the project's maps and workflows, and no tool or workflow that is filed elsewhere", () => {
+    expect(rows.maps).toEqual([{ id: "m1", name: "Survey", layerCount: 2, published: true }]);
+    expect(rows.workflows).toEqual([{ id: "rates", name: "rates", nodeCount: 2 }]);
+  });
+
+  it("say what made each dataset, every runner's result included, wherever the workflow is", () => {
+    expect(rows.datasets.map((d) => [d.id, d.madeBy])).toEqual([
+      ["t1", "workflow"], ["t2", "workflow"], ["t3", "tool"], ["t4", null], ["t5", null], ["t6", "workflow"],
+    ]);
+  });
+
+  it("name the owner of somebody else's alone", () => {
+    expect(rows.datasets.map((d) => d.owner)).toEqual([null, "Jonas Weber", null, null, "Jonas Weber", null]);
+  });
+});
+
+describe("the first line", () => {
+  it("says what the picked format gives, CSV beside GeoJSON included", () => {
+    const line = (as: string) =>
+      `One .zip file. The datasets, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
+    expect(exportLine("geoparquet")).toBe(line("GeoParquet"));
+    expect(exportLine("geojson")).toBe(line("GeoJSON or CSV"));
+    expect(exportLine("csv")).toBe(line("CSV"));
   });
 });
 
@@ -110,6 +183,17 @@ describe("the review tree (complete)", () => {
     );
     // No workflows folder when none are chosen.
     expect(rows.some((r) => r.label === "workflows/")).toBe(false);
+  });
+
+  it("names two people's datasets of one name as the archive does", () => {
+    const rows = treeRows({
+      file: "study",
+      maps: [],
+      workflows: [],
+      datasets: [ds({ name: "rates" }), ds({ name: "rates", qualifiedName: "jonas_weber.rates", owner: "Jonas Weber" })],
+      datasetSize: "2 KB",
+    });
+    expect(rows.filter((r) => r.depth === 2).map((r) => r.label)).toEqual(["rates.parquet", "jonas_weber.rates.parquet"]);
   });
 
   it("names datasets by their effective format, and claims no size for a conversion", () => {

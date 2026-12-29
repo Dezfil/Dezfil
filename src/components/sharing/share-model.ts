@@ -107,3 +107,10 @@ export function connectionLines(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([connection, datasets]) => ({ connection, datasets: [...datasets].sort() }));
 }
+
+/** People in a sentence, short enough to read: up to three by name, and
+ * from four on the first two and how many more: "Bo, Cy and 2 more people". */
+export function namesWithMore(names: readonly string[], noun = "people"): string {
+  if (names.length <= 3) return listNames(names);
+  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more ${noun}`;
+}

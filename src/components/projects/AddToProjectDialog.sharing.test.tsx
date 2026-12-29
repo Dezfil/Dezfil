@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "../sharing/signed-in";
+import { closePrivateState, openPrivateState } from "../auth/private-state";
 import { AddToProjectDialog } from "./AddToProjectDialog";
 import { AddItemsDialog } from "./AddItemsDialog";
 import type { DependencyWire, FilingSubject } from "./add-model";
@@ -17,10 +18,13 @@ import type { DependencyWire, FilingSubject } from "./add-model";
  * his own work and brings only what is his.
  */
 
-vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn() }));
+let fact: { name: string; role?: string; owner?: unknown } | null = null;
+vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn(), useProjectFact: () => fact }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };
+const cy = { name: "Cy Romero", sqlName: "cy" };
+const dee = { name: "Dee Marsh", sqlName: "dee" };
 const dep = (id: string, owner: typeof ada, producer: DependencyWire["producer"] = null): DependencyWire => ({
   id, name: id, qualifiedName: owner === bo ? id : `${owner.sqlName}.${id}`, owner, owned: owner === bo,
   source: "upload", rowCount: 3, projectIds: [], geometryColumn: "geom", geometryType: "POINT", producer,
@@ -34,7 +38,12 @@ const PROJECTS = [
   { id: "mine", name: "Quay survey", mapCount: 1, tableCount: 2, role: "owner" },
   { id: "berlin", name: "Berlin housing study", mapCount: 3, tableCount: 5, role: "editor", owner: ada },
   { id: "port", name: "Port traffic", mapCount: 2, tableCount: 3, role: "viewer", owner: ada },
+  { id: "rail", name: "Rail yards", mapCount: 1, tableCount: 1, role: "editor", owner: cy, ownerDeactivated: true },
 ];
+/** Who is in Bo's own project, as its people route answers him. */
+type Person = typeof ada & { role: string; deactivated: boolean };
+const member = (who: typeof ada, role = "viewer", deactivated = false): Person => ({ ...who, role, deactivated });
+let people: Person[] | "failed" | "pending";
 
 /** The workflow-origin listing: Berlin holds one workflow, Quay survey none. */
 const WORKFLOWS = [{ id: "w-bo", name: "Station catchments", projectId: "berlin" }];
@@ -48,6 +57,11 @@ beforeEach(() => {
   calls = [];
   refuse = null;
   done = null;
+  fact = null;
+  people = [member(bo, "owner"), member(cy, "editor"), member(dee)];
+  // No answer of the test before stands.
+  closePrivateState();
+  openPrivateState("bo");
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push({ url: input, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
@@ -55,6 +69,10 @@ beforeEach(() => {
     if (input === "/api/maps/m1/dependencies") return ok({ datasets: DEPS });
     if (input === "/api/recipes/w1/dependencies") return ok({ datasets: [] });
     if (input === "/api/projects" && method === "GET") return ok(PROJECTS);
+    if (input === "/api/projects/mine/people") {
+      if (people === "pending") return new Promise(() => {});
+      return people === "failed" ? { ok: false, status: 500, json: async () => ({}) } : ok({ people });
+    }
     if (input === "/api/recipes?origin=workflow") return ok({ recipes: WORKFLOWS });
     if (input.endsWith("/members")) {
       return refuse
@@ -86,6 +104,8 @@ const row = (name: string) => all("label").find((l) => l.textContent.includes(na
 /** A producing workflow's own row, apart from the datasets it makes. */
 const producerRow = (name: string) =>
   q("[data-producers]")!.querySelectorAll("label").find((l) => l.textContent.includes(name))!;
+/** What a project's row says of its people. */
+const who = (name: string) => row(name).querySelector("[data-project-people]")!.textContent;
 /** React's own change handler on a checkbox or radio: the node host fires no change events. */
 async function toggle(el: HostElement) {
   const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"))!;
@@ -94,11 +114,14 @@ async function toggle(el: HostElement) {
   await settle();
 }
 
-async function openMap() {
+const pick = (project: string) => toggle(row(project).querySelector('input[type="radio"]')!);
+const seen = () => q("[data-access]")!.textContent;
+
+async function openMap(projectId: string | null = null) {
   await act(async () => {
     root.render(
       <SignedIn account={bo}>
-        <AddToProjectDialog subject={{ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId: null }}
+        <AddToProjectDialog subject={{ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId }}
           onClose={() => {}} onDone={(o) => { done = o; }} onWithdrawn={() => {}} />
       </SignedIn>,
     );
@@ -116,13 +139,51 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(destinations.some((t) => t.includes("Port traffic"))).toBe(false);
   });
 
-  it("counts a destination's workflows as the share dialog does, beside its maps and datasets", async () => {
+  it("says who is in each project, and not what is in it", async () => {
     await openMap();
-    const meta = (name: string) => all('input[name="add-destination"]').find((r) => r.parentElement!.textContent.includes(name))!
-      .parentElement!.textContent;
-    expect(meta("Berlin housing study")).toContain("3 maps · 1 workflow · 5 datasets");
-    expect(meta("Quay survey")).toContain("1 map · 2 datasets");
-    expect(meta("Quay survey")).not.toContain("workflow");
+    expect(who("Quay survey")).toBe("Shared with Cy and Dee");
+    expect(who("Berlin housing study")).toBe("Ada Okafor’s project");
+    expect(who("New project")).toBe("Only you");
+    expect(q("[data-project-people]")!.parentElement!.parentElement!.textContent).not.toMatch(/\d+ (map|dataset|workflow)/);
+  });
+
+  it("counts nobody who is deactivated, and says one's own unshared project is one's own", async () => {
+    people = [member(bo, "owner"), member(cy, "editor", true)];
+    await openMap();
+    expect(who("Quay survey")).toBe("Only you");
+  });
+
+  it.each(["failed", "pending"] as const)("says nothing of the people of one's own project while their read is %s", async (state) => {
+    people = state;
+    await openMap();
+    expect(who("Quay survey")).toBe("");
+    // The move can be made meanwhile, so it is said without names.
+    await pick("Quay survey");
+    expect(seen()).toBe("Everyone in Quay survey will see the map and the data and workflows you tick.");
+    expect(row("rents").textContent).toContain("In Quay survey, only people who can already open this dataset will see its layer.");
+  });
+
+  it("does not offer a project whose owner is deactivated, by press or by Enter", async () => {
+    await openMap();
+    expect(who("Rail yards")).toBe("read-only for now");
+    expect(row("Rail yards").querySelector('input[type="radio"]')!.disabled).toBe(true);
+    expect(row("Berlin housing study").querySelector('input[type="radio"]')!.disabled).toBe(false);
+    const search = async (query: string) => {
+      const field = all("input").find((input) => input.getAttribute("aria-label") === "Find a project")!, props = () => (field as unknown as Record<string, Record<string, (e: unknown) => void>>)[Object.keys(field).find((k) => k.startsWith("__reactProps$"))!];
+      await act(async () => props().onChange({ target: { value: query } }));
+      await act(async () => props().onKeyDown({ key: "Enter", preventDefault() {} }));
+      await settle();
+    };
+    await search("Rail");
+    expect([all('input[name="add-destination"]').some((r) => (r as unknown as { checked: boolean }).checked), seen()]).toEqual([false, ""]);
+    await search("Berlin");
+    expect(seen()).toContain("Everyone in Berlin housing study");
+  });
+
+  it("asks who is in Bo's own project alone, never in somebody else's", async () => {
+    await openMap("berlin");
+    await pick("Quay survey");
+    expect(calls.map((c) => c.url).filter((url) => url.endsWith("/people"))).toEqual(["/api/projects/mine/people"]);
   });
 
   it("starts with Bo's own datasets and the workflow of his that makes them, each a box of its own", async () => {
@@ -179,7 +240,125 @@ describe("the Add-to-project dialog as an Editor", () => {
   });
 });
 
+describe("who will see it, said before it is put in", () => {
+  it("is empty and announced until a project is picked", async () => {
+    await openMap();
+    expect(q("[data-access]")!.getAttribute("role")).toBe("status");
+    expect(seen()).toBe("");
+  });
+
+  it("names the people of one's own project, with what is ticked to go along", async () => {
+    await openMap();
+    await pick("Quay survey");
+    expect(seen()).toBe("Cy Romero and Dee Marsh will see the map and the data and workflows you tick.");
+    expect(q("[data-access]")!.querySelectorAll("b").map((b) => b.textContent)).toEqual(["Cy Romero and Dee Marsh"]);
+    await toggle(producerRow("Station catchments").querySelector('input[type="checkbox"]')!);
+    expect(seen()).toBe("Cy Romero and Dee Marsh will see the map and the data you tick.");
+  });
+
+  it("says of somebody else's project that everyone in it will, and names nobody", async () => {
+    await openMap();
+    await pick("Berlin housing study");
+    expect(seen()).toBe("Everyone in Berlin housing study will see the map and the data and workflows you tick.");
+  });
+
+  it("says who will no longer see a map that leaves one's own project", async () => {
+    people = [member(bo, "owner"), member(ada), member(cy, "editor", true), member(dee)];
+    await openMap("mine");
+    expect(who("Quay survey")).toBe("current project");
+    await pick("Berlin housing study");
+    expect(seen()).toBe(
+      "Everyone in Berlin housing study will see the map and the data and workflows you tick. " +
+        "People who are only in Quay survey will no longer see the map.",
+    );
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    expect(seen()).toBe("Ada Okafor and Dee Marsh will no longer see the map.");
+  });
+
+  it("says what the people will miss of a dataset that stays behind", async () => {
+    await openMap();
+    const missing = (name: string) => row(name).querySelector("[data-missing-layer]")?.textContent ?? null;
+    expect(missing("rents")).toBeNull();
+    await pick("Quay survey");
+    const line = "In Quay survey, only people who can already open this dataset will see its layer.";
+    expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, line, null]);
+    await toggle(row("blocks").querySelector('input[type="checkbox"]')!);
+    expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, line, line]);
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, null, null]);
+  });
+
+  it("says a ticked workflow leaves the project it is in", async () => {
+    await openMap();
+    const leaves = () => producerRow("Station catchments").querySelector("[data-moves-out]")?.textContent ?? null;
+    expect(leaves()).toBeNull();
+    await pick("Quay survey");
+    expect(leaves()).toBe("moves out of Berlin housing study");
+    await toggle(producerRow("Station catchments").querySelector('input[type="checkbox"]')!);
+    expect(leaves()).toBeNull();
+    await toggle(producerRow("Station catchments").querySelector('input[type="checkbox"]')!);
+    await pick("Berlin housing study");
+    expect(leaves()).toBeNull();
+  });
+});
+
+describe("the last button", () => {
+  const last = () => all("button").at(-1)!.textContent;
+  it("moves what is filed, and says where to", async () => {
+    await openMap("berlin");
+    expect(last()).toBe("Move");
+    await pick("Quay survey");
+    expect(last()).toBe("Move to Quay survey");
+    expect(host.document.body.textContent).toContain("Map · 2 datasets · 1 workflow");
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    expect(last()).toBe("Move to a new project");
+  });
+
+  it("adds what is not filed, by count", async () => {
+    await openMap();
+    await pick("Quay survey");
+    expect(last()).toBe("Add 4 items to Quay survey");
+  });
+});
+
 describe("the project-first picker as an Editor", () => {
+  const openPicker = async (projectId: string, over: object = {}) => {
+    await act(async () => {
+      root.render(
+        <SignedIn account={bo}>
+          <AddItemsDialog projectId={projectId} projectName="Quay survey"
+            catalogue={{ status: "ready", value: { maps: [], workflows: [], tables: [], ...over } }}
+            names={new Map()} members={{ workflows: new Set(), tables: new Set() }}
+            onRetryCatalogue={() => {}} onClose={() => {}} onDone={() => {}} />
+        </SignedIn>,
+      );
+    });
+    await settle();
+  };
+  const empty = () => q("[data-picker-empty]")!.textContent;
+
+  it("says why somebody else's map is not listed, where somebody else is in the project", async () => {
+    fact = { name: "Quay survey", role: "owner" };
+    await openPicker("mine", { maps: [{ id: "m2", name: "Rent map", projectId: "port", layerCount: 1, owner: ada }] });
+    expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
+    expect(host.document.body.textContent).toContain("Only your own work is listed.");
+    expect(all("button").at(-1)!.textContent).toBe("Add");
+  });
+
+  it("leaves other people out where one is alone", async () => {
+    fact = { name: "Quay survey", role: "owner" };
+    people = [member(bo, "owner"), member(cy, "editor", true)];
+    await openPicker("mine");
+    expect(empty()).toBe("You have no maps outside this project.");
+  });
+
+  it("asks nothing about the people of somebody else's project", async () => {
+    fact = { name: "Quay survey", role: "editor", owner: ada };
+    await openPicker("berlin");
+    expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
+    expect(calls).toEqual([]);
+  });
+
   it("offers Bo's own work alone and names what a picked map leaves out", async () => {
     await act(async () => {
       root.render(
@@ -205,7 +384,7 @@ describe("the project-first picker as an Editor", () => {
   });
 });
 
-describe("one's own work still filed in a project one no longer reaches", () => {
+describe("one's own work still filed in a project one is not in", () => {
   let withdrawn: unknown;
   async function open(subject: FilingSubject) {
     withdrawn = null;
@@ -227,7 +406,8 @@ describe("one's own work still filed in a project one no longer reaches", () => 
 
   it("offers to take a dataset out of it, by the identity its reads report", async () => {
     await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone", "mine"] });
-    expect(host.document.body.textContent).toContain("In a project you no longer reach.");
+    expect(q("[data-unreached-project]")!.querySelector("span")!.textContent)
+      .toBe("In a project you’re not in. Its people still see this dataset.");
     await click(takeOut());
     expect(patch()).toEqual([{ url: "/api/projects/gone/members", method: "PATCH", body: { removeTables: ["customers"], expectedRevisions: {} } }]);
     expect(withdrawn).toEqual({ projectIds: ["gone"] });
@@ -236,6 +416,8 @@ describe("one's own work still filed in a project one no longer reaches", () => 
 
   it("takes a map or a workflow out by its own kind", async () => {
     await open({ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId: "gone" });
+    expect(q("[data-unreached-project]")!.querySelector("span")!.textContent)
+      .toBe("In a project you’re not in. Its people still see this map. Moving it also takes it out of there.");
     await click(takeOut());
     await open({ kind: "workflow", id: "w1", name: "Station catchments", editRevision: "workflow-shown", projectId: "gone" });
     await click(takeOut());
@@ -247,7 +429,7 @@ describe("one's own work still filed in a project one no longer reaches", () => 
 
   it("says nothing of the kind for work filed only where one reaches, a Viewer's project included", async () => {
     await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["mine", "port"] });
-    expect(host.document.body.textContent).not.toContain("no longer reach");
+    expect(q("[data-unreached-project]")).toBeNull();
     expect(takeOut()).toBeUndefined();
   });
 

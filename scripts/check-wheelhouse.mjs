@@ -140,8 +140,8 @@ const SURFACE_RULES = new Set(["shadow", "blur", "fill"]);
 const CURSOR_NOTES = {
   "src/components/builder/BasemapPanel.module.css\tcursor\t.groupSection[data-inert=\"true\"] .groupEye":
     "census: correct - the IconButton is disabled whenever the section is inert",
-  "src/components/projects/AddToProjectDialog.module.css\tcursor\t.pRow[data-current]":
-    "census: correct - a label around a radio that is disabled when current",
+  "src/components/projects/AddToProjectDialog.module.css\tcursor\t.pRow[data-off]":
+    "census: correct - a label around a radio that is disabled while the project cannot be picked",
   "src/components/widgets/Widgets.module.css\tcursor\t.otherRow":
     "census: correct - a div, not a control",
   "src/components/workflow-canvas/WorkflowCanvas.module.css\tcursor\tspan.chip":

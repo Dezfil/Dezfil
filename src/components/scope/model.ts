@@ -156,18 +156,17 @@ export function headingLine(
   return scope.kind === "none" ? `${total} not in a project` : null;
 }
 
-/** Projects the reader no longer reaches, said without a name: one's own
- * work stays filed in a project one was removed from until one takes it
- * out, and the directory, which lists what one reaches, has no name for it. */
+/** Projects the reader is not in, said without a name and in the same words
+ * everywhere: one's own work stays filed in a project one has left or was
+ * taken out of until one takes it out, and the directory, which lists the
+ * projects one is in, has no name for it. */
 export function unreachedProjects(count: number): string {
-  return count === 1
-    ? "a project you no longer reach"
-    : `${count} projects you no longer reach`;
+  return count === 1 ? "a project you’re not in" : `${count} projects you’re not in`;
 }
 
 /** Membership identities as words: the names the directory knows,
  * alphabetical so order asserts nothing, then any it does not know as
- * projects the reader no longer reaches. */
+ * projects the reader is not in. */
 export function membershipNames(
   ids: readonly string[],
   names: ReadonlyMap<string, string>,
@@ -185,7 +184,7 @@ export function membershipNames(
  * in..."); elsewhere every membership is
  * a peer, alphabetical so order asserts nothing; none reads unfiled, and
  * only none: a membership the directory cannot name is a project the
- * reader no longer reaches. */
+ * reader is not in. */
 export function datasetProjectFact(
   projectIds: string[],
   scope: ProjectScope,

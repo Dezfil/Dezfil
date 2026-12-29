@@ -237,7 +237,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
-        "Opens on any Dezfil. Datasets as GeoParquet, maps and workflows as JSON.",
+        "One .zip file. The datasets, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.",
       ),
     ).toBeVisible();
     // Everything selected on open; the exact footer form (5 datasets:
@@ -252,7 +252,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
       dialog.getByText(`also in ${PB}, ${PC}, included as a copy`),
     ).toBeVisible();
     await expect(
-      dialog.getByText("a result; its workflow makes it again"),
+      dialog.getByText("Made by a workflow", { exact: true }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);

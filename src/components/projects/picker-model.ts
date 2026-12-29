@@ -204,11 +204,28 @@ export function pickerStatus(summary: Composed["summary"]): string {
   return parts.join(" · ");
 }
 
-/** The confirm button's label: every object that will join, counted once. */
+/** The confirm button's label: every object that will join, counted once,
+ * and no count while there is none. */
 export function pickerLabel(summary: Composed["summary"]): string {
   const total =
     summary.maps + summary.workflows + summary.datasets + summary.brought;
-  return `Add ${word(total, "item")}`;
+  return total === 0 ? "Add" : `Add ${word(total, "item")}`;
+}
+
+export const pickerTitle = (projectName: string): string => `Add items to ${projectName}`;
+
+/** The line under the title: why the list is short, and that a map or a
+ * workflow leaves the project it is in. */
+export const PICKER_LINE =
+  "Only your own work is listed. A map or workflow is in one project at a time, so adding it moves it here.";
+
+const KIND_PLURAL: Record<keyof PickerLists, string> = { maps: "maps", workflows: "workflows", datasets: "datasets" };
+
+/** A tab with nothing to offer: all of one's own work of the kind is in the
+ * project, or there is none. `others`: somebody else is in it, or may be. */
+export function pickerEmptyLine(tab: keyof PickerLists, others: boolean): string {
+  const line = `You have no ${KIND_PLURAL[tab]} outside this project.`;
+  return others ? `${line} Other people add their own.` : line;
 }
 
 /** What a picked map or workflow brings, by name, and what it depends on

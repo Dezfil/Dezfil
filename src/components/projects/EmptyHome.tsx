@@ -8,7 +8,7 @@ import { Spinner } from "../Spinner";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { KindIcon } from "./ProjectPicture";
 import type { CatalogueState } from "./home-read";
-import { recentHeading, recentItems, type RecentItem } from "./recent-model";
+import { NOTHING_TO_ADD, addableHeading, recentItems, type RecentItem } from "./recent-model";
 import { RecentCard, RecentRow, RecentStateRow } from "./RecentList";
 import { PictureCredit } from "../PictureCredit";
 import { readPictureListing } from "../picture-poll";
@@ -18,10 +18,10 @@ import styles from "./EmptyHome.module.css";
 
 /**
  * The empty project: the plate that says so and starts new things, then
- * the recent card — the last touched things across the workspace, the
- * kind first on every row, an Add on each of one's own (a Move where a
- * filed map or workflow would leave its project), and the owner's pill on
- * someone else's, which is not one's to file. The card and its rows are
+ * the recent card — what the reader last touched of their own work outside
+ * the project, the kind first on every row, with an Add on each (a Move
+ * where a filed map or workflow would leave its project). Someone else's
+ * work is not one's to file and is not listed. The card and its rows are
  * RecentList's filing form. Presentation only: the home owns the reads,
  * the creates and the filing; while a recent map waits for its picture,
  * the workspace's maps listing is asked again for the pictures alone.
@@ -30,7 +30,6 @@ import styles from "./EmptyHome.module.css";
 export function EmptyHome({
   projectId,
   projectName,
-  instanceName,
   catalogue,
   exclude,
   names,
@@ -46,7 +45,8 @@ export function EmptyHome({
 }: {
   projectId: string;
   projectName: string;
-  instanceName: string | null;
+  /** Not said here any more: the heading names the project. */
+  instanceName?: string | null;
   catalogue: CatalogueState;
   exclude: { maps: Set<string>; workflows: Set<string>; tables: Set<string> };
   names: Map<string, string>;
@@ -68,11 +68,10 @@ export function EmptyHome({
   const items = useMemo(
     () =>
       catalogue.status === "ready"
-        ? recentItems({ ...catalogue.value, projectId, exclude, names, me })
+        ? recentItems({ ...catalogue.value, projectId, exclude, names, me, ownOnly: true })
         : [],
     [catalogue, projectId, exclude, names, me],
   );
-  const hasRows = catalogue.status === "ready" && items.length > 0;
   const pictured = useMemo(() => items.flatMap((it) => (it.kind === "map" ? [it.map] : [])), [items]);
 
   return (
@@ -95,10 +94,7 @@ export function EmptyHome({
         </div>
       </div>
 
-      <RecentCard
-        heading={recentHeading(instanceName)}
-        hint={hasRows ? <>none of these is in {projectName}</> : null}
-      >
+      <RecentCard heading={addableHeading(projectName)}>
         {catalogue.status === "pending" && (
           <RecentStateRow>
             <Spinner />
@@ -111,7 +107,7 @@ export function EmptyHome({
           </RecentStateRow>
         )}
         {catalogue.status === "ready" && items.length === 0 && (
-          <RecentStateRow none>Nothing recent yet.</RecentStateRow>
+          <RecentStateRow none>{NOTHING_TO_ADD}</RecentStateRow>
         )}
         {items.map((it) => (
           <RecentRow
