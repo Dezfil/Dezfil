@@ -194,7 +194,31 @@ export function mapChanges({ saved, held, typed, open }: HeldMap): MapChange[] {
   ];
 }
 
-/** What a refused save left behind, in the card's sentence. */
+const only = (change: MapChange, label: string) => change.copyLabel === label && change.facts.length === 1;
+/** What one change made, with its verb, where it has a plainer name than
+ * "your changes to". */
+function made(change: MapChange): string | null {
+  if (change.id === "name") return "The new name is";
+  if (change.id === "order") return "The new layer order is";
+  if (change.id === "basemap") return "The new basemap is";
+  if (!change.layerId) return null;
+  const what = change.id.slice(change.layerId.length);
+  if (what === ":sql") return "Your SQL is";
+  if (what === ":title" && change.copy) return "The new legend title is";
+  if (what === ":labels" && change.copy) return "The new legend labels are";
+  return what === "" && only(change, "Copy name") ? "The new layer name is" : null;
+}
+
+/** What a refused save left on this page, for the card that offers to send it
+ * again. */
+export function stillHere(changes: readonly MapChange[]): string {
+  const words = changes.length === 0 ? "Your last change is"
+    : (changes.length === 1 && made(changes[0])) || `Your changes to ${inOneBreath([...new Set(changes.map((c) => c.called))])} are`;
+  return `${words} still here, but only on this page.`;
+}
+
+/** What a map that somebody else saved first leaves behind, in the card's
+ * sentence. */
 export function refusedWords(changes: readonly MapChange[]): string {
   if (changes.length === 0) return "Your last change is not saved.";
   if (changes.every((c) => c.id === "name")) return "Your new name for it is not saved.";

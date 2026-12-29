@@ -25,7 +25,7 @@ vi.mock("../widgets/SortableCards", async () => {
 /**
  * The Legend tab's editor never overwrites the field the author is typing
  * in. Stored legend text changes under the editor three ways: the answer
- * to its own save, the rollback of a refused save, and a change from
+ * to its own save, a refused save taken back, and a change from
  * elsewhere (another surface, an undo, the assistant). Every other field
  * takes the stored text; the one with the caret keeps what was typed, the
  * legend on the map shows the same, and leaving the field saves it.
@@ -132,35 +132,39 @@ it("keeps a title typed since a refused save, in the editor and on the legend", 
   expect(answer().body).toEqual({ legendTitle: "Title B" });
 });
 
-it("shows the stored title again where nothing was typed since the refused save", async () => {
+it("keeps a refused title in the editor and on the legend until it is taken back", async () => {
   await type(TITLE, "Title A");
   await leave(TITLE);
   answer().refuse(400, "invalid_request", "legendTitle is too long.");
   await settle();
-  expect(field(TITLE).value).toBe("Stored title");
-  expect(drawn().title).toBe("Stored title");
+  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+  await act(async () => builderRef.current.dismissKept("layer:a"));
+  expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
 });
 
-it("keeps a variable name typed since a refused save and shows the stored one where nothing was typed", async () => {
+it("keeps a refused variable name beside one typed since", async () => {
   await type(FILL, "Fill A");
   await leave(FILL);
   await type(RADIUS, "Radius B");
   answer().refuse(400, "invalid_request", "legendAttrs is not valid.");
   await settle();
-  expect(field(FILL).value).toBe("Stored fill");
+  expect(field(FILL).value).toBe("Fill A");
   expect(field(RADIUS).value, "the editor dropped text typed since the refused save").toBe("Radius B");
-  expect(drawn().attrs, "the legend and the editor disagree").toEqual({ fill: "Stored fill", radius: "Radius B" });
+  expect(drawn().attrs, "the legend and the editor disagree").toEqual({ fill: "Fill A", radius: "Radius B" });
+  // The one saved next brings its own text along, and not the refused one.
+  await leave(RADIUS);
+  expect(answer().body).toEqual({ legendAttrs: { fill: "Stored fill", radius: "Radius B" } });
 });
 
-it("keeps a label typed since a refused save and shows the stored one where nothing was typed", async () => {
+it("keeps a refused label beside one typed since", async () => {
   await type(label(1), "One A");
   await leave(label(1));
   await type(label(2), "Two B");
   answer().refuse(400, "invalid_request", "legendLabels is not valid.");
   await settle();
-  expect(field(label(1)).value).toBe("");
+  expect(field(label(1)).value).toBe("One A");
   expect(field(label(2)).value, "the editor dropped text typed since the refused save").toBe("Two B");
-  expect(drawn().labels, "the legend and the editor disagree").toEqual([null, "Two B", null]);
+  expect(drawn().labels, "the legend and the editor disagree").toEqual(["One A", "Two B", null]);
 });
 
 it("keeps the title typed in an editor shown again while its earlier save is out, when that save is refused", async () => {
@@ -185,14 +189,14 @@ it("keeps the title being typed when two queued variable-name saves are both ref
   await settle();
   await storesNothing();
   expect(field(TITLE).value, "the first refusal dropped the title being typed").toBe("Title C");
-  expect([field(FILL).value, field(RADIUS).value]).toEqual(["Stored fill", "Radius B"]);
+  expect([field(FILL).value, field(RADIUS).value]).toEqual(["Fill A", "Radius B"]);
   answer().refuse(500, "internal", "The server failed.");
   await settle();
   await storesNothing();
   expect(field(TITLE).value, "the second refusal dropped the title being typed").toBe("Title C");
   expect(drawn().title).toBe("Title C");
-  expect([field(FILL).value, field(RADIUS).value]).toEqual(["Stored fill", ""]);
-  expect(drawn().attrs, "the legend and the editor disagree").toEqual({ fill: "Stored fill" });
+  expect([field(FILL).value, field(RADIUS).value]).toEqual(["Fill A", "Radius B"]);
+  expect(drawn().attrs, "the legend and the editor disagree").toEqual({ fill: "Fill A", radius: "Radius B" });
   await leave(TITLE);
   expect(answer().body).toEqual({ legendTitle: "Title C" });
 });
@@ -259,12 +263,14 @@ it.each([
   { name: TITLE, typed: "Title A", text: "Stored title", legend: { title: "Stored title" } },
   { name: FILL, typed: "Fill A", text: "Stored fill", legend: { attrs: { fill: "Stored fill" } } },
   { name: label(1), typed: "One A", text: "", legend: { labels: null } },
-])("shows the stored text again in the field with the caret when its save is refused and nothing was typed since ($name)", async ({ name, typed, text, legend }) => {
+])("shows the stored text again in the field with the caret when its refused save is taken back ($name)", async ({ name, typed, text, legend }) => {
   await type(name, typed);
   // The window loses focus: the field's leaving saves it, the caret stays.
   await act(async () => props(field(name)).onBlur({}));
   answer().refuse(400, "invalid_request", "The legend text is not valid.");
   await settle();
+  expect(field(name).value, "the refused text left the field").toBe(typed);
+  await act(async () => builderRef.current.dismissKept("layer:a"));
   expect(field(name).value, "the refused text stayed in the field").toBe(text);
   expect(drawn()).toMatchObject(legend);
   await leave(name);

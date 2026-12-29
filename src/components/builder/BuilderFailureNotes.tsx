@@ -20,7 +20,7 @@ export function BuilderFailureNotes({
   downloadFailures: LayerDataDownloadFailureView[];
 }) {
   // A save that failed says so over the map (MapStateCards).
-  const mutationKeys = FAILURE_LANES.filter((lane) => lane !== "map" && failures[lane]);
+  const mutationKeys = FAILURE_LANES.filter((lane) => failures[lane]);
 
   return (
     <>

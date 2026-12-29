@@ -2112,9 +2112,9 @@ textarea.kit-field-field {
 
 /* --- SaveStatusChip.module.css (fed verbatim, namespaced) --- */
 /* The save status chip, after prototype 04's home D: one
-   glass pill on the stage's top-left overlay corner, in the status voice
-   the header spans wore: the quiet warning ink, the danger tone, and the
-   one underlined action. Its words read as they are written.
+   glass pill on the stage's top-left overlay corner: quiet ink for what
+   passes by itself, the warning ink for what is not saved, the danger tone,
+   and the one underlined action. Its words read as they are written.
 
    ONE chip, holding a line per channel (the chosen variant over the
    prototype's two variants: the notice shares the status's home rather
@@ -2208,7 +2208,7 @@ textarea.kit-field-field {
     font-family: var(--font-ui);
     font-size: 11px;
     font-weight: 500;
-    color: var(--warn);
+    color: var(--fg-muted);
     opacity: 0;
     visibility: hidden;
     transition:
@@ -2225,6 +2225,11 @@ textarea.kit-field-field {
   opacity: 1;
   visibility: visible;
   transition: opacity var(--dur-entrance) ease;
+}
+
+/* Something is not saved. What passes by itself stays grey. */
+.kit-savestatuschip-line[data-tone="warn"] {
+  color: var(--warn);
 }
 
 .kit-savestatuschip-line[data-tone="bad"] {
