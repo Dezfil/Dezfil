@@ -267,6 +267,88 @@ describe("a start that is known late", () => {
   });
 });
 
+describe("a boundary in another release", () => {
+  const BIG = FRANCE, SMALL: Bbox = [2, 48, 3, 49];
+  const boxes: Record<string, Bbox> = { [RELEASE]: BIG, [OLDER]: SMALL };
+  const select = (id: string, value: string) => act(async () => page.props(page.one(`[id="${id}"]`)).onChange!({ target: { value } }));
+  const lineOrNone = () => page.all("[data-area-line]").length ? line() : null;
+  /** The routes of the boundaries, by release; the older one's wait to be let through. */
+  let through: () => void;
+  beforeEach(() => {
+    const gate = new Promise<void>((resolve) => { through = resolve; });
+    const by = (answer: (box: Bbox) => object) => async (query: URLSearchParams) => {
+      const release = query.get("release") || RELEASE;
+      if (release === OLDER) await gate;
+      return Response.json({ release, ...answer(boxes[release]) });
+    };
+    answers["/api/imports/overture/divisions/countries"] = by((bbox) => ({ countries: [{ code: "FR", name: "France", bbox }] }));
+    answers["/api/imports/overture/divisions/states"] = by((bbox) => ({ states: [{ code: "FR-IDF", name: "Île-de-France", bbox }] }));
+    answers["/api/imports/overture/divisions/search"] = by((bbox) => ({ matches: [{ id: "other", name: "Paris", kind: "City", region: null, bbox: BIG }, { id: "p", name: "Paris", kind: "City", region: "IDF", bbox }] }));
+  });
+
+  const KINDS: [string, () => Promise<void>][] = [
+    ["country", async () => {}],
+    ["state", async () => { await press("State"); await select("ovt-state", "FR-IDF"); }],
+    ["city", async () => {
+      await press("City");
+      await select("ovt-city", "Paris");
+      await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+      await page.press(page.all("button").filter((one) => one.textContent.startsWith("Paris"))[1]);
+    }],
+  ];
+  it.each(KINDS)("is measured anew, and nothing is said of its size until then: a %s", async (_, choose) => {
+    await open("overture");
+    await press("Boundaries");
+    await select("ovt-country", "FR");
+    await choose();
+    await press("Buildings");
+    expect({ problem: problem(), off: off() }).toEqual({ problem: "Too big to import. Choose a smaller area: up to 5,000 km² at once.", off: [true, true] });
+
+    await select("ovt-release", OLDER);
+    await page.settle();
+    // The server decides: nothing is refused here, and no number is claimed.
+    expect({ line: lineOrNone(), problem: problem(), off: off() }).toEqual({ line: null, problem: "", off: [false, false] });
+
+    boxes[OLDER] = [2, 48, 2.5, 48.5];
+    through();
+    await page.settle();
+    await page.settle();
+    expect(lineOrNone()).toMatch(/^2,0\d\d of up to 5,000 km²$/);
+    expect(off()).toEqual([false, false]);
+    // And back, where it is too big again.
+    await select("ovt-release", RELEASE);
+    await page.settle();
+    expect(problem()).toMatch(/^Too big to import/);
+  });
+
+  it("does not take a list it could not read again for the new release's", async () => {
+    answers["/api/imports/overture/divisions/countries"] = async (query: URLSearchParams) =>
+      query.get("release") === OLDER ? new Response(null, { status: 503 }) : Response.json({ release: RELEASE, countries: [{ code: "FR", name: "France", bbox: BIG }] });
+    await open("overture");
+    await press("Boundaries");
+    await select("ovt-country", "FR");
+    await press("Buildings");
+    await select("ovt-release", OLDER);
+    await page.settle();
+    expect({ line: lineOrNone(), off: off() }).toEqual({ line: null, off: [false, false] });
+    expect(page.one("[id=\"ovt-country\"]").options.map((one) => one.textContent), "the names stay to choose from").toEqual(["Pick a country", "France"]);
+    expect(page.main.textContent).not.toContain("couldn't be loaded");
+  });
+
+  it("reads the countries again for another release alone", async () => {
+    const read = () => asked.filter(({ path }) => path.startsWith("/api/imports/overture/divisions/countries")).length;
+    await open("overture");
+    const before = read();
+    await page.settle();
+    await press("Boundaries");
+    expect(read()).toBe(before);
+    await select("ovt-release", OLDER);
+    through();
+    await page.settle();
+    expect(read()).toBe(before + 1);
+  });
+});
+
 describe("a country", () => {
   async function france(theme: string) {
     await open("overture");

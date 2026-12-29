@@ -30,6 +30,7 @@ import { QueryDrawer } from "./QueryDrawer";
 import drawerStyles from "./QueryDrawer.module.css";
 import styles from "./OverturePane.module.css";
 import { serverUnreachable } from "./failure-copy";
+import { useCity, useCountries } from "./use-boundaries";
 import { useImportStart } from "./use-import-start";
 
 const MiniMap = dynamic(() => import("./MiniMap"), { ssr: false });
@@ -94,12 +95,6 @@ const EDGE_NOUNS: Partial<Record<OvertureTheme, string>> = {
   base: "land and water shapes",
 };
 
-interface CountryEntry {
-  code: string;
-  name: string;
-  bbox?: Bbox;
-}
-
 interface StateEntry {
   code: string;
   name: string;
@@ -153,9 +148,6 @@ export function OverturePane({
   const { limits, start } = useImportStart({ initialViewport, projectId });
   const [zoomFirst, setZoomFirst] = useState(false);
 
-  const [countries, setCountries] = useState<CountryEntry[] | null>(null);
-  const [countriesError, setCountriesError] = useState(false);
-  const [countriesAttempt, setCountriesAttempt] = useState(1);
   const [country, setCountry] = useState("");
   // Fetched data is boxed with its request key and derived at render, so
   // stale entries read as "loading" without effect-time state resets.
@@ -168,11 +160,6 @@ export function OverturePane({
   const [cityBox, setCityBox] = useState<{
     key: string;
     data: CityMatch[];
-  } | null>(null);
-  const [city, setCity] = useState<{
-    id: string;
-    label: string;
-    bbox?: Bbox;
   } | null>(null);
 
   const [theme, setTheme] = useState<OvertureTheme>("places");
@@ -196,6 +183,11 @@ export function OverturePane({
 
   const [releases, setReleases] = useState<string[]>([]);
   const [release, setRelease] = useState("");
+  // The countries load the moment the pane opens: no waiting for a person
+  // to enter a boundaries mode.
+  const countryList = useCountries(release);
+  const { countries, failed: countriesError } = countryList;
+  const { city, choose: setCity, box: cityBounds } = useCity(country, release);
   /** The egress check's sentence when it refused the release listing: no
    * release is offered then, since none could be read. */
   const [releasesRefused, setReleasesRefused] = useState<string | null>(null);
@@ -249,28 +241,6 @@ export function OverturePane({
       cancelled = true;
     };
   }, []);
-
-  // Countries preload the moment the pane opens — no waiting for the
-  // user to enter a boundaries mode.
-  useEffect(() => {
-    if (countries !== null) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(
-          `/api/imports/overture/divisions/countries?release=${release}`,
-        );
-        if (!response.ok) throw new Error();
-        const body = (await response.json()) as { countries: CountryEntry[] };
-        if (!cancelled) setCountries(body.countries);
-      } catch {
-        if (!cancelled) setCountriesError(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [countries, release, countriesAttempt]);
 
   // States follow the chosen country.
   const statesKey = `${country}/${release}`;
@@ -381,13 +351,13 @@ export function OverturePane({
     city,
   ]);
 
-  /** The chosen boundary's box, as the country list and the search give it. */
-  const boundaryBox = useMemo<Bbox | null>(() => {
-    if (geometricMode) return null;
-    if (scopeMode === "city") return city?.bbox ?? null;
-    if (scopeMode === "state") return states?.find((s) => s.code === stateCode)?.bbox ?? null;
-    return countries?.find((c) => c.code === country)?.bbox ?? null;
-  }, [geometricMode, scopeMode, city, states, stateCode, countries, country]);
+  /** The chosen boundary's box in the chosen release, or null while it is
+   * not read. */
+  const boundaryBox: Bbox | null =
+    geometricMode ? null
+      : scopeMode === "city" ? cityBounds
+        : scopeMode === "state" ? (states?.find((s) => s.code === stateCode)?.bbox ?? null)
+          : countryList.box(country);
   // A country or a state is looked up by its code for the divisions, which
   // costs the same for a large one.
   const limitKm2 =
@@ -849,10 +819,7 @@ export function OverturePane({
                 // pretending to be one.
                 <ErrorNote
                   message="The country list couldn't be loaded."
-                  onRetry={() => {
-                    setCountriesError(false);
-                    setCountriesAttempt((n) => n + 1);
-                  }}
+                  onRetry={countryList.retry}
                 />
               )}
               {scopeMode === "state" && country && (
