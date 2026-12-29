@@ -84,6 +84,18 @@ describe("other people's results of a step", () => {
     expect(await others("bob")).toEqual([]);
   }, 60_000);
 
+  it("leave out one that went out of reach, or was deleted, while the answer was being made", async () => {
+    await run("ada"); await run("bob");
+    const bobs = datasetOf("bob");
+    // The read has taken its picture of the workflow and waits for the query to be looked at.
+    const reading = readRecipe(scopes.ada, W);
+    withdraw("bob");
+    const steps = recipePayload(await reading).steps;
+    expect(steps[0].output).toMatchObject({ id: datasetOf("ada") });
+    expect(steps[0].otherOutputs).toEqual([]);
+    expect(JSON.stringify(steps)).not.toContain(bobs);
+  }, 60_000);
+
   it("leave out one that was deleted", async () => {
     await run("ada"); await run("bob");
     metadataDb().prepare("DELETE FROM project_datasets WHERE table_id = ?").run(datasetOf("bob"));

@@ -2,7 +2,7 @@ import { accountLabels } from "@/lib/metadata/accounts";
 import { documentFacts, type DocumentFacts } from "@/lib/metadata/document-facts";
 import type { DatasetScope } from "@/lib/query/access";
 import type { AccountScope } from "@/lib/auth/scope";
-import { canReach, requireReachable } from "@/lib/auth/reach";
+import { canReach, reachableDatasetIds, requireReachable } from "@/lib/auth/reach";
 import { latestStepAttempt, type OperationJob } from "@/lib/metadata/owned-jobs";
 import { reachedEdgesForStep, type LineageEdge } from "@/lib/metadata/lineage";
 import {
@@ -301,6 +301,9 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     }
   }
 
+  // The reads above took their time: a dataset that was taken out of reach or
+  // deleted meanwhile is not named, nor whoever made it.
+  const reaches = reachableDatasetIds(scope);
   const views: StepView[] = steps.map((step) => ({
     step,
     templateResult: copied.get(step.id) ?? null,
@@ -308,7 +311,7 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     // The described run's output, followed by whoever reaches it; a gone one
     // is told to whoever recorded it, the workflow's owner or its runner.
     output: describedOutput(scope, step, runs.get(step.id) ?? null, standing.ownerId),
-    otherOutputs: others.get(step.id) ?? [],
+    otherOutputs: (others.get(step.id) ?? []).filter((output) => reaches.has(output.id)),
     condition: conditions.get(step.id)!,
     latestAttempt: attempts.get(step.id) ?? null,
     edges: edgesByStep.get(step.id) ?? [],
