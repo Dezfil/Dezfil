@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closePrivateState, openPrivateState } from "../auth/private-state";
 import { installDomHost } from "../testing/dom-host";
 import type { ProjectPersonWire } from "./people";
-import { useProjectPeople, useProjectPeopleNow, type PeopleRead } from "./use-project-people";
+import { invalidateProjectPeople, useProjectPeople, useProjectPeopleNow, type PeopleRead } from "./use-project-people";
 
 /**
  * Who is in a project, for a page that says who is about to see something:
- * asked again each time it opens, with the answer already held shown until
- * the new one lands, and a failed read told apart from an empty one.
+ * asked again each time it opens and whenever they change, and not known until
+ * the answer lands. A failed read is told apart from an empty one.
  */
 
 const person = (sqlName: string): ProjectPersonWire => ({ name: sqlName, sqlName, role: "viewer", deactivated: false });
@@ -74,16 +74,21 @@ describe("the people of a project, asked now", () => {
     expect([now.get("p1"), now.get("p2")]).toEqual([{ status: "failed" }, { status: "ready", people: [] }]);
   });
 
-  it("are asked for again when the page holds an answer, which stands until the new one lands", async () => {
+  it("are asked for again when the page holds an answer, and are not known until the new one lands", async () => {
     await render(<Kept ids={["p1"]} />);
     expect(asked).toEqual(["p1"]);
     let land!: (people: ProjectPersonWire[]) => void;
     answer = () => new Promise((resolve) => { land = resolve; });
     await render(<Now ids={["p1"]} />);
     expect(asked).toEqual(["p1", "p1"]);
-    expect(now.get("p1")).toEqual({ status: "ready", people: [person("ada")] });
+    expect(now.get("p1")).toEqual({ status: "loading" });
     await act(async () => { land([person("cy")]); await new Promise((r) => setTimeout(r, 0)); });
     expect(now.get("p1")).toEqual({ status: "ready", people: [person("cy")] });
+    // Somebody was taken out meanwhile: nobody is named until that is read.
+    await act(async () => { invalidateProjectPeople(); await new Promise((r) => setTimeout(r, 0)); });
+    expect([asked.length, now.get("p1")]).toEqual([3, { status: "loading" }]);
+    await act(async () => { land([]); await new Promise((r) => setTimeout(r, 0)); });
+    expect(now.get("p1")).toEqual({ status: "ready", people: [] });
   });
 
   it("ask nothing when no project is one's own", async () => {

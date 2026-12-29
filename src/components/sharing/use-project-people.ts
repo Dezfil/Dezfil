@@ -106,12 +106,11 @@ export type PeopleRead =
   | { status: "failed" }
   | { status: "ready"; people: readonly ProjectPersonWire[] };
 const LOADING: PeopleRead = { status: "loading" };
-const readyOf = (people: ProjectPersonWire[]): PeopleRead => ({ status: "ready", people });
 
 /** The people of each project asked for, asked of the server again whenever
- * this mounts: for a page that says who is about to see something, where an
- * hour-old answer would be a wrong one. What the page holds already stands
- * until the new answer lands, and a failed read says so. */
+ * this mounts and whenever they change: for a page that says who is about to
+ * see something, where an hour-old answer would be a wrong one. Until the new
+ * answer lands they are loading, whatever the page held before. */
 export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string, PeopleRead> {
   const key = useMemo(() => [...new Set(ids)].sort().join("\n"), [ids]);
   const [answers, setAnswers] = useState<ReadonlyMap<string, PeopleRead>>(new Map());
@@ -125,16 +124,18 @@ export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string,
     const read = () => {
       const mine = ++round;
       for (const id of wanted) {
-        const known = cache.get(id);
-        if (known) void Promise.resolve().then(() => settle(mine, id, readyOf(known)));
-        void ask(id).then((people) => settle(mine, id, people ? readyOf(people) : { status: "failed" }));
+        void ask(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
       }
     };
+    const again = () => {
+      setAnswers(new Map());
+      read();
+    };
     read();
-    window.addEventListener(PEOPLE_CHANGED_EVENT, read);
+    window.addEventListener(PEOPLE_CHANGED_EVENT, again);
     return () => {
       round = -1;
-      window.removeEventListener(PEOPLE_CHANGED_EVENT, read);
+      window.removeEventListener(PEOPLE_CHANGED_EVENT, again);
     };
   }, [key]);
   return useMemo(
