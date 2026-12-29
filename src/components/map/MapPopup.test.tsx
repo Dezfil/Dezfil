@@ -1,0 +1,54 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { PopupCard } from "./popup-card";
+import { MapPopup, MapTooltip } from "./MapPopup";
+import styles from "./MapCanvas.module.css";
+
+/** The card and the hint, as they reach the page: who they are about first,
+ * and every word that can be cut readable whole. */
+
+const popup = (card: PopupCard) =>
+  renderToStaticMarkup(<MapPopup pinned={{ x: 100, y: 80, card }} onClose={() => {}} />);
+
+/** What a reader meets, in order. */
+const words = (html: string) => html.replace(/<svg.*?<\/svg>/g, "").split(/<[^>]*>/).filter(Boolean);
+
+describe("the card a click opens", () => {
+  const card: PopupCard = { layer: "Districts", title: "Mitte", rows: [["population", "385,748"], ["area", "39.5"]] };
+
+  it("says the layer, the title and the fields, in that order", () => {
+    expect(words(popup(card))).toEqual(["Districts", "Mitte", "population", "385,748", "area", "39.5"]);
+  });
+
+  it("is a group named after its place, with its close last", () => {
+    const html = popup(card);
+    expect(html).toMatch(/^<div [^>]*role="group" aria-label="Mitte"/);
+    expect(html.indexOf('aria-label="Close pop-up"')).toBeGreaterThan(html.indexOf("39.5"));
+  });
+
+  it("says the layer once where the layer is the title", () => {
+    expect(words(popup({ layer: null, title: "Trees", rows: [["height", "12"]] }))).toEqual(["Trees", "height", "12"]);
+  });
+
+  it("ends under the title where that was the only field", () => {
+    const html = popup({ layer: "Districts", title: "Mitte", rows: [] });
+    expect(words(html)).toEqual(["Districts", "Mitte"]);
+    expect(html).not.toContain(styles.popupRows);
+  });
+
+  it("gives a long value whole on pointing at it", () => {
+    const long = "a".repeat(300);
+    expect(popup({ ...card, rows: [["note", long]] })).toContain(`title="${long}"`);
+  });
+
+  it("is nothing without a clicked place", () => {
+    expect(renderToStaticMarkup(<MapPopup pinned={null} onClose={() => {}} />)).toBe("");
+  });
+});
+
+describe("the hint under the pointer", () => {
+  it("lists its fields without a title", () => {
+    const html = renderToStaticMarkup(<MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Mitte"], ["population", "385,748"]] }} />);
+    expect(words(html)).toEqual(["name", "Mitte", "population", "385,748"]);
+  });
+});

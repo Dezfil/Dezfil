@@ -68,7 +68,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 
 | To | Do this |
 |---|---|
-| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend. |
+| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend, and a pop-up about one of its features closes. |
 | Zoom to a layer | Click **Zoom to layer**, the target beside the eye. **Fit to data**, in the map's controls, shows every visible layer. |
 | Change the order | Drag the card by its grip. With the keyboard, focus the grip, press Space, move with the arrow keys and press Space again. |
 | Rename a layer | Double-click its name, replace the old name with the new one and press Enter. |
@@ -91,7 +91,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. The layer's query stays as it is. |
 | **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. |
-| **Pop-up** | The fields shown when you click a feature. |
+| **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
 

@@ -1511,6 +1511,13 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/map/MapCanvas.module.css :: .tipVal",
+    "elements": [
+      "src/components/map/MapPopup.tsx :: Rows <span.tipVal> {text}"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/map/TimelineBar.module.css :: .extent",
     "elements": [
       "src/components/map/TimelineBar.tsx :: TimelineBar <div.extent>"

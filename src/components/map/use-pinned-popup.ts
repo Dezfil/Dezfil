@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { PinnedPopup } from "./canvas-pointer";
 import type { RenderedLayer } from "./MapCanvas";
 import { underPreview } from "../map-preview/under-preview";
-import { pickOwner } from "./pick-owner";
+import { followPlace, readFromTiles } from "./clicked-place";
+import { popupCard } from "./popup-card";
 
 /** How many canvases have a pop-up pinned right now. */
 let pinnedCount = 0;
@@ -19,8 +20,8 @@ export function pinnedPopupOpen(): boolean {
 /**
  * The canvas's click-pinned pop-up, out of the map monolith (the at-touch
  * decomposition slice): the card's state, the ref the deck handlers read,
- * Escape to close it, viewer and builder alike, and its end when the
- * feature it describes is gone.
+ * Escape to close it, viewer and builder alike, and what becomes of it when
+ * the layers change.
  */
 export function usePinnedPopup(layers: readonly RenderedLayer[]) {
   const [pinned, setPinned] = useState<PinnedPopup | null>(null);
@@ -29,14 +30,13 @@ export function usePinnedPopup(layers: readonly RenderedLayer[]) {
     pinnedRef.current = pinned;
   }, [pinned]);
 
-  // A card describes one feature: once its layer has left the map, or a
-  // feature with a stable identity has left its layer's data (a drawn
-  // shape deleted), the card goes with it. Checked as the layers arrive,
-  // the documented adjust-on-prop-change pattern.
+  // A card describes one place: it follows that place through new data and
+  // new words for it, and goes when the place does. Checked as the layers
+  // arrive, the documented adjust-on-prop-change pattern.
   const [checked, setChecked] = useState(layers);
   if (checked !== layers) {
     setChecked(layers);
-    if (pinned && describesNothing(pinned, layers)) setPinned(null);
+    if (pinned) setPinned(followed(pinned, layers));
   }
 
   const open = pinned !== null;
@@ -61,18 +61,13 @@ export function usePinnedPopup(layers: readonly RenderedLayer[]) {
   return { pinned, setPinned, pinnedRef };
 }
 
-/** True when the card's feature is known gone. A feature without an
- * identity of its own cannot be told apart from new data, and a layer
- * between answers (or drawn from tiles) holds nothing to read, so neither
- * ends a card. */
-function describesNothing(pinned: PinnedPopup, layers: readonly RenderedLayer[]): boolean {
-  const owner = pickOwner(layers, pinned.layerId);
-  if (!owner) return true;
-  if (pinned.featureId === undefined || owner.tiles) return false;
-  const features = (owner.geojson as { features?: unknown } | null | undefined)?.features;
-  if (!Array.isArray(features)) return false;
-  return !features.some(
-    (feature: { properties?: Record<string, unknown> | null } | null) =>
-      feature?.properties?.feature_id === pinned.featureId,
-  );
+/** The pop-up after a change of the layers, or null once its place is gone.
+ * A layer that shows nothing at the moment, as while a slider is dragged,
+ * leaves the card's words as they are. */
+function followed(pinned: PinnedPopup, layers: readonly RenderedLayer[]): PinnedPopup | null {
+  const layer = layers.find(({ id }) => id === pinned.place.owner);
+  const place = followPlace(pinned.place, layer);
+  if (!layer || !place) return null;
+  const card = popupCard(layer, place.properties, readFromTiles(place)) ?? pinned.card;
+  return place === pinned.place && JSON.stringify(card) === JSON.stringify(pinned.card) ? pinned : { ...pinned, place, card };
 }

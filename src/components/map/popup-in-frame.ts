@@ -49,6 +49,9 @@ export function popupPlace(
 /** The widest a pop-up may be and still stand beside the buttons. */
 export const popupWidth = (room: Room): number => Math.max(LEAST_WIDTH, (room.far?.left ?? room.right) - room.buttons.right - 2 * EDGE);
 
+/** The highest it may be and still end inside the page. */
+export const popupHeight = (room: Room): number => room.bottom - room.top - 2 * AIR;
+
 /** The parts that lie over the map on a small published page, and in the
  * builder on a phone. */
 const SMALL_PAGES = [
@@ -88,6 +91,7 @@ export function usePopupInFrame(ref: RefObject<HTMLElement | null>, point: { x: 
       far: far && { left: far.left - frame.left, bottom: far.bottom - frame.top },
     };
     popup.style.maxWidth = `min(300px, ${popupWidth(room)}px)`;
+    popup.style.maxHeight = `${popupHeight(room)}px`;
     const { x, below, up } = popupPlace(point, { width: popup.offsetWidth, height: popup.offsetHeight }, room);
     popup.style.left = `${x}px`;
     popup.style.top = `${point.y - up}px`;

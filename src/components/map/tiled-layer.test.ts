@@ -254,13 +254,14 @@ describe("createTiledLayer", () => {
     expect(drawn()).toEqual(Array(parts).fill(["old", "first", "last", "new", "undated"]));
   });
 
-  it("says when every tile in view has drawn", () => {
-    const onDrawn = () => {};
+  it("says when every tile in view has drawn, to its host and to the canvas", () => {
+    const told: string[] = [];
     const result = createTiledLayer(
-      { ...tiled, tiles: { ...tiled.tiles!, onDrawn } },
-      { interactive: true, markScale: 1, labelTone: "light" },
+      { ...tiled, tiles: { ...tiled.tiles!, onDrawn: () => told.push("host") } },
+      { interactive: true, markScale: 1, labelTone: "light", onTiles: (id) => told.push(id) },
     ) as MVTLayer;
-    expect(result.props.onViewportLoad).toBe(onDrawn);
+    result.props.onViewportLoad?.([]);
+    expect(told).toEqual(["host", "neighborhoods"]);
   });
 
   it("rejects construction without a usable tiled source", () => {

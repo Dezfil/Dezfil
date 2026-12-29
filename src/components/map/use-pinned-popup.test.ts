@@ -12,9 +12,10 @@ import type { RenderedLayer } from "./MapCanvas";
 import { usePinnedPopup } from "./use-pinned-popup";
 
 /**
- * A feature's pop-up pinned on the map, and what ends it: Escape, with
- * the builder's draw mode on the page too, the feature it describes
- * leaving the map, and a drawn shape selected after it. The card is
+ * A feature's pop-up pinned on the map, what it does while the layers change
+ * under it, and what ends it: Escape, with the builder's draw mode on the
+ * page too, the feature it describes leaving the map, and a drawn shape
+ * selected after it. The card is
  * pinned the way the canvas pins it, by a click through the pointer
  * handlers; the window delivers a key to its capture listeners first and
  * to its bubbling ones only if none stopped it, as a browser does.
@@ -60,7 +61,7 @@ function press(key: string) {
 
 const feature = (id: string, kind = "point") => ({ type: "Feature", geometry: null, properties: { feature_id: id, kind, name: `Shape ${id}` } });
 const layer = (id: string, features: unknown[], extra: Partial<RenderedLayer> = {}): RenderedLayer =>
-  ({ id, style: {}, visible: true, popup: null, tooltip: null, geojson: { type: "FeatureCollection", features }, ...extra }) as unknown as RenderedLayer;
+  ({ id, name: `Layer ${id}`, style: {}, visible: true, popup: null, tooltip: null, geojson: { type: "FeatureCollection", features }, ...extra }) as unknown as RenderedLayer;
 
 function canvas(initial: RenderedLayer[], pick?: FeaturePickHandler) {
   let layers = initial;
@@ -85,7 +86,7 @@ function canvas(initial: RenderedLayer[], pick?: FeaturePickHandler) {
   /** A click on the feature at this index of the layer's data. */
   const click = (layerId: string, index: number) => {
     const data = layers.find((l) => l.id === layerId)!.geojson as { features: { properties: Record<string, unknown> }[] };
-    handlers.onClick({ object: data.features[index], layer: { id: layerId }, index, x: 100, y: 100, coordinate: [13.4, 52.5] } as unknown as PickingInfo);
+    handlers.onClick({ object: data.features[index], layer: { id: layerId, updateAutoHighlight: () => {} }, index, x: 100, y: 100, coordinate: [13.4, 52.5] } as unknown as PickingInfo);
   };
   const draw = (next: RenderedLayer[]) => { layers = next; h.render(); };
   return { h, click, draw, pinned: () => h.render().pinned };
@@ -163,12 +164,54 @@ describe("the feature the pinned pop-up describes", () => {
     expect(c.pinned()).not.toBeNull();
   });
 
-  it("keeps a pop-up for a feature with no identity of its own across new data", () => {
-    const plain = (name: string) => ({ type: "Feature", geometry: null, properties: { name } });
-    const c = canvas([layer("L", [plain("x"), plain("y")])]);
+  const plain = (name: string, at: number, more: object = {}) => ({ type: "Feature", geometry: { type: "Point", coordinates: [at, 52] }, properties: { name, ...more } });
+
+  it("follows a place with no identity of its own through new data, to its new values", () => {
+    const c = canvas([layer("L", [plain("x", 1), plain("y", 2, { people: 10 })])]);
     c.click("L", 1);
-    c.draw([layer("L", [plain("z")])]);
-    expect(c.pinned()).not.toBeNull();
+    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "y", rows: [["people", "10"]] });
+    c.draw([layer("L", [plain("Y", 2, { people: 397000 })])]);
+    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "Y", rows: [["people", "397,000"]] });
+    expect(c.pinned()?.place.index).toBe(0);
+  });
+
+  it("closes when nothing lies at the place any more", () => {
+    const c = canvas([layer("L", [plain("x", 1), plain("y", 2)])]);
+    c.click("L", 1);
+    c.draw([layer("L", [plain("x", 1), plain("y", 3)])]);
+    expect(c.pinned(), "the pop-up outlived its place").toBeNull();
+  });
+
+  it("closes when its layer is hidden or drawn as another kind", () => {
+    const data = [plain("x", 1)];
+    for (const change of [{ visible: false }, { viz: { type: "cluster" } }] as Partial<RenderedLayer>[]) {
+      const c = canvas([layer("L", data)]);
+      c.click("L", 0);
+      c.draw([layer("L", data, change)]);
+      expect(c.pinned(), JSON.stringify(change)).toBeNull();
+    }
+  });
+
+  it("stays the same object through a change of the layer's look, and takes a new name for it", () => {
+    const first = layer("L", [plain("x", 1)]);
+    const c = canvas([first]);
+    c.click("L", 0);
+    const before = c.pinned();
+    c.draw([{ ...first, style: { opacity: 0.5 } as RenderedLayer["style"] }]);
+    expect(c.pinned()).toBe(before);
+    c.draw([{ ...first, name: "Wells" }]);
+    expect(c.pinned()?.card.layer).toBe("Wells");
+    expect(c.pinned()?.place).toBe(before?.place);
+  });
+
+  it("keeps its words while a slider draws estimates, and has the new ones once the answer is there", () => {
+    const c = canvas([layer("L", [plain("x", 1, { people: 10 })])]);
+    c.click("L", 0);
+    const before = c.pinned();
+    c.draw([layer("L", [plain("", 1, { people: 7 })], { popup: [] })]);
+    expect(c.pinned()).toBe(before);
+    c.draw([layer("L", [plain("x", 1, { people: 8 })])]);
+    expect(c.pinned()?.card.rows).toEqual([["people", "8"]]);
   });
 });
 

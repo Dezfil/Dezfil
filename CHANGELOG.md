@@ -139,6 +139,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- The pop-up of a map says which place it is about: its title is what the layer’s labels
+  show, or else the first text among its fields, and the layer’s name stands over it. A
+  title is never cut, and a value that is cut can be read whole by pointing at it.
+- While a pop-up is open, a dark line with a light edge runs around its place, over every
+  layer: around an area and its holes, along a line, as a ring around a point. It is there
+  in layers drawn from tiles too; a layer whose tiles were made before this version marks
+  the part of the place that was clicked, until its tiles are made again.
+- Whole numbers of five digits and more have commas in the pop-up and in the hint under
+  the pointer, such as 385,748. A field that names something, such as an id, a code, a
+  postcode or a year, keeps its digits.
+- An open pop-up stays with its place when the layer’s data is new, and shows the new
+  values. It closes when the place is gone, and when you hide its layer.
+- A pop-up with more than the map has room for scrolls inside, by finger and by keyboard.
+- A click on the preview of an image export opens no pop-up.
 
 ### Fixed
 
