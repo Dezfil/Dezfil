@@ -11,6 +11,12 @@ import { useCardLanding } from "./use-card-landing";
 
 type BinProps = Pick<React.ComponentProps<typeof CardDelete>, "disabled" | "onAsk" | "onArmed" | "onConfirm">;
 
+interface Question {
+  button: HTMLElement | null;
+  standing: MapStanding;
+  reading: Promise<MapStanding>;
+}
+
 /**
  * How the Maps page deletes a map. A draft nobody else sees goes on the second
  * press of its bin; any other opens the question. What the page holds decides
@@ -34,9 +40,14 @@ export function useMapDelete({ maps, projects, onDeleted, onRefused }: {
     return projects.filter((p) => isOwn(p) && holding.has(p.id)).map((p) => p.id);
   }, [maps, projects]);
   const people = useProjectPeople(own);
-  const [asking, setAsking] = useState<{ button: HTMLElement | null; standing: MapStanding; reading: Promise<MapStanding> } | null>(null);
+  /** The question that is open, and behind it any whose read came while it
+   * was: a question never turns into one about another map. */
+  const [questions, setQuestions] = useState<readonly Question[]>([]);
+  const ask = (question: Question) =>
+    setQuestions((open) => (open.some((q) => q.standing.map.id === question.standing.map.id) ? open : [...open, question]));
+  const asking = questions[0];
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const landFrom = useCardLanding(asking !== null);
+  const landFrom = useCardLanding(asking !== undefined);
   /** The read begun by the press that armed a bin, while it is armed. */
   const armed = useRef<{ id: string; button: HTMLElement | null; reading: Promise<MapStanding> } | null>(null);
 
@@ -59,7 +70,7 @@ export function useMapDelete({ maps, projects, onDeleted, onRefused }: {
             putAwayArmedDelete();
             // Where the focus returns to: a browser need not focus a button that is clicked.
             button.focus();
-            setAsking({ button, standing, reading: look(map) });
+            ask({ button, standing, reading: look(map) });
           }
         : undefined,
       onArmed: (on, button) => {
@@ -74,7 +85,7 @@ export function useMapDelete({ maps, projects, onDeleted, onRefused }: {
           if (armed.current !== mine || !asksFirst(found)) return;
           armed.current = null;
           putAwayArmedDelete();
-          setAsking({ button, standing: found, reading });
+          ask({ button, standing: found, reading });
         });
       },
       onConfirm: async () => {
@@ -84,27 +95,29 @@ export function useMapDelete({ maps, projects, onDeleted, onRefused }: {
         setDeletingId(map.id);
         const found = await reading;
         if (asksFirst(found)) {
-          setAsking({ button, standing: found, reading });
+          ask({ button, standing: found, reading });
         } else {
           // The card is what was confirmed: a map changed since is refused.
           const refusal = await deleteMap(map);
           if (refusal === null) onDeleted(map);
           else onRefused(refusal);
         }
-        setDeletingId(null);
+        setDeletingId((id) => (id === map.id ? null : id));
       },
     };
   };
 
+  const close = () => setQuestions((open) => open.slice(1));
   const dialog = asking && (
     <DeleteMapDialog
+      key={asking.standing.map.id}
       opening={asking}
       look={look}
-      onClose={() => setAsking(null)}
+      onClose={close}
       onDeleted={(map) => {
         if (asking.button) landFrom(asking.button);
         onDeleted(map);
-        setAsking(null);
+        close();
       }}
     />
   );

@@ -42,12 +42,34 @@
   }
 }
 
-/* A finger has no hover to bring them out, and would press one unseen where the
-   name is. The cards have the same actions. */
+/* A finger has no hover to bring them out: they are there, and on a phone they
+   have a line of their own under the name and the time. */
 @media (hover: none) {
-  @container (max-width: 600px) {
+  .listRowActs > span {
+    opacity: 1;
+  }
+
+  @container (max-width: 480px) {
+    .listRowWrap > button {
+      padding-bottom: 44px;
+    }
+
     .listRowActs {
-      display: none;
+      top: auto;
+      right: auto;
+      bottom: 6px;
+      left: 77px;
+      transform: none;
+    }
+
+    .listRowActs > span {
+      padding: 0;
+      background: none;
+    }
+
+    .listRowActs > span > button {
+      min-width: 36px;
+      height: 34px;
     }
   }
 }

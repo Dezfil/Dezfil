@@ -78,8 +78,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input);
     const wait = init?.method === "DELETE" ? undefined : held.get(url);
+    // A held answer is made when it is asked for: it can be out of date when it lands.
+    const now = answer(url, init);
     if (wait) await new Promise<void>((go) => wait.push(go));
-    return answer(url, init);
+    return now;
   }));
   form = mountForm();
   // No test starts with the people another one read, and each keeps its own.
@@ -198,6 +200,42 @@ describe("two quick clicks", () => {
     expect(bin().disabled, "the press is taken").toBe(true);
     await letGo("/api/maps/m1");
     expect([sent, said()]).toEqual([[], ["", STAY]]);
+  });
+
+  it("ask the server for the people anew, whatever another map's bin is still waiting for", async () => {
+    change("m1", { projectId: "own" });
+    change("m2", { projectId: "own" });
+    await open();
+    held.set("/api/projects/own/people", []);
+    await press(bin("Modal filters"));
+    await form.settle();
+    // That answer, still on its way, was made before Jonas was added.
+    const before = held.get("/api/projects/own/people")!;
+    held.delete("/api/projects/own/people");
+    store.people.own.push(person("Jonas Weber"));
+    await press(bin());
+    await press(bin());
+    await form.settle();
+    expect([sent, said()[0]]).toEqual([[], "Jonas loses it too."]);
+    await act(async () => { for (const go of before) go(); });
+    await form.settle();
+    expect([sent, said()[0], store.maps.length]).toEqual([[], "Jonas loses it too.", 2]);
+  });
+
+  it("never turn the open question into one about another map: that one comes after it", async () => {
+    change("m2", { published: true });
+    await open();
+    held.set("/api/maps/m1", []);
+    change("m1", { published: true, editRevision: "r2" });
+    await press(bin());
+    await press(bin());
+    await press(bin("Modal filters"));
+    await letGo("/api/maps/m1");
+    expect([question()!.getAttribute("aria-label"), form.all("[data-delete-map]").length]).toEqual(["Delete Modal filters", 1]);
+    await press(form.button("Cancel"));
+    expect([question()!.getAttribute("aria-label"), sent]).toEqual(["Delete Bike lane gaps", []]);
+    await press(form.button("Cancel"));
+    expect([question(), sent, listed().length]).toEqual([null, [], 2]);
   });
 
   it("delete once a slow read says that nobody else sees it", async () => {

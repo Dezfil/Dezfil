@@ -1009,7 +1009,8 @@
    room for who changed it beside when. The width that counts is the card's
    own, which the side bar changes and the window does not say. Where not every
    column fits beside a name one can read, Project leaves first, then Layers,
-   then Status, then the room kept for the actions, which stand over the row. */
+   then Status, then the room kept for the actions, which stand over the row:
+   not under a finger, for which they are always there. */
 .mapList {
   composes: listCard;
   container-type: inline-size;
@@ -1047,15 +1048,18 @@
   }
 }
 
-@container (max-width: 600px) {
-  .mapList .colActs {
-    display: none;
+@media not (hover: none) {
+  @container (max-width: 600px) {
+    .mapList .colActs {
+      display: none;
+    }
   }
 }
 
 /* On a phone the time stands under the name, which has the row's width. */
 @container (max-width: 480px) {
-  .mapList .listHead .colWhen {
+  .mapList .listHead .colWhen,
+  .mapList .colActs {
     display: none;
   }
 
@@ -1065,7 +1069,11 @@
     gap: 2px 12px;
   }
 
-  .mapList .listRow .colThumb {
+  .mapList .listHead {
+    gap: 12px;
+  }
+
+  .mapList .colThumb {
     grid-row: span 2;
     width: 64px;
   }
