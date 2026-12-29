@@ -35,6 +35,8 @@ describe("a table's page while it is refreshed", () => {
   let connections: unknown[];
   let answers: ((value: Response | Promise<never>) => void)[];
   let sent: (string | undefined)[];
+  /** What answers in the server's place when the table is read. */
+  let unreadable: (() => Response) | null;
 
   beforeEach(() => {
     host = installDomHost();
@@ -42,6 +44,7 @@ describe("a table's page while it is refreshed", () => {
     connections = [];
     answers = [];
     sent = [];
+    unreadable = null;
     router.push.mockClear();
     vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
       if (init?.method === "POST") {
@@ -50,6 +53,7 @@ describe("a table's page while it is refreshed", () => {
       }
       if (input === "/api/connections/postgis") return answer(200, connections);
       if (input !== "/api/tables/roads") throw new Error(`unexpected fetch ${input}`);
+      if (unreadable) return unreadable();
       return held ? answer(200, held) : refusal(404, "not_found", "Not found.");
     }));
     container = host.document.body.appendChild(host.document.createElement("div"));
@@ -137,6 +141,28 @@ describe("a table's page while it is refreshed", () => {
     await reply(Promise.reject(new TypeError("Failed to fetch")) as Promise<never>);
     expect(note()).toBeNull();
     expect(container.querySelector("[data-page-map]")?.getAttribute("data-page-map")).toBe("tables/newest.parquet");
+  });
+
+  const page = (status: number) => () => new Response("<html>", { status, headers: { "content-type": "text/html" } });
+  it.each<[string, () => Response]>([
+    ["a proxy is busy", page(503)],
+    ["a proxy was asked too often", page(429)],
+    ["a proxy gave up", page(504)],
+    ["a proxy answers in a form of its own", () => answer(503, { error: { code: "503", message: "Service unavailable." } })],
+    ["the answer is empty", () => new Response(null, { status: 502 })],
+  ])("does not say that the data is unchanged where %s: the refresh may still go on", async (_, proxy) => {
+    await open();
+    await press(REFRESH);
+    await reply(proxy());
+    expect(note()?.querySelector("p")?.textContent).toBe("The answer got lost, so it is not known whether roads was refreshed.");
+  });
+
+  it("does not take a proxy's \"not found\" for a table that was deleted", async () => {
+    await open();
+    await press(REFRESH);
+    unreadable = page(404);
+    await reply(page(504)());
+    expect(note()?.querySelector("p")?.textContent).toBe("The answer got lost, so it is not known whether roads was refreshed.");
   });
 
   it("names the failed connection and leads there", async () => {

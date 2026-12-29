@@ -225,7 +225,7 @@ export function useAuthorStep({
           jobId = admitted;
         } catch (cause) {
           if (!(cause instanceof RunError) || cause.code !== null) throw cause;
-          jobId = await startedJob(own, added.id, cause, withinMs, signal);
+          jobId = await startedJob(own, added.id, cause, withinMs, { signal });
         }
 
         // 4. Wait for a terminal state. The run outlives this request by
