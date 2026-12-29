@@ -1183,7 +1183,10 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(page.locator('[data-sec-card="dataset"]').filter({ hasText: `hm_c_${run}` })).toContainText("No geometry");
       await dataCard.hover();
       await expect(dataCard.locator("[class*='acts']")).toHaveCount(0);
-      const when = dataCard.locator("[class*='cardWhen']");
+      const when = dataCard.locator("[data-card-when]");
+      // The name has its line to itself, the time the one under it.
+      const nameBox = (await dataCard.getByText(`hm_a_${run}`, { exact: true }).boundingBox())!;
+      expect((await when.boundingBox())!.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
       await expect.poll(() => when.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
       await dataCard.getByRole("link", { name: `Open hm_a_${run}` }).click();
       await expect(page).toHaveURL(new RegExp(`/tables/hm_a_${run}$`));

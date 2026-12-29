@@ -29,6 +29,13 @@ describe("the members line's faces", () => {
     expect(html).toContain("Shared with Bo and Dee");
   });
 
+  it("sets the faces side by side, none over the next", () => {
+    const rules = cssRules("src/components/sharing/MembersLine.module.css");
+    const gap = rules.filter((rule) => rule.selector === ".faces").map((rule) => /gap:\s*(\d+)px;/.exec(rule.body)?.[1]);
+    expect(gap.map(Number).every((px) => px > 0) && gap.length > 0).toBe(true);
+    expect(rules.filter((rule) => rule.selector.includes(".face") && /margin|box-shadow/.test(rule.body))).toEqual([]);
+  });
+
   it("draws a deactivated member's initials in the muted ink, never faded, and fades their picture alone", () => {
     shared.people = [person("ada", "Ada Okafor", "owner"), person("cy", "Cy Marsh", "viewer", { deactivated: true, pictureVersion: "c1" })];
     const html = renderToStaticMarkup(<MembersLine projectId="berlin" onOpen={() => {}} />);

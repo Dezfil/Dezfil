@@ -13,12 +13,12 @@ import { WorkflowStatusChip } from "../WorkflowStatusChip";
 import { WorkflowThumb } from "../WorkflowThumb";
 import { KindIcon } from "./ProjectPicture";
 import { OwnerPill } from "../sharing/PeopleMarks";
-import { ownedByOther, type PersonLabel } from "../sharing/people";
+import { firstName, ownedByOther, type PersonLabel } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { datasetPageHref } from "../dataset-doors";
 import { lastRunCell, otherMembershipNames } from "./home-model";
 import { PublishChip } from "../PublishChip";
-import { CardFrame, CardLink, MapCard, PublishedLink, WorkflowCard } from "./ItemCards";
+import { CardFrame, CardLink, CardName, MapCard, PublishedLink, WorkflowCard } from "./ItemCards";
 import { PictureCredit } from "../PictureCredit";
 import { readPictureListing } from "../picture-poll";
 import { PicturePoll } from "../PicturePoll";
@@ -108,14 +108,11 @@ function DatasetCard({
           </span>
         </div>
         <div className={gallery.cardBody}>
-          <div className={gallery.cardTop}>
-            <span className={gallery.cardName} title={t.name}>
-              {t.name}
-            </span>
-            <span className={gallery.cardWhen}>
-              {formatRelativeTime(t.importedAt ?? t.createdAt)}
-            </span>
-          </div>
+          {/* Only its owner changes a dataset. */}
+          <CardName name={t.name} onProject>
+            {owner && `${firstName(owner.name)} · `}
+            {formatRelativeTime(t.importedAt ?? t.createdAt)}
+          </CardName>
           <div className={gallery.cardChips}>
             <SourceChip table={t} />
             <GeometryChip table={t} />
@@ -179,7 +176,7 @@ export function HomeSections({
           {view === "cards" ? (
             <div className={styles.grid}>
               {maps.map((m) => (
-                <MapCard key={m.id} map={m} owner={ownerOf(m)} />
+                <MapCard key={m.id} map={m} owner={ownerOf(m)} onProject />
               ))}
             </div>
           ) : (
@@ -244,6 +241,7 @@ export function HomeSections({
                   lastRun={lastRuns.get(w.id) ?? null}
                   groupOf={groupOf}
                   owner={ownerOf(w)}
+                  onProject
                 />
               ))}
             </div>

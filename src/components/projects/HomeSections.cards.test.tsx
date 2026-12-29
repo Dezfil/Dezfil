@@ -1,13 +1,11 @@
-import { readdirSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapOverview, TableListing } from "../api";
-import { cssRules, outranks, reachesInState, specificity } from "../testing/css-rules";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "../sharing/signed-in";
 import type { WorkflowListing } from "../workflow-model";
-import { HomeSections, type HomeView } from "./HomeSections";
+import { HomeSections, type HomeView, type LastRuns } from "./HomeSections";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -16,8 +14,8 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
  * roads. Each card is a link named for its item that opens the item's page
  * by click or Enter; someone else's carries its owner's pill in the corner,
  * outside the link; a published map alone carries the published view's
- * link beside it; and every card keeps its time on hover and focus, where
- * the gallery would fade it.
+ * link beside it; and the name has a line to itself over the one that says
+ * who changed the item and when.
  */
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
@@ -61,12 +59,12 @@ afterEach(() => {
   host.uninstall();
 });
 
-const mount = (view: HomeView) => act(async () => {
+const mount = (view: HomeView, lastRuns: LastRuns = new Map([["w-ada", "unreadable"]])) => act(async () => {
   root.render(
     <SignedIn account={bo}>
       <HomeSections pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
         projectId="p" maps={MAPS} workflows={WORKFLOWS} tables={[roads]} names={new Map()}
-        lastRuns={new Map([["w-ada", "unreadable"]])} view={view} groupOf={() => null}
+        lastRuns={lastRuns} view={view} groupOf={() => null}
       />
     </SignedIn>,
   );
@@ -129,27 +127,27 @@ describe.each(["cards", "list"] as const)("the published view's link (%s)", (vie
   });
 });
 
-describe("a card's time on hover", () => {
-  const keeps = readdirSync("src/components/projects")
-    .filter((f) => f.endsWith(".module.css"))
-    .flatMap((f) => cssRules(`src/components/projects/${f}`))
-    .filter((r) => r.selector.includes("cardWhen") && /opacity:\s*1\s*;/.test(r.body));
-  const fades = cssRules("src/components/gallery.module.css")
-    .filter((r) => r.selector.includes("cardWhen") && /opacity:\s*0\s*;/.test(r.body));
-
-  it.each(["hover", "focus-within"])("stays on every card under :%s, outranking the gallery's fade", async (state) => {
+describe("the lines under a card's picture", () => {
+  it("give the name one to itself, and say who changed it and when on the next, the same for all three kinds", async () => {
     await mount("cards");
-    expect(cards()).toHaveLength(5);
+    const lines = cards().map((c) => c.querySelector("[title]")!.parentElement!.children.map((line) => line.textContent));
+    expect(lines.map(([name]) => name)).toEqual(["Depot", "Survey", "Flow", "Mine", "roads"]);
+    const [own, map, workflow, ownWorkflow, dataset] = lines.map(([, when]) => when);
+    // One's own says when alone, as everywhere.
+    expect(own).not.toBe("");
+    expect(ownWorkflow).toBe(own);
+    for (const line of [map, workflow, dataset]) expect(line).toBe(`Ada · ${own}`);
     for (const c of cards()) {
-      const time = c.querySelectorAll("span").find((s) => s.className.includes("cardWhen"))!;
-      expect(time).toBeDefined();
-      const fade = fades.filter((r) => reachesInState(r, state, c, time));
-      const keep = keeps.filter((r) => reachesInState(r, state, c, time));
-      expect(fade.length, `the gallery fades ${c.getAttribute("data-sec-card")}`).toBeGreaterThan(0);
-      expect(keep.length, `a rule keeps ${c.getAttribute("data-sec-card")}'s time`).toBeGreaterThan(0);
-      for (const f of fade) {
-        expect(keep.some((k) => outranks(specificity(k.selector), specificity(f.selector))), `${keep[0].selector} over ${f.selector}`).toBe(true);
-      }
+      expect(c.querySelector("[data-card-when]")!.className).toContain("when");
+      // The gallery's card fades its time on hover: this line is none of it.
+      expect(c.querySelectorAll("span").some((el) => el.className.includes("cardWhen"))).toBe(false);
     }
+  });
+
+  it("say when a workflow last ran only if it ever ran", async () => {
+    await mount("cards", new Map([["w-ada", AT], ["w-bo", null]]));
+    expect(card("Flow").querySelector("[data-last-run]")?.textContent).toMatch(/^Ran /);
+    expect(card("Mine").querySelector("[data-last-run]")).toBeNull();
+    expect(card("Mine").textContent).not.toContain("Never run");
   });
 });

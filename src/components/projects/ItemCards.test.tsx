@@ -9,9 +9,9 @@ import type { WorkflowListing } from "../workflow-model";
 import { MapCard, WorkflowCard } from "./ItemCards";
 
 /**
- * A map's and a workflow's card standing alone, in no project's grid: each
- * keeps its time on hover and focus where the gallery would fade it, so a
- * page that hosts one card draws it as a project's home does.
+ * A map's and a workflow's card standing alone, on no project's page: name
+ * and time share a line, and each keeps its time on hover and focus where the
+ * gallery would fade it.
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

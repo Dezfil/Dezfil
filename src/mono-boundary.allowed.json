@@ -1374,9 +1374,7 @@
       "src/components/WorkflowFolder.tsx :: FolderCard <span.cardWhen> {formatRelativeTime(folder.updatedAt)}",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.cardWhen>",
       "src/components/data-cards.tsx :: TableCard <span.cardWhen> {formatRelativeTime(updatedAt(t))}",
-      "src/components/projects/HomeSections.tsx :: DatasetCard <span.cardWhen> {formatRelativeTime(t.importedAt ?? t.cr",
-      "src/components/projects/ItemCards.tsx :: MapCard <span.cardWhen>",
-      "src/components/projects/ItemCards.tsx :: WorkflowCard <span.cardWhen>",
+      "src/components/projects/ItemCards.tsx :: CardName <span.cardWhen.when> {children}",
       "src/components/projects/ProjectCollection.tsx :: ProjectCard <span.cardWhen> {formatRelativeTime(p.updatedAt)}",
       "src/components/templates/TemplateCard.tsx :: TemplateCard <span.cardWhen>"
     ],
@@ -1648,6 +1646,17 @@
     "elements": [
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colSize> \"Size\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colSize> {formatBytes(t.sizeBytes)}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/projects/ItemCards.module.css :: .when",
+    "elements": [
+      "src/components/projects/ItemCards.tsx :: CardName <span.cardWhen.when> {children}"
+    ],
+    "inherits": [
+      "src/components/sharing/LastChanged.tsx :: LastChanged <span.fact.head> {head ? <span className={styles.headText",
+      "src/components/sharing/LastChanged.tsx :: LastChanged <span.headText> {label}"
     ]
   },
   {

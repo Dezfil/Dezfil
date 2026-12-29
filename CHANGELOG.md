@@ -33,6 +33,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The question before a shared project is deleted names who loses access to it. On
   **Projects**, the second press says how many people do.
 - The **Projects** page and its **New project** dialog say what a project is for.
+- On a project's page a card's name has its line to itself, and who changed the item and
+  when stands under it. A workflow that never ran says so once.
+- The faces beside "Shared with" on a project's page no longer overlap.
 - The question before you leave a project names which of your own maps and workflows lose
   data by it. A leaving that failed says so in the dialog, and only when that is certain.
 - After you left a project, the note on **Projects** stands above the list and says where
