@@ -112,7 +112,9 @@ test("the keyboard is never led under the row, and a name is typed in it", async
     const name = page.getByRole("textbox", { name: "Layer name" });
     await expect(name).toHaveValue("Market stops");
     await name.fill("Market piers");
-    expect(await top(page, id), "while the name is typed").toBe(0);
+    // The field stands where the name was, so the row is found by it.
+    expect(await name.evaluate((el) => Math.round(el.closest("li")!.firstElementChild!.getBoundingClientRect().top - el.closest('[role="tabpanel"]')!.getBoundingClientRect().top)),
+      "while the name is typed").toBe(0);
     const saved = layerSaveArrived(page);
     await name.press("Enter");
     await saved;
@@ -137,7 +139,7 @@ test("closed from the top the row stays in view, and a row pressed under it stay
     }
     // The first layer is open and scrolled away; the second is pressed.
     await openLayer(page, mapId, layers[0]);
-    await rowOf(page, layers[1]).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await rowOf(page, layers[1]).evaluate((el) => el.scrollIntoView({ block: "start" }));
     const before = await top(page, layers[1]);
     await label(page, layers[1]).click();
     await expect(page.getByRole("button", { name: "Pop-up", exact: true })).toBeVisible();
