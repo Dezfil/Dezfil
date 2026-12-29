@@ -1,3 +1,4 @@
+import { SignedIn } from "../sharing/signed-in";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,7 @@ import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerRenderData } from "../builder/render-data";
 import { MapOpeningProvider } from "../map-opening";
-import { loadReader, ReaderStage } from "./MapReader";
+import { hiddenWords, loadReader, ReaderStage } from "./MapReader";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -31,7 +32,7 @@ vi.mock("../builder/MapPresentation", () => ({
     );
   },
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: () => {} }) }));
 
 const layer = (id: string, name: string): Layer => ({
@@ -95,15 +96,48 @@ describe("the Viewer's reader", () => {
     }
   });
 
-  it("says which layer it cannot draw, with the name as written and that it is not available to you", () => {
-    const html = renderToStaticMarkup(
-      <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders}
-        basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
-    );
-    expect(html).toContain("data-reader-failures");
-    expect(html).toContain("Roads");
-    expect(html).toContain("The dataset &quot;roads&quot; is not available to you.");
-    expect(html).not.toContain("Technical detail");
+  const lena = { name: "Lena Fischer", sqlName: "lena_fischer" };
+  const stood = (over: object = {}, props: object = {}, drawn = renders) => renderToStaticMarkup(
+    <SignedIn account={{ name: "Jonas Weber", sqlName: "jonas_weber" }}>
+      <ReaderStage mapId="map-1" map={{ ...map, owner: lena, ownerDeactivated: false, ...over } as MapWithLayers} projectId={null} renders={drawn}
+        basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} {...props} />
+    </SignedIn>,
+  );
+
+  it("says calmly which layer is not this reader's to see, and whom to ask", () => {
+    const html = stood();
+    expect(html).toContain("Roads is not available to you. Ask Lena, who owns this map.");
+    // No fault, no red, and nothing of what the layer reads.
+    expect(html).not.toContain("data-reader-layer-failed");
+    expect(html).not.toContain("The dataset");
+    expect(stood({ ownerDeactivated: true })).not.toContain("Ask Lena");
+  });
+
+  it("counts the layers from three on", () => {
+    expect([hiddenWords(["A"]), hiddenWords(["A", "B"]), hiddenWords(["A", "B", "C"])])
+      .toEqual(["A is not available to you.", "A and B are not available to you.", "3 layers are not available to you."]);
+  });
+
+  it("keeps a layer that is broken a failure", () => {
+    const html = stood({}, {}, { ...renders, "l-roads": { layerId: "l-roads", ok: false, error: { code: "sql_error", message: "Binder Error" } } });
+    expect(html).toContain('data-reader-layer-failed="l-roads"');
+    expect(html).not.toContain("not available to you");
+    expect(html).not.toContain("Binder Error");
+  });
+
+  it("says a Viewer only looks, and why nobody can change a map whose owner is deactivated", () => {
+    expect(stood()).toMatch(/data-standing="view-only"[\s\S]*View only[\s\S]*Make a copy/);
+    const frozen = stood({ ownerDeactivated: true });
+    expect(frozen).toContain("Read-only for now");
+    expect(frozen).toContain("Lena’s account is deactivated, so nobody can change this map. An admin can turn the account back on.");
+    expect(frozen).not.toContain("View only");
+  });
+
+  it("leaves the way to a copy, and whom to ask, to a template's own page", () => {
+    const html = stood({ owner: { name: "Template", sqlName: "template" } }, { besidePanel: true });
+    expect(html).not.toContain("data-standing");
+    expect(html).toContain("Roads is not available to you.");
+    expect(html).not.toContain("Ask ");
   });
 
   it("stands the control stack top right, as the published viewer's corners in its reference draw it", () => {
@@ -153,10 +187,10 @@ describe("the reader's layout", () => {
     expect(body).toMatch(/--stage-stack-left:\s*0px/);
   });
 
-  it("flows the failure note in the top-left corner's column rather than over it", () => {
-    const failures = rule(".failures {");
-    expect(failures).not.toMatch(/position:\s*absolute/);
-    expect(failures).not.toMatch(/translateX/);
+  it("flows its states in the top-left corner's column rather than over it", () => {
+    const states = rule(".states {");
+    expect(states).not.toMatch(/position:\s*absolute/);
+    expect(states).not.toMatch(/translateX/);
   });
 });
 

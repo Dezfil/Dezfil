@@ -19,13 +19,13 @@
   z-index: 6;
 }
 
-/* A layer the reader cannot draw: the shipped failure note heading the
-   stage's top-left corner, where the builder's status line stands, so a
-   legend there stands under it, clear of the widgets and the stack on the
-   right. */
-.failures {
+/* What the reader may do here, and a layer that is not drawn: heading the
+   stage's top-left corner, where the builder's states stand, so a legend
+   there stands under them, clear of the widgets and the stack on the right.
+   On a narrow screen it takes what the stack leaves. */
+.states {
   /* The stage is the viewport less the rail and its insets. */
-  width: min(420px, calc(100vw - 470px - var(--rail-shift)));
+  width: max(min(420px, calc(100vw - 470px - var(--rail-shift))), min(300px, calc(100vw - var(--stage-left) - var(--stage-right) - 80px)));
   display: flex;
   flex-direction: column;
   gap: 8px;

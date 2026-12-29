@@ -22,7 +22,7 @@ import { ReaderStage } from "./MapReader";
 // The presentation needs WebGL: a stand-in keeps what it is handed.
 const shown = vi.hoisted(() => ({ props: null as unknown }));
 vi.mock("../builder/MapPresentation", () => ({ MapPresentation: (props: unknown) => { shown.props = props; return null; } }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: () => {} }) }));
 const props = () => shown.props as { stage: MapPresentationState; fitBounds: Bounds | null };
 
