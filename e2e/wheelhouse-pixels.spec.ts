@@ -54,11 +54,10 @@ async function seed(page: Page): Promise<string> {
   await page.goto("/maps");
   const csv = readFileSync(path.join(FIXTURES_DIR, "stations.csv"), "utf8");
   await seedCsv(page, tableName, csv);
-  // The header baseline holds whole dress: the project segment and the
-  // instance chip ride the capture (re-minted for the moved breadcrumb
-  // — the Workspace segment is retired). The instance name is
-  // workspace-global like the recipe count, so the suite sets it
-  // deterministically here and clears it before it ends.
+  // The header baseline holds whole dress: the project segment rides the
+  // capture, and the instance has a name to show that a map's header leaves
+  // it out. The instance name is workspace-global like the recipe count, so
+  // the suite sets it deterministically here and clears it before it ends.
   const projectId = await page.evaluate(async () => {
     const r = await fetch("/api/projects", {
       method: "POST",
@@ -123,15 +122,12 @@ for (const theme of ["light", "dark"] as const) {
       // The header carries drawn icons and its re-faced controls. It's
       // the workspace shell's <header> (layout.module.css's `topbar`) —
       // the builder portals its breadcrumb tail and action buttons into
-      // its slots, there is no BuilderChrome-owned header. Both marks
-      // settle before the shot: the chip and the project segment arrive
-      // from their own fetches.
-      await expect(page.locator('[title="This instance"]')).toHaveText(
-        "Stadtwerke",
-      );
+      // its slots, there is no BuilderChrome-owned header. The project
+      // segment arrives from its own fetch, and settles before the shot.
       await expect(
         page.getByRole("link", { name: "Wheelhouse study" }),
       ).toBeVisible();
+      await expect(page.locator('[title="This instance"]')).toHaveCount(0);
       await expect(page.locator('header[class*="topbar"]').first()).toHaveScreenshot(
         `builder-header-${theme}.png`,
         {

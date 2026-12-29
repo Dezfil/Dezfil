@@ -184,16 +184,27 @@ export function listShown(page: ListPage, at: ListAt): ListShown {
         button: { does: "all", says: words.scoped.all },
       };
     }
-    return {
-      is: "failed",
-      heading: words.failed,
-      sentence: HAPPENED[failureKind(at.read.failure)],
-      button: { does: "again", says: "Try again" },
-      detail: serverWords(at.read.error, at.read.failure),
-    };
+    return didNotCome(words.failed, at.read);
   }
   if (at.held === 0) return words.empty ? emptyList(words, words.empty, at) : { is: "list" };
   return at.left === 0 ? noMatch(words, at) : { is: "list" };
+}
+
+/** What stands in a map's place, for who builds it and who views it, until the
+ * map is there. */
+export function openingShown(read: Async<unknown>): ListShown {
+  if (read.status === "pending") return { is: "loading", sentence: "Opening the map…" };
+  return read.status === "failed" ? didNotCome("This map didn’t open", read) : { is: "list" };
+}
+
+function didNotCome(heading: string, read: Extract<Async<unknown>, { status: "failed" }>): ListShown {
+  return {
+    is: "failed",
+    heading,
+    sentence: HAPPENED[failureKind(read.failure)],
+    button: { does: "again", says: "Try again" },
+    detail: serverWords(read.error, read.failure),
+  };
 }
 
 /** A project that is gone, or is no longer shared: the picked list's own

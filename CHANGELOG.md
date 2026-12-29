@@ -9,6 +9,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **Preview** in the Publish panel shows the page a map's readers would get, before the map
+  is public, on somebody else's map, and while published maps are paused. It opens over the
+  builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
+  as you left it. The page says when changes of yours are not in it, and names a layer that
+  is not available to you. Nothing becomes public by it.
+- The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
+  `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
+  layer's extent answer as the published page's do.
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).
@@ -101,6 +109,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It offers nothing you may not do, and **Show widgets on published view** is grayed out.
 - Where the plain names in a map's SQL are somebody else's, the line over the list of
   tables says whose, and what the names of your own datasets start with.
+- The bar over an open map gives the map's name its room: the workspace's name, **Maps**
+  and **Preview** are gone from it, and **Undo** and **Redo** share one card. On a narrow
+  window the project's name is cut first, then the search, and the map's name last. The
+  published page opens from the panel under **Published**.
+- While a map opens, its place says so. When it does not open, it says **This map didn’t
+  open** with what happened, **Try again** and the server's own words, and **Map not
+  found** when it is gone or no longer shared with you.
+- When a page breaks, the bar and the rail stay, and a card says what stopped working,
+  whether your last change may not be saved, and offers **Reload** and a way back. A
+  published map says **This map stopped working** and nothing technical. Before,
+  the whole window was empty but for one line.
+- The sign of **Tools** is a wrench. It looked like a second search field.
+- On a map without a layer, **Add layer** is the green button and **Publish** a plain one.
 - **Add to a project** and **Move to another project** say who is in each project, and
   under the list who will see what you put in and who will no longer see it. They counted
   the maps, workflows and datasets of a project.

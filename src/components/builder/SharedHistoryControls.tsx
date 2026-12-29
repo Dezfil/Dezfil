@@ -17,12 +17,12 @@ export function SharedHistoryControls({ history, onUndo, onRedo, saving = false,
   off?: HistoryOff | null;
 }) {
   const me = useSignedInSqlName();
-  return <>{(["undo", "redo"] as const).map(direction => {
+  return <span className={styles.historyPair}>{(["undo", "redo"] as const).map(direction => {
     const { action, disabled, offered } = historyControl(history, direction, { me, off, saving });
     return <IconButton key={direction}
       className={`${styles.chromeBtn} ${styles.iconBtn}`} tone="chrome" hint action={action} disabled={disabled}
       shortcut={offered ? SHORTCUT[direction] : undefined}
       icon={direction === "undo" ? <UndoIcon /> : <RedoIcon />}
       onClick={direction === "undo" ? onUndo : onRedo} />;
-  })}</>;
+  })}</span>;
 }

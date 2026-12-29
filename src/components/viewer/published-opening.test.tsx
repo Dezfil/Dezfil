@@ -11,6 +11,7 @@ import type { CameraHandle, CameraViewport } from "../map/camera-handle";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 
 /**
  * Where a published page opens. The author's view stands: nothing moves the
@@ -96,7 +97,7 @@ async function open({ framed, size = WIDE, embedded = false, first = view() }: {
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const answer = (body: ViewData) => step(() => w.calls.filter((c) => c.path === "/api/published/tok").at(-1)!.ok(body));
-  await step(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} framed={framed} embedded={embedded} />));
+  await step(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} framed={framed} embedded={embedded} />));
   await answer(first);
   return {
     answer,

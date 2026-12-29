@@ -23,6 +23,11 @@ import { mountPlanOf, planMounts, setMountPlan } from "./mount-plan";
  * a retired artifact is never mounted. `withheld` says the owner's reach
  * holds datasets the map does not name, which catalogue discovery through
  * the link would otherwise have listed.
+ *
+ * A signed-in person who looks at the map as its readers would is held to the
+ * same names, within their own reach. What is resolved for them is not kept:
+ * the memory below holds what was resolved for publications, and nothing
+ * worked out for one person is there for the next.
  */
 export interface PublicationReach {
   namespace: Namespace;
@@ -63,14 +68,15 @@ export function rememberedPublication(mapId: string, full: Namespace, db: Databa
  * Resolve the restriction on an evaluation's own connection, before anything
  * is mounted on it. A layer whose SQL cannot be read names nothing here; its
  * own evaluation fails as it would anyway. `stopped` says the evaluation is
- * over, whatever a layer's reading then answers.
+ * over, whatever a layer's reading then answers; `kept` that this is a
+ * publication's, whose resolution is remembered.
  */
 async function resolvePublicationWork(conn: DuckDBConnection, mapId: string, full: Namespace,
-  db: Database = metadataDb(), stopped?: () => boolean): Promise<PublicationReach> {
+  db: Database = metadataDb(), stopped?: () => boolean, kept = true): Promise<PublicationReach> {
   const generation = queryRetentionGeneration();
   const layers = layerSql(mapId, db);
   const key = keyOf(mapId, full, layers);
-  const known = remembered.get(key);
+  const known = kept && remembered.get(key);
   if (known) return restricted(full, known);
   // A provisional plan lets the guard recognise the quoted name of another
   // owner's mounted dataset while the references are read; nothing is
@@ -93,7 +99,7 @@ async function resolvePublicationWork(conn: DuckDBConnection, mapId: string, ful
   } finally {
     if (previous) setMountPlan(conn, previous);
   }
-  if (generation === queryRetentionGeneration() && !over()) remembered.set(key, ids);
+  if (kept && generation === queryRetentionGeneration() && !over()) remembered.set(key, ids);
   if (remembered.size > MEMORY) remembered.delete(remembered.keys().next().value!);
   return restricted(full, ids);
 }

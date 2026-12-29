@@ -1,5 +1,6 @@
 import { mapSubject } from "./confirmation-subjects";
 import { timelineWindow } from "./openapi-timeline-window";
+import { PREVIEW_FLAG } from "./openapi-map-preview";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { FILING_DESTINATION } from "./openapi-project-access";
@@ -263,7 +264,9 @@ export const MAP_RESOURCE_PATHS = {
         "a new card) for this computation only — nothing is written. " +
         "With `timeline`, the widgets of the layer that carries the " +
         "map's docked timeline count under that window instead of the " +
-        "stored one.",
+        "stored one. With `preview`, the widgets are counted as the map's " +
+        "published page counts them, a map whose page shows none answers " +
+        "empty lists, and a draft is refused.",
       tag: "Maps",
       tool: "read_widget_values", mcp: LOCAL_READ,
       display: {"verb": "Read the widget values of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -284,6 +287,7 @@ export const MAP_RESOURCE_PATHS = {
                   $ref: "#/components/schemas/MapWidget",
                 },
                 timeline: timelineWindow("a map without a timeline"),
+                preview: PREVIEW_FLAG,
               },
             },
             example: {

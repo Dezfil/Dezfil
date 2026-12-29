@@ -15,6 +15,7 @@ import styles from "./PublishedView.module.css";
  */
 export function DesktopLayout({
   name,
+  card,
   preparing,
   troubles,
   controls,
@@ -76,6 +77,15 @@ export function DesktopLayout({
     </div>
   );
 
+  const titleBar = (
+    <header className={styles.titleBar}>
+      <h1 className={styles.title}>{name}</h1>
+      {preparing && (
+        <span className={styles.preparing}>preparing tiles…</span>
+      )}
+    </header>
+  );
+
   return (
     <>
       {/* The live dashboard: read-only reader, live values; the
@@ -94,12 +104,12 @@ export function DesktopLayout({
       )}
 
       <div className={`${styles.corner} ${styles.cornerTopLeft}`}>
-        <header className={styles.titleBar}>
-          <h1 className={styles.title}>{name}</h1>
-          {preparing && (
-            <span className={styles.preparing}>preparing tiles…</span>
-          )}
-        </header>
+        {card ? (
+          <div className={styles.titleRow} data-beside-rail={rail !== null || undefined}>
+            {titleBar}
+            {card}
+          </div>
+        ) : titleBar}
         {troubles}
         {/* The control stack sits under the map's name, which reads as
             its heading, and above a top-left legend — the column stacks

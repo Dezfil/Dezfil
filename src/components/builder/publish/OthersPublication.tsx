@@ -5,6 +5,7 @@ import { PauseSentence, usePublishedPause } from "@/components/published-pause";
 import { LockIcon, PauseIcon } from "@/components/ui/icons";
 import { StateBlock } from "@/components/ui/StateCard";
 import { PAUSE_LEAD } from "@/lib/publish/published-pause";
+import { PreviewButton } from "../../map-preview/preview-door";
 import { sendsFilteredRows } from "./filtered-rows";
 import { Audience, PublishedSince, ReaderControls, sharedFieldsRevision, SharedFields } from "./PublishPopover";
 import styles from "./PublishPopover.module.css";
@@ -34,6 +35,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
       <div className={styles.body}>
         <div className={styles.head}>
           <StateBlock icon={<LockIcon />} title={`Only ${owner} can publish this map`} text={`Ask ${owner} when it is ready.`} />
+          <PreviewButton className={styles.previewBtn} />
           {pause && <p className={styles.refusal}>{PAUSE_LEAD} Its link opens once the pause is lifted.</p>}
         </div>
         <div className={styles.scroll} data-publish-scroll>
@@ -49,6 +51,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
       <div className={styles.head}>
         <div className={styles.top}>
           <PublishedSince publishedAt={map.publishedAt} paused={pause !== null} />
+          <PreviewButton />
         </div>
         <div className={styles.hero} data-paused={pause ? true : undefined}>
           {pause ? (

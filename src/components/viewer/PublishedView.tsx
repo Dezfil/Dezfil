@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
+import type { Viewport } from "@/lib/metadata/maps";
+import type { MapPreview } from "@/lib/publish/map-preview";
+import type { PublishedView as PublicView } from "@/lib/publish/publish-service";
 import type { LayerRenderData } from "@/lib/layer-service";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { HintLayer } from "../ui/HintLayer";
@@ -45,7 +47,6 @@ import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
 import { FitIcon, MoonIcon, SunIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
-import { LogoMark } from "../LogoMark";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
 import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
@@ -56,7 +57,9 @@ import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
 import { useSmallFraming } from "./small/small-framing";
 import { useSmallScreen } from "./small-screen";
+import type { ViewAddresses } from "./view-addresses";
 import type { ViewerParts } from "./viewer-parts";
+import { WithoutMap } from "./WithoutMap";
 import styles from "./PublishedView.module.css";
 
 const MapCanvas = dynamic(
@@ -65,6 +68,9 @@ const MapCanvas = dynamic(
 );
 
 type Status = "loading" | "ok" | "notfound" | "error";
+/** The page's own answer, or a preview of it, which also names the layers that
+ * the person who looks cannot see. */
+export type ViewData = PublicView & Partial<Pick<MapPreview, "unavailableLayers">>;
 
 /** The reader's layers in the shared extent contract: what is
  * drawn, and under which constraints. Used by BOTH the initial framing and
@@ -100,15 +106,21 @@ function readerExtentLayers(
   });
 }
 
+const opensFramed = (framing: boolean | ((opening: Viewport) => boolean), opening: Viewport) =>
+  typeof framing === "function" ? framing(opening) : framing;
+
 export function PublishedView({
-  token,
+  addresses,
   basemapUrl,
   basemaps,
   embedded = false,
-  framed: opensFramed = false,
+  framed: framing = false,
   operatorPage = null,
+  card,
+  gone = <PublishedNotFound />,
 }: {
-  token: string;
+  /** Where the page asks for the map and for what a reader does with it. */
+  addresses: ViewAddresses;
   basemapUrl: string | null;
   /** The styles this instance offers, server-injected. Imagery is
    * configured rather than shipped, so it is a picker card only where it
@@ -120,11 +132,16 @@ export function PublishedView({
   embedded?: boolean;
   /** Whether the map opens framed to its data. The page decides it as it is
    * served, by the builder's own rule (map-opening.ts): only a map with no
-   * view of its own does, every other opens at its author's view. */
-  framed?: boolean;
+   * view of its own does, every other opens at its author's view. A preview
+   * learns the view with the map, and hands in the rule. */
+  framed?: boolean | ((opening: Viewport) => boolean);
   /** The page of whoever runs this instance, linked beside the credit;
    * null where the instance names none. */
   operatorPage?: string | null;
+  /** What a preview says beside the map's name, and before there is a map. */
+  card?: (view: ViewData | null) => ReactNode;
+  /** What stands where there is no such map. */
+  gone?: ReactNode;
 }) {
   const [status, setStatus] = useState<Status>("loading");
   const [view, setView] = useState<ViewData | null>(null);
@@ -157,7 +174,7 @@ export function PublishedView({
 
   // The docked timeline, viewer side: everything a viewer does — scrub,
   // play, speed — is local state over the payload's block; nothing
-  // persists. Seeded once per token so a tile poll can't reset a scrub.
+  // persists. Seeded once per map so a tile poll can't reset a scrub.
   const [timeState, setTimeState] = useState<{
     window: TimeWindowMs;
     speed: number;
@@ -183,8 +200,8 @@ export function PublishedView({
     coveredRef.current = covered;
   }, []);
   const saved = useMemo(
-    () => (view && !opensFramed ? { ...view.viewport, pitch: view.viewport.pitch ?? 0, bearing: view.viewport.bearing ?? 0 } : null),
-    [view, opensFramed],
+    () => (view && !opensFramed(framing, view.viewport) ? { ...view.viewport, pitch: view.viewport.pitch ?? 0, bearing: view.viewport.bearing ?? 0 } : null),
+    [view, framing],
   );
   const frameSmall = useSmallFraming({ shape: small, saved, fitBounds, covered: coveredRef, page: viewerRootRef, camera: cameraRef, refit: setFitBounds });
   const setRangeRef = useRef<
@@ -205,9 +222,7 @@ export function PublishedView({
     };
     (async () => {
       try {
-        const response = await readAgain(
-          `/api/published/${encodeURIComponent(token)}`,
-        );
+        const response = await readAgain(addresses.view);
         if (response.status === 404) {
           if (!cancelled) setStatus("notfound");
           return;
@@ -243,7 +258,7 @@ export function PublishedView({
         // extent: a published map with a live filter or an initial timeline
         // window would otherwise open framing rows it is not drawing, and
         // only correct itself if the reader happened to press Fit.
-        if (opensFramed && !framed.current) {
+        if (opensFramed(framing, data.viewport) && !framed.current) {
           const dims: Record<string, LiveDim[]> = {};
           for (const l of data.layers) {
             if (l.liveFilters?.length) dims[l.id] = l.liveFilters;
@@ -285,7 +300,7 @@ export function PublishedView({
     return () => {
       cancelled = true;
     };
-  }, [token, pollTick, opensFramed]);
+  }, [addresses.view, pollTick, framing]);
 
   // Tiles still preparing when the page loaded: poll (within the published
   // freshness bound) until they settle, then draw.
@@ -298,10 +313,11 @@ export function PublishedView({
   );
   // Failed layers are a visible state, never silent absence — every
   // envelope class, inline and tiled alike. The reader sees the
-  // documented catalogue prose keyed on the code, never engine text.
+  // documented catalogue prose keyed on the code, never engine text. A
+  // preview says in its card which ones the person who looks cannot see.
   const failedLayers = useMemo(
     () =>
-      (view?.layers ?? []).filter((l) => l.visible && !l.render.ok),
+      (view?.layers ?? []).filter((l) => l.visible && !l.render.ok && !view?.unavailableLayers?.includes(l.id)),
     [view],
   );
   useEffect(() => {
@@ -386,14 +402,14 @@ export function PublishedView({
   );
 
   // The live dashboard: the same hook and cards as the builder, against the
-  // token endpoints. Selections are the reader's session state — the page
+  // page's own endpoints. Selections are the reader's session state — the page
   // opens unselected and nothing persists.
   const widgets = useMemo(() => view?.widgets ?? [], [view]);
   const legendCorner = view?.legendCorner ?? "bottom-left";
   // The cards count under the window the reader left the timeline at. It
   // reaches here once the strip has come to rest, as the builder's does.
   const readerWindow = useMemo(() => movedWindow(view?.timeline, timeState?.window), [view, timeState]);
-  const widgetEndpoints = useMemo(() => publishedEndpoints(token, readerWindow), [token, readerWindow]);
+  const widgetEndpoints = useMemo(() => publishedEndpoints(addresses, readerWindow), [addresses, readerWindow]);
   const dashboardLayers: DashboardLayer[] = useMemo(
     () =>
       (view?.layers ?? []).map((l) => ({
@@ -411,7 +427,7 @@ export function PublishedView({
     widgets,
     layers: dashboardLayers,
     endpoints: widgetEndpoints,
-    revision: `${token} ${readerWindow?.min} ${readerWindow?.max}`,
+    revision: `${addresses.view} ${readerWindow?.min} ${readerWindow?.max}`,
   });
   // Shipped live filters, the scrubbed timeline, and widget selections
   // share the fixed GPU slots.
@@ -435,23 +451,8 @@ export function PublishedView({
     [renderedLayers, dash.settleRenders],
   );
 
-  if (status === "loading") {
-    return (
-      <div className={styles.splash}>
-        <LogoMark size={30} motion="shimmer" />
-        <span className={styles.splashText}>Loading map…</span>
-      </div>
-    );
-  }
-
-  if (status === "notfound") return <PublishedNotFound />;
-
-  if (status === "error" || !view) {
-    return (
-      <div className={styles.splash}>
-        <p className={styles.notfoundText}>The map could not load.</p>
-      </div>
-    );
+  if (status !== "ok" || !view) {
+    return <WithoutMap status={status === "ok" ? "error" : status} gone={gone} card={card?.(null)} />;
   }
 
   const timeline = view.timeline;
@@ -576,7 +577,7 @@ export function PublishedView({
       const local = effectiveExtent(layers);
       let bounds = local.bounds;
       for (const id of local.deferred) {
-        const answer = await fetchPublishedExtent(token, id, {
+        const answer = await fetchPublishedExtent(addresses, id, {
           selections: dash.selections,
           timeline:
             view.timeline && view.timeline.layerId === id && timeState
@@ -604,6 +605,7 @@ export function PublishedView({
 
   const parts: ViewerParts = {
     name: view.name,
+    card: card?.(view),
     preparing: preparing.length > 0,
     troubles: (
       <>

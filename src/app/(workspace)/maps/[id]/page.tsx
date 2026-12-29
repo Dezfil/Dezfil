@@ -17,7 +17,9 @@ import { instanceDefaults } from "@/lib/settings/defaults";
 import { ScreenDefaultsProvider } from "@/components/screen-defaults";
 import { MapOpeningProvider } from "@/components/map-opening";
 import { readMap } from "@/lib/map-access";
-import { opensFramed } from "@/lib/map-opening";
+import { opensFramed, startingView } from "@/lib/map-opening";
+import { operatorPage } from "@/lib/operator-links";
+import { PreviewPageProvider } from "@/components/map-preview/preview-page";
 import { viewsOnly } from "../../standing";
 
 export default async function MapBuilderPage({
@@ -66,14 +68,16 @@ export default async function MapBuilderPage({
     >
       <ScreenDefaultsProvider defaults={instanceDefaults()}>
         <MapOpeningProvider framed={framed || layer !== undefined}>
-          <MapBuilder
-            mapId={id}
-            initialLayerId={layer ?? null}
-            basemapUrl={basemapUrl()}
-            basemapOverrideUrl={basemapOverrideUrl()}
-            basemapOverrideAttribution={basemapOverrideAttribution()}
-            basemaps={basemapChoices()}
-          />
+          <PreviewPageProvider start={startingView(instanceDefaults())} operatorPage={operatorPage()}>
+            <MapBuilder
+              mapId={id}
+              initialLayerId={layer ?? null}
+              basemapUrl={basemapUrl()}
+              basemapOverrideUrl={basemapOverrideUrl()}
+              basemapOverrideAttribution={basemapOverrideAttribution()}
+              basemaps={basemapChoices()}
+            />
+          </PreviewPageProvider>
         </MapOpeningProvider>
       </ScreenDefaultsProvider>
     </LayerDownloadControlProvider>

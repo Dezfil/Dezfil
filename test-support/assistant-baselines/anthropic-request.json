@@ -4437,7 +4437,7 @@
     },
     {
       "name": "read_widget_values",
-      "description": "Read the map's widget values. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written. With `timeline`, the widgets of the layer that carries the map's docked timeline count under that window instead of the stored one.\n\nAccepted argument sets: only `id`; or `id`, `selections`, `draft`, `timeline`.",
+      "description": "Read the map's widget values. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written. With `timeline`, the widgets of the layer that carries the map's docked timeline count under that window instead of the stored one. With `preview`, the widgets are counted as the map's published page counts them, a map whose page shows none answers empty lists, and a draft is refused.\n\nAccepted argument sets: only `id`; or `id`, `selections`, `draft`, `timeline`, `preview`.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -4610,6 +4610,10 @@
               "min",
               "max"
             ]
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True asks for what the map's published page would be answered, in the caller's own reach: what a page that shows GET /api/maps/{id}/preview asks next. The map is taken as stored, hidden layers and widgets answer as ones that do not exist, only published fields are carried, and an error carries the documented sentence for its code. Private, no-store. Omitted or false, the answer is the builder's."
           }
         },
         "required": [
@@ -6081,7 +6085,7 @@
     },
     {
       "name": "layer_extent",
-      "description": "A layer's current data extent. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The bounding box of what the layer currently draws: its SQL, its stored filters, and any constraints stated in `dims` — the ranges, time windows and category selections a canvas enforces after the data is fetched. Answers `kind: \"extent\"` with `box` as [west, south, east, north], or `kind: \"empty\"` when the constraints leave nothing drawn. Empty is a normal outcome of filtering, not a failure. A client holding the layer's features whole can compute this itself; it exists for the case it cannot — a tiled layer, whose features never reach the client entire.\n\nAccepted argument sets: only `id`; or `id`, `dims`.",
+      "description": "A layer's current data extent. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The bounding box of what the layer currently draws: its SQL, its stored filters, and any constraints stated in `dims` — the ranges, time windows and category selections a canvas enforces after the data is fetched. Answers `kind: \"extent\"` with `box` as [west, south, east, north], or `kind: \"empty\"` when the constraints leave nothing drawn. Empty is a normal outcome of filtering, not a failure. A client holding the layer's features whole can compute this itself; it exists for the case it cannot — a tiled layer, whose features never reach the client entire. With `preview`, the extent is the one the map's published page would be given: `selections` and `timeline` state the reader's choices, and `dims` is refused.\n\nAccepted argument sets: only `id`; or `id`, `dims`, `preview`, `selections`, `timeline`.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -6095,6 +6099,85 @@
               "type": "object"
             },
             "description": "Constraints in force beyond the layer's stored filters, in the canvas's dimension form."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True asks for what the map's published page would be answered, in the caller's own reach: what a page that shows GET /api/maps/{id}/preview asks next. The map is taken as stored, hidden layers and widgets answer as ones that do not exist, only published fields are carried, and an error carries the documented sentence for its code. Private, no-store. Omitted or false, the answer is the builder's."
+          },
+          "selections": {
+            "allOf": [
+              {
+                "type": "array",
+                "description": "Ephemeral cross-filter state: at most one entry per widget — {widgetId, kind: 'exclude', values} names a category widget's DEACTIVATED categories (all categories are active by default; Other and unlisted categories stay); {widgetId, kind: 'range', min, max} is a histogram brush (null bounds are open-ended). The filtered field resolves from the stored widget, never the request. Selections live on the request and are never stored.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "widgetId": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "exclude",
+                        "range"
+                      ]
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "min": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "max": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "widgetId",
+                    "kind"
+                  ]
+                }
+              },
+              {
+                "description": "With `preview`: what a reader chose on the map's cards, keyed by widget id."
+              }
+            ]
+          },
+          "timeline": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The reader's window on the map's docked timeline, in place of the stored one. The layer and the field are the docked ones, never stated here; on a map without a published timeline, and without `preview`, it does nothing. Omitted or null, the stored window counts.",
+            "properties": {
+              "min": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+              },
+              "max": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ]
           }
         },
         "required": [
@@ -6649,6 +6732,30 @@
           "id": {
             "type": "string",
             "description": "Map id."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "preview_map",
+      "description": "Preview the page a map's readers would get. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme`, and every reader control on. A published map is shown with its stored settings, so `theme` changes nothing there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Map id."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
           }
         },
         "required": [

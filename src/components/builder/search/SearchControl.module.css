@@ -2,14 +2,14 @@
    surfaces match the header buttons; the dropdown and its rows are the
    kit menu's. */
 
-/* The field gives way first: 230 px at rest, the header narrows it, down to
-   150 px, by what the header card's reach needs beyond the room the row
-   leaves, before the card gives up any reach or an action leaves the row. */
+/* 210 px at rest. The header narrows it, down to 150 px, for the header card's
+   reach and for the path in it; in which order its parts give way stands in
+   the shell's stylesheet. */
 .host {
   position: relative;
   display: inline-flex;
   align-items: center;
-  flex: 0 0 230px;
+  flex: 0 1 210px;
   min-width: 150px;
 }
 
@@ -22,6 +22,7 @@
   border-radius: var(--radius-control);
   color: var(--fg);
   font-size: 13px;
+  text-overflow: ellipsis;
   background: var(--surface-glass-chrome-fill);
   backdrop-filter: var(--surface-glass-chrome-blur);
   box-shadow: var(--surface-glass-chrome-shadow);
@@ -81,11 +82,4 @@
 
 .note[data-tone="warn"] {
   color: var(--danger);
-}
-
-/* Compact widths: the field yields before the header actions do. */
-@media (max-width: 980px) {
-  .host {
-    flex-basis: 150px;
-  }
 }

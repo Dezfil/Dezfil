@@ -96,12 +96,19 @@
   white-space: nowrap;
 }
 
+/* An open map's name, built or only viewed: it is cut by the header's room
+   alone, after everything beside it has given way. */
+.mapName {
+  max-width: none;
+}
+
 .nameInput {
   font-size: 13px;
   font-weight: 700;
   border-radius: var(--radius-row);
   padding: 3px 8px;
   width: 220px;
+  min-width: 0;
 }
 
 /* Transient only: whispers while a write is in flight, then
@@ -152,6 +159,28 @@
   width: var(--control);
   padding: 0;
   justify-content: center;
+}
+
+/* Undo and Redo on one card: the pair draws the glass, its buttons only their
+   signs. */
+.historyPair {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--radius-control);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+}
+
+.historyPair > .chromeBtn {
+  width: 36px;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.historyPair > .chromeBtn:hover {
+  transform: none;
 }
 
 /* ---- inspector: floating card on the left ---- */

@@ -20,8 +20,12 @@ export function PlainCrumbTail({
   name,
   owner,
   facts,
+  openMap = false,
 }: {
   name: string;
+  /** An open map's name: no section stands before it, so no separator either,
+   * and it has the header's room. */
+  openMap?: boolean;
   /** The item's owner: named beside it when it is someone else's. */
   owner?: PersonLabel | null;
   facts?: LastChange;
@@ -36,8 +40,8 @@ export function PlainCrumbTail({
   if (!slot) return null;
   return createPortal(
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
-      <span className={styles.plainName}>{name}</span>
+      {!openMap && <span className={styles.crumbSep}>/</span>}
+      <span className={openMap ? `${styles.plainName} ${styles.mapName}` : styles.plainName} title={openMap ? name : undefined}>{name}</span>
       <PathOwnerMark owner={owner} />
       {facts && <HeadAttribution value={facts} />}
     </span>,

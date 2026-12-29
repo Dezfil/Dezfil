@@ -53,8 +53,8 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 
 - [Maps with other people](use/shared-maps.md)
   - path: `docs/use/shared-maps.md`
-  - summary: What you can do with a map of a shared project, and what the map says when somebody else saved first or a layer is not shared with you.
-  - read when: a map says that somebody saved a newer version of it, and your changes are marked unsaved; a map says View only or Read-only for now; a layer of a shared map is not available to you; a map says that it could not save your last change
+  - summary: What you can do with a map of a shared project, what it says when somebody saved first or a layer is not shared with you, and how to preview its public page.
+  - read when: a map says that somebody saved a newer version of it, and your changes are marked unsaved; a map says View only or Read-only for now; a layer of a shared map is not available to you; a map says that it could not save your last change; you want to see a map's public page before the map is public
   - audience: user
 
 - [Widgets and tools](use/widgets-and-tools.md)

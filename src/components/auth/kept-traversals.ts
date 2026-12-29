@@ -30,9 +30,11 @@
 type Claim = () => boolean;
 /** How a page handles a step it takes: the step, already stopped before the router. */
 type Take = (event: Event) => void;
+interface Taker { readonly claim: Claim; readonly take: Take }
 
 const keepers = new Set<Claim>();
-const takers = new Set<{ readonly claim: Claim; readonly take: Take }>();
+const takers = new Set<Taker>();
+const covers = new Set<Taker>();
 const enders = new Set<() => void>();
 
 function claim(claims: Set<Claim>, answer: Claim): () => void {
@@ -66,9 +68,28 @@ export function takeTraversals(claim: Claim, take: Take): () => void {
   return () => { takers.delete(taker); };
 }
 
+/** Take the steps between a page and what it lays over itself with an entry
+ * of its own, as `takeTraversals` does. These are asked about first: closing
+ * what lies over a page leaves nothing, so a page with unsaved work has
+ * nothing to ask about them. */
+export function coverTraversals(claim: Claim, take: Take): () => void {
+  const cover = { claim, take };
+  covers.add(cover);
+  return () => { covers.delete(cover); };
+}
+
+/** Whether the traversal that just happened is such a step. */
+export function traversalCovered(): boolean {
+  return takerIn(covers) !== null;
+}
+
 /** How the page on screen handles the traversal that just happened, when it takes it; null when no page does. */
 export function traversalTaker(): Take | null {
-  for (const taker of takers) {
+  return takerIn(covers) ?? takerIn(takers);
+}
+
+function takerIn(from: Set<Taker>): Take | null {
+  for (const taker of from) {
     try { if (taker.claim()) return taker.take; } catch { /* a claim that fails claims nothing */ }
   }
   return null;

@@ -21,6 +21,7 @@ export function SmallLayout({
   onCovered,
   buttons,
   name,
+  card,
   preparing,
   troubles,
   controls,
@@ -49,7 +50,12 @@ export function SmallLayout({
   return (
     <>
       <div className={styles.top} data-beside-card={(side && hasCard) || undefined}>
-        <SmallName ref={nameRef} name={name} />
+        {card ? (
+          <div ref={(head) => { nameRef.current = head; }} className={styles.head}>
+            <SmallName name={name} />
+            {card}
+          </div>
+        ) : <SmallName ref={nameRef} name={name} />}
         <div className={styles.under}>
           <div ref={controlsRef} className={styles.controls} data-viewer-controls data-meets-credit={meets || undefined}>
             {controls}

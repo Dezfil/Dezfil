@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type {
   MapWithLayers,
@@ -43,8 +42,10 @@ import { DocumentEditorContext } from "../document-editor-context";
 import { useDrawIntegration } from "./draw/use-draw-integration";
 import { usePublishedThemeSync } from "./use-published-theme-sync";
 import { SearchControl } from "./search/SearchControl";
-import { BuilderLoadFailure, BuilderLoading } from "./BuilderFallback";
+import { BuilderOpening } from "./BuilderFallback";
 import { InspectorCard } from "./InspectorCard";
+import { useStageMarks } from "./use-stage-marks";
+import { BuilderPreview } from "./BuilderPreview";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { usePhoneSheet } from "./phone/use-phone-sheet";
 import { useLegendTab } from "./use-legend-tab";
@@ -92,7 +93,7 @@ import styles from "./MapBuilder.module.css";
 import { withBuilderRecovery } from "./BuilderRecovery";
 import { MapStateCards } from "./unsaved/MapStateCards";
 import { sheetNews } from "./unsaved/says-over-map";
-import { tabsWithDots, UnsavedMapProvider } from "./unsaved/marks";
+import { tabsWithDots } from "./unsaved/marks";
 import { useMapStates } from "./unsaved/use-map-states";
 import { useStyleAppearanceCommit } from "./use-style-appearance-commit";
 import { nextStyleDraft } from "./style-draft";
@@ -154,22 +155,7 @@ function BuilderEditor({
   // mirror of the ref, because the overlay must re-render when the
   // handle arrives.
   const [drawCamera, setDrawCamera] = useState<CameraHandle | null>(null);
-  const statusPillHidden = useSyncExternalStore(
-    statusPillStore.subscribe,
-    statusPillStore.read,
-    () => false,
-  );
-  useEffect(() => {
-    const body = document.body;
-    const set = (name: string, on: boolean) =>
-      on ? body.setAttribute(name, "") : body.removeAttribute(name);
-    set("data-map-full", mapFull);
-    set("data-status-pill-hidden", statusPillHidden);
-    return () => {
-      body.removeAttribute("data-map-full");
-      body.removeAttribute("data-status-pill-hidden");
-    };
-  }, [mapFull, statusPillHidden]);
+  const statusPillHidden = useStageMarks(mapFull);
   const viewportRef = useRef<Viewport | null>(null);
   // The export image card: opened from the header's Export menu. Its
   // live handle leads, while settled and stored fallbacks keep Image
@@ -756,26 +742,14 @@ function BuilderEditor({
     mutations, draw, mapId, selectedId, setSelectedId, setMap, removeRender, refreshLayer,
   });
 
-  if (failures.load && !map) {
-    return (
-      <BuilderLoadFailure
-        message={failures.load}
-        onRetry={() => {
-          clearFailure("load");
-          reload();
-        }}
-      />
-    );
-  }
-
-  if (!map) return <BuilderLoading />;
+  if (!map) return <BuilderOpening mapId={mapId} failed={failures.load} onAgain={() => { clearFailure("load"); reload(); }} />;
 
   const effBasemap = builderBasemap(map, { theme, basemapUrl, basemapOverrideUrl, basemapOverrideAttribution, basemaps });
 
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <UnsavedMapProvider value={states.unsaved}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -916,7 +890,7 @@ function BuilderEditor({
                     />
                   )}
                 />
-                <AddLayerTrigger onOpen={openCatalogAdd} />
+                <AddLayerTrigger onOpen={openCatalogAdd} first={map.layers.length === 0} />
               </>
             )}
 
@@ -1025,7 +999,7 @@ function BuilderEditor({
       />
 
     </div>
-    </UnsavedMapProvider>
+    </BuilderPreview>
     </LabelToneContext.Provider>
     </DocumentEditorContext.Provider>
   );

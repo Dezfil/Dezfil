@@ -6,6 +6,7 @@ import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -69,7 +70,7 @@ async function open(view: ViewData, hidden: BasemapKey[] = [], page = { basemapU
   const root = createRoot(wrapper as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const flush = (work: () => void) => act(async () => { work(); await w.settle(); });
-  await flush(() => root.render(<PublishedView token="tok" {...page} />));
+  await flush(() => root.render(<PublishedView addresses={linkAddresses("tok")} {...page} />));
   await flush(() => w.pending("GET", "/api/published/tok")[0].ok(view));
   const button = (test: (button: HostElement) => boolean) => host.document.querySelectorAll("button").find(test)!;
   const toggle = () => button(b => /^Switch to (light|dark) theme$/.test(b.getAttribute("aria-label") ?? ""));

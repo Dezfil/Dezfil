@@ -26,6 +26,20 @@
   z-index: 9;
 }
 
+/* The name with a preview's card under it. */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.head > * {
+  max-width: 100%;
+  pointer-events: auto;
+}
+
 .name {
   position: relative;
   z-index: 1;

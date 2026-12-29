@@ -7,6 +7,7 @@ import { writeStoredSettings } from "@/lib/settings/store";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { LayerDownloadControlProvider } from "@/components/builder/LayerDownloadControlProvider";
 import { MapBuilder } from "@/components/builder/MapBuilder";
+import { PreviewPageProvider } from "@/components/map-preview/preview-page";
 import { MapReader } from "@/components/reader/MapReader";
 import { ScreenDefaultsProvider } from "@/components/screen-defaults";
 import { MapOpeningProvider } from "@/components/map-opening";
@@ -98,15 +99,18 @@ async function pages(): Promise<[string, Element, unknown][]> {
 
 /** What a page hands its screen: the provider around the screen, under the
  * layer-download control each of these pages already gives it. The builder
- * sits inside the page's word on how the map opens, which is no default. */
+ * sits inside the page's word on how the map opens, which is no default, and
+ * what a preview of the map is told. */
 function handed(page: Element, screen: unknown): InstanceDefaults | undefined {
   expect(page.type).toBe(LayerDownloadControlProvider);
   const provider = page.props.children as Element;
   expect(provider.type).toBe(ScreenDefaultsProvider);
   let inner = provider.props.children as Element;
   if (screen === MapBuilder) {
-    expect(inner.type).toBe(MapOpeningProvider);
-    inner = inner.props.children as Element;
+    for (const around of [MapOpeningProvider, PreviewPageProvider]) {
+      expect(inner.type).toBe(around);
+      inner = inner.props.children as Element;
+    }
   }
   expect(inner.type).toBe(screen);
   return provider.props.defaults;

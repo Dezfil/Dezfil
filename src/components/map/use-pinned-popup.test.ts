@@ -6,6 +6,7 @@ vi.mock("react", () => hookReact);
 import { armDrawTool, closeDraw, drawState, openDraw, resetDraw, setDrawSelection } from "../builder/draw/draw-mode";
 import { builderCanvasPick } from "../builder/draw/canvas-pick";
 import { armPick, disarmPick, offerLayer } from "../builder/drawer/pick-mode";
+import { coverBuilder } from "../map-preview/under-preview";
 import { pointerHandlers, type FeaturePickHandler } from "./canvas-pointer";
 import type { RenderedLayer } from "./MapCanvas";
 import { usePinnedPopup } from "./use-pinned-popup";
@@ -54,6 +55,7 @@ function press(key: string) {
   };
   for (const fn of [...capture]) fn(event);
   if (!stopped) for (const fn of [...bubble]) fn(event);
+  return prevented;
 }
 
 const feature = (id: string, kind = "point") => ({ type: "Feature", geometry: null, properties: { feature_id: id, kind, name: `Shape ${id}` } });
@@ -196,5 +198,26 @@ describe("a click the builder takes before the pop-up", () => {
     expect(tried).toEqual(["S"]);
     expect(drawState().selected).toBeNull();
     expect(c.pinned()).not.toBeNull();
+  });
+});
+
+describe("a pop-up on the builder's map while a preview lies over it", () => {
+  it("stays, as draw mode does, while one on the preview closes and keeps the press to itself", () => {
+    const builder = canvas([layer("L", [feature("a")])]);
+    builder.click("L", 0);
+    openDraw();
+    armDrawTool("point");
+    const uncover = coverBuilder();
+    unmounts.push(uncover);
+    const preview = canvas([layer("P", [feature("b")])]);
+    preview.click("P", 0);
+    // The preview reads that the press was taken, and stays.
+    expect(press("Escape")).toBe(true);
+    expect([builder.pinned() !== null, preview.pinned(), drawState().tool]).toEqual([true, null, "point"]);
+    // The next one nobody takes, so the preview closes.
+    expect(press("Escape")).toBe(false);
+    uncover();
+    expect(press("Escape")).toBe(true);
+    expect(drawState().tool).toBeNull();
   });
 });

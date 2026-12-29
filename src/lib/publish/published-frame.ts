@@ -21,13 +21,15 @@ import type { PublishedView } from "./publish-service";
 export type PublishedFrame = Omit<PublishedView, "layers" | "timeline">;
 
 /** The frame, from the map as stored and this instance's basemaps. Nothing is
- * evaluated for it, so an answer's tag names it whole (publication-tag.ts). */
+ * evaluated for it, so an answer's tag names it whole (publication-tag.ts).
+ * `token` is the publication it goes out under, or null for a signed-in
+ * person, who fetches a style the instance serves at the app's own address. */
 export function publishedFrame(
   map: MapRecord,
   layers: Layer[],
   publishedTheme: PublishedTheme | null,
   viewerControls: ViewerControls | null,
-  token: string,
+  token: string | null,
 ): PublishedFrame {
   // The authored default: earlier publications read dark. A
   // theme-following Auto basemap resolves by that default for the first
@@ -48,13 +50,15 @@ export function publishedFrame(
     name: map.name,
     viewport: map.viewport,
     theme,
-    // The reader is not signed in: a style the instance serves itself
+    // A reader is not signed in: a style the instance serves itself
     // (Satellite) is named at this publication's own address.
     basemapUrl: custom
       ? custom.url
       : followsTheme
         ? autoBasemapUrlForTheme(theme)
-        : readerStyleUrl(resolveBasemapUrl(map.basemap), token),
+        : token === null
+          ? resolveBasemapUrl(map.basemap)
+          : readerStyleUrl(resolveBasemapUrl(map.basemap), token),
     basemapForTheme: followsTheme
       ? {
           light: autoBasemapUrlForTheme("light"),

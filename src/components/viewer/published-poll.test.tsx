@@ -8,6 +8,7 @@ import { defaultStyle } from "@/lib/style/defaults";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire, type WireCall } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -65,7 +66,7 @@ async function open() {
   cleanups.push(() => { unmount(); host.uninstall(); });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const reads = () => w.calls.filter((c) => c.method === "GET" && c.path === "/api/published/tok");
-  await step(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
+  await step(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
   await step(() => reads()[0].ok(viewWith("building")));
   return {
     reads,

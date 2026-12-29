@@ -47671,7 +47671,7 @@
     "/api/maps/{id}/widget-values": {
       "post": {
         "summary": "Read the map's widget values",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written. With `timeline`, the widgets of the layer that carries the map's docked timeline count under that window instead of the stored one.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Every visible widget computed server-side over its layer's effective query, under an optional ephemeral selection set — cross-filter state that lives on the request and is never stored. Classic crossfilter semantics: a widget's own selection never filters itself. Also returns per-layer constrained/total row counts. A read, despite the POST — the body carries the selections. An optional draft widget previews an unsaved editor state: validated like a stored widget, it replaces its stored self by id (or joins as a new card) for this computation only — nothing is written. With `timeline`, the widgets of the layer that carries the map's docked timeline count under that window instead of the stored one. With `preview`, the widgets are counted as the map's published page counts them, a map whose page shows none answers empty lists, and a draft is refused.",
         "tags": [
           "Maps"
         ],
@@ -47746,6 +47746,10 @@
                       "min",
                       "max"
                     ]
+                  },
+                  "preview": {
+                    "type": "boolean",
+                    "description": "True asks for what the map's published page would be answered, in the caller's own reach: what a page that shows GET /api/maps/{id}/preview asks next. The map is taken as stored, hidden layers and widgets answer as ones that do not exist, only published fields are carried, and an error carries the documented sentence for its code. Private, no-store. Omitted or false, the answer is the builder's."
                   }
                 }
               },
@@ -53424,7 +53428,7 @@
     "/api/layers/{id}/extent": {
       "post": {
         "summary": "A layer's current data extent",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The bounding box of what the layer currently draws: its SQL, its stored filters, and any constraints stated in `dims` — the ranges, time windows and category selections a canvas enforces after the data is fetched. Answers `kind: \"extent\"` with `box` as [west, south, east, north], or `kind: \"empty\"` when the constraints leave nothing drawn. Empty is a normal outcome of filtering, not a failure. A client holding the layer's features whole can compute this itself; it exists for the case it cannot — a tiled layer, whose features never reach the client entire.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The bounding box of what the layer currently draws: its SQL, its stored filters, and any constraints stated in `dims` — the ranges, time windows and category selections a canvas enforces after the data is fetched. Answers `kind: \"extent\"` with `box` as [west, south, east, north], or `kind: \"empty\"` when the constraints leave nothing drawn. Empty is a normal outcome of filtering, not a failure. A client holding the layer's features whole can compute this itself; it exists for the case it cannot — a tiled layer, whose features never reach the client entire. With `preview`, the extent is the one the map's published page would be given: `selections` and `timeline` state the reader's choices, and `dims` is refused.",
         "tags": [
           "Layers"
         ],
@@ -53473,6 +53477,41 @@
                       "type": "object"
                     },
                     "description": "Constraints in force beyond the layer's stored filters, in the canvas's dimension form."
+                  },
+                  "preview": {
+                    "type": "boolean",
+                    "description": "True asks for what the map's published page would be answered, in the caller's own reach: what a page that shows GET /api/maps/{id}/preview asks next. The map is taken as stored, hidden layers and widgets answer as ones that do not exist, only published fields are carried, and an error carries the documented sentence for its code. Private, no-store. Omitted or false, the answer is the builder's."
+                  },
+                  "selections": {
+                    "$ref": "#/components/schemas/WidgetSelections",
+                    "description": "With `preview`: what a reader chose on the map's cards, keyed by widget id."
+                  },
+                  "timeline": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The reader's window on the map's docked timeline, in place of the stored one. The layer and the field are the docked ones, never stated here; on a map without a published timeline, and without `preview`, it does nothing. Omitted or null, the stored window counts.",
+                    "properties": {
+                      "min": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, e.g. '2024-03-01T08:30:00'; null is an open end."
+                      },
+                      "max": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ISO-8601 time, no earlier than `min`; null is an open end."
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ]
                   }
                 }
               }
@@ -55130,7 +55169,7 @@
       },
       "post": {
         "summary": "Render a computed layer under ephemeral selections",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. While storage is full, inline data and usable tile archives remain readable. A layer needing a new archive answers its errored-layer envelope with storage_full in the initial response. A running build stopped by the volume answers storage_exhausted, with scratch removed and its previous archive preserved. Once space returns, the next render starts another build. Other layers are unaffected. Render results follow the layer's map: everyone who reaches it reads them, evaluated in the map's SQL home within their own reach. Tile archives record the datasets they drew and are served to a caller only while that caller can reach every one of them; administrators reach nothing more. Everyone who reaches the map is served an archive within their reach, and otherwise their render prepares tiles in their own reach; a tile request for an archive beyond the caller's reach, or for one whose evidence names another build, answers not_found. An archive made before archives recorded their inputs is served to the map's owner alone. Builds are kept apart by the reach that asked for them: a refused or failed build is that reach's alone, reported as failed to it for the same query, and never replaces the archive or the status anyone else is served. Unreached and missing layers return the same not_found before archive reads or build admission. Private tile workers recheck account activity before export and on both sides of archive publication; deactivation leaves no new authoritative archive. Private reads recheck authority before answering. Deleting an owned layer fences its outstanding build. Reactivation permits a fresh build. A visible published layer uses its current token independently of the publisher's activity; a revoked token cannot authorize a new archive. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The settle lane for widget cross-filtering: re-render a hexbin, grid, cluster, or heatmap layer with a selection set folded into its query — cells re-bin and clusters recount, with zero writes. Selections are pre-resolved filters and pass the stored-filter validation; other viz types enforce selections client-side and reject this call.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. While storage is full, inline data and usable tile archives remain readable. A layer needing a new archive answers its errored-layer envelope with storage_full in the initial response. A running build stopped by the volume answers storage_exhausted, with scratch removed and its previous archive preserved. Once space returns, the next render starts another build. Other layers are unaffected. Render results follow the layer's map: everyone who reaches it reads them, evaluated in the map's SQL home within their own reach. Tile archives record the datasets they drew and are served to a caller only while that caller can reach every one of them; administrators reach nothing more. Everyone who reaches the map is served an archive within their reach, and otherwise their render prepares tiles in their own reach; a tile request for an archive beyond the caller's reach, or for one whose evidence names another build, answers not_found. An archive made before archives recorded their inputs is served to the map's owner alone. Builds are kept apart by the reach that asked for them: a refused or failed build is that reach's alone, reported as failed to it for the same query, and never replaces the archive or the status anyone else is served. Unreached and missing layers return the same not_found before archive reads or build admission. Private tile workers recheck account activity before export and on both sides of archive publication; deactivation leaves no new authoritative archive. Private reads recheck authority before answering. Deleting an owned layer fences its outstanding build. Reactivation permits a fresh build. A visible published layer uses its current token independently of the publisher's activity; a revoked token cannot authorize a new archive. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The settle lane for widget cross-filtering: re-render a hexbin, grid, cluster, or heatmap layer with a selection set folded into its query — cells re-bin and clusters recount, with zero writes. Selections are pre-resolved filters and pass the stored-filter validation; other viz types enforce selections client-side and reject this call. With `preview`, the layer is drawn as the map's published page draws it: a selection may name only a published field or the field of a published widget, else field_not_published.",
         "x-storage": "tiles",
         "tags": [
           "Layers"
@@ -55163,6 +55202,10 @@
                     "items": {
                       "$ref": "#/components/schemas/LayerFilter"
                     }
+                  },
+                  "preview": {
+                    "type": "boolean",
+                    "description": "True asks for what the map's published page would be answered, in the caller's own reach: what a page that shows GET /api/maps/{id}/preview asks next. The map is taken as stored, hidden layers and widgets answer as ones that do not exist, only published fields are carried, and an error carries the documented sentence for its code. Private, no-store. Omitted or false, the answer is the builder's."
                   }
                 }
               }
@@ -58415,6 +58458,357 @@
         "responses": {
           "200": {
             "description": "Success."
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message."
+          },
+          "405": {
+            "description": "Unsupported method. HEAD has no response body.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
+    "/api/maps/{id}/preview": {
+      "get": {
+        "summary": "Preview the page a map's readers would get",
+        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme`, and every reader control on. A published map is shown with its stored settings, so `theme` changes nothing there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
+        "tags": [
+          "Publish"
+        ],
+        "x-tool": "preview_map",
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Previewed the page of the map {subject}",
+          "subject": {
+            "resource": "maps",
+            "argument": "id"
+          }
+        },
+        "x-relevance": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark"
+              ]
+            },
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Private, no-store and without an entity tag: made for this request and kept nowhere.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "head": {
+        "summary": "Read response headers",
+        "description": "Automatic HEAD uses GET with no response body.",
+        "tags": [
+          "Publish"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark"
+              ]
+            },
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Private, no-store and without an entity tag: made for this request and kept nowhere."
           },
           "401": {
             "description": "Error with a machine-readable code and human message.",
@@ -92790,6 +93184,29 @@
             "description": "Which optional reader controls this publication exposes. A publication that never stated a set reports every control on."
           }
         }
+      },
+      "MapPreview": {
+        "description": "A map as its published page would show it to a reader, as far as the caller may read it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PublishedView"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "unavailableLayers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The ids of the visible layers that read data the caller may not, in the order of `layers`, where each is an errored layer. Always empty for the map's owner, whose reach is the readers'."
+              }
+            },
+            "required": [
+              "unavailableLayers"
+            ]
+          }
+        ]
       },
       "TableCatalogue": {
         "type": "object",

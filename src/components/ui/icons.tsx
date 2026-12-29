@@ -480,15 +480,6 @@ export function SunIcon() {
   );
 }
 
-export function PreviewIcon() {
-  return (
-    <ChromeSvg>
-      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </ChromeSvg>
-  );
-}
-
 /** The stage compass. A bold full-height needle whose north half is solid;
  * the caller counter-rotates it with the map bearing. */
 export function CompassNeedleIcon({ bearing }: { bearing: number }) {

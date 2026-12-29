@@ -9,6 +9,7 @@ import { readApiError } from "../api";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { FailureKey } from "./use-mutation-lane";
 import type { ReplaceRenders } from "./use-layer-renders";
+import { underPreview } from "../map-preview/under-preview";
 
 /**
  * Undo/redo coordination, extracted from MapBuilder at the touch (the
@@ -160,7 +161,7 @@ export function useMapHistory(opts: {
       );
     };
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || underPreview()) return;
       // Undo is a deliberate act: a held chord auto-repeats ~30 times a
       // second, and each repeat would be another step plus a full
       // repaint.

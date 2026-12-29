@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./Dialog.module.css";
-import { focusForNow } from "./focus-for-now";
+import { handFocusBack } from "./focus-for-now";
 
 /** The modality contract, not merely a shell.
  *
@@ -88,7 +88,7 @@ export function Dialog({
     return () => {
       card?.removeEventListener("focusin", onFocusIn);
       for (const el of marked) el.removeAttribute("inert");
-      if (!takesFocus(opener)) landOnPage();
+      handFocusBack(opener);
     };
   }, [host]);
 
@@ -194,19 +194,4 @@ export function Dialog({
 
 function isDisabled(el: HTMLElement): boolean {
   return (el as HTMLButtonElement).disabled === true;
-}
-
-/** Focus the element if it is still on the page and takes focus. */
-function takesFocus(el: HTMLElement | null): boolean {
-  if (!el || !el.isConnected) return false;
-  el.focus();
-  return document.activeElement === el;
-}
-
-/** Where focus lands when its opener is gone: the main region's heading,
- * else the region itself, focusable for this landing only. */
-function landOnPage() {
-  const main = document.querySelector<HTMLElement>("main");
-  const target = main?.querySelector<HTMLElement>("h1") ?? main;
-  if (target) focusForNow(target);
 }

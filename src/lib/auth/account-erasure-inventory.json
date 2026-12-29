@@ -3087,6 +3087,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-map-preview.ts#MAP_PREVIEW_PATHS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-maps.ts#MAP_COLLECTION_PATHS": {
       "stores": [
         "memory:immutable-configuration"
@@ -4175,6 +4180,16 @@
     "memory:src/lib/publish/drawing-line.ts#createLine.waiting": {
       "stores": [
         "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/publish/link-reader.ts#linkReader.publication": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/publish/map-preview.ts#previewReader.{ map, layers }": {
+      "stores": [
+        "memory:request-closures"
       ]
     },
     "memory:src/lib/publish/publication-resolution.ts#cache": {

@@ -19,11 +19,11 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 const text = (file: string) => readFileSync(`${root}/${file}`, "utf8");
 
 describe("the small layout", () => {
-  it("is marked by the published page and by nothing else", () => {
+  it("is marked by the published page, and by a preview of it, which is that page", () => {
     const marking = files.filter((file) => !file.endsWith(".css") && /data-viewer-small=|dataset\.viewerSmall|Attribute\([^)]*data-viewer-small/.test(text(file)));
     expect(marking).toEqual(["src/components/viewer/PublishedView.tsx"]);
     const drawing = files.filter((file) => file.endsWith(".tsx") && /<PublishedView\b/.test(text(file)));
-    expect(drawing).toEqual(["src/app/v/[token]/page.tsx"]);
+    expect(drawing.sort()).toEqual(["src/app/v/[token]/page.tsx", "src/components/map-preview/MapPreview.tsx"]);
   });
 
   it("is not the builder's, which marks its own page", () => {

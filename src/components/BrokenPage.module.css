@@ -1,0 +1,64 @@
+/* A page that broke: a card where the page would start, as for an item that
+   is not found. */
+.card {
+  max-width: 430px;
+  padding: 20px 24px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface-page-card-fill);
+  backdrop-filter: var(--surface-page-card-blur);
+  border: var(--surface-page-card-edge);
+  box-shadow: var(--surface-page-card-shadow);
+}
+
+.card h1 {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.card p {
+  margin-top: 6px;
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.back:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.detail {
+  margin-top: 14px;
+  color: var(--fg-muted);
+}
+
+/* The frame broke as well: the card stands alone on the page. */
+.alone {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+
+.alone > * {
+  width: 100%;
+}

@@ -2,9 +2,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FitPadding } from "@/lib/fit-camera";
-import { HostElement, installDomHost } from "../../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../../testing/dom-host";
 import type { ViewerParts } from "../viewer-parts";
 import { SmallLayout } from "./SmallLayout";
+import { SmallName } from "./SmallName";
 
 /**
  * The small layout measures its parts as it mounts, and writes what follows
@@ -59,4 +60,30 @@ describe("the small layout", () => {
       host.uninstall();
     }
   });
+});
+
+it("closes an open name on Escape and keeps that press to itself, so a preview around it stays", async () => {
+  const host = installDomHost();
+  Object.assign(HostElement.prototype, { scrollHeight: 80, clientHeight: 40 });
+  const page = host.document.createElement("div");
+  host.document.body.appendChild(page);
+  const root = createRoot(page as unknown as Element);
+  const press = async () => {
+    const event = Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key: "Escape" });
+    await act(async () => { host.document.dispatchEvent(event); });
+    return event.defaultPrevented;
+  };
+  try {
+    await act(async () => root.render(<SmallName name="A long name of a map that two lines do not hold" />));
+    const button = page.querySelector("button")!;
+    await act(async () => button.click());
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(await press()).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(await press()).toBe(false);
+  } finally {
+    act(() => root.unmount());
+    host.uninstall();
+    for (const name of ["scrollHeight", "clientHeight"]) Reflect.deleteProperty(HostElement.prototype, name);
+  }
 });

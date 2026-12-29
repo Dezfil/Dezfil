@@ -97,6 +97,39 @@
   max-width: calc(100vw - 32px);
 }
 
+/* A preview of the page has a card of its own beside the name, as high as the
+   name's, and under it where there is no room. Neither reaches the widget
+   cards at the right. */
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+}
+
+.titleRow[data-beside-rail] {
+  max-width: calc(100vw - 48px - var(--cards-width));
+}
+
+.corner > .titleRow {
+  pointer-events: none;
+}
+
+.titleRow > * {
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+/* The same card before there is a map, or where there is none. */
+.aloneCard {
+  position: absolute;
+  z-index: 7;
+  top: 16px;
+  left: 16px;
+  max-width: calc(100vw - 32px);
+}
+
 .title {
   font-size: 15px;
   font-weight: 600;

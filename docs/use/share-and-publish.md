@@ -96,7 +96,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 2. Click **Fields this will share** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
 3. Click **Publish map**.
 
-You should see **Published**, the link, **Copy link** and **Open**. **Preview** in the top bar opens the published page.
+You should see **Published**, the link, **Copy link** and **Open**.
 
 Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 
@@ -104,7 +104,7 @@ By default, a layer shares the fields its style, filters and widgets need, marke
 
 A layer drawn as cells, such as hex bins, shares only the cells' computed values.
 
-Rows that a number or time filter hides still reach readers. To keep them back, leave them out in the layer's query.
+**Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get).
 
 ![The publish panel of a published map, under its link: the Shared fields row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
