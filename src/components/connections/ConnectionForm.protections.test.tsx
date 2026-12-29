@@ -30,7 +30,7 @@ const forms = {
 };
 const placeholder = "postgres://user:password@host:5432/database?sslmode=verify-full";
 afterEach(() => vi.unstubAllGlobals());
-for (const placement of ["add", "edit", "pane"] as const) {
+for (const placement of ["add", "edit"] as const) {
   describe(`${placement} production form protection callbacks`, () => {
     for (const [form, refused] of Object.entries(forms)) {
       it(`${form} preserves fields, password, status and submission, then saves corrected input`, async () => {
@@ -38,7 +38,7 @@ for (const placement of ["add", "edit", "pane"] as const) {
         vi.stubGlobal("fetch", send);
         vi.stubGlobal("window", { setTimeout: (callback: () => void) => callback() });
         const onSaved = vi.fn();
-        const h = new HookHarness(() => ConnectionForm({ mode: placement === "edit" ? "edit" : "add", connection: placement === "edit" ? saved : undefined, layout: placement === "pane" ? "stacked" : "grid", onSaved }));
+        const h = new HookHarness(() => ConnectionForm({ mode: placement === "edit" ? "edit" : "add", connection: placement === "edit" ? saved : undefined, onSaved }));
         const all = () => nodes(h.render());
         const url = () => all().find((n) => n.props.placeholder === placeholder)!;
         const button = () => all().find((n) => n.type === "button" && String(n.props.children).startsWith("Test & save"))!;

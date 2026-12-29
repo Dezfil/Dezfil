@@ -1,4 +1,6 @@
+/* One form in every place: the room it has decides, not the page it is on. */
 .form {
+  container: connection-form / inline-size;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -40,10 +42,6 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-}
-
-.form[data-layout="stacked"] .grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .field {
@@ -209,9 +207,8 @@
   }
 }
 
-@media (max-width: 760px) {
-  .grid,
-  .form[data-layout="stacked"] .grid {
+@container connection-form (max-width: 559px) {
+  .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

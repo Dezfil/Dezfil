@@ -146,7 +146,6 @@ export function beginConnectionFormRequest(
 export function ConnectionForm({
   mode,
   connection,
-  layout = "grid",
   title = true,
   cancelLabel = "Cancel",
   refusal = null,
@@ -155,7 +154,6 @@ export function ConnectionForm({
 }: {
   mode: "add" | "edit";
   connection?: PgConnection;
-  layout?: "grid" | "stacked";
   title?: boolean;
   cancelLabel?: string;
   /** The instance rule's sentence while it holds back adding a connection:
@@ -312,7 +310,7 @@ export function ConnectionForm({
   );
 
   return (
-    <div className={styles.form} data-layout={layout}>
+    <div className={styles.form}>
       {title ? (
         <h2>{mode === "edit" ? `Edit ${connection?.name ?? "connection"}` : "Connect a PostGIS database"}</h2>
       ) : null}

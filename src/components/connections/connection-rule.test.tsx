@@ -192,3 +192,15 @@ describe("Add data's PostGIS picker under who may add database connections", () 
     });
   }
 });
+
+it("is one form in all three places: nothing on it says where it stands", async () => {
+  const drawn: string[] = [];
+  for (const [index, screen] of [<NewConnectionScreen key="page" />, <PostgisPane key="pane" onTableCreated={() => {}} />, <ConnectionDetail key="saved" id="c1" />].entries()) {
+    if (index > 0) { await act(async () => root.unmount()); root = createRoot(container as unknown as Element); }
+    connections = index === 2 ? [saved] : [];
+    await mount(screen);
+    const grid = field("Host")!.parentElement!.parentElement!.parentElement!;
+    drawn.push(JSON.stringify([grid.parentElement, grid, ...grid.children].map((element) => [...element!.attributes])));
+  }
+  expect(new Set(drawn).size).toBe(1);
+});

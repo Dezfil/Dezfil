@@ -146,6 +146,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it, and lists every file by the name it has in the zip.
 - The connection form marks everything that is missing at once, each at its own field, and
   takes you to the first.
+- The connection form is the same in **Add data**, on **Connections** and when you change a
+  connection: its fields stand in two rows where there is room.
 
 ### Fixed
 

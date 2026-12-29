@@ -477,7 +477,6 @@ export function ConnectionDetail({ id }: { id: string }) {
               <RuledConnectionForm
                 mode="edit"
                 connection={connection}
-                layout="stacked"
                 title={false}
                 onSaved={(updated) => {
                   setSavedConnection(updated);
