@@ -18,7 +18,7 @@ let db: Database;
 const origin = "http://instance.test";
 const publicOperations = new Set(PUBLIC_OPERATIONS);
 const routes = implementedRoutes();
-const KEPT = ["/api/maps/{id}/thumbnail", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render",
+const KEPT = ["/api/maps/{id}/thumbnail", "/api/tables/{name}/picture", "/api/accounts/{sqlName}/picture", "/api/templates/{id}/picture", "/api/layers/{id}/render",
   "/api/layers/{id}/tiles/{z}/{x}/{y}"];
 const SAVED = ["/api/tables/{name}/export", "/api/projects/{id}/export", "/api/layers/{id}/export/{format}", "/api/query/export"];
 const protectedRoutes = routes.filter(route => !publicOperations.has(`${route.method.toUpperCase()} ${route.path}`));

@@ -147,6 +147,11 @@ export function previewBasemaps(): PreviewBasemaps {
   return { light: style("light"), dark: style("dark") };
 }
 
+/** What the pictures of tables, which stand on that ground, are credited to. */
+export function previewCredit(): AttributionLine[] {
+  return basemapOverrideUrl() && builtInHost().state !== "own" ? basemapOverrideAttribution() : BUILT_IN_ATTRIBUTION;
+}
+
 /** A map's drawn basemap kind. Null (Auto or the deployment default) is
  * vector: a deployment style is treated as vector so the groups keep
  * working. */

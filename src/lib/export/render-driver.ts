@@ -271,12 +271,14 @@ export async function puppeteerDriver(): Promise<RenderDriver> {
           deviceScaleFactor: scale,
         });
         // Request-scoped definition delivery — never the URL. A map
-        // picture's frame rides beside it, never inside the definition.
-        await page.evaluateOnNewDocument((def: unknown, frame: unknown) => {
-          const host = window as { __DEZFIL_EXPORT_DEFINITION__?: unknown; __DEZFIL_PICTURE_FRAME__?: unknown };
+        // picture's frame and a table's shapes ride beside it, never
+        // inside the definition.
+        await page.evaluateOnNewDocument((def: unknown, frame: unknown, shapes: unknown) => {
+          const host = window as { __DEZFIL_EXPORT_DEFINITION__?: unknown; __DEZFIL_PICTURE_FRAME__?: unknown; __DEZFIL_PICTURE_SHAPES__?: unknown };
           host.__DEZFIL_EXPORT_DEFINITION__ = def;
           if (frame !== null) host.__DEZFIL_PICTURE_FRAME__ = frame;
-        }, definition as unknown, (picture?.frame ?? null) as unknown);
+          if (shapes !== null) host.__DEZFIL_PICTURE_SHAPES__ = shapes;
+        }, definition as unknown, (picture?.frame ?? null) as unknown, picture?.shapes ?? null);
         const remaining = () => Math.max(deadline - Date.now(), 1);
         await page.goto(url, {
           waitUntil: "domcontentloaded",
@@ -297,7 +299,7 @@ export async function puppeteerDriver(): Promise<RenderDriver> {
         // instance's own road is the coded timeout, never a cut
         // composition.
         let flipping = false;
-        const mapId = decodeURIComponent(
+        const drawnId = decodeURIComponent(
           new URL(url).pathname.split("/").pop() ?? "",
         );
         const watchdog = setInterval(() => {
@@ -307,7 +309,7 @@ export async function puppeteerDriver(): Promise<RenderDriver> {
           flipping = true;
           abandoned.push(...cutHosts);
           console.warn(
-            `[export] map ${mapId}: ${cutHosts.length} request(s) abandoned past ` +
+            `[export] ${picture?.shapes ? "table" : "map"} ${drawnId}: ${cutHosts.length} request(s) abandoned past ` +
               `${Math.round(requestBoundMs / 1000)}s: ${[...new Set(cutHosts)].join(", ")}`,
           );
           relay.abandon(stalledHosts);

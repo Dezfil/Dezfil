@@ -6,6 +6,8 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { createMap } from "@/lib/map-service";
 import { saveThumbnail, saveThemedThumbnail } from "@/lib/map-thumbnails";
 import { seedReadyTiles } from "@/lib/test-support/tile-evidence";
+import { tablePictureName } from "@/lib/table-pictures/shape";
+import { keepTablePicture } from "@/lib/table-pictures/store";
 import { tileArchivePath } from "@/lib/tiles/paths";
 import { eraseAccountDerivatives } from "./account-erasure-derivatives";
 import { discoverFiles } from "../../../test-support/account-erasure-discovery";
@@ -37,17 +39,22 @@ it("erases owned and evidenced foreign derivatives, retaining independent bytes 
     await writeFile(tileArchivePath(layer), `${name}-tile-bytes`);
     await writeFile(path.join(directory, "tiles/scratch", `${layer}.abandoned.geojsonl`), `${name}-scratch`);
   }
-  const before = discoverFiles(directory), independent = before.filter(f => f.includes(maps.control) || f.includes(maps.unattributed));
+  for (const name of ["target-dataset", "control-dataset"]) for (const theme of ["light", "dark"] as const) {
+    const file = tablePictureName({ id: name, file: `tables/${name}.parquet` }, theme, "ground", 272);
+    await keepTablePicture([{ name: file, bytes: Buffer.from(file) }], () => {});
+  }
+  const erased = (f: string) => f.includes(maps.target) || f.includes(maps.foreign) || f.includes("target-dataset");
+  const before = discoverFiles(directory), independent = before.filter(f => f.includes(maps.control) || f.includes(maps.unattributed) || f.includes("control-dataset"));
   const bytes = await Promise.all(independent.map(f => readFile(path.join(directory, f))));
-  const ids = ["file:tiles", "file:tile-scratch", "file:thumbnails", "file:thumbnail-inputs", "file:tile-inputs", "table:layer_tiles"];
+  const ids = ["file:tiles", "file:tile-scratch", "file:thumbnails", "file:thumbnail-inputs", "file:table-pictures", "file:tile-inputs", "table:layer_tiles"];
   const stores = Object.fromEntries(ids.map(id => [id, erasureInventory.stores[id as keyof typeof erasureInventory.stores]]));
   const probes = Object.fromEntries(ids.map(id => [id, { populate() {}, dispose() {}, observe() {
     const files = id === "table:layer_tiles" ? (metadataDb().prepare("SELECT layer_id FROM layer_tiles").all() as { layer_id: string }[]).map(r => r.layer_id)
       : discoverFiles(directory).filter(f => erasureInventory.files[id as keyof typeof erasureInventory.files].some(pattern => f.startsWith(pattern.split("*")[0])));
-    return { target: files.filter(f => f.includes(maps.target) || f.includes(maps.foreign)), control: files.filter(f => f.includes(maps.control) || f.includes(maps.unattributed)) };
+    return { target: files.filter(erased), control: files.filter(f => f.includes(maps.control) || f.includes(maps.unattributed) || f.includes("control-dataset")) };
   } }]));
   metadataDb().exec("UPDATE accounts SET status = 'deleting' WHERE id = 'target'");
   await proveErasure({ ...erasureInventory, stores }, probes, () => eraseAccountDerivatives("target", captured(), metadataDb()));
-  expect(discoverFiles(directory)).toEqual(before.filter(f => !f.includes(maps.target) && !f.includes(maps.foreign)));
+  expect(discoverFiles(directory)).toEqual(before.filter(f => !erased(f)));
   expect(await Promise.all(independent.map(f => readFile(path.join(directory, f))))).toEqual(bytes);
 });

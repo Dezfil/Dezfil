@@ -12,6 +12,8 @@ export function populateErasureFiles(directory: string) {
     "tmp/target.geojson", "tmp/control.geojson", "exports/target.zip", "exports/control.zip",
     "tiles/target.pmtiles", "tiles/control.pmtiles", "tiles/scratch/target.geojson", "tiles/scratch/control.parquet",
     "thumbnails/target-light.png", "thumbnails/target-dark.png", "thumbnails/target.json", "thumbnails/control.png",
+    "table-pictures/target.target.light.ground.272.webp", "table-pictures/target.retired.dark.ground.544.webp",
+    "table-pictures/target.target.light.ground.272.webp.0a1b2c.tmp", "table-pictures/control.control.light.ground.272.webp",
     "artifact-inputs/thumbnails/target.json", "artifact-inputs/thumbnails/control.json",
     "artifact-inputs/tiles/target.json", "artifact-inputs/tiles/control.json",
     "cache/geocode/target.json", "cache/geocode/control.json", "cache/geocode/.target.tmp",

@@ -1,6 +1,7 @@
 import type { Database } from "better-sqlite3";
 import { requireDeletingAccount } from "@/lib/metadata/account-erasure";
 import { eraseThumbnailArtifacts } from "@/lib/thumbnail-erasure";
+import { removePicturesOfTables } from "@/lib/table-pictures/store";
 import { layersWithEvidenceOf, runningLayersOf } from "@/lib/tiles/evidence";
 import { eraseTileArtifacts, tileBuildsSettled } from "@/lib/tiles/build";
 interface DerivativeCapture { maps: string[]; layers: { id: string; mapId: string }[]; datasets: { id: string }[] }
@@ -14,4 +15,5 @@ export async function eraseAccountDerivatives(accountId: string, captured: Deriv
   await tileBuildsSettled();
   await eraseTileArtifacts(layers());
   await eraseThumbnailArtifacts(captured.maps, datasets);
+  await removePicturesOfTables(datasets);
 }

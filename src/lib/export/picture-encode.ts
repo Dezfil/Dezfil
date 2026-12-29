@@ -8,10 +8,12 @@ export interface PictureSize {
   type: "image/webp" | "image/png";
 }
 
-/** What a map picture's render adds to an export's: the frame the page
- * draws it in, and the sizes kept from the master. */
+/** What a picture's render adds to an export's: the sizes kept from the
+ * master, and the frame a map's page draws it in, or the shapes a table's
+ * page draws, which it is handed and never reads. */
 export interface PictureRenderRequest {
-  frame: PictureFrame;
+  frame?: PictureFrame;
+  shapes?: unknown;
   sizes: PictureSize[];
   /** WebP quality, 0 to 1. */
   quality: number;

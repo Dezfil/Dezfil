@@ -47,7 +47,7 @@ export function cardDefinition(viewport: Viewport, appearance: Appearance): Expo
 
 /** What the renderer is asked beside the definition: the shape's frame,
  * its kept sizes, and the default PNG last. */
-export function pictureRequest(): PictureRenderRequest {
+export function pictureRequest(): PictureRenderRequest & Required<Pick<PictureRenderRequest, "frame">> {
   const sizes: PictureSize[] = PICTURE_SHAPE.widths.map((width) => ({ width, height: pictureHeight(width), type: "image/webp" }));
   sizes.push({ ...CARD_STORED_SIZE, type: "image/png" });
   return { frame: { padding: { ...PICTURE_SHAPE.padding } }, sizes, quality: PICTURE_QUALITY };

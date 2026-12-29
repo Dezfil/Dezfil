@@ -33,8 +33,8 @@ import type { PictureRenderRequest } from "./picture-encode";
 interface Waiter { start: () => boolean; background: boolean; }
 
 const slotKey = Symbol.for("dezfil.image-lane");
-const shared = process as typeof process & { [slotKey]?: { active: number; background: number; interrupts: (() => void)[]; waiters: Waiter[] } };
-const slots = shared[slotKey] ??= { active: 0, background: 0, interrupts: [] as (() => void)[], waiters: [] as Waiter[] };
+const shared = process as typeof process & { [slotKey]?: { active: number; background: number; interrupts: (() => void)[]; giveWay: (() => void) | null; waiters: Waiter[] } };
+const slots = shared[slotKey] ??= { active: 0, background: 0, interrupts: [] as (() => void)[], giveWay: null as (() => void) | null, waiters: [] as Waiter[] };
 const { waiters } = slots;
 
 function pumpSlots(): void {
@@ -78,6 +78,8 @@ function acquireSlot(deadline: number, signal: AbortSignal | undefined, budget: 
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) { onAbort(); return; }
     waiters.push(waiter);
+    // A table's picture goes after every other image, one under way too.
+    slots.giveWay?.();
     if (!background && limits.exportRenderConcurrency === 1) for (const stop of slots.interrupts) stop();
     pumpSlots();
   });
@@ -252,7 +254,53 @@ export async function renderCheckImage(input: CheckImageInput): Promise<RenderIm
   }
 }
 
-/** Test seam: the current queue depth (unit assertions only). */
+export interface TableImageInput {
+  /** The page that draws the table's picture. */
+  url: string;
+  credential: string;
+  definition: ExportImageDefinition;
+  picture: PictureRenderRequest;
+  budgetMs: number;
+  signal?: AbortSignal;
+  /** What must still hold at every phase: the table and its owner. */
+  standing: () => void;
+  /** Injected by unit tests; the real driver otherwise. */
+  driver?: RenderDriver;
+}
+
+/**
+ * A table's small picture, which goes after every other image: it is begun
+ * only while no image is drawn or waits, else it answers busy at once and
+ * launches nothing, and it ends, cancelled, as soon as another asks for a
+ * place. So there is never more than one, and it holds a background place, so
+ * that a map's picture is not begun beside its closing browser.
+ */
+export async function renderTableImage(scope: AccountScope, input: TableImageInput): Promise<RenderImageResult | "busy"> {
+  const accountId = requireAccountScope(scope);
+  if (waiters.length > 0 || slots.active > 0) return "busy";
+  const gaveWay = new AbortController();
+  slots.active += 1; slots.background += 1; slots.giveWay = () => gaveWay.abort();
+  try {
+    return await trackRenderWork(accountId, driveRender({
+      url: input.url,
+      credential: input.credential,
+      definition: input.definition,
+      picture: input.picture,
+      deadline: Date.now() + input.budgetMs,
+      requestBoundMs: renderRequestBoundMs(input.budgetMs, "export"),
+      budget: { timeoutMs: input.budgetMs, check: true },
+      signal: AbortSignal.any([gaveWay.signal, ...(input.signal ? [input.signal] : [])]),
+      driver: input.driver,
+      accountId,
+      stand: () => { requireAccountScope(scope); input.standing(); },
+    }));
+  } finally {
+    slots.giveWay = null;
+    releaseSlot(true);
+  }
+}
+
+/** The images drawn now, and those that wait for a place. */
 export function renderQueueState(): { active: number; waiting: number } {
   return { active: slots.active, waiting: waiters.length };
 }

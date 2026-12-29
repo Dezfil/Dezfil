@@ -7,7 +7,7 @@ import { useTheme } from "@/components/theme";
 import { attemptTablePreviewWebGLMap } from "./table-preview-webgl";
 import styles from "./FeaturePreviewMap.module.css";
 import attribution from "./maplibre-attribution.module.css";
-import { previewInk } from "./preview-ink";
+import { addPreviewShapes } from "./preview-shapes";
 import { attachPreviewStyle, previewStyle, usePreviewGround } from "./preview-basemap";
 
 type Bounds = [[number, number], [number, number]];
@@ -196,8 +196,6 @@ export function FeaturePreviewMap({
     // is what brings the effect back once one has.
     const map = loadedMapRef.current;
     if (!map) return;
-    // The one ink a preview draws in: the interface's accent where it stands.
-    const color = previewInk(containerRef.current, theme === "dark" ? "dark" : "light");
     const data: GeoJSON.GeoJSON = geojson ?? {
       type: "FeatureCollection",
       features: [],
@@ -206,38 +204,7 @@ export function FeaturePreviewMap({
       | maplibregl.GeoJSONSource
       | undefined;
     if (!existing) {
-      map.addSource("table", { type: "geojson", data });
-      map.addLayer({
-        id: "table-fill",
-        type: "fill",
-        source: "table",
-        filter: ["==", ["geometry-type"], "Polygon"],
-        paint: { "fill-color": color, "fill-opacity": 0.18 },
-      });
-      map.addLayer({
-        id: "table-line",
-        type: "line",
-        source: "table",
-        filter: [
-          "in",
-          ["geometry-type"],
-          ["literal", ["Polygon", "LineString"]],
-        ],
-        paint: { "line-color": color, "line-width": 1.6 },
-      });
-      map.addLayer({
-        id: "table-circle",
-        type: "circle",
-        source: "table",
-        filter: ["==", ["geometry-type"], "Point"],
-        paint: {
-          "circle-color": color,
-          "circle-radius": 3.5,
-          "circle-opacity": 0.85,
-          "circle-stroke-color": theme === "dark" ? "#0b0e14" : "#ffffff",
-          "circle-stroke-width": 1,
-        },
-      });
+      addPreviewShapes(map, data, containerRef.current, theme === "dark" ? "dark" : "light");
     } else {
       existing.setData(data);
     }

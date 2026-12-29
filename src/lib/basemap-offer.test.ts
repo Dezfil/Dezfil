@@ -17,6 +17,7 @@ import {
   offeredSwitches,
   pictureBasemaps,
   previewBasemaps,
+  previewCredit,
   readerBasemapChoices,
   resolveBasemapAttribution,
   resolveBasemapKind,
@@ -145,6 +146,18 @@ describe("the style a preview map draws on", () => {
     vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
     vi.stubEnv("DEZFIL_BASEMAP_URL", style);
     expect(previewBasemaps()).toEqual(pair);
+  });
+
+  it.each([
+    ["the default host's pair", undefined, undefined, "built-in"],
+    ["the deployment's own style", undefined, OWN_STYLE, "own"],
+    ["the pair of a host the operator named, beside an own style", OWN_HOST, OWN_STYLE, "built-in"],
+    ["the own style, as the host is unusable", UNUSABLE_BUILT_IN_HOSTS[0][1], OWN_STYLE, "own"],
+  ])("credits the pictures drawn on it to whoever it is of: %s", (_, host, style, whose) => {
+    vi.stubEnv("DEZFIL_BUILT_IN_BASEMAPS_URL", host);
+    vi.stubEnv("DEZFIL_BASEMAP_URL", style);
+    vi.stubEnv("DEZFIL_BASEMAP_ATTRIBUTION", "© Internal Tiles");
+    expect(previewCredit()).toEqual(whose === "own" ? [{ label: "© Internal Tiles" }] : BUILT_IN_ATTRIBUTION);
   });
 
   it("ignores what an admin offers: hiding a style hides it from the pickers alone", () => {
