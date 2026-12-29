@@ -3,6 +3,7 @@
 import {
   useCallback,
   useMemo,
+  useRef,
   useSyncExternalStore,
   useState,
   type Dispatch,
@@ -12,10 +13,10 @@ import {
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
-import { readApiError } from "../api";
 import type { LayerRenderData } from "./render-data";
 import { BuilderDrafts } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
+import { mapPart, refusedSave, type FailureWords } from "./unsaved/refused-save";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
 import { DocumentSequence, patchIntent } from "../document-sequence";
 import { readStored, saveUntilAnswered } from "../save-again";
@@ -122,8 +123,15 @@ export function useMutationLane({
   const [failures, setFailures] = useState<
     Partial<Record<FailureKey, string>>
   >({});
-  const fail = useCallback((lane: FailureKey, message: string) => {
-    setFailures((f) => ({ ...f, [lane]: message }));
+  // The heading a failure has on its card, and its number in the order they
+  // came, so the newest is announced, one with the same words as before too.
+  const [failureTitles, setFailureTitles] = useState<Partial<Record<FailureKey, { title: string; nth: number }>>>({});
+  const failed = useRef(0);
+  const fail = useCallback((lane: FailureKey, message: string | FailureWords) => {
+    const { title, text } = typeof message === "string" ? { title: "", text: message } : message;
+    setFailures((f) => ({ ...f, [lane]: text }));
+    const nth = ++failed.current;
+    setFailureTitles((f) => ({ ...f, [lane]: { title, nth } }));
   }, []);
   const clearFailure = useCallback((lane: FailureKey) => {
     setFailures((f) => {
@@ -303,11 +311,12 @@ export function useMutationLane({
         }));
         if (sent.kind === "over") return false;
         if (sent.kind === "refused") {
-          fail("map", await readApiError(sent.response));
           // A refusal stores nothing: the gesture leaves the screen and the
           // fields it drew show the stored map. A stale refusal halts the
-          // editor instead, its unsaved values kept for copying.
+          // editor instead, which says so itself and keeps the unsaved
+          // values for copying.
           if (sequence.stale) return false;
+          fail("map", await refusedSave(sent.response, mapPart(body)));
           drafts.discard(ticket);
           if (reloadEpochRef.current === epoch && serverMapRef.current) {
             const truth = drafts.apply(serverMapRef.current);
@@ -468,10 +477,10 @@ export function useMutationLane({
         }));
         if (sent.kind === "over") return null;
         if (sent.kind === "refused") {
-          fail(lane, await readApiError(sent.response));
           // As on the map lane: the refused gesture leaves the screen, a
           // stale refusal keeps it for copying.
           if (sequence.stale) return null;
+          fail(lane, await refusedSave(sent.response, `${current.name} is`));
           drafts.discard(ticket);
           const truth = serverMapRef.current ? drafts.apply(serverMapRef.current) : null;
           retireLegendLive(layerId, body, truth?.layers.find((layer) => layer.id === layerId));
@@ -535,7 +544,7 @@ export function useMutationLane({
   return {
     stale, drafts,
     /** Standing failure banners by lane; the reader can dismiss any. */
-    failures,
+    failures, failureTitles,
     fail,
     clearFailure,
     /** In-flight tracked writes — non-zero shows the Saving… whisper. */

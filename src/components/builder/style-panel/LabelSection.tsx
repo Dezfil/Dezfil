@@ -15,6 +15,7 @@ import { SliderRow } from "./rows";
 import { LabelPaintRows } from "./LabelPaintRows";
 import { Select } from "../../ui/Field";
 import { SwitchRow } from "../../ui/Switch";
+import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 import own from "./LabelSection.module.css";
 
@@ -104,11 +105,11 @@ export function LabelSection({
           className={styles.checkRow}
           checked={label !== undefined}
           onChange={(e) => setCellLabels(e.target.checked)}
-          label="Cell values as labels"
+          label={<>Cell values as labels<UnsavedField field="style.label?" /></>}
         />
       ) : (
         <div className={styles.row}>
-          <span className={styles.rowLabel}>Text</span>
+          <span className={styles.rowLabel}>Text<UnsavedField field={["style.label?", "style.label.attribute"]} /></span>
           <Select
             tier="place"
             className={styles.select}
@@ -129,6 +130,7 @@ export function LabelSection({
         <>
           <SliderRow
             label="Size"
+            field="style.label.size"
             value={label.size}
             min={6}
             max={48}
@@ -152,7 +154,7 @@ export function LabelSection({
           {more && (
             <>
               <div className={styles.row}>
-                <span className={styles.rowLabel}>Weight</span>
+                <span className={styles.rowLabel}>Weight<UnsavedField field="style.label.weight" /></span>
                 <Select
                   tier="place"
                   className={styles.select}
@@ -167,7 +169,7 @@ export function LabelSection({
                 </Select>
               </div>
               <div className={styles.row}>
-                <span className={styles.rowLabel}>Anchor</span>
+                <span className={styles.rowLabel}>Anchor<UnsavedField field="style.label.anchor" /></span>
                 <Select
                   tier="place"
                   className={styles.select}
@@ -186,6 +188,7 @@ export function LabelSection({
               </div>
               <SliderRow
                 label="Offset x"
+                field="style.label.offsetX"
                 value={label.offsetX ?? 0}
                 min={-LABEL_OFFSET_MAX}
                 max={LABEL_OFFSET_MAX}
@@ -194,6 +197,7 @@ export function LabelSection({
               />
               <SliderRow
                 label="Offset y"
+                field="style.label.offsetY"
                 value={label.offsetY ?? 0}
                 min={-LABEL_OFFSET_MAX}
                 max={LABEL_OFFSET_MAX}
@@ -202,6 +206,7 @@ export function LabelSection({
               />
               <SliderRow
                 label="Rotation"
+                field="style.label.rotation"
                 value={label.rotation ?? 0}
                 min={-LABEL_ROTATION_MAX}
                 max={LABEL_ROTATION_MAX}
@@ -209,7 +214,7 @@ export function LabelSection({
                 {...sliderHandlers("rotation")}
               />
               <div className={styles.row}>
-                <span className={styles.rowLabel}>Case</span>
+                <span className={styles.rowLabel}>Case<UnsavedField field="style.label.textCase" /></span>
                 <Select
                   tier="place"
                   className={styles.select}
@@ -233,6 +238,7 @@ export function LabelSection({
                   endpoint made it unreachable). */}
               <SliderRow
                 label="Max characters"
+                field="style.label.maxChars"
                 value={label.maxChars ?? LABEL_MAX_CHARS.max + 1}
                 min={LABEL_MAX_CHARS.min}
                 max={LABEL_MAX_CHARS.max + 1}
@@ -251,6 +257,7 @@ export function LabelSection({
             <>
               <SliderRow
                 label="Label density"
+                field="style.label.density"
                 value={label.density ?? 0.5}
                 min={0}
                 max={1}
@@ -269,6 +276,7 @@ export function LabelSection({
                 <>
                   <SliderRow
                     label="From zoom"
+                    field="style.label.zoomFloor"
                     value={label.zoomFloor ?? 0}
                     min={0}
                     max={24}
@@ -278,7 +286,7 @@ export function LabelSection({
                     )}
                   />
                   <div className={styles.row}>
-                    <span className={styles.rowLabel}>Priority</span>
+                    <span className={styles.rowLabel}>Priority<UnsavedField field="style.label.priorityField" /></span>
                     <Select
                       tier="place"
                       className={styles.select}
@@ -301,6 +309,7 @@ export function LabelSection({
                       one step past the valid maximum. */}
                   <SliderRow
                     label="Cap"
+                    field="style.label.cap"
                     value={label.cap ?? LABEL_CAP.max + 50}
                     min={50}
                     max={LABEL_CAP.max + 50}

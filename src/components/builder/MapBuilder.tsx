@@ -90,8 +90,10 @@ import { useLayerDataDownloads } from "./use-layer-data-downloads";
 import { BuilderFailureNotes } from "./BuilderFailureNotes";
 import styles from "./MapBuilder.module.css";
 import { withBuilderRecovery } from "./BuilderRecovery";
-import { BuilderStaleNotice } from "./BuilderStaleNotice";
-import { BuilderSavedState, LegendUnsavedDot } from "./UnsavedFields";
+import { MapStateCards } from "./unsaved/MapStateCards";
+import { sheetNews } from "./unsaved/says-over-map";
+import { tabsWithDots, UnsavedMapProvider } from "./unsaved/marks";
+import { useMapStates } from "./unsaved/use-map-states";
 import { useStyleAppearanceCommit } from "./use-style-appearance-commit";
 import { nextStyleDraft } from "./style-draft";
 
@@ -182,7 +184,7 @@ function BuilderEditor({
     mapId, map, setMap, rendersRef, replaceRenders, setSelectedId, refreshLayer,
   });
   const {
-    history, edited, reloadKey, reload, authoritativeLayersRef, truthSeqRef,
+    history, edited, reloadKey, reload, heldLayer, authoritativeLayersRef, truthSeqRef,
     mapFieldEditedAtRef, serverMapRef,
     legendLive, onLegendLive, failures, fail, clearFailure, pendingSaves,
     track, patchMap, patchLayer, applyHistory,
@@ -190,8 +192,9 @@ function BuilderEditor({
   // On a phone the map has the screen and the panel is a card over it.
   const sheet = usePhoneSheet({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
-    trouble: [mutations.stale && "stale", ...Object.values(failures)].filter(Boolean).join("\n"),
+    ...sheetNews(mutations),
   });
+  const states = useMapStates(mapId, mutations, map);
   const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
@@ -310,7 +313,7 @@ function BuilderEditor({
       field: HeatmapControlField,
     ) => {
       if (viz.type !== "heatmap") return;
-      const authoritative = authoritativeLayersRef.current[layerId]?.viz;
+      const authoritative = heldLayer(layerId)?.viz;
       const base =
         heatmapDraftVizRef.current[layerId] ??
         (authoritative?.type === "heatmap" ? authoritative : viz);
@@ -324,7 +327,7 @@ function BuilderEditor({
       heatmapDraftVizRef.current[layerId] = draft;
       heatmapPreviewSetterRef.current?.(layerId, "viz", true, { viz: draft });
     },
-    [authoritativeLayersRef],
+    [heldLayer],
   );
 
   const commitHeatmapViz = useCallback(
@@ -337,7 +340,7 @@ function BuilderEditor({
       const version = heatmapPreviewVersionRef.current[layerId] ?? 0;
       const fieldVersion = heatmapFieldVersionRef.current[layerId]?.[field];
       const result = (async () => {
-        const currentLayer = authoritativeLayersRef.current[layerId];
+        const currentLayer = heldLayer(layerId) ?? null;
         const current = currentLayer?.viz;
         const nextViz =
           current?.type === "heatmap"
@@ -381,7 +384,7 @@ function BuilderEditor({
       })();
       return result;
     },
-    [authoritativeLayersRef, patchLayer, mutations.sequence],
+    [heldLayer, authoritativeLayersRef, patchLayer, mutations.sequence],
   );
 
   const previewAggregationViz = useCallback(
@@ -397,7 +400,7 @@ function BuilderEditor({
     (layerId: string, draft: AggregatedViz): Promise<boolean> => {
       const version = aggregationPreviewVersionRef.current[layerId] ?? 0;
       const result = (async () => {
-        const current = authoritativeLayersRef.current[layerId]?.viz;
+        const current = heldLayer(layerId)?.viz;
         if (!current || current.type !== draft.type || !isAggregated(current)) {
           if (aggregationPreviewVersionRef.current[layerId] === version) {
             endQuerySliderPreview(layerId);
@@ -419,7 +422,7 @@ function BuilderEditor({
         else delete next.elevation;
         if (cellChanged) delete next.fill;
         const updated = unchanged
-          ? authoritativeLayersRef.current[layerId] ?? null
+          ? heldLayer(layerId) ?? null
           : await patchLayer(
               layerId,
               { viz: next },
@@ -434,7 +437,7 @@ function BuilderEditor({
       })();
       return result;
     },
-    [authoritativeLayersRef, endQuerySliderPreview, patchLayer, settleQuerySliderPreview, mutations.sequence],
+    [heldLayer, endQuerySliderPreview, patchLayer, settleQuerySliderPreview, mutations.sequence],
   );
 
   const setAppearanceDraft = useCallback(
@@ -457,7 +460,7 @@ function BuilderEditor({
 
   const previewStyleAppearance = useCallback(
     (layerId: string, partial: Partial<LayerStyle>) => {
-      const layer = authoritativeLayersRef.current[layerId];
+      const layer = heldLayer(layerId);
       if (!layer) return;
       appearancePreviewVersionRef.current[layerId] =
         (appearancePreviewVersionRef.current[layerId] ?? 0) + 1;
@@ -466,12 +469,12 @@ function BuilderEditor({
         nextStyleDraft(appearanceDraftRef.current[layerId], layer.style, partial, map?.layers.find((l) => l.id === layerId)?.style),
       );
     },
-    [authoritativeLayersRef, map, setAppearanceDraft],
+    [heldLayer, map, setAppearanceDraft],
   );
 
   const previewAggregatedFill = useCallback(
     (layerId: string, fill: FillPaint) => {
-      const layer = authoritativeLayersRef.current[layerId];
+      const layer = heldLayer(layerId);
       if (!layer || !isAggregated(layer.viz)) return;
       appearancePreviewVersionRef.current[layerId] =
         (appearancePreviewVersionRef.current[layerId] ?? 0) + 1;
@@ -481,7 +484,7 @@ function BuilderEditor({
         priorViz?.type === layer.viz.type ? priorViz : layer.viz;
       setAppearanceDraft(layerId, { ...prior, viz: { ...viz, fill } });
     },
-    [authoritativeLayersRef, setAppearanceDraft],
+    [heldLayer, setAppearanceDraft],
   );
 
   const commitStyleAppearance = useStyleAppearanceCommit({
@@ -494,7 +497,7 @@ function BuilderEditor({
   // commit persists without a render refetch.
   const previewAggregatedElevation = useCallback(
     (layerId: string, elevation: CellElevation) => {
-      const layer = authoritativeLayersRef.current[layerId];
+      const layer = heldLayer(layerId);
       if (!layer || !isAggregated(layer.viz)) return;
       appearancePreviewVersionRef.current[layerId] =
         (appearancePreviewVersionRef.current[layerId] ?? 0) + 1;
@@ -503,14 +506,14 @@ function BuilderEditor({
       const viz = priorViz?.type === layer.viz.type ? priorViz : layer.viz;
       setAppearanceDraft(layerId, { ...prior, viz: { ...viz, elevation } });
     },
-    [authoritativeLayersRef, setAppearanceDraft],
+    [heldLayer, setAppearanceDraft],
   );
 
   const commitAggregatedElevation = useCallback(
     (layerId: string, elevation: CellElevation): Promise<boolean> => {
       const version = appearancePreviewVersionRef.current[layerId] ?? 0;
       const result = (async () => {
-        const current = authoritativeLayersRef.current[layerId];
+        const current = heldLayer(layerId);
         if (!current || !isAggregated(current.viz)) {
           if (appearancePreviewVersionRef.current[layerId] === version) {
             clearAppearanceDraft(layerId);
@@ -534,14 +537,14 @@ function BuilderEditor({
       })();
       return result;
     },
-    [authoritativeLayersRef, clearAppearanceDraft, patchLayer, mutations.sequence],
+    [heldLayer, clearAppearanceDraft, patchLayer, mutations.sequence],
   );
 
   const commitAggregatedFill = useCallback(
     (layerId: string, fill: FillPaint): Promise<boolean> => {
       const version = appearancePreviewVersionRef.current[layerId] ?? 0;
       const result = (async () => {
-        const current = authoritativeLayersRef.current[layerId];
+        const current = heldLayer(layerId);
         if (!current || !isAggregated(current.viz)) {
           if (appearancePreviewVersionRef.current[layerId] === version) {
             clearAppearanceDraft(layerId);
@@ -565,7 +568,7 @@ function BuilderEditor({
       })();
       return result;
     },
-    [authoritativeLayersRef, clearAppearanceDraft, patchLayer, mutations.sequence],
+    [heldLayer, clearAppearanceDraft, patchLayer, mutations.sequence],
   );
 
   // Arc/line/cluster appearance previews: height, target color, and cluster
@@ -573,21 +576,21 @@ function BuilderEditor({
   // style appearance, and commit without a render refetch.
   const previewVizAppearance = useCallback(
     (layerId: string, viz: OdViz | ClusterViz) => {
-      const layer = authoritativeLayersRef.current[layerId];
+      const layer = heldLayer(layerId);
       if (!layer || layer.viz.type !== viz.type) return;
       appearancePreviewVersionRef.current[layerId] =
         (appearancePreviewVersionRef.current[layerId] ?? 0) + 1;
       const prior = appearanceDraftRef.current[layerId];
       setAppearanceDraft(layerId, { ...prior, viz });
     },
-    [authoritativeLayersRef, setAppearanceDraft],
+    [heldLayer, setAppearanceDraft],
   );
 
   const commitVizAppearance = useCallback(
     (layerId: string, viz: OdViz | ClusterViz): Promise<boolean> => {
       const version = appearancePreviewVersionRef.current[layerId] ?? 0;
       const result = (async () => {
-        const current = authoritativeLayersRef.current[layerId];
+        const current = heldLayer(layerId);
         if (!current || current.viz.type !== viz.type) {
           if (appearancePreviewVersionRef.current[layerId] === version) {
             clearAppearanceDraft(layerId);
@@ -610,7 +613,7 @@ function BuilderEditor({
       })();
       return result;
     },
-    [authoritativeLayersRef, clearAppearanceDraft, patchLayer, mutations.sequence],
+    [heldLayer, clearAppearanceDraft, patchLayer, mutations.sequence],
   );
 
   // The widget editor's unsaved widget: the presentation overlays it on
@@ -772,12 +775,12 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderSavedState value={{ stale: mutations.stale, saved: mutations.savedMap }}>
+    <UnsavedMapProvider value={states.unsaved}>
     <div className={styles.builder}>
       <HeaderChrome
-        map={map}
+        map={states.headed(map)}
         projectId={mapProjectId}
-        history={history}
+        history={history} historyOff={states.off}
         onUndo={() => void applyHistory("undo")}
         onRedo={() => void applyHistory("redo")}
         onRename={(name) => void patchMap({ name })}
@@ -804,13 +807,11 @@ function BuilderEditor({
       <InspectorCard
         tab={tab}
         onTab={setTab}
-        tabs={RAIL_TABS.map(item => item.value === "legend" ? { ...item, name: "Legend", label: <>Legend<LegendUnsavedDot map={map} live={legendLive} /></> } : item)}
+        tabs={tabsWithDots(RAIL_TABS, states.unsaved.changes)}
         sheet={sheet}
       >
-            <BuilderStaleNotice mutations={mutations} onRecovered={onRecovered} />
             <BuilderFailureNotes
-              failures={mutations.stale ? {} : failures}
-              clearFailure={clearFailure}
+              failures={failures} clearFailure={clearFailure}
               activeDownloads={layerDownloads.activeDownloads}
               downloadFailures={layerDownloads.failures}
             />
@@ -1004,8 +1005,8 @@ function BuilderEditor({
             onMapFull={setMapFull}
             draw={draw}
             drawCamera={drawCamera}
-            saving={!mutations.stale && pendingSaves > 0} saves={mutations.sequence.saves}
-            notice={importNotice}
+            saving={!mutations.stale && pendingSaves > 0} saves={mutations.sequence.saves} notice={importNotice}
+            cards={<MapStateCards mapId={mapId} mutations={mutations} states={states} onRecovered={onRecovered} />}
           />
         }
       />
@@ -1018,14 +1019,13 @@ function BuilderEditor({
       )}
 
       <CatalogHost
-        sources={layerSources}
-        failures={failures}
+        sources={layerSources} failures={failures}
         map={map}
         projectId={mapProjectId}
       />
 
     </div>
-    </BuilderSavedState>
+    </UnsavedMapProvider>
     </LabelToneContext.Provider>
     </DocumentEditorContext.Provider>
   );

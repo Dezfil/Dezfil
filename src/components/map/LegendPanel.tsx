@@ -1,6 +1,7 @@
 "use client";
 
 import { TextInput } from "../ui/Field";
+import { LockIcon } from "../ui/icons";
 import {
   useEffect,
   useLayoutEffect,
@@ -29,6 +30,7 @@ const FIT_CLASSES = {
   rows: [
     styles.title,
     styles.constantRow,
+    styles.unavailable,
     styles.entry,
     styles.heatRow,
     styles.sizeRow,
@@ -49,9 +51,11 @@ export function legendItems(layers: NamedStyle[]) {
   return layers
     .filter((l) => l.visible && l.inLegend !== false)
     .map((l) => {
-      const heatmap = l.viz?.type === "heatmap";
-      const legend = heatmap ? null : legendFor(l.style, l.viz);
+      const unavailable = l.unavailable === true;
+      const heatmap = !unavailable && l.viz?.type === "heatmap";
+      const legend = heatmap || unavailable ? null : legendFor(l.style, l.viz);
       return {
+        unavailable,
         id: l.id,
         title: l.legendTitle?.trim() || l.name,
         layerName: l.name,
@@ -60,14 +64,14 @@ export function legendItems(layers: NamedStyle[]) {
         // An all-constant layer shows one swatch row: the colour it
         // actually draws, stroke for stroked geometries.
         constant:
-          heatmap || legend !== null
+          heatmap || unavailable || legend !== null
             ? null
             : constantSwatch(l.style, l.viz, l.geometryType),
         labels: l.legendLabels ?? null,
         attrs: l.legendAttrs ?? null,
       };
     })
-    .filter((l) => l.heatmap || l.legend !== null || l.constant !== null);
+    .filter((l) => l.unavailable || l.heatmap || l.legend !== null || l.constant !== null);
 }
 
 export interface NamedStyle {
@@ -76,6 +80,9 @@ export interface NamedStyle {
   name: string;
   style: LayerStyle;
   visible: boolean;
+  /** Whoever looks may not see the layer's data: it keeps its place, without
+   * the colors of what is not drawn. */
+  unavailable?: boolean;
   /** Layers can be excluded from the legend; default included. */
   inLegend?: boolean;
   /** Heatmaps show a density ramp instead of fill classes. */
@@ -282,13 +289,14 @@ export function LegendPanel({
     >
       {items.map(
         (
-          { id, title, layerName, heatmap, legend, constant, labels, attrs },
+          { id, title, layerName, unavailable, heatmap, legend, constant, labels, attrs },
           block,
         ) => (
         <div key={`${title}:${block}`} className={styles.block}>
           <LegendBlock
             title={title}
             layerName={layerName}
+            unavailable={unavailable}
             heatmap={heatmap}
             legend={legend}
             constant={constant}
@@ -315,6 +323,7 @@ export function LegendPanel({
 function LegendBlock({
   title,
   layerName,
+  unavailable,
   heatmap,
   legend,
   constant,
@@ -327,6 +336,7 @@ function LegendBlock({
   /** The layer's own name — naming context that survives legend-title
    *  collisions. */
   layerName: string;
+  unavailable: boolean;
   heatmap: boolean;
   legend: Legend | null;
   /** The all-constant swatch; null when channels exist. */
@@ -359,6 +369,18 @@ function LegendBlock({
     ) : (
       <span>{content}</span>
     );
+
+  if (unavailable) {
+    return (
+      <div className={styles.unavailable} data-legend-unavailable>
+        <span className={styles.nothing} aria-hidden />
+        <span className={styles.constantTitle}>
+          {editText({ field: "title" }, `Edit legend title, ${layerName}`, title)}
+        </span>
+        <span className={styles.lock} role="img" aria-label="Not available to you" title="Not available to you"><LockIcon /></span>
+      </div>
+    );
+  }
 
   // The all-constant row: the layer's one colour beside its title — no
   // attribute line, no label slots.

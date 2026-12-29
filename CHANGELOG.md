@@ -19,6 +19,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- When somebody saved a map before you, the map names them and what of yours is not saved.
+  Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
+  your changes one by one, with your texts to copy.
+- A save on a map that failed says so in a card over the map, with the reason and what
+  went back. It was a note at the foot of a panel.
+- Whoever may only view a map reads **View only** on it, with **Make a copy**. While its
+  owner's account is deactivated, the map says that, and who can turn the account back on.
+- A layer whose dataset is not shared with you is no longer shown as an error. The panel,
+  the legend and the reader's page say that it is not available to you, and whom to ask.
 - When a save on a workflow is refused, the canvas names who saved the newer version and
   what of yours is not saved, and before a reload it lists each change, with your text to
   copy. A save, a new name or a run that failed says so in a card beside the canvas's
@@ -53,6 +62,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- After a refused save on a map, a second change to the same layer put your earlier unsaved
+  change back. Both now stay on the page.
+- A save the server broke over is looked up before the page says that it failed. If it was
+  stored after all, your change stays.
 - A run whose start got no answer is no longer offered again: the page looks whether it
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it

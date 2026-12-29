@@ -83,7 +83,8 @@ export function useMapHistory(opts: {
           reload();
           return;
         }
-        if (sequence.stale) { fail("history", await readApiError(response)); return; }
+        // The halted map says so itself.
+        if (sequence.stale) return;
         if (!response.ok) {
           // 409 = nothing to apply — the optimistic flag overshot (a no-op
           // edit); resync the buttons instead of surfacing an error.

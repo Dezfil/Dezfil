@@ -40,7 +40,7 @@ let drawn = 0;
 function Panel({ helper = false, trouble = "" }: { helper?: boolean; trouble?: string }) {
   drawn++;
   const [tab, setTab] = useState<RailTab>("layers");
-  const sheet = usePhoneSheet({ helper, trouble });
+  const sheet = usePhoneSheet({ helper, trouble, overMap: "" });
   return <InspectorCard tabs={RAIL_TABS} tab={tab} onTab={setTab} sheet={sheet}>{`the ${tab}`}</InspectorCard>;
 }
 const resized = (width: number, height: number) => {

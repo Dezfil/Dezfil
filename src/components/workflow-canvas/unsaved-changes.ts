@@ -1,5 +1,6 @@
 import type { OperationDef } from "@/lib/operations/catalog";
 import { parameterTitle } from "../builder/drawer/operation-form";
+import { inOneBreath } from "../document-states/named";
 import type { WorkflowStep } from "../workflow-model";
 import type { EditDrafts } from "./edit-drafts";
 import { effectiveParameters } from "./graph";
@@ -128,19 +129,14 @@ export function unsavedChanges({ nodes, layout, steps, operations, drafts, newNa
   ];
 }
 
-const NAMED = 3;
-
 /** The changed things in one breath: "Join by key and the note". */
 export function changedNames(changes: readonly UnsavedChange[]): string {
   const notes = changes.filter((c) => c.kind === "note").length;
-  const names = [
+  return inOneBreath([
     ...changes.filter((c) => c.kind === "step" || c.kind === "source").map((c) => c.name),
     ...(notes === 1 ? ["the note"] : notes ? [`${notes} notes`] : []),
     ...(changes.some((c) => c.kind === "name") ? ["the name"] : []),
-  ];
-  if (names.length <= 1) return names.join("");
-  const told = names.length > NAMED ? [...names.slice(0, NAMED), `${names.length - NAMED} more`] : names;
-  return `${told.slice(0, -1).join(", ")} and ${told.at(-1)}`;
+  ]);
 }
 
 /** What a refused save left behind, in the card's sentence. */

@@ -1,5 +1,5 @@
 "use client";
-import { readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read";
+import { fetchWorkflowChange, readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read";
 import { CanvasRecoveryContext, withWorkflowRecovery, type WorkflowRecoveryProps } from "./workflow-canvas/WorkflowRecovery";
 import { useRecipeRefresh } from "./workflow-canvas/use-recipe-refresh";
 import { useWorkflowEditorPort } from "./workflow-canvas/use-workflow-editor-port";
@@ -42,7 +42,7 @@ import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
 import { makesFirstCopy, otherOwner, type Whose } from "./workflow-canvas/whose-results";
 import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-canvas/workflow-facts";
-import { useLaterVersion } from "./workflow-canvas/use-later-version";
+import { useLaterVersion } from "./document-states/use-later-version";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./workflow-canvas/template-canvas";
 import { usePathname } from "next/navigation";
 import { contributePath, releasePath } from "@/components/shell/path-model";
@@ -389,7 +389,8 @@ function WorkflowEditor({
   );
 
   const stale = useSyncExternalStore(editorDocument.subscribe, editorDocument.snapshot, editorDocument.snapshot);
-  const { later, known, askLater } = useLaterVersion(editorDocument, stale);
+  const readLast = useCallback(() => fetchWorkflowChange(id), [id]);
+  const { later, known, askLater } = useLaterVersion(editorDocument, stale, readLast);
   const facts = useMemo<WorkflowFacts>(() => ({
     id, name, reader, later, askLater,
     owner: template ? null : page?.recipe.owner ?? null,

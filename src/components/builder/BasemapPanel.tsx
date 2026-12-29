@@ -19,6 +19,7 @@ import { CustomBasemapSection } from "./CustomBasemapSection";
 import { BasemapThumb } from "../map/BasemapThumb";
 import { EyeIcon, EyeOffIcon, MapIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
+import { UnsavedThing, useUnsavedMap } from "./unsaved/marks";
 import panel from "./panel.module.css";
 import styles from "./BasemapPanel.module.css";
 
@@ -92,11 +93,15 @@ export function BasemapPanel({
     ? !customUnknown
     : (basemaps.find((b) => b.key === active)?.kind ?? "vector") ===
       "vector";
+  const unsavedStyle = useUnsavedMap().changes.some((change) => change.id === "basemap");
   // A map's copy of a library style is marked on the library's card, not
   // drawn again as the map's own custom style.
   const fromLibrary = custom !== null && libraryStyles.some((s) => s.url === custom.url);
   return (
     <div className={styles.panel}>
+      {/* The styles need no heading of their own until one has to say that
+          the choice is not saved. */}
+      {unsavedStyle && <h3 className={`${panel.sectionLabel} ${styles.groupTitle}`}>Style<UnsavedThing id="basemap" /></h3>}
       <div className={styles.grid}>
         <button
           type="button"
@@ -155,7 +160,7 @@ export function BasemapPanel({
         Previews: {BUILT_IN_CREDIT_TEXT}
       </p>
       <div className={styles.groupSection} data-inert={!groupsApply}>
-        <h3 className={`${panel.sectionLabel} ${styles.groupTitle}`}>Map layers</h3>
+        <h3 className={`${panel.sectionLabel} ${styles.groupTitle}`}>Map layers<UnsavedThing id="basemapLayers" /></h3>
         <ul className={styles.groupList}>
           {BASEMAP_LAYER_GROUPS.map((group) => {
             const visible = layerToggles?.[group] !== false;

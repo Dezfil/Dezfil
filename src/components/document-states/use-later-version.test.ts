@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-vi.mock("react", async (original) => ({ ...await original<object>(), ...(await import("./hook-harness")).hookReact }));
+vi.mock("react", async (original) => ({ ...await original<object>(), ...(await import("../workflow-canvas/hook-harness")).hookReact }));
 import type { LastChange } from "../sharing/LastChanged";
-import { HookHarness } from "./hook-harness";
+import { DocumentSequence } from "../document-sequence";
+import { HookHarness } from "../workflow-canvas/hook-harness";
 import { useLaterVersion } from "./use-later-version";
-import { WorkflowDocument } from "./workflow-document";
 
 /** Who saved the newer version: only the last question's answer counts for
  * the version a reload would bring. */
@@ -17,13 +17,13 @@ const names = () => [nameIn(h.value.later), nameIn(h.value.known)];
 
 beforeEach(async () => {
   answers = [];
-  vi.stubGlobal("fetch", () => new Promise((resolve, reject) => answers.push({
-    ok: (name) => resolve({ ok: true, json: async () => ({ recipe: by(name) }) }), fail: () => reject(new Error("cut")),
-  })));
-  const document = new WorkflowDocument("w");
-  h = new HookHarness(() => useLaterVersion(document, true));
+  const read = () => new Promise<LastChange>((resolve, reject) => answers.push({
+    ok: (name) => resolve(by(name)), fail: () => reject(new Error("cut")),
+  }));
+  const sequence = new DocumentSequence("w");
+  h = new HookHarness(() => useLaterVersion(sequence, true, read));
 });
-afterEach(() => { h.unmount(); vi.unstubAllGlobals(); });
+afterEach(() => { h.unmount(); });
 
 it("asks once when a save is refused, and again when the person means to reload", async () => {
   expect(answers).toHaveLength(1);

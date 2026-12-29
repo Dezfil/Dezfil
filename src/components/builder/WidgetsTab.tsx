@@ -18,12 +18,14 @@ import { useOtherOwner } from "./map-owner";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import {
   draftOf,
+  draftTouched,
   draftValid,
   emptyDraft,
   materialize as materializeDraft,
   nextDraft,
   type Draft,
 } from "./widget-editor/draft";
+import { UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
 import panel from "./panel.module.css";
 import styles from "./WidgetsTab.module.css";
 
@@ -152,6 +154,14 @@ export function WidgetsTab({
     if (!onPreview) return;
     return () => onPreview(null);
   }, [onPreview]);
+  // After a refused save the open editor counts as unsaved work too, a
+  // widget that is not complete yet included.
+  const { onOpenWidget } = useUnsavedMap();
+  const openKey = draft && draftTouched(draft, widgets) ? JSON.stringify(materialize(draft)) : "";
+  useEffect(() => {
+    onOpenWidget(openKey ? (JSON.parse(openKey) as MapWidget) : null);
+    return () => onOpenWidget(null);
+  }, [openKey, onOpenWidget]);
 
   const save = useCallback(() => {
     if (!draft || !valid) return;
@@ -237,7 +247,7 @@ export function WidgetsTab({
               <GripIcon />
             </button>
             <div className={styles.name}>
-              <strong>{w.title}</strong>
+              <WithMark mark={<UnsavedThing id={`widget:${w.id}`} />}><strong>{w.title}</strong></WithMark>
               {/* The kind alone (tail) — the field and layer tail
                   retired at the sitting. */}
               <small>{w.type}</small>
@@ -315,7 +325,7 @@ export function WidgetsTab({
   const adding = draft !== null && draft.id === null;
   return (
     <div className={styles.pane} data-widgets-tab ref={listRef}>
-      <h4 className={panel.sectionLabel}>Widgets</h4>
+      <h4 className={panel.sectionLabel}>Widgets<UnsavedThing id="widgets" /></h4>
 
       {widgets.length === 0 && !adding && (
         <p className={styles.empty}>No widgets yet.</p>
@@ -352,7 +362,7 @@ export function WidgetsTab({
 
       <div className={styles.toggleRow}>
         <SwitchRow
-          label="Show widgets on published view"
+          label={<>Show widgets on published view<UnsavedThing id="widgetsPublished" /></>}
           checked={map.widgetsPublished}
           disabled={otherOwner !== null}
           onChange={(e) => onPublishedToggle(e.target.checked)}

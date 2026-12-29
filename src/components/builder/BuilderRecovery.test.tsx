@@ -1,21 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { BuilderSavedState, LayerDraftFields, UnsavedField, UnsavedLayer } from "./UnsavedFields";
-import { readBuilderRecovery } from "./BuilderRecovery";
+import type { MapWithLayers } from "@/lib/metadata/maps";
+import { BuilderGone, readBuilderRecovery } from "./BuilderRecovery";
 import { BuilderDrafts } from "./builder-drafts";
 afterEach(() => vi.unstubAllGlobals());
-
-it("marks changed radius, color and the layer card only after refusal", () => {
-  const layer = { id: "layer", style: { pointRadius: 7, fill: "red", opacity: 1 } } as unknown as Layer;
-  const changed = { ...layer, style: { ...layer.style, pointRadius: 10 } };
-  const saved = { layers: [layer] } as unknown as MapWithLayers;
-  const paint = (stale: boolean) => renderToStaticMarkup(<BuilderSavedState value={{ stale, saved }}>
-    <LayerDraftFields layer={changed}><UnsavedField label="Radius" /><UnsavedField label="Color" /></LayerDraftFields>
-    <UnsavedLayer layer={changed} /></BuilderSavedState>);
-  expect(paint(false)).not.toContain("data-unsaved");
-  expect(paint(true).match(/data-unsaved/g)).toHaveLength(2);
-});
 
 it("a failed reload changes no held draft and a successful read submits nothing", async () => {
   const saved = { id: "map", editRevision: "seen", layers: [{ id: "a", sql: "old" }] } as unknown as MapWithLayers;
@@ -27,4 +14,11 @@ it("a failed reload changes no held draft and a successful read submits nothing"
   expect(drafts.apply(saved).layers[0].sql).toBe("keep me");
   expect((await readBuilderRecovery("map")).map).toMatchObject({ editRevision: "current" });
   expect(request.mock.calls.every(([, init]) => !init.method)).toBe(true);
+});
+
+it("tells a map out of reach from a read that failed", async () => {
+  const answers = (status: number) => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "x", message: "No" } }, { status })));
+  for (const status of [403, 404]) { answers(status); await expect(readBuilderRecovery("map")).rejects.toBeInstanceOf(BuilderGone); }
+  answers(500);
+  await expect(readBuilderRecovery("map")).rejects.not.toBeInstanceOf(BuilderGone);
 });

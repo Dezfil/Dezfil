@@ -85,25 +85,33 @@ export interface SheetRest {
   helper: boolean;
   /** What the panel has to say that went wrong, a line for each. */
   trouble: string;
+  /** What the map has to say over itself, a line for each. */
+  overMap: string;
 }
 
-export const AT_REST: SheetRest = { at: 0, before: 0, helper: false, trouble: "" };
+export const AT_REST: SheetRest = { at: 0, before: 0, helper: false, trouble: "", overMap: "" };
+
+/** What the builder has to say, by where it says it. */
+export type SheetNews = Pick<SheetRest, "trouble" | "overMap">;
+
+const isNew = (told: string, now: string) => now.split("\n").some((line) => line !== "" && !told.split("\n").includes(line));
 
 /** A helper that comes up brings the card up with it, and leaves it where it
  * was; trouble the panel has not told yet brings it up, since the lowest stop
- * would hide it. */
-export function follow(rest: SheetRest, now: { helper: boolean; trouble: string }): SheetRest {
-  if (rest.helper === now.helper && rest.trouble === now.trouble) return rest;
+ * would hide it; and what the map says over itself brings it down, since it
+ * would cover that. */
+export function follow(rest: SheetRest, now: { helper: boolean } & SheetNews): SheetRest {
+  if (rest.helper === now.helper && rest.trouble === now.trouble && rest.overMap === now.overMap) return rest;
   let { at, before } = rest;
   if (now.helper && !rest.helper) {
     before = at;
     at = Math.max(at, 1);
   }
   if (!now.helper && rest.helper) at = before;
-  const told = rest.trouble.split("\n");
-  if (now.trouble.split("\n").some((line) => line !== "" && !told.includes(line))) {
+  if (isNew(rest.trouble, now.trouble)) {
     before = Math.max(before, 1);
     at = Math.max(at, 1);
   }
+  if (isNew(rest.overMap, now.overMap)) at = 0;
   return { at, before, ...now };
 }

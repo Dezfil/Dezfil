@@ -51,6 +51,12 @@ Do things in the app: data, maps, SQL, workflows and sharing.
   - read when: you want to look at a map in the builder, or change it, on a phone; you look for a button of the builder in a narrow window
   - audience: user
 
+- [Maps with other people](use/shared-maps.md)
+  - path: `docs/use/shared-maps.md`
+  - summary: What you can do with a map of a shared project, and what the map says when somebody else saved first or a layer is not shared with you.
+  - read when: a map says that somebody saved a newer version of it, and your changes are marked unsaved; a map says View only or Read-only for now; a layer of a shared map is not available to you; a map says that it could not save your last change
+  - audience: user
+
 - [Widgets and tools](use/widgets-and-tools.md)
   - path: `docs/use/widgets-and-tools.md`
   - summary: Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new dataset and layer from it.

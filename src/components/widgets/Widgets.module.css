@@ -28,6 +28,13 @@
     max-height var(--dur-panel) var(--ease-panel);
 }
 
+/* The reader's page says how much of the column's top it needs for its own
+   words (MapReader.module.css): nothing, on all but a narrow window. */
+:global(body[data-map-reader]) .rail {
+  top: calc(16px + var(--rail-lead, 0px));
+  max-height: calc(100% - 16px - var(--rail-lead, 0px) - var(--rail-foot, 16px));
+}
+
 /* Fullscreen: clear the floating header. */
 :global(body[data-map-full]) .rail {
   top: 62px;

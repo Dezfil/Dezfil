@@ -36,7 +36,8 @@ import {
   type ReorderHandle,
 } from "../reorder-a11y";
 import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
-import { UnsavedLayer } from "./UnsavedFields";
+import { layerUnavailable } from "./layer-failure";
+import { UnsavedLayer, WithMark } from "./unsaved/marks";
 import type { Layer } from "@/lib/metadata/maps";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { layerSwatch } from "@/lib/layer-summary";
@@ -50,6 +51,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   GripIcon,
+  LockIcon,
 } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { LayerRowMenu } from "./layer-row/LayerRowMenu";
@@ -138,8 +140,9 @@ function LayerMeta({
   // is exception-only — the strip on the card's bottom edge.
   return (
     <span className={styles.meta}>
-      <UnsavedLayer layer={layer} />
-      {render && !render.ok ? (
+      {layerUnavailable(render) ? (
+        <span className={styles.locked}><LockIcon /> Not available to you</span>
+      ) : render && !render.ok ? (
         <span className={styles.errBadge}>error</span>
       ) : render?.ok && render.tiles?.state === "building" ? (
         <span className={styles.tileBadge}>preparing tiles…</span>
@@ -361,7 +364,7 @@ export function LayerList({
         >
           {ordered.map((layer) => {
             const render = renders[layer.id];
-            const errored = render && !render.ok;
+            const errored = render && !render.ok && !layerUnavailable(render);
             const selected = layer.id === selectedId;
             return (
               <SortableCard
@@ -423,9 +426,11 @@ export function LayerList({
                           setRenamingId(layer.id);
                         }}
                       >
-                        <span className={styles.name} title={layer.name}>
-                          {layer.name}
-                        </span>
+                        <WithMark mark={<UnsavedLayer id={layer.id} />}>
+                          <span className={styles.name} title={layer.name}>
+                            {layer.name}
+                          </span>
+                        </WithMark>
                         <LayerMeta
                           layer={layer}
                           render={render}

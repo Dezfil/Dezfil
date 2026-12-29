@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
+import type { LayerViz } from "@/lib/viz";
+import type { MapWidget } from "@/lib/widgets";
+import { aLayer, aMap } from "../../testing/a-map";
+import { panelSections, styleChanges, vizChanges } from "./layer-fields";
+import { layerFieldChanges, mapChanges, refusedWords, type HeldMap } from "./map-changes";
+
+const after = (held: Partial<MapWithLayers>, rest: Partial<HeldMap> = {}) => mapChanges({ saved: aMap(), held: aMap(held), typed: {}, open: null, ...rest });
+const afterLayer = (over: Partial<Layer>, rest: Partial<HeldMap> = {}) => after({ layers: [aLayer(over)] }, rest);
+const rows = (changes: ReturnType<typeof mapChanges>) => changes.map((c) => [c.name, c.facts.join(" ")]);
+const widget = (over: Partial<MapWidget> = {}): MapWidget => ({
+  id: "w", type: "formula", layerId: "collisions", title: "Collisions by hour", field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true, ...over,
+});
+
+describe("what a reload would drop", () => {
+  it("is nothing on a map that is as the server has it", () => {
+    expect(after({})).toEqual([]);
+    // The place and zoom, and who changed it when, are not a person's edits.
+    expect(after({ viewport: { lng: 1, lat: 1, zoom: 3 }, updatedAt: "later" })).toEqual([]);
+    expect(mapChanges({ saved: null, held: aMap(), typed: {}, open: null })).toEqual([]);
+  });
+
+  it("names a layer's changes one by one, with the text to copy", () => {
+    const style = aLayer().style;
+    const changes = afterLayer({
+      sql: "\n  SELECT *\nFROM lane_gaps", legendTitle: "Crashes", legendLabels: ["Few", null, "Many"],
+      style: { ...style, pointRadius: 6, opacity: 0.9, fill: { type: "constant", color: { r: 1, g: 2, b: 3, a: 1 } } },
+      visible: false, tooltip: ["a"],
+    });
+    expect(rows(changes)).toEqual([
+      ["Collisions: SQL", "SELECT *"],
+      ["Collisions: legend title", "Crashes"],
+      ["Collisions: legend labels", "Few, Many"],
+      ["Collisions: style", "Fill color changed, point size 4 to 6, layer opacity 1 to 0.9."],
+      ["Collisions", "Hidden on the map. Tooltip changed."],
+    ]);
+    expect(changes.map((c) => [c.copyLabel, c.copy])).toEqual([
+      ["Copy SQL", "\n  SELECT *\nFROM lane_gaps"], ["Copy title", "Crashes"], [undefined, "Few\nMany"], [undefined, undefined], [undefined, undefined],
+    ]);
+  });
+
+  it("counts legend text that is still being typed", () => {
+    expect(rows(after({}, { typed: { collisions: { legendTitle: "Cra" } } }))).toEqual([["Collisions: legend title", "Cra"]]);
+    expect(after({}, { typed: { collisions: { legendTitle: undefined, legendLabels: [null, null] } } })).toEqual([]);
+  });
+
+  it("finds a layer hidden and taken off the legend in both tabs", () => {
+    expect(afterLayer({ visible: false, inLegend: false }).map((c) => [c.tab, c.name, c.facts.join(" "), c.layerId])).toEqual([
+      ["legend", "Collisions: legend", "Taken off the legend.", "collisions"], ["layers", "Collisions", "Hidden on the map.", "collisions"],
+    ]);
+  });
+
+  it("says what a layer is drawn as, in place of every setting that goes with it", () => {
+    const cells: LayerViz = { type: "hexbin", cellKm: 1.2, aggregate: { fn: "count" } };
+    expect(rows(afterLayer({ viz: cells }))).toEqual([["Collisions: style", "Drawn as Hex bins instead of Points."]]);
+  });
+
+  it("names the widgets, the open editor's among them, complete or not", () => {
+    const saved = aMap({ widgets: [widget(), widget({ id: "n", type: "note", layerId: null, title: "Note", note: "Old" })] });
+    const held = { ...saved, widgets: [widget({ id: "n", type: "note", layerId: null, title: "Note", note: "New text" }), widget({ id: "x", title: "By day" })] };
+    const changes = mapChanges({ saved, held, typed: {}, open: null });
+    expect(rows(changes)).toEqual([["Note", "Changed."], ["Widget By day", "Added."], ["Widget Collisions by hour", "Removed."]]);
+    expect(changes[0].copy).toBe("New text");
+    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: widget({ id: "widget-draft-preview", title: "", type: "category" }) }))).toEqual([["New widget", "Added."]]);
+    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: widget({ title: "Per hour" }) }))).toEqual([["Widget Per hour", "Changed."]]);
+    expect(rows(mapChanges({ saved, held: { ...saved, widgets: [...saved.widgets].reverse() }, typed: {}, open: null }))).toEqual([["Widgets", "In a new order."]]);
+  });
+
+  it("names what belongs to the map itself", () => {
+    const two = [aLayer(), aLayer({ id: "gaps", name: "Lane gaps" })];
+    const saved = aMap({ layers: two });
+    const held = { ...saved, name: "Berlin crashes", basemap: "dark" as const, basemapLayers: { labels: false }, legendCorner: "top-left" as const,
+      legendOrder: ["gaps", "collisions"], timeline: { layerId: "gaps", field: "at", speed: 1 }, widgetsPublished: false, layers: [...two].reverse() };
+    expect(rows(mapChanges({ saved, held, typed: {}, open: null }))).toEqual([
+      ["Layer order", "Changed."], ["Map name", "Renamed to “Berlin crashes”."], ["Basemap", "Changed."], ["Basemap: map layers", "Labels off."],
+      ["Legend", "Moved to the top left."], ["Legend order", "In a new order."], ["Timeline", "Added."], ["Widgets on the published map", "Hidden."],
+    ]);
+  });
+
+  it("is said in one sentence by the things it belongs to", () => {
+    expect(refusedWords([])).toBe("Your last change is not saved.");
+    expect(refusedWords(after({ name: "Berlin crashes" }))).toBe("Your new name for it is not saved.");
+    expect(refusedWords(afterLayer({ sql: "x", visible: false }))).toBe("Your changes to Collisions are not saved. They are still here, marked unsaved.");
+    expect(refusedWords(after({ layers: [aLayer({ visible: false })], basemap: "dark", legendCorner: "top-left", widgets: [widget()], name: "B" })))
+      .toBe("Your changes to Collisions, the widget Collisions by hour, the name and 2 more are not saved. They are still here, marked unsaved.");
+  });
+});
+
+describe("the settings of a layer's look", () => {
+  const points = aLayer().style;
+  const label = { attribute: "name", size: 12, color: { r: 0, g: 0, b: 0, a: 1 }, haloWidth: 1, haloColor: { r: 0, g: 0, b: 0, a: 1 } };
+
+  it("leaves out what the server fills in by itself", () => {
+    const cells: LayerViz = { type: "hexbin", cellKm: 1, aggregate: { fn: "count" }, fill: points.fill, elevation: { aggregate: { fn: "count" }, height: 3000, domain: [0, 9] } };
+    expect(vizChanges(cells, { type: "hexbin", cellKm: 2, aggregate: { fn: "count" }, elevation: { aggregate: { fn: "count" }, height: 3000 } }))
+      .toEqual([{ path: "viz.cellKm", words: "cell size 1 km to 2 km" }]);
+    const scale = { attribute: "n", domain: [0, 1] as [number, number], range: [1, 2] as [number, number] };
+    expect(styleChanges({ ...points, pointRadiusBy: scale }, { ...points, pointRadiusBy: { ...scale, domain: [0, 5] } })).toEqual([]);
+  });
+
+  it("reads an absent label setting as its standard value, and labels as a whole when they come or go", () => {
+    expect(styleChanges({ ...points, label }, { ...points, label: { ...label, density: 0.7, anchor: "top" } }).map((c) => c.words)).toEqual(["label anchor center to top", "label density 0.5 to 0.7"]);
+    expect(styleChanges(points, { ...points, label })).toEqual([{ path: "style.label", words: "labels on" }]);
+  });
+
+  it("finds a place in the panel for every setting, whatever the layer is drawn as", () => {
+    const kinds = ["point", "line", "polygon", null];
+    const drawn: LayerViz[] = [{ type: "points" }, { type: "hexbin", cellKm: 1, aggregate: { fn: "count" } }, { type: "grid", cellKm: 1, aggregate: { fn: "count" } },
+      { type: "heatmap", radiusPx: 1, intensity: 1, weight: null }, { type: "arc", origin: null, dest: null, height: 1 }, { type: "icon", glyph: "a" },
+      { type: "cluster", radiusPx: 1, color: "fixed", showCounts: true }];
+    const everything = panelSections("point", drawn[3]).viz;
+    expect(everything).toContain("tooltip");
+    for (const kind of kinds) for (const viz of drawn) {
+      const sections = panelSections(kind, viz), held = Object.values(sections).flat();
+      expect(new Set(held).size, `${kind} ${viz.type}`).toBe(held.length);
+      const hovers = viz.type === "heatmap" ? [] : ["tooltip", "popup"];
+      expect([...held, ...hovers].sort(), `${kind} ${viz.type}`).toEqual([...everything].sort());
+    }
+  });
+
+  it("finds a changed layer setting under the path it is stored at", () => {
+    expect(layerFieldChanges(aLayer(), aLayer({ filters: [{ field: "a", kind: "values", values: ["b"] }] })).map((f) => f.path)).toEqual(["filters"]);
+  });
+});

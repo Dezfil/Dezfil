@@ -15,11 +15,12 @@ import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { StageButton, StageStack } from "../map/StageStack";
 import type { CameraHandle } from "../map/camera-handle";
 import { ErrorNote } from "../ui/ErrorNote";
-import { FitIcon } from "../ui/icons";
+import { StateChip } from "../ui/StateCard";
+import { FitIcon, LockIcon } from "../ui/icons";
 import { useOpensFramed } from "../map-opening";
 import { BuilderLoadFailure, BuilderLoading } from "../builder/BuilderFallback";
 import { builderBasemap } from "../builder/builder-basemap";
-import { layerFailureCopy } from "../builder/layer-failure";
+import { layerFailureCopy, layerUnavailable } from "../builder/layer-failure";
 import { MapPresentation } from "../builder/MapPresentation";
 import { beingMade, fetchLayerRender, renderBounds, type LayerRenderData } from "../builder/render-data";
 import { useStageEdges } from "../builder/use-stage-edge";
@@ -27,6 +28,10 @@ import { mapWidgetEndpoints, useMapPresentation } from "../builder/use-map-prese
 import { useTimeline } from "../builder/use-timeline";
 import { useReaderWindow } from "./use-reader-window";
 import type { PersonLabel } from "../sharing/people";
+import { useSignedInSqlName } from "../sharing/signed-in";
+import { askOwner } from "../document-states/ask-owner";
+import { StandingCard } from "../document-states/StandingCard";
+import { leadRoom } from "./lead-room";
 import styles from "./MapReader.module.css";
 
 /**
@@ -123,6 +128,12 @@ export function MapReader({ mapId, ...basemap }: BasemapProps & { mapId: string 
       {...basemap}
     />
   );
+}
+
+/** Which layers stay blank for this reader. */
+export function hiddenWords(names: readonly string[]): string {
+  return names.length === 1 ? `${names[0]} is not available to you.`
+    : names.length === 2 ? `${names[0]} and ${names[1]} are not available to you.` : `${names.length} layers are not available to you.`;
 }
 
 /** Writes the reader never makes: the timeline's window, speed and dock
@@ -248,10 +259,17 @@ export function ReaderStage({
     return () => releasePath(pathname);
   }, [pathname, map.name, projectId, besidePanel]);
 
-  const failed = map.layers.filter((l) => {
+  const broken = map.layers.filter((l) => {
     const r = renders[l.id];
     return l.visible && r !== undefined && !r.ok;
   });
+  // Data that is not this reader's to see is no fault of the layer.
+  const hidden = broken.filter((l) => layerUnavailable(renders[l.id]));
+  const failed = broken.filter((l) => !hidden.includes(l));
+  const reader = useSignedInSqlName();
+  const { owner = null, ownerDeactivated = false } = map as { owner?: PersonLabel; ownerDeactivated?: boolean };
+  // A template belongs to nobody, and its page has its own way to a copy.
+  const ask = besidePanel ? null : askOwner({ noun: "map", owner, reader, ownerDeactivated });
   const basemap = builderBasemap(map, {
     theme,
     basemapUrl,
@@ -275,8 +293,14 @@ export function ReaderStage({
         timeline={bar}
         audience="reader"
         lead={
-          failed.length > 0 || fitFailure ? (
-            <div className={styles.failures} data-reader-failures>
+          !besidePanel || broken.length > 0 || fitFailure ? (
+            <div className={styles.states} ref={leadRoom} data-reader-states>
+              {!besidePanel && <StandingCard noun="map" id={mapId} owner={owner} ownerDeactivated={ownerDeactivated} />}
+              {hidden.length > 0 && (
+                <StateChip icon={<LockIcon />} data-reader-layers-hidden>
+                  {hiddenWords(hidden.map((l) => l.name))}{ask && ` ${ask}`}
+                </StateChip>
+              )}
               {failed.map((l) => {
                 const r = renders[l.id];
                 const copy = layerFailureCopy(r && !r.ok ? (r.error ?? null) : null, "reader");

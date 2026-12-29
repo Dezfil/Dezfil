@@ -70,15 +70,20 @@ it.each(["failed", "refused", "pending failure"])("Run all shows confirmation wi
   cleanups.push(() => { flow.unmount(); h.unmount(); });
   w.pending("GET", "/api/recipes/w/runs")[0].ok({ runs: [] });
   const edit = editor.edit("a", { sql: "SELECT 99" });
-  const reject = () => w.pending("PATCH", "/api/recipes/w/steps/a")[0].refuse(kind === "refused" ? 422 : 500, "seeded_failure", "The seeded save failed.");
-  if (kind !== "pending failure") { reject(); await edit; }
+  const reject = async () => {
+    w.pending("PATCH", "/api/recipes/w/steps/a")[0].refuse(kind === "refused" ? 422 : 500, "seeded_failure", "The seeded save failed.");
+    // A server that broke over the save may have stored it: it is asked.
+    if (kind !== "refused") await w.unchanged("w");
+    await edit;
+  };
+  if (kind !== "pending failure") await reject();
   const asking = flow.value.askRun(null); await w.settle();
   expect(w.pending("POST", "/api/recipes/w/runs"), "the confirmation plan must not wait on a failed save").toHaveLength(1);
   w.pending("POST", "/api/recipes/w/runs")[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"] }, editRevision: "accepted" });
   await asking; flow.render();
   expect(flow.value.confirm?.plan.members).toEqual(["a", "b"]);
   const confirming = flow.value.confirmRun(); await w.settle();
-  if (kind === "pending failure") { reject(); await edit; }
+  if (kind === "pending failure") await reject();
   await confirming; flow.render();
   expect(flow.value.refusal?.message).toBe("Couldn't save the change, so nothing started. The seeded save failed.");
   expect(w.calls.filter(call => call.method === "POST" && !(call.body as { plan?: boolean }).plan)).toHaveLength(0);

@@ -57,7 +57,7 @@ it("takes a refused legend title off the drawn legend: the stored title returns,
   expect(c.map().layers[0].legendTitle).toBe("Stored title");
   expect(c.drawnTitle()).toBe("Stored title");
   expect(c.h.value.legendLive.a?.legendTitle).toBeUndefined();
-  expect(c.h.value.failures["layer:a"]).toBe("legendTitle is too long.");
+  expect(c.h.value.failures["layer:a"]).toBe("legendTitle is too long. Harbours is back as it was before.");
 });
 
 it("keeps a newer title saved behind the refused one drawn until its own answer", async () => {

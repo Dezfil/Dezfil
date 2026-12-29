@@ -139,6 +139,7 @@ describe("a change's Retry travels with the call (behaviours 5 and 7)", () => {
     expect(c.history().past.map((s) => s.label)).toEqual(["n1 edited", "buffer added"]);
     // The inverse's PATCH fails: the whisper offers Retry.
     inversePatch[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W);
     await undo;
     const retry = c.retryOffered();
     expect(retry).not.toBeNull();
@@ -210,6 +211,7 @@ describe("ordinary recipe Retry meets the canvas lock", () => {
     const first = c.recording.edits.edit("n1", { input: "points", distance: 240, name: "n1" }, { field: "distance", session: "s1" });
     await c.w.settle();
     c.w.pending("PATCH", `/api/recipes/${W}/steps/n1`)[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W);
     expect((await first).kind).toBe("failed");
     const failed = c.whispers.at(-1);
     expect(failed?.kind).toBe("failed");
@@ -240,6 +242,7 @@ describe("ordinary recipe Retry meets the canvas lock", () => {
     const first = c.editor.edit("n1", { input: "points", distance: 360, name: "n1" });
     await c.w.settle();
     c.w.pending("PATCH", `/api/recipes/${W}/steps/n1`)[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W);
     expect((await first).kind).toBe("failed");
     const failed = c.whispers.at(-1);
     expect(failed?.kind).toBe("failed");
@@ -298,6 +301,7 @@ describe("retrying a retained parameter intent", () => {
     const failed = edits.edit("n1", { ...parameters, sql: "SELECT 2" });
     await c.w.settle();
     c.w.pending("PATCH", `/api/recipes/${W}/steps/n1`)[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W, "before");
     expect((await failed).kind).toBe("failed");
     expect(c.editor.drafts.get("n1")?.parameters.sql).toBe("SELECT 2");
     expect(c.whispers.at(-1)?.kind).toBe("failed");
@@ -325,6 +329,7 @@ describe("retrying a retained parameter intent", () => {
     const failed = edits.edit("n1", { ...parameters, sql: "SELECT 2" });
     await c.w.settle();
     c.w.pending("PATCH", `/api/recipes/${W}/steps/n1`)[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W, "before");
     expect((await failed).kind).toBe("failed");
     expect(c.editor.drafts.get("n1")?.parameters.sql).toBe("SELECT 2");
     c.retryOffered()!();

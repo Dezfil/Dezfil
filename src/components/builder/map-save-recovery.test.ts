@@ -57,7 +57,8 @@ it.each(["different edit", "matching field with another edit"])("never writes ov
   expect(c.shown().basemap).toBe("dark");
   expect(c.h.value.serverMapRef.current?.basemap).toBe("light");
   expect(c.h.value.sequence.revision).toBe("seen");
-  expect(c.h.render().failures.map).toContain("This item has changed");
+  // The halted map says so itself, on its own card.
+  expect(c.h.render().failures.map).toBeUndefined();
 });
 
 it("keeps the draft and old basis after a stale refusal, once a read shows another change", async () => {

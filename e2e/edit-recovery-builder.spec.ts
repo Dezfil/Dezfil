@@ -3,8 +3,6 @@ import { routeHouse } from "./support";
 import { readThenWriteRequestSetup } from "./edit-basis";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 
-const STALE = "This item has changed. Reload it before trying again.";
-
 async function leaveBuilder(page: Page, accept: boolean) {
   const originalURL = page.url();
   const warnings: string[] = [];
@@ -56,7 +54,10 @@ for (const sameAccount of [true, false]) test(`builder keeps refused SQL and leg
     const sql = "SELECT ST_Point(14, 53) AS geometry";
     const editor = page.getByRole("textbox", { name: "Layer SQL query" });
     await editor.fill(sql); await page.getByRole("button", { name: "Update layer", exact: true }).click();
-    await expect(page.getByText(STALE).first()).toBeVisible();
+    const faster = sameAccount ? "You saved a newer version of this map somewhere else" : "Bo saved a newer version of this map";
+    await expect(page.locator("[data-stale-source]")).toContainText(faster);
+    await expect(page.locator("[data-stale-source]")).toContainText("So this query can’t be saved here. Copy it, close this window and reload the map.");
+    await expect(page.getByRole("button", { name: "Update layer", exact: true })).toBeDisabled();
     await expect(editor).toHaveText(sql);
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await page.getByRole("tab", { name: "Legend", exact: true }).click();
@@ -64,16 +65,20 @@ for (const sameAccount of [true, false]) test(`builder keeps refused SQL and leg
     await page.getByRole("textbox", { name: "Legend title, Berths" }).press("Tab");
     const notice = page.locator("[data-stale-recovery]");
     await expect(page.locator("[data-unsaved]").first()).toBeVisible();
+    await expect(notice).toContainText(faster);
+    await expect(notice).toContainText("Your changes to Berths are not saved. They are still here, marked unsaved.");
     expect(writes).toBe(1);
-    await notice.getByRole("button", { name: "Reload", exact: true }).click();
-    await expect(notice).toContainText("Reload discards your unsaved values. Copy what you want to keep first.");
+    await notice.getByRole("button", { name: "Reload…", exact: true }).click();
+    await expect(notice).toContainText(`${sameAccount ? "You get the version you saved somewhere else." : "You get the version Bo saved."} You lose:`);
+    await expect(notice.locator("[data-state-list] li")).toHaveText([/^Berths: SQLSELECT ST_Point\(14, 53\) AS geometry/, /^Berths: legend titleDraft legend/]);
     await notice.getByRole("button", { name: "Copy SQL" }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(sql);
-    await notice.getByRole("button", { name: "Copy legend title" }).click();
+    await notice.getByRole("button", { name: "Copy title" }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Draft legend");
     await page.route(`**${mapPath}`, route => route.request().method() === "GET" ? route.fulfill({ status: 503, json: { error: { message: "Reload unavailable" } } }) : route.continue());
-    await notice.getByRole("button", { name: "Reload", exact: true }).click();
-    await expect(notice.getByRole("alert")).toContainText("Reload unavailable");
+    await notice.getByRole("button", { name: "Drop my changes and reload" }).click();
+    await expect(notice).toContainText("Couldn’t reload");
+    await expect(notice).toContainText("Your changes are still here.");
     await expect(page.getByRole("textbox", { name: "Legend title, Berths" })).toHaveValue("Draft legend");
     await test.info().attach("builder-stale", { body: await page.screenshot(), contentType: "image/png" });
     await page.unroute(`**${mapPath}`);
@@ -81,9 +86,11 @@ for (const sameAccount of [true, false]) test(`builder keeps refused SQL and leg
     await leaveBuilder(page, false);
     await expect(notice).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Legend title, Berths" })).toHaveValue("Draft legend");
+    await notice.getByRole("button", { name: "Not now" }).click();
+    await notice.getByRole("button", { name: "Reload…", exact: true }).click();
     await notice.getByRole("button", { name: "Copy SQL" }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(sql);
-    await notice.getByRole("button", { name: "Reload", exact: true }).click();
+    await notice.getByRole("button", { name: "Drop my changes and reload" }).click();
     await expect(notice).toHaveCount(0);
     await expect(page.locator("[data-unsaved]")).toHaveCount(0);
     expect(writes).toBe(1);

@@ -8,7 +8,6 @@ export const ACCESS_ENDED_MESSAGE = "You can no longer edit this item. Reload th
 /** What a change hears whose editor, or whose session, ended before it was
  * stored: nobody else changed the item. */
 const PAGE_ENDED_MESSAGE = "This change was not saved. Reload the page to continue.";
-export const DISCARD_MESSAGE = "Reload discards your unsaved values. Copy what you want to keep first.";
 
 /** Whether a write changes the publication: the publish operations, or one
  * of the two publication settings that travel through ordinary edits, a
@@ -59,6 +58,7 @@ export class DocumentSequence {
   private listeners = new Set<() => void>();
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = () => this.stale;
+  lost = () => this.accessLost;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return this.accessLost ? ACCESS_ENDED_MESSAGE : STALE_MESSAGE; }
   halt(accessLost = false) {

@@ -8,7 +8,8 @@ import { wire } from "../workflow-canvas/fetch-wire";
 import { HeaderChrome } from "./BuilderChrome";
 import { BasemapTab } from "./BasemapTab";
 import { WidgetsTab } from "./WidgetsTab";
-import { BuilderFailureNotes } from "./BuilderFailureNotes";
+import { MapStateCards } from "./unsaved/MapStateCards";
+import { NOTHING_UNSAVED } from "./unsaved/marks";
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useBuilderCamera } from "./use-builder-camera";
 import { useBuilderWidgets } from "./use-builder-widgets";
@@ -63,7 +64,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
     return <>
       <HeaderChrome map={map!} projectId={null} history={editor.history} onUndo={() => void editor.applyHistory("undo")} onRedo={() => void editor.applyHistory("redo")}
         onRename={name => void editor.patchMap({ name })} assistant={{} as never} tools={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
-      <BuilderFailureNotes failures={editor.failures} clearFailure={editor.clearFailure} activeDownloads={[]} downloadFailures={[]} />
+      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {} }} />
       <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <WidgetsTab map={map!} onChange={actions.apply} onPreview={setPreview} onPublishedToggle={on => void editor.patchMap({ widgetsPublished: on })} />
       <output>{widgets.visibleWidgets.map(widget => widget.note).join(",")}</output>
@@ -102,7 +103,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
     });
     expect(editor.sequence.revision).toBe("accepted");
     expect(find("output").textContent).toBe("first,accepted");
-    await flush(() => banner()!.querySelector('[aria-label="Dismiss"]')!.click());
+    await flush(() => button("Dismiss").click());
     expect(banner()).toBeNull();
   }
 

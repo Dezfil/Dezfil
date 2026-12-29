@@ -35,8 +35,8 @@ it.each(["lost", "stale"])("keeps the new order drawn through a %s reorder", asy
   h.value.reorderLayers(["b", "a"]);
   expect(map.layers.map(layer => layer.id)).toEqual(["b", "a"]);
   await h.value.sequence.idle(); h.render();
-  if (kind === "lost") expect(h.value.failures.map).toBeUndefined();
-  else expect(h.value.failures.map).toContain("This item has changed");
+  expect(h.value.failures.map).toBeUndefined();
+  expect(h.value.sequence.stale).toBe(kind !== "lost");
   expect(map.layers.map(layer => layer.id)).toEqual(["b", "a"]);
   expect(h.value.sequence.revision).toBe(kind === "lost" ? "reordered" : "seen");
   // The lost one is looked for before it goes out again.

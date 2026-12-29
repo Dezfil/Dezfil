@@ -844,14 +844,14 @@
     "elements": [
       "src/components/builder/PaletteControl.tsx :: PaletteControl <SwitchRow.checkRow.row> {label}",
       "src/components/builder/PaletteControl.tsx :: PaletteControl <SwitchRow.checkRow.row> {label} #2",
-      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> {label}",
-      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> {label} #2",
-      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> {label} #3",
+      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> \"Blend toward a target color\"",
+      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> \"Extrude cells (3D)\"",
+      "src/components/builder/StylePanel.tsx :: StylePanel <SwitchRow.checkRow.row> \"Show counts\"",
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <SwitchRow.row.switchRow> {label}",
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <SwitchRow.row.switchRow> {label} #2",
       "src/components/builder/style-panel/HoverFieldsSections.tsx :: FieldsSection <SwitchRow.checkRow.row> {label}",
-      "src/components/builder/style-panel/LabelPaintRows.tsx :: LabelPaintRows <SwitchRow.checkRow.row> {label}",
-      "src/components/builder/style-panel/LabelSection.tsx :: LabelSection <SwitchRow.checkRow.row> {label}",
+      "src/components/builder/style-panel/LabelPaintRows.tsx :: LabelPaintRows <SwitchRow.checkRow.row> \"Automatic (follows the map)\"",
+      "src/components/builder/style-panel/LabelSection.tsx :: LabelSection <SwitchRow.checkRow.row> \"Cell values as labels\"",
       "src/components/ui/Switch.tsx :: SwitchRow <label.row> {label}"
     ]
   },

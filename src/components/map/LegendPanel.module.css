@@ -291,6 +291,40 @@
 
 /* The all-constant row: one swatch, one title — at the block-title
    scale, wrapping like every other title. */
+/* A layer whose data whoever looks may not see: its name stays in its place,
+   with nothing where its colors would be. */
+.unavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.unavailable .constantTitle {
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.nothing {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1.5px;
+  border-radius: var(--radius-chip);
+  border: 1px dashed var(--border-strong);
+}
+
+.lock {
+  flex: none;
+  display: grid;
+  margin-top: 2px;
+  color: var(--fg-muted);
+}
+
+.lock svg {
+  width: 12px;
+  height: 12px;
+}
+
 .constantRow {
   display: flex;
   align-items: flex-start;

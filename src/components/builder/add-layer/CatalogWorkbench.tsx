@@ -2,7 +2,12 @@
 
 import { useContext } from "react";
 import { DocumentEditorContext } from "../../document-editor-context";
-import { UnsavedMark } from "../UnsavedFields";
+import { StateBlock } from "../../ui/StateCard";
+import { Button } from "../../ui/Button";
+import { CopyIcon } from "../../ui/icons";
+import { saverWords } from "../../document-states/saver";
+import { useCopied } from "../../document-states/use-copied";
+import { useUnsavedMap } from "../unsaved/marks";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { readApiError } from "../../api";
@@ -82,6 +87,10 @@ export function CatalogWorkbench({
   onCommit,
 }: Props) {
   const editor = useContext(DocumentEditorContext);
+  // The map can save nothing more, so neither can this window.
+  const halted = editor?.sequence.stale === true, ended = editor?.sequence.accessLost === true;
+  const { saver } = useUnsavedMap();
+  const { words: copyWords, copy } = useCopied("Copy SQL");
   const editorHandle = useRef<SqlEditorHandle | null>(null);
   // A click that lands before the lazy editor chunk arrives writes the
   // draft only; the debt (focus, caret at end) settles on editor mount
@@ -198,7 +207,7 @@ export function CatalogWorkbench({
           </button>
           <button
             className={styles.primaryBtn}
-            disabled={busy || !dirty}
+            disabled={busy || !dirty || halted}
             onClick={onCommit}
           >
             {busy
@@ -209,11 +218,16 @@ export function CatalogWorkbench({
                 ? "Update layer"
                 : "Add layer"}
           </button>
-          {mode === "edit" && dirty && !busy && (
-            <span className={styles.dirtyMark}>{editor?.sequence.stale ? <UnsavedMark /> : "edited"}</span>
+          {mode === "edit" && dirty && !busy && !halted && (
+            <span className={styles.dirtyMark}>edited</span>
           )}
         </div>
-        {error !== null && (
+        {halted ? (
+          <StateBlock tone="amber" data-stale-source
+            title={ended ? "You can no longer edit this map" : saverWords(saver ?? { kind: "unknown" }, "map").title}
+            text={`So this query can’t be saved here. Copy it, close this window and ${ended ? "ask for access again" : "reload the map"}.`}
+            actions={<Button onClick={() => void copy(draft)}><CopyIcon /> {copyWords}</Button>} />
+        ) : error !== null && (
           <ErrorNote
             message={error}
             onDismiss={errorMirrored ? undefined : onDismissError}

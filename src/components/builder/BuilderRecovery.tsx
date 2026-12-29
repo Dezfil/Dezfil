@@ -6,9 +6,13 @@ import { fetchLayerRender, type LayerRenderData } from "./render-data";
 
 export interface BuilderSeed { map: MapWithLayers; renders: Record<string, LayerRenderData> }
 export interface BuilderRecoveryProps { recoverySeed?: BuilderSeed; onRecovered?: (seed: BuilderSeed) => void }
+/** The map is out of the person's reach: reading it again cannot help. */
+export class BuilderGone extends Error {}
+
 /** Read everything before discarding any draft. The new key retires all local controls. */
 export async function readBuilderRecovery(mapId: string): Promise<BuilderSeed> {
   const response = await fetch(`/api/maps/${mapId}`, { cache: "no-store" });
+  if (response.status === 403 || response.status === 404) throw new BuilderGone(await readApiError(response));
   if (!response.ok) throw new Error(await readApiError(response));
   const map = await response.json() as MapWithLayers;
   const entries = await Promise.all(map.layers.map(async layer => [layer.id, await fetchLayerRender(layer.id)] as const));

@@ -155,7 +155,7 @@ it("takes a refused layer edit off the screen, keeps its failure line, and draws
   expect(c.opacity("b")).toBe("1");
   expect(c.style("b").pointRadius).toBe(4);
   expect(c.opacity("a")).toBe("0.75");
-  expect(c.h.render().failures["layer:b"]).toBe("The layer style could not be stored.");
+  expect(c.h.render().failures["layer:b"]).toMatch(/^The layer style could not be stored\. .+ is back as it was before\.$/);
   const next = c.w.pending("PATCH", "/api/layers/b")[0];
   expect(next.body).toEqual({ style: { opacity: 1, pointRadius: 4 } });
   expect(next.headers.get("X-Edit-Revision")).toBe("seen");
@@ -190,7 +190,7 @@ it("takes a refused widget off the screen with the queued edit built on it, whil
   // Both widget writes leave the screen; the rename is still drawn.
   expect(c.map().widgets.map(w => (w as { note: string }).note)).toEqual(["kept"]);
   expect(c.map().name).toBe("Renamed");
-  expect(c.h.render().failures.map).toBe("widgets[1] is not a widget this map can hold.");
+  expect(c.h.render().failures.map).toBe("widgets[1] is not a widget this map can hold. The widgets are back as they were before.");
   c.w.pending("PATCH", "/api/maps/m")[0].ok({ ...c.initial, widgets: [note("kept", "kept")], editRevision: "unchanged" });
   expect(await edited).toBe(true);
   await c.w.settle();

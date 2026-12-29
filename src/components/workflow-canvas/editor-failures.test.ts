@@ -72,7 +72,7 @@ describe("review: structural rejections belong to the settle window", () => {
   it("a failed add offers its own Retry over a failed parameter edit, then restores that failure", async () => {
     const c = setup(); await c.w.settle();
     const edit = c.editor.edit("a", { distance: 99 });
-    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await edit;
+    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await edit;
     const earlier = c.states.at(-1)!;
     expect(earlier.kind).toBe("failed");
     const input = { operation: "buffer", parameters: { name: "new_node" } };
@@ -159,7 +159,7 @@ describe("owned failures", () => {
     let panel = new HookHarness(() => usePanelDraft(props));
     panel.value.set("distance", 99, true); panel.render();
     const flushing = c.runner.flushPanel();
-    if (kind === "failed") c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); else c.w.pending("PATCH", patch)[0].refuse(422, "invalid", "Distance refused");
+    if (kind === "failed") { c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); } else c.w.pending("PATCH", patch)[0].refuse(422, "invalid", "Distance refused");
     await flushing; panel.render();
     await blocked(c);
     const other = c.editor.edit("b", { distance: 20 }); c.w.pending("PATCH", "/api/recipes/w/steps/b")[0].ok({ step: stepOf("b", { distance: 20 }), applied: "active" }); await other;
@@ -185,16 +185,16 @@ describe("owned failures", () => {
     const c = setup(); await c.w.settle();
     let effective = { distance: 10 };
     const panel = new HookHarness(() => usePanelDraft({ step: stepOf("a", effective), operation: null, effective })); cleanups.push(() => panel.unmount());
-    panel.value.set("distance", 99, true); panel.render(); const flushed = c.runner.flushPanel(); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await flushed; panel.render();
+    panel.value.set("distance", 99, true); panel.render(); const flushed = c.runner.flushPanel(); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await flushed; panel.render();
     effective = { distance: 11 }; panel.render();
     expect(panel.value.values.distance).toBe(99);
   });
 
   it("two failed nodes show newest Retry and restore the other's when it resolves", async () => {
     const c = setup();
-    const a = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await a;
+    const a = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await a;
     const first = c.states.at(-1)!;
-    const b = c.editor.edit("b", { distance: 88 }); c.w.pending("PATCH", "/api/recipes/w/steps/b")[0].refuse(500, "internal", "Couldn't save the change."); await b;
+    const b = c.editor.edit("b", { distance: 88 }); c.w.pending("PATCH", "/api/recipes/w/steps/b")[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await b;
     const newest = c.states.at(-1)!; expect(newest).not.toBe(first);
     if (newest.kind !== "failed") throw new Error("No Retry"); newest.retry();
     c.w.pending("PATCH", "/api/recipes/w/steps/b")[0].ok({ step: stepOf("b", { distance: 88 }), applied: "active" }); await c.w.settle();
@@ -209,7 +209,7 @@ describe("owned failures", () => {
     const c = setup(); await c.w.settle();
     const save = c.editor.edit("a", { distance: 99 });
     const run = mode === "node" ? c.runner.runNode("a") : c.runner.start({});
-    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await save;
+    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await save;
     expect(await run).toMatchObject({ kind: "save_failed" });
     expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(0);
     const correction = c.editor.edit("a", { distance: 50 });
@@ -219,12 +219,12 @@ describe("owned failures", () => {
 
   it("failed discard preserves the block; successful discard and accepted inverse clear it", async () => {
     const c = setup(); await c.w.settle();
-    const save = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await save;
+    const save = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await save;
     const bad = c.editor.discard("a"); await c.w.settle(); c.w.pending("DELETE", `${patch}/proposal`)[0].cut(); await bad;
     expect(await c.editor.settled()).toMatchObject({ kind: "failed" });
     const good = c.editor.discard("a"); await c.w.settle(); c.w.pending("DELETE", `${patch}/proposal`)[0].ok({ step: stepOf("a", { distance: 10 }) }); await good;
     expect(await c.editor.settled()).toBeNull();
-    const again = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await again;
+    const again = c.editor.edit("a", { distance: 99 }); c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await again;
     const inverse = c.editor.owned(() => {}).edit("a", { distance: 10 }); c.w.pending("PATCH", patch)[0].ok({ step: stepOf("a", { distance: 10 }), applied: "active" }); await inverse;
     expect(await c.editor.settled()).toBeNull();
   });
@@ -308,7 +308,7 @@ it.each(["refused", "failed"])("a %s name save retains typed and inactive values
   const request = c.w.pending("PATCH", patch)[0];
   expect(request.body).toEqual({ parameters: { name: "my_output", relation: "intersects" } });
   if (kind === "refused") request.refuse(409, "name_taken", "This name is taken.");
-  else request.refuse(500, "internal", "Couldn't save the change.");
+  else { request.refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); }
   await flush; panel.render();
   expect.soft(panel.value.values).toEqual({ ...effective, name: "My Output" });
   if (kind === "refused") expect(panel.value.refusals.name).toBe("This name is taken.");
@@ -319,7 +319,7 @@ it.each(["refused", "failed"])("a %s name save retains typed and inactive values
     const failure = c.states.at(-1)!;
     if (failure.kind !== "failed") throw new Error("No name Retry");
     failure.retry();
-    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.settle(); panel.render();
+    c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); await c.w.settle(); panel.render();
     expect(panel.value.values).toEqual({ ...effective, name: "My Output" });
   }
   panel.value.set("name", "Next Output", false); panel.render();
@@ -340,7 +340,7 @@ it.each(["node", "all"])("accepted pending-save control sends the newest definit
 
 it("a failed edit reaches the Run all notice's existing reason suffix", async () => {
   const c = setup(); await c.w.settle(); const edit = c.editor.edit("a", { distance: 99 });
-  c.w.pending("PATCH", patch)[0].refuse(500, "internal", "The server failed."); await edit;
+  c.w.pending("PATCH", patch)[0].refuse(500, "internal", "The server failed."); await c.w.unchanged("w"); await edit;
   const flow = new HookHarness(() => useRunConfirm({ runner: c.runner })); const asking = flow.value.askRun(null);
   await c.w.settle();
   c.w.pending("POST", "/api/recipes/w/runs")[0].ok({ plan: { wide: false, members: ["a"], kind: "run_all" } });

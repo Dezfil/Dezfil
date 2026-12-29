@@ -124,7 +124,7 @@ describe("the builder", () => {
     w.pending("PATCH", path)[0].refuse(...OWNERS_ALONE);
     await refused;
     expect(h.render().stale).toBe(false);
-    if (path === "/api/maps/m") expect(h.render().failures.map).toBe(OWNERS_ALONE[2]);
+    if (path === "/api/maps/m") expect(h.render().failures.map).toBe(`${OWNERS_ALONE[2]} The widgets are back as they were before.`);
     else expect((await refused as Response).status).toBe(403);
     const renamed = h.value.patchMap({ name: "Next" });
     await w.settle();

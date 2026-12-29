@@ -188,7 +188,8 @@ test("a save that waited never overwrites what somebody else stored meanwhile", 
   }, map);
   front.answer(null);
   const notice = page.locator("[data-stale-recovery]");
-  await expect(notice).toContainText("This item has changed. Reload it before trying again.", { timeout: 30_000 });
+  await expect(notice).toContainText("You saved a newer version of this map somewhere else", { timeout: 30_000 });
+  await expect(notice).toContainText("Your changes to the basemap are not saved. They are still here, marked unsaved.");
   await expect(waitingLine(page)).toHaveText("");
   // The edit is still on the page, and theirs is what is stored.
   await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("data-active", "true");

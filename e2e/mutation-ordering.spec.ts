@@ -6,7 +6,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { failSave, SAVE_FAILED } from "./save-faults";
+import { failSave, MAP_SAVE_FAILED } from "./save-faults";
 import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -351,7 +351,7 @@ test("mutations order, recover, and tell the truth", async ({
     };
     let clean = await refuseNext();
     await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await expect(mapBanner).toContainText(SAVE_FAILED);
+    await expect(mapBanner).toContainText(`${MAP_SAVE_FAILED}the basemap is back as it was before.`);
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await clean();
     // The refused edit left the page and was never stored.
@@ -488,7 +488,7 @@ test("mutations order, recover, and tell the truth", async ({
     await page.locator('[data-add-type="note"]').click();
     await page.getByRole("textbox", { name: "Text" }).fill("refused");
     await page.getByRole("button", { name: "Add note", exact: true }).click();
-    await expect(page.locator("[data-map-error][data-lane='map']")).toContainText(SAVE_FAILED);
+    await expect(page.locator("[data-map-error][data-lane='map']")).toContainText(`${MAP_SAVE_FAILED}the widgets are back as they were before.`);
     await consumeTransportAbort(consoleErrors, /\/api\/maps\//);
     await page.unroute(/\/api\/maps\/[^/]+$/, fail);
 
@@ -556,7 +556,10 @@ test("mutations order, recover, and tell the truth", async ({
         "basemap",
         async () => {
           await page.getByRole("tab", { name: "Basemap" }).click();
-          await page.getByRole("button", { name: "Dark", exact: true }).click();
+          // Not the stored one: a save of what is there already is stored,
+          // whatever the server answered.
+          expect((await readMap(page)).basemap).toBe("dark");
+          await page.getByRole("button", { name: "Light", exact: true }).click();
         },
       ],
       [

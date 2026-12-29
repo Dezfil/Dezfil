@@ -138,6 +138,18 @@
   letter-spacing: 0.06em;
 }
 
+/* Not this person's to see: a fact, not a fault. */
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.locked svg {
+  width: 11px;
+  height: 11px;
+}
+
 .tileBadge {
   color: var(--accent);
   letter-spacing: 0.04em;

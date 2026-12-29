@@ -6,6 +6,7 @@ import { labelPaint } from "@/lib/style/label-paint";
 import { useLabelTone } from "../label-tone";
 import { SwitchRow } from "../../ui/Switch";
 import { ColorRow, SliderRow } from "./rows";
+import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 type SliderHandlers = Pick<ComponentProps<typeof SliderRow>, "onChange" | "onPreview" | "onCommit">;
@@ -48,19 +49,21 @@ export function LabelPaintRows({
     <>
       <SwitchRow
         className={styles.checkRow}
-        label="Automatic (follows the map)"
+        label={<>Automatic (follows the map)<UnsavedField field={["style.label.textPaint", "style.label.haloPaint"]} /></>}
         checked={automatic}
         data-label-paint
         onChange={(e) => set(e.target.checked ? { textPaint: "automatic", haloPaint: "automatic" } : ownPaint)}
       />
       <ColorRow
         label="Color"
+        field="style.label.color"
         name="Label color"
         color={paint.color}
         onChange={(color) => set({ ...ownPaint, color })}
       />
       <SliderRow
         label="Halo width"
+        field="style.label.haloWidth"
         value={paint.haloWidth}
         min={0}
         max={LABEL_HALO_WIDTH_MAX}
@@ -69,6 +72,7 @@ export function LabelPaintRows({
       />
       <ColorRow
         label="Halo color"
+        field="style.label.haloColor"
         name="Label halo color"
         color={paint.haloColor}
         onChange={(haloColor) => set({ ...ownPaint, haloColor })}

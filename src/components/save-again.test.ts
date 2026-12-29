@@ -166,12 +166,39 @@ it("says since when the oldest of the edits waits that is not stored", async () 
   expect(sequence.saves.snapshot()).toEqual({ out: false, since: null, late: false });
 });
 
-it.each([400, 403, 404, 409, 500])("hands on a refusal with %i after one try", async (status) => {
+it.each([400, 403, 404, 409])("hands on a refusal with %i after one try", async (status) => {
   const saved = save();
   patch()[0].refuse(status, "no", "No.");
   const answer = await saved;
   expect(answer.kind === "refused" && answer.response.status).toBe(status);
   expect(w.calls).toHaveLength(1);
+});
+
+it("asks a server that broke over a save whether it stored it, and hands on the refusal where it did not", async () => {
+  const saved = save();
+  patch()[0].refuse(500, "internal", "No."); await turn();
+  read()[0].ok({ name: "old" });
+  const answer = await saved;
+  expect(answer.kind === "refused" && answer.response.status).toBe(500);
+  expect(patch()).toHaveLength(0);
+});
+
+it("takes a save for stored that broke only after it was", async () => {
+  const saved = save();
+  patch()[0].refuse(500, "internal", "No."); await turn();
+  read()[0].ok({ name: "new" });
+  expect((await saved).kind).toBe("found");
+});
+
+it.each(["cut", "busy"] as const)("knows nothing of a save that broke until a read is answered: %s", async (lost) => {
+  const outcome = vi.fn(), saved = save().then((answer) => { outcome(answer.kind); return answer; });
+  patch()[0].refuse(500, "internal", "No."); await turn();
+  if (lost === "cut") read()[0].cut(); else read()[0].refuse(503, "later", "Come back later.");
+  await turn(1_000);
+  expect(outcome).not.toHaveBeenCalled();
+  read()[0].ok({ name: "new" });
+  expect((await saved).kind).toBe("found");
+  expect(w.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
 });
 
 it("sends again when the read is refused, so that the save hears the refusal itself", async () => {

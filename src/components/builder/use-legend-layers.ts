@@ -8,6 +8,7 @@ import { orderForLegend } from "@/lib/style/legend-order";
 import type { NamedStyle } from "../map/LegendPanel";
 import type { LegendLiveText } from "./LegendTab";
 import type { AppearanceDraft } from "./builder-shell-state";
+import { layerUnavailable } from "./layer-failure";
 import { draftedStyle } from "./style-draft";
 
 /**
@@ -42,6 +43,7 @@ export function useLegendLayers({
           name: l.name,
           style: effectiveStyle(draftedStyle(l.style, appearance), viz),
           visible: l.visible,
+          unavailable: layerUnavailable(render),
           inLegend: l.inLegend,
           viz,
           geometryType: render?.ok ? (render.geometryType ?? null) : null,

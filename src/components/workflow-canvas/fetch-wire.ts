@@ -36,6 +36,9 @@ export interface Wire {
   /** One turn of the loop: everything an answer sets going runs before
    * the next answer is given. */
   settle: () => Promise<void>;
+  /** Answers what the page asks after a workflow's save that the server
+   * broke over, with nothing of it stored. Throws where nobody asked. */
+  unchanged: (id: string, revision?: string) => Promise<void>;
 }
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -73,10 +76,18 @@ export function wire(): Wire {
       };
       calls.push(call);
     });
+  const pending: Wire["pending"] = (method, path) => calls.filter((c) => !c.answered && c.method === method && (typeof path === "string" ? c.path === path : path.test(c.path)));
+  const settle = () => new Promise<void>((r) => setTimeout(r, 0));
   return {
     fetch: fetchLike as typeof fetch,
     calls,
-    pending: (method, path) => calls.filter((c) => !c.answered && c.method === method && (typeof path === "string" ? c.path === path : path.test(c.path))),
-    settle: () => new Promise((r) => setTimeout(r, 0)),
+    pending,
+    settle,
+    unchanged: async (id, editRevision = "seen") => {
+      await settle();
+      pending("GET", `/api/recipes/${id}`)[0].ok({ recipe: { id, editRevision, steps: [] } });
+      pending("GET", `/api/recipes/${id}/layout`)[0].ok({ layout: { steps: {}, sources: {}, notes: [], updatedAt: null, editRevision } });
+      await settle();
+    },
   };
 }

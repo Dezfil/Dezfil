@@ -122,6 +122,7 @@ describe("an edit whose answer never came", () => {
   it.each(["4xx", "5xx", "clean"])("%s control settles and a subsequent edit proceeds", async (answer) => {
     const c = setup(); const outcome = observe(c.editor.edit("a", sent)); const call = c.patch()[0];
     if (answer === "clean") call.ok({ step: step("a", sent), applied: "active" }); else call.refuse(answer === "4xx" ? 422 : 500, "invalid", "Cannot save");
+    if (answer === "5xx") await c.w.unchanged("w");
     await c.w.settle(); expect(outcome.value).toMatchObject({ kind: answer === "clean" ? "accepted" : answer === "4xx" ? "refused" : "failed" });
     const second = c.editor.edit("a", next); c.patch()[0].ok({ step: step("a", next), applied: "active" }); expect((await second).kind).toBe("accepted"); expect(await c.editor.settled()).toBeNull();
   });

@@ -17,7 +17,7 @@ import { BASEMAPS } from "@/lib/test-support/basemaps";
  * than over it.
  */
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: () => {} }) }));
 
 const layer = (id: string, name: string): Layer => ({
@@ -56,20 +56,20 @@ describe("the reader's legend", () => {
   it("keeps a corner the author chose", () => {
     const html = render(map("bottom-left"), { "l-stations": drawn });
     expect(corner(html, "bottom-left")).toContain("Stations");
-    expect(corner(html, "top-left")).toBeNull();
+    expect(corner(html, "top-left")).not.toContain("Stations");
   });
 
   it("says which layer it cannot draw on the top-left line, above the legend", () => {
     const html = render(map(null, [layer("l-stations", "Stations"), layer("l-roads", "Roads")]), { "l-stations": drawn, "l-roads": refused });
     const topLeft = corner(html, "top-left")!;
-    expect(topLeft).toContain("data-reader-failures");
-    expect(topLeft.indexOf("data-reader-failures")).toBeLessThan(topLeft.indexOf("Stations"));
-    expect(html.match(/data-reader-failures/g)).toHaveLength(1);
+    expect(topLeft).toContain("data-reader-states");
+    expect(topLeft.indexOf("data-reader-states")).toBeLessThan(topLeft.indexOf("Stations"));
+    expect(html.match(/data-reader-states/g)).toHaveLength(1);
   });
 
   it("says it on the top-left line too when the author's legend is elsewhere", () => {
     const html = render(map("bottom-left", [layer("l-stations", "Stations"), layer("l-roads", "Roads")]), { "l-stations": drawn, "l-roads": refused });
-    expect(corner(html, "top-left")).toContain("data-reader-failures");
+    expect(corner(html, "top-left")).toContain("data-reader-states");
     expect(corner(html, "top-left")).not.toContain("Stations");
     expect(corner(html, "bottom-left")).toContain("Stations");
   });

@@ -19,13 +19,13 @@ it("takes refused SQL off the screen at its refusal, then lands its correction a
   const invalid = editor.patchLayer("a", { sql: "INVALID SQL", legendTitle: "keep this title" });
   await w.settle(); w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "Invalid SQL");
   expect(await invalid).toBeNull(); h.render();
-  expect(h.value.failures["layer:a"]).toBe("Invalid SQL");
+  expect(h.value.failures["layer:a"]).toMatch(/^Invalid SQL\. .+ is back as it was before\.$/);
   expect(map.layers[0]).toMatchObject({ sql: "SELECT 1", legendTitle: "original" });
   expect(editor.drafts.hasLayer("a")).toBe(false);
   const other = h.value.patchLayer("b", { sql: "OTHER INVALID SQL" });
   await w.settle(); w.pending("PATCH", "/api/layers/b")[0].refuse(400, "invalid_request", "Invalid SQL"); await other; h.render();
   expect(map.layers[1].sql).toBe("SELECT 1");
-  expect(h.value.failures["layer:b"]).toBe("Invalid SQL");
+  expect(h.value.failures["layer:b"]).toMatch(/^Invalid SQL\./);
   const correction = h.value.patchLayer("a", { sql: "SELECT 2" });
   await w.settle();
   const newer = h.value.patchLayer("a", { style: { opacity: 0.5 } });
@@ -35,7 +35,7 @@ it("takes refused SQL off the screen at its refusal, then lands its correction a
   expect(map.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "original", style: { opacity: 0.5 } });
   expect(map.layers[1].sql).toBe("SELECT 1");
   expect(h.value.failures["layer:a"]).toBeUndefined();
-  expect(h.value.failures["layer:b"]).toBe("Invalid SQL");
+  expect(h.value.failures["layer:b"]).toMatch(/^Invalid SQL\./);
   w.pending("PATCH", "/api/layers/a")[0].ok({ ...layer, sql: "SELECT 2", style: { opacity: 0.5 }, editRevision: "styled" }); await newer;
   expect(editor.drafts.hasLayer("a")).toBe(false);
   expect(map.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "original", style: { opacity: 0.5 } });

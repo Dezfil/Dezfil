@@ -66,7 +66,7 @@ describe("what covers the map", () => {
 });
 
 describe("the card and what comes up in it", () => {
-  const quiet = { helper: false, trouble: "" };
+  const quiet = { helper: false, trouble: "", overMap: "" };
 
   it("rises for a helper and goes back to where it was", () => {
     const up = follow(AT_REST, { ...quiet, helper: true });
@@ -85,8 +85,18 @@ describe("the card and what comes up in it", () => {
     expect(follow(AT_REST, { ...quiet, trouble: "The style was not saved." }).at).toBe(1);
     // Under a helper the trouble waits for the helper to go.
     const helper = follow(AT_REST, { ...quiet, helper: true });
-    const both = follow(helper, { helper: true, trouble: "The style was not saved." });
-    expect(follow(both, { helper: false, trouble: "The style was not saved." }).at).toBe(1);
+    const both = follow(helper, { ...quiet, helper: true, trouble: "The style was not saved." });
+    expect(follow(both, { ...quiet, trouble: "The style was not saved." }).at).toBe(1);
+  });
+
+  it("goes down for what the map says over itself, once for each", () => {
+    const up = { ...AT_REST, at: 2 };
+    const down = follow(up, { ...quiet, overMap: "stale" });
+    expect(down.at).toBe(0);
+    // Brought up again by hand, it stays up while the same card stands.
+    expect(follow({ ...down, at: 1 }, { ...quiet, overMap: "stale" }).at).toBe(1);
+    expect(follow({ ...down, at: 1 }, { ...quiet, overMap: "stale\nmap 2" }).at).toBe(0);
+    expect(follow({ ...down, at: 1 }, quiet).at).toBe(1);
   });
 
   it("comes up for each new trouble, and stays down when one of them ends", () => {
