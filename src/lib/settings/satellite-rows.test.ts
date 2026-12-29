@@ -253,9 +253,10 @@ describe("a stored tile template", () => {
   });
 
   it("is recorded by the assistant's projection as its scheme and host", () => {
-    expect(recordedArguments({ satelliteUrl: at("imagery.example"), satelliteAttribution: "© Provider" }))
+    const tool = buildTools().find(t => t.name === "update_instance_settings")!;
+    expect(recordedArguments({ satelliteUrl: at("imagery.example"), satelliteAttribution: "© Provider" }, tool))
       .toEqual({ satelliteUrl: "https://imagery.example", satelliteAttribution: "© Provider" });
-    expect(recordedArguments({ satelliteUrl: [at("imagery.example")] })).toEqual({ satelliteUrl: "not an address" });
+    expect(recordedArguments({ satelliteUrl: [at("imagery.example")] }, tool)).toEqual({ satelliteUrl: "not an address" });
   });
 });
 

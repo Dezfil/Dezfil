@@ -189,6 +189,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   away after a second.
 - A change to a PostGIS connection that is still being tested when another one is saved is
   refused, and says so. It put back what it had read before, the certificate check too.
+- A password or a database's connection URL that the assistant uses reads "given, not
+  shown" in its list of actions and in the API's record of the run. The value stood there.
 
 ## [0.12.0]
 

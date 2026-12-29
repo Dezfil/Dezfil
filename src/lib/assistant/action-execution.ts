@@ -78,7 +78,7 @@ export async function* execAndRecord(
 ): AsyncGenerator<AssistantEvent> {
   requireAccountScope(ctx.scope);
   const line = (body?: unknown) => ({ ...words(tool, call.args, body), ...answeredLine(settled.question) });
-  yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args), effects: actionEffects(tool, call.args), ...line() };
+  yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), ...line() };
   let result;
   let dispatched = false;
   // Measured around the dispatch alone: a gate's wait ended before this
@@ -150,7 +150,7 @@ export async function* execAndRecord(
  * happened. The arguments are read as recorded: an address as scheme and
  * host. */
 export function words(tool: ToolDef, given: Record<string, unknown>, body?: unknown): { label: string; subject?: RecordedSubject } {
-  const args = recordedArguments(given);
+  const args = recordedArguments(given, tool);
   const subject = recordedSubject(tool.display, args, body);
   // A planning call starts nothing and says so.
   const planned = tool.effects.planningArgument !== undefined && args[tool.effects.planningArgument] === true;
