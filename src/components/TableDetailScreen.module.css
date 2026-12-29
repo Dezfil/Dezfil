@@ -76,14 +76,49 @@
   font-family: var(--font-mono);
 }
 
-.actions {
+/* The page's actions, and under them who else could change the table. */
+.side {
   margin-left: auto;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.actions {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.ownerOnly {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+
+/* On a phone the actions have a row of their own, under the name. */
+@media (max-width: 700px) {
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .title {
+    flex: 1 1 0;
+  }
+
+  .side {
+    margin-left: 0;
+    flex: 1 1 100%;
+    align-items: flex-start;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
 }
 
 .aux {

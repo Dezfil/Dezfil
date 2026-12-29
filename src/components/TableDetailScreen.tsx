@@ -27,6 +27,8 @@ import { canSetGeometry } from "./set-geometry/eligibility";
 import { ProposalStrip, proposedPair } from "./set-geometry/ProposalStrip";
 import { useSetGeometryPanel } from "./set-geometry/use-set-geometry-panel";
 import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "./table-page/geometry-door";
+import { firstName } from "@/lib/first-name";
+import { NamedSentence } from "./table-page/NamedSentence";
 import { RefreshNote, RefreshStatus } from "./table-page/RefreshReport";
 import { usePanelFocus } from "./table-page/use-panel-focus";
 import { useTableRead } from "./table-page/use-table-read";
@@ -296,85 +298,93 @@ function TableDetail({
             In SQL: <code>{datasetSqlName(table)}</code>
           </p>
         </div>
-        <div className={styles.actions}>
-          {table.geometryColumn ? (
-            // The list pages' add button, as the door below: one slot, one
-            // treatment whichever state the dataset is in.
-            <button
-              type="button"
-              className={gallery.primary}
-              onClick={() => setAddToMap(table.qualifiedName)}
-              data-add-to-map="primary"
-            >
-              <IconAddToMap />
-              Add to a map
-            </button>
-          ) : (
-            door === "primary" && (
-              // The list pages' add button (ListHeading), so the slot reads
-              // as one family with Add data and New map. While the
-              // inspection is read the door is busy the way the kit's
-              // Button is: it cannot fire again, says so, and spins.
+        <div className={styles.side}>
+          <div className={styles.actions}>
+            {table.geometryColumn ? (
+              // The list pages' add button, as the door below: one slot, one
+              // treatment whichever state the dataset is in.
               <button
                 type="button"
                 className={gallery.primary}
-                onClick={() => openFrom("primary")}
-                disabled={opening}
-                aria-busy={busyDoor === "primary" || undefined}
-                data-set-geometry-door="primary"
+                onClick={() => setAddToMap(table.qualifiedName)}
+                data-add-to-map="primary"
               >
-                <GeoPinIcon />
-                {busyDoor === "primary" && <Spinner size={12} tone="current" />}
-                Set geometry
+                <IconAddToMap />
+                Add to a map
               </button>
-            )
-          )}
-          <button
-            className={styles.aux}
-            title="Query in SQL"
-            aria-label={`Query ${table.name} in SQL`}
-            onClick={() => router.push(datasetQueryHref(table))}
-          >
-            <IconSql />
-          </button>
-          <ExportMenu
-            name={table.name}
-            dataset={table}
-            spatial={!!table.geometryColumn}
-            triggerClassName={styles.aux}
-          />
-          {own && isRefreshableImport(table) && (
+            ) : (
+              door === "primary" && (
+                // The list pages' add button (ListHeading), so the slot reads
+                // as one family with Add data and New map. While the
+                // inspection is read the door is busy the way the kit's
+                // Button is: it cannot fire again, says so, and spins.
+                <button
+                  type="button"
+                  className={gallery.primary}
+                  onClick={() => openFrom("primary")}
+                  disabled={opening}
+                  aria-busy={busyDoor === "primary" || undefined}
+                  data-set-geometry-door="primary"
+                >
+                  <GeoPinIcon />
+                  {busyDoor === "primary" && <Spinner size={12} tone="current" />}
+                  Set geometry
+                </button>
+              )
+            )}
             <button
               className={styles.aux}
-              title="Re-run the stored import"
-              aria-label="Re-run the stored import"
-              data-busy={refresh.running || undefined}
-              // Off while it runs, and still where the focus can stand.
-              aria-disabled={refresh.running || undefined}
-              onClick={() => {
-                if (!refresh.running) refresh.start();
-              }}
-              data-refresh-table=""
+              title="Query in SQL"
+              aria-label={`Query ${table.name} in SQL`}
+              onClick={() => router.push(datasetQueryHref(table))}
             >
-              <IconRefresh />
+              <IconSql />
             </button>
-          )}
-          {own && (
-            <button
-              className={`${styles.aux} ${styles.auxDanger}`}
-              title="Delete this table and its data"
-              aria-label={`Delete ${table.name}`}
-              onClick={() => setDeleting({ id: table.id, name: table.name, rowCount: table.rowCount })}
-            >
-              <IconTrash />
-            </button>
-          )}
-          {own && deleting && (
-            <DeleteTableDialog
-              table={deleting}
-              onClose={() => setDeleting(null)}
-              onDeleted={() => router.push("/data")}
+            <ExportMenu
+              name={table.name}
+              dataset={table}
+              spatial={!!table.geometryColumn}
+              triggerClassName={styles.aux}
             />
+            {own && isRefreshableImport(table) && (
+              <button
+                className={styles.aux}
+                title="Re-run the stored import"
+                aria-label="Re-run the stored import"
+                data-busy={refresh.running || undefined}
+                // Off while it runs, and still where the focus can stand.
+                aria-disabled={refresh.running || undefined}
+                onClick={() => {
+                  if (!refresh.running) refresh.start();
+                }}
+                data-refresh-table=""
+              >
+                <IconRefresh />
+              </button>
+            )}
+            {own && (
+              <button
+                className={`${styles.aux} ${styles.auxDanger}`}
+                title="Delete this table and its data"
+                aria-label={`Delete ${table.name}`}
+                onClick={() => setDeleting({ id: table.id, name: table.name, rowCount: table.rowCount })}
+              >
+                <IconTrash />
+              </button>
+            )}
+            {own && deleting && (
+              <DeleteTableDialog
+                table={deleting}
+                onClose={() => setDeleting(null)}
+                onDeleted={() => router.push("/data")}
+              />
+            )}
+          </div>
+          {/* Whatever their role on a project it is filed in. */}
+          {!own && (
+            <p className={styles.ownerOnly} data-owner-only="">
+              <NamedSentence sentence="Only {name} can change or delete it." name={firstName(table.owner.name)} whole={table.owner.name} />
+            </p>
           )}
         </div>
       </div>

@@ -45,6 +45,14 @@ describe("the dataset page's owner-only actions", () => {
     expect(html).toContain("Add to a map");
   });
 
+  it("says who can change or delete somebody else's dataset, by first name with the whole one in the hint, and nothing on one's own", () => {
+    const html = markup({ ...theirs, owner: { name: "Ada Lovelace", sqlName: "ada" } });
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Only Ada can change or delete it.");
+    expect(html).toContain('data-hint="Ada Lovelace"');
+    expect(markup(theirs)).not.toContain('data-hint="Ada"');
+    expect(markup(own)).not.toContain("can change or delete it");
+  });
+
   it("opens Set geometry to its owner alone: no door on someone else's dataset, with or without geometry", () => {
     const pairs = {
       geometryColumn: null, geometryType: null,
