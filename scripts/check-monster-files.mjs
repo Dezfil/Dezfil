@@ -47,9 +47,10 @@ const CEILINGS = {
   "src/components/builder/drawer/ParameterForm.tsx": 427,
   // The workflow canvas, after its right-side furniture left for
   // CanvasFurniture, its interaction and edit wiring for
-  // use-canvas-editing beside the lock, and how it opens (the view and the
-  // minimap's rule) for canvas-opening.
-  "src/components/workflow-canvas/WorkflowCanvas.tsx": 507,
+  // use-canvas-editing beside the lock, how it opens (the view and the
+  // minimap's rule) for canvas-opening, and how it moves by itself for
+  // use-canvas-view.
+  "src/components/workflow-canvas/WorkflowCanvas.tsx": 476,
 };
 
 let failed = false;

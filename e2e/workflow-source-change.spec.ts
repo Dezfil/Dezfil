@@ -305,8 +305,9 @@ test("a source refresh makes its node stale; a re-run replaces the output and th
         .first();
       await expect(node).toHaveAttribute("data-state", "stale");
       await node.locator("[data-v='badge']").hover();
-      await expect(node.locator("[data-disclosure]")).toBeVisible();
-      await expect(node.locator("[data-disclosure]")).toContainText(
+      const hint = page.locator("[data-node-hint]");
+      await expect(hint).toBeVisible();
+      await expect(hint).toContainText(
         `SQL step · ${outputName} · stale`,
       );
       await node.locator("[data-v='badge']").click();

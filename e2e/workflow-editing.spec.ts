@@ -5,7 +5,7 @@ import { test, expect, type Page, type Locator, type Request } from "@playwright
 import fs from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { FIXTURES_DIR, seedCsv, seedFile, trackConsole } from "./support";
+import { FIXTURES_DIR, canvasAtRest, seedCsv, seedFile, trackConsole } from "./support";
 import { failSave } from "./save-faults";
 
 /**
@@ -69,6 +69,7 @@ const notice = (page: Page) => page.locator("[data-canvas-notice]");
 const viewportTransform = (page: Page) => page.locator(".react-flow__viewport").evaluate((el) => (el as HTMLElement).style.transform);
 
 async function drag(page: Page, from: Locator, to: Locator | { x: number; y: number }) {
+  await canvasAtRest(page);
   const a = await from.boundingBox();
   if (!a) throw new Error("no drag origin");
   const b = "x" in to ? { x: to.x, y: to.y, width: 0, height: 0 } : await to.boundingBox();

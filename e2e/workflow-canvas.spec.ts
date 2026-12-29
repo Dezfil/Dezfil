@@ -3,7 +3,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { seedCsv, trackConsole } from "./support";
+import { canvasAtRest, seedCsv, trackConsole } from "./support";
 import { failSave } from "./save-faults";
 
 /**
@@ -77,6 +77,7 @@ const viewportTransform = (page: Page) =>
   page.locator(".react-flow__viewport").evaluate((el) => (el as HTMLElement).style.transform);
 
 async function dragBy(page: Page, target: ReturnType<typeof member>, dx: number, dy: number) {
+  await canvasAtRest(page);
   const box = await target.locator("[data-v='badge']").boundingBox();
   if (!box) throw new Error("no tile to drag");
   const x = box.x + box.width / 2;
@@ -279,7 +280,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await expect(page.getByRole("group", { name: /cannot run/ }).first()).toBeVisible();
   });
 
-  await test.step("the stage: zoom changes the scale, fit contains, the view toggles; far zoom drops the secondary text (c)", async () => {
+  await test.step("the stage: zoom changes the scale, fit contains, the view toggles; zoomed out the secondary text goes, then the names, and a tile pointed at shows them", async () => {
     const id = await newRecipe(page, `Stage ${runId}`);
     await addSql(page, id, `SELECT name FROM ${table}`, `${table}_stage`);
     await page.goto(`/workflows/${id}`);
@@ -296,9 +297,20 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-view", "full");
     for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Zoom out" }).click();
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "far");
-    const out = member(page, `${table}_stage`).locator("[class*='tOut']").first();
-    expect(await out.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
-    await expect(member(page, `${table}_stage`).getByText("SQL step", { exact: true })).toBeVisible();
+    const stage = member(page, `${table}_stage`);
+    const out = stage.locator("[class*='tOut']").first();
+    await expect(out).toBeHidden();
+    await expect(stage.getByText("SQL step", { exact: true })).toBeVisible();
+    // Further out no name has room; the tile pointed at says all of its own.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Zoom out" }).click();
+      await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "bare", { timeout: 400 });
+    }).toPass({ timeout: 10_000 });
+    const words = stage.locator("[data-tile-words]");
+    await expect(words).toHaveCSS("opacity", "0");
+    await stage.locator("[data-v='badge']").hover();
+    await expect(words).toHaveCSS("opacity", "1");
+    await expect(out).toBeVisible();
     await page.getByRole("button", { name: "Fit to view" }).click();
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "near");
   });
@@ -393,7 +405,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     expect(Object.keys(layout.sources as object)).toEqual([table]);
   });
 
-  await test.step("the pane: Sources in two groups without this workflow's outputs, on-canvas rows centre; Tools lists the catalog; searches filter; nothing writes", async () => {
+  await test.step("the pane: Sources in the reader's groups without this workflow's outputs, on-canvas rows centre; Tools lists the catalog; searches filter; nothing writes", async () => {
     // Another workflow's output is a Tool output here; this workflow's own
     // live output is not listed at all.
     const elsewhere = await newRecipe(page, `Elsewhere ${runId}`);
@@ -410,8 +422,8 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await page.goto(`/workflows/${id}`);
     await settled(page);
     const pane = page.locator("[data-canvas-pane]");
-    await expect(pane.getByText("Workspace tables")).toBeVisible();
-    await expect(pane.getByText("Tool outputs")).toBeVisible();
+    await expect(pane.locator('[data-source-group="tables"]').getByText("Your tables")).toBeVisible();
+    await expect(pane.locator('[data-source-group="outputs"]').getByText("Your tool outputs")).toBeVisible();
     await expect(pane.locator(`[data-table="${table}_theirs"]`)).toHaveCount(1);
     await expect(pane.locator(`[data-table="${table}_pane"]`)).toHaveCount(0);
     const onCanvas = pane.getByRole("button", { name: `${table}, on canvas: centre the view on it` });
@@ -462,6 +474,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await page.goto(`/workflows/${bare}`);
     await settled(page);
     await expect(page.getByText("No nodes yet")).toBeVisible();
+    await expect(page.getByText("Drag a table from Sources onto the canvas, then a tool from Tools.")).toBeVisible();
     await expect(nodes(page)).toHaveCount(0);
     await readThenWriteBrowserSetup(page, `/api/recipes/${bare}`, () => ({ method: "PUT", path: `/api/recipes/${bare}/layout`, body: { sources: { [other]: { x: 40, y: 40 } } } })).then(result => result.json);
     await page.reload();
@@ -492,7 +505,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await settled(page);
     await expect(nodes(page)).toHaveCount(41);
     await expect(page.locator("[data-minimap]")).toBeVisible();
-    await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "far");
+    await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", /^(far|bare)$/);
     await page.getByRole("button", { name: "Zoom in" }).click();
     await page.getByRole("button", { name: "Fit to view" }).click();
   });

@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
-import { routeHouse } from "./support";
+import { canvasAtRest, routeHouse } from "./support";
 import { readThenWriteRequestSetup } from "./edit-basis";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 async function move(page: Page, id: string) {
+  await canvasAtRest(page);
   const tile = page.locator(`.react-flow__node[data-id="${id}"] [data-v="badge"]`);
   const box = await tile.boundingBox(); if (!box) throw new Error("Missing node");
   const x = box.x + box.width / 2, y = box.y + box.height / 2;

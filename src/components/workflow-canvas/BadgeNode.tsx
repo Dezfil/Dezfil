@@ -1,11 +1,13 @@
 "use client";
 
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { CheckIcon, PencilIcon, RerunIcon, WarnIcon } from "../ui/icons";
+import { CheckIcon, LockIcon, PencilIcon, RerunIcon, WarnIcon } from "../ui/icons";
 import { OperationGlyph } from "../ui/operation-icons";
 import type { BadgeFlowNode } from "./to-flow";
 import { SQL_HANDLE, OUT_HANDLE, disclosureId } from "./to-flow";
-import { NAME_GAP, SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
+import { SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
+import { TileWords } from "./TileWords";
+import type { StateWord } from "./graph";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -13,11 +15,16 @@ import styles from "./WorkflowCanvas.module.css";
  * The Badge tile (reference 12): the operation's glyph on a tile in its
  * group's hue, the state as a corner badge, the operation's name and the
  * output's name under it; input ports on the left for a named-input node,
- * one silent side for the SQL node; the output port on the right. The
- * disclosure — every condition true of it and its last successful run —
- * shows on hover and on keyboard focus, and stays in the accessible tree.
- * Ports say what they are and do nothing.
+ * one silent side for the SQL node; the output port on the right. While a
+ * run has not finished it, its progress stands in place of the output's name;
+ * a result the reader cannot open says so under it. The disclosure, every
+ * condition true of it and its last successful run, is its description in the
+ * accessible tree; a pointer or the keyboard's focus shows it with the names
+ * of its inputs (NodeHint.tsx). Ports say what they are and do nothing.
  */
+
+/** What an unfinished step of a run says. In the queue it waits too. */
+const PROGRESS: Partial<Record<StateWord, string>> = { running: "Running", queued: "Waiting", waiting: "Waiting" };
 
 function Badge({ glyph }: { glyph: "spinner" | "warn" | "rerun" | "edit" | "check" | null }) {
   if (!glyph) return null;
@@ -35,6 +42,8 @@ function Badge({ glyph }: { glyph: "spinner" | "warn" | "rerun" | "edit" | "chec
 export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps<BadgeFlowNode>) {
   const m = data.member;
   const ports = m.ports;
+  const progress = PROGRESS[m.state.word];
+  const hidden = !progress && m.step.conditions.includes("output_unavailable");
   return (
     <div
       className={styles.member}
@@ -59,12 +68,22 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
           </svg>
         ) : null}
       </span>
-      <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
+      <TileWords id={m.id} name={m.label} under={progress ?? m.outputName} marks={Number(hidden) + Number(!!data.unsaved)}>
         <b className={styles.tName}>{m.label}</b>
-        <span className={`${styles.tOut} ${styles.tOutName}`}>{m.outputName}</span>
+        {progress ? (
+          <span className={styles.tOut} data-progress={m.state.word}>{progress}</span>
+        ) : (
+          <span className={`${styles.tOut} ${styles.tOutName}`}>{m.outputName}</span>
+        )}
+        {hidden && (
+          <span className={styles.tLock} data-output-hidden>
+            <LockIcon />
+            Not available to you
+          </span>
+        )}
         {data.unsaved && <NotSavedMark className={styles.tMark} />}
-      </span>
-      <span id={disclosureId(m.id)} className={styles.disclosure} data-disclosure>
+      </TileWords>
+      <span id={disclosureId(m.id)} hidden data-disclosure>
         {m.disclosure}
       </span>
       {m.sql ? (
@@ -89,12 +108,7 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
             data-on={p.value !== null || undefined}
             style={{ left: SQUARE.x, top: portTop(i, ports.length) }}
             aria-label={p.value ? `${p.label}: ${p.value}` : `${p.label}: not set`}
-          >
-            <i className={styles.pLabel} aria-hidden="true">
-              {p.label}
-              {p.value ? ` · ${p.value}` : ""}
-            </i>
-          </Handle>
+          />
         ))
       )}
       <Handle

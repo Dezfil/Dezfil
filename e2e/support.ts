@@ -47,6 +47,24 @@ export async function consumeExpected(
   errors.splice(find(), 1);
 }
 
+/** The workflow canvas at rest. It glides sideways to bring a chosen node
+ * beside its panel and back when the panel closes, so a place read before a
+ * raw pointer press is stale until it stands: two reads alike, 80 ms apart. */
+export async function canvasAtRest(page: Page): Promise<void> {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const at = await page.locator(".react-flow__viewport").evaluate((el) => (el as HTMLElement).style.transform);
+        const still = at === last;
+        last = at;
+        return still;
+      },
+      { intervals: [80] },
+    )
+    .toBe(true);
+}
+
 /** A route that is exactly one address, nothing before or after it. */
 export function exactly(url: string): RegExp {
   return new RegExp(`^${url.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}$`);

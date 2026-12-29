@@ -31,7 +31,7 @@ You should see an empty canvas that reads **No nodes yet**, and on its left a pa
 
 ## 2. Add a source
 
-In **Sources**, click **world_cities** under **Workspace tables**. You can also drag the row onto the canvas.
+In **Sources**, click **world_cities** under **Your tables**. You can also drag the row onto the canvas.
 
 You should see a **world_cities** tile on the canvas, and its row in the pane marked **on canvas**.
 
@@ -43,7 +43,7 @@ For a dataset that is not in the list yet, click **Add data** at the foot of the
 2. Open **Tools** in the pane.
 3. Click **Filter rows**.
 
-You should see a **Filter rows** tile beside the source, linked to it. Under it stands the dataset it will write, `world_cities_filter_rows`, its name cut short to fit.
+You should see a **Filter rows** tile beside the source, linked to it. Under it stands the dataset it will write, `world_cities_filter_rows`.
 
 A tool you add while a tile is selected reads that tile's dataset, when it can.
 

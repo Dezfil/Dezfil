@@ -931,6 +931,15 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .hintName",
+    "kind": "sql-name",
+    "note": "The dataset an input is set to, in a step's hint, as the workflow's SQL reads it.",
+    "elements": [
+      "src/components/workflow-canvas/NodeHint.tsx :: HintWords <span.hintName> {p.value}"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .kv dd.kvSql",
     "kind": "sql-name",
     "note": "The node panel's Dataset: the output as the workflow's SQL reads it. The Rows beside it are in the reading face.",
@@ -945,14 +954,6 @@
     "kind": "new-dataset-name",
     "elements": [
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .pLabel",
-    "kind": "sql-name",
-    "elements": [
-      "src/components/workflow-canvas/BadgeNode.tsx :: BadgeNode <i.pLabel> {p.label} {p.value ? ` · ${p.value}` : \""
     ]
   },
   {
@@ -1402,7 +1403,7 @@
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last changed\"",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last changed\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen>",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\"",
@@ -1453,7 +1454,7 @@
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen.num>",
       "src/components/MapsScreen.tsx :: MapsScreen <span.num> {m.layerCount}",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.num> {formatBytes(folder.bytes)}",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
+      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num.when>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.nodes}",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.nodes} #2",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.num> {w.summary.sources}",
@@ -2000,7 +2001,7 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .tOutCount",
     "elements": [
-      "src/components/workflow-canvas/SourceNode.tsx :: SourceNode <span.tOut.tOutCount> {m.missing ? \"missing\" : m.table ? `${fo"
+      "src/components/workflow-canvas/SourceNode.tsx :: SourceNode <span.tOut.tOutCount> {rows}"
     ]
   }
 ]

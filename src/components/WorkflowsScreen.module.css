@@ -26,4 +26,10 @@
   opacity: 1;
 }
 
+/* The question before a delete is wider than the actions' column: it takes the
+   time's place while it is asked. */
+.listRowWrap:has([data-confirm]) .when {
+  visibility: hidden;
+}
+
 /* The New workflow dialog: the kit dialog, the add-to-map dialog's field. */

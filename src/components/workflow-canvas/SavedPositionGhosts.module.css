@@ -10,9 +10,16 @@
   border-radius: var(--radius-card);
   border: 1.5px dashed color-mix(in srgb, var(--fg-faint-palette) 70%, transparent);
   font-family: var(--font-ui);
-  font-size: var(--text-meta);
+  /* At least 11 px on the screen, as every word on the canvas. */
+  font-size: max(var(--text-meta), var(--least-text));
   line-height: 1.3;
   text-align: center;
   color: var(--fg-muted);
   pointer-events: none;
+}
+
+/* Zoomed out, the words are wider than the box they name. */
+:global([data-lod="far"]) .ghost,
+:global([data-lod="bare"]) .ghost {
+  color: transparent;
 }

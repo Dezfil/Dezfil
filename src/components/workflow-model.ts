@@ -154,4 +154,11 @@ export function sortWorkflows(list: WorkflowListing[], sort: WorkflowsSort): Wor
 
 export const nodeWord = (n: number) => (n === 1 ? "node" : "nodes");
 export const sourceWord = (n: number) => (n === 1 ? "source" : "sources");
-export const datasetWord = (n: number) => (n === 1 ? "dataset" : "datasets");
+
+/** What a workflow's armed delete asks and its hint: how many datasets its
+ * nodes have made, which the deletion leaves in Data. */
+export function deleteWords(datasets: number): { question: string; hint: string } {
+  if (datasets === 0) return { question: "Delete?", hint: "Click again to delete. It has no datasets that would stay." };
+  const stay = datasets === 1 ? "1 dataset stays" : `${datasets} datasets stay`;
+  return { question: `Delete? ${stay}`, hint: `Click again to delete. Its ${stay} in Data.` };
+}

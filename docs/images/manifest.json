@@ -377,22 +377,22 @@
       "scene": "what-is-dezfil-workflow",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 153974
+      "bytes": 159226
     },
     {
       "file": "start/what-is-dezfil-workflow.webp",
       "scene": "what-is-dezfil-workflow",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 138904
+      "bytes": 143392
     },
     {
       "file": "use/assistant-builder.dark.webp",
@@ -489,11 +489,11 @@
       "scene": "assistant-workflow",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 684,
       "height": 1648,
-      "bytes": 20966,
+      "bytes": 21038,
       "crop": {
         "x": 1084,
         "y": 62,
@@ -506,11 +506,11 @@
       "scene": "assistant-workflow",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 684,
       "height": 1648,
-      "bytes": 21224,
+      "bytes": 21258,
       "crop": {
         "x": 1084,
         "y": 62,
@@ -1247,38 +1247,38 @@
       "scene": "workflows-canvas",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 97010
+      "bytes": 97288
     },
     {
       "file": "use/workflows-canvas.webp",
       "scene": "workflows-canvas",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 2880,
       "height": 1800,
-      "bytes": 93482
+      "bytes": 93722
     },
     {
       "file": "use/workflows-node-panel.dark.webp",
       "scene": "workflows-node-panel",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 636,
-      "height": 1260,
-      "bytes": 30266,
+      "height": 1290,
+      "bytes": 29552,
       "crop": {
         "x": 1108,
         "y": 62,
         "width": 318,
-        "height": 630
+        "height": 645
       }
     },
     {
@@ -1286,16 +1286,16 @@
       "scene": "workflows-node-panel",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 636,
-      "height": 1260,
-      "bytes": 30382,
+      "height": 1290,
+      "bytes": 29686,
       "crop": {
         "x": 1108,
         "y": 62,
         "width": 318,
-        "height": 630
+        "height": 645
       }
     },
     {
@@ -1303,11 +1303,11 @@
       "scene": "workflows-run-all",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 976,
       "height": 468,
-      "bytes": 14772,
+      "bytes": 15060,
       "crop": {
         "x": 476,
         "y": 333,
@@ -1320,11 +1320,11 @@
       "scene": "workflows-run-all",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-29",
       "width": 976,
       "height": 468,
-      "bytes": 14498,
+      "bytes": 14804,
       "crop": {
         "x": 476,
         "y": 333,

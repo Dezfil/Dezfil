@@ -263,11 +263,13 @@
   transition: opacity var(--dur-micro);
 }
 
+/* A line is as wide as its text and ends where the tiles around leave no
+   more room for it. */
 .tName {
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--fg);
-  max-width: 100%;
+  max-width: var(--widest);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -278,7 +280,7 @@
   font-size: var(--text-label);
   font-weight: 500;
   color: var(--fg);
-  max-width: 100%;
+  max-width: var(--widest);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -290,9 +292,10 @@
 }
 
 .tOut {
+  display: var(--under);
   font-size: var(--text-meta);
   color: var(--fg-muted);
-  max-width: 100%;
+  max-width: var(--widest);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -308,6 +311,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The step a run is at; one that waits keeps the line's muted ink. */
+.tOut[data-progress="running"] {
+  color: var(--accent);
+}
+
+/* Under the output's name: the reader cannot open that result. */
+.tLock {
+  display: var(--lock);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+  max-width: var(--widest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tLock svg {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+}
+
 .fieldMark {
   margin-left: 8px;
 }
@@ -317,32 +343,120 @@
   margin-top: 3px;
 }
 
-/* The disclosure: every condition true of it and its last run, shown on
-   hover and keyboard focus, and always in the accessible tree */
-.disclosure {
+/* ---- words on the canvas are at least 11 px on the screen: the host gives
+   that size in the canvas's own units, which the zoom then scales. The sizes
+   above are the ones at 100%, which the lines are routed by. ---- */
+.flow .tName,
+.flow .srcName {
+  font-size: max(var(--text-label), var(--least-text));
+}
+
+.flow .tOut,
+.flow .tLock,
+.flow .edgeWord {
+  font-size: max(var(--text-meta), var(--least-text));
+}
+
+/* The mark is drawn in its text's own measure, so it grows with it. */
+.flow .tMark {
+  height: auto;
+  padding: 0 0.65em;
+  gap: 0.45em;
+  font-size: max(var(--text-meta), var(--least-text));
+  line-height: 1.6;
+}
+
+.flow .tMark::before {
+  width: 0.55em;
+  height: 0.55em;
+}
+
+/* ---- a tile at rest writes what there is room for: a line ends where the
+   next tile's words begin. Zoomed out, what stands under the name goes, then
+   the name; and either goes where the next tile leaves no room for it. ---- */
+.tLabel {
+  --widest: var(--name-room);
+  --under: block;
+  --lock: block;
+}
+
+.host[data-lod="far"] .tLabel {
+  --under: none;
+  --lock: none;
+}
+
+.tLabel[data-short] {
+  --under: none;
+}
+
+.host[data-lod="bare"] .tLabel,
+.host[data-lod="bare"] .edgeWord,
+.tLabel[data-crowded] {
+  opacity: 0;
+}
+
+/* The tile a person points at, focuses or selects writes everything, whole. */
+.host .member:hover .tLabel,
+.host .member[data-sel] .tLabel,
+.host :global(.react-flow__node:focus-visible) .tLabel {
+  --widest: none;
+  --under: block;
+  --lock: block;
+  opacity: 1;
+}
+
+/* What it could not write at rest lies over what stands there, on the
+   canvas's own ground. */
+.host .member:hover .tLabel[data-cut] > *,
+.host .member[data-sel] .tLabel[data-cut] > *,
+.host :global(.react-flow__node:focus-visible) .tLabel[data-cut] > * {
+  background: var(--bg);
+  box-shadow: 0 0 0 0.25em var(--bg);
+}
+
+/* Over the selected tile's own height, which the canvas sets by hand on the
+   element. A note never leaves its layer behind the graph. */
+.flow :global(.react-flow__node-badge:hover),
+.flow :global(.react-flow__node-source:hover),
+.flow :global(.react-flow__node-badge:focus-visible),
+.flow :global(.react-flow__node-source:focus-visible) {
+  z-index: 1001 !important;
+}
+
+/* The dark hint of a step pointed at or focused, over the canvas and at the
+   screen's own size: what is true of it, then one line for each input. It
+   wraps, and is placed by its measure (NodeHint.tsx). */
+.hint {
   position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translate(-50%, 4px);
-  max-width: 260px;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  width: max-content;
   padding: 6px 9px;
   border-radius: var(--radius);
   background: var(--fg);
   color: var(--bg);
   font-size: var(--text-meta);
   line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
   pointer-events: none;
-  z-index: 8;
-  transition: opacity var(--dur-micro);
+  animation: hint-in var(--dur-micro) ease;
 }
 
-.member:hover .disclosure,
-.flow :global(.react-flow__node:focus-visible) .disclosure {
-  opacity: 1;
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hintInput {
+  display: block;
+}
+
+/* The dataset an input is set to, as the workflow's SQL reads it. */
+.hintName {
+  font-family: var(--font-mono);
 }
 
 /* ---- ports: named, inert ---- */
@@ -388,32 +502,6 @@
   border: 0;
   background: transparent;
   pointer-events: none;
-}
-
-.pLabel {
-  position: absolute;
-  right: 22px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-style: normal;
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1px 6px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity var(--dur-micro);
-  /* A hint, never a hit target: an unseen label must not catch the
-     click meant for the tile beside it (field run). */
-  pointer-events: none;
-}
-
-.member:hover .pLabel,
-.flow :global(.react-flow__node:focus-visible) .pLabel {
-  opacity: 1;
 }
 
 /* A link being made (reference 12's pending link): dashed, in the accent,
@@ -568,9 +656,9 @@
 }
 
 /* On a line that goes around tiles the word sits on the line itself, which
-   keeps 8 clear on both sides: 16 high, it touches nothing. */
+   keeps 8 clear on both sides: 16 high at 11 px, it touches nothing. */
 .edgeWord[data-bent] {
-  line-height: 16px;
+  line-height: calc(16 / 11);
 }
 
 /* Locked: the ports are out of sight and out of reach, nothing links. They
@@ -1038,17 +1126,6 @@ button.tableRow {
    attribute is never set. */
 .host[data-animating] :global(.react-flow__node) {
   transition: transform var(--dur-panel) var(--ease-panel);
-}
-
-/* ---- far zoom: the glyph and the name stay, the rest goes ---- */
-.host[data-lod="far"] .tOut,
-.host[data-lod="far"] .pLabel {
-  opacity: 0;
-}
-
-.host[data-lod="far"] .tName,
-.host[data-lod="far"] .srcName {
-  font-size: var(--text-heading);
 }
 
 /* Note mode: the cursor says so, the ghost draws the box ---- */

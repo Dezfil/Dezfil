@@ -12,6 +12,7 @@
   background: color-mix(in srgb, var(--nc) 16%, var(--bg-panel));
   cursor: grab;
   user-select: none;
+  isolation: isolate;
 }
 
 .note[data-color="yellow"] {
@@ -91,6 +92,12 @@
   line-height: 1.55;
   color: var(--fg-muted);
   word-break: break-word;
+  /* A text longer than its box fades out in the box's own bottom margin,
+     where one that fits has nothing. The fade makes a layer of the text,
+     which stays under the handles at the note's edges. */
+  mask-image: linear-gradient(to top, transparent, black 14px);
+  position: relative;
+  z-index: -1;
 }
 
 .body h1,
@@ -103,8 +110,7 @@
   line-height: 1.25;
 }
 
-/* One step up the ramp at every zoom, so a
-   title still reads when the graph is zoomed out. */
+/* One step up the ramp, so a title still reads when the graph is zoomed out. */
 .body h1 {
   font-size: var(--text-hero);
 }
@@ -324,21 +330,51 @@
   background: var(--border);
 }
 
-/* Far zoom: the prose goes and the label grows; the
-   headings already stand at their far sizes. */
-:global([data-lod="far"]) .body p,
-:global([data-lod="far"]) .body ul {
-  display: none;
-}
-
 .label > .mark {
   height: auto;
   margin-left: 6px;
   padding: 0;
+  gap: 0.45em;
   background: none;
+  font-size: inherit;
   line-height: inherit;
 }
 
-:global([data-lod="far"]) .label {
-  font-size: var(--text-body);
+.label > .mark::before {
+  width: 0.55em;
+  height: 0.55em;
+}
+
+/* Zoomed out, the prose goes and the label and the headings stay. */
+:global([data-lod="far"]) .body p,
+:global([data-lod="far"]) .body ul,
+:global([data-lod="bare"]) .body p,
+:global([data-lod="bare"]) .body ul {
+  display: none;
+}
+
+/* Words on the canvas are at least 11 px on the screen: the canvas gives that
+   size in its own units, which the zoom then scales. */
+.note .label,
+.note .limit,
+.note .body code {
+  font-size: max(var(--text-meta), var(--least-text));
+}
+
+.note .body,
+.note .edit,
+.note .placeholder {
+  font-size: max(var(--text-label), var(--least-text));
+}
+
+.note .body h1 {
+  font-size: max(var(--text-hero), var(--least-text));
+}
+
+.note .body h2 {
+  font-size: max(var(--text-title), var(--least-text));
+}
+
+.note .body h3 {
+  font-size: max(var(--text-heading), var(--least-text));
 }

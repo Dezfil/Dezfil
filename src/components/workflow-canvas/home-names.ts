@@ -42,6 +42,13 @@ function readersOwn(table: TableListing): boolean {
   return !table.owner || !table.qualifiedName || table.qualifiedName === table.name;
 }
 
+/** Whether a listed dataset is the signed-in person's, by the owner it is
+ * listed with; by its name where one of the two is not known. */
+export function ownedByReader(table: TableListing, reader: string | null | undefined): boolean {
+  if (!reader || !table.owner) return readersOwn(table);
+  return table.owner.sqlName.toLowerCase() === reader.toLowerCase();
+}
+
 /** The listed datasets the canvas's members already hold, by identity:
  * each source's dataset and each node's produced output. */
 export function heldTableIds(graph: CanvasGraph): Set<string> {

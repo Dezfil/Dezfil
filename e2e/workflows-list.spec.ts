@@ -131,7 +131,8 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
     await copy.hover();
     await copy.getByRole("button", { name: `Delete ${chainName} copy` }).click();
     const armed = copy.getByRole("button", { name: `Confirm deleting ${chainName} copy` });
-    await expect(armed).toContainText("Delete?");
+    // Neither node has run: no dataset would stay.
+    await expect(armed).toHaveText("Delete?");
     await armed.click();
     await expect(page.getByRole("article").filter({ hasText: `${chainName} copy` })).toHaveCount(0);
   });

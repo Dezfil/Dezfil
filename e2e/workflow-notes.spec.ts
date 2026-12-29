@@ -4,7 +4,7 @@ import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { failSave } from "./save-faults";
-import { seedCsv, trackConsole } from "./support";
+import { canvasAtRest, seedCsv, trackConsole } from "./support";
 
 /**
  * Notes on the canvas: the note tool and note mode, placing by click,
@@ -155,6 +155,7 @@ async function noteSpot(page: Page, id: string, fx = 0.8, fy = 0.8) {
   return found!;
 }
 async function clickNote(page: Page, id: string, fx = 0.8, fy = 0.8) {
+  await canvasAtRest(page);
   const at = await noteSpot(page, id, fx, fy);
   await page.mouse.click(at.x, at.y);
 }
