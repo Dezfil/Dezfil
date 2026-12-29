@@ -8,6 +8,8 @@ it("gives the server's reason where it has one, and says what went back", async 
     .toEqual({ title: "Couldn’t save your last change", text: "legendTitle is too long. Collisions is back as it was before." });
   expect((await refusedSave(answer(500, "boom"), "Collisions is")).text).toBe("The server had a problem, so Collisions is back as it was before.");
   expect((await refusedSave(answer(500, "boom"), "the widgets are")).text).toBe("The server had a problem, so the widgets are back as they were before.");
+  // A name is nobody's sentence: it stays as it was written.
+  expect((await refusedSave(answer(400, "No."), "berlin_crashes is")).text).toBe("No. berlin_crashes is back as it was before.");
   // A reason without its stop, as the query engine gives them.
   expect((await refusedSave(answer(400, "Unknown column a"), "the basemap is")).text).toBe("Unknown column a. The basemap is back as it was before.");
 });

@@ -12,13 +12,15 @@ const MAP_PARTS: Record<string, string> = {
   legendCorner: "the legend is", legendOrder: "the legend is", layerOrder: "the layer order is", timeline: "the timeline is",
   widgets: "the widgets are", widgetsPublished: "the widgets are",
 };
+const ANY_PART = "your change is";
 /** The part of the map that goes back when a write of it is refused. */
 export function mapPart(body: Record<string, unknown>): string {
   const parts = [...new Set(Object.keys(body).map((key) => MAP_PARTS[key]))];
-  return parts.length === 1 && parts[0] ? parts[0] : "your change is";
+  return parts.length === 1 && parts[0] ? parts[0] : ANY_PART;
 }
 
-const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+/** At the start of a sentence. A layer's name stays as somebody wrote it. */
+const opening = (part: string) => (part === ANY_PART || Object.values(MAP_PARTS).includes(part) ? part.charAt(0).toUpperCase() + part.slice(1) : part);
 const ended = (words: string) => (/[.!?…]["”’)]?$/.test(words) ? words : `${words}.`);
 
 /** The server's own reason; that it had a problem, when that is all there is
@@ -34,7 +36,7 @@ export async function refusedSave(response: Response, part: string): Promise<Fai
   const back = part.endsWith(" are") ? "back as they were before" : "back as it was before";
   return {
     title: "Couldn’t save your last change",
-    text: reason ? `${reason} ${capital(part)} ${back}.` : `The server had a problem, so ${part} ${back}.`,
+    text: reason ? `${reason} ${opening(part)} ${back}.` : `The server had a problem, so ${part} ${back}.`,
   };
 }
 

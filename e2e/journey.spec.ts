@@ -724,7 +724,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .poll(async () => !(await mapShot()).equals(settled))
       .toBe(true);
     await page.mouse.up();
-    await expect(page.getByText("forced failure")).toBeVisible();
+    await expect(page.locator("[data-map-error]")).toContainText("forced failure.");
     await expect(intensity).toHaveValue("1");
     await expect
       .poll(async () => (await mapShot()).equals(settled), { timeout: 30_000 })
