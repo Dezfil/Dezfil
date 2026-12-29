@@ -1,6 +1,6 @@
 // The layer panel's own ground: an open layer's row stays at the top of the
-// panel while its settings are scrolled, and a layer still being read says so
-// in its row.
+// panel while its settings are scrolled, a filter on values says how many it
+// keeps, and a layer still being read says so in its row.
 //
 // - The row at the top, for the first, the middle and the last layer of the
 //   list: at its place at rest, under the tabs in the middle and at the end
@@ -196,6 +196,29 @@ test("on a phone the row stands at the top of the card, and closes there", async
       await expect(page.getByRole("button", { name: "Pop-up", exact: true })).toHaveCount(0);
       await expect(label(page, id)).toBeInViewport({ ratio: 1 });
     }
+  } finally {
+    await closeAll([person]);
+  }
+});
+
+test("a filter says how many values it keeps, and a closed Filters section how many filters there are", async ({ browser, request, baseURL }) => {
+  const { person, page, mapId, layers } = await world(browser, request, baseURL!);
+  try {
+    await openLayer(page, mapId, layers[0]);
+    const filters = panel(page).getByRole("button", { name: /^Filters/ });
+    await panel(page).getByRole("button", { name: "+ Add filter" }).click();
+    await panel(page).getByRole("button", { name: /kind$/ }).click();
+    const kept = panel(page).getByRole("status").filter({ hasText: "Keeps" });
+    await expect(kept).toHaveText("Keeps 12 of 12 values");
+    await panel(page).getByRole("checkbox", { name: "ferry", exact: true }).click();
+    await expect(kept).toHaveText("Keeps 11 of 12 values");
+    await panel(page).getByRole("textbox", { name: "Search kind values" }).fill("bus");
+    await expect(kept, "what is searched for changes nothing").toHaveText("Keeps 11 of 12 values");
+    await panel(page).getByRole("button", { name: "None", exact: true }).click();
+    await expect(kept).toHaveText("Keeps 9 of 12 values");
+    await filters.click();
+    await expect(filters).toContainText("Filters · 1");
+    await expect(filters).toHaveAccessibleName("Filters, 1 filter");
   } finally {
     await closeAll([person]);
   }

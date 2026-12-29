@@ -37,6 +37,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
   a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
   `short`.
+- A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
+  a closed **Filters** section says how many filters are in it, as in "Filters · 1".
 
 ### Changed
 

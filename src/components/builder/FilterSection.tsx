@@ -13,6 +13,7 @@ import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
 import styles from "./FilterSection.module.css";
 
@@ -570,6 +571,7 @@ function ValuesControl({
   const long = options.length > LONG_VALUE_LIST;
   const q = query.trim().toLowerCase();
   const shown = q ? options.filter((v) => v.toLowerCase().includes(q)) : options;
+  const kept = keptValues(filter, stats);
 
   const toggle = (value: string) => {
     const next = new Set(selected);
@@ -595,6 +597,9 @@ function ValuesControl({
 
   return (
     <div className={styles.values}>
+      {kept && (
+        <p className={styles.kept} role="status">Keeps <b>{kept.count}</b> {kept.noun}</p>
+      )}
       {long && (
         <div className={styles.valuesTools}>
           <TextInput

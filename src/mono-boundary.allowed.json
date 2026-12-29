@@ -1208,6 +1208,16 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/builder/FilterSection.module.css :: .kept",
+    "elements": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <p.kept> \"Keeps\" {kept.noun}"
+    ],
+    "inherits": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <b> {kept.count}"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/builder/LayerList.module.css :: .meta",
     "elements": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.meta> {layerUnavailable(render) ? ( <span clas"
