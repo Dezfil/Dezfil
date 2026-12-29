@@ -634,6 +634,14 @@ button:disabled {
   --health-ok-dim: rgba(13, 125, 92, 0.12);
   --health-ok-wash: #e2f2ec;
   --on-health-ok: #ffffff;
+  --source-operation: #7a5cc4;
+  --source-dot-upload: #777b85;
+  --source-dot-overture: #b5610c;
+  --source-dot-osm: #5b8900;
+  --source-dot-postgis: #1d5c7f;
+  --source-dot-url: #1258ce;
+  --source-dot-sketch: #a82a7c;
+  --source-dot-template: #007c67;
   --graticule: rgba(31, 44, 62, 0.05);
   --verb-get: #1e7a52;
   --verb-post: #2f66cc;
