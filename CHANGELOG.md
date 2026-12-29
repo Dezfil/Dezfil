@@ -59,6 +59,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It offers nothing you may not do, and **Show widgets on published view** is grayed out.
 - Where the plain names in a map's SQL are somebody else's, the line over the list of
   tables says whose, and what the names of your own datasets start with.
+- A project you are not in is called that wherever your work is still in one: "a project
+  you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
 

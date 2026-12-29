@@ -707,7 +707,7 @@ export function MapsScreen({
           onWithdrawn={({ projectIds, refusal }) => {
             const mapId = filing.id;
             setFiling(null);
-            // Out of a project one no longer reaches: in no project now,
+            // Out of a project one is not in: in no project now,
             // before the reconciling read answers and whether or not it does.
             const out = (x: MapOverview) =>
               x.id === mapId && x.projectId !== null && projectIds.includes(x.projectId)

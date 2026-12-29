@@ -12,7 +12,7 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 /**
  * The empty project's recent card as Bo reads it at 15:00: Ada's map Survey
  * in Berlin changed by her at 14:00, his unfiled workflow Flow at 13:00, his
- * dataset roads in Atlas and in a project he no longer reaches at 12:00,
+ * dataset roads in Atlas and in a project he is not in at 12:00,
  * and his map Depot in Atlas at 11:00, changed by no account the record
  * names. Each row says its kind, its name, someone else's owner, where it
  * lives, one fact and who changed it when (the time alone for a dataset),
@@ -95,12 +95,12 @@ describe("the empty project's recent rows", () => {
     expect(rows().map((r) => r.querySelector("[data-owner-pill]")?.getAttribute("data-owner-pill") ?? null)).toEqual(["ada", null, null, null]);
     expect(rows()[0].querySelector("[data-owner-pill]")?.getAttribute("data-placement")).toBe("inline");
     expect(rows().map((r) => text(r.querySelector("[data-recent-where]")))).toEqual([
-      "in Berlin", "not in a project", "in Atlas, a project you no longer reach", "in Atlas",
+      "in Berlin", "not in a project", "in Atlas, a project you’re not in", "in Atlas",
     ]);
     expect(rows().map((r) => text(r.querySelector("[data-recent-meta]")))).toEqual([
       "in Berlin·2 layers·Ada · 1 h ago",
       "not in a project·3 nodes·2 h ago",
-      "in Atlas, a project you no longer reach·1,860 rows · Points·3 h ago",
+      "in Atlas, a project you’re not in·1,860 rows · Points·3 h ago",
       "in Atlas·1 layer·Unknown · 4 h ago",
     ]);
     expect(rows().map((r) => r.querySelector("[data-last-changed]") !== null)).toEqual([true, true, false, true]);

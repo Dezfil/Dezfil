@@ -205,7 +205,7 @@ describe("the project-first picker as an Editor", () => {
   });
 });
 
-describe("one's own work still filed in a project one no longer reaches", () => {
+describe("one's own work still filed in a project one is not in", () => {
   let withdrawn: unknown;
   async function open(subject: FilingSubject) {
     withdrawn = null;
@@ -227,7 +227,7 @@ describe("one's own work still filed in a project one no longer reaches", () => 
 
   it("offers to take a dataset out of it, by the identity its reads report", async () => {
     await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone", "mine"] });
-    expect(host.document.body.textContent).toContain("In a project you no longer reach.");
+    expect(host.document.body.textContent).toContain("In a project you’re not in.");
     await click(takeOut());
     expect(patch()).toEqual([{ url: "/api/projects/gone/members", method: "PATCH", body: { removeTables: ["customers"], expectedRevisions: {} } }]);
     expect(withdrawn).toEqual({ projectIds: ["gone"] });
@@ -247,7 +247,7 @@ describe("one's own work still filed in a project one no longer reaches", () => 
 
   it("says nothing of the kind for work filed only where one reaches, a Viewer's project included", async () => {
     await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["mine", "port"] });
-    expect(host.document.body.textContent).not.toContain("no longer reach");
+    expect(host.document.body.textContent).not.toContain("you’re not in");
     expect(takeOut()).toBeUndefined();
   });
 

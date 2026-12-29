@@ -95,9 +95,9 @@ describe("recent things across kinds", () => {
     expect(whereLine(["Atlas", "Berlin"])).toBe("in Atlas, Berlin");
   });
 
-  it("says a project the reader no longer reaches rather than naming it or calling the item unfiled", () => {
-    expect(whereNames(["pa", "ghost", null], names)).toEqual(["Berlin", "a project you no longer reach"]);
-    expect(whereLine(whereNames(["ghost"], names))).toBe("in a project you no longer reach");
+  it("says a project the reader is not in rather than naming it or calling the item unfiled", () => {
+    expect(whereNames(["pa", "ghost", null], names)).toEqual(["Berlin", "a project you’re not in"]);
+    expect(whereLine(whereNames(["ghost"], names))).toBe("in a project you’re not in");
     expect(whereNames([null], names)).toEqual([]);
   });
 
