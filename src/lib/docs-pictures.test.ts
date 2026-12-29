@@ -439,7 +439,7 @@ describe("a scene's two takes", () => {
   it("start their browser with the choice the app's theme switch stores, which its boot script reads before first paint", () => {
     // The key and value the app writes and reads; if the app moves them, the
     // dark take would come out light, and this fails first.
-    expect(readFileSync("src/components/theme.tsx", "utf8")).toContain(`const STORAGE_KEY = "${THEME_STORAGE_KEY}";`);
+    expect(readFileSync("src/components/theme.tsx", "utf8")).toContain(`const THEME_STORAGE_KEY = "${THEME_STORAGE_KEY}";`);
     expect(readFileSync("src/app/document.tsx", "utf8")).toContain(`localStorage.getItem("${THEME_STORAGE_KEY}")==="dark"`);
     const origin = "http://127.0.0.1:3250";
     expect(themeStorage(origin, "light")).toEqual({ cookies: [], origins: [] });
