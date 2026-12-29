@@ -1659,8 +1659,15 @@ span.chip {
   font-variant-numeric: tabular-nums;
 }
 
-.previewLine b {
+.previewLine strong {
   font-weight: 600;
+}
+
+.previewWarning {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--warn);
+  overflow-wrap: anywhere;
 }
 
 .removeBtn {
@@ -1904,6 +1911,7 @@ span.chip {
 .inspector .columns,
 .inspector .changeRow,
 .inspector .previewLine,
+.inspector .previewWarning,
 .inspector .problem {
   user-select: text;
 }

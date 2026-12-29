@@ -3,7 +3,6 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
-import { resultKindWord } from "../geometry-class";
 import { Button } from "../ui/Button";
 import { fieldError, FieldLabel, FieldMessage, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
@@ -17,6 +16,7 @@ import {
   registeredName,
   whatIsMissing,
 } from "../builder/drawer/operation-form";
+import { MakesLine } from "../builder/drawer/MakesLine";
 import { useDryRun } from "../builder/drawer/use-dry-run";
 import { normalName } from "../workflow-producers";
 import { effectiveParameters, type CanvasGraph, type NodeMember } from "./graph";
@@ -337,12 +337,10 @@ export function NodeForm({
             ) : (
               <>
                 <p className={styles.previewLine} role="status" data-preview-line>
-                  <b>{gate.preview.rowCount.toLocaleString()} rows</b>
-                  {" · "}
-                  {resultKindWord(gate.preview.geometry, gate.preview.geometryType, { preview: true })}
+                  <MakesLine made={gate.preview} />
                 </p>
                 {gate.preview.warnings.map((w) => (
-                  <p key={w} className={styles.help} role="status" data-preview-warning>
+                  <p key={w} className={styles.previewWarning} role="status" data-preview-warning>
                     {w}
                   </p>
                 ))}

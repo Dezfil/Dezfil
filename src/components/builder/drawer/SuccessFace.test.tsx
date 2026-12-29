@@ -4,7 +4,7 @@ import { SuccessFace, type RunSuccess } from "./SuccessFace";
 
 const made: RunSuccess = {
   tool: "Buffer", table: "stations_buffer", rows: 3, geometryType: "POLYGON", spatial: true,
-  layerName: "Stations (Buffer)", notice: "“Stations (Buffer)” is on the map, reading “stations_buffer”.", end: null,
+  layerName: "Stations (Buffer)", notice: "“Stations (Buffer)” is on the map, reading “stations_buffer”.", warnings: [], end: null,
 };
 const draw = (over: Partial<RunSuccess> = {}) =>
   renderToStaticMarkup(<SuccessFace made={{ ...made, ...over }} onRunAnother={() => {}} onDone={() => {}} />);
@@ -16,6 +16,12 @@ describe("what a finished run shows", () => {
     expect(words(html)).toContain("Stations (Buffer)reading stations_buffer · 3 rows · Polygons");
     expect(html).toContain("data-run-notice");
     expect(html).not.toContain("data-run-end");
+    expect(html).not.toContain("data-run-warning");
+  });
+
+  it("says the warning the run was started under, word for word", () => {
+    const warning = "Measurements may be off. “stations” came without a coordinate system, so WGS 84 was assumed.";
+    expect(draw({ warnings: [warning] })).toMatch(new RegExp(`data-run-warning[^>]*>${warning}</p>`));
   });
 
   it("names the dataset that was made when its layer was refused, in red, with the reason closed", () => {

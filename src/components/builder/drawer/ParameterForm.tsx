@@ -64,6 +64,8 @@ export interface AuthoredStep {
   displayName: string;
   /** The form that asks, for what is said of its settings afterwards. */
   form: symbol;
+  /** What the check before Run warned of, for the result to say again. */
+  warnings: string[];
 }
 
 export function ParameterForm({
@@ -378,13 +380,14 @@ export function ParameterForm({
         running={running}
         failure={failure}
         form={form}
-        onRun={() =>
+        onRun={(warnings) =>
           onRun({
             operation: operation.id,
             parameters: { ...sent, name },
             ...(layerSql && originLayer ? { fromLayerId: originLayer.id } : {}),
             displayName,
             form,
+            warnings,
           })
         }
       />

@@ -1650,6 +1650,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: Held <fieldset.inert> {children}"
     ],
     "inside": [
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\"",
@@ -1702,7 +1703,6 @@
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldMessage.atField.message> {nameWrong}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <NotSavedMark.fieldMark.mark> \"Unsaved\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Would make on the next run\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Checking what this will produce…\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Columns of\" \"come after its node runs.\"",
@@ -1715,8 +1715,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"The preview comes after\" \"is produced.\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {input.description}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {missing.length ? `Choose ${missing.join",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {w}",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewWarning> {w}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.problem> {gate.message}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}",
       "src/components/workflow-canvas/PanelPart.tsx :: PanelPart <h4.partName> {name}",

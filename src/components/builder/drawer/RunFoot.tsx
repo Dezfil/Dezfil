@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Button } from "../../ui/Button";
 import { StateNews } from "../../ui/StateCard";
-import { resultKindWord } from "../../geometry-class";
+import { MakesLine } from "./MakesLine";
 import { RunEndNote } from "./RunEndNote";
 import type { RunFailure } from "./use-author-step";
 import type { DryRunGate, DryRunPreview } from "./use-dry-run";
@@ -40,7 +40,8 @@ export function RunFoot({
   failure: RunFailure | null;
   /** This form. */
   form: symbol;
-  onRun: () => void;
+  /** Run, with the warnings that stand beside it. */
+  onRun: (warnings: string[]) => void;
 }) {
   const ready = complete && gate.state === "ready";
   const words = running === null ? "Run" : runningWords(running);
@@ -70,9 +71,7 @@ export function RunFoot({
       )}
       {shown && (
         <p className={styles.dryline} data-dry-run role="status">
-          Dry run: <strong>{shown.rowCount.toLocaleString()} rows</strong>
-          {" · "}
-          {resultKindWord(shown.geometry, shown.geometryType, { preview: true })}
+          <MakesLine made={shown} />
         </p>
       )}
       {shown?.warnings.map((warning) => (
@@ -101,7 +100,7 @@ export function RunFoot({
         title={running === null ? undefined : words}
         onClick={() => {
           pressed.current = true;
-          onRun();
+          onRun(shown?.warnings ?? []);
         }}
         data-form-run
       >

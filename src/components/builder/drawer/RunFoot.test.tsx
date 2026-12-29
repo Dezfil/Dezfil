@@ -3,19 +3,36 @@ import { mountForm } from "@/components/testing/field-host";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import { RunFoot, runningWords } from "./RunFoot";
 import type { RunFailure } from "./use-author-step";
-import type { DryRunGate } from "./use-dry-run";
+import type { DryRunGate, DryRunPreview } from "./use-dry-run";
 
 let form: ReturnType<typeof mountForm>;
 beforeEach(() => { form = mountForm(); });
 afterEach(() => form.unmount());
 
-const preview = { rowCount: 3, geometry: "classified", geometryType: "POLYGON", warnings: [] } as const;
-const answered: DryRunGate = { state: "ready", preview: { ...preview, warnings: [] } };
+const WARNING = "Measurements may be off. “stations” came without a coordinate system, so WGS 84 was assumed.";
+const preview: DryRunPreview = { rowCount: 4, shapeCount: 3, counts: "counted", geometry: "classified", geometryType: "POLYGON", warnings: [WARNING] };
+const answered = { state: "ready", preview } satisfies DryRunGate;
 const FORM = Symbol("this form");
 const failed: RunFailure = { tool: "Buffer", form: FORM, end: { kind: "failed", detail: "An unexpected server error occurred." } };
 const draw = (running: string | null, over: Partial<Parameters<typeof RunFoot>[0]> = {}) =>
   form.render(<RunFoot waitingFor={null} complete gate={answered} shown={answered.preview} running={running} failure={null} form={FORM} onRun={() => {}} {...over} />);
 const run = () => form.one("[data-form-run]");
+
+describe("what the check before Run found", () => {
+  it("is one sentence with its numbers in bold, and the server's warning beside it", async () => {
+    await draw(null);
+    expect(form.one("[data-dry-run]").textContent).toBe("Makes 3 polygons and 1 row without a shape");
+    expect(form.all("strong").map((number) => number.textContent)).toEqual(["3 polygons", "1 row"]);
+    expect(form.one("[data-dry-warning]").textContent).toBe(WARNING);
+  });
+
+  it("goes along with the run, so that the result can say the warning again", async () => {
+    const onRun = vi.fn();
+    await draw(null, { onRun });
+    await form.press(run());
+    expect(onRun).toHaveBeenCalledWith([WARNING]);
+  });
+});
 
 describe("a tool that runs", () => {
   it("is named on its button, with the ring in the button's own ink, and the button is off", async () => {

@@ -61,14 +61,12 @@ describe("one kind word", () => {
   });
 });
 
-describe("the kind of a table a tool or a step makes", () => {
-  it("reads as the same words, with the one surprise a preview names", () => {
+describe("the kind of a table a tool made", () => {
+  it("reads as the same words", () => {
     expect(resultKindWord("classified", "MULTIPOLYGON")).toBe("Polygons");
     expect(resultKindWord("classified", null)).toBe("Geometry");
     expect(resultKindWord("none", null)).toBe("No geometry");
-    expect(resultKindWord("none", null, { preview: true })).toBe("No geometry: a table, not a layer");
     expect(resultKindWord("undetermined", null)).toBe("Geometry: no geometries to classify");
-    expect(resultKindWord("undetermined", null, { preview: true })).toBe("Geometry: no geometries to classify");
   });
 });
 
@@ -103,7 +101,7 @@ describe("the surfaces that show a kind as a fact", () => {
       <TablePicker tables={[table("MULTIPOLYGON")]} recipes={[]} accepts={["polygon"]} value="stations" onPick={() => {}} label="Table" />,
     );
     expect(text(picked)).toContain("1,234 features · Polygons");
-    const made: RunSuccess = { tool: "Buffer", table: "stations_buffer", rows: 12, geometryType: "MULTIPOLYGON", spatial: true, layerName: null, notice: "Done.", end: null };
+    const made: RunSuccess = { tool: "Buffer", table: "stations_buffer", rows: 12, geometryType: "MULTIPOLYGON", spatial: true, layerName: null, notice: "Done.", warnings: [], end: null };
     expect(text(renderToStaticMarkup(<SuccessFace made={made} onRunAnother={() => {}} onDone={() => {}} />))).toContain("12 rows · Polygons");
     const face = (m: RunSuccess) => text(renderToStaticMarkup(<SuccessFace made={m} onRunAnother={() => {}} onDone={() => {}} />));
     expect(face({ ...made, geometryType: null, spatial: false })).toContain("12 rows · No geometry");

@@ -30,7 +30,6 @@ interface RunView {
   state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
   output?: { id: string; name: string };
   error?: { code: string; message: string };
-  warnings?: string[];
 }
 
 export interface AuthorOutcome {
@@ -51,6 +50,8 @@ export interface AuthorOutcome {
   spatial: boolean | null;
   /** What the user is told afterwards. */
   notice: string | null;
+  /** The warnings the run was started under. */
+  warnings: string[];
   /** What went wrong after the dataset was made. */
   end: RunEnd | null;
 }
@@ -298,6 +299,7 @@ export function useAuthorStep({
           geometryType: null,
           spatial: null,
           notice: null,
+          warnings: step.warnings,
           end: null,
         };
 
@@ -309,7 +311,6 @@ export function useAuthorStep({
         // (the boundary's own rule), so the client offers rather than
         // pre-judging. Nothing that goes wrong from here on erases the
         // dataset that was written, so it is told with the result.
-        const heard = settled.warnings?.length ? ` ${settled.warnings.join(" ")}` : "";
         try {
           const table = await pollUntilTerminal<TableListing>({
             read: (inTime) => answer<TableListing>("read", fetch(`/api/tables/${encodeURIComponent(output.name)}`, { signal: inTime })),
@@ -337,11 +338,11 @@ export function useAuthorStep({
             );
             outcome.layerId = layer.id;
             outcome.layerName = step.displayName;
-            outcome.notice = `“${step.displayName}” is on the map, reading “${output.name}”.${heard}`;
+            outcome.notice = `“${step.displayName}” is on the map, reading “${output.name}”.`;
           } else {
             outcome.notice =
               `“${output.name}” has no geometry, so it is a dataset in ` +
-              `the workspace. There is nothing to draw; find it under Data.${heard}`;
+              `the workspace. There is nothing to draw; find it under Data.`;
           }
         } catch (cause) {
           if (!(cause instanceof RunError)) throw cause;

@@ -1179,10 +1179,10 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/RunFoot.module.css :: .dryline",
     "elements": [
-      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <p.dryline> \"Dry run:\" {\" · \"} {resultKindWord(shown"
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <p.dryline>"
     ],
     "inherits": [
-      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <strong> \"rows\" {shown.rowCount.toLocaleString()}"
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}"
     ]
   },
   {
@@ -1967,10 +1967,10 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .previewLine",
     "elements": [
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine>"
     ],
     "inherits": [
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt"
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}"
     ]
   },
   {

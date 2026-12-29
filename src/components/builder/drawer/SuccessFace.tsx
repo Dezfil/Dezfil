@@ -27,8 +27,10 @@ export interface RunSuccess {
   /** The created layer's display name; null for a table-only result, a
    * refused layer and one nobody knows of. `end` and the notice say which. */
   layerName: string | null;
-  /** The full sentence, warnings included, as the authoring path wrote it. */
+  /** The full sentence, as the authoring path wrote it. */
   notice: string | null;
+  /** What the check before Run warned of: it is as true of the result. */
+  warnings: string[];
   /** What went wrong after the dataset was made. */
   end: RunEnd | null;
 }
@@ -71,6 +73,11 @@ export function SuccessFace({
         </p>
       )}
       {made.end && <RunEndNote end={made.end} tool={made.tool} />}
+      {made.warnings.map((warning) => (
+        <p key={warning} className={styles.warning} data-run-warning role="status">
+          {warning}
+        </p>
+      ))}
       <div className={styles.actions}>
         <button
           type="button"

@@ -140,6 +140,7 @@ export function DrawerContents({
             spatial: outcome.spatial,
             layerName: outcome.layerName,
             notice: outcome.notice,
+            warnings: outcome.warnings,
             end: outcome.end,
           },
         });

@@ -86,7 +86,7 @@ async function run(seconds = 200): Promise<{ outcome: AuthorOutcome | null; said
   await act(async () => {
     void port.author({
       recipeId: null, recipeName: "Work", tool: "Buffer", onRecipe() {},
-      step: { operation: "buffer", parameters: { name: "out" }, displayName: "Out (Buffer)", form: FORM },
+      step: { operation: "buffer", parameters: { name: "out" }, displayName: "Out (Buffer)", form: FORM, warnings: ["Positions may be off."] },
     }).then((value) => { outcome = value; });
     await vi.advanceTimersByTimeAsync(seconds * 1000);
   });
@@ -187,7 +187,7 @@ describe("the connection is cut", () => {
     const { outcome, said } = await run();
     expect(said).toBe(UNKNOWN);
     expect(count("layer")).toBe(1);
-    expect(outcome).toMatchObject({ rows: 3, spatial: true, layerId: null, notice: null });
+    expect(outcome).toMatchObject({ rows: 3, spatial: true, layerId: null, notice: null, warnings: ["Positions may be off."] });
   });
 
   it("and the page's own session has ended: it says what the server said, and claims no loss", async () => {
@@ -200,7 +200,7 @@ describe("the connection is cut", () => {
 it("asks for nothing more once its editor was put away, and says nothing", async () => {
   endsAt = 30;
   await act(async () => {
-    void port.author({ recipeId: null, recipeName: "Work", tool: "Buffer", onRecipe() {}, step: { operation: "buffer", parameters: {}, displayName: "Out", form: FORM } });
+    void port.author({ recipeId: null, recipeName: "Work", tool: "Buffer", onRecipe() {}, step: { operation: "buffer", parameters: {}, displayName: "Out", form: FORM, warnings: [] } });
     await vi.advanceTimersByTimeAsync(3_000);
     sequence.dispose();
     await vi.advanceTimersByTimeAsync(60_000);
