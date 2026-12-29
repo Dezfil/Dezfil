@@ -8,7 +8,6 @@ export const ACCESS_ENDED_MESSAGE = "You can no longer edit this item. Reload th
 /** What a change hears whose editor, or whose session, ended before it was
  * stored: nobody else changed the item. */
 const PAGE_ENDED_MESSAGE = "This change was not saved. Reload the page to continue.";
-export const DISCARD_MESSAGE = "Reload discards your unsaved values. Copy what you want to keep first.";
 
 /** Whether a write changes the publication: the publish operations, or one
  * of the two publication settings that travel through ordinary edits, a

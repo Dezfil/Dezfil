@@ -12,7 +12,7 @@ import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
-import { UnsavedLayer } from "./UnsavedFields";
+import { UnsavedLayer, UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
 import panel from "./panel.module.css";
 import styles from "./LegendTab.module.css";
 
@@ -109,9 +109,10 @@ export function LegendTab({
   onResetOrder,
 }: Props) {
   const activeCorner = corner ?? "bottom-left";
+  const reordered = useUnsavedMap().changes.some((change) => change.id === "legendOrder");
   const cornerPicker = (
     <div className={styles.cornerRow}>
-      <span className={panel.sectionLabel}>Corner</span>
+      <span className={panel.sectionLabel}>Corner<UnsavedThing id="legendCorner" /></span>
       <CornerPicker
         label="Legend corner"
         value={activeCorner}
@@ -164,7 +165,7 @@ export function LegendTab({
               className={styles.check}
               checked={layer.inLegend}
               onChange={(e) => onToggle(layer.id, e.target.checked)}
-              label={<span className={styles.name}>{layer.name}</span>}
+              label={<WithMark mark={<UnsavedLayer id={layer.id} tab="legend" />}><span className={styles.name}>{layer.name}</span></WithMark>}
             />
           </span>
         </div>
@@ -195,18 +196,18 @@ export function LegendTab({
 
   return (
     <div className={styles.panel}>
-      {legendOrder !== null && (
+      {(legendOrder !== null || reordered) && (
         // Contextual reveal (the working habit): the reset exists only
         // while there is a manual order to reset.
         <div className={styles.orderRow}>
-          <span className={styles.orderNote}>Custom order</span>
-          <button
+          <span className={styles.orderNote}>{legendOrder !== null ? "Custom order" : "Automatic order"}<UnsavedThing id="legendOrder" /></span>
+          {legendOrder !== null && <button
             type="button"
             className={styles.orderReset}
             onClick={onResetOrder}
           >
             Reset order
-          </button>
+          </button>}
         </div>
       )}
       <div className={styles.list} data-legend-rows>
@@ -485,7 +486,6 @@ function LegendEditor({
 
   return (
     <div className={styles.editor}>
-      <UnsavedLayer layer={layer} field="legendTitle" />
       <TextInput
         ref={titleRef}
         tier="place"

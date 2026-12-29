@@ -45,7 +45,7 @@ function FieldsSection({
     onChange(fields.map((f) => f.name).filter((n) => current.has(n)));
   };
   return (
-    <CollapsibleSection layerId={layerId} name={name} label={label}>
+    <CollapsibleSection layerId={layerId} name={name} label={label} owns={[name]}>
       <SwitchRow
         className={styles.checkRow}
         checked={auto}

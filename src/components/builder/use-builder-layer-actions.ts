@@ -2,10 +2,13 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import type { MapWithLayers, Layer } from "@/lib/metadata/maps";
 import type { HistoryAvailability } from "@/lib/metadata/history";
-import { readApiError } from "../api";
+import { refusedAct } from "./unsaved/refused-save";
 import { drawState, setDrawSelection } from "./draw/draw-mode";
 import type { DrawIntegration } from "./draw/use-draw-integration";
 import type { useBuilderMutations } from "./use-builder-mutations";
+
+/** The answer to an act was lost, so it may have happened. */
+const unanswered = (title: string) => ({ title, text: "The answer did not arrive. The map is read again, so the list shows what is stored." });
 
 export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, setSelectedId, setMap, removeRender, refreshLayer }: {
   mutations: ReturnType<typeof useBuilderMutations>; draw: DrawIntegration; mapId: string;
@@ -17,19 +20,15 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
   refreshLayer: (id: string) => Promise<void>;
 }) {
   const { request, track, patchMap, fail, reload, clearFailure, authoritativeLayersRef, truthSeqRef,
-    layerConfirmedAtRef, layerRemovedAtRef, serverMapRef, edited, mapFieldEditedAtRef, setHistory } = mutations;
+    layerConfirmedAtRef, layerRemovedAtRef, serverMapRef, edited, mapFieldEditedAtRef, setHistory, sequence } = mutations;
+  const nameOf = useCallback((id: string) => authoritativeLayersRef.current[id]?.name ?? "the layer", [authoritativeLayersRef]);
   const duplicateLayer = useCallback(
     async (layerId: string) => {
       // Structural changes reconcile by reload: after a network-level
       // failure the copy may or may not exist — show the truth beside the
       // banner rather than guessing.
-      const unconfirmed = (cause: unknown) => {
-        fail(
-          `layer:${layerId}`,
-          `The layer duplication could not be confirmed. ${
-            cause instanceof Error ? cause.message : "Network failure."
-          }`,
-        );
+      const unconfirmed = () => {
+        fail(`layer:${layerId}`, unanswered(`Couldn’t confirm the copy of ${nameOf(layerId)}`));
         reload();
       };
       let response: Response;
@@ -37,19 +36,20 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
         response = await track(
           request(`/api/layers/${layerId}/duplicate`, { method: "POST" }),
         );
-      } catch (cause) {
-        unconfirmed(cause);
+      } catch {
+        unconfirmed();
         return;
       }
       if (!response.ok) {
-        fail(`layer:${layerId}`, await readApiError(response));
+        // A map that can save nothing more says so itself.
+        if (!sequence.stale) fail(`layer:${layerId}`, await refusedAct(response, `Couldn’t duplicate ${nameOf(layerId)}`));
         return;
       }
       let copy: Layer;
       try {
         copy = (await response.json()) as Layer;
-      } catch (cause) {
-        unconfirmed(cause);
+      } catch {
+        unconfirmed();
         return;
       }
       clearFailure(`layer:${layerId}`);
@@ -70,7 +70,7 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
       edited();
       await refreshLayer(copy.id);
     },
-    [clearFailure, authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, serverMapRef, edited, refreshLayer, fail, reload, track, request, setMap, setSelectedId],
+    [clearFailure, authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, serverMapRef, edited, refreshLayer, fail, reload, track, request, setMap, setSelectedId, nameOf, sequence],
   );
 
   const reorderLayers = useCallback(
@@ -107,20 +107,15 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
             { method: "DELETE" },
           ),
         );
-      } catch (cause) {
+      } catch {
         // The delete may or may not have applied — reload shows the truth
-        // beside the banner.
-        fail(
-          `layer:${layerId}`,
-          `The layer deletion could not be confirmed. ${
-            cause instanceof Error ? cause.message : "Network failure."
-          }`,
-        );
+        // beside the card.
+        fail(`layer:${layerId}`, unanswered(`Couldn’t confirm that ${nameOf(layerId)} was deleted`));
         reload();
         return;
       }
       if (!response.ok) {
-        fail(`layer:${layerId}`, await readApiError(response));
+        if (!sequence.stale) fail(`layer:${layerId}`, await refusedAct(response, `Couldn’t delete ${nameOf(layerId)}`));
         return;
       }
       clearFailure(`layer:${layerId}`);
@@ -172,7 +167,7 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
       }
       edited();
     },
-    [draw, clearFailure, selectedId, truthSeqRef, layerRemovedAtRef, mapFieldEditedAtRef, layerConfirmedAtRef, authoritativeLayersRef, serverMapRef, edited, track, fail, reload, mapId, setHistory, request, removeRender, setMap, setSelectedId],
+    [draw, clearFailure, selectedId, truthSeqRef, layerRemovedAtRef, mapFieldEditedAtRef, layerConfirmedAtRef, authoritativeLayersRef, serverMapRef, edited, track, fail, reload, mapId, setHistory, request, removeRender, setMap, setSelectedId, nameOf, sequence],
   );
 
   return { duplicateLayer, reorderLayers, deleteLayer };

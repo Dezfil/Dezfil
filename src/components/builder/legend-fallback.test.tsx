@@ -24,7 +24,7 @@ import { BASEMAPS } from "@/lib/test-support/basemaps";
  * legend.
  */
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/maps/map-1", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: () => {} }) }));
 
 /** Every default changed by an admin; the corner is neither surface's

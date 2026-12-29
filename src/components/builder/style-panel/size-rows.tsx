@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useSliderInteraction } from "./use-slider-interaction";
 import { sliderFill } from "./rows";
+import { UnsavedField } from "../unsaved/marks";
 import { TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import styles from "../StylePanel.module.css";
@@ -99,7 +100,7 @@ export function CellSizeRow({
           ground, and at 52°N a 1.2 km cell covers about 730 m. "About 1.2 km"
           would keep the collision and add a false claim about precision on top
           of it, so the words say which metre they mean instead. */}
-      <span className={styles.rowLabel}>Cell size (Mercator)</span>
+      <span className={styles.rowLabel}>Cell size (Mercator)<UnsavedField field="viz.cellKm" /></span>
       <input
         type="range"
         className={sliderClass}

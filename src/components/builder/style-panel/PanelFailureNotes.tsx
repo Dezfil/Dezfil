@@ -1,7 +1,10 @@
 "use client";
 
 import { ErrorNote } from "../../ui/ErrorNote";
-import { layerFailureCopy } from "../layer-failure";
+import { LockIcon } from "../../ui/icons";
+import { StateBlock } from "../../ui/StateCard";
+import { layerFailureCopy, unavailableDataset } from "../layer-failure";
+import { useUnsavedMap } from "../unsaved/marks";
 
 /**
  * The style panel's failure presentation, extracted from the panel per
@@ -14,8 +17,8 @@ import { layerFailureCopy } from "../layer-failure";
  * note carries no retry or dismiss because it states a standing
  * condition, not an event: it clears when the layer's SQL renders again,
  * and the remedy lives in the layer's source editor. A dataset the
- * author cannot reach is the exception: its sentence is the product's
- * own, naming the dataset as written, so it leads the note on its own.
+ * author may not see is no error: the layer is as it should be for
+ * everybody it is shared with, so it says that, calmly, and whom to ask.
  *
  * A channel failure (a classify or scale write the server rejected)
  * describes a completed attempt, so it dismisses.
@@ -29,9 +32,15 @@ export function PanelFailureNotes({
   channelError: string | null;
   onDismissChannelError: () => void;
 }) {
-  const copy = renderError ? layerFailureCopy(renderError, "author") : null;
+  const { ask } = useUnsavedMap();
+  const dataset = unavailableDataset(renderError);
+  const copy = renderError && !dataset ? layerFailureCopy(renderError, "author") : null;
   return (
     <>
+      {dataset && (
+        <StateBlock data-layer-unavailable icon={<LockIcon />} title="You don’t see this layer"
+          text={<>It reads <code>{dataset}</code>, which is not available to you. You can still change its colors and sizes.{ask && ` ${ask}`}</>} />
+      )}
       {copy && (
         <ErrorNote
           message={copy.message}

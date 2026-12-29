@@ -147,7 +147,7 @@ export function useBuilderMutations({
   // beside MapBuilder (use-mutation-lane.ts), sharing the truth refs above.
   const {
     stale, drafts,
-    failures,
+    failures, failureTitles,
     fail,
     clearFailure,
     pendingSaves,
@@ -178,6 +178,14 @@ export function useBuilderMutations({
   const settledLayer = useCallback((layerId: string): Layer | null =>
     drafts.hasLayer(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,
   [drafts]);
+
+  /** The layer a new gesture starts from: as the server last answered with
+   * it, and once the map can save nothing more, as this page holds it, so
+   * one unsaved change does not put another back. */
+  const heldLayer = useCallback((layerId: string): Layer | undefined =>
+    sequence.stale && serverMapRef.current ? drafts.apply(serverMapRef.current).layers.find((layer) => layer.id === layerId)
+      : authoritativeLayersRef.current[layerId],
+  [sequence, drafts]);
 
   const request = useCallback<typeof fetch>((input, init) => sequence.enqueue(async () => {
     const response = await sequence.writeFetch(input, init);
@@ -226,10 +234,10 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, savedMap, turn, request, sequence, settledLayer, history, setHistory, edited, reloadKey, reload,
+    stale, drafts, savedMap, turn, request, sequence, settledLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
-    legendLive, onLegendLive, failures, fail, clearFailure, pendingSaves,
+    legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
     track, applyMapResponse, patchMap, patchLayer, applyHistory,
   };
 }

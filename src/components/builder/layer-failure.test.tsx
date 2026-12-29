@@ -1,3 +1,4 @@
+import { layerUnavailable } from "./layer-failure";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
@@ -19,12 +20,18 @@ const html = (error: { code: string; message: string }) =>
   renderToStaticMarkup(<PanelFailureNotes renderError={error} channelError={null} onDismissChannelError={() => {}} />);
 
 describe("the missing-dataset failure note", () => {
-  it("leads with the name as written and that it is not available to you", () => {
+  it("says calmly what the layer reads and what can still be done, naming the dataset as written", () => {
     const note = html(unavailable);
-    expect(note).toContain("The dataset &quot;ada.roads&quot; is not available to you.");
+    expect(note).toContain("You don’t see this layer");
+    expect(note).toContain("It reads <code>ada.roads</code>, which is not available to you. You can still change its colors and sizes.");
     expect(note).not.toContain(ERROR_CATALOGUE.sql_error);
     expect(note).not.toContain("Technical detail");
-    expect(note).toContain("data-render-error");
+    expect(note).not.toContain("data-render-error");
+  });
+
+  it("tells a layer that is not this person's to see from one that is broken", () => {
+    expect([unavailable, engine, null].map((error) => layerUnavailable({ ok: false, error }))).toEqual([true, false, false]);
+    expect([layerUnavailable({ ok: true }), layerUnavailable(undefined)]).toEqual([false, false]);
   });
 
   it("keeps any other failure in the catalogue's words with the detail behind the disclosure", () => {

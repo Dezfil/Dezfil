@@ -1,0 +1,33 @@
+/* Beside a tab's name: something in it is not saved. */
+.dot {
+  display: inline-block;
+  flex: none;
+  margin-left: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.line > :first-child {
+  min-width: 0;
+}
+
+.mark {
+  flex: none;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* Under the label of a setting, whose control keeps its place. */
+.under {
+  display: block;
+}

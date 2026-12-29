@@ -108,6 +108,11 @@ async function leave(name: string) {
 }
 const drawn = () => legendItems(builderRef.current.legend)[0];
 const answer = (index = 0) => w.pending("PATCH", "/api/layers/a")[index];
+/** The server broke over the save, and is asked whether it stored it. */
+async function storesNothing() {
+  w.pending("GET", "/api/maps/m")[0].ok(initial);
+  await settle();
+}
 /** A change made elsewhere arrives: the whole map, as an undo or the
  * assistant's resync applies it. */
 async function changedElsewhere(layer: Record<string, unknown>) {
@@ -178,10 +183,12 @@ it("keeps the title being typed when two queued variable-name saves are both ref
   await type(TITLE, "Title C");
   answer().refuse(500, "internal", "The server failed.");
   await settle();
+  await storesNothing();
   expect(field(TITLE).value, "the first refusal dropped the title being typed").toBe("Title C");
   expect([field(FILL).value, field(RADIUS).value]).toEqual(["Stored fill", "Radius B"]);
   answer().refuse(500, "internal", "The server failed.");
   await settle();
+  await storesNothing();
   expect(field(TITLE).value, "the second refusal dropped the title being typed").toBe("Title C");
   expect(drawn().title).toBe("Title C");
   expect([field(FILL).value, field(RADIUS).value]).toEqual(["Stored fill", ""]);

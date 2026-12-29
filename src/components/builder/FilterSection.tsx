@@ -139,7 +139,7 @@ export function FilterSection({
   );
 
   return (
-    <CollapsibleSection layerId={layer.id} name="filters" label="Filters">
+    <CollapsibleSection layerId={layer.id} name="filters" label="Filters" owns={["filters", "timeline"]}>
 
       {filters.map((f, i) => {
         const field = fields.find((x) => x.name === f.field);

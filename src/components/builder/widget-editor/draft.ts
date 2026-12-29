@@ -104,6 +104,14 @@ export function nextDraft(
   return next;
 }
 
+/** Whether the editor holds something its widget does not: an add from its
+ * first choice on, an edit once a setting differs. */
+export function draftTouched(d: Draft, widgets: readonly MapWidget[]): boolean {
+  if (d.id === null) return d.type !== null || d.title.trim() !== "";
+  const widget = widgets.find((w) => w.id === d.id);
+  return !widget || JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
+}
+
 /** Whether the draft can be saved. An untyped draft never can — which is
  *  also what keeps it out of the rail's live preview. */
 export function draftValid(d: Draft): boolean {

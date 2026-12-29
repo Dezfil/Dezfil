@@ -4,6 +4,7 @@ import { useReducer, type ReactNode } from "react";
 import { ChevronIcon } from "../ui/icons";
 import panel from "./panel.module.css";
 import { onPrivateReset } from "../auth/private-state";
+import { useSectionMark } from "./unsaved/marks";
 
 /** Collapsed sections per layer — module scope so the choice
  * survives the panel unmounting when a layer is deselected, and dies with
@@ -20,16 +21,20 @@ export function CollapsibleSection({
   layerId,
   name,
   label,
+  owns,
   children,
 }: {
   layerId: string;
   /** Stable key for the session memory, e.g. "fill". */
   name: string;
   label: ReactNode;
+  /** The settings found here, by the paths they are stored under. */
+  owns?: readonly string[];
   children: ReactNode;
 }) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const open = !collapsedByLayer.get(layerId)?.has(name);
+  const { mark, inside } = useSectionMark(layerId, owns);
   const toggle = () => {
     let set = collapsedByLayer.get(layerId);
     if (!set) collapsedByLayer.set(layerId, (set = new Set()));
@@ -45,12 +50,12 @@ export function CollapsibleSection({
         aria-expanded={open}
         onClick={toggle}
       >
-        <span className={panel.sectionLabel}>{label}</span>
+        <span className={panel.sectionLabel}>{label}{mark}</span>
         <span className={panel.sectionChevron} data-open={open}>
           <ChevronIcon />
         </span>
       </button>
-      {open && children}
+      {open && inside(children)}
     </section>
   );
 }

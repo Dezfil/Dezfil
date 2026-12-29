@@ -53,7 +53,8 @@ import { SizeControl } from "./style-panel/SizeControl";
 import { CellSizeRow } from "./style-panel/size-rows";
 import { ColorRow, SelectRow, SliderRow } from "./style-panel/rows";
 import { geometryTile } from "./style-panel/geometry-tile";
-import { LayerDraftFields } from "./UnsavedFields";
+import { LayerFields, UnsavedField } from "./unsaved/marks";
+import { DRAWN_AS, panelSections } from "./unsaved/layer-fields";
 import styles from "./StylePanel.module.css";
 
 export interface StylePanelProps {
@@ -112,17 +113,16 @@ export interface StylePanelProps {
 
 const VIZ_TYPES: {
   key: LayerViz["type"];
-  label: string;
   icon: React.ReactNode;
 }[] = [
-  { key: "points", label: "Points", icon: <VizPointsIcon /> },
-  { key: "arc", label: "Arc", icon: <VizArcIcon /> },
-  { key: "line", label: "Line", icon: <VizLineIcon /> },
-  { key: "cluster", label: "Cluster", icon: <VizClusterIcon /> },
-  { key: "icon", label: "Icon", icon: <VizIconIcon /> },
-  { key: "hexbin", label: "Hex bins", icon: <VizHexbinIcon /> },
-  { key: "grid", label: "Grid", icon: <VizGridIcon /> },
-  { key: "heatmap", label: "Heatmap", icon: <VizHeatmapIcon /> },
+  { key: "points", icon: <VizPointsIcon /> },
+  { key: "arc", icon: <VizArcIcon /> },
+  { key: "line", icon: <VizLineIcon /> },
+  { key: "cluster", icon: <VizClusterIcon /> },
+  { key: "icon", icon: <VizIconIcon /> },
+  { key: "hexbin", icon: <VizHexbinIcon /> },
+  { key: "grid", icon: <VizGridIcon /> },
+  { key: "heatmap", icon: <VizHeatmapIcon /> },
 ];
 
 /** Fresh scale ranges when a size channel first goes data-driven (px). */
@@ -192,9 +192,10 @@ export function StylePanel({
     !aggregated &&
     !heatmap &&
     (kind === "line" || kind === "polygon" || kind === "mixed" || od);
+  const sections = panelSections(kind, viz);
 
   return (
-    <LayerDraftFields layer={layer}><div className={styles.panel}>
+    <LayerFields layer={layer}><div className={styles.panel}>
       <PanelFailureNotes
         renderError={render && !render.ok ? (render.error ?? null) : null}
         channelError={channelError}
@@ -203,7 +204,7 @@ export function StylePanel({
 
       {/* Visualization (type grid on every layer): unsupported tiles
           disable with a reason; opacity stays last. */}
-      <CollapsibleSection layerId={layer.id} name="viz" label="Visualization">
+      <CollapsibleSection layerId={layer.id} name="viz" label="Visualization" owns={sections.viz}>
         <div className={styles.segments}>
           {VIZ_TYPES.map((t) => {
             // A non-points viz renders cells/paths, but its BASE stays
@@ -211,7 +212,7 @@ export function StylePanel({
             // describe the base, not the current render.
             const baseKind = viz.type === "points" ? kind : "point";
             const face =
-              t.key === "points" ? { ...t, ...geometryTile(baseKind) } : t;
+              { ...t, label: DRAWN_AS[t.key], ...(t.key === "points" ? geometryTile(baseKind) : null) };
             const state = vizTile(kind, t.key, {
               tiled,
               odPossible: odPossible(odColumns),
@@ -245,7 +246,7 @@ export function StylePanel({
         {aggregated && (
           <>
             <SelectRow
-              label="Show"
+              label="Show" field="viz.aggregate.fn"
               name="Aggregate function"
               value={viz.aggregate.fn}
               onChange={changeAggregateFn}
@@ -262,7 +263,7 @@ export function StylePanel({
             </SelectRow>
             {viz.aggregate.fn !== "count" && (
               <SelectRow
-                label="of"
+                label="of" field="viz.aggregate.attribute"
                 name="Aggregate attribute"
                 value={viz.aggregate.attribute}
                 onChange={(value) =>
@@ -317,12 +318,12 @@ export function StylePanel({
                       : undefined,
                   )
                 }
-              label="Extrude cells (3D)"
+              label={<>Extrude cells (3D)<UnsavedField field="viz.elevation?" /></>}
             />
             {viz.elevation && (
               <>
                 <SelectRow
-                  label="Height by"
+                  label="Height by" field="viz.elevation.aggregate.fn"
                   name="Cell height function"
                   value={viz.elevation.aggregate.fn}
                   onChange={changeElevationFn}
@@ -339,7 +340,7 @@ export function StylePanel({
                 </SelectRow>
                 {viz.elevation.aggregate.fn !== "count" && (
                   <SelectRow
-                    label="of"
+                    label="of" field="viz.elevation.aggregate.attribute"
                     name="Cell height attribute"
                     value={viz.elevation.aggregate.attribute}
                     onChange={(value) =>
@@ -363,7 +364,7 @@ export function StylePanel({
                   </SelectRow>
                 )}
                 <SliderRow
-                  label="Max height"
+                  label="Max height" field="viz.elevation.height"
                   min={ELEVATION_HEIGHT.min}
                   max={ELEVATION_HEIGHT.max}
                   step={100}
@@ -393,7 +394,7 @@ export function StylePanel({
         {kind === "polygon" && viz.type === "points" && (
           <>
             <SelectRow
-              label="Height by"
+              label="Height by" field={["style.heightBy?", "style.heightBy.attribute"]}
               name="Height attribute"
               value={style.heightBy?.attribute ?? ""}
               disabled={busy}
@@ -408,7 +409,7 @@ export function StylePanel({
             </SelectRow>
             {style.heightBy && (
               <SliderRow
-                label="Max height"
+                label="Max height" field="style.heightBy.range"
                 min={ELEVATION_HEIGHT.min}
                 max={ELEVATION_HEIGHT.max}
                 step={100}
@@ -455,7 +456,7 @@ export function StylePanel({
             {(["origin", "dest"] as const).map((end) => (
               <SelectRow
                 key={end}
-                label={end === "origin" ? "Origin" : "Destination"}
+                label={end === "origin" ? "Origin" : "Destination"} field={`viz.${end}`}
                 name={`${end === "origin" ? "Origin" : "Destination"} field`}
                 value={endpointKey(odViz[end])}
                 onChange={(value) =>
@@ -474,7 +475,7 @@ export function StylePanel({
             ))}
             {odViz.type === "arc" && (
               <SliderRow
-                label="Arc height"
+                label="Arc height" field="viz.height"
                 value={odViz.height}
                 min={ARC_HEIGHT.min}
                 max={ARC_HEIGHT.max}
@@ -501,11 +502,11 @@ export function StylePanel({
                   else delete next.targetColor;
                   onViz(next);
                 }}
-              label="Blend toward a target color"
+              label={<>Blend toward a target color<UnsavedField field="viz.targetColor?" /></>}
             />
             {odViz.targetColor && (
               <ColorRow
-                label="Target"
+                label="Target" field="viz.targetColor"
                 color={odViz.targetColor}
                 onChange={(targetColor) => onViz({ ...odViz, targetColor })}
               />
@@ -522,7 +523,7 @@ export function StylePanel({
         {viz.type === "cluster" && (
           <>
             <SliderRow
-              label="Cluster radius"
+              label="Cluster radius" field="viz.radiusPx"
               value={viz.radiusPx}
               min={CLUSTER_RADIUS_PX.min}
               max={CLUSTER_RADIUS_PX.max}
@@ -540,7 +541,7 @@ export function StylePanel({
               }
             />
             <SelectRow
-              label="Color by"
+              label="Color by" field="viz.color"
               name="Cluster color function"
               value={viz.color === "fixed" ? "fixed" : viz.color.fn}
               onChange={(value) => {
@@ -601,7 +602,7 @@ export function StylePanel({
             )}
             {viz.color === "fixed" && (
               <ColorRow
-                label="Color"
+                label="Color" field="style.fill"
                 name="Cluster color"
                 color={
                   style.fill.type === "constant"
@@ -619,7 +620,7 @@ export function StylePanel({
                 onChange={(e) =>
                   onViz({ ...viz, showCounts: e.target.checked })
                 }
-              label="Show counts"
+              label={<>Show counts<UnsavedField field="viz.showCounts" /></>}
             />
           </>
         )}
@@ -627,7 +628,7 @@ export function StylePanel({
         {heatmap && (
           <>
             <SliderRow
-              label="Radius"
+              label="Radius" field="viz.radiusPx"
               value={viz.radiusPx}
               min={HEATMAP_RADIUS_PX.min}
               max={HEATMAP_RADIUS_PX.max}
@@ -647,7 +648,7 @@ export function StylePanel({
               }
             />
             <SliderRow
-              label="Intensity"
+              label="Intensity" field="viz.intensity"
               value={viz.intensity}
               min={HEATMAP_INTENSITY.min}
               max={HEATMAP_INTENSITY.max}
@@ -667,7 +668,7 @@ export function StylePanel({
               }
             />
             <SelectRow
-              label="Weight"
+              label="Weight" field="viz.weight"
               name="Heatmap weight attribute"
               value={viz.weight ?? ""}
               onChange={(value) => onViz({ ...viz, weight: value || null })}
@@ -684,7 +685,7 @@ export function StylePanel({
 
         {sizableRadius && (
           <SizeControl
-            label={viz.type === "icon" ? "Icon size" : "Point size"}
+            label={viz.type === "icon" ? "Icon size" : "Point size"} field={["style.pointRadius", "style.pointRadiusBy"]}
             fixed={style.pointRadius}
             fixedMin={1}
             fixedMax={100}
@@ -714,7 +715,7 @@ export function StylePanel({
           />
         )}
         <SliderRow
-          label="Layer opacity"
+          label="Layer opacity" field="style.opacity"
           value={style.opacity}
           min={0}
           max={1}
@@ -736,9 +737,9 @@ export function StylePanel({
       {/* Fill — lines have no area; heatmaps draw density, not fills;
           cluster bubbles pick their color in the cluster pane */}
       {kind !== "line" && !heatmap && viz.type !== "cluster" && (
-        <CollapsibleSection layerId={layer.id} name="fill" label="Fill">
+        <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill}>
           <PaintControls
-            paint={fill}
+            paint={fill} field={aggregated ? "viz.fill" : "style.fill"}
             fields={stylingFields}
             disabled={busy}
             channel="Fill"
@@ -750,7 +751,7 @@ export function StylePanel({
             onPaintCommit={commitFillPaint}
           />
           <SliderRow
-            label="Fill opacity"
+            label="Fill opacity" field="style.fillOpacity"
             value={style.fillOpacity}
             min={0}
             max={1}
@@ -775,8 +776,7 @@ export function StylePanel({
           constant outline */}
       {!heatmap && viz.type !== "icon" && viz.type !== "cluster" && (
         <CollapsibleSection
-          layerId={layer.id}
-          name="stroke"
+          layerId={layer.id} name="stroke" owns={sections.stroke}
           label={kind === "line" ? "Stroke" : "Outline"}
         >
           {extrudes ? (
@@ -789,14 +789,14 @@ export function StylePanel({
             </p>
           ) : aggregated ? (
             <ColorRow
-              label="Color"
+              label="Color" field="style.stroke"
               name="Outline color"
               color={style.stroke}
               onChange={(stroke) => patch({ stroke })}
             />
           ) : (
             <PaintControls
-              paint={style.strokeBy ?? { type: "constant", color: style.stroke }}
+              paint={style.strokeBy ?? { type: "constant", color: style.stroke }} field={["style.stroke", "style.strokeBy"]}
               fields={stylingFields}
               disabled={busy}
               channel="Outline"
@@ -812,7 +812,7 @@ export function StylePanel({
           )}
           {!extrudes && sizableWidth && (
             <SizeControl
-              label="Width"
+              label="Width" field={["style.strokeWidth", "style.strokeWidthBy"]}
               fixed={style.strokeWidth}
               fixedMin={0}
               fixedMax={20}
@@ -849,7 +849,7 @@ export function StylePanel({
           )}
           {!extrudes && !sizableWidth && (
             <SliderRow
-              label="Width"
+              label="Width" field="style.strokeWidth"
               value={style.strokeWidth}
               min={0}
               max={20}
@@ -869,7 +869,7 @@ export function StylePanel({
           )}
           {!extrudes && (
             <SliderRow
-              label="Stroke opacity"
+              label="Stroke opacity" field="style.strokeOpacity"
               value={style.strokeOpacity}
               min={0}
               max={1}
@@ -892,7 +892,7 @@ export function StylePanel({
 
       {/* Labels — heatmaps have no discrete unit to label */}
       {!heatmap && (
-        <CollapsibleSection layerId={layer.id} name="label" label="Label">
+        <CollapsibleSection layerId={layer.id} name="label" label="Label" owns={sections.label}>
           <LabelSection
             label={label}
             aggregated={aggregated}
@@ -938,6 +938,6 @@ export function StylePanel({
         />
       )}
 
-    </div></LayerDraftFields>
+    </div></LayerFields>
   );
 }

@@ -19,12 +19,8 @@ export function BuilderFailureNotes({
   activeDownloads: ActiveDownloadNote[];
   downloadFailures: LayerDataDownloadFailureView[];
 }) {
-  const mutationKeys = [
-    ...FAILURE_LANES.filter((lane) => failures[lane]),
-    ...(Object.keys(failures) as FailureKey[])
-      .filter((key) => key.startsWith("layer:"))
-      .sort(),
-  ] as FailureKey[];
+  // A save that failed says so over the map (MapStateCards).
+  const mutationKeys = FAILURE_LANES.filter((lane) => lane !== "map" && failures[lane]);
 
   return (
     <>

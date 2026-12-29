@@ -3,8 +3,8 @@
 import type { SizeScale } from "@/lib/style/style";
 import type { LayerField } from "@/lib/layer-service";
 import { NumberInput, Select } from "../../ui/Field";
-import { SliderRow } from "./rows";
-import { UnsavedField } from "../UnsavedFields";
+import { SliderRow, type Field } from "./rows";
+import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 /**
@@ -14,6 +14,7 @@ import styles from "../StylePanel.module.css";
  */
 export function SizeControl({
   label,
+  field,
   fixed,
   fixedMin,
   fixedMax,
@@ -30,6 +31,7 @@ export function SizeControl({
   onScale,
 }: {
   label: string;
+  field?: Field;
   fixed: number;
   fixedMin: number;
   fixedMax: number;
@@ -74,7 +76,7 @@ export function SizeControl({
     <>
       {scale ? (
         <div className={styles.row}>
-          <span className={styles.rowLabel}>{label}{typeof label === "string" && <UnsavedField label={label} />}</span>
+          <span className={styles.rowLabel}>{label}<UnsavedField field={field} /></span>
           <NumberInput
             tier="place"
             className={styles.num}
@@ -103,6 +105,7 @@ export function SizeControl({
       ) : (
         <SliderRow
           label={label}
+          field={field}
           value={fixed}
           min={fixedMin}
           max={fixedMax}

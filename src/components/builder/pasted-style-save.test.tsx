@@ -9,7 +9,8 @@ import type { CameraHandle } from "../map/camera-handle";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BasemapTab } from "./BasemapTab";
-import { BuilderFailureNotes } from "./BuilderFailureNotes";
+import { MapStateCards } from "./unsaved/MapStateCards";
+import { NOTHING_UNSAVED } from "./unsaved/marks";
 import { builderBasemap } from "./builder-basemap";
 import { MapPresentation } from "./MapPresentation";
 import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
@@ -92,7 +93,7 @@ async function mount(start: MapWithLayers = initial, offered: LibraryStyleOffer[
     const stage = useMapPresentation({ map: map!, renders: {}, rendersRef, mapRef, endpoints: mapWidgetEndpoints("m", null), cameraRef,
       setFitBounds: () => {}, fail: () => {}, clearFailure: () => {} });
     return <>
-      <BuilderFailureNotes failures={editor.failures} clearFailure={editor.clearFailure} activeDownloads={[]} downloadFailures={[]} />
+      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {}, headed: (shown) => shown }} />
       <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <MapPresentation stage={stage} map={map!} basemap={builderBasemap(map!, DEPLOYMENT)} theme="dark" stageEdges={{ left: 16, right: 16 }}
         fitBounds={null} timeline={null} audience="author" />

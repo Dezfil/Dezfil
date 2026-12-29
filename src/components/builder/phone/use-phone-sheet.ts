@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import type { FitPadding } from "@/lib/fit-camera";
 import type { Viewport } from "@/lib/metadata/maps";
 import { useBuilderPhone, usePageSide, type BuilderPhoneShape } from "./builder-phone";
-import { AT_REST, follow, sheetClear, sheetInsets, sheetStops, viewOnPhone } from "./sheet-stops";
+import { AT_REST, follow, sheetClear, sheetInsets, sheetStops, viewOnPhone, type SheetNews } from "./sheet-stops";
 
 /** The builder's card on a phone, as its parts read it. */
 export interface PhoneSheet {
@@ -37,13 +37,14 @@ const onPulled = (pulled: boolean) => void document.body.toggleAttribute("data-b
  * wide enough for both. It marks the page, and every part of the builder
  * takes its phone's form from that mark, never from a screen's width.
  */
-export function usePhoneSheet(now: { helper: boolean; trouble: string }): PhoneSheet | null {
+export function usePhoneSheet(now: { helper: boolean } & SheetNews): PhoneSheet | null {
   const shape = useBuilderPhone();
   const width = usePageSide("width");
   const height = usePageSide("height");
   const stops = useMemo(() => (shape === null ? null : sheetStops(shape, height)), [shape, height]);
   const [rest, setRest] = useState(AT_REST);
-  const followed = follow(rest, now);
+  // At the side the card stands beside the map and covers none of it.
+  const followed = follow(rest, { ...now, overMap: shape === "foot" ? now.overMap : rest.overMap });
   if (followed !== rest) setRest(followed);
   const at = stops === null ? 0 : Math.min(followed.at, stops.length - 1);
 

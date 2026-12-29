@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useLingering } from "../ui/use-lingering";
 import { StageButton, StageStack } from "../map/StageStack";
 import { DrawDock } from "./draw/DrawDock";
@@ -48,6 +48,7 @@ export function BuilderStageControls({
   saving: writing,
   saves,
   notice,
+  cards,
 }: {
   cameraRef: React.RefObject<CameraHandle | null>;
   bearing: number;
@@ -70,6 +71,8 @@ export function BuilderStageControls({
    * tone; a warning or failure reads in the chip's failure tone, and
    * stays until it is dismissed. */
   notice: string | { text: string; tone: NoticeTone; onDismiss?: () => void } | null;
+  /** What the map says of its own state, over the line above. */
+  cards?: ReactNode;
 }) {
   // An edit that waits for the server has its own line in place of
   // "Saving…".
@@ -141,6 +144,7 @@ export function BuilderStageControls({
           would hide an in-flight save behind a notice's four seconds, or
           spend a notice's whole hold behind a save. */}
       <SaveStatusCorner className={styles.statusCorner} data-save-status-corner data-beside-dock={draw.mode.open || undefined}>
+        <div className={styles.stateCards}>{cards}</div>
         <SaveStatusChip
           channels={[
             {

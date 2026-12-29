@@ -113,8 +113,11 @@ export async function saveUntilAnswered<T, F = T>({ sequence, path, init, made, 
         if (!isLater(response.status)) {
           // The change it is stale against can be its own earlier try: one
           // that arrived after the read, or one the browser itself repeated
-          // when the connection broke before the answer.
-          const found = await isStale(response) ? await find() : null;
+          // when the connection broke before the answer. A server that broke
+          // over a save may have stored it first, and the page is about to
+          // put the old value back: it asks.
+          const found = await isStale(response) ? await find()
+            : response.status >= 500 ? await find().catch(() => null) : null;
           if (found) { stored = true; return { kind: "found", body: found }; }
           return { kind: "refused", response: await sequence.observe(response, method, path, init.body) };
         }

@@ -7,8 +7,12 @@ import { formatBreak } from "@/lib/style/class-labels";
 import { useSliderInteraction } from "./use-slider-interaction";
 import { Select, TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
-import { UnsavedField } from "../UnsavedFields";
+import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
+
+/** The setting a row shows, by the path it is stored under: the row says when
+ * it is not saved. Several where one row stands for more than one. */
+export type Field = string | readonly string[];
 
 /** Boundaries read exactly like the legend does: the break formatter,
  * shared product-wide, every digit a boundary needs, grouping, exponents
@@ -81,6 +85,7 @@ export function BreakInput({
  */
 export function SelectRow({
   label,
+  field,
   name,
   value,
   disabled,
@@ -88,6 +93,7 @@ export function SelectRow({
   children,
 }: {
   label: ReactNode;
+  field?: Field;
   /** The accessible name — specific, because row labels repeat. */
   name: string;
   value: string;
@@ -97,7 +103,7 @@ export function SelectRow({
 }) {
   return (
     <div className={styles.row}>
-      <span className={styles.rowLabel}>{label}{typeof label === "string" && <UnsavedField label={label} />}</span>
+      <span className={styles.rowLabel}>{label}<UnsavedField field={field} /></span>
       <Select
         tier="place"
         className={styles.select}
@@ -114,11 +120,13 @@ export function SelectRow({
 
 export function ColorRow({
   label,
+  field,
   color,
   onChange,
   name,
 }: {
   label: string;
+  field?: Field;
   color: RgbaColor;
   onChange: (c: RgbaColor) => void;
   /** The accessible name where the visible label repeats
@@ -127,7 +135,7 @@ export function ColorRow({
 }) {
   return (
     <div className={styles.row}>
-      <span className={styles.rowLabel}>{label}{typeof label === "string" && <UnsavedField label={label} />}</span>
+      <span className={styles.rowLabel}>{label}<UnsavedField field={field} /></span>
       <input
         type="color"
         className={styles.color}
@@ -141,6 +149,7 @@ export function ColorRow({
 
 export function SliderRow({
   label,
+  field,
   value,
   min,
   max,
@@ -150,6 +159,7 @@ export function SliderRow({
   onCommit,
 }: {
   label: string;
+  field?: Field;
   value: number;
   min: number;
   max: number;
@@ -168,7 +178,7 @@ export function SliderRow({
   });
   return (
     <div className={styles.row}>
-      <span className={styles.rowLabel}>{label}{typeof label === "string" && <UnsavedField label={label} />}</span>
+      <span className={styles.rowLabel}>{label}<UnsavedField field={field} /></span>
       <input
         type="range"
         className={sliderClass}

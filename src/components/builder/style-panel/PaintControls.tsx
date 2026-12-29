@@ -11,7 +11,7 @@ import { BreakBrush } from "./BreakBrush";
 import { ContinuousBrush } from "./ContinuousBrush";
 import { ClassRows } from "./ClassRows";
 import { isClassificationDistribution, useRampStats, type FetchStats } from "./use-ramp-stats";
-import { ColorRow, SelectRow } from "./rows";
+import { ColorRow, SelectRow, type Field } from "./rows";
 import styles from "../StylePanel.module.css";
 
 export interface ClassifyRequest {
@@ -95,6 +95,7 @@ export function paintControlsOpenState(
  */
 export function PaintControls({
   paint,
+  field,
   fields,
   disabled,
   channel,
@@ -106,6 +107,7 @@ export function PaintControls({
   onPaintCommit,
 }: {
   paint: FillPaint;
+  field?: Field;
   fields: LayerField[];
   disabled: boolean;
   /** "Fill" or "Outline" — the controls repeat per channel, so their
@@ -307,6 +309,7 @@ export function PaintControls({
     <>
       <SelectRow
         label="Color by"
+        field={dataDriven ? field : undefined}
         name={`${channel} color attribute`}
         value={dataDriven ? (attribute ?? "constant") : "constant"}
         disabled={disabled}
@@ -323,6 +326,7 @@ export function PaintControls({
       {!dataDriven && (
         <ColorRow
           label="Color"
+          field={field}
           name={`${channel} color`}
           color={paint.type === "constant" ? paint.color : constantFallback}
           onChange={(color) => onPaint({ type: "constant", color })}

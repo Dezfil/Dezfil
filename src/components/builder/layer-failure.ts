@@ -25,6 +25,17 @@ export function datasetUnavailable(failure: LayerFailure | null): string | null 
     : null;
 }
 
+/** Whether a layer is not drawn because it reads what this person may not.
+ * That is no fault of the layer: everybody it is shared with sees it. */
+export function layerUnavailable(render: { ok: boolean; error?: LayerFailure | null } | undefined): boolean {
+  return !!render && !render.ok && datasetUnavailable(render.error ?? null) !== null;
+}
+
+/** The dataset such a layer reads, as its query writes it. */
+export function unavailableDataset(failure: LayerFailure | null): string | null {
+  return datasetUnavailable(failure)?.match(/"([^"]+)"/)?.[1] ?? null;
+}
+
 export function layerFailureCopy(
   failure: LayerFailure | null,
   audience: "author" | "reader",

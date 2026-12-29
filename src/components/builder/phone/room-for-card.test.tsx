@@ -20,7 +20,7 @@ let sheet: PhoneSheet | null, cardHigh: number, undo: () => void;
 const sizes = new Set<() => void>();
 
 function Builder({ up, waits }: { up: "assistant" | "tools" | null; waits: boolean }) {
-  const now = usePhoneSheet({ helper: up !== null, trouble: "" });
+  const now = usePhoneSheet({ helper: up !== null, trouble: "", overMap: "" });
   useLayoutEffect(() => { sheet = now; });
   return (
     <PhoneSheetContext value={up === "assistant" ? now : null}>
