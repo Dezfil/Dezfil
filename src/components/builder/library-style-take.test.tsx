@@ -84,7 +84,7 @@ async function mount(start: MapWithLayers = initial, offered: LibraryStyleOffer[
     const stage = useMapPresentation({ map: map!, renders: {}, rendersRef, mapRef, endpoints: mapWidgetEndpoints("m", null), cameraRef,
       setFitBounds: () => {}, fail: () => {}, clearFailure: () => {} });
     return <>
-      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {}, headed: (shown) => shown }} />
+      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {} }} />
       <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <MapPresentation stage={stage} map={map!} basemap={builderBasemap(map!, DEPLOYMENT)} theme="dark" stageEdges={{ left: 16, right: 16 }}
         fitBounds={null} timeline={null} audience="author" />

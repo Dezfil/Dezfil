@@ -64,7 +64,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
     return <>
       <HeaderChrome map={map!} projectId={null} history={editor.history} onUndo={() => void editor.applyHistory("undo")} onRedo={() => void editor.applyHistory("redo")}
         onRename={name => void editor.patchMap({ name })} assistant={{} as never} tools={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
-      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {}, headed: (shown) => shown }} />
+      <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {} }} />
       <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
       <WidgetsTab map={map!} onChange={actions.apply} onPreview={setPreview} onPublishedToggle={on => void editor.patchMap({ widgetsPublished: on })} />
       <output>{widgets.visibleWidgets.map(widget => widget.note).join(",")}</output>

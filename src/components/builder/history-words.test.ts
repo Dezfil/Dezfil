@@ -111,7 +111,11 @@ describe("the hint while Undo is off", () => {
     expect(historyOff(undefined)).toBeNull();
     sequence.halt();
     expect(historyOff(sequence)).toEqual({ kind: "stale", saver: null });
+    expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual({ kind: "stale", saver: "Jonas" });
+    expect(historyOff(sequence, { kind: "reader" })).toEqual({ kind: "stale-own" });
+    expect(historyOff(sequence, { kind: "unknown" })).toEqual({ kind: "stale", saver: null });
     sequence.halt(true);
     expect(historyOff(sequence)).toEqual({ kind: "ended" });
+    expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual({ kind: "ended" });
   });
 });

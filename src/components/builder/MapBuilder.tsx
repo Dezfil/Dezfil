@@ -780,7 +780,7 @@ function BuilderEditor({
       <HeaderChrome
         map={states.headed(map)}
         projectId={mapProjectId}
-        history={history}
+        history={history} historyOff={states.off}
         onUndo={() => void applyHistory("undo")}
         onRedo={() => void applyHistory("redo")}
         onRename={(name) => void patchMap({ name })}

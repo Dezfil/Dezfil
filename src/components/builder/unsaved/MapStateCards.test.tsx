@@ -29,9 +29,9 @@ const press = (label: string) => act(async () => {
 });
 const cards = () => page.querySelectorAll("[data-state-card]").map((card) => card.querySelector("p")!.textContent);
 const held = aMap({ layers: [aLayer({ sql: "SELECT 1", visible: false })] });
-const states: MapStates = {
+const states: Pick<MapStates, "unsaved" | "askLater"> = {
   unsaved: { ...NOTHING_UNSAVED, saver: { kind: "other", name: "Jonas" }, changes: mapChanges({ saved: aMap(), held, typed: {}, open: null }) },
-  askLater: vi.fn(), headed: (map) => map,
+  askLater: vi.fn(),
 };
 const failures = { map: "The server had a problem, so the basemap is back as it was before.", "layer:a": "No. A is back as it was before.", "layer:b": "The server had a problem. Try again.", fit: "Not here." };
 const failureTitles = { map: { title: "Couldn’t save your last change", nth: 3 }, "layer:a": { title: "Couldn’t save your last change", nth: 1 }, "layer:b": { title: "Couldn’t delete B", nth: 2 } };

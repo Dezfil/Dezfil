@@ -95,7 +95,7 @@ async function haltedBuilder([status, code, message]: readonly [number, string, 
   const changes = mapChanges({ saved: MAP, held: { ...MAP, name: "Harbour" }, typed: {}, open: null });
   const recovered = vi.fn();
   await act(async () => root.render(<MapStateCards mapId="m" mutations={mutations} onRecovered={recovered}
-    states={{ unsaved: { ...NOTHING_UNSAVED, changes, saver: { kind: "unknown" } }, askLater() {}, headed: map => map }} />));
+    states={{ unsaved: { ...NOTHING_UNSAVED, changes, saver: { kind: "unknown" } }, askLater() {} }} />));
   return recovered;
 }
 

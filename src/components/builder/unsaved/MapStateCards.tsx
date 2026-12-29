@@ -18,7 +18,7 @@ import type { MapStates } from "./use-map-states";
 export function MapStateCards({ mapId, mutations, states, onRecovered }: {
   mapId: string;
   mutations: ReturnType<typeof useBuilderMutations>;
-  states: MapStates;
+  states: Pick<MapStates, "unsaved" | "askLater">;
 } & Pick<BuilderRecoveryProps, "onRecovered">) {
   const { stale, sequence, failures, failureTitles, clearFailure } = mutations;
   const { unsaved, askLater } = states;
