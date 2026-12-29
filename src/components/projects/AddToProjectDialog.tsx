@@ -14,6 +14,7 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { PeopleIcon, WarnIcon } from "../ui/icons";
 import { Spinner } from "../Spinner";
+import { TABLE_SOURCES } from "../table-source";
 import {
   CURRENT_WORD,
   READ_ONLY_WORD,
@@ -58,18 +59,6 @@ import styles from "./AddToProjectDialog.module.css";
    withdrawal is always its owner's. */
 
 const NAME_MAX = 120;
-
-/** The shipped badge copy per source (table-chips' vocabulary). */
-const SOURCE_WORDS: Record<string, string> = {
-  upload: "File upload",
-  url: "URL import",
-  overture: "Overture Maps",
-  osm: "OpenStreetMap",
-  postgis: "PostGIS",
-  operation: "Operation result",
-  sketch: "Drawn on a map",
-  template: "From a template",
-};
 
 interface ProjectRowWire {
   id: string;
@@ -619,7 +608,7 @@ export function AddToProjectDialog({
                         the line under it. */}
                     <span className={styles.dsName} title={d.name}>{d.name}</span>
                     <span className={styles.dsMeta}>
-                      {SOURCE_WORDS[d.source] ?? d.source} ·{" "}
+                      {TABLE_SOURCES[d.source].word} ·{" "}
                       {d.rowCount.toLocaleString("en-US")} row
                       {d.rowCount === 1 ? "" : "s"}
                     </span>

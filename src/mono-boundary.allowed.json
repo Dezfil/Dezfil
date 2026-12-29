@@ -1361,7 +1361,7 @@
       "src/components/table-chips.tsx :: CrsChip <span.tip> {CRS_DOOR_TIP}",
       "src/components/table-chips.tsx :: GeometryChip <span.chip.chipGeo> {label}",
       "src/components/table-chips.tsx :: HeaderChip <span.chip.chipWarn> \"Header looks broken\"",
-      "src/components/table-chips.tsx :: SourceChip <span.chip> {sourceLabel(table)}",
+      "src/components/table-chips.tsx :: SourceChip <span.chip> {TABLE_SOURCES[table.source].word}",
       "src/components/table-page/UpdatedChip.tsx :: UpdatedChip <button.chip.chipTime> \"updated\" {formatRelativeTime(at)}",
       "src/components/table-page/UpdatedChip.tsx :: UpdatedChip <span.tip> {formatExactTime(at)}",
       "src/components/templates/TemplateCard.tsx :: TemplateCard <span.chip> {tag}"
@@ -1580,7 +1580,7 @@
     "id": "src/components/projects/AddToProjectDialog.module.css :: .dsMeta",
     "elements": [
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.dsMeta> \"Workflow\"",
-      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.dsMeta> \"·\" \"row\" {SOURCE_WORDS[d.source] ?? d.s"
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.dsMeta> \"·\" \"row\" {TABLE_SOURCES[d.source].word}"
     ]
   },
   {

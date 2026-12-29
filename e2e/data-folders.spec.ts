@@ -188,7 +188,7 @@ test("folders: the fold, the facts, opening, sorting, search, filters, identity"
     await expect(tableCard(page, F("out_a"))).toHaveCount(0);
     await expect(tableCard(page, F("out_b"))).toHaveCount(0);
     await expect(tableCard(page, T("tool"))).toBeVisible();
-    await expect(tableCard(page, T("tool"))).toContainText("Operation result");
+    await expect(tableCard(page, T("tool"))).toContainText("Result");
     await expect(folderCard(page, ids.empty)).toHaveCount(0);
     await expect(folderCard(page, ids.tool)).toHaveCount(0);
     await page.getByRole("button", { name: "List view" }).click();
@@ -361,7 +361,7 @@ test("folders: the fold, the facts, opening, sorting, search, filters, identity"
     // API's own count, which the folder's two outputs are part of.
     const apiCount = ((await api(page, "GET", "/api/tables")) as unknown as { name: string }[]).length;
     expect(all).toBe(apiCount);
-    await chip(page, "Results").click();
+    await chip(page, "Result").click();
     await expect(folderCard(page, ids.folder)).toBeVisible();
     await expect(tableCard(page, T("tool"))).toBeVisible();
     await expect(tableCard(page, F("base"))).toHaveCount(0);

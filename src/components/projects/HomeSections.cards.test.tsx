@@ -37,7 +37,7 @@ const workflow = (id: string, name: string, owner: typeof ada) =>
     summary: { nodes: 2, sources: 1, liveOutputs: 0, status: "up_to_date", count: 0 }, steps: [],
   }) as unknown as WorkflowListing;
 const roads = {
-  id: "t-ada", name: "roads", qualifiedName: "ada.roads", owner: ada, projectIds: ["p"], rowCount: 3, sizeBytes: 2048,
+  id: "t-ada", name: "roads", source: "upload", qualifiedName: "ada.roads", owner: ada, projectIds: ["p"], rowCount: 3, sizeBytes: 2048,
   geometryColumn: "geom", geometryType: "LINESTRING", importedAt: AT, createdAt: AT,
 } as unknown as TableListing;
 

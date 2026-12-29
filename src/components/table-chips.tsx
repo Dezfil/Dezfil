@@ -6,6 +6,7 @@ import { GeometryIcon, geometryKind } from "./gallery-icons";
 import { Spinner } from "./Spinner";
 import { CaretIcon, WarnIcon } from "./ui/icons";
 import { originLine } from "./table-page/table-origin";
+import { TABLE_SOURCES } from "./table-source";
 import gallery from "./gallery.module.css";
 
 /**
@@ -26,54 +27,21 @@ export function isRefreshableImport(table: {
   );
 }
 
-/** Badge copy per provenance source. */
-export function sourceLabel(table: DataTable): string {
-  switch (table.source) {
-    case "url":
-      return "URL import";
-    case "overture":
-      return "Overture Maps";
-    case "osm":
-      return "OpenStreetMap";
-    case "postgis":
-      return "PostGIS";
-    case "operation":
-      return "Operation result";
-    case "sketch":
-      return "Drawn on a map";
-    case "template":
-      return "From a template";
-    default:
-      return "File upload";
-  }
-}
-
 /** A chip's hint: where the table comes from, as its page says it. A listing
  * knows no tool by its name and no input by what it is called today. */
 export function sourceTitle(table: DataTable & { qualifiedName?: string }): string {
   return originLine(table, { own: table.qualifiedName === undefined || table.qualifiedName === table.name });
 }
 
-export const SOURCE_COLORS: Record<DataTable["source"], string> = {
-  upload: "var(--accent)",
-  url: "#2f66cc",
-  overture: "#1e6ce0",
-  osm: "#76a723",
-  postgis: "#4d84ad",
-  operation: "var(--source-operation)",
-  sketch: "#a84a8f",
-  template: "#9a6b1f",
-};
-
 export function SourceChip({ table }: { table: DataTable }) {
   return (
     <span
       className={gallery.chip}
-      style={{ "--dot": SOURCE_COLORS[table.source] } as React.CSSProperties}
+      style={{ "--dot": TABLE_SOURCES[table.source].dot } as React.CSSProperties}
       title={sourceTitle(table)}
     >
       <i />
-      {sourceLabel(table)}
+      {TABLE_SOURCES[table.source].word}
     </span>
   );
 }

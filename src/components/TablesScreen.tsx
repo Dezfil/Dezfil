@@ -23,7 +23,8 @@ import { TransientNotice } from "./TransientNotice";
 import { skippedNotice, skipTone } from "./skipped-members";
 import { uploadSettleNotice } from "./upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "./use-upload-queue";
-import { AssumedTables, SOURCE_COLORS, isRefreshableImport } from "./table-chips";
+import { AssumedTables, isRefreshableImport } from "./table-chips";
+import { SOURCE_ORDER, TABLE_SOURCES } from "./table-source";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
 import { IconData, IconGrid, IconList, IconSearch } from "./gallery-icons";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
@@ -75,30 +76,6 @@ import { datasetPageHref, datasetQueryHref } from "./dataset-doors";
 
 export type { DataSort } from "./data-folders";
 const DATA_SORTS = ["updated", "name", "rows", "size"] as const;
-
-// a kind missing here compiles, counts under "All", and silently has no
-// filter chip — so this list is walked deliberately, not by the typechecker.
-const SOURCE_ORDER: TableListing["source"][] = [
-  "upload",
-  "overture",
-  "osm",
-  "postgis",
-  "url",
-  "operation",
-  "sketch",
-  "template",
-];
-
-const FILTER_LABELS: Record<TableListing["source"], string> = {
-  upload: "Files",
-  overture: "Overture",
-  osm: "OSM",
-  postgis: "PostGIS",
-  url: "URL",
-  operation: "Results",
-  sketch: "Sketches",
-  template: "Templates",
-};
 
 /** The workflows the page folds its outputs into. */
 const fetchWorkflows = () => readRecipes("workflow");
@@ -653,7 +630,7 @@ export function TablesScreen({
               <button
                 key={s}
                 className={gallery.filterChip}
-                style={{ "--dot": SOURCE_COLORS[s] } as React.CSSProperties}
+                style={{ "--dot": TABLE_SOURCES[s].dot } as React.CSSProperties}
                 data-on={effectiveFilter === s || undefined}
                 onClick={() => {
                   setFilter(s);
@@ -661,7 +638,7 @@ export function TablesScreen({
                 }}
               >
                 <i />
-                {FILTER_LABELS[s]}
+                {TABLE_SOURCES[s].word}
                 <span className={gallery.chipCount}>
                   {" "}
                   · {sourceCounts.get(s)}

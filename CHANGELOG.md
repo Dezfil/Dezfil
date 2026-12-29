@@ -48,6 +48,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **WGS 84 assumed** stands once on a table's page, in its chip, with a warning sign. The
   line below the name and the map no longer repeat it, and the map no longer says
   "EPSG:4326". Below the **Data** list it is called the same.
+- A table's source has one word and one colour everywhere: Upload, Overture, OpenStreetMap,
+  PostGIS, URL, Result, Drawn and Template. The filter on **Data** named them otherwise than
+  the chips did, and several colours were hard to tell apart, more so in the dark.
 - The page of a table that belongs to somebody else says who can change or delete it.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database

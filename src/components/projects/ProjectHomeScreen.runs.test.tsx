@@ -50,7 +50,7 @@ function wf(id: string, f: { again?: number; status?: string } = {}): WorkflowLi
 
 function table(id: string): TableListing {
   return JSON.parse(JSON.stringify({
-    id, name: `table_${id}`, qualifiedName: `table_${id}`, projectIds: ["p1"], owner: ADA,
+    id, name: `table_${id}`, source: "upload", qualifiedName: `table_${id}`, projectIds: ["p1"], owner: ADA,
     rowCount: 10, geometryColumn: null, geometryType: null, sizeBytes: 100,
     createdAt: at(9), importedAt: at(9),
   })) as TableListing;
