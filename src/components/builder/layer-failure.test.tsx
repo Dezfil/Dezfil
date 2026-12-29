@@ -23,7 +23,7 @@ describe("the missing-dataset failure note", () => {
   it("says calmly what the layer reads and what can still be done, naming the dataset as written", () => {
     const note = html(unavailable);
     expect(note).toContain("You don’t see this layer");
-    expect(note).toContain("It reads <code>ada.roads</code>, which is not available to you. You can still change its colors and sizes.");
+    expect(note).toContain("It reads ada.roads, which is not available to you. You can still change its colors and sizes.");
     expect(note).not.toContain(ERROR_CATALOGUE.sql_error);
     expect(note).not.toContain("Technical detail");
     expect(note).not.toContain("data-render-error");

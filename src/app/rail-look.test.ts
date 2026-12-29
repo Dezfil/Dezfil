@@ -52,7 +52,7 @@ const SITES: [file: string, selector: string, property: string][] = [
   ["src/components/builder/MapBuilder.module.css", ".rail", "left"],
   ["src/components/builder/MapBuilder.module.css", ":global(body)", "--stage-left"],
   ["src/components/builder/drawer/RecipeDrawer.module.css", ".drawer", "left"],
-  ["src/components/reader/MapReader.module.css", ".failures", "width"],
+  ["src/components/reader/MapReader.module.css", ".states", "width"],
   ["src/components/sql/SqlConsole.module.css", ".pane", "left"],
   ["src/components/sql/SqlConsole.module.css", ".vsplit", "left"],
   ["src/components/sql/SqlConsole.module.css", ".work", "left"],

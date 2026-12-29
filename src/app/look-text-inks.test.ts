@@ -77,7 +77,6 @@ const MOVED: Record<Role, string[]> = {
     "src/components/builder/PaletteControl.module.css :: .stopPct",
     "src/components/builder/StatusBar.module.css :: .key",
     "src/components/builder/StylePanel.module.css :: .editHint",
-    "src/components/builder/UnsavedFields.module.css :: .mark",
     "src/components/builder/WidgetsTab.module.css :: .empty",
     "src/components/builder/WidgetsTab.module.css :: .row[data-hidden] .name",
     "src/components/builder/add-layer/AddLayerCatalog.module.css :: .scopeNote",

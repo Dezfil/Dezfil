@@ -39,7 +39,7 @@ export function PanelFailureNotes({
     <>
       {dataset && (
         <StateBlock data-layer-unavailable icon={<LockIcon />} title="You don’t see this layer"
-          text={<>It reads <code>{dataset}</code>, which is not available to you. You can still change its colors and sizes.{ask && ` ${ask}`}</>} />
+          text={`It reads ${dataset}, which is not available to you. You can still change its colors and sizes.${ask ? ` ${ask}` : ""}`} />
       )}
       {copy && (
         <ErrorNote

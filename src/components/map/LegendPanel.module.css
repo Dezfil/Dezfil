@@ -310,7 +310,7 @@
   height: 13px;
   margin-top: 1.5px;
   border-radius: var(--radius-chip);
-  border: 1px dashed var(--fg-faint);
+  border: 1px dashed var(--border-strong);
 }
 
 .lock {
