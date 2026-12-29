@@ -141,7 +141,7 @@ describe("the add-layer workbench", () => {
 
   it("names, in the map's home, a reference that binds nothing for the caller", async () => {
     const refused = await call("bob", query, "/api/query", {}, { sql: "SELECT * FROM stations_x", writtenIn: { kind: "map", id: map.id } });
-    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The dataset "stations_x" is not available to you.' } } });
+    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The dataset "stations_x" is not available to you.', queryAtFault: true } } });
     const outsider = await call("cyd", query, "/api/query", {}, { sql: "SELECT 1", writtenIn: { kind: "map", id: map.id } });
     const never = await call("cyd", query, "/api/query", {}, { sql: "SELECT 1", writtenIn: { kind: "map", id: "never-existed" } });
     expect(outsider.status).toBe(404);
