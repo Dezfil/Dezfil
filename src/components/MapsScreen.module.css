@@ -42,6 +42,16 @@
   }
 }
 
+/* A finger has no hover to bring them out, and would press one unseen where the
+   name is. The cards have the same actions. */
+@media (hover: none) {
+  @container (max-width: 600px) {
+    .listRowActs {
+      display: none;
+    }
+  }
+}
+
 /* The stated filing outcome. */
 .filedNote {
   font-size: var(--text-label);
