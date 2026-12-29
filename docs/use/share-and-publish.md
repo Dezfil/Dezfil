@@ -43,7 +43,7 @@ Only the project's owner shares it.
 
 1. On the project's page, click **Share**. On **Projects**, a card's **Share project** button opens the same dialog.
 2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
-3. Choose **Viewer** or **Editor** and click **Add**.
+3. Choose **Viewer** or **Editor** and click **Add**. A line under the field says what the role allows.
 
 You should see the person under **People with access**, and a line such as **Added Ana Diaz as Viewer.**
 
@@ -82,9 +82,9 @@ The project's owner does all of this in the **Share** dialog:
 
 - **Change a role:** click the person's role and pick **Viewer** or **Editor**.
 - **Remove someone:** point at their row and click the cross. **Undo** at the bottom of the dialog puts them back. Nothing they own is deleted.
-- **Hand the project over:** click **Owner** on your row and pick **Transfer ownership…**, or pick **Make owner** in a member's role menu. Choose the new owner and click **Transfer ownership**.
+- **Hand the project over:** click the new owner's role and pick **Make owner…**, then click the button with their name, such as **Make Jonas the owner**.
 
-After a hand-over you stay an Editor, and every item keeps its owner. Only an active member can receive a project.
+After a hand-over you are an Editor, and only the new owner can make you the owner again. Every item keeps its owner. Only an active member can receive a project.
 
 To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. What you made there stays yours and stays in the project.
 

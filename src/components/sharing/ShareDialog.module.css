@@ -74,6 +74,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
   height: 24px;
   padding: 0 4px 0 3px;
   border-radius: var(--radius-pill);
@@ -93,6 +94,7 @@
 
 .token button {
   display: grid;
+  flex: none;
   place-items: center;
   width: 18px;
   height: 18px;
@@ -110,10 +112,13 @@
   height: 10px;
 }
 
-/* The two-half switch, at the field's height. */
+/* The two-half switch, level with Add: the field alone grows with the
+   people picked. */
 .roles {
   display: inline-flex;
   flex: none;
+  align-self: flex-start;
+  height: 34px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -121,7 +126,6 @@
 
 .roles button {
   padding: 0 12px;
-  min-height: 26px;
   font-size: var(--text-label);
   font-weight: 500;
   color: var(--fg-muted);
@@ -144,6 +148,31 @@
 .addBtn {
   height: auto;
   min-height: 34px;
+}
+
+/* On a phone the field has a row of its own. */
+@media (max-width: 700px) {
+  .addRow {
+    flex-wrap: wrap;
+  }
+
+  .pick {
+    flex: 1 1 100%;
+  }
+}
+
+/* What the picked role gives, under the field. */
+.allows {
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.allows b {
+  color: var(--fg);
+  font-weight: 500;
 }
 
 /* The directory's answers: the house floating card under the field. */
@@ -307,6 +336,16 @@
   font-size: var(--text-label);
 }
 
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 2px 14px;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+
 .members {
   display: flex;
   flex-direction: column;
@@ -451,6 +490,21 @@
 .recipient {
   width: auto;
   font-size: var(--text-body);
+}
+
+/* The button names the person, and a name can be longer than the box. */
+.recipient {
+  max-width: 100%;
+}
+
+.handOverBtn {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.handOverBtn > span[title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .handOver p {

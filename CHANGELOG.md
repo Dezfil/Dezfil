@@ -21,6 +21,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The **Share** dialog says what the picked role allows, and that the people are loading.
+  A change that did not go through says first what did not happen, such as "Ilse Brandt
+  wasn’t added.", then why.
+- Handing a project over has one name, **Make owner…**, in the new owner's role menu. It
+  says what they can do then, and that only they can make you the owner again.
 - When somebody saved a map before you, the map names them and what of yours is not saved.
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
   your changes one by one, with your texts to copy.
@@ -64,6 +69,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- When the server breaks over a change in the **Share** dialog, or its answer gets lost,
+  the dialog looks up what is stored before it says how the change went.
+- Of several people added at once, the ones that could not be added stay in the field.
+- **Viewer** and **Editor** in the **Share** dialog keep their height when the picked
+  people need a second line.
 - After a refused save on a map, a second change to the same layer put your earlier unsaved
   change back. Both now stay on the page.
 - A save the server broke over is looked up before the page says that it failed. If it was

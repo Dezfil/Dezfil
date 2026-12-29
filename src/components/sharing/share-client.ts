@@ -1,6 +1,5 @@
 import { editHeaders, type EditBasis } from "@/lib/edit-basis";
-import { readApiError } from "../api";
-import { serverUnreachable } from "../failure-copy";
+import { listIn, readJson } from "../read-failure";
 import type { PersonLabel, ProjectPersonWire } from "./people";
 import type { MemberRole } from "./share-model";
 
@@ -11,16 +10,12 @@ import type { MemberRole } from "./share-model";
  * API.
  */
 
-async function call<T>(path: string, init: RequestInit | undefined, doing: string): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, { cache: "no-store", ...init });
-  } catch {
-    throw new Error(serverUnreachable(doing));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  return (await response.json()) as T;
-}
+const call = <T>(path: string, init: RequestInit | undefined, doing: string): Promise<T> =>
+  readJson<T>(doing, path, { cache: "no-store", ...init });
+
+/** The project's people out of an answer. One without them is no answer: it
+ * is never taken for a project without people. */
+const peopleIn = async (answer: Promise<unknown>) => listIn<ProjectPersonWire>(await answer, "people");
 
 const json = (method: string, body?: unknown): RequestInit => ({
   method,
@@ -43,17 +38,17 @@ export async function findPeople(query: string): Promise<PersonLabel[]> {
   return body.accounts;
 }
 
-export async function readPeople(projectId: string): Promise<ProjectPersonWire[]> {
-  return (await call<{ people: ProjectPersonWire[] }>(peoplePath(projectId), undefined, "read the project's people")).people;
+export function readPeople(projectId: string): Promise<ProjectPersonWire[]> {
+  return peopleIn(call(peoplePath(projectId), undefined, "read the project's people"));
 }
 
 /** Give a person a role on the project, adding them or changing it. */
-export async function setRole(projectId: string, sqlName: string, role: MemberRole): Promise<ProjectPersonWire[]> {
-  return (await call<{ people: ProjectPersonWire[] }>(personPath(projectId, sqlName), json("PUT", { role }), "change the project's people")).people;
+export function setRole(projectId: string, sqlName: string, role: MemberRole): Promise<ProjectPersonWire[]> {
+  return peopleIn(call(personPath(projectId, sqlName), json("PUT", { role }), "change the project's people"));
 }
 
-export async function removePerson(projectId: string, sqlName: string): Promise<ProjectPersonWire[]> {
-  return (await call<{ people: ProjectPersonWire[] }>(personPath(projectId, sqlName), json("DELETE"), "change the project's people")).people;
+export function removePerson(projectId: string, sqlName: string): Promise<ProjectPersonWire[]> {
+  return peopleIn(call(personPath(projectId, sqlName), json("DELETE"), "change the project's people"));
 }
 
 /** Make one of the project's members its owner. */

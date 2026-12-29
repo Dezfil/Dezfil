@@ -11,12 +11,13 @@ import { ShareDialog } from "./ShareDialog";
 /**
  * The share dialog, one sheet, as Ada (the owner) opens it on Berlin
  * housing study, shared with Bo as Editor and Cy (deactivated) as Viewer:
- * the people field with the Viewer or Editor choice and Add, the directory
- * behind it with its miss line; the members with Ada pinned first, a role
- * menu with Make owner, remove on hover, Cy's row dimmed and marked; the
- * hand-over revealed with its one sentence; the line naming a dataset that
- * refreshes through Ada's connection. Every change is a call to the API;
- * every refusal is the API's own sentence in the shipped note.
+ * the people field with the Viewer or Editor choice, what it gives, and
+ * Add, the directory behind it with its miss line; the members with Ada
+ * pinned first, a role menu with Make owner…, remove on hover, Cy's row
+ * dimmed and marked; the hand-over revealed with what Ada gives up; the line
+ * naming a dataset that refreshes through Ada's connection. Every change is
+ * a call to the API; one that did not go through says what did not happen
+ * first, then why.
  */
 
 // The menus as inline lists, so their items can be pressed in the node host.
@@ -42,6 +43,9 @@ let calls: Call[];
 let people: ProjectPersonWire[];
 let directory: { name: string; sqlName: string; pictureVersion?: string }[];
 let refuse: string | null;
+/** People whose adding the server breaks over, before or after it stored. */
+let breaksOver: Map<string, "before" | "after">;
+let holdPeople: Promise<void> | null;
 const answer = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
 
 let host: ReturnType<typeof installDomHost>;
@@ -51,6 +55,8 @@ let peopleChanged: number;
 beforeEach(() => {
   calls = [];
   refuse = null;
+  breaksOver = new Map();
+  holdPeople = null;
   transferred = null;
   peopleChanged = 0;
   people = [person("ada", "Ada Okafor", "owner"), person("bo", "Bo Lindqvist", "editor"), person("cy", "Cy Marsh", "viewer", true)];
@@ -63,14 +69,24 @@ beforeEach(() => {
       const q = new URL(input, "http://x").searchParams.get("q")!.toLowerCase();
       return answer(200, { accounts: directory.filter((p) => p.name.toLowerCase().includes(q)) });
     }
-    if (refuse && method !== "GET") return answer(400, { error: { code: "invalid_request", message: refuse } });
+    if (refuse && method !== "GET") {
+      return refuse.startsWith("Only") ? answer(403, { error: { code: "forbidden", message: refuse } })
+        : answer(400, { error: { code: "invalid_request", message: refuse } });
+    }
     const m = /^\/api\/projects\/berlin\/people(?:\/(\w+))?$/.exec(input);
-    if (m && method === "GET") return answer(200, { people });
+    if (m && method === "GET") {
+      const now = people;
+      await holdPeople;
+      return answer(200, { people: now });
+    }
     if (m && method === "PUT") {
+      const breaks = breaksOver.get(m[1]);
+      if (breaks === "before") return answer(500, { error: { code: "internal", message: "An unexpected server error occurred." } });
       const known = people.find((p) => p.sqlName === m[1]);
       people = known
         ? people.map((p) => (p.sqlName === m[1] ? { ...p, role: body.role } : p))
         : [...people, person(m[1], directory.find((p) => p.sqlName === m[1])!.name, body.role)];
+      if (breaks === "after") throw new TypeError("Failed to fetch");
       return answer(200, { people });
     }
     if (m && method === "DELETE") {
@@ -226,7 +242,7 @@ describe("the share dialog", () => {
   it("changes a member's role from the role menu", async () => {
     await open();
     const menu = q('[data-member="bo"]')!.querySelector("[data-menu]")!;
-    expect(menu.querySelectorAll('[role="menuitem"]').map((i) => i.textContent)).toEqual(["Viewer", "Editor", "Make owner"]);
+    expect(menu.querySelectorAll('[role="menuitem"]').map((i) => i.textContent)).toEqual(["Viewer", "Editor", "Make owner…"]);
     await click(menu.querySelectorAll('[role="menuitem"]')[0]);
     expect(calls.find((c) => c.method === "PUT")).toEqual({ url: "/api/projects/berlin/people/bo", method: "PUT", body: { role: "viewer" } });
     expect(q('[role="status"]')?.textContent).toBe("Bo Lindqvist is now a Viewer.");
@@ -243,42 +259,167 @@ describe("the share dialog", () => {
     expect(q('[data-member="bo"]')).toBeTruthy();
   });
 
-  it("reveals the hand-over under the owner's row, with its one sentence, and hands the project over", async () => {
+  const makeOwner = (sqlName: string) =>
+    click(q(`[data-member="${sqlName}"]`)!.querySelectorAll('[role="menuitem"]').find((i) => i.textContent === "Make owner…"));
+
+  it("opens the hand-over from a person's menu alone: the owner's own row just says Owner", async () => {
     await open();
     expect(q("[data-hand-over]")).toBeNull();
-    const ownerMenu = q('[data-member="ada"]')!.querySelector("[data-menu]")!;
-    await click(ownerMenu.querySelector('[role="menuitem"]'));
+    const own = q('[data-member="ada"]')!;
+    expect(own.querySelector("[data-menu]")).toBeNull();
+    expect(own.textContent).toContain("Owner");
+    await makeOwner("bo");
+    expect(q("[data-hand-over]")).toBeTruthy();
+  });
+
+  it("says what the new owner can do and what one gives up, and hands the project over", async () => {
+    await open();
+    await makeOwner("bo");
     const reveal = q("[data-hand-over]")!;
-    expect(reveal.textContent).toContain("Bo becomes the owner of Berlin housing study. You stay as Editor.");
+    expect(reveal.querySelector("p")?.textContent).toBe(
+      "Bo can then share, rename and delete the project. You become an Editor, and only Bo can make you the owner again. Every item keeps its owner.",
+    );
     // Only an active member can receive it.
     expect(reveal.querySelectorAll("option").map((o) => o.getAttribute("value"))).toEqual(["bo"]);
+    expect(q("[data-hand-over-confirm]")!.textContent).toBe("Make Bo the owner");
     await click(q("[data-hand-over-confirm]"));
     expect(calls.find((c) => c.method === "POST")).toEqual({ url: "/api/projects/berlin/transfer", method: "POST", body: { to: "bo" } });
     expect(transferred).toBe("Bo Lindqvist owns Berlin housing study now.");
   });
 
-  it("opens the hand-over from a member's Make owner on that member", async () => {
+  it("offers every active person, opens on the one whose menu was used, and follows the picker", async () => {
+    people = [...people, person("dee", "Dee Nakamura", "viewer")];
     await open();
-    const menu = q('[data-member="bo"]')!.querySelector("[data-menu]")!;
-    await click(menu.querySelectorAll('[role="menuitem"]').find((i) => i.textContent === "Make owner"));
-    expect(q("[data-hand-over]")?.textContent).toContain("Bo becomes the owner");
+    await makeOwner("dee");
+    const picker = () => q("[data-hand-over]")!.querySelector("select")!;
+    expect(picker().querySelectorAll("option").map((o) => o.getAttribute("value"))).toEqual(["bo", "dee"]);
+    expect(q("[data-hand-over-confirm]")!.textContent).toBe("Make Dee the owner");
+    await act(async () => handler(picker(), "onChange")({ target: { value: "bo" } }));
+    expect(q("[data-hand-over-confirm]")!.textContent).toBe("Make Bo the owner");
+    await makeOwner("dee");
+    expect(q("[data-hand-over-confirm]")!.textContent).toBe("Make Dee the owner");
   });
 
-  it("offers no hand-over while no active member could receive it", async () => {
+  it("takes the focus into the hand-over, and gives it back to the person's menu when it is put away", async () => {
+    await open();
+    await makeOwner("bo");
+    expect(doc().activeElement).toBe(q("[data-hand-over]")!.querySelector("select"));
+    await click(button("Cancel"));
+    expect(q("[data-hand-over]")).toBeNull();
+    expect(doc().activeElement).toBe(button("Bo Lindqvist, Editor"));
+  });
+
+  it("has no way to a hand-over while no active person could receive it", async () => {
     people = [person("ada", "Ada Okafor", "owner"), person("cy", "Cy Marsh", "viewer", true)];
     await open();
-    expect(q('[data-member="ada"]')!.querySelector("[data-menu]")).toBeNull();
+    expect(doc().querySelectorAll('[role="menuitem"]')).toHaveLength(0);
     expect(q('[data-member="ada"]')!.textContent).toContain("Owner");
   });
 
-  it("says a refusal in the API's own sentence, in the shipped note", async () => {
+  it("says under the field what the picked role gives", async () => {
+    await open();
+    const allows = () => q("[data-role-allows]")!;
+    expect(allows().textContent).toBe("Viewers can open everything here and change nothing. They can duplicate a map or workflow and work on their copy.");
+    await click(button("Editor"));
+    expect(allows().textContent).toBe(
+      "Editors can change every map and workflow here, run the workflows and add their own work. They can’t publish or delete your work, or share the project.",
+    );
+    // Said to a screen reader as it changes.
+    expect(allows().getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("says that the people load, under their heading, until they are there", async () => {
+    let release = () => {};
+    holdPeople = new Promise((resolve) => { release = resolve; });
+    await open();
+    expect(text()).toContain("People with access");
+    expect(q("[data-share-loading]")?.textContent).toBe("Loading people…");
+    expect(q("[data-share-loading]")?.getAttribute("role")).toBe("status");
+    release();
+    await settle();
+    expect(q("[data-share-loading]")).toBeNull();
+    expect(doc().querySelectorAll("[data-member]")).toHaveLength(3);
+  });
+
+  it("keeps who was added while the people loaded: the older answer does not take them away", async () => {
+    let release = () => {};
+    holdPeople = new Promise((resolve) => { release = resolve; });
+    await open();
+    await type("eli");
+    await click(q('[data-result="eli"]'));
+    await click(button("Add"));
+    expect(q('[data-member="eli"]')).toBeTruthy();
+    release();
+    await settle();
+    expect(q('[data-member="eli"]')).toBeTruthy();
+  });
+
+  /** Pick each of these people, in this order. */
+  async function pickAll(...names: string[]) {
+    for (const name of names) {
+      await type(name);
+      await click(q(`[data-result="${name}"]`));
+    }
+  }
+  const pickedNow = () => doc().querySelectorAll("[data-picked]").map((t) => t.getAttribute("data-picked"));
+
+  it("tells several people apart by SQL name where only some could be added, and keeps the others in the field", async () => {
+    // Two of one name: the first is added, over the second the server breaks.
+    directory = [{ name: "Eli Brandt", sqlName: "eli" }, { name: "Eli Brandt", sqlName: "eli2" }, { name: "Mara Klein", sqlName: "mara" }];
+    breaksOver.set("eli2", "before");
+    await open();
+    await type("eli");
+    await click(q('[data-result="eli"]'));
+    await type("eli");
+    await click(q('[data-result="eli2"]'));
+    await pickAll("mara");
+    await click(button("Add"));
+    expect(q('[role="status"]')?.textContent).toBe("Added Eli Brandt as Viewer.");
+    expect(q('[role="alert"]')?.textContent).toBe("Eli Brandt and Mara Klein weren’t added. The server had a problem. Try again.");
+    expect(pickedNow()).toEqual(["eli2", "mara"]);
+    expect(q('[data-member="eli"]')).toBeTruthy();
+    expect(q('[data-member="eli2"]')).toBeNull();
+    // Mara was not tried after the server broke.
+    expect(calls.some((c) => c.method === "PUT" && c.url.endsWith("/mara"))).toBe(false);
+    // The next press tries the two that are left, and its outcome alone stands.
+    breaksOver.clear();
+    await click(button("Add"));
+    expect(q('[role="alert"]')).toBeNull();
+    expect(pickedNow()).toEqual([]);
+  });
+
+  it("goes on with the next person when the one before was stored though the answer got lost", async () => {
+    directory = [{ name: "Eli Brandt", sqlName: "eli" }, { name: "Mara Klein", sqlName: "mara" }];
+    breaksOver.set("eli", "after");
+    await open();
+    await pickAll("eli", "mara");
+    await click(button("Add"));
+    expect(q('[role="alert"]')).toBeNull();
+    expect(q('[role="status"]')?.textContent).toBe("Added Eli Brandt and Mara Klein as Viewer.");
+    expect(pickedNow()).toEqual([]);
+  });
+
+  it("says first who was not added, then the API's own sentence, and offers no reload while one still owns it", async () => {
     await open();
     refuse = "No active person has that SQL name.";
     await type("eli");
     await click(q('[data-result="eli"]'));
     await click(button("Add"));
-    expect(text()).toContain("No active person has that SQL name.");
+    expect(q('[role="alert"]')?.textContent).toBe("Eli Brandt wasn’t added. No active person has that SQL name.");
     expect(q('[data-member="eli"]')).toBeNull();
+    expect(pickedNow()).toEqual(["eli"]);
+    expect(button("Reload the page")).toBeUndefined();
+  });
+
+  it("offers to reload the page once somebody else owns the project", async () => {
+    await open();
+    refuse = "Only Bo can change who this project is shared with.";
+    await click(button("Remove Cy Marsh"));
+    expect(q('[role="alert"]')?.textContent).toContain("Cy Marsh wasn’t removed. Only Bo can change who this project is shared with.");
+    const reload = vi.fn();
+    Object.assign(host.window, { location: { reload } });
+    await click(button("Reload the page"));
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it("names a dataset that refreshes through the owner's connection, once, and nothing otherwise", async () => {

@@ -5,6 +5,8 @@ import {
   everythingLine,
   membersLine,
   missLine,
+  activeMembers,
+  namesWithMore,
   orderedPeople,
   transferable,
   USERS_LINE,
@@ -24,6 +26,11 @@ describe("the dialog's people", () => {
     expect(orderedPeople([cy, dee, bo, ada]).map((p) => p.sqlName)).toEqual(["ada", "bo", "dee", "cy"]);
   });
 
+  it("counts as able to open the project only who is active and not its owner", () => {
+    expect(activeMembers([ada, cy, dee, bo]).map((p) => p.sqlName)).toEqual(["bo", "dee"]);
+    expect(activeMembers([ada, cy])).toEqual([]);
+  });
+
   it("hands the project over only to an active member", () => {
     expect(transferable([ada, bo, cy, dee]).map((p) => p.sqlName)).toEqual(["bo", "dee"]);
   });
@@ -40,6 +47,16 @@ describe("the members line", () => {
     expect(membersLine([ada, bo, cy, dee])).toBe("Shared with Bo, Dee and Cy");
     expect(membersLine([ada, bo, cy, dee, person("eli", "Eli Brandt", "viewer")])).toBe("Shared with Bo, Dee and 2 more");
   });
+});
+
+describe("a list of names", () => {
+  it.each([
+    [["Bo"], "Bo"],
+    [["Bo", "Cy"], "Bo and Cy"],
+    [["Bo", "Cy", "Dee"], "Bo, Cy and Dee"],
+    [["Bo", "Cy", "Dee", "Eli"], "Bo, Cy and 2 more people"],
+    [["Bo", "Cy", "Dee", "Eli", "Kai"], "Bo, Cy and 3 more people"],
+  ])("%j", (names, says) => expect(namesWithMore(names)).toBe(says));
 });
 
 describe("the dialog's sentences", () => {
