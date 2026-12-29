@@ -8,7 +8,6 @@ import { ConnectionLine, ReadEdge } from "./ReadEdge";
 import { NoteActionsContext } from "./note-actions";
 import { CanvasGrid } from "./CanvasGrid";
 import { CanvasSaveStatus } from "./CanvasSaveStatus";
-import type { Whisper } from "./save-whisper";
 import { GRID } from "./arrange";
 import type { FlowNode, ReadFlowEdge } from "./to-flow";
 import { MAX_ZOOM, MIN_ZOOM, fitOptions } from "./view";
@@ -18,12 +17,15 @@ import { useLineWays } from "./use-line-ways";
 import { markUnsavedNodes, withOpeningPositions } from "./unsaved-layout";
 import { SavedPositionGhosts } from "./SavedPositionGhosts";
 import { useUnsavedChanges } from "./use-unsaved-changes";
+import { useWorkflowStates } from "./workflow-states";
 import styles from "./WorkflowCanvas.module.css";
 
 const NODE_TYPES = { badge: BadgeNode, source: SourceNode, note: NoteNode };
 const EDGE_TYPES = { read: ReadEdge };
 const NO_EDGES: ReadFlowEdge[] = [];
 const NO_NODES: FlowNode[] = [];
+/** What an open panel takes of the canvas: its width and the gap beside it. */
+const PANEL_ROOM = 330;
 const ARIA = {
   "node.a11yDescription.default":
     "Press Enter or Space to select. The arrow keys move a selected node; Escape clears the selection.",
@@ -45,19 +47,18 @@ type Props = ReactFlowProps<FlowNode, ReadFlowEdge> & {
   view: "full" | "framed"; panel: boolean; reserve: number; helperRight: number;
   locked: boolean; noteMode: boolean;
   noteActions: ComponentProps<typeof NoteActionsContext.Provider>["value"];
-  whisper: Whisper | null;
   /** The stage's controls, drawn before the nodes. */
   controls: ReactNode;
   children: ReactNode;
 };
 
 /** Stage and node presentation, separate from editor ordering and history. */
-export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteMode, noteActions, whisper, controls, children, ...flowProps }: Props) {
+export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteMode, noteActions, controls, children, ...flowProps }: Props) {
   const recovery = useCanvasRecovery();
   const [opening] = useState(flowProps.nodes ?? []);
   // The last layout the server took, asked for once a save was refused (the
   // marks) or failed (the card names the change).
-  const failed = whisper?.tone === "bad";
+  const failed = useWorkflowStates().failedSave !== null;
   const accepted = recovery.stale || failed ? recovery.document?.layout ?? null : null;
   const saved = useMemo(() => (accepted ? withOpeningPositions(accepted, opening) : null), [accepted, opening]);
   const shown = flowProps.nodes ?? NO_NODES;
@@ -106,6 +107,6 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
         </ReactFlow>
         </NoteActionsContext.Provider>
     {children}
-    <CanvasSaveStatus whisper={whisper} changes={changes} />
+    <CanvasSaveStatus changes={changes} covered={(panel ? PANEL_ROOM : 0) + helperRight} />
   </>;
 }

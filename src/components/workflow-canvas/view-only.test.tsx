@@ -1,18 +1,22 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReactFlowProvider } from "@xyflow/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PERMISSION_REFUSAL } from "@/lib/auth/reach";
 import { CanvasNotices } from "./CanvasNotices";
 import { CanvasPane } from "./CanvasPane";
 import { CanvasSaveStatus } from "./CanvasSaveStatus";
 import { CanvasStage } from "./CanvasStage";
 import { HeaderHistory } from "./HeaderHistory";
-import { RunDock } from "./RunDock";
+import { RunDock, RunWords } from "./RunDock";
 import { RunSection } from "./RunSection";
 import { canvasLock } from "./use-canvas-lock";
 import { VIEW_ONLY_REASON, ViewOnly } from "./view-only";
 import type { WorkflowRunner } from "./use-workflow-run";
+import { TemplateCanvas } from "./template-canvas";
+import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-facts";
 import type { WorkflowAssistant } from "./WorkflowAssistantHost";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 /**
  * The workflow canvas for a Viewer: the drawn view-only canvas. The lock is
@@ -73,9 +77,33 @@ describe("the view-only canvas", () => {
     expect(asViewer(<CanvasNotices notice={null} locked onUnlock={() => {}} />, false)).toContain("data-unlock");
   });
 
-  it("stands a View only chip where the save status appears", () => {
-    expect(asViewer(<CanvasSaveStatus whisper={null} />)).toContain("View only");
-    expect(asViewer(<CanvasSaveStatus whisper={null} />, false)).not.toContain("View only");
+  const facts = (over: Partial<WorkflowFacts> = {}): WorkflowFacts => ({
+    id: "w", name: "Weekly", owner: { name: "Ilse Brandt", sqlName: "ilse_brandt" }, reader: "mara_vogel", ownerDeactivated: false,
+    operations: [], drafts: null, newName: null, later: undefined, askLater: () => {}, ...over,
+  });
+  const status = (over?: Partial<WorkflowFacts>, runs = false, viewOnly = true) =>
+    asViewer(<WorkflowFactsProvider value={facts(over)}><CanvasSaveStatus /></WorkflowFactsProvider>, viewOnly, runs);
+
+  it("stands a View only chip where the save status appears, with the way to an own copy", () => {
+    expect(status()).toContain("View only");
+    expect(status()).toContain("Make a copy");
+    expect(status({}, true, false)).not.toContain("View only");
+    expect(status({}, true, false)).not.toContain("Make a copy");
+  });
+
+  it("says why nobody can change it while its owner's account is deactivated, and that it still runs only to whoever may run it", () => {
+    const frozen = status({ ownerDeactivated: true }, true);
+    expect(frozen).toContain("Read-only for now");
+    expect(frozen).toContain("Ilse’s account is deactivated, so nobody can change this workflow. An admin can turn the account back on. You can still run it.");
+    expect(frozen).toContain("Make a copy");
+    expect(frozen).not.toContain("View only");
+    expect(status({ ownerDeactivated: true })).not.toContain("You can still run it.");
+  });
+
+  it("leaves a template's page its own Make a copy", () => {
+    const template = asViewer(<TemplateCanvas value={{ read: () => Promise.reject(new Error("unused")), pane: null }}><CanvasSaveStatus /></TemplateCanvas>);
+    expect(template).toContain("View only");
+    expect(template).not.toContain("Make a copy");
   });
 
   it("drops Add data and the lock's banner from the pane, keeping its sources and tools", () => {
@@ -95,14 +123,27 @@ describe("the view-only canvas", () => {
 
   it("drops Run all from the header's run chrome", () => {
     const dock = (viewOnly: boolean) => asViewer(
-      <RunDock runner={runner} refusal={null} onRunAll={() => {}} onDismissRefusal={() => {}} />, viewOnly);
+      <RunDock runner={runner} onRunAll={() => {}} />, viewOnly);
     expect(dock(true)).not.toContain("data-run-action");
     expect(dock(false)).toContain("data-run-action");
   });
 
   it("keeps Run all on a frozen workflow's view-only canvas for whoever may still run it", () => {
-    const dock = asViewer(<RunDock runner={runner} refusal={null} onRunAll={() => {}} onDismissRefusal={() => {}} />, true, true);
+    const dock = asViewer(<RunDock runner={runner} onRunAll={() => {}} />, true, true);
     expect(dock).toContain("data-run-action");
+  });
+
+  it("has nothing to run on an empty workflow, and says so on the button", () => {
+    const dock = (empty: boolean) => asViewer(<RunDock runner={runner} onRunAll={() => {}} empty={empty} />, false);
+    expect(dock(true)).toContain('disabled=""');
+    expect(dock(true)).toContain("Nothing to run yet. Add a node first.");
+    expect(dock(false)).not.toContain("disabled");
+    expect(dock(false)).not.toContain("Nothing to run");
+  });
+
+  it("tells a Viewer how a run goes", () => {
+    const going = { ...runner, state: { ...runner.state, phase: "running", active: { id: "r", outcome: null, members: [{ state: "succeeded" }, { state: "running" }] } } } as unknown as WorkflowRunner;
+    expect(asViewer(<RunWords runner={going} />).replace(/<[^>]+>/g, "")).toBe("Running · 1 of 2 done");
   });
 
   it("drops Undo and Redo from the header and keeps the assistant's door", () => {

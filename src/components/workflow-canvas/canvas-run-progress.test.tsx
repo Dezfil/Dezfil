@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w" }));
 vi.mock("next/dynamic", () => ({ default: () => function Canvas(props: ComponentProps<typeof WorkflowCanvas>) { return <WorkflowCanvas {...props} />; } }));
 vi.mock("./workflow-read", async importOriginal => ({ ...await importOriginal<typeof import("./workflow-read")>(), readWorkflowPage: vi.fn() }));
 vi.mock("../AddDataDialog", () => ({ AddDataDialog: () => null }));
-vi.mock("./WorkflowAssistantHost", () => ({ useWorkflowAssistant: () => ({ open: false, band: "two" }) }));
+vi.mock("./WorkflowAssistantHost", () => ({ WorkflowAssistantDoor: () => null, useWorkflowAssistant: () => ({ open: false, band: "two" }) }));
 vi.mock("./CanvasFurniture", async importOriginal => ({ ...await importOriginal<typeof import("./CanvasFurniture")>(), CanvasFurniture: () => null }));
 vi.mock("./CanvasPane", () => ({ CanvasPane: () => null }));
 vi.mock("./CanvasStage", () => ({ CanvasStage: () => null }));
@@ -54,7 +54,7 @@ it("settles the mounted canvas and updates its dock when an observed run reports
   vi.stubGlobal("localStorage", { getItem: () => null });
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
   const container = host.document.createElement("div"); host.document.body.appendChild(container);
-  const actions = host.document.createElement("div"); actions.setAttribute("id", "header-actions-right"); host.document.body.appendChild(actions);
+  const actions = host.document.createElement("div"); actions.setAttribute("id", "header-actions-left"); host.document.body.appendChild(actions);
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const page: PageRead = {
@@ -86,12 +86,12 @@ it("settles the mounted canvas and updates its dock when an observed run reports
   };
   await flush(() => w.pending("GET", "/api/recipes/w/runs")[0].ok({ runs: [run] }));
   settled();
-  expect(host.document.querySelector('[data-run-dock="running"]')?.textContent).toBe("running · 0 of 2 nodes");
+  expect(host.document.querySelector('[data-run-dock="running"]')?.textContent).toBe("Running · 0 of 2 done");
   expect(host.document.querySelector('[data-flow-node="a"]')?.textContent).toBe("waiting");
   const progress: WorkflowRun = { ...run, members: run.members.map((member, i) => ({ ...member, state: i === 0 ? "succeeded" : "running" })) };
   await flush(() => w.pending("GET", "/api/recipes/w/runs/r")[0].ok({ run: progress }));
   settled();
-  expect(host.document.querySelector('[data-run-dock="running"]')?.textContent).toBe("running · 1 of 2 nodes");
+  expect(host.document.querySelector('[data-run-dock="running"]')?.textContent).toBe("Running · 1 of 2 done");
   expect(host.document.querySelector('[data-flow-node="a"]')?.textContent).toBe("up to date");
   expect(host.document.querySelector('[data-flow-node="b"]')?.textContent).toBe("running");
   const refresh = () => {

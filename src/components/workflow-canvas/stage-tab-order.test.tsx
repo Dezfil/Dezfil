@@ -75,7 +75,7 @@ function draw(): string {
       id="w" graph={graph} layout={layout} tables={[]} operations={OPERATIONS}
       onSaveState={() => {}} onEditState={() => {}} onHistory={() => {}} onLayoutWritten={() => {}}
       edits={edits} onAddData={() => {}} addSourceRequest={null} runner={runner}
-      onRunFrom={() => {}} onListingStale={() => {}} whisper={null} assistant={assistant} recipeName="Order"
+      onRunFrom={() => {}} onListingStale={() => {}} assistant={assistant} recipeName="Order"
     />,
   );
 }

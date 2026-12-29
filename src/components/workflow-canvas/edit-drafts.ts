@@ -82,4 +82,6 @@ export class EditDrafts {
     const state = [...this.failures.values()].reverse().find((f) => f.state)?.state;
     return state?.kind === "failed" ? state : null;
   };
+  /** How each failed save is sent again, oldest first. */
+  retries = (): (() => void)[] => [...this.failures.values()].flatMap(({ state }) => (state?.kind === "failed" ? [state.retry] : []));
 }

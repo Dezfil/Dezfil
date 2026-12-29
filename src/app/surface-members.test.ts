@@ -127,6 +127,8 @@ export const MEMBERS: Member[] = [
   m(STEP.chrome, "glass-chrome", C + "builder/search/SearchControl.module.css", ".field", GLASS, "the search field"),
   m(STEP.chrome, "glass-chrome", C + "builder/publish/PublishControl.module.css", '.trigger[data-published="true"]', GLASS, "Publish once published"),
   m(STEP.chrome, "glass-chrome", C + "ui/SaveStatusChip.module.css", ".chip", GLASS, "the save chip"),
+  m(STEP.chrome, "glass-chrome", C + "ui/StateCard.module.css", ".card", GLASS, "the card that says what state a document is in"),
+  m(STEP.chrome, "glass-chrome", C + "ui/StateCard.module.css", ".chip", GLASS, "the same in one line"),
   m(STEP.chrome, "glass-chrome", C + "builder/draw/draw.module.css", ".dock", GLASS, "the draw dock"),
   m(STEP.chrome, "glass-chrome", C + "builder/draw/draw.module.css", ".pill", GLASS, "the draw dock's pill"),
   // Floating glass, panel: what floats over the page and is read

@@ -1199,8 +1199,7 @@
     ],
     "inherits": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.errBadge> \"error\"",
-      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\"",
-      "src/components/builder/UnsavedFields.tsx :: UnsavedMark <span.mark> {children}"
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\""
     ]
   },
   {
@@ -1971,17 +1970,14 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .runDock",
     "elements": [
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> \"Cancelling…\"",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> \"running ·\" \"node\" {active.members.lengt",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> {outcomeLine(active)}",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> {outcomeLine(ended)}",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> {readFailure.message}",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <span.runDock> {refusal.message}"
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock>",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> \"Cancelling…\"",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(active)}",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(ended)}"
     ],
     "inherits": [
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <b> \"of\" {settledCount(active)} {active.memb",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <button.dockAction> \"Retry\"",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <button.dockAction> \"Retry\" #2"
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <b> \"of\" {settledCount(active)} {active.memb",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\""
     ]
   },
   {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { IconButton } from "./IconButton";
 import { WarnIcon, XIcon } from "./icons";
 import styles from "./StateCard.module.css";
@@ -64,6 +64,7 @@ export function StateCard({
 }: StateWords & Rest & {
   /** Given when the card may be put away; without it, it stays. */
   onClose?: () => void;
+  ref?: Ref<HTMLDivElement>;
 }) {
   const titleId = useId();
   return (
@@ -148,19 +149,32 @@ export function NotSavedMark({ className }: { className?: string }) {
 }
 
 /**
- * What a card says, said aloud as it appears. A live region has to be there
- * before its words change, so this stays mounted while cards come and go,
- * and the card itself is no live region: its buttons and its list are not
+ * What a card says, said aloud once as it appears. A live region has to be
+ * there before its words change, so this stays mounted while cards come and
+ * go, and the card itself is no live region: its buttons and its list are not
  * read out with it. A failure interrupts; anything else waits its turn.
  */
-export function StateNews({ words, urgent = false }: { words: string | null; urgent?: boolean }) {
+export function StateNews({ of, words, urgent = false }: {
+  /** What the card is about, null without one. Words that change later, with
+   * what is typed, are not said again until this does. */
+  of: string | null;
+  words: string;
+  urgent?: boolean;
+}) {
+  const [said, setSaid] = useState<{ of: string | null; words: string }>({ of: null, words: "" });
+  useEffect(() => {
+    if (said.of === of) return;
+    const timer = setTimeout(() => setSaid({ of, words }), 0);
+    return () => clearTimeout(timer);
+  }, [of, said, words]);
+  const now = of !== null && said.of === of ? said.words : null;
   return (
     <>
       <span className={styles.news} aria-live="polite" data-state-news>
-        {urgent ? null : words}
+        {urgent ? null : now}
       </span>
       <span className={styles.news} aria-live="assertive" data-state-news="urgent">
-        {urgent ? words : null}
+        {urgent ? now : null}
       </span>
     </>
   );

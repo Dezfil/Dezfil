@@ -7,73 +7,49 @@ import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered } from "./view-only";
 import styles from "./WorkflowCanvas.module.css";
 
+export const NOTHING_TO_RUN = "Nothing to run yet. Add a node first.";
+
 /**
- * The frame's run chrome: the primary action that is *Run all* until a
- * run is in flight and *Cancel* while one is, at the header's far right
- * on the reference's chrome treatment; the dock's words stand before it,
- * between it and the theme toggle, saying running · N of M nodes,
- * Cancelling…, then the outcome line that stays until the next run; a
- * read that could not be made offers Retry there; a refusal at the
- * action says the API's reason with Retry where a retry can succeed.
- * Never the save whisper.
+ * How the run is going, in words: they stand at the left end of the header's
+ * buttons, so no button moves when they come, change or go. The outcome
+ * stays until the next run. What went wrong stands on the canvas.
  */
-export function RunDock({
-  runner,
-  refusal,
-  onRunAll,
-  onDismissRefusal,
-}: {
+export function RunWords({ runner }: { runner: WorkflowRunner }) {
+  const { active, phase, ended } = runner.state;
+  const inFlight = active !== null && active.outcome === null;
+  const words = phase === "cancelling" ? (
+    <span className={styles.runDock} data-run-dock="cancelling">Cancelling…</span>
+  ) : inFlight ? (
+    <span className={styles.runDock} data-run-dock="running">
+      <span className={styles.spin} aria-hidden="true" />
+      <span>Running · <b>{settledCount(active)} of {active.members.length}</b> done</span>
+    </span>
+  ) : phase === "settling" && active ? (
+    <span className={styles.runDock} data-run-dock="settling">{outcomeLine(active)}</span>
+  ) : ended ? (
+    <span className={styles.runDock} data-run-dock="ended" data-outcome={ended.outcome ?? undefined}>{outcomeLine(ended)}</span>
+  ) : null;
+  // The live region stands before its words come, so they are read out.
+  return <span role="status" data-run-words>{words}</span>;
+}
+
+/**
+ * The primary action at the header's far right: *Run all* until a run is in
+ * flight, *Cancel* while one is.
+ */
+export function RunDock({ runner, onRunAll, empty = false }: {
   runner: WorkflowRunner;
-  /** A start the API refused, shown at the action. */
-  refusal: { message: string; retry: (() => void) | null } | null;
   onRunAll: () => void;
-  onDismissRefusal: () => void;
+  /** There is no step to run. */
+  empty?: boolean;
 }) {
   // A Viewer watches a run's progress and starts or stops none.
   const runs = useRunsOffered();
-  const { active, phase, ended, readFailure } = runner.state;
+  const { active, phase } = runner.state;
   const inFlight = active !== null && active.outcome === null;
   const busy = phase === "starting" || phase === "cancelling";
   return (
     <span className={styles.runChrome} data-run-chrome data-phase={phase}>
-      {readFailure ? (
-        <span className={styles.runDock} data-tone="bad" role="status" data-run-dock="unreachable">
-          {readFailure.message}
-          <button type="button" className={styles.dockAction} onClick={readFailure.retry}>
-            Retry
-          </button>
-        </span>
-      ) : phase === "cancelling" ? (
-        <span className={styles.runDock} role="status" data-run-dock="cancelling">
-          Cancelling…
-        </span>
-      ) : inFlight && active ? (
-        <span className={styles.runDock} role="status" data-run-dock="running">
-          <span className={styles.spin} aria-hidden="true" />
-          running · <b>{settledCount(active)} of {active.members.length}</b> node{active.members.length === 1 ? "" : "s"}
-        </span>
-      ) : phase === "settling" && active ? (
-        <span className={styles.runDock} role="status" data-run-dock="settling">
-          {outcomeLine(active)}
-        </span>
-      ) : ended ? (
-        <span className={styles.runDock} role="status" data-run-dock="ended" data-outcome={ended.outcome ?? undefined}>
-          {outcomeLine(ended)}
-        </span>
-      ) : null}
-      {refusal ? (
-        <span className={styles.runDock} data-tone="bad" role="alert" data-run-refusal>
-          {refusal.message}
-          {refusal.retry ? (
-            <button type="button" className={styles.dockAction} onClick={refusal.retry}>
-              Retry
-            </button>
-          ) : null}
-          <button type="button" className={styles.dockAction} onClick={onDismissRefusal} aria-label="Dismiss">
-            <XIcon />
-          </button>
-        </span>
-      ) : null}
       {!runs ? null : inFlight ? (
         <Button
           variant="danger"
@@ -93,7 +69,8 @@ export function RunDock({
           className={styles.runAction}
           onClick={onRunAll}
           busy={phase === "starting"}
-          disabled={busy || phase === "settling"}
+          disabled={busy || phase === "settling" || empty}
+          title={empty ? NOTHING_TO_RUN : undefined}
           data-run-action="run-all"
         >
           <PlayIcon /> Run all

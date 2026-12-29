@@ -6,7 +6,7 @@ import { installDomHost, type HostElement } from "./testing/dom-host";
 import { DISCARD_MESSAGE, DocumentSequence } from "./document-sequence";
 import { BuilderStaleNotice } from "./builder/BuilderStaleNotice";
 import type { useBuilderMutations } from "./builder/use-builder-mutations";
-import { CanvasStaleStatus } from "./workflow-canvas/CanvasStaleStatus";
+import { StaleCard } from "./workflow-canvas/StaleCard";
 import { CanvasRecoveryContext } from "./workflow-canvas/WorkflowRecovery";
 import { WorkflowDocument } from "./workflow-canvas/workflow-document";
 
@@ -30,6 +30,8 @@ const ENDED = [
 const STALE = [409, "stale_revision", "This item has changed. Reload it before trying again."] as const;
 const SAYS_STALE = "This item has changed. Reload it before trying again.";
 const SAYS_ENDED = "You can no longer edit this item. Reload the page to continue.";
+
+const MOVED = [{ id: "n", kind: "step" as const, name: "Buffer", facts: ["Moved."] }];
 
 const MAP = { id: "m", name: "Map", basemap: "light", basemapLayers: null, layers: [], widgets: [], editRevision: "fresh" } as unknown as MapWithLayers;
 
@@ -105,7 +107,7 @@ async function haltedCanvas([status, code, message]: readonly [number, string, s
   await document.writeFetch("/api/recipes/w/steps/n", { method: "PATCH", body: "{}" });
   expect(document.stale).toBe(true);
   const recover = vi.fn(async () => {});
-  await act(async () => root.render(<CanvasRecoveryContext.Provider value={{ document, recover }}><CanvasStaleStatus /></CanvasRecoveryContext.Provider>));
+  await act(async () => root.render(<CanvasRecoveryContext.Provider value={{ document, recover }}><StaleCard changes={MOVED} /></CanvasRecoveryContext.Provider>));
   return recover;
 }
 
@@ -140,22 +142,31 @@ describe("the builder's halted notice", () => {
   });
 });
 
-describe("the workflow canvas's halted status", () => {
+describe("the workflow canvas's halted card", () => {
+  const TITLE_ENDED = "You can no longer edit this workflow", TITLE_STALE = "A newer version of this workflow was saved";
+  /** Reload…, then the red button that drops the changes. */
+  async function dropAndReload() {
+    await act(async () => { buttons("Reload…")[0].click(); });
+    expect(container.textContent).toContain("Reload and drop your changes?");
+    expect(container.textContent).toContain("BufferMoved.");
+    await act(async () => { buttons("Drop my changes and reload")[0].click(); await new Promise(resolve => setTimeout(resolve, 0)); });
+  }
+
   it.each(ENDED)("says the person can no longer edit once an edit is refused as %s", async (_name, ...refusal) => {
     await haltedCanvas(refusal);
-    expect(container.textContent).toContain(SAYS_ENDED);
-    expect(container.textContent).not.toContain(SAYS_STALE);
+    expect(container.textContent).toContain(TITLE_ENDED);
+    expect(container.textContent).not.toContain(TITLE_STALE);
   });
 
-  it("says the item has changed after a stale revision", async () => {
+  it("says a newer version was saved after a stale revision", async () => {
     await haltedCanvas(STALE);
-    expect(container.textContent).toContain(SAYS_STALE);
-    expect(container.textContent).not.toContain(SAYS_ENDED);
+    expect(container.textContent).toContain(TITLE_STALE);
+    expect(container.textContent).not.toContain(TITLE_ENDED);
   });
 
   it.each(ENDED)("reloads the page once an edit is refused as %s, without recovering in place or the browser asking again", async (_name, ...refusal) => {
     const recover = await haltedCanvas(refusal);
-    await reloadTwice();
+    await dropAndReload();
     expect(reload).toHaveBeenCalledOnce();
     expect(asked).toBe(false);
     expect(recover).not.toHaveBeenCalled();
@@ -163,7 +174,7 @@ describe("the workflow canvas's halted status", () => {
 
   it("recovers in place after a stale revision, and leaves the page where it is", async () => {
     const recover = await haltedCanvas(STALE);
-    await reloadTwice();
+    await dropAndReload();
     expect(reload).not.toHaveBeenCalled();
     expect(recover).toHaveBeenCalledOnce();
   });

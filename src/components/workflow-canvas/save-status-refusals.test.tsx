@@ -18,7 +18,7 @@ let canvas: ComponentProps<typeof WorkflowCanvas>;
 vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w" }));
 vi.mock("next/dynamic", () => ({ default: () => function Canvas(props: ComponentProps<typeof WorkflowCanvas>) {
   canvas = props;
-  return <CanvasSaveStatus whisper={props.whisper ?? null} />;
+  return <CanvasSaveStatus />;
 } }));
 vi.mock("./workflow-read", async original => ({ ...await original<typeof import("./workflow-read")>(), readWorkflowPage: vi.fn() }));
 vi.mock("../AddDataDialog", () => ({ AddDataDialog: () => null }));
@@ -90,25 +90,29 @@ it("saves after a lost restoration response and keeps a new failure's Retry past
   await flush(() => w.pending("POST", "/api/recipes/w/steps")[0].cut());
   await inverse;
   const line = () => host.document.querySelector('[data-save-status="whisper"]');
-  expect(line()?.textContent).toBe("Couldn’t saveRetry");
-  await flush(() => line()!.querySelector("button")!.click());
+  const card = () => host.document.querySelector("[data-failed-save]");
+  const FAILED = "Couldn’t save your last changeIt is not stored on the server.Try again";
+  expect(card()?.textContent).toBe(FAILED);
+  expect(line()?.textContent).toBe("");
+  await flush(() => card()!.querySelector("button")!.click());
   await act(async () => { await inverse; await canvas.edits.idle(); });
   const start = { ...storedLayout.steps };
   await flush(() => saves.save({ positions: { ...start, buf: { x: 328, y: 64 } }, notes: [] }));
   expect(line()?.textContent).toBe("Saved");
+  expect(card()).toBeNull();
   expect(w.calls.filter(call => call.method === "POST")).toHaveLength(1);
   expect(storedRecipe.steps.map(step => step.id)).toEqual(["buf", "new"]);
   expect(canvas.edits.document!.stale).toBe(false);
 
   refuseLayout = true;
   await flush(() => saves.save({ positions: start, notes: [] }));
-  expect(line()?.textContent).toBe("Couldn’t saveRetry");
+  expect(card()?.textContent).toBe(FAILED);
   await act(async () => { await vi.advanceTimersByTimeAsync(1800); });
-  expect(line()?.textContent).toBe("Couldn’t saveRetry");
-  expect(line()!.getAttribute("data-on")).toBe("true");
+  expect(card()?.textContent).toBe(FAILED);
   refuseLayout = false;
-  await flush(() => line()!.querySelector("button")!.click());
+  await flush(() => card()!.querySelector("button")!.click());
   expect(line()?.textContent).toBe("Saved");
+  expect(card()).toBeNull();
   expect(storedLayout.steps).toEqual(start);
 });
 function inputHandlers(element: HostElement) {
@@ -119,7 +123,7 @@ function inputHandlers(element: HostElement) {
   };
 }
 
-it.each(["saved", "refused", "stale"] as const)("a queued rename leaves Saving after its %s response, with the chip on", async outcome => {
+it.each(["saved", "refused", "failed", "stale"] as const)("a queued rename leaves Saving after its %s response, and says what became of the name", async outcome => {
   vi.useFakeTimers();
   const host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout });
@@ -154,32 +158,46 @@ it.each(["saved", "refused", "stale"] as const)("a queued rename leaves Saving a
   await preceding;
   const rename = w.pending("PATCH", "/api/recipes/w")[0];
   expect(rename.headers.get("X-Edit-Revision")).toBe("layout");
-  const sentence = outcome === "saved" ? "Saved" : outcome === "stale" ? STALE_MESSAGE : "The name could not be filed.";
   await flush(() => {
     if (outcome === "saved") rename.ok({ recipe: { ...page.recipe, name: "Renamed", editRevision: "renamed" }, editRevision: "renamed" });
-    else rename.refuse(outcome === "stale" ? 409 : 500, outcome === "stale" ? "stale_revision" : "internal", sentence);
+    else if (outcome === "stale") rename.refuse(409, "stale_revision", STALE_MESSAGE);
+    else rename.refuse(outcome === "failed" ? 500 : 400, outcome === "failed" ? "internal" : "invalid", "The name could not be filed.");
   });
-  if (outcome === "stale") await flush(() => {
-    w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, name: "Theirs", editRevision: "foreign" } });
-    w.pending("GET", "/api/recipes/w/layout")[0].ok({ layout: { ...page.layout, editRevision: "foreign" } });
-  });
-  const settled = outcome === "stale" ? host.document.querySelector('[data-save-status="stale"]')! : line();
-  expect(settled.getAttribute("data-on")).toBe("true");
-  expect(settled.textContent).toBe(outcome === "stale" ? `${sentence}Reload` : sentence);
-  expect(container.textContent).not.toContain("Saving…");
-  if (outcome === "refused") {
-    // Even a late producer notification cannot overwrite another owner's
-    // standing refusal. No concurrent document writes are needed to test it.
-    await flush(() => canvas.onSaveState!({ kind: "saved" }));
-    expect(line().getAttribute("data-on")).toBe("true");
-    expect(line().textContent).toBe(sentence);
-    await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
-    expect(line().textContent).toBe(sentence);
+  if (outcome === "stale") {
+    await flush(() => {
+      w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, name: "Theirs", editRevision: "foreign" } });
+      w.pending("GET", "/api/recipes/w/layout")[0].ok({ layout: { ...page.layout, editRevision: "foreign" } });
+    });
+    // The refusal names nobody, so the workflow is asked who saved.
+    await flush(() => w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, name: "Theirs", editRevision: "foreign",
+      lastChangedAt: "2026-12-29T10:00:00.000Z", lastChangedBy: { name: "Jonas Weber", sqlName: "jonas_weber" } } }));
   }
-  await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-  if (outcome === "stale") expect(settled.getAttribute("data-on")).toBe("true");
-  else expect(line().getAttribute("data-on")).toBeNull();
+  const cards = () => container.querySelectorAll("[data-state-card]").map(card => card.textContent);
   expect(container.textContent).not.toContain("Saving…");
+  if (outcome === "saved") {
+    expect(line().getAttribute("data-on")).toBe("true");
+    expect(line().textContent).toBe("Saved");
+    expect(cards()).toEqual([]);
+    expect(crumb.textContent).toContain("Renamed");
+  } else {
+    expect(line().textContent).toBe("");
+    // The header keeps the name the server has.
+    expect(crumb.querySelector("button")!.textContent).toBe("Workflow");
+  }
+  if (outcome === "stale") expect(cards()).toEqual(["Jonas saved a newer version of this workflowYour last change is not saved.Reload"]);
+  if (outcome === "refused") expect(cards()).toEqual(["Couldn’t save the new name“Renamed” is not saved. The name could not be filed."]);
+  if (outcome === "failed") expect(cards()).toEqual(["Couldn’t save the new name“Renamed” is not saved. The workflow is still called “Workflow”.Try again"]);
+  // Another save that is stored says nothing of the name.
+  const standing = cards();
+  if (outcome === "refused" || outcome === "failed") await flush(() => canvas.onSaveState!({ kind: "saved" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+  expect(cards()).toEqual(standing);
+  expect(line().getAttribute("data-on")).toBeNull();
+  if (outcome !== "failed") return;
+  await flush(() => container.querySelector("[data-failed-rename]")!.querySelectorAll("button").find(button => button.textContent === "Try again")!.click());
+  await flush(() => w.pending("PATCH", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, name: "Renamed", editRevision: "renamed" }, editRevision: "renamed" }));
+  expect(cards()).toEqual([]);
+  expect(crumb.textContent).toContain("Renamed");
 });
 
 it("a rename the server has no time for says so in its own line, and once that it is saved", async () => {

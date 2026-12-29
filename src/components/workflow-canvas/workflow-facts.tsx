@@ -23,7 +23,7 @@ export interface WorkflowFacts {
   operations: readonly OperationDef[];
   /** What is typed into the steps and not on the server. */
   drafts: EditDrafts | null;
-  /** A new name that could not be saved. */
+  /** A new name that is not saved. */
   newName: string | null;
   /** Who saved the newer version a save was refused for: undefined while
    * that is being asked, null when it cannot be told. */

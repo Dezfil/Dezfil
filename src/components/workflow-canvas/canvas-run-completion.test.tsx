@@ -11,7 +11,7 @@ import { useWorkflowEditorPort } from "./use-workflow-editor-port";
 import type { DocumentEditorPort } from "../document-editor-context";
 import { RecipeEditor } from "./use-recipe-edits";
 import { RunContext, useRunner } from "./run-context";
-import { RunDock } from "./RunDock";
+import { RunWords } from "./RunDock";
 import type { PageRead } from "./workflow-read";
 import type { WorkflowRun } from "./run-overlay";
 import { wire } from "./fetch-wire";
@@ -34,7 +34,7 @@ it.each(["completed", "failed"] as const)("ends a canvas-started run when an emb
   let runner!: WorkflowRunner;
   let embedded!: DocumentEditorPort;
   function EmbeddedDock() {
-    return <RunDock runner={useRunner()} refusal={null} onRunAll={() => {}} onDismissRefusal={() => {}} />;
+    return <RunWords runner={useRunner()} />;
   }
   function CanvasRun() {
     const [, setLive] = useState<PageRead | null>({ recipe, layout, tables: [], operations: [] });

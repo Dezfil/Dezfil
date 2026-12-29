@@ -22,6 +22,7 @@ import type { WorkflowStage } from "./WorkflowStage";
  * canvas's own component between the two ports, as the library does.
  */
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("./CanvasPane", () => ({ CanvasPane: () => null }));
 vi.mock("./CanvasResults", () => ({ CanvasResults: () => null }));
 vi.mock("./CanvasGrid", () => ({ CanvasGrid: () => null }));
@@ -75,7 +76,7 @@ const canvas = (
     id="w" graph={graphOf(RACKS)} layout={{ ...layoutOf(RACKS_ARRANGED), editRevision: "saved" }} tables={[]} operations={OPERATIONS}
     onSaveState={() => {}} onEditState={() => {}} onHistory={() => {}} onLayoutWritten={() => {}}
     edits={edits} onAddData={() => {}} addSourceRequest={null} runner={runner}
-    onRunFrom={() => {}} onListingStale={() => {}} whisper={null} assistant={assistant} recipeName="Order"
+    onRunFrom={() => {}} onListingStale={() => {}} assistant={assistant} recipeName="Order"
   />
 );
 const seam = { read: async () => { throw new Error("not read here"); }, pane: <aside /> };

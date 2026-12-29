@@ -1,15 +1,8 @@
-import type { SaveState } from "./use-layout-saves";
-
+/** The line that says a save is on its way or done, or what became of an
+ * import. A save that failed is no line: it stands as a card. */
 export interface Whisper {
   owner: "rename" | "layout" | "recipe" | "import";
   text: string;
-  tone?: "bad";
-  action?: { label: string; run: () => void };
-}
-
-export function savedWhisper(current: Whisper | null, owner: "layout" | "recipe", failure?: SaveState | null): Whisper | null {
-  if (failure?.kind === "failed") return { owner: "recipe", text: "Couldn’t save", tone: "bad", action: { label: "Retry", run: failure.retry } };
-  return current === null || current.tone !== "bad" || current.owner === owner
-    ? { owner, text: "Saved" }
-    : current;
+  /** Said while a save is out. */
+  saving?: boolean;
 }

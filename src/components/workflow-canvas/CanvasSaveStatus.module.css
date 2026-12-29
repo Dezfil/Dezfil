@@ -7,10 +7,17 @@
 .canvasCorner {
   top: var(--canvas-overlay-top);
   left: calc(var(--canvas-overlay-left) + 46px);
-  /* The band the chip may use, to the canvas's own gutter: a long
-     failure wraps inside the stage rather than off it. */
-  right: var(--gutter);
+  /* The band the cards and the chip may use, to the canvas's own gutter or
+     to what an open panel leaves: a long failure wraps inside the stage
+     rather than off it. */
+  right: calc(var(--gutter) + var(--covered, 0px));
   /* The stack's own layer: the chip is chrome too,
      and a failure carrying Retry must not fall behind a note's menu. */
   z-index: 8;
+}
+
+/* Cards stand one under the other. The line under them keeps no room while
+   it rests, so the space is the card's own. */
+.canvasCorner > :is([data-state-card], [data-state-chip]) {
+  margin-bottom: 8px;
 }

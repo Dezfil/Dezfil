@@ -124,7 +124,7 @@
 /* The changes a reload would drop. A long list scrolls inside the card, so
    the buttons under it are always in reach. */
 .list {
-  max-height: min(38vh, 320px);
+  max-height: min(30vh, 320px);
   margin: 8px 0 0;
   padding: 0;
   overflow-y: auto;
