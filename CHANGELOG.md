@@ -44,8 +44,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When somebody saved a map before you, the map names them and what of yours is not saved.
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
   your changes one by one, with your texts to copy.
-- A save on a map that failed says so in a card over the map, with the reason and what
-  went back. It was a note at the foot of a panel.
+- A save on a map that failed keeps your change on the page, marked **unsaved**. A card over
+  the map says why it failed, and **Try again** sends exactly this change once more, on top
+  of what you saved since. **Dismiss** takes it back. It was a note at the foot of a panel,
+  and the change was gone.
+- **Saving…** is quiet grey. Amber is left for what is not saved.
 - Whoever may only view a map reads **View only** on it, with **Make a copy**. While its
   owner's account is deactivated, the map says that, and who can turn the account back on.
 - A layer whose dataset is not shared with you is no longer shown as an error. The panel,

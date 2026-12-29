@@ -84,7 +84,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
     }],
     ["basemap", async () => {
       expect(button("Dark").getAttribute("data-active")).toBe("true");
-      await flush(() => button("Dark").click());
+      await flush(() => button("Light").click());
     }],
     ["widgets", async () => {
       await flush(() => find("[data-add-widget-row]").click());
@@ -102,9 +102,10 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
       for (const read of w.pending("GET", "/api/maps/m/history")) read.ok(history);
     });
     expect(editor.sequence.revision).toBe("accepted");
-    expect(find("output").textContent).toBe("first,accepted");
+    expect(find("output").textContent).toBe(name === "widgets" ? "first,accepted,x" : "first,accepted");
     await flush(() => button("Dismiss").click());
     expect(banner()).toBeNull();
+    expect(find("output").textContent).toBe("first,accepted");
   }
 
   const key = (repeat: boolean) => host.window.dispatchEvent({ type: "keydown", key: "z", ctrlKey: true, repeat, target: null, preventDefault() {} } as unknown as { type: string });

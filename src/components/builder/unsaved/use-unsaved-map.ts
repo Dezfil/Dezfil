@@ -3,32 +3,38 @@
 import { useMemo, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
+import type { KeptChanges } from "../builder-drafts";
 import type { LegendLiveText } from "../LegendTab";
 import { layerFieldChanges, mapChanges, withTypedLegend } from "./map-changes";
 import { NOTHING_UNSAVED, type UnsavedOnMap } from "./marks";
 
-/** What a refused save left on this page, for the card, its list and the
- * marks. Nothing before a refusal: a save on its way is not unsaved work. */
-export function useUnsaved({ stale, saved, held, typed }: {
+/** What a refused save left on this page, for the cards, their list and the
+ * marks. Nothing before a refusal: a save on its way is not unsaved work, and
+ * neither is what is being typed while the map can still be saved. */
+export function useUnsaved({ stale, kept, saved, held, typed }: {
   stale: boolean;
+  /** What was refused while the map can still be saved. */
+  kept: KeptChanges | null;
   saved: MapWithLayers | null;
   held: MapWithLayers | null;
   typed: Record<string, LegendLiveText>;
 }): Omit<UnsavedOnMap, "saver" | "ask"> {
   const [open, setOpen] = useState<MapWidget | null>(null);
   return useMemo(() => {
-    if (!stale || !saved || !held) return { ...NOTHING_UNSAVED, onOpenWidget: setOpen };
-    const before = new Map(saved.layers.map((layer) => [layer.id, layer]));
-    const docked = JSON.stringify(saved.timeline) !== JSON.stringify(held.timeline) ? [saved.timeline?.layerId, held.timeline?.layerId] : [];
+    const now = stale ? (saved && held ? { saved, held, typed, open } : null) : kept && { saved: kept.saved, held: kept.held, typed: {}, open: null };
+    if (!now) return { ...NOTHING_UNSAVED, onOpenWidget: setOpen };
+    const before = new Map(now.saved.layers.map((layer) => [layer.id, layer]));
+    const [was, is] = [now.saved.timeline, now.held.timeline];
+    const docked = JSON.stringify(was) !== JSON.stringify(is) ? [was?.layerId, is?.layerId] : [];
     return {
-      changes: mapChanges({ saved, held, typed, open }),
-      layers: new Map(held.layers.flatMap((layer) => {
-        const was = before.get(layer.id), after = withTypedLegend(layer, typed[layer.id]);
+      changes: mapChanges(now),
+      layers: new Map(now.held.layers.flatMap((layer) => {
+        const was = before.get(layer.id), after = withTypedLegend(layer, (now.typed as typeof typed)[layer.id]);
         // The timeline is switched on where the layer's filter stands.
         const fields = was ? [...layerFieldChanges(was, after), ...(docked.includes(layer.id) ? [{ path: "timeline", words: "" }] : [])] : [];
         return was && fields.length ? [[layer.id, { before: was, after, fields }] as const] : [];
       })),
       onOpenWidget: setOpen,
     };
-  }, [stale, saved, held, typed, open]);
+  }, [stale, kept, saved, held, typed, open]);
 }

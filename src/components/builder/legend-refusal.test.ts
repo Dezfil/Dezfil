@@ -47,17 +47,21 @@ function setup(legendAttrs: Record<string, string | null> | null = null) {
   return { h, w, stored, drawnTitle, type, save, map: () => map };
 }
 
-it("takes a refused legend title off the drawn legend: the stored title returns, the failure line stays", async () => {
+it("keeps a refused legend title drawn, says why, and gives the stored one back when it is dismissed", async () => {
   const c = setup();
   c.type("Refused title");
   c.save("Refused title");
   expect(c.drawnTitle()).toBe("Refused title");
   c.w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "legendTitle is too long.");
   await c.w.settle();
-  expect(c.map().layers[0].legendTitle).toBe("Stored title");
-  expect(c.drawnTitle()).toBe("Stored title");
+  expect(c.map().layers[0].legendTitle).toBe("Refused title");
+  expect(c.drawnTitle()).toBe("Refused title");
+  // The page holds it, so nothing is left of the text being typed.
   expect(c.h.value.legendLive.a?.legendTitle).toBeUndefined();
-  expect(c.h.value.failures["layer:a"]).toBe("legendTitle is too long. Harbours is back as it was before.");
+  expect(c.h.value.kept?.lanes).toMatchObject([{ lane: "layer:a", reason: "legendTitle is too long.", trying: false }]);
+  c.h.value.dismissKept("layer:a");
+  expect(c.drawnTitle()).toBe("Stored title");
+  expect(c.h.value.kept).toBeNull();
 });
 
 it("keeps a newer title saved behind the refused one drawn until its own answer", async () => {
@@ -91,7 +95,7 @@ it("keeps the refused title drawn when the map changed elsewhere, for copying be
   expect(c.h.value.legendLive.a?.legendTitle).toBe("Refused title");
 });
 
-it("takes a refused variable name off the legend while a variable name saved behind it stays, through that save's answer", async () => {
+it("keeps a refused variable name on the legend while one saved behind it is stored without it", async () => {
   const c = setup({ fill: "Stored fill" });
   // The Legend tab sends every variable name it holds; the lane keeps only
   // what each save changed, so the radius save carries no fill of its own.
@@ -105,16 +109,18 @@ it("takes a refused variable name off the legend while a variable name saved beh
   expect(attrs()).toEqual({ fill: "Refused fill", radius: "Queued radius" });
   c.w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "legendAttrs is not valid.");
   await c.w.settle();
-  expect(attrs(), "the refused fill name stayed on the legend").toEqual({ fill: "Stored fill", radius: "Queued radius" });
+  expect(attrs(), "the refused fill name left the legend").toEqual({ fill: "Refused fill", radius: "Queued radius" });
   const next = c.w.pending("PATCH", "/api/layers/a")[0];
   expect(next.body).toEqual({ legendAttrs: { fill: "Stored fill", radius: "Queued radius" } });
   next.ok({ ...c.stored, legendAttrs: { fill: "Stored fill", radius: "Queued radius" }, editRevision: "radius" });
   await c.w.settle();
-  expect(attrs()).toEqual({ fill: "Stored fill", radius: "Queued radius" });
+  expect(attrs()).toEqual({ fill: "Refused fill", radius: "Queued radius" });
   expect(c.h.value.legendLive.a).toBeUndefined();
+  c.h.value.dismissKept("layer:a");
+  expect(attrs()).toEqual({ fill: "Stored fill", radius: "Queued radius" });
 });
 
-it("keeps a variable name typed since a refused one on the legend, and the stored one where nothing was typed", async () => {
+it("keeps a variable name typed since a refused one on the legend beside it", async () => {
   const c = setup({ fill: "Stored fill" });
   c.h.value.onLegendLive("a", { legendAttrs: { fill: "Refused fill" } });
   c.h.value.tab.onAttrs("a", { fill: "Refused fill" });
@@ -124,8 +130,8 @@ it("keeps a variable name typed since a refused one on the legend, and the store
   c.h.render();
   c.w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "legendAttrs is not valid.");
   await c.w.settle();
-  expect(legendItems(c.h.render().legend)[0]?.attrs).toEqual({ fill: "Stored fill", radius: "Typed radius" });
-  expect(c.h.value.legendLive.a?.legendAttrs).toEqual({ fill: "Stored fill", radius: "Typed radius" });
+  expect(legendItems(c.h.render().legend)[0]?.attrs).toEqual({ fill: "Refused fill", radius: "Typed radius" });
+  expect(c.h.value.legendLive.a?.legendAttrs).toEqual({ fill: "Refused fill", radius: "Typed radius" });
 });
 
 /** The map as the server reads it back, at the revision the editor last saw. */
@@ -148,20 +154,6 @@ it("keeps a lost legend title drawn and sends it again once the map read back sh
   expect(c.map().layers[0].legendTitle).toBe("Lost title");
   expect(c.drawnTitle()).toBe("Lost title");
   expect(c.h.value.failures["layer:a"]).toBeUndefined();
-});
-
-it("keeps a variable name typed since a refused one on the legend, and the stored one in the place of the refused one", async () => {
-  const c = setup({ fill: "Stored fill" });
-  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Refused fill" } });
-  c.h.value.tab.onAttrs("a", { fill: "Refused fill" });
-  c.h.render();
-  // Typed since, not saved yet.
-  c.h.value.onLegendLive("a", { legendAttrs: { fill: "Refused fill", radius: "Typed radius" } });
-  c.h.render();
-  c.w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "legendAttrs.fill is too long.");
-  await c.w.settle();
-  expect(legendItems(c.h.render().legend)[0]?.attrs, "the legend kept a name the server never stored").toEqual({ fill: "Stored fill", radius: "Typed radius" });
-  expect(c.h.value.legendLive.a?.legendAttrs).toEqual({ fill: "Stored fill", radius: "Typed radius" });
 });
 
 it("keeps a lost legend title drawn once the map read back shows it stored", async () => {

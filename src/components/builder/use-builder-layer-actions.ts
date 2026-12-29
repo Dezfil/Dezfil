@@ -2,6 +2,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import type { MapWithLayers, Layer } from "@/lib/metadata/maps";
 import type { HistoryAvailability } from "@/lib/metadata/history";
+import { layersInOrder } from "./builder-drafts";
 import { refusedAct } from "./unsaved/refused-save";
 import { drawState, setDrawSelection } from "./draw/draw-mode";
 import type { DrawIntegration } from "./draw/use-draw-integration";
@@ -87,7 +88,9 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
         const layers = bottomUpIds.flatMap((id) => byId.get(id) ?? []);
         return layers.length === m.layers.length ? { ...m, layers } : m;
       });
-      void patchMap({ layerOrder: bottomUpIds });
+      // Over the layers there are when it is stored: one may have come or
+      // gone since.
+      void patchMap((stored) => ({ layerOrder: stored ? layersInOrder(stored.layers, bottomUpIds).map((layer) => layer.id) : bottomUpIds }));
     },
     [mapFieldEditedAtRef, patchMap, truthSeqRef, setMap],
   );
