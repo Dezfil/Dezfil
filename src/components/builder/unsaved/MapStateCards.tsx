@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { StaleDocumentCard } from "../../document-states/StaleDocumentCard";
 import { Button } from "../../ui/Button";
 import { StateCard, StateNews } from "../../ui/StateCard";
@@ -22,6 +23,8 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
 } & Pick<BuilderRecoveryProps, "onRecovered">) {
   const { stale, sequence, failures, failureTitles, clearFailure } = mutations;
   const { unsaved, askLater } = states;
+  // A map can go out of reach after it was refused, by the reload itself.
+  const ended = useSyncExternalStore(sequence.subscribe, sequence.lost, sequence.lost);
   const reload = async () => {
     try {
       const seed = await readBuilderRecovery(mapId);
@@ -41,7 +44,7 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
   return (
     <>
       {stale && (
-        <StaleDocumentCard noun="map" stale={stale} ended={sequence.accessLost} saver={unsaved.saver} changes={unsaved.changes}
+        <StaleDocumentCard noun="map" stale={stale} ended={ended} saver={unsaved.saver} changes={unsaved.changes}
           told={refusedWords(unsaved.changes)} onAsk={askLater} onReload={reload} />
       )}
       <StateNews of={failed.length ? `${failed[0].nth}` : null} urgent words={failed.length ? `${failed[0].title}. ${failed[0].text}` : ""} />

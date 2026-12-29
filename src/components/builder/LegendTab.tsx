@@ -200,7 +200,7 @@ export function LegendTab({
         // Contextual reveal (the working habit): the reset exists only
         // while there is a manual order to reset.
         <div className={styles.orderRow}>
-          <span className={styles.orderNote}>{legendOrder !== null ? "Custom order" : "Automatic order"}<UnsavedThing id="legendOrder" /></span>
+          <WithMark mark={<UnsavedThing id="legendOrder" />}><span className={styles.orderNote}>{legendOrder !== null ? "Custom order" : "Automatic order"}</span></WithMark>
           {legendOrder !== null && <button
             type="button"
             className={styles.orderReset}

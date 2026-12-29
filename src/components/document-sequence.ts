@@ -58,6 +58,7 @@ export class DocumentSequence {
   private listeners = new Set<() => void>();
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = () => this.stale;
+  lost = () => this.accessLost;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return this.accessLost ? ACCESS_ENDED_MESSAGE : STALE_MESSAGE; }
   halt(accessLost = false) {

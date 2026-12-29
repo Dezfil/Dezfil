@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { acceptedDocumentFacts } from "../../accepted-document-facts";
 import { readApiError } from "../../api";
@@ -38,6 +38,7 @@ export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuil
   const { sequence, stale, savedMap, legendLive } = mutations;
   const read = useCallback(() => fetchMapChange(mapId), [mapId]);
   const { later, known, askLater } = useLaterVersion(sequence, stale, read);
+  useSyncExternalStore(sequence.subscribe, sequence.lost, sequence.lost);
   const reader = useSignedInSqlName();
   const found = useUnsaved({ stale, saved: savedMap, held: map, typed: legendLive });
   const ask = askOwner({ noun: "map", owner: (map as { owner?: PersonLabel } | null)?.owner, reader });

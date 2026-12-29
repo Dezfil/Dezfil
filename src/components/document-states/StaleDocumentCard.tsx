@@ -72,7 +72,9 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
     if (busy) return;
     setBusy(true);
     if (ended) { setLeaving(true); return; }
-    try { await onReload(); }
+    // Where the card still stands after it, it has something else to say: the
+    // person may no longer edit.
+    try { await onReload(); setStep("told"); }
     catch { setFailures((n) => n + 1); setStep("failed"); }
     finally { setBusy(false); }
   };

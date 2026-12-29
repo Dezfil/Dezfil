@@ -76,4 +76,6 @@ it("keeps everything where the reload fails, and says it of the connection only 
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "not_found", message: "No" } }, { status: 404 })));
   await press("Try again");
   expect([sequence.accessLost, sequence.disposed]).toEqual([true, false]);
+  expect(cards()).toEqual(["You can no longer edit this map"]);
+  expect(page.textContent).not.toContain("Jonas");
 });

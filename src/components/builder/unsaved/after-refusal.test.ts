@@ -22,7 +22,7 @@ function builder() {
   h.value.authoritativeLayersRef.current = Object.fromEntries(initial.layers.map((layer) => [layer.id, layer]));
   h.value.sequence.accept(initial);
   const lost = () => mapChanges({ saved: h.render().savedMap, held: map, typed: h.value.legendLive, open: null }).map((c) => `${c.name}: ${c.facts.join(" ")}`);
-  return { w, h, cells, lost };
+  return { w, h, cells, lost, shown: (id: string) => map.layers.find((layer) => layer.id === id)!.visible };
 }
 const STALE = [409, "stale_revision", "This item has changed. Reload it before trying again."] as const;
 
@@ -47,9 +47,10 @@ it("lists what was changed after the refusal too, and starts each gesture from w
 });
 
 it("puts one failed save back and names it, while another stands", async () => {
-  const { w, h, lost } = builder();
+  const { w, h, shown } = builder();
   const first = h.value.patchLayer("collisions", { visible: false }), second = h.value.patchLayer("gaps", { visible: false });
   await w.settle();
+  expect([shown("collisions"), shown("gaps")]).toEqual([false, false]);
   w.pending("PATCH", "/api/layers/collisions")[0].refuse(400, "invalid_request", "No."); await first; await w.settle();
   w.pending("PATCH", "/api/layers/gaps")[0].refuse(500, "internal", "boom"); await w.settle();
   // It broke over the save, so it is asked whether it stored it.
@@ -61,6 +62,6 @@ it("puts one failed save back and names it, while another stands", async () => {
   expect([h.value.failureTitles["layer:gaps"]!.nth, h.value.failureTitles["layer:collisions"]!.nth]).toEqual([2, 1]);
   h.value.clearFailure("layer:gaps");
   expect(Object.keys(h.render().failures)).toEqual(["layer:collisions"]);
-  expect(lost()).toEqual([]);
+  expect([shown("collisions"), shown("gaps")]).toEqual([true, true]);
   h.unmount();
 });

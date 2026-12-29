@@ -45,6 +45,12 @@ describe("what a reload would drop", () => {
     expect(after({}, { typed: { collisions: { legendTitle: undefined, legendLabels: [null, null] } } })).toEqual([]);
   });
 
+  it("finds a layer hidden and taken off the legend in both tabs", () => {
+    expect(afterLayer({ visible: false, inLegend: false }).map((c) => [c.tab, c.name, c.facts.join(" "), c.layerId])).toEqual([
+      ["legend", "Collisions: legend", "Taken off the legend.", "collisions"], ["layers", "Collisions", "Hidden on the map.", "collisions"],
+    ]);
+  });
+
   it("says what a layer is drawn as, in place of every setting that goes with it", () => {
     const cells: LayerViz = { type: "hexbin", cellKm: 1.2, aggregate: { fn: "count" } };
     expect(rows(afterLayer({ viz: cells }))).toEqual([["Collisions: style", "Drawn as Hex bins instead of Points."]]);

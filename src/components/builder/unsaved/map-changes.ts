@@ -95,7 +95,6 @@ function layerChanges(before: Layer, after: Layer): MapChange[] {
     ...(has.has("tooltip") ? ["Tooltip changed."] : []),
     ...(has.has("popup") ? ["Pop-up changed."] : []),
     ...(has.has("publishedFields") ? ["Published fields changed."] : []),
-    ...(has.has("inLegend") ? [after.inLegend ? "Added to the legend." : "Taken off the legend."] : []),
   ];
   const labels = [...texts(after.legendLabels ?? []), ...texts(Object.values(after.legendAttrs ?? {}))];
   const relabelled = has.has("legendLabels") || has.has("legendAttrs");
@@ -105,8 +104,9 @@ function layerChanges(before: Layer, after: Layer): MapChange[] {
       facts: [after.legendTitle || "Automatic again."], ...(after.legendTitle ? { copy: after.legendTitle, copyLabel: "Copy title" } : {}) }] : []),
     ...(relabelled ? [{ ...of, id: `${after.id}:labels`, tab: "legend" as const, name: `${after.name}: legend labels`,
       facts: [labels.join(", ") || "Automatic again."], ...(labels.length ? { copy: labels.join("\n") } : {}) }] : []),
+    ...(has.has("inLegend") ? [{ ...of, id: `${after.id}:legend`, tab: "legend" as const, name: `${after.name}: legend`, facts: [after.inLegend ? "Added to the legend." : "Taken off the legend."] }] : []),
     ...(look.length ? [{ ...of, id: `${after.id}:style`, tab: "layers" as const, name: `${after.name}: style`, facts: [`${capital(look.join(", "))}.`] }] : []),
-    ...(facts.length ? [{ ...of, id: after.id, tab: (facts.length === 1 && has.has("inLegend") ? "legend" : "layers") as RailTab, name: after.name, facts, ...(has.has("name") ? { copy: after.name, copyLabel: "Copy name" } : {}) }] : []),
+    ...(facts.length ? [{ ...of, id: after.id, tab: "layers" as const, name: after.name, facts, ...(has.has("name") ? { copy: after.name, copyLabel: "Copy name" } : {}) }] : []),
   ];
 }
 
