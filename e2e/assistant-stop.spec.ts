@@ -94,7 +94,7 @@ test.describe("Stop during execution, four cases, nothing admitted after", () =>
     await stopButton(page).click();
     await cancelled;
     // The mutation is still dispatched: the run stays running until it settles, and the pane says so.
-    await expect(pane(page).getByText("still settling", { exact: false })).toBeVisible({ timeout: 15_000 });
+    await expect(pane(page).locator("[data-pane-note]")).toContainText("still settling", { timeout: 15_000 });
     expect((await api(page, "GET", `/api/assistant/runs/${runId}`) as { state: string }).state).toBe("running");
     harness.release("rename");
     await expect.poll(async () => (await api(page, "GET", `/api/assistant/runs/${runId}`) as { state: string }).state, { timeout: 15_000 }).toBe("interrupted");

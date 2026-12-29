@@ -560,7 +560,7 @@ test.describe("the controls through execution, a parked card, settlement and a r
     await cancelled;
     const door = pane(page).getByRole("button", { name: "Check request outcome", exact: true });
     await expect(door).toBeVisible({ timeout: 15_000 });
-    await expect(pane(page).getByText("still settling", { exact: false })).toBeVisible();
+    await expect(pane(page).locator("[data-pane-note]")).toContainText("still settling");
     expect((await api(page, "GET", `/api/assistant/runs/${held}`) as { state: string }).state, "the run is still running").toBe("running");
     let reading = false;
     await page.route(`**/api/assistant/runs/${held}`, async (route) => { reading = true; await new Promise((r) => setTimeout(r, 1500)); await route.continue(); }, { times: 1 });
