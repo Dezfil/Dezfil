@@ -55,6 +55,7 @@ import {
 } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { LayerRowMenu } from "./layer-row/LayerRowMenu";
+import { measureFromRow, usePressedRowStays, useRowAtTop } from "./layer-row/row-at-top";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 import panel from "./panel.module.css";
 import styles from "./LayerList.module.css";
@@ -114,7 +115,7 @@ const listCollision: CollisionDetection = (args) =>
   rectIntersection(args).length > 0 ? closestCenter(args) : [];
 
 // Cards resize mid-drag (expanded ones collapse), so keep re-measuring.
-const measuring = { droppable: { strategy: MeasuringStrategy.Always } };
+const measuring = { droppable: { strategy: MeasuringStrategy.Always }, draggable: { measure: measureFromRow } };
 
 const subscribeNoop = () => () => {};
 
@@ -214,6 +215,8 @@ function SortableCard({
     transition,
     isDragging,
   } = useSortable({ id });
+  const open = expanded !== null && !isDragging && !dropping;
+  const row = useRowAtTop(open);
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -228,10 +231,10 @@ function SortableCard({
       data-errored={errored || undefined}
       data-dragging={isDragging || dropping || undefined}
     >
-      <div className={styles.head}>
+      <div ref={row} className={styles.head} data-open={open || undefined}>
         {head({ ref: setActivatorNodeRef, attributes })}
       </div>
-      {expanded !== null && !isDragging && !dropping && (
+      {open && (
         <div className={styles.expanded} data-no-dnd>
           {expanded}
         </div>
@@ -276,6 +279,7 @@ export function LayerList({
   // Browsers can fire a stray click on the source card right after a
   // drop; without this guard it would toggle the card's selection.
   const justDraggedRef = useRef(false);
+  const keepInPlace = usePressedRowStays(selectedId);
   // The drag overlay portals into document.body, which only exists
   // client-side; this resolves false during SSR/hydration, true after.
   const mounted = useSyncExternalStore(
@@ -413,12 +417,13 @@ export function LayerList({
                       <button
                         className={styles.label}
                         data-layer-select={layer.id}
-                        onClick={() => {
+                        onClick={(e) => {
                           if (justDraggedRef.current) return;
                           // **Select mode eats the click**: an armed
                           // picker takes the card before selection does,
                           // success and refusal alike.
                           if (offerLayer(layer)) return;
+                          keepInPlace(e.currentTarget.closest("li")!);
                           onSelect(selected ? null : layer.id);
                         }}
                         onDoubleClick={() => {

@@ -60,6 +60,26 @@
   cursor: grab;
 }
 
+/* An open layer's row stays at the top of the panel while its settings are
+   scrolled under it, as long as any of them is in sight. */
+.head[data-open] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Only there does it need a ground of its own: the card's, made solid, since
+   every look but one lets something through. */
+.head[data-at-top] {
+  background: linear-gradient(var(--surface-inner-card-fill), var(--surface-inner-card-fill)), var(--bg-panel);
+  box-shadow: inset 0 -1px 0 var(--divider);
+}
+
+/* What the keyboard reaches is brought in under the row, not behind it. */
+.expanded :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: 58px;
+}
+
 /* A real button (the keyboard reorder activator). The padding
    reaches the 24px hit floor; the negative margins give it back, so the
    resting layout is the old 11px grip exactly. */
@@ -291,6 +311,10 @@
 :global(body[data-builder-phone]) .head {
   min-height: 56px;
   padding: 6px 6px 6px 9px;
+}
+
+:global(body[data-builder-phone]) .expanded :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: 66px;
 }
 
 :global(body[data-builder-phone]) .grip {

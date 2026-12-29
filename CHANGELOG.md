@@ -34,6 +34,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- While a layer is open in the map builder, its row stays at the top of the panel as its
+  settings are scrolled, so its name, its eye and its menu are at hand and a click on it
+  closes the layer. The row stays in view when the layer closes.
 - A widget's row has the eye of a layer's row and a menu with **Widget options** and
   **Delete widget**, as its card on the map has, in place of the bin. For a note the words
   are **Note options** and **Delete note**, on its card too.
