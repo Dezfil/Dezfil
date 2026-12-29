@@ -58,13 +58,15 @@ test.beforeEach(async ({ context, page }) => {
 
 interface Box { left: number; top: number; right: number; bottom: number }
 
-/** Where a district is on the page, by its color, once it stands still. */
+/** Where a district is on the page, by its color, once it stands still. In
+ * the builder only on the map: the layer's row has a stripe of the colors. */
 async function drawnAt(page: Page, color: Color): Promise<Box> {
+  const from = page.url().includes("/maps/") ? Math.ceil((await page.locator("[data-drag-canvas]").boundingBox())!.x) : 0;
   let last = "";
   let box: Box | null = null;
   await expect.poll(async () => {
     const png = (await page.screenshot()).toString("base64");
-    box = await page.evaluate(async ({ png, color }) => {
+    box = await page.evaluate(async ({ png, color, from }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${png}`;
       await image.decode();
@@ -76,6 +78,7 @@ async function drawnAt(page: Page, color: Color): Promise<Box> {
       for (let i = 0; i < data.length; i += 4) {
         if (Math.abs(data[i] - color.r) + Math.abs(data[i + 1] - color.g) + Math.abs(data[i + 2] - color.b) > 6) continue;
         const x = (i / 4) % flat.width;
+        if (x < from) continue;
         const y = Math.floor(i / 4 / flat.width);
         found.left = Math.min(found.left, x);
         found.right = Math.max(found.right, x);
@@ -83,7 +86,7 @@ async function drawnAt(page: Page, color: Color): Promise<Box> {
         found.bottom = Math.max(found.bottom, y);
       }
       return found.right - found.left > 100 ? found : null;
-    }, { png, color });
+    }, { png, color, from });
     const now = JSON.stringify(box);
     const still = box !== null && now === last;
     last = now;
