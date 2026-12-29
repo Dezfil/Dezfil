@@ -1,4 +1,5 @@
 import type { WidgetSelection } from "@/lib/widgets";
+import { asksAs, layerAddress, type ViewAddresses } from "./view-addresses";
 
 /**
  * Asking a publication for a layer's current extent — the one case the
@@ -15,7 +16,7 @@ export type ExtentAnswer =
   | { ok: false; message: string };
 
 export async function fetchPublishedExtent(
-  token: string,
+  addresses: ViewAddresses,
   layerId: string,
   state: {
     selections: WidgetSelection[];
@@ -23,14 +24,7 @@ export async function fetchPublishedExtent(
   },
 ): Promise<ExtentAnswer> {
   try {
-    const response = await fetch(
-      `/api/published/${encodeURIComponent(token)}/extent/${encodeURIComponent(layerId)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state),
-      },
-    );
+    const response = await fetch(layerAddress(addresses.extent, layerId), asksAs(addresses, state));
     if (!response.ok) {
       return {
         ok: false,

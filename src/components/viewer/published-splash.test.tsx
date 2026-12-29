@@ -5,6 +5,7 @@ import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BANDS, MARK_D } from "../logo-mark-geometry";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -37,7 +38,7 @@ async function open() {
   host.document.body.appendChild(page);
   const root = createRoot(page as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
-  await act(async () => { root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />); await drain(); });
+  await act(async () => { root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />); await drain(); });
   return { page, read: () => w.calls.find((c) => c.path === "/api/published/tok")!, step: (work: () => void) => act(async () => { work(); await drain(); }) };
 }
 

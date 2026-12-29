@@ -10,6 +10,7 @@ import { OPEN_END_MS } from "@/lib/time";
 import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 
 /**
  * A published page whose reader moves the docked timeline: the cards ask for
@@ -75,7 +76,7 @@ async function open(stored = seen) {
   const root = createRoot(page as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
-  await step(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
+  await step(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
   await step(() => w.calls[0].ok(view(stored)));
   const labelled = (label: string) => page.querySelectorAll("[aria-label]").find((el) => el.getAttribute("aria-label") === label)!;
   const asked = () => w.calls.filter((c) => c.path === "/api/published/tok/widget-values");

@@ -7,6 +7,7 @@ import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "./PublishedView";
+import { linkAddresses } from "./view-addresses";
 
 /**
  * A reader has no account and no side menu, so the credit is where a
@@ -54,7 +55,7 @@ async function open(props: { operatorPage?: string | null; embedded?: boolean },
   const root = createRoot(page as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const flush = (work: () => void) => act(async () => { work(); await w.settle(); });
-  await flush(() => root.render(<PublishedView token="tok" basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} {...props} />));
+  await flush(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} {...props} />));
   await flush(() => w.pending("GET", "/api/published/tok")[0].ok(VIEW));
   const [credit] = host.document.querySelectorAll("footer");
   return { small: host.document.querySelectorAll("[data-viewer-small]").length > 0, credit, links: credit.querySelectorAll("a") };

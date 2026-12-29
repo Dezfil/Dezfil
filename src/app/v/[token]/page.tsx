@@ -3,6 +3,7 @@ import { resolvePublication } from "@/lib/publish/publication-scope";
 import { notFound } from "next/navigation";
 import { PublishedPaused } from "@/components/viewer/PublishedPaused";
 import { PublishedView } from "@/components/viewer/PublishedView";
+import { linkAddresses } from "@/components/viewer/view-addresses";
 import { publicAccessPaused } from "@/lib/auth/public-pause";
 import { browserTitle } from "@/lib/browser-title";
 import { publishedPage } from "@/lib/publish/published-page";
@@ -41,7 +42,7 @@ export default async function PublishedPage({ params, searchParams }: Props) {
   return (
     <div data-published-view data-view-theme={theme}>
       <PublishedView
-        token={token}
+        addresses={linkAddresses(token)}
         basemapUrl={basemapUrl}
         basemaps={basemaps}
         embedded={embed === "1"}

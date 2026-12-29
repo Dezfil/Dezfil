@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { publishedEndpoints } from "./published-endpoints";
+import { fetchPublishedExtent } from "./published-extent";
+import { linkAddresses, previewAddresses } from "./view-addresses";
 
 /** How a published page asks for the numbers on its cards. */
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -14,7 +16,7 @@ it.each([
   ["with the timeline moved", [], window, "POST", { selections: [], timeline: window }],
 ])("%s", async (_, selections, timeline, method, body) => {
   const w = wire(); vi.stubGlobal("fetch", w.fetch);
-  const answer = publishedEndpoints("tok", timeline).values(selections, new AbortController().signal);
+  const answer = publishedEndpoints(linkAddresses("tok"), timeline).values(selections, new AbortController().signal);
   expect(w.calls.map((c) => [c.method, c.path, c.body])).toEqual([[method, "/api/published/tok/widget-values", body]]);
   w.calls[0].ok({ widgets: [], layers: [] });
   expect(await answer).toEqual({ ok: true, data: { widgets: [], layers: [] } });
@@ -24,7 +26,7 @@ it("comes back for the numbers the map opens with, once the server says it has t
   vi.useFakeTimers();
   const answers = [new Response('{"error":{"code":"published_maps_busy","message":"Busy."}}', { status: 503, headers: { "content-type": "application/json", "retry-after": "5" } }), Response.json({ widgets: [], layers: [] })];
   const fetcher = vi.fn(async () => answers.shift()!); vi.stubGlobal("fetch", fetcher);
-  const answer = publishedEndpoints("tok", undefined).values([], new AbortController().signal);
+  const answer = publishedEndpoints(linkAddresses("tok"), undefined).values([], new AbortController().signal);
   await vi.advanceTimersByTimeAsync(4_999);
   expect(fetcher).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1_501);
@@ -35,10 +37,39 @@ it("comes back for the numbers the map opens with, once the server says it has t
 it("asks no more for them once nobody waits for the answer", async () => {
   vi.useFakeTimers();
   const fetcher = vi.fn(async () => new Response(null, { status: 503, headers: { "retry-after": "5" } })); vi.stubGlobal("fetch", fetcher);
-  const stop = new AbortController(), answer = publishedEndpoints("tok", undefined).values([], stop.signal);
+  const stop = new AbortController(), answer = publishedEndpoints(linkAddresses("tok"), undefined).values([], stop.signal);
   await vi.advanceTimersByTimeAsync(1_000);
   stop.abort();
   await vi.advanceTimersByTimeAsync(100_000);
   expect(await answer).toMatchObject({ ok: false });
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+/** A preview asks the operations of somebody signed in, and says so each time. */
+const preview = previewAddresses("m 1", "light");
+
+it.each([
+  ["as the map opens", [], undefined, { preview: true }],
+  ["with a choice on a card", chosen, undefined, { selections: chosen, preview: true }],
+  ["with the timeline moved", [], window, { selections: [], timeline: window, preview: true }],
+])("asks for a preview's numbers %s, by the map's own id", async (_, selections, timeline, body) => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const answer = publishedEndpoints(preview, timeline).values(selections, new AbortController().signal);
+  expect(w.calls.map((c) => [c.method, c.path, c.body])).toEqual([["POST", "/api/maps/m%201/widget-values", body]]);
+  w.calls[0].ok({ widgets: [], layers: [] });
+  expect(await answer).toEqual({ ok: true, data: { widgets: [], layers: [] } });
+});
+
+it.each([
+  ["a published page", linkAddresses("tok"), "/api/published/tok/render/L", "/api/published/tok/extent/L", {}],
+  ["a preview", preview, "/api/layers/L/render", "/api/layers/L/extent", { preview: true }],
+])("asks for a layer under a choice, and for its extent, as %s", async (_, addresses, drawing, extent, says) => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const filters = [{ field: "kind", kind: "values" as const, values: ["a"] }];
+  void publishedEndpoints(addresses, undefined).settle("L", filters);
+  void fetchPublishedExtent(addresses, "L", { selections: chosen, timeline: window });
+  expect(w.calls.map((c) => [c.method, c.path, c.body])).toEqual([
+    ["POST", drawing, { selections: filters, ...says }],
+    ["POST", extent, { selections: chosen, timeline: window, ...says }],
+  ]);
 });

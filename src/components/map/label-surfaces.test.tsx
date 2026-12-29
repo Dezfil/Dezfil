@@ -16,6 +16,7 @@ import { ExportComposition } from "../builder/export/ExportComposition";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { PublishedView } from "../viewer/PublishedView";
+import { linkAddresses } from "../viewer/view-addresses";
 import type { CameraHandle } from "./camera-handle";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
@@ -157,7 +158,7 @@ async function published(view: ViewData, opts: { embedded?: boolean; basemaps?: 
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const flush = (work: () => void) => act(async () => { work(); await w.settle(); });
   await flush(() => root.render(
-    <PublishedView token="tok" basemapUrl={url("dark")} basemaps={opts.basemaps ?? STYLES} embedded={opts.embedded} />,
+    <PublishedView addresses={linkAddresses("tok")} basemapUrl={url("dark")} basemaps={opts.basemaps ?? STYLES} embedded={opts.embedded} />,
   ));
   await flush(() => w.pending("GET", "/api/published/tok")[0].ok(view));
   const button = (test: (button: HostElement) => boolean) => host.document.querySelectorAll("button").find(test)!;
