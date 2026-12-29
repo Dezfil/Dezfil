@@ -6,7 +6,7 @@
 // non-member meets none of it. Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { routeHouse } from "./support";
-import { closeAll, createMapWithLayer, createProject, expectAbsentAlike, expectNotFoundPage, invitePerson, PERMISSION, runTag, share, uploadSentinel, type Person } from "./sharing-support";
+import { closeAll, createMapWithLayer, createProject, expectAbsentAlike, expectNotFoundPage, invitePerson, refusedWith, runTag, share, uploadSentinel, type Person } from "./sharing-support";
 
 const ownerPill = (page: Page, person: Person) => page.getByRole("img", { name: `Shared by ${person.name}`, exact: true });
 
@@ -89,7 +89,7 @@ test("an Editor and a Viewer see the shared project as theirs to use, never to o
     await test.step("a Viewer's rename of the project is refused, and the name stands", async () => {
       const refused = await vic.api.patch(`/api/projects/${projectId}`, { data: { name: "Renamed by a viewer" } });
       expect(refused.status()).toBe(403);
-      expect(await refused.json()).toEqual(PERMISSION);
+      expect(await refused.json()).toEqual(refusedWith("Only Ada can rename this project."));
       expect((await (await ada.api.get(`/api/projects/${projectId}`)).json()).name).toBe(project);
     });
 

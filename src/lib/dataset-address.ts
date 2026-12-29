@@ -1,5 +1,5 @@
 import type { AccountScope } from "@/lib/auth/scope";
-import { canReach, permissionRefused } from "@/lib/auth/reach";
+import { canReach, requirePermitted, type ActionOf } from "@/lib/auth/reach";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { requireReachedTable, type ReachedTable } from "@/lib/metadata/owned-tables";
 import { resolveParameter } from "@/lib/query/bindings";
@@ -23,9 +23,9 @@ export function addressDataset(scope: AccountScope, address: string): ReachedTab
 /** A dataset a change addresses: the caller's own, by any of its addresses;
  * another person's dataset the caller reaches is refused by the permission
  * shape, before anything is read or changed: a dataset changes only by its
- * owner. */
-export function requireOwnDataset(scope: AccountScope, address: string): ReachedTable {
+ * owner. The action words the refusal; every one is the owner's alone. */
+export function requireOwnDataset(scope: AccountScope, address: string, action: ActionOf<"dataset"> = "mutate"): ReachedTable {
   const reached = addressDataset(scope, address);
-  if (reached.ownerId !== scope.accountId) throw permissionRefused();
+  requirePermitted(scope, "dataset", reached.table.id, action);
   return reached;
 }

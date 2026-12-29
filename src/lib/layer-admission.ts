@@ -52,13 +52,13 @@ import { admitMapSql, recheckSaved, type SavedAdmission } from "./save-admission
 let updateAdmissions = new WeakMap<Layer, SavedAdmission>();
 
 /** The layer when the acting account may make this write to it: an edit,
- * and the publish permission too when the published fields change, with who
+ * and the publication permission too when the published fields change, with who
  * may publish deciding while the map is published. Asked at admission and
  * again inside the commit. */
 function permittedLayer(scope: AccountScope, id: string, fields: UpdateLayerFields): Layer {
   const layer = requireLayerFor(scope, id, "edit");
   if (layerWriteChangesPublication(layer, fields)) {
-    requireLayerFor(scope, id, "publish");
+    requireLayerFor(scope, id, "publication");
     requireLivePublicationChange(scope, layer.mapId);
   }
   return layer;

@@ -75,10 +75,21 @@ it("shares a project with a Viewer and an Editor through real route, MCP and ass
   expect(first).toMatchObject({ accounts: 5, transports: { console: 16, mcp: 8, assistant: 8 }, concurrentQueries: 48 });
   expect(first.departures).toMatchObject({ session: 4, token: 4, mcp: 4, assistant: 4, frozen: 8, readded: 16 });
   expect(first.comparisons).toBeGreaterThanOrEqual(30);
-  // Every refusal compared carries its body, and the permission refusal is one sentence everywhere.
+  // Every refusal compared carries its body, and a permission refusal says who could do it.
   const bodies = [...state.seedRefusals, ...first.refusals];
   expect(bodies.every((refusal: { body: unknown }) => refusal.body !== null && typeof refusal.body === "object")).toBe(true);
-  expect(new Set(bodies.filter((r: { status: number }) => r.status === 403).map((r: { body: unknown }) => JSON.stringify(r.body))).size).toBe(1);
+  const refused = bodies.filter((r: { status: number }) => r.status === 403).map((r: { body: { error: { code: string; message: string } } }) => r.body.error);
+  expect(new Set(refused.map(error => error.code))).toEqual(new Set(["forbidden"]));
+  expect([...new Set(refused.map(error => error.message))].sort()).toEqual([
+    "Only ada can change how this map is published.",
+    "Only ada can delete this dataset.",
+    "Only ada can delete this map.",
+    "Only ada can unpublish this map.",
+    "You are a Viewer here, so you can look but not change.",
+    "You are a Viewer here, so you can look but not run it.",
+    "You can view this but cannot make this change.",
+    "eli’s account is deactivated, so nobody can change this map.",
+  ]);
   const stamps = () => Object.fromEntries(["maps", "data_tables", "recipes", "projects", "project_people"].map(table =>
     [table, metadataDb().prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all()]));
   const before = stamps();

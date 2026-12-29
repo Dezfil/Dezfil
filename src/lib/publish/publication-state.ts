@@ -10,6 +10,7 @@ import { getMap, getMapByToken, getPublishedTheme, getViewerControls,
   normalizeViewerControls, setPublishedTheme, setViewerControls,
   updateMapFields, type PublishedTheme, type ViewerControls } from "@/lib/metadata/maps";
 import { generateToken } from "./token";
+import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { invalidatePublishedToken } from "./publication-resolution";
 
 export interface PublishState {
@@ -58,8 +59,11 @@ export function getPublicationState(scope: AccountScope, id: string): (Publicati
 /** Minting, changing and revoking a publication are the map owner's acts.
  * Minting and changing also follow who may publish; revoking never does, so
  * a narrowed rule leaves every owner able to take their map down. */
-function requirePublishedMapOwner(scope: AccountScope, id: string) {
-  return requireMapFor(scope, id, "publish");
+function requirePublishedMapOwner(scope: AccountScope, id: string, act: "publish" | "unpublish" = "publish") {
+  // Publishing a map that is published already changes its settings. A
+  // template's map is never one, and its id is never looked up in the store.
+  const live = act === "publish" && !isTemplateDocumentId(id) && !!getMap(id)?.publishToken;
+  return requireMapFor(scope, id, live ? "publication" : act);
 }
 
 /** Publish a map, or return the existing link unchanged if already published
@@ -115,7 +119,7 @@ export function publishMap(
  * fresh, unrelated token (spec: rotation is the revocation story). */
 export function unpublishMap(scope: AccountScope, id: string, options: { expectedRevision?: unknown } = {}): DocumentFacts {
   const { token, facts } = metadataDb().transaction(() => {
-    const map = requirePublishedMapOwner(scope, id);
+    const map = requirePublishedMapOwner(scope, id, "unpublish");
     requireDocumentRevision(scope, { kind: "map", id, action: "publish", expectedRevision: options.expectedRevision });
     if (!map.publishToken) return { token: null, facts: documentFacts({ kind: "map", id }) };
     updateMapFields(id, { publishToken: null, publishedAt: null });

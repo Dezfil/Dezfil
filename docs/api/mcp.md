@@ -344,7 +344,7 @@ added it from.
 
 ### A tool answers `forbidden`
 
-The tool needs an admin's token, or you can view the item but not change it.
+The tool needs an admin's token, or the message says who can make the change.
 
 ### An upload answers `request_body_too_large` or `upload_too_large`
 

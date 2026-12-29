@@ -36,6 +36,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - While a run goes, each step in it says **Running** or **Waiting** on its tile. A step
   whose result is not shared with you says **Not available to you**.
 - The question before a workflow is deleted says how many datasets stay.
+- A change you may not make says who can make it: "Only Lena can publish this map.", "You
+  are a Viewer here, so you can look but not change.", or that nobody can while the
+  owner's account is deactivated. The API, the assistant and connected tools say the same.
 
 ### Fixed
 

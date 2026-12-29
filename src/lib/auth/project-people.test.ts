@@ -7,7 +7,6 @@ import { getAccount } from "@/lib/metadata/accounts";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { authenticateSession, createApiToken, issueSession } from "./credentials";
-import { PERMISSION_REFUSAL } from "./reach";
 
 /**
  * A project's people.
@@ -82,7 +81,7 @@ const people = () => db.prepare("SELECT project_id, account_id, role, added_at F
 function snapshot() {
   return ["projects", "project_people", "maps", "accounts"].map(name => db.prepare(`SELECT * FROM ${name} ORDER BY 1`).all());
 }
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+const forbidden = (message: string) => ({ status: 403, body: { error: { code: "forbidden", message } } });
 const sqlName = (id: string) => getAccount(id, db)!.sqlName;
 const PEOPLE = () => [
   { name: "Pat Owner", sqlName: sqlName("pat"), role: "owner", deactivated: false },
@@ -134,10 +133,10 @@ describe("changing a project's people", () => {
   describe.each(changes)("$label", change => {
     for (const account of ["ada", "vi"]) {
       it(`refuses the member ${account} by the permission shape, alike on a session and a token, with nothing changed`, async () => {
-        const before = snapshot();
+        const before = snapshot(), refused = forbidden("Only Pat can change who this project is shared with.");
         const params = { id: "P", sqlName: sqlName(change.sqlName) };
-        expect(await call("person", change.method, account, params, change.body)).toEqual(forbidden);
-        expect(await call("person", change.method, account, params, change.body, "token")).toEqual(forbidden);
+        expect(await call("person", change.method, account, params, change.body)).toEqual(refused);
+        expect(await call("person", change.method, account, params, change.body, "token")).toEqual(refused);
         expect(snapshot()).toEqual(before);
       });
     }
@@ -204,7 +203,8 @@ describe("changing a project's people", () => {
     expect(listed.status).toBe(200);
     expect((listed.body as { people: { role: string; deactivated: boolean }[] }).people[0]).toMatchObject({ role: "owner", deactivated: true });
     const before = snapshot();
-    expect(await call("person", "PUT", "ada", { id: "P", sqlName: sqlName("bo") }, { role: "viewer" })).toEqual(forbidden);
+    expect(await call("person", "PUT", "ada", { id: "P", sqlName: sqlName("bo") }, { role: "viewer" }))
+      .toEqual(forbidden("Pat’s account is deactivated, so nobody can change this project."));
     expect((await call("person", "PUT", "out", { id: "P", sqlName: sqlName("bo") }, { role: "viewer" })).status).toBe(404);
     expect((await call("person", "DELETE", "out", { id: "P", sqlName: sqlName("vi") })).status).toBe(404);
     expect(snapshot()).toEqual(before);
@@ -224,12 +224,12 @@ describe("a change governs the member's next request", () => {
 
   it("lets a viewer made editor change content on their next request, and a demoted editor lose it", async () => {
     const rename = { name: "Renamed by Vi" };
-    expect(await call("map", "PATCH", "vi", { id: "M" }, rename)).toEqual(forbidden);
+    expect(await call("map", "PATCH", "vi", { id: "M" }, rename)).toEqual(forbidden("You are a Viewer here, so you can look but not change."));
     expect((await call("person", "PUT", "pat", { id: "P", sqlName: sqlName("vi") }, { role: "editor" })).status).toBe(200);
     expect((await call("map", "PATCH", "vi", { id: "M" }, rename, "session", readEditRevision({ kind: "map", id: "M" })!.editRevision)).status).toBe(200);
     expect((db.prepare("SELECT name FROM maps WHERE id = 'M'").get() as { name: string }).name).toBe("Renamed by Vi");
     expect((await call("person", "PUT", "pat", { id: "P", sqlName: sqlName("vi") }, { role: "viewer" })).status).toBe(200);
-    expect(await call("map", "PATCH", "vi", { id: "M" }, { name: "Again" }, "token")).toEqual(forbidden);
+    expect(await call("map", "PATCH", "vi", { id: "M" }, { name: "Again" }, "token")).toEqual(forbidden("You are a Viewer here, so you can look but not change."));
   });
 
   it("gives an added person reach on their next request and nothing before", async () => {

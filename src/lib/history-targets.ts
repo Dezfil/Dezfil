@@ -29,7 +29,7 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
   try {
     requireMapFor(scope, map.id, "edit");
     if (historyChangesPublication(map, layers, steps, direction)) {
-      requireMapFor(scope, map.id, "publish");
+      requireMapFor(scope, map.id, "publication");
       requireLivePublicationChange(scope, map.id);
     }
     requireOfferedReplay(map, steps, direction);

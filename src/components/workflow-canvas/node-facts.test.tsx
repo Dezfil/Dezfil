@@ -9,7 +9,8 @@ import { NodePanel } from "./NodePanel";
 import { RunActionsProvider } from "./RunActionsProvider";
 import { RunContext } from "./run-context";
 import type { WorkflowRunner } from "./use-workflow-run";
-import { VIEW_ONLY_REASON, ViewOnly } from "./view-only";
+import { viewerWords } from "@/lib/refusal-words";
+import { ViewOnly } from "./view-only";
 import { WorkflowFactsProvider, useWorkflowFacts } from "./workflow-facts";
 
 /**
@@ -57,7 +58,7 @@ function panel(s: WorkflowStep, { mayEdit = false, runs = false, owner = LENA, l
         <RunContext.Provider value={runner}>
           <RunActionsProvider runner={runner} onRunFrom={() => {}}>
             <NodePanel recipeId="w" member={graph.members.find((m) => m.id === "s") as NodeMember} graph={graph} operations={OPERATIONS}
-              tables={[]} onClose={() => {}} onRemove={() => {}} lockReason={lockReason === undefined ? (mayEdit ? null : VIEW_ONLY_REASON) : lockReason} />
+              tables={[]} onClose={() => {}} onRemove={() => {}} lockReason={lockReason === undefined ? (mayEdit ? null : viewerWords()) : lockReason} />
           </RunActionsProvider>
         </RunContext.Provider>
       </ViewOnly>
@@ -114,7 +115,7 @@ describe("the node panel of a workflow the reader cannot edit", () => {
     expect(html).not.toMatch(/<(select|input|textarea|fieldset)/);
     expect(html).not.toContain("data-remove-node");
     expect(html).not.toContain("data-lock-reason");
-    expect(html).not.toContain(VIEW_ONLY_REASON);
+    expect(html).not.toContain(viewerWords());
     expect(html).toContain('data-last-run="true">no successful run<');
     expect(asked).toEqual({ dryRun: 0, columns: 0 });
   });

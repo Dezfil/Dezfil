@@ -9,7 +9,7 @@ import { readThenWriteRequestSetup } from "./edit-basis";
 // absences mean something. Run against a fresh scratch instance.
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { routeHouse } from "./support";
-import { closeAll, createMapWithLayer, createProject, expectNotFoundPage, invitePerson, PERMISSION, runTag, share, uploadSentinel, type Person } from "./sharing-support";
+import { closeAll, createMapWithLayer, createProject, expectNotFoundPage, invitePerson, LOOKS, refusedWith, runTag, share, uploadSentinel, type Person } from "./sharing-support";
 
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** Every request the page sends that could change something on the server. */
@@ -91,7 +91,7 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       ] as const) {
         const refused = await vic.api[method](url, data ? { data } : {});
         expect(refused.status(), `${method} ${url}`).toBe(403);
-        expect(await refused.json()).toEqual(PERMISSION);
+        expect(await refused.json()).toEqual(LOOKS);
       }
       expect((await (await ada.api.get(`/api/maps/${map.id}`)).json()).name).toBe(mapName);
     });
@@ -122,7 +122,7 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       expect(writes.map((r) => `${r.method()} ${new URL(r.url()).pathname}`)).toEqual([]);
       const refused = await readThenWriteRequestSetup(vic.api, `/api/recipes/${recipe}`, () => ({ method: "POST", path: `/api/recipes/${recipe}/runs`, options: { data: {} } }));
       expect(refused.status()).toBe(403);
-      expect(await refused.json()).toEqual(PERMISSION);
+      expect(await refused.json()).toEqual(refusedWith("You are a Viewer here, so you can look but not run it."));
       // A node's panel says its settings and its output as facts.
       await page.locator('[data-node][data-kind="node"] [data-v]').first().click();
       const panel = page.locator("[data-node-panel]");

@@ -10,7 +10,6 @@ import { undoChange } from "@/lib/map-history";
 import { defaultStyle } from "@/lib/style/defaults";
 import { requireRequestAuth } from "./http";
 import { createApiToken } from "./credentials";
-import { PERMISSION_REFUSAL } from "./reach";
 
 /**
  * The publication settings, on every path that can change them.
@@ -136,7 +135,13 @@ async function call(c: Case, account: string, kind = "session", basis?: string |
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) as unknown : null };
 }
-const forbidden = { status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } };
+/** What the refusal says: minting and revoking are named as such, every other
+ * change by what it changes. An edit or a replay carrying the change is refused
+ * a Viewer as the edit it is. */
+const refusalOf = (c: Case, account: string) => {
+  if (account === "vi" && !c.path.includes("publish")) return "You are a Viewer here, so you can look but not change.";
+  return `Only ada can ${c.path === "publish (mint)" ? "publish this map" : c.path === "unpublish (revoke)" ? "unpublish this map" : "change how this map is published"}.`;
+};
 
 describe.each(cases)("$field through $path", c => {
   for (const account of ["ed", "pat", "vi"]) {
@@ -144,7 +149,7 @@ describe.each(cases)("$field through $path", c => {
       await c.setup?.(); vi.clearAllMocks();
       const before = snapshot();
       const session = await call(c, account), token = await call(c, account, "token");
-      expect(session).toEqual(forbidden);
+      expect(session).toEqual({ status: 403, body: { error: { code: "forbidden", message: refusalOf(c, account) } } });
       expect(token).toEqual(session);
       expect(snapshot()).toEqual(before);
       expect(effects.query).not.toHaveBeenCalled();

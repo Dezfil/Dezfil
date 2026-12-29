@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useViewOnly, VIEW_ONLY_REASON } from "./view-only";
+import { useViewOnlyReason } from "./view-only";
 
 /**
  * The canvas lock: a way of looking, this page's alone. Locked, the
@@ -15,13 +15,13 @@ export const LOCK_REASON = "Canvas locked. Unlock to edit.";
 /** The lock as the page holds it: a view-only page is locked for good,
  * with the API's refusal as its reason and nothing that toggles it; any
  * other page locks and unlocks at the person's word. */
-export function canvasLock(viewOnly: boolean, locked: boolean) {
-  if (viewOnly) return { locked: true, reason: VIEW_ONLY_REASON, canToggle: false };
+export function canvasLock(viewOnly: string | null, locked: boolean) {
+  if (viewOnly) return { locked: true, reason: viewOnly, canToggle: false };
   return { locked, reason: locked ? LOCK_REASON : null, canToggle: true };
 }
 
 export function useCanvasLock() {
-  const viewOnly = useViewOnly();
+  const viewOnly = useViewOnlyReason();
   const [chosen, setLocked] = useState(false);
   const { locked, reason, canToggle } = canvasLock(viewOnly, chosen);
   const toggle = useCallback(() => {

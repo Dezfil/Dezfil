@@ -294,7 +294,7 @@ export function updateMap(
   // publication setting, the owner's alone, and on a live publication who
   // may publish decides it too.
   const prior = requireMapFor(scope, id, "edit");
-  if (mapWriteChangesPublication(prior, fields)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+  if (mapWriteChangesPublication(prior, fields)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
   const covered = Object.entries(fields).some(([key, value]) => key !== "viewport" && value !== undefined);
   const checkRevision = () => { if (covered) requireDocumentRevision(scope, { kind: "map", id, expectedRevision: opts.expectedRevision }); };
   const storedLayers = listLayers(id);
@@ -351,7 +351,7 @@ export function updateMap(
   }
   metadataDb().transaction(() => {
     const current = requireMapFor(scope, id, "edit");
-    if (mapWriteChangesPublication(current, fields)) { requireMapFor(scope, id, "publish"); requireLivePublicationChange(scope, id); }
+    if (mapWriteChangesPublication(current, fields)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
     checkRevision();
     // A basemap an admin hid is refused when this write would newly put it in
     // place, and so is a library style taken by its id that the library no

@@ -6,6 +6,10 @@
  * wording elsewhere.
  */
 
+import { firstName } from "@/lib/first-name";
+
+export { firstName };
+
 /** A person as the reads name them: display name, SQL name and, while
  * they have a picture, its version for their face; never more. */
 export interface PersonLabel {
@@ -31,11 +35,6 @@ export function initials(name: string): string {
   if (words.length === 1) return first.toUpperCase();
   const last = Array.from(words[words.length - 1])[0] ?? "";
   return (first + last).toUpperCase();
-}
-
-/** The name a mark speaks of a person by: the first word of their name. */
-export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
 }
 
 export function roleWord(role: ProjectRole): string {

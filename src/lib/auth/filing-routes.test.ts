@@ -191,9 +191,10 @@ describe("the freeze", () => {
   });
 
   it("lets the active project owner remove a frozen resource, which stays read-only for everyone", async () => {
+    const frozen = { status: 403, body: { error: { code: "forbidden", message: "ada’s account is deactivated, so nobody can change this map." } } };
     db.prepare("UPDATE accounts SET status = 'deactivated' WHERE id = 'ada'").run();
-    expect(await call(route.map, "PATCH", "pat", "/api/maps/M", "M", { name: "Edited" }, "session", readEditRevision({ kind: "map", id: "M" })!.editRevision)).toEqual(forbidden);
-    expect(await call(route.map, "PATCH", "ed", "/api/maps/M", "M", { name: "Edited" }, "session", readEditRevision({ kind: "map", id: "M" })!.editRevision)).toEqual(forbidden);
+    expect(await call(route.map, "PATCH", "pat", "/api/maps/M", "M", { name: "Edited" }, "session", readEditRevision({ kind: "map", id: "M" })!.editRevision)).toEqual(frozen);
+    expect(await call(route.map, "PATCH", "ed", "/api/maps/M", "M", { name: "Edited" }, "session", readEditRevision({ kind: "map", id: "M" })!.editRevision)).toEqual(frozen);
     expect((await file("pat", { removeMaps: ["M"], removeTables: ["D"] }, undefined, undefined, readFilingRevisions({ removeMaps: ["M"], removeTables: ["D"] }, db))).status).toBe(200);
     expect([projectOf("maps", "M"), datasetProjects("D"), ownerOf("maps", "M")]).toEqual([null, [], "ada"]);
   });

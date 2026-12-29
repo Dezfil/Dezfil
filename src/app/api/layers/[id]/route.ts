@@ -43,7 +43,7 @@ export async function PATCH(request: Request, { params }: Params) {
     }
     const fields = layerFieldsFromBody(body);
     // A publication setting is refused before anything is inspected.
-    if (layerWriteChangesPublication(current, fields)) requireLayerFor(scope, id, "publish");
+    if (layerWriteChangesPublication(current, fields)) requireLayerFor(scope, id, "publication");
     return NextResponse.json(
       await updateLayer(scope, id, fields, {
         expectedRevision: request.headers.get("X-Edit-Revision"), groupId: changeGroupOf(request),

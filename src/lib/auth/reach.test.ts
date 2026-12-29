@@ -123,18 +123,19 @@ describe("action permission", () => {
     for (const [kind, id] of [["map", "A"], ["layer", "A-layer"], ["history", "A-history"], ["workflow", "W"], ["step", "W-step"]] as const) {
       for (const account of ["ada", "pat", "ed"]) expect(requirePermitted(scopes[account], kind, id, "edit", db).id, `${account} ${kind}`).toBe(id);
       const refused = await wire(() => requirePermitted(scopes.vi, kind, id, "edit", db));
-      expect(refused).toEqual({ status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } });
+      expect(refused).toEqual({ status: 403, body: { error: { code: "forbidden",
+        message: "You are a Viewer here, so you can look but not change." } } });
       expect(await wire(() => requirePermitted(scopes.out, kind, id, "edit", db)))
         .toEqual(await wire(() => requirePermitted(scopes.out, kind, "missing", "edit", db)));
     }
   });
 
   it("keeps deletion, publication and transfer the owner's, refusing everyone else who reaches it", async () => {
-    for (const action of ["delete", "publish", "transfer"] as const) {
+    for (const [action, act] of [["delete", "delete"], ["publish", "publish"], ["unpublish", "unpublish"], ["transfer", "hand over"]] as const) {
       expect(requirePermitted(scopes.ada, "map", "A", action, db).relation).toBe("owner");
       for (const account of ["pat", "ed", "vi"]) {
         expect(await wire(() => requirePermitted(scopes[account], "map", "A", action, db)), `${account} ${action}`)
-          .toEqual({ status: 403, body: { error: { code: "forbidden", message: PERMISSION_REFUSAL } } });
+          .toEqual({ status: 403, body: { error: { code: "forbidden", message: `Only ada can ${act} this map.` } } });
       }
       expect((await wire(() => requirePermitted(scopes.out, "map", "A", action, db))).status).toBe(404);
     }
@@ -168,7 +169,7 @@ describe("action permission", () => {
       expect(requirePermitted(scopes.pat, "project", "P", action, db).relation).toBe("owner");
       for (const account of ["ada", "ed", "vi"]) {
         expect(failure(() => requirePermitted(scopes[account], "project", "P", action, db)), `${account} ${action}`)
-          .toMatchObject({ code: "forbidden", status: 403, message: PERMISSION_REFUSAL });
+          .toMatchObject({ code: "forbidden", status: 403 });
       }
       expect(failure(() => requirePermitted(scopes.out, "project", "P", action, db))).toMatchObject({ code: "not_found" });
     }
@@ -186,7 +187,7 @@ describe("action permission", () => {
 });
 
 describe("the permission refusal", () => {
-  it("is one plain sentence with no detail, under the forbidden code the catalogue documents", async () => {
+  it("is one plain sentence with no detail where nobody can be named, under the forbidden code the catalogue documents", async () => {
     expect(PERMISSION_REFUSAL).toMatch(/^[A-Z][^.]*\.$/);
     expect(PERMISSION_REFUSAL).not.toMatch(/—|–/);
     const response = errorResponse(permissionRefused());

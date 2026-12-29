@@ -13,7 +13,8 @@ import { OutputFacts } from "./OutputFacts";
 import { SourcePanel } from "./SourcePanel";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./template-canvas";
 import type { WorkflowRunner } from "./use-workflow-run";
-import { VIEW_ONLY_REASON, ViewOnly } from "./view-only";
+import { PLAIN_REFUSAL } from "@/lib/refusal-words";
+import { ViewOnly } from "./view-only";
 
 /**
  * A template's workflow example on its own page: no one's recipe, its
@@ -105,7 +106,7 @@ function draw(node: ReactNode, template: boolean, editable = false) {
 /** The node panel as a template's page or one's own canvas draws it. */
 const panel = (id: string, canvas: "template" | "own") => draw(<NodePanel recipeId="template.busy-stations.1.workflow" member={node(id)}
   graph={graph} operations={OPERATIONS} tables={TABLES} onClose={() => {}} onRemove={() => {}}
-  lockReason={canvas === "own" ? null : VIEW_ONLY_REASON} />, canvas === "template", canvas === "own");
+  lockReason={canvas === "own" ? null : PLAIN_REFUSAL} />, canvas === "template", canvas === "own");
 /** What a fact's line says. */
 const fact = (html: string, key: string) => html.match(new RegExp(`data-fact="${key}"><dt>[^<]*</dt><dd[^>]*>([^<]*)</dd>`))?.[1];
 
@@ -113,7 +114,7 @@ describe("a template's canvas", () => {
   it("holds the template's How it's made in the pane's place", () => {
     const pane = (template: boolean) => draw(
       <CanvasPane graph={graph} tables={TABLES} operations={OPERATIONS} onAddTool={() => {}} onAddSource={() => {}}
-        onAddData={() => {}} isOverCanvas={() => false} lockReason={VIEW_ONLY_REASON} />, template);
+        onAddData={() => {}} isOverCanvas={() => false} lockReason={PLAIN_REFUSAL} />, template);
     const html = pane(true);
     expect(html).toContain("data-template-panel");
     expect(html).not.toContain("Sources");
@@ -135,7 +136,7 @@ describe("a template's canvas", () => {
   it("reads none of a source's facts and says the dataset is the template's", () => {
     asked.facts = [];
     const html = draw(<SourcePanel member={source} graph={graph} onSelect={() => {}} onClose={() => {}} onRemove={() => {}}
-      lockReason={VIEW_ONLY_REASON} />, true);
+      lockReason={PLAIN_REFUSAL} />, true);
     expect(asked.facts).toEqual([null]);
     expect(html).toContain("this template");
     expect(html).toContain(">6<");
@@ -145,7 +146,7 @@ describe("a template's canvas", () => {
     expect(html).not.toContain("data-open-explorer");
     asked.facts = [];
     const shipped = draw(<SourcePanel member={source} graph={graph} onSelect={() => {}} onClose={() => {}} onRemove={() => {}}
-      lockReason={VIEW_ONLY_REASON} />, false);
+      lockReason={PLAIN_REFUSAL} />, false);
     expect(asked.facts).toEqual(["stations"]);
     expect(shipped).toContain('aria-label="Columns"');
     expect(shipped).toContain("data-open-explorer");

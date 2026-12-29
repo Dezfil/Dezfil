@@ -92,7 +92,7 @@ interface Candidate {
  * definition and the namespace each binds in. */
 function capture(scope: AccountScope, address: string, db: Database) {
   return db.transaction(() => {
-    const reached = requireOwnDataset(scope, address);
+    const reached = requireOwnDataset(scope, address, "readers");
     const target = reachableDatasets([reached.table.id], db)[0];
     if (!target) throw resourceAbsent();
     const maps = db.prepare("SELECT id, name, home_account_id AS home FROM maps").all() as MapRow[];
@@ -249,7 +249,7 @@ async function readerIds(
 /** The readers, as the caller may see them now. */
 function disclose(scope: AccountScope, targetId: string, ids: Set<string>, db: Database): TableReaders {
   return db.transaction(() => {
-    const reached = requireOwnDataset(scope, targetId);
+    const reached = requireOwnDataset(scope, targetId, "readers");
     const readers: { reader: TableReader; order: [number, string, number] }[] = [];
     let unlisted = 0;
     if (ids.size > 0) {
