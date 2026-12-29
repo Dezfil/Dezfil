@@ -5,7 +5,8 @@ import { limits } from "@/lib/limits";
 import { ApiError } from "@/lib/api/errors";
 import { namedSql } from "./named-sql";
 import { wrappable } from "./compile";
-import { enginePosition, sqlError } from "./engine-message";
+import { enginePosition, QUERY_AT_FAULT, refusedForItsText, sqlError } from "./engine-message";
+import { mountPlanOf } from "./mount-plan";
 import {
   boundedEvaluation,
   isOutOfMemory,
@@ -61,11 +62,15 @@ export async function executeQuery(
     // The probe's opening text — what the engine quotes ahead of the user's
     // SQL on line one, and what a reported caret is mapped through.
     const probePrefix = "DESCRIBE SELECT * FROM (";
+    // Until the engine has read the query and bound its names, a refusal can
+    // be about its text. After that it is about the work.
+    let read = false;
     try {
       // Preserve the existing diagnostic coordinates before adding accounting
       // projections. Preparation binds types; it does not evaluate row values.
       const diagnostic = await conn.prepare(`${probePrefix.slice(0, -1)}${sub}`);
       diagnostic.destroySync();
+      read = true;
       const budget = new ResultBudget();
       budget.take(jsonBytes({ columns: [], rowCount: 0, preview: [], previewTruncated: true, runtimeMs: 0 }));
       // Schema is part of the answer, not a data cell. It uses the same
@@ -120,7 +125,8 @@ export async function executeQuery(
         error instanceof Error && submittedSql.startsWith(sql)
           ? enginePosition(error.message, probePrefix)
           : null;
-      throw sqlError(error, position ? { position } : {});
+      const atFault = !read && refusedForItsText(error, mountPlanOf(conn)?.unread);
+      throw sqlError(error, { ...(position ? { position } : {}), ...(atFault ? QUERY_AT_FAULT : {}) });
     }
   }, { ...options, scope, again: true });
 }

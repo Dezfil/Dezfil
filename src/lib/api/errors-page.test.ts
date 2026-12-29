@@ -165,7 +165,7 @@ describe("Errors", () => {
       expect(named.filter((code) => !listed.includes(code)), file).toEqual([]);
     }
     // The fields beside code and message are the error schema's, each once.
-    const error = document.components.schemas.Error.properties.error as { properties: Record<string, { enum?: string[] }> };
+    const error = document.components.schemas.Error.properties.error as { properties: Record<string, { enum?: unknown[] }> };
     const fields = tableRows(page, sections[1]).map((row) => codeIn(row[0])).filter((field) => !["code", "message"].includes(field));
     expect(fields.sort()).toEqual(Object.keys(error.properties).filter((field) => !["code", "message"].includes(field)).sort());
     const rule = tableRows(page, sections[1]).find((row) => codeIn(row[0]) === "rule")!;

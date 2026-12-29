@@ -102,6 +102,7 @@ export async function registerTableViews(
       await conn.run(`DROP VIEW IF EXISTS temp.main.${ident(view)}`).catch(() => {});
       previous.delete(view);
       relations.delete(key);
+      plan.unread.add(view.toLowerCase());
       console.warn(`table view "${view}" not registered: ${error instanceof Error ? error.message : String(error)}`);
     }
   }

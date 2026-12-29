@@ -5,10 +5,9 @@ import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { isOutOfMemory } from "./bounded";
-import { sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
+import { DatasetUnavailable, QUERY_AT_FAULT, sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
 import { readOnlySql } from "./guard";
 import { classifyReference, writtenReference } from "./reference-forms";
-import { unavailableDataset } from "./bindings";
 import { isCteReference } from "./references";
 import { mountPlanOf, type MountPlan, type QualifiedBinding } from "./mount-plan";
 import { CATALOGUE_READERS } from "./catalogue-policy";
@@ -56,7 +55,9 @@ function syntheticName(synthetics: Synthetics, plan: MountPlan, binding: { synth
  * console keeps the engine's generic unknown-table refusal. Neither says
  * whether the dataset exists or whose it would be. */
 function unbound(plan: MountPlan, parts: readonly string[]): ApiError {
-  return plan.purpose === "resource" ? unavailableDataset(writtenReference(parts)) : new ApiError("sql_error", UNKNOWN_TABLE_MESSAGE, 400);
+  return plan.purpose === "resource"
+    ? new DatasetUnavailable(writtenReference(parts), QUERY_AT_FAULT)
+    : new ApiError("sql_error", UNKNOWN_TABLE_MESSAGE, 400, QUERY_AT_FAULT);
 }
 
 /** Whether a name binds to a relation this connection has: the engine's own

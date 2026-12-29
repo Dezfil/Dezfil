@@ -9,6 +9,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- An error answer of the API says when the text of the SQL is at fault (`queryAtFault`): it
+  cannot be read, or names a table, column or function that is not there. A program can
+  then tell a query to fix from a request to try again.
 - **Preview** in the Publish panel shows the page a map's readers would get, before the map
   is public, on somebody else's map, and while published maps are paused. It opens over the
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder

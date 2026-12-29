@@ -220,8 +220,10 @@ export function errorResponse(error: unknown): NextResponse {
   if (error instanceof ApiError || error instanceof AuthError) {
     // Whoever may come back is told when, where a browser or a proxy looks.
     const { retryAfter } = error.extra;
+    // A rejection is of the SQL's text alone, wherever it is made.
+    const atFault = error.code === "sql_rejected" ? { queryAtFault: true } : {};
     return NextResponse.json(
-      { error: { code: error.code, message: error.message, ...error.extra } },
+      { error: { code: error.code, message: error.message, ...atFault, ...error.extra } },
       { status: error.status, headers: typeof retryAfter === "number" ? { "retry-after": String(retryAfter) } : undefined },
     );
   }

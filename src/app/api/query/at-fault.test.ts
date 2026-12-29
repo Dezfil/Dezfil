@@ -1,0 +1,117 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { closeMetadataDb } from "@/lib/metadata/db";
+import type { DataTable } from "@/lib/metadata/tables";
+import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
+import { createMap } from "@/lib/map-service";
+import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { shareProject } from "@/lib/test-support/sharing";
+import { POST } from "./route";
+
+/**
+ * Which refusals of a query say that its text is at fault, so that a caller
+ * can tell a query to fix from a run to try again. Asked of the route, with a
+ * real engine: in the console, and in a map's home as the builder previews a
+ * layer. Ada owns the map and `roads`; Bob edits the map and has datasets of
+ * his own that Ada cannot reach.
+ */
+const initialDir = process.env.DEZFIL_DATA_DIR!;
+let directory: string;
+let mapId: string;
+let damaged: DataTable;
+beforeEach(async () => {
+  directory = await mkdtemp(path.join(initialDir, "at-fault-"));
+  vi.stubEnv("DEZFIL_DATA_DIR", directory);
+  closeMetadataDb(); resetQueryInstance();
+  const file = path.join(directory, "rows.csv");
+  await writeFile(file, "name,lon,lat\nzoo,13.33,52.51\n");
+  const roads = await ingestFile(testAccountScope(undefined, "ada"), file, "roads.csv");
+  damaged = await ingestFile(testAccountScope(undefined, "ada"), file, "damaged.csv");
+  await ingestFile(testAccountScope(undefined, "bob"), file, "private_rows.csv");
+  shareProject("ada", "P", [["bob", "editor"]], [roads.id, damaged.id]);
+  mapId = createMap(testAccountScope(undefined, "ada"), "Survey", "P").id;
+});
+afterEach(async () => {
+  closeMetadataDb(); resetQueryInstance();
+  vi.unstubAllEnvs(); vi.restoreAllMocks();
+  await rm(directory, { recursive: true, force: true });
+});
+
+async function refusal(sql: string, account = "ada", home?: "map") {
+  const response = await POST(testAccountRequest(new Request("http://instance.test/api/query", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sql, ...(home ? { writtenIn: { kind: "map", id: mapId } } : {}) }),
+  }), undefined, account));
+  const { error } = (await response.json()) as { error: { code: string; message: string; queryAtFault?: unknown } };
+  return error;
+}
+
+/** Text that is wrong: what is wrong with it, the text, the code it answers. */
+const WRONG: [string, string, string][] = [
+  ["a slip in the grammar", "SELECT name FROMM roads", "sql_error"],
+  ["a text that ends too early", "SELECT * FROM roads WHERE", "sql_error"],
+  ["a character SQL does not know", "SELECT * FROM roads\u0000", "sql_error"],
+  ["brackets inside one another without end", `SELECT ${"(".repeat(1200)}1${")".repeat(1200)}`, "sql_error"],
+  ["a table that is not there", "SELECT * FROM absent", "sql_error"],
+  ["a schema that is not there", "SELECT * FROM nobody.absent", "sql_error"],
+  ["a column that is not there", "SELECT nope FROM roads", "sql_error"],
+  ["a function that is not there", "SELECT nofunction(name) FROM roads", "sql_error"],
+  ["a function that takes something else", "SELECT ST_Buffer(name, 'x') FROM roads", "sql_error"],
+  ["a statement that writes", "DELETE FROM roads", "sql_rejected"],
+  ["two statements", "SELECT 1; SELECT 2", "sql_rejected"],
+  ["a file read directly", "SELECT * FROM read_csv('/tmp/x.csv')", "sql_rejected"],
+];
+
+describe("a query whose text is wrong", () => {
+  it.each(WRONG)("says so: %s", async (_what, sql, code) => {
+    for (const home of [undefined, "map"] as const) {
+      expect(await refusal(sql, "ada", home), home).toMatchObject({ code, queryAtFault: true });
+    }
+  });
+
+  it("says so of a dataset the person may not read, with the same words as before", async () => {
+    expect(await refusal("SELECT * FROM bob.private_rows")).toMatchObject({ message: "The query refers to an unknown table.", queryAtFault: true });
+    expect(await refusal("SELECT * FROM bob.private_rows", "ada", "map")).toMatchObject({
+      message: 'The dataset "bob.private_rows" is not available to you.', queryAtFault: true,
+    });
+  });
+});
+
+describe("a failure that says nothing about the text", () => {
+  it("does not blame it for a value that cannot be converted, though the message quotes a kind of error", async () => {
+    for (const sql of ["SELECT CAST(name AS INTEGER) FROM roads", "SELECT error('Binder Error: made up') FROM roads", "SELECT error('Parser Error: made up')"]) {
+      const error = await refusal(sql);
+      expect(error.code, sql).toBe("sql_error");
+      expect(error, sql).not.toHaveProperty("queryAtFault");
+    }
+  });
+
+  it("does not blame it for a dataset whose file is damaged, whoever reads it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await writeFile(path.join(directory, damaged.file), "not a parquet file");
+    resetQueryInstance();
+    for (const [sql, account, home] of [
+      ["SELECT * FROM damaged", "ada", undefined], ["SELECT * FROM damaged", "ada", "map"],
+      ["SELECT * FROM ada.damaged", "bob", undefined], ["SELECT * FROM damaged", "bob", "map"],
+    ] as const) {
+      const error = await refusal(sql, account, home);
+      expect(error.code, `${account} ${home}`).toBe("sql_error");
+      expect(error, `${account} ${home}`).not.toHaveProperty("queryAtFault");
+    }
+    // Beside it, a name that really is not there is still the text's fault.
+    expect(await refusal("SELECT * FROM damaged_twice")).toHaveProperty("queryAtFault", true);
+  });
+
+  it("does not blame it for a limit of time or of size", async () => {
+    vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "1");
+    const slow = await refusal("SELECT count(*) FROM range(4000000000) WHERE range % 7 = 3");
+    expect(slow.code).toBe("query_timeout");
+    expect(slow).not.toHaveProperty("queryAtFault");
+    vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "60");
+    const large = await refusal("SELECT repeat('x', 3000000) AS value");
+    expect(large.code).toBe("query_result_too_large");
+    expect(large).not.toHaveProperty("queryAtFault");
+  }, 30_000);
+});
