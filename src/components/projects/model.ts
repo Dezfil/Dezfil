@@ -121,8 +121,6 @@ export function projectPictures(members: {
   return grouped;
 }
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** The card's counts line: a kind only when the
  * project has one, the size only with a dataset; null means not shown. */
 export function cardCounts(
@@ -140,18 +138,6 @@ export function cardCounts(
     datasets: p.tableCount > 0 ? p.tableCount : null,
     size: p.tableCount > 0 ? sizeLabel(p) : null,
   };
-}
-
-/** The list row's Contents column: each non-zero kind with its word. */
-export function contentsWords(
-  p: Pick<ProjectOverview, "mapCount" | "tableCount">,
-  workflowCount: number,
-): string[] {
-  const out: string[] = [];
-  if (p.mapCount > 0) out.push(count(p.mapCount, "map"));
-  if (workflowCount > 0) out.push(count(workflowCount, "workflow"));
-  if (p.tableCount > 0) out.push(count(p.tableCount, "dataset"));
-  return out;
 }
 
 /** A project with no member of any kind — the card and row say so. */

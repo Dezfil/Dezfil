@@ -59,6 +59,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It offers nothing you may not do, and **Show widgets on published view** is grayed out.
 - Where the plain names in a map's SQL are somebody else's, the line over the list of
   tables says whose, and what the names of your own datasets start with.
+- **Add to a project** and **Move to another project** say who is in each project, and
+  under the list who will see what you put in and who will no longer see it. They counted
+  the maps, workflows and datasets of a project.
+- Under a dataset that a map draws and that does not go along, the same dialog says that
+  only people who can already open it will see its layer. A ticked workflow says which
+  project it leaves.
+- A project whose owner's account is deactivated can no longer be picked there.
+- The last button of the dialog reads **Move to** and the project's name when a map or
+  workflow is in a project already. It read **Add 4 items to**.
 - A project you are not in is called that wherever your work is still in one: "a project
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made

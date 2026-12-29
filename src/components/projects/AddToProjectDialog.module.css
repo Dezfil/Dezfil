@@ -15,6 +15,7 @@
   padding: 16px 18px 12px;
   border-bottom: 1px solid var(--border);
   flex: none;
+  overflow-wrap: anywhere;
 }
 
 /* The title: the sentence regular, the subject's name
@@ -152,7 +153,7 @@
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-.pRow[data-current] {
+.pRow[data-off] {
   cursor: default;
   color: var(--fg-muted);
 }
@@ -181,11 +182,15 @@
   color: var(--fg-muted);
 }
 
+/* Who is in the project. A long name is cut here and whole in the hint; the
+   project's own name keeps at least half of the row. */
 .pMeta {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--text-meta);
   color: var(--fg-muted);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 /* It stands in the row, with room for its ring. */
@@ -193,6 +198,34 @@
   flex: 1;
   height: 26px;
   font-size: var(--text-body);
+}
+
+/* Who will see it, under the projects: the picker's own column, no box. The
+   empty line gives its gap back. */
+.access:empty {
+  margin-top: -8px;
+}
+
+.access p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0 2px 4px;
+  font-size: var(--text-label);
+  line-height: 1.45;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.access svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.access b {
+  font-weight: 600;
+  color: var(--fg);
 }
 
 .pickEmpty {
@@ -288,7 +321,22 @@
   color: var(--fg);
 }
 
-/* One's own subject still filed in a project one no longer reaches: the
+/* A layer that will be missing for some: the mark warns, the words are read
+   as the row's own. */
+.missing {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--fg);
+}
+
+.missing svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+/* One's own subject still filed in a project one is not in: the
    checklist's even-bordered raised row, the line and its one action. */
 .unreached {
   display: flex;
@@ -336,4 +384,32 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A phone has no hint to read a cut name in: a project's name and who is in
+   it stand one under the other, whole. */
+@media (max-width: 480px) {
+  .pRow {
+    flex-wrap: wrap;
+    row-gap: 1px;
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
+  }
+
+  .pName {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pMeta {
+    flex-basis: 100%;
+    max-width: none;
+    padding-left: 25px;
+    white-space: normal;
+  }
+
+  .pMeta:empty {
+    display: none;
+  }
 }
