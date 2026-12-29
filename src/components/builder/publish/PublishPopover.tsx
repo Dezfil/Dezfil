@@ -23,19 +23,15 @@ import {
   PauseIcon,
 } from "@/components/ui/icons";
 import { PreviewButton } from "../../map-preview/preview-door";
-import { useDraftChoices } from "./draft-choices";
+import { useDraft } from "./draft-choices";
 import { fieldsHeading, fieldsUnread } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
 import { ReaderControls } from "./ReaderControls";
 import { ReaderOptions } from "./ReaderOptions";
 import { UnpublishQuestion } from "./UnpublishQuestion";
+import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
 import styles from "./PublishPopover.module.css";
-
-interface PublishState {
-  token: string;
-  publishedAt: string;
-}
 
 interface LayerFieldsStatement {
   layerId: string;
@@ -438,8 +434,6 @@ export function PublishPopover({
    * content keeps its dismissal for the question. */
   onHold?: (held: boolean) => void;
 }) {
-  const request = useEditorRequest();
-  const [busy, setBusy] = useState(false);
   // A map nobody has named asks for its name here, with the present one to
   // type over. An emptied field keeps it.
   const [name, setName] = useState(map.name);
@@ -447,7 +441,7 @@ export function PublishPopover({
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "embed">("main");
   const [asking, setAsking] = useState(false);
-  const { choices, pick } = useDraftChoices();
+  const draft = useDraft(map);
   useLayoutEffect(() => {
     if (!asking) return;
     onHold?.(true);
@@ -473,41 +467,11 @@ export function PublishPopover({
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/v/${map.publishToken}`
     : null;
 
+  const send = usePublish(map, draft, onChange);
   const publish = async () => {
-    setBusy(true);
     setError(null);
-    let changed = false;
-    try {
-      const chosen = name.trim();
-      if (isUntitled(map.name) && chosen && chosen !== map.name) {
-        const renamed = await request(`/api/maps/${map.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: chosen }),
-        });
-        if (!renamed.ok) {
-          setError(await readApiError(renamed));
-          return;
-        }
-        changed = true;
-      }
-      const response = await request(`/api/maps/${map.id}/publish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(choices),
-      });
-      if (!response.ok) {
-        setError(await readApiError(response));
-        return;
-      }
-      changed = true;
-      const state = (await response.json()) as PublishState;
-      const link = `${window.location.origin}/v/${state.token}`;
-      if (await copyText(link)) flagCopied();
-    } finally {
-      setBusy(false);
-      if (changed) onChange();
-    }
+    const token = await send(name);
+    if (token && await copyText(`${window.location.origin}/v/${token}`)) flagCopied();
   };
 
   const copy = async () => {
@@ -619,15 +583,15 @@ export function PublishPopover({
       ) : (
         <>
           <div className={styles.head}>
-            {errorNote}
-            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={busy} onChange={setName} onEnter={() => void publish()} />}
+            {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
+            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setName} onEnter={() => void publish()} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
                 size="chrome"
                 className={styles.publishBtn}
                 onClick={() => void publish()}
-                busy={busy}
+                busy={draft.publishing}
                 disabled={!!refusal}
               >
                 {copied ? "Link copied" : "Publish map"}
@@ -652,7 +616,7 @@ export function PublishPopover({
               onLayerChange={onChange}
             />
             <div className={styles.rule} />
-            <ReaderOptions value={choices} locked={busy || !!refusal} why={refusal} onChange={pick} />
+            <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />
           </div>
         </>
       )}

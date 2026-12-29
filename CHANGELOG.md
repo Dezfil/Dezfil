@@ -150,6 +150,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- When the connection breaks over **Publish map**, the Publish panel looks up whether the
+  map is public and says so. While it is not known, the panel says that and asks again.
+  Before, it said nothing.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.

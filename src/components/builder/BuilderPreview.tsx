@@ -7,7 +7,7 @@ import type { MapWidget } from "@/lib/widgets";
 import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
-import { DraftChoicesProvider, useDraftChoices } from "./publish/draft-choices";
+import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
 import { UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
@@ -41,7 +41,7 @@ export function BuilderPreview({ unsaved, children, ...built }: Built & { unsave
 }
 
 function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, door }: Built & { listed: UnsavedOnMap["changes"]; widget: MapWidget | null; door: PreviewDoor }) {
-  const { choices } = useDraftChoices();
+  const { choices } = useDraft(map);
   const { sequence, stale, pendingSaves, savedMap, legendLive, failures } = mutations;
   // The preview shows what is stored, so a save on its way goes first: the
   // ones that wait their turn, and then whatever is still in the air.
