@@ -42,6 +42,9 @@ interface Standing extends StoredPublication {
   revision: string;
 }
 
+/** Every dataset this person may read now. */
+const reach = (scope: AccountScope): string => JSON.stringify([...reachableDatasetIds(scope)].sort());
+
 /** The map as this person reaches it now, with its publication's settings: the
  * stored ones, or for a draft those that publishing it now would store. */
 function standing(scope: AccountScope, id: string, theme: PublishedTheme | null): Standing {
@@ -53,7 +56,7 @@ function standing(scope: AccountScope, id: string, theme: PublishedTheme | null)
     const map = requireMap(scope, id), layers = listLayers(id), live = map.publishToken !== null;
     const publishedTheme = live ? getPublishedTheme(id) : theme;
     const viewerControls = live ? getViewerControls(id) : null;
-    const revision = JSON.stringify([map, layers, publishedTheme, viewerControls, [...reachableDatasetIds(scope)].sort()]);
+    const revision = JSON.stringify([map, layers, publishedTheme, viewerControls, reach(scope)]);
     return { map, layers, publishedTheme, viewerControls, readersReach: ownsMap(scope, id), revision };
   })();
 }
@@ -89,4 +92,14 @@ export function asksPreview(body: Record<string, unknown>): boolean {
 export function previewReader(scope: AccountScope, id: string): ReaderMap {
   const { map, layers } = standing(scope, id, null);
   return { map, layers, scope: previewEvaluation(scope, id), confirm: () => { requireMap(scope, id); } };
+}
+
+/** An answer to what a preview's page asks next, asked for again where what
+ * the person may read changed while it was made: no number, drawing or extent
+ * goes out that was read from data taken from them meanwhile. */
+export async function withinReach<T>(scope: AccountScope, ask: () => Promise<T>): Promise<T> {
+  for (;;) {
+    const before = reach(scope), answer = await ask();
+    if (reach(scope) === before) return answer;
+  }
 }

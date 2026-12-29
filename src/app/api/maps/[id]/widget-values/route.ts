@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireMap } from "@/lib/map-service";
 import { privateWidgetValues } from "@/lib/private-widget-service";
-import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { asksPreview, previewReader, withinReach } from "@/lib/publish/map-preview";
 import { readerNumbers } from "@/lib/publish/reader-requests";
 import { readerWindow } from "@/lib/publish/reader-window";
 import {
@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: Params) {
       if (body.draft !== undefined) {
         throw new ApiError("invalid_request", "A preview counts the widgets as stored, so it takes no draft.", 400);
       }
-      const values = await readerNumbers(body, () => previewReader(scope, id), request.signal);
+      const values = await withinReach(scope, () => readerNumbers(body, () => previewReader(scope, id), request.signal));
       return privateResponse(NextResponse.json(values ?? { widgets: [], layers: [] }));
     }
     const selections = body.selections ?? [];

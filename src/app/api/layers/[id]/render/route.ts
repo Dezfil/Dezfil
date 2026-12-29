@@ -9,7 +9,7 @@ import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
 import { holdsDrawing, layerDrawing } from "@/lib/layer-drawing";
 import { settledLayers } from "@/lib/query/settled-sql";
-import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { asksPreview, previewReader, withinReach } from "@/lib/publish/map-preview";
 import { readerDrawing } from "@/lib/publish/reader-requests";
 import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
@@ -77,7 +77,7 @@ export async function POST(request: Request, { params }: Params) {
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
     }
     if (asksPreview(body)) {
-      const render = await readerDrawing(body, id, () => previewReader(scope, requireLayer(scope, id).mapId), request.signal);
+      const render = await withinReach(scope, () => readerDrawing(body, id, () => previewReader(scope, requireLayer(scope, id).mapId), request.signal));
       if (!render) throw resourceAbsent();
       return privateResponse(NextResponse.json(render));
     }

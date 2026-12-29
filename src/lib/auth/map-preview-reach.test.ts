@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { resetQueryInstance } from "@/lib/duckdb";
+import * as extentService from "@/lib/extent-service";
 import { ingestFile } from "@/lib/ingest/ingest";
 import * as layerService from "@/lib/layer-service";
 import { createMap, updateMap } from "@/lib/map-service";
@@ -16,6 +17,7 @@ import { testAccountRequest, testAccountScope } from "@/lib/test-support/account
 import { fileDataset, shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { defaultViz } from "@/lib/viz";
+import * as widgetService from "@/lib/widget-service";
 import type { MapWidget } from "@/lib/widgets";
 import type { AccountScope } from "./scope";
 
@@ -212,6 +214,39 @@ describe("a dataset whose filing changes", () => {
     const seen = await preview("bob");
     expect(drawn(seen).layers.Roads).toBe("sql_error");
     expect(seen.text).not.toContain("ada roads");
+  });
+
+  it("is in no number, drawing or extent where it is withdrawn while that is made", async () => {
+    metadataDb().prepare("UPDATE layers SET viz = ? WHERE id = ?").run(JSON.stringify(defaultViz("heatmap")), layers.roads.id);
+    const roads = tables["ada.roads"].id;
+    const count = async () => ((await numbers("bob")).body as { widgets: { value?: number; errorCode?: string }[] }).widgets[0];
+    expect(await count()).toMatchObject({ value: 3 });
+
+    const { computeWidgetValues, renderLayerWithSelections } = widgetService, { layerExtent } = extentService;
+    vi.spyOn(widgetService, "computeWidgetValues").mockImplementationOnce(async (...args) => {
+      const answer = await computeWidgetValues(...args);
+      unfileDataset("P", roads);
+      return answer;
+    });
+    expect(await count()).toMatchObject({ errorCode: "sql_error" });
+
+    fileDataset("P", roads);
+    vi.spyOn(widgetService, "renderLayerWithSelections").mockImplementationOnce(async (...args) => {
+      const answer = await renderLayerWithSelections(...args);
+      expect(answer).toMatchObject({ ok: true, featureCount: 3 });
+      unfileDataset("P", roads);
+      return answer;
+    });
+    expect((await drawing("bob")).body).toMatchObject({ ok: false, error: { code: "sql_error" } });
+
+    fileDataset("P", roads);
+    vi.spyOn(extentService, "layerExtent").mockImplementationOnce(async (...args) => {
+      const answer = await layerExtent(...args);
+      expect(answer).toMatchObject({ box: [1, 2, 3, 2] });
+      unfileDataset("P", roads);
+      return answer;
+    });
+    expect(await extent("bob")).toMatchObject({ status: 400, body: { error: { code: "sql_error" } } });
   });
 });
 

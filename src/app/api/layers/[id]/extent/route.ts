@@ -7,7 +7,7 @@ import { requireLayer } from "@/lib/layer-access";
 import { privateResponse } from "@/lib/auth/http";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { requireRequestScope } from "@/lib/auth/scope-http";
-import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { asksPreview, previewReader, withinReach } from "@/lib/publish/map-preview";
 import { readerExtent } from "@/lib/publish/reader-requests";
 import type { LiveDim } from "@/lib/live-filters";
 
@@ -87,7 +87,7 @@ export async function POST(request: Request, { params }: Params) {
       if (body.dims !== undefined) {
         throw new ApiError("invalid_request", "A preview takes `selections` and `timeline`, as a published page does, and no `dims`.", 400);
       }
-      const extent = await readerExtent(body, id, () => previewReader(scope, layer.mapId), request.signal);
+      const extent = await withinReach(scope, () => readerExtent(body, id, () => previewReader(scope, layer.mapId), request.signal));
       if (!extent) throw resourceAbsent();
       return privateResponse(NextResponse.json(extent));
     }
