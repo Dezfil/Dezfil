@@ -311,7 +311,7 @@ export function NodeForm({
 
         <Held inert={inert} locked={locked}>
           <div className={styles.sec} data-preview>
-            <h4 className={styles.fieldName}>{produced ? "Would make on the next run" : "Would make"}</h4>
+            <h4 className={styles.fieldName}>{produced ? "Next run" : "Preview"}</h4>
             {!complete ? (
               <p className={styles.help} data-preview-blocked>
                 {missing.length

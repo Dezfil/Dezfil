@@ -1703,7 +1703,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldMessage.atField.message> {nameWrong}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <NotSavedMark.fieldMark.mark> \"Unsaved\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Would make on the next run\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Next run\" : \"Preview\"}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Checking what this will produce…\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Columns of\" \"come after its node runs.\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Geometry:\" \".\" {expected === \"none\" ? \"",
