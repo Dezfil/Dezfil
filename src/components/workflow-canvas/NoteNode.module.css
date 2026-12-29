@@ -12,6 +12,7 @@
   background: color-mix(in srgb, var(--nc) 16%, var(--bg-panel));
   cursor: grab;
   user-select: none;
+  isolation: isolate;
 }
 
 .note[data-color="yellow"] {
@@ -92,8 +93,11 @@
   color: var(--fg-muted);
   word-break: break-word;
   /* A text longer than its box fades out in the box's own bottom margin,
-     where one that fits has nothing. */
+     where one that fits has nothing. The fade makes a layer of the text,
+     which stays under the handles at the note's edges. */
   mask-image: linear-gradient(to top, transparent, black 14px);
+  position: relative;
+  z-index: -1;
 }
 
 .body h1,
