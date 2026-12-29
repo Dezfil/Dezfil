@@ -14,6 +14,7 @@ import { modelChoice } from "../builder/assistant/model-choice-store";
 import { ExportControl } from "../builder/export/ExportControl";
 import { LayerRowMenu } from "../builder/layer-row/LayerRowMenu";
 import { SearchControl } from "../builder/search/SearchControl";
+import { WidgetRowMenu } from "../builder/widget-row/WidgetRowMenu";
 import { ConnectionMenu } from "../connections/ConnectionMenu";
 import { ExportMenu } from "../ExportMenu";
 import type { ProjectRecordWire } from "../projects/home-read";
@@ -178,7 +179,7 @@ const picker = (
   }} />
 );
 
-/* ---- the thirteen, each state with the way into it ---- */
+/* ---- the fourteen, each state with the way into it ---- */
 
 type State = {
   /** What stands on the page. */
@@ -226,6 +227,10 @@ const MENUS: Record<string, Record<string, State>> = {
     "in the builder, with a selection": { draw: () => rail({ onOptions: nothing, onDelete: nothing, onClear: nothing, selections: picked }) },
     "a note in the builder": { draw: () => rail({ onOptions: nothing, onDelete: nothing }, "note") },
     "on a published map, with a selection": { draw: () => rail({ onClear: nothing, selections: picked, audience: "reader" }) },
+  },
+  "Widget row": {
+    "a widget": { draw: () => <WidgetRowMenu widget={widget("formula")} onOptions={nothing} onDelete={nothing} /> },
+    "a note": { draw: () => <WidgetRowMenu widget={widget("note")} onOptions={nothing} onDelete={nothing} /> },
   },
   "Project filter": {
     "all projects": { draw: () => filter({ kind: "all" }) },
@@ -356,8 +361,8 @@ function lines(drawn: HostElement): string[] {
 }
 
 describe("the menus, drawn", () => {
-  it("are thirteen", () => {
-    expect(Object.keys(MENUS)).toHaveLength(13);
+  it("are fourteen", () => {
+    expect(Object.keys(MENUS)).toHaveLength(14);
     // Menu by menu, no state is written down that is not drawn, and none is drawn that is not written down.
     const states = (of: Record<string, object>) => Object.entries(of).map(([menu, held]) => [menu, Object.keys(held)]);
     expect(states(RECORD)).toEqual(states(MENUS));
@@ -529,7 +534,7 @@ describe("one sheet and one row", () => {
 /* ---- where they are ---- */
 
 /** Every file that opens a menu or a list, with how many it opens. The
- * thirteen, and the list that answers a form's field and is none of them. */
+ * fourteen, and the list that answers a form's field and is none of them. */
 const OPENERS: Record<string, { opens: number; menu: string }> = {
   "ExportMenu.tsx": { opens: 1, menu: "Dataset Export" },
   "builder/export/ExportControl.tsx": { opens: 1, menu: "Builder Export" },
@@ -537,6 +542,7 @@ const OPENERS: Record<string, { opens: number; menu: string }> = {
   "connections/ConnectionMenu.tsx": { opens: 1, menu: "Connection" },
   "builder/layer-row/LayerRowMenu.tsx": { opens: 1, menu: "Layer" },
   "widgets/WidgetRail.tsx": { opens: 1, menu: "Widget" },
+  "builder/widget-row/WidgetRowMenu.tsx": { opens: 1, menu: "Widget row" },
   "scope/ScopeFilter.tsx": { opens: 1, menu: "Project filter" },
   "sharing/ShareDialog.tsx": { opens: 2, menu: "Role in Share" },
   "builder/assistant/ModelMenu.tsx": { opens: 1, menu: "Assistant's model" },
@@ -549,7 +555,7 @@ const OPENERS: Record<string, { opens: number; menu: string }> = {
 /** How many menus and lists a file's text opens. */
 const opensIn = (text: string) => text.match(/<Menu(?=[\s>])|role=(\{\s*)?["'`](menu|listbox)["'`]/g)?.length ?? 0;
 
-it("no menu stands outside the thirteen", () => {
+it("no menu stands outside the fourteen", () => {
   const found: Record<string, number> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

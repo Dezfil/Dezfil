@@ -1,33 +1,62 @@
-/* The draw surface — visual reference:
-   the draw prototype. The dock floats top-centre
-   over the stage; the instruction pill answers from the bottom centre;
-   the overlay owns the pointer only while a shape tool is armed. */
+/* The draw surface. The dock is one bar at the stage's top centre: the
+   tools and Done, and under them the line that explains what is picked. A
+   drawn shape selected without drawing answers from a pill at the bottom
+   centre. The overlay owns the pointer only while a shape tool is armed. */
 
+/* In the middle of the stage, with the same room left free at both sides:
+   what the map's buttons take at the left. The line of words breaks where
+   that is too narrow, and then the tools do. */
 .dock {
   position: absolute;
   top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: calc(16px + var(--stage-stack-left));
+  right: calc(16px + var(--stage-stack-left));
+  width: fit-content;
+  margin-inline: auto;
   z-index: 7;
-  display: flex;
-  gap: 4px;
   padding: 5px;
   border-radius: var(--radius-lg);
   background: var(--surface-glass-chrome-fill);
   backdrop-filter: var(--surface-glass-chrome-blur);
   box-shadow: var(--surface-glass-chrome-shadow);
   pointer-events: auto;
-  animation: dock-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: dock-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition:
+    top var(--dur-panel) var(--ease-panel),
+    left var(--dur-panel) var(--ease-panel),
+    right var(--dur-panel) var(--ease-panel);
+}
+
+/* Fullscreen: under the floating header, and over the same spot of the map
+   as before, between the floating inspector and the assistant. */
+:global(body[data-map-full]) .dock {
+  top: 62px;
+  left: calc(var(--stage-left) + var(--stage-stack-left));
+  right: calc(var(--stage-right) + var(--stage-stack-left));
+}
+
+/* A drawing that was open when the window became a phone's: under the map's
+   name, between the two columns of buttons. */
+:global(body[data-builder-phone]) .dock {
+  top: 68px;
+  left: 68px;
+  right: 68px;
+}
+
+@media (max-height: 699px) {
+  :global(body[data-builder-phone]) .dock {
+    left: 118px;
+  }
 }
 
 @keyframes dock-rise {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(6px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: none;
   }
 }
 
@@ -36,6 +65,45 @@
   .pill {
     animation: none;
   }
+}
+
+/* Two groups, so that the tools break in the middle and Done keeps the
+   company of the last ones. */
+.dockTools,
+.dockGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.dockDone {
+  margin-inline: 4px;
+}
+
+.dockHint {
+  padding: 5px 9px 3px;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--fg-muted);
+}
+
+.dockHint b {
+  margin-inline-end: 6px;
+}
+
+.dockHint .pillFaint {
+  margin-inline-start: 6px;
+  white-space: nowrap;
+}
+
+/* The button is higher than a line of words and leaves the line its height. */
+.dockHint .pillDelete {
+  margin: -2px 0 -2px 6px;
+  vertical-align: middle;
 }
 
 .dockRule {
@@ -87,6 +155,7 @@
   }
 }
 
+.dockHint b,
 .pill b {
   color: var(--fg);
   font-weight: 600;

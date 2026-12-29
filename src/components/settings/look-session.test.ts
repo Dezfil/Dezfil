@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultLook, type Look } from "@/lib/look";
 import { closePrivateState } from "../auth/private-state";
+import { otherTabs } from "../testing/other-tabs";
 import { endLookSession, lookSession, openLookSession } from "./look-session";
 import { unitKey } from "./look-tab";
 
@@ -73,5 +74,55 @@ describe("the look's session", () => {
     expect(lookSession("ada")).toBeNull();
     server.calls[0].fail(); await vi.advanceTimersByTimeAsync(0);
     expect(attributes()).toEqual({ "data-look-color": "heather" });
+  });
+});
+
+describe("the look and this browser's other tabs", () => {
+  let tabs: ReturnType<typeof otherTabs>;
+  beforeEach(() => { tabs = otherTabs(); });
+  afterEach(() => { tabs.uninstall(); });
+
+  it("tells them what the server kept, for this account, and nothing it refused", async () => {
+    const server = fakeServer({ color: "harbor" }), { root } = fakeRoot();
+    const session = openLookSession("ada", server.stored(), server.send, root);
+    session.units[4].choose(unitKey("layerPanel"), "short");
+    expect(tabs.heard).toEqual([]);
+    server.calls[0].accept(); await vi.advanceTimersByTimeAsync(0);
+    expect(tabs.heard).toEqual([{ account: "ada", look: { ...defaultLook(), color: "harbor", layerPanel: "short" } }]);
+    session.units[4].choose(unitKey("layerPanel"), "full");
+    server.calls[1].fail(); await vi.advanceTimersByTimeAsync(0);
+    expect(tabs.heard).toHaveLength(1);
+  });
+
+  it("tells them nothing once the session has ended", async () => {
+    const server = fakeServer({}), { root } = fakeRoot();
+    openLookSession("ada", server.stored(), server.send, root).units[0].choose(unitKey("color"), "slate");
+    closePrivateState();
+    server.calls[0].accept(); await vi.advanceTimersByTimeAsync(0);
+    expect(tabs.heard).toEqual([]);
+  });
+
+  it("turns a switch here when it was turned there, and leaves the rest of the look for the next load", () => {
+    const server = fakeServer({ color: "harbor" }), { root, attributes } = fakeRoot();
+    const session = openLookSession("ada", server.stored(), server.send, root);
+    tabs.say("ada", { ...defaultLook(), color: "slate", layerPanel: "short" });
+    expect(attributes()).toEqual({ "data-look-color": "harbor", "data-look-layerpanel": "short" });
+    expect(session.units[4].snapshot.values["look.layerPanel"]).toBe("short");
+    expect(server.calls).toEqual([]);
+    // Another person's pick, in a tab that is a moment behind a change of account, is not this one's.
+    tabs.say("bob", defaultLook());
+    expect(attributes()).toEqual({ "data-look-color": "harbor", "data-look-layerpanel": "short" });
+    endLookSession();
+    tabs.say("ada", defaultLook());
+    expect(attributes()).toEqual({ "data-look-color": "harbor", "data-look-layerpanel": "short" });
+  });
+
+  it("keeps a card's Undo when its own write is what they are told", async () => {
+    const server = fakeServer({ layerPanel: "short" }), { root } = fakeRoot();
+    const session = openLookSession("ada", server.stored(), server.send, root);
+    session.units[4].reset();
+    server.calls[0].accept(); await vi.advanceTimersByTimeAsync(0);
+    expect(tabs.heard).toHaveLength(1);
+    expect(session.units[4].snapshot.slot).toBe("undo");
   });
 });

@@ -9,6 +9,7 @@ import {
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Corner } from "@/lib/corners";
 import type { Bounds } from "@/lib/geo-bounds";
+import { legendName } from "@/lib/style/legend-order";
 import { effectiveStyle, type LayerFilter } from "@/lib/viz";
 import type { MapWidget, WidgetSelection } from "@/lib/widgets";
 import type { WidgetValues } from "@/lib/widget-service";
@@ -251,6 +252,7 @@ export function useMapPresentation({
           : null;
       return {
         id: l.id,
+        name: legendName(l),
         // Aggregated layers draw their cells with the viz fill. Bounded
         // previews omit labels so estimates never read as exact.
         style: preview?.approximate

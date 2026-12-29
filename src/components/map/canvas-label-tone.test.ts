@@ -44,6 +44,7 @@ const OWN = { r: 200, g: 40, b: 40, a: 0.5 };
 
 const labelled = (label: Partial<LabelStyle>, tiled = false): RenderedLayer => ({
   id: tiled ? "tiled" : "towns",
+  name: "Towns",
   visible: true,
   style: {
     fill: { type: "constant", color: OWN }, fillOpacity: 1, stroke: OWN, strokeOpacity: 1, strokeWidth: 1, pointRadius: 3, opacity: 1,

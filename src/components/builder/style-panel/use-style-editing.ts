@@ -251,7 +251,9 @@ export function useStyleEditing({
 
   const extrudes =
     (aggregated && (viz as AggregatedViz).elevation !== undefined) ||
-    (!aggregated && viz.type === "points" && style.heightBy !== undefined);
+    // Only areas rise. A height kept from a query that gave some raises no
+    // point and no line, which keep their outline.
+    (!aggregated && viz.type === "points" && style.heightBy !== undefined && kind !== "point" && kind !== "line");
 
   // labels (off→on memory) ----
 
@@ -265,7 +267,7 @@ export function useStyleEditing({
   return {
     busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
-    setStrokePaint, stylingFields, filterableFields, numericBase, numericStyling, od,
+    setStrokePaint, stylingFields, filterableFields, fieldsKnown: fields !== null, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,
     previewAggregation, commitAggregation, changeAggregateFn, patchElevation,
     changeElevationFn, changeHeightBy, extrudes, label, setLabelAttribute, setCellLabels,
