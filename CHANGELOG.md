@@ -43,6 +43,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   owner's account is deactivated. The API, the assistant and connected tools say the same.
 - The hints on **Undo** and **Redo** over a map are sentences, such as "Undo Jonas’s
   change to Collisions". While a button is off, its hint says why first.
+- On a map that belongs to somebody else, the builder's publish button says **Draft** or
+  **Published** and its panel says who can publish the map or change how it is published.
+  It offers nothing you may not do, and **Show widgets on published view** is grayed out.
 
 ### Fixed
 

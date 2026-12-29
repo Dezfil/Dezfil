@@ -65,7 +65,7 @@ const CONTROL_ROWS: { key: keyof ViewerControls; label: string }[] = [
  * Zoom and point north are deliberately absent: a map a reader cannot
  * navigate reads as broken, so they are not the author's to remove.
  */
-function ReaderControls({
+export function ReaderControls({
   mapId,
   publishedAt,
   locked,
@@ -74,9 +74,10 @@ function ReaderControls({
   mapId: string;
   /** Changes when the map is published anew — refetches then. */
   publishedAt: string | null;
-  /** Held by the instance's rule on who may publish: shown, not changed. */
+  /** Not this person's to change, by the instance's rule on who may publish
+   * or because the map is somebody else's: shown, not changed. */
   locked: boolean;
-  onError: (message: string) => void;
+  onError?: (message: string) => void;
 }) {
   const request = useEditorRequest();
   const [state, setState] = useState<PublicationState | null>(null);
@@ -120,11 +121,11 @@ function ReaderControls({
           // Reconcile to what the author had before this write, not to a
           // captured older image: the queue means nothing else moved.
           setState(previous);
-          onError(await readApiError(response));
+          onError?.(await readApiError(response));
         }
       } catch {
         setState(previous);
-        onError("The published map could not be updated.");
+        onError?.("The published map could not be updated.");
       } finally {
         setBusy(false);
       }
@@ -232,12 +233,13 @@ function summarize(layers: LayerFieldsStatement[]): string {
  * showing the last statement while the next one loads — only the first
  * load and a failure render through the async contract.
  */
-function SharedFields({
+export function SharedFields({
   mapId,
   revision,
   heading,
   filteredRows,
   locked,
+  readOnly = false,
   onLayerChange,
 }: {
   mapId: string;
@@ -251,7 +253,10 @@ function SharedFields({
   filteredRows: boolean;
   /** Held by the instance's rule on who may publish: shown, not changed. */
   locked: boolean;
-  onLayerChange: () => void;
+  /** On somebody else's map: which fields each layer shares can be looked
+   * up, and nothing offers to edit them. */
+  readOnly?: boolean;
+  onLayerChange?: () => void;
 }) {
   const request = useEditorRequest();
   const [open, setOpen] = useState(false);
@@ -307,7 +312,7 @@ function SharedFields({
       }
       setPatchError(null);
       retry();
-      onLayerChange();
+      onLayerChange?.();
     } finally {
       setBusy(false);
     }
@@ -347,7 +352,7 @@ function SharedFields({
                     className={styles.layerEdit}
                     onClick={() => setEditing(isOpen ? null : layer.layerId)}
                   >
-                    {isOpen ? "Done" : "Edit"}
+                    {readOnly ? (isOpen ? "Hide" : "Show") : isOpen ? "Done" : "Edit"}
                   </button>
                 </>
               )}
@@ -368,7 +373,7 @@ function SharedFields({
                         key={name}
                         className={styles.fieldOption}
                         checked={entry !== undefined}
-                        disabled={busy || settling || locked || entry?.required}
+                        disabled={busy || settling || locked || readOnly || entry?.required}
                         onChange={() => toggleField(layer, name)}
                         label={
                           <>
@@ -384,7 +389,7 @@ function SharedFields({
                     );
                   })
                 )}
-                {layer.mode === "list" && (
+                {layer.mode === "list" && !readOnly && (
                   <Button
                     variant="quiet"
                     className={styles.resetBtn}
@@ -534,7 +539,7 @@ function EmbedView({
 /** The audience is a statement, not a control: there is one
  * answer until auth exists, and a picker would promise access rules the
  * product does not have. */
-function Audience({ tense }: { tense: "present" | "future" }) {
+export function Audience({ tense }: { tense: "present" | "future" }) {
   return (
     <p className={styles.audience}>
       <GlobeIcon />
@@ -545,8 +550,39 @@ function Audience({ tense }: { tense: "present" | "future" }) {
   );
 }
 
-/** The popover's content, rebuilt to the ratified direction: the
- * link is the hero, the audience lives inside it,
+/** Whether the map is live or paused, and since when. The elapsed label
+ * ticks while the popover stays open: one re-render a minute, so "just now"
+ * does not outlive the minute. */
+export function PublishedSince({ publishedAt, paused }: { publishedAt: string | null; paused: boolean }) {
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setMinute((m) => m + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <span className={styles.live} data-paused={paused ? true : undefined}>
+      {paused ? <PauseIcon /> : <span className={styles.liveDot} aria-hidden />}
+      {paused ? "Paused" : "Published"}
+      {publishedAt && (
+        <span className={styles.ago}>
+          {" "}
+          · {paused && "published "}{formatRelativeTime(publishedAt)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Anything that can move the shared-field statement: map-level config
+ * (timeline, widgets) and every layer's durable state and visibility. */
+export function sharedFieldsRevision(map: MapWithLayers): string {
+  return `${map.updatedAt}|${map.layers
+    .map((l) => `${l.id}:${l.updatedAt}:${l.visible ? 1 : 0}`)
+    .join(",")}`;
+}
+
+/** The popover's content for the map's owner, rebuilt to the ratified
+ * direction: the link is the hero, the audience lives inside it,
  * shared fields keep one quiet row, and the footer holds the
  * destructive exit. */
 export function PublishPopover({
@@ -589,23 +625,8 @@ export function PublishPopover({
   // frame, so the view falls back (render-phase adjust, guarded).
   if (view === "embed" && !map.publishToken) setView("main");
 
-  // The elapsed label ticks while the popover stays open:
-  // one re-render a minute, so "just now" does not outlive the minute.
-  const [, setMinute] = useState(0);
-  useEffect(() => {
-    if (!map.published) return;
-    const timer = setInterval(() => setMinute((m) => m + 1), 60_000);
-    return () => clearInterval(timer);
-  }, [map.published]);
+  const revision = sharedFieldsRevision(map);
 
-  // Anything that can move the shared-field statement: map-level config
-  // (timeline, widgets) and every layer's durable state and visibility.
-  const revision = `${map.updatedAt}|${map.layers
-    .map((l) => `${l.id}:${l.updatedAt}:${l.visible ? 1 : 0}`)
-    .join(",")}`;
-
-  // The link is the map owner's to hand out: only their reads carry the
-  // token, so anyone else sees the publication live without its link.
   const url = map.publishToken
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/v/${map.publishToken}`
     : null;
@@ -671,16 +692,7 @@ export function PublishPopover({
           <div className={styles.head}>
             {errorNote}
             <div className={styles.top}>
-              <span className={styles.live} data-paused={pause ? true : undefined}>
-                {pause ? <PauseIcon /> : <span className={styles.liveDot} aria-hidden />}
-                {pause ? "Paused" : "Published"}
-                {map.publishedAt && (
-                  <span className={styles.ago}>
-                    {" "}
-                    · {pause && "published "}{formatRelativeTime(map.publishedAt)}
-                  </span>
-                )}
-              </span>
+              <PublishedSince publishedAt={map.publishedAt} paused={pause !== null} />
               {url && !pause && (
                 <a
                   className={styles.openLink}
@@ -711,7 +723,7 @@ export function PublishPopover({
               {pause ? (
                 <p className={styles.audience}>
                   <PauseIcon />
-                  Nobody can open {url ? "this" : "its"} link for now
+                  Nobody can open this link for now
                 </p>
               ) : <Audience tense="present" />}
             </div>
