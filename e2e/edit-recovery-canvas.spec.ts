@@ -2,7 +2,6 @@ import { test, expect, type Page } from "@playwright/test";
 import { routeHouse } from "./support";
 import { readThenWriteRequestSetup } from "./edit-basis";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
-const STALE = "This item has changed. Reload it before trying again.";
 async function move(page: Page, id: string) {
   const tile = page.locator(`.react-flow__node[data-id="${id}"] [data-v="badge"]`);
   const box = await tile.boundingBox(); if (!box) throw new Error("Missing node");
@@ -44,9 +43,10 @@ for (const change of ["parameters", "promotion"]) test(`canvas keeps a stale dra
     }
     let writes = 0; page.on("request", r => { if (["PUT", "PATCH", "POST", "DELETE"].includes(r.method()) && r.url().includes(path)) writes++; });
     await move(page, node);
-    const notice = page.locator("[data-stale-recovery]"); await expect(notice).toContainText(STALE);
-    await expect(notice.getByRole("button", { name: "Retry" })).toHaveCount(0);
-    await expect(page.getByText("unsaved position", { exact: true })).toBeVisible();
+    const notice = page.locator("[data-stale-recovery]"); await expect(notice).toContainText("Bo saved a newer version of this workflow");
+    await expect(notice).toContainText("Your changes to SQL step are not saved. They are still here, marked unsaved.");
+    await expect(notice.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(page.locator(`.react-flow__node[data-id="${node}"] [data-unsaved]`)).toBeVisible();
     await expect(page.locator(`[data-saved-position="${node}"]`)).toBeVisible();
     await page.locator(`.react-flow__node[data-id="${node}"] [data-node]`).click();
     const sql = page.locator('[data-node-panel] [data-param="sql"]');
@@ -56,15 +56,19 @@ for (const change of ["parameters", "promotion"]) test(`canvas keeps a stale dra
     await page.locator("[data-note-field]").fill("Private note draft"); await page.locator("[data-note-field]").press("Escape");
     await expect(page.locator('[data-note-id="note"] [data-unsaved]')).toBeVisible();
     const beforeReload = writes;
-    await notice.getByRole("button", { name: "Reload", exact: true }).click();
-    await notice.getByRole("button", { name: "Copy note text" }).click();
+    await notice.getByRole("button", { name: "Reload…", exact: true }).click();
+    await expect(notice).toContainText("You get the version Bo saved. You lose:");
+    await expect(notice.locator("[data-state-list] li")).toHaveText([/^SQL stepMoved\. Query changed\./, /New text\./]);
+    await notice.locator("[data-state-list] li").nth(1).getByRole("button", { name: "Copy text" }).click();
+    await expect(notice.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Private note draft");
     await page.route(`**${path}/layout`, r => r.request().method() === "GET" ? r.fulfill({ status: 503, json: { error: { message: "Reload unavailable" } } }) : r.continue());
-    await notice.getByRole("button", { name: "Reload", exact: true }).click(); await expect(notice).toContainText("Reload unavailable");
+    await notice.getByRole("button", { name: "Drop my changes and reload" }).click(); await expect(notice).toContainText("Couldn’t reload");
+    await expect(notice).toContainText("Your changes are still here.");
     await expect(page.locator('[data-note-id="note"]')).toContainText("Private note draft");
     await test.info().attach(`canvas-stale-${change}`, { body: await page.screenshot(), contentType: "image/png" });
     await page.unroute(`**${path}/layout`);
-    await notice.getByRole("button", { name: "Reload", exact: true }).click(); await expect(notice).toHaveCount(0);
+    await notice.getByRole("button", { name: "Try again" }).click(); await expect(notice).toHaveCount(0);
     await expect(page.locator("[data-unsaved], [data-saved-position]")).toHaveCount(0);
     await expect(page.locator("[data-undo]")).toBeDisabled(); await expect(page.locator("[data-redo]")).toBeDisabled();
     expect(writes).toBe(beforeReload);
