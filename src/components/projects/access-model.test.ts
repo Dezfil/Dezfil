@@ -48,30 +48,32 @@ describe("moving a map from any project to any other", () => {
   const all = (name: string) => `Everyone in ${name} will see the map.`;
   const TO: [string, Place, Record<string, string>][] = [
     ["one's own that nobody shares", own("Quay"), {
-      "no project": "", Tram: "", Depot: "", Slow: "",
+      "no project": "", Tram: "", Depot: "", Slow: only("Slow"),
       Berlin: "Jonas Weber and Mara Klein will no longer see the map.",
       Lost: only("Lost"), Atlas: only("Atlas"), left: only(NOT_IN),
     }],
     ["one's own with people", kiez, {
-      "no project": both, Tram: both, Depot: both, Slow: "",
+      "no project": both, Tram: both, Depot: both, Slow: `${both} ${only("Slow")}`,
       Berlin: "Sam Ito will see the map. Jonas Weber will no longer see the map.",
       Lost: `${both} ${only("Lost")}`, Atlas: `${both} ${only("Atlas")}`, left: `${both} ${only(NOT_IN)}`,
     }],
     ["one's own whose people could not be read", gone, {
-      "no project": all("Gone"), Tram: all("Gone"), Depot: all("Gone"), Slow: "",
+      "no project": all("Gone"), Tram: all("Gone"), Depot: all("Gone"), Slow: `${all("Gone")} ${only("Slow")}`,
       Berlin: `${all("Gone")} ${only("Berlin")}`,
       Lost: `${all("Gone")} ${only("Lost")}`, Atlas: `${all("Gone")} ${only("Atlas")}`, left: `${all("Gone")} ${only(NOT_IN)}`,
     }],
     ["one's own whose people are on their way", unread("Soon", "loading"), {
-      "no project": "", Tram: "", Depot: "", Slow: "", Berlin: "", Lost: "", Atlas: "", left: "",
+      "no project": all("Soon"), Tram: all("Soon"), Depot: all("Soon"), Slow: `${all("Soon")} ${only("Slow")}`,
+      Berlin: `${all("Soon")} ${only("Berlin")}`,
+      Lost: `${all("Soon")} ${only("Lost")}`, Atlas: `${all("Soon")} ${only("Atlas")}`, left: `${all("Soon")} ${only(NOT_IN)}`,
     }],
     ["somebody else's", harbor, {
-      "no project": all("Harbor"), Tram: all("Harbor"), Depot: all("Harbor"), Slow: "",
+      "no project": all("Harbor"), Tram: all("Harbor"), Depot: all("Harbor"), Slow: `${all("Harbor")} ${only("Slow")}`,
       Berlin: `${all("Harbor")} ${only("Berlin")}`,
       Lost: `${all("Harbor")} ${only("Lost")}`, Atlas: `${all("Harbor")} ${only("Atlas")}`, left: `${all("Harbor")} ${only(NOT_IN)}`,
     }],
     ["a new one", fresh, {
-      "no project": "", Tram: "", Depot: "", Slow: "",
+      "no project": "", Tram: "", Depot: "", Slow: only("Slow"),
       Berlin: "Jonas Weber and Mara Klein will no longer see the map.",
       Lost: only("Lost"), Atlas: only("Atlas"), left: only(NOT_IN),
     }],
@@ -165,8 +167,8 @@ describe("who is in a project, in the picker", () => {
   });
 
   it("knows where somebody else is, or may be", () => {
-    expect([berlin, atlas, lost].map(othersMayBeIn)).toEqual([true, true, true]);
-    expect([tram, depot, fresh, slow].map(othersMayBeIn)).toEqual([false, false, false, false]);
+    expect([berlin, atlas, lost, slow].map(othersMayBeIn)).toEqual([true, true, true, true]);
+    expect([tram, depot, fresh].map(othersMayBeIn)).toEqual([false, false, false]);
   });
 });
 
@@ -182,9 +184,10 @@ describe("a layer that will be missing", () => {
 
   it("is not said while no project is picked, nor where nobody else is", () => {
     expect(missingLayerLine(null, stays)).toBeNull();
-    expect([tram, depot, fresh, slow].map((to) => missingLayerLine(to, stays))).toEqual([null, null, null, null]);
+    expect([tram, depot, fresh].map((to) => missingLayerLine(to, stays))).toEqual([null, null, null]);
     expect(missingLayerLine(berlin, stays)).toContain("In Berlin, only people");
     expect(missingLayerLine(lost, stays)).toContain("In Lost, only people");
+    expect(missingLayerLine(slow, stays)).toContain("In Slow, only people");
   });
 });
 

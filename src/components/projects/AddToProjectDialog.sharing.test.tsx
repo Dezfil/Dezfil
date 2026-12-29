@@ -157,6 +157,10 @@ describe("the Add-to-project dialog as an Editor", () => {
     people = state;
     await openMap();
     expect(who("Quay survey")).toBe("");
+    // The move can be made meanwhile, so it is said without names.
+    await pick("Quay survey");
+    expect(seen()).toBe("Everyone in Quay survey will see the map and the data and workflows you tick.");
+    expect(row("rents").textContent).toContain("In Quay survey, only people who can already open this dataset will see its layer.");
   });
 
   it("does not offer a project whose owner is deactivated, by press or by Enter", async () => {
@@ -164,6 +168,16 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(who("Rail yards")).toBe("read-only for now");
     expect(row("Rail yards").querySelector('input[type="radio"]')!.disabled).toBe(true);
     expect(row("Berlin housing study").querySelector('input[type="radio"]')!.disabled).toBe(false);
+    const search = async (query: string) => {
+      const field = all("input").find((input) => input.getAttribute("aria-label") === "Find a project")!, props = () => (field as unknown as Record<string, Record<string, (e: unknown) => void>>)[Object.keys(field).find((k) => k.startsWith("__reactProps$"))!];
+      await act(async () => props().onChange({ target: { value: query } }));
+      await act(async () => props().onKeyDown({ key: "Enter", preventDefault() {} }));
+      await settle();
+    };
+    await search("Rail");
+    expect([all('input[name="add-destination"]').some((r) => (r as unknown as { checked: boolean }).checked), seen()]).toEqual([false, ""]);
+    await search("Berlin");
+    expect(seen()).toContain("Everyone in Berlin housing study");
   });
 
   it("asks who is in Bo's own project alone, never in somebody else's", async () => {

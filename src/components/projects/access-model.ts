@@ -35,11 +35,10 @@ const strong = (text: string): Phrase => ({ text, strong: true });
 export const activeMembers = (people: readonly ProjectPersonWire[]): ProjectPersonWire[] =>
   orderedPeople(people).filter((p) => p.role !== "owner" && !p.deactivated);
 
-/** The same of a place; null while they are not known. */
+/** The same of a place; null while they are not known: on their way, or not
+ * to be read. */
 const known = (place: Place): readonly PersonLabel[] | null =>
   place.kind === "own" && place.people.status === "ready" ? activeMembers(place.people.people) : null;
-
-const waiting = (place: Place): boolean => place.kind === "own" && place.people.status === "loading";
 
 /** Whom the reader knows to see what is in these places. */
 function seers(places: readonly Place[]): Set<string> {
@@ -51,11 +50,9 @@ function seers(places: readonly Place[]): Set<string> {
   return names;
 }
 
-/** Whether somebody besides the reader is in the project, or may be. Not
- * said while its people are on their way. */
+/** Whether somebody besides the reader is in the project, or may be. */
 export function othersMayBeIn(place: Place): boolean {
-  if (place.kind === "new" || waiting(place)) return false;
-  return known(place)?.length !== 0;
+  return place.kind !== "new" && known(place)?.length !== 0;
 }
 
 /** What a project in the picker says of its people: nothing on one's own
@@ -116,7 +113,8 @@ function loss(noun: SubjectKind, from: Place, to: Place): Phrase[] {
 
 /** The line under the projects: who will see what is being put into the
  * picked one, then who will no longer see it. Empty when nobody gains or
- * loses anything, and until the people of one's own projects have answered.
+ * loses anything. While the people of one's own project are not known it says
+ * so without names, since the move can be made before they are.
  * A dataset is added and never moved, so nobody loses it. */
 export function accessLine(input: {
   noun: SubjectKind;
@@ -129,7 +127,7 @@ export function accessLine(input: {
   workflows?: readonly (readonly Place[])[];
 }): Phrase[] {
   const { noun, from, to, data = [], workflows = [] } = input;
-  if (!to || [to, ...from].some(waiting)) return [];
+  if (!to) return [];
   const gained = gain(noun, from, to, { data, workflows });
   const lost = noun === "dataset" ? [] : from.flatMap((place) => loss(noun, place, to));
   return gained.length && lost.length ? [...gained, { text: " " }, ...lost] : [...gained, ...lost];
