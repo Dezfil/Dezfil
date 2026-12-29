@@ -26,7 +26,10 @@ function personReferences(): Record<string, string[]> {
 
 it("draws every face from the person shape and keeps the runner a plain owner label", () => {
   expect(personReferences()).toEqual({
-    ResourceOwner: ["components/schemas/RecipeStep/properties/output/properties/runner"],
+    ResourceOwner: [
+      "components/schemas/RecipeStep/properties/output/properties/runner",
+      "components/schemas/RecipeStep/properties/otherOutputs/items/properties/runner",
+    ],
     Person: [
       "components/schemas/DependencyDataset/properties/owner",
       "components/schemas/Recipe/properties/owner",
