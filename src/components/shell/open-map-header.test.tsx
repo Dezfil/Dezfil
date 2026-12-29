@@ -71,4 +71,9 @@ describe("the order in which the open map's header gives way", () => {
     expect(shrink(".crumbs[data-open-map] .crumbLink")).toBeGreaterThanOrEqual(1e5);
     expect(body(".crumbs[data-open-map] .crumbLink")).toContain("minmax(var(--project-least), max-content)");
   });
+
+  it("cuts the map's name for want of room alone, however long it is", () => {
+    const named = cssBlocks(readFileSync("src/components/builder/MapBuilder.module.css", "utf8")).filter((block) => block.selector === ".mapName");
+    expect(named.map((block) => block.body.trim())).toEqual(["max-width: none;"]);
+  });
 });

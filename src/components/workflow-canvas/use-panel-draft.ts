@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
+import { useUnsavedNote } from "../unsaved-note";
 import type { WorkflowStep } from "../workflow-model";
 import { activeParameters, registeredName } from "../builder/drawer/operation-form";
 import { useEdits } from "./edits-context";
@@ -42,6 +43,7 @@ export function usePanelDraft({ step, operation, effective }: { step: WorkflowSt
   // Whether a typed change still waits to be sent; while it does, a read of
   // the node under the panel never overwrites what was typed.
   const [dirty, setDirty] = useState(false);
+  useUnsavedNote(dirty);
   // The debounce slot lives in `panel-pending`; how many sends are on the
   // wire or queued in the node's lane is counted here: the draft stays
   // dirty until the last of them settles. The focus session rides with

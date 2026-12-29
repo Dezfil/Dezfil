@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorBoundary } from "next/dist/client/components/error-boundary";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { mountForm } from "@/components/testing/field-host";
-import { noteUnsaved } from "@/components/unsaved-note";
+import { noteUnsaved, useUnsavedNote } from "@/components/unsaved-note";
 import { SaveWatch } from "@/components/save-again";
 import { useSaveLine } from "@/components/use-save-line";
 import { useUnsavedNavigation } from "@/components/use-unsaved-navigation";
@@ -85,6 +85,10 @@ function Saves({ saves, now }: { saves: SaveWatch; now: boolean }) {
   useSaveLine(saves);
   return <Breaks now={now} />;
 }
+function EditorOpen({ open, now }: { open: boolean; now: boolean }) {
+  useUnsavedNote(open);
+  return <Breaks now={now} />;
+}
 function HoldsText({ holds, now }: { holds: () => boolean; now: boolean }) {
   useEffect(() => noteUnsaved(holds), [holds]);
   return <Breaks now={now} />;
@@ -119,6 +123,13 @@ describe("what the card says of the work", () => {
     await at("/settings/general", <HoldsText holds={holds} now={false} />);
     await at("/settings/general", <HoldsText holds={holds} now />);
     expect(says()).toBe(UNSAVED);
+  });
+
+  it.each([[true, UNSAVED], [false, SAFE]])("of an editor whose text waits for Save: %s", async (open, text) => {
+    await at("/maps/m1", <EditorOpen open now={false} />);
+    await at("/maps/m1", <EditorOpen open={open} now={false} />);
+    await at("/maps/m1", <EditorOpen open={open} now />);
+    expect(says()).toBe(text);
   });
 
   it("forgets a change with the page that held it", async () => {

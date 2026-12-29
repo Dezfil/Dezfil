@@ -96,10 +96,10 @@
   white-space: nowrap;
 }
 
-/* An open map's name, built or only viewed: it has the header's room, and
-   only a very long one stops before the search has to give any. */
+/* An open map's name, built or only viewed: it is cut by the header's room
+   alone, after everything beside it has given way. */
 .mapName {
-  max-width: max(300px, 28vw);
+  max-width: none;
 }
 
 .nameInput {
