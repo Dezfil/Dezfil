@@ -46,12 +46,33 @@ describe("a layer's settings, short", () => {
     ["mixed shapes", "points", render("MIXED"), ["+Visualization", "+Fill", "Outline, Single color, 1.2", "Label, None", ...REST]],
     ["cells", "hexbin", render("POLYGON"), ["+Visualization", "+Fill", "Outline, Single color, 1.2", "Label, None", ...REST]],
     ["clusters", "cluster", render("POINT"), ["+Visualization", "Label, None", ...REST]],
+    ["icons", "icon", render("POINT"), ["+Visualization", "+Fill", "Label, None", ...REST]],
+    ["arcs", "arc", render("LINESTRING"), ["+Visualization", "+Stroke", "Label, None", ...REST]],
+    ["arcs without their two places yet", "arc", render(null, { ok: false }), ["+Visualization", "Fill, None", "+Outline", "Label, None", ...REST]],
     ["a heatmap", "heatmap", render("POINT"), ["+Visualization", "Filters, None"]],
     ["points from tiles", "points", render("POINT", { mode: "tiled", geojson: undefined }),
       ["+Visualization", "+Fill", "Outline, Single color, 1.2", "Label, None", ...REST]],
   ])("of %s", async (_what, type, drawn, wanted) => {
     await open({ viz: defaultViz(type) }, drawn, "short");
     expect(sections()).toEqual(wanted);
+  });
+
+  it("say what the type draws of a look, and not what is kept for another", async () => {
+    const look = { ...aLayer().style, strokeWidth: 1.2, label: { attribute: "name", size: 12 } } as Layer["style"];
+    const said = async (viz: LayerViz, drawn: LayerRenderData, over: Partial<Layer["style"]> = {}) => {
+      await open({ viz, style: { ...look, ...over } }, drawn, "short");
+      return sections().filter((name) => /^(Fill|Outline|Label)/.test(name));
+    };
+    expect(await said(defaultViz("points"), render("POINT"))).toEqual(["Outline, Single color, 1.2", "Label, name, 12"]);
+    expect(await said(defaultViz("cluster"), render("POINT"))).toEqual(["Label, None"]);
+    expect(await said(defaultViz("icon"), render("POINT"))).toEqual(["Label, name, 12"]);
+    expect(await said(defaultViz("arc"), render("LINESTRING"))).toEqual(["Label, name, 12"]);
+    const raised = { ...defaultViz("grid"), elevation: { aggregate: { fn: "count" }, height: 3000 } } as LayerViz;
+    expect(await said(raised, render("POLYGON"))).toEqual(["Outline, Off in 3D", "Label, On, 12"]);
+    const heightBy = { attribute: "year", domain: [0, 1], range: [0, 3000] } as Layer["style"]["heightBy"];
+    expect(await said(defaultViz("points"), render("POLYGON"), { heightBy })).toEqual(["Outline, Off in 3D", "Label, name, 12"]);
+    // Points do not rise by a height that areas left behind.
+    expect(await said(defaultViz("points"), render("POINT"), { heightBy })).toEqual(["Outline, Single color, 1.2", "Label, name, 12"]);
   });
 
   it("say what is set, and stop saying it when the section is opened", async () => {

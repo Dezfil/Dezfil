@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeStyle, type FillPaint, type LabelStyle, type LayerStyle, type SizeScale } from "@/lib/style/style";
 import { defaultViz, type LayerFilter, type LayerViz } from "@/lib/viz";
-import { fieldWords, filterTally, filterWords, labelWords, openAtFirst, paintWords, strokeWords, typeWords } from "./section-words";
+import { fieldWords, fillWords, filterTally, filterWords, labelWords, openAtFirst, strokeWords, typeWords } from "./section-words";
 
 const RED = { r: 200, g: 0, b: 0, a: 1 };
 const byType: FillPaint = { type: "categorical", attribute: "type", map: [], other: RED } as unknown as FillPaint;
@@ -10,6 +10,27 @@ const style = (over: Partial<LayerStyle> = {}): LayerStyle => ({ ...normalizeSty
 const arc: LayerViz = { type: "arc", origin: null, dest: null, height: 1 } as unknown as LayerViz;
 const line: LayerViz = { type: "line", origin: null, dest: null } as unknown as LayerViz;
 const points = defaultViz("points"), cells = defaultViz("hexbin");
+const label = (over: Partial<LabelStyle> = {}) => ({ attribute: "name", size: 12, ...over }) as LabelStyle;
+
+/** One look, with a fill, an outline and a label, under every type: a type
+ * draws some of it, and the rest is kept for another. */
+describe("what the closed sections say of one look, by the type that draws it", () => {
+  const byName: FillPaint = { ...byType, attribute: "name" } as FillPaint;
+  const wanted: Record<LayerViz["type"], [type: string, fill: string, outline: string, label: string]> = {
+    points: ["Polygons", "By name", "By type, by lanes", "name, 12"],
+    hexbin: ["Hex bins", "By name", "Single color, 1.2", "On, 12"],
+    grid: ["Grid", "By name", "Single color, 1.2", "On, 12"],
+    icon: ["Icon", "By name", "None", "name, 12"],
+    arc: ["Arc", "None", "By type, by lanes", "name, 12"],
+    line: ["Line", "None", "By type, by lanes", "name, 12"],
+    cluster: ["Cluster", "By name", "None", "None"],
+    heatmap: ["Heatmap", "None", "None", "None"],
+  };
+  it.each(Object.entries(wanted) as [LayerViz["type"], string[]][])("%s", (type, words) => {
+    const viz = defaultViz(type), look = style({ strokeBy: byType, strokeWidthBy: byLanes });
+    expect([typeWords(type, "polygon"), fillWords(byName, viz), strokeWords(look, viz, false), labelWords(label(), viz)]).toEqual(words);
+  });
+});
 
 describe("what a closed Outline or Stroke says", () => {
   it.each<[string, Partial<LayerStyle>, LayerViz, boolean, string]>([
@@ -23,7 +44,10 @@ describe("what a closed Outline or Stroke says", () => {
     ["no fixed width under a width by a field", { strokeWidth: 0, strokeWidthBy: byLanes }, points, false, "Single color, by lanes"],
     ["an arc of no width, which is drawn all the same", { strokeWidth: 0 }, arc, false, "Single color, 0"],
     ["a line between two places of no width", { strokeWidth: 0 }, line, false, "Single color, 0"],
+    ["a width by a field that is none for all", { strokeWidthBy: { ...byLanes, range: [0, 0] } }, points, false, "None"],
+    ["an arc of such a width", { strokeWidthBy: { ...byLanes, range: [0, 0] } }, arc, false, "Single color, by lanes"],
     ["raised shapes", { strokeBy: byType }, points, true, "Off in 3D"],
+    ["raised cells", {}, cells, true, "Off in 3D"],
     ["raised shapes with no outline either", { strokeWidth: 0 }, points, true, "Off in 3D"],
     // Cells have one outline; what the points under them were styled by waits.
     ["cells", { strokeBy: byType, strokeWidthBy: byLanes }, cells, false, "Single color, 1.2"],
@@ -34,7 +58,7 @@ describe("what a closed Outline or Stroke says", () => {
 });
 
 describe("what the other closed sections say", () => {
-  const label = (over: Partial<LabelStyle>) => ({ attribute: "name", size: 12, ...over }) as LabelStyle;
+  const there = [{ name: "name" }, { name: "year" }, { name: "type" }], ofCells = [{ name: "value" }, { name: "count" }];
   it.each<[string, string, string]>([
     ["points", typeWords("points", "point"), "Points"],
     ["lines", typeWords("points", "line"), "Path"],
@@ -43,17 +67,20 @@ describe("what the other closed sections say", () => {
     ["data not read yet", typeWords("points", null), "Points"],
     ["hex bins, whatever the cells are made of", typeWords("hexbin", "polygon"), "Hex bins"],
     ["arcs", typeWords("arc", "point"), "Arc"],
-    ["one fill", paintWords({ type: "constant", color: RED }), "Single color"],
-    ["a fill by a field", paintWords(byType), "By type"],
+    ["one fill", fillWords({ type: "constant", color: RED }, points), "Single color"],
+    ["a fill by a field", fillWords(byType, points), "By type"],
     ["no label", labelWords(undefined, points), "None"],
     ["a label", labelWords(label({}), points), "name, 12"],
     ["a label with no field", labelWords(label({ attribute: undefined }), points), "None"],
     ["labelled cells", labelWords(label({ attribute: undefined }), cells), "On, 12"],
     ["cells without labels", labelWords(undefined, cells), "None"],
-    ["automatic fields", fieldWords(null), "Automatic"],
-    ["no field", fieldWords([]), "None"],
-    ["one field", fieldWords(["name"]), "1 field"],
-    ["three fields", fieldWords(["name", "year", "type"]), "3 fields"],
+    ["automatic fields", fieldWords(null, there), "Automatic"],
+    ["no field", fieldWords([], there), "None"],
+    ["one field", fieldWords(["name"], there), "1 field"],
+    ["three fields", fieldWords(["name", "year", "type"], there), "3 fields"],
+    ["fields picked before the points became cells", fieldWords(["name", "year"], ofCells), "None"],
+    ["one of the cells' own beside them", fieldWords(["name", "count"], ofCells), "1 field"],
+    ["fields while the layer's are not read", fieldWords(["name", "year"], []), "2 fields"],
   ])("with %s", (_what, words, wanted) => {
     expect(words).toBe(wanted);
   });

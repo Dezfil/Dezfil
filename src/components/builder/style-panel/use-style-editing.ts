@@ -251,7 +251,9 @@ export function useStyleEditing({
 
   const extrudes =
     (aggregated && (viz as AggregatedViz).elevation !== undefined) ||
-    (!aggregated && viz.type === "points" && style.heightBy !== undefined);
+    // Only areas rise. A height kept from a query that gave some raises no
+    // point and no line, which keep their outline.
+    (!aggregated && viz.type === "points" && style.heightBy !== undefined && kind !== "point" && kind !== "line");
 
   // labels (off→on memory) ----
 

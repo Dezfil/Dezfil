@@ -41,7 +41,7 @@ import { SizeControl } from "./style-panel/SizeControl";
 import { CellSizeRow } from "./style-panel/size-rows";
 import { ColorRow, SelectRow, SliderRow } from "./style-panel/rows";
 import { VizTypes } from "./style-panel/VizTypes";
-import { labelWords, openAtFirst, paintWords, strokeWords, typeWords } from "./style-panel/section-words";
+import { fillWords, labelWords, openAtFirst, strokeWords, typeWords } from "./style-panel/section-words";
 import { LayerFields, UnsavedField } from "./unsaved/marks";
 import { panelSections } from "./unsaved/layer-fields";
 import styles from "./StylePanel.module.css";
@@ -679,7 +679,7 @@ export function StylePanel({
       {/* Fill — lines have no area; heatmaps draw density, not fills;
           cluster bubbles pick their color in the cluster pane */}
       {kind !== "line" && !heatmap && viz.type !== "cluster" && (
-        <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill} set={paintWords(fill)}>
+        <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill} set={fillWords(fill, viz)}>
           <PaintControls
             paint={fill} field={aggregated ? "viz.fill" : "style.fill"}
             fields={stylingFields}
