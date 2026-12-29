@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  NOTHING_TO_ADD,
+  addableHeading,
   recentHeading,
   recentItems,
   whereLine,
@@ -104,6 +106,11 @@ describe("recent things across kinds", () => {
   it("heads the card by the instance, or plainly when unnamed", () => {
     expect(recentHeading("Stadtwerke")).toBe("Recent in Stadtwerke");
     expect(recentHeading(null)).toBe("Recent");
+  });
+
+  it("heads what one can add by the project, and says when there is nothing", () => {
+    expect(addableHeading("Tram corridors")).toBe("Recent work you can add to Tram corridors");
+    expect(NOTHING_TO_ADD).toBe("You have no work outside this project yet.");
   });
 });
 

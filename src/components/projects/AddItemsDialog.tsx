@@ -10,16 +10,22 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Spinner } from "../Spinner";
 import { Tabs, type TabSpec } from "../ui/Tabs";
+import { useProjectPeople } from "../sharing/use-project-people";
+import { useProjectFact } from "../shell/use-project-name";
 import { KindIcon } from "./ProjectPicture";
+import { activeMembers } from "./access-model";
 import type { DependencyWire } from "./add-model";
 import { readJson, type CatalogueState } from "./home-read";
 import {
+  PICKER_LINE,
   bringAlong,
   composeChange,
   emptySelection,
+  pickerEmptyLine,
   pickerItems,
   pickerLabel,
   pickerStatus,
+  pickerTitle,
   searchItems,
   type DepsRead,
   type Members,
@@ -38,7 +44,8 @@ import styles from "./AddItemsDialog.module.css";
  * objects and what they bring, each once — and one atomic membership
  * change. A picked map's or workflow's bring-along set is read when it
  * is picked and cached; while any read is pending or failed,
- * confirmation waits, never files with an empty set.
+ * confirmation waits, never files with an empty set. Only one's own work
+ * is listed, and the window says so.
  */
 
 type Tab = "maps" | "workflows" | "datasets";
@@ -49,6 +56,15 @@ const TABS: readonly TabSpec<Tab>[] = [
 ];
 function readKey(kind: PickKind, id: string) {
   return `${kind}:${id}`;
+}
+
+/** Whether nobody else is in the project. Known of one's own alone: the
+ * people of anyone else's are not asked for. */
+function useAloneIn(projectId: string): boolean {
+  const project = useProjectFact(projectId);
+  const own = project !== null && (!project.role || project.role === "owner");
+  const people = useProjectPeople(useMemo(() => (own ? [projectId] : []), [own, projectId])).get(projectId);
+  return own && people !== undefined && activeMembers(people).length === 0;
 }
 
 export function AddItemsDialog({
@@ -91,6 +107,7 @@ export function AddItemsDialog({
     [catalogue, projectId, names, me],
   );
   const shown = useMemo(() => searchItems(lists[tab], query), [lists, tab, query]);
+  const alone = useAloneIn(projectId);
 
   /** A picked map's or workflow's dependencies, read once and kept. */
   const ensureRead = useCallback((kind: PickKind, id: string) => {
@@ -247,18 +264,15 @@ export function AddItemsDialog({
 
   return (
     <Dialog
-      label={`Add to ${projectName}`}
+      label={pickerTitle(projectName)}
       onClose={() => {
         if (!submitting) onClose();
       }}
       className={styles.dialog}
     >
       <div className={styles.head}>
-        <strong>Add to {projectName}</strong>
-        <small>
-          A map or workflow lives in one project and moves in. A dataset can be
-          in several.
-        </small>
+        <strong>{pickerTitle(projectName)}</strong>
+        <small>{PICKER_LINE}</small>
       </div>
       <Tabs
         group="add-items"
@@ -308,7 +322,7 @@ export function AddItemsDialog({
           )}
           {catalogue.status === "ready" && lists[tab].length === 0 && (
             <div className={styles.stateRow} data-picker-empty>
-              Everything of this kind is already in {projectName}.
+              {pickerEmptyLine(tab, !alone)}
             </div>
           )}
           {catalogue.status === "ready" && lists[tab].length > 0 && shown.length === 0 && (

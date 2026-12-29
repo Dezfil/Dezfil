@@ -68,6 +68,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A project whose owner's account is deactivated can no longer be picked there.
 - The last button of the dialog reads **Move to** and the project's name when a map or
   workflow is in a project already. It read **Add 4 items to**.
+- The window that puts work into a project says that it lists only your own, and an empty
+  tab says that other people add their own.
+- An empty project lists recent work of yours that you can add. It also listed other
+  people's, which you cannot.
 - A project you are not in is called that wherever your work is still in one: "a project
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made

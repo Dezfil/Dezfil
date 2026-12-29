@@ -308,6 +308,43 @@ describe("the last button", () => {
 });
 
 describe("the project-first picker as an Editor", () => {
+  const openPicker = async (projectId: string, over: object = {}) => {
+    await act(async () => {
+      root.render(
+        <SignedIn account={bo}>
+          <AddItemsDialog projectId={projectId} projectName="Quay survey"
+            catalogue={{ status: "ready", value: { maps: [], workflows: [], tables: [], ...over } }}
+            names={new Map()} members={{ workflows: new Set(), tables: new Set() }}
+            onRetryCatalogue={() => {}} onClose={() => {}} onDone={() => {}} />
+        </SignedIn>,
+      );
+    });
+    await settle();
+  };
+  const empty = () => q("[data-picker-empty]")!.textContent;
+
+  it("says why somebody else's map is not listed, where somebody else is in the project", async () => {
+    fact = { name: "Quay survey", role: "owner" };
+    await openPicker("mine", { maps: [{ id: "m2", name: "Rent map", projectId: "port", layerCount: 1, owner: ada }] });
+    expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
+    expect(host.document.body.textContent).toContain("Only your own work is listed.");
+    expect(all("button").at(-1)!.textContent).toBe("Add");
+  });
+
+  it("leaves other people out where one is alone", async () => {
+    fact = { name: "Quay survey", role: "owner" };
+    people = [member(bo, "owner"), member(cy, "editor", true)];
+    await openPicker("mine");
+    expect(empty()).toBe("You have no maps outside this project.");
+  });
+
+  it("asks nothing about the people of somebody else's project", async () => {
+    fact = { name: "Quay survey", role: "editor", owner: ada };
+    await openPicker("berlin");
+    expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
+    expect(calls).toEqual([]);
+  });
+
   it("offers Bo's own work alone and names what a picked map leaves out", async () => {
     await act(async () => {
       root.render(

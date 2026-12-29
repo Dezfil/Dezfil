@@ -35,16 +35,14 @@ export type RecentRowForm =
     }
   | { kind: "opening" };
 
-/** The list card under its heading, with a hint beside the heading. A
- * page where the card is a section of its own names it a heading. */
+/** The list card under its heading. A page where the card is a section of
+ * its own names it a heading. */
 export function RecentCard({
   heading,
-  hint,
   asHeading = false,
   children,
 }: {
   heading: string;
-  hint?: React.ReactNode;
   /** The heading is the section's second-level heading, in the head's own
    * look. */
   asHeading?: boolean;
@@ -60,7 +58,6 @@ export function RecentCard({
         ) : (
           <span data-recent-heading>{heading}</span>
         )}
-        {hint && <i data-recent-hint>{hint}</i>}
       </div>
       {children}
     </div>
