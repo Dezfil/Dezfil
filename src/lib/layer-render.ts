@@ -123,6 +123,8 @@ export interface RenderLayerOpts {
   /** What a reader has selected: rows of the layer's own result, before its
    * filters and its cells. */
   selections?: LayerFilter[];
+  /** Told what refused the layer, whose errored answer keeps only the words. */
+  refused?: (error: unknown) => void;
 }
 
 /**
@@ -145,6 +147,7 @@ export async function renderLayer(
     // A departed caller gets nothing, not an errored layer: the envelope
     // is for states a viewer will look at, and nobody is looking.
     if (error instanceof EvaluationCancelled) throw error;
+    opts.refused?.(error);
     return errored(
       layer.id,
       error instanceof ApiError ? error.code : "sql_error",

@@ -4,7 +4,11 @@ import { ApiError, errorResponse } from "@/lib/api/errors";
 import { dimsToFilters } from "@/lib/extent-dims";
 import { layerExtent } from "@/lib/extent-service";
 import { requireLayer } from "@/lib/layer-access";
+import { privateResponse } from "@/lib/auth/http";
+import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { requireRequestScope } from "@/lib/auth/scope-http";
+import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { readerExtent } from "@/lib/publish/reader-requests";
 import type { LiveDim } from "@/lib/live-filters";
 
 type Params = { params: Promise<{ id: string }> };
@@ -69,15 +73,24 @@ function parseDims(value: unknown): LiveDim[] {
  *
  * Empty is a distinct outcome from a failure: filtering everything away is
  * a normal thing to do, and it must not read as a broken extent.
+ *
+ * With `preview` it answers what the map's published page would, under the
+ * reader's state that page sends, in the caller's reach.
  */
 export async function POST(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
     const { id } = await params;
     const layer = requireLayer(scope, id);
-    const body = (await largeJsonValue(request, () => ({}))) as {
-      dims?: unknown;
-    };
+    const body = (await largeJsonValue(request, () => ({}))) as Record<string, unknown>;
+    if (asksPreview(body)) {
+      if (body.dims !== undefined) {
+        throw new ApiError("invalid_request", "A preview takes `selections` and `timeline`, as a published page does, and no `dims`.", 400);
+      }
+      const extent = await readerExtent(body, id, () => previewReader(scope, layer.mapId), request.signal);
+      if (!extent) throw resourceAbsent();
+      return privateResponse(NextResponse.json(extent));
+    }
     const dims = parseDims(body.dims);
     const extent = await layerExtent(scope, layer, dimsToFilters(dims), request.signal);
     return NextResponse.json(extent);

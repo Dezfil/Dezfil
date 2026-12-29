@@ -2,12 +2,15 @@ import { collectPictureEvaluation } from "@/lib/pictures/inputs";
 import { largeBodyText } from "@/lib/api/json-body";
 import { privateTileAccess } from "@/lib/tiles/access";
 import { privateResponse } from "@/lib/auth/http";
+import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
 import { holdsDrawing, layerDrawing } from "@/lib/layer-drawing";
 import { settledLayers } from "@/lib/query/settled-sql";
+import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { readerDrawing } from "@/lib/publish/reader-requests";
 import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
 
@@ -58,7 +61,8 @@ export async function GET(request: Request, { params }: Params) {
  * visualizations (hexbin, grid, cluster, heatmap): cells re-bin and clusters
  * recount under the selections, with zero writes. The body carries
  * pre-resolved filters; they pass the stored-filter validation and compile
- * through the same escaping.
+ * through the same escaping. With `preview` it answers what the map's
+ * published page would, in the caller's reach.
  */
 export async function POST(request: Request, { params }: Params) {
   try {
@@ -71,6 +75,11 @@ export async function POST(request: Request, { params }: Params) {
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
+    }
+    if (asksPreview(body)) {
+      const render = await readerDrawing(body, id, () => previewReader(scope, requireLayer(scope, id).mapId), request.signal);
+      if (!render) throw resourceAbsent();
+      return privateResponse(NextResponse.json(render));
     }
     const selections = body.selections ?? [];
     if (!isValidFilters(selections)) {

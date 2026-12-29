@@ -2,10 +2,8 @@ import { withRouteGate, gateOnly } from "@/lib/auth/route-gate";
 import { publishedJsonBody } from "@/lib/publish/published-body";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
-import { resolvePublication, requirePublicationScope } from "@/lib/publish/publication-scope";
-import { sanitizePublishedRender } from "@/lib/publish/publish-service";
-import { renderLayerWithSelections } from "@/lib/widget-service";
-import { isValidFilters } from "@/lib/viz";
+import { linkReader } from "@/lib/publish/link-reader";
+import { readerDrawing } from "@/lib/publish/reader-requests";
 import { admitPublishedRequest } from "@/lib/publish/source-admission";
 
 type Params = { params: Promise<{ token: string; layerId: string }> };
@@ -23,47 +21,9 @@ async function read(request: Request, { params }: Params) {
 
     admitPublishedRequest(request);
 
-    const body = await publishedJsonBody(request);
-    const selections = body.selections ?? [];
-    if (!isValidFilters(selections)) {
-      throw new ApiError(
-        "invalid_request",
-        "selections must be a list of filters: { field, kind: range | " +
-          "timerange | values, … }.",
-        400,
-      );
-    }
-
-    const snapshot = resolvePublication(token);
-    if (!snapshot || !snapshot.map.widgetsPublished) {
-      throw new ApiError("not_found", "This map is not available.", 404);
-    }
-    // A hidden layer is absent from the published surface: the settle
-    // lane answers for it exactly as for a layer that does not exist —
-    // the same calm 404, nothing to distinguish.
-    const layer = snapshot.layers.find((l) => l.id === layerId);
-    if (!layer || !layer.visible) {
-      throw new ApiError("not_found", "This map is not available.", 404);
-    }
-    const render = await renderLayerWithSelections(snapshot.scope,
-      layer,
-      selections,
-      request.signal,
-      {
-        // The settle lane answers anonymous readers: properties carry the
-        // effective published field set, exactly as the view payload
-        // does.
-        published: {
-          timeline: snapshot.map.timeline,
-          widgets: snapshot.map.widgets,
-          widgetsPublished: snapshot.map.widgetsPublished,
-        },
-      },
-    );
-    // The settle lane's errored envelope carries the catalogue sentence,
-    // never engine text.
-    requirePublicationScope(snapshot.scope);
-    return NextResponse.json(sanitizePublishedRender(render), {
+    const render = await readerDrawing(await publishedJsonBody(request), layerId, () => linkReader(token), request.signal);
+    if (!render) throw new ApiError("not_found", "This map is not available.", 404);
+    return NextResponse.json(render, {
       headers: { "cache-control": "private, no-store" },
     });
   } catch (error) {

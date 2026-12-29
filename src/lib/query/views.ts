@@ -13,7 +13,6 @@ import { requireDatasetScope, type DatasetScope } from "./access";
 import { registryTable, type ReachableDataset } from "./bindings";
 import { contextOf } from "./context";
 import { namespaceFor, publicationNamespace } from "./namespace";
-import { isPublicationScope } from "@/lib/publish/publication-scope";
 import { planMounts, setMountPlan, type Mount } from "./mount-plan";
 
 function ident(s: string): string {
@@ -57,8 +56,9 @@ export async function registerTableViews(
     await context.template.stage();
     if (abandoned?.()) return;
   }
-  // A publication mounts only the datasets its map's SQL names.
-  const publication = isPublicationScope(context.authority) ? await publicationNamespace(conn, context.authority, abandoned) : null;
+  // A publication mounts only the datasets its map's SQL names, and so does
+  // whoever looks at a map as its readers would.
+  const publication = await publicationNamespace(conn, scope, abandoned);
   if (publication && abandoned?.()) return;
   const plan = planMounts(publication?.namespace ?? namespaceFor(scope), context.purpose, caller === context.home);
   // Resolution can await compilation. Admit discovered owners before any

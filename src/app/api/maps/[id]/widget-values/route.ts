@@ -1,9 +1,12 @@
 import { largeBodyText } from "@/lib/api/json-body";
+import { privateResponse } from "@/lib/auth/http";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireMap } from "@/lib/map-service";
 import { privateWidgetValues } from "@/lib/private-widget-service";
+import { asksPreview, previewReader } from "@/lib/publish/map-preview";
+import { readerNumbers } from "@/lib/publish/reader-requests";
 import { readerWindow } from "@/lib/publish/reader-window";
 import {
   isValidSelections,
@@ -20,7 +23,8 @@ type Params = { params: Promise<{ id: string }> };
  * selection's field resolves from the stored widget, never the request. So
  * does the layer and field of the reader's window on the map's timeline. An
  * optional draft widget previews the builder's open editor: validated like a
- * stored widget, computed alongside them, never written.
+ * stored widget, computed alongside them, never written. With `preview` it
+ * answers what the map's published page would, in the caller's reach.
  */
 export async function POST(request: Request, { params }: Params) {
   try {
@@ -33,6 +37,13 @@ export async function POST(request: Request, { params }: Params) {
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
+    }
+    if (asksPreview(body)) {
+      if (body.draft !== undefined) {
+        throw new ApiError("invalid_request", "A preview counts the widgets as stored, so it takes no draft.", 400);
+      }
+      const values = await readerNumbers(body, () => previewReader(scope, id), request.signal);
+      return privateResponse(NextResponse.json(values ?? { widgets: [], layers: [] }));
     }
     const selections = body.selections ?? [];
     if (!isValidSelections(selections)) {

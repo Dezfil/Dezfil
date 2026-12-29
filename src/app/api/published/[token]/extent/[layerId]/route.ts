@@ -2,30 +2,15 @@ import { withRouteGate, gateOnly } from "@/lib/auth/route-gate";
 import { publishedJsonBody } from "@/lib/publish/published-body";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
-import { publishedMessage } from "@/lib/api/error-catalogue";
-import { resolvePublication, requirePublicationScope } from "@/lib/publish/publication-scope";
-import { layerExtent } from "@/lib/extent-service";
+import { linkReader } from "@/lib/publish/link-reader";
+import { readerExtent } from "@/lib/publish/reader-requests";
 import { admitPublishedRequest } from "@/lib/publish/source-admission";
-import { isValidSelections, selectionFilter } from "@/lib/widgets";
-import { assertPublishedSelections } from "@/lib/widget-service";
-import { readerWindow, underReaderWindow } from "@/lib/publish/reader-window";
-import type { LayerFilter } from "@/lib/viz";
 
 type Params = { params: Promise<{ token: string; layerId: string }> };
 
 /**
- * A published layer's current extent — what the reader's own state leaves
- * drawn, for the case the browser cannot answer: a tiled layer, whose
- * features never reach it whole.
- *
- * The reader never names a field. Widget selections arrive keyed by widget
- * id and their field comes from the stored widget, exactly as the
- * widget-values lane does it; so does the timeline window, which moves the
- * published timeline or nothing. That is what keeps this from becoming a
- * way to query a column the publication does not expose.
- *
- * Empty is a distinct outcome from a failure: filtering everything away is
- * a normal thing for a reader to do.
+ * A published layer's current extent under the reader's own state
+ * (reader-requests.ts), by the token, under the shared viewer rate limit.
  */
 async function read(request: Request, { params }: Params) {
   try {
@@ -33,61 +18,8 @@ async function read(request: Request, { params }: Params) {
 
     admitPublishedRequest(request);
 
-    const body = await publishedJsonBody(request);
-    const window = readerWindow(body.timeline);
-
-    const snapshot = resolvePublication(token);
-    if (!snapshot) {
-      throw new ApiError("not_found", "This map is not available.", 404);
-    }
-    // A hidden layer is absent from the published payload; asking for its
-    // extent must read exactly like asking for a layer that is not there.
-    const layer = snapshot.layers.find((l) => l.id === layerId && l.visible);
-    if (!layer) {
-      throw new ApiError("not_found", "This map is not available.", 404);
-    }
-
-    const extra: LayerFilter[] = [];
-
-    const selections = body.selections ?? [];
-    if (!isValidSelections(selections)) {
-      throw new ApiError(
-        "invalid_request",
-        "selections must be a list of { widgetId, kind: values | range, … } " +
-          "entries, at most one per widget.",
-        400,
-      );
-    }
-    if (snapshot.map.widgetsPublished) {
-      // A hidden widget's id behaves exactly like an unknown one.
-      const visible = new Map(
-        snapshot.map.widgets
-          .filter((w) => w.visible && w.layerId === layerId)
-          .map((w) => [w.id, w]),
-      );
-      const active = selections.filter((s) => visible.has(s.widgetId));
-      // The same gate the widget-values lane applies: a selection must be
-      // evaluable before anything evaluates it, so a drifted field or an
-      // incompatible kind answers its documented code rather than
-      // reaching the engine as a generic failure.
-      await assertPublishedSelections(snapshot.scope,
-        snapshot.map,
-        snapshot.layers,
-        active,
-        request.signal,
-      );
-      for (const selection of active) {
-        const filter = selectionFilter(selection, visible.get(selection.widgetId));
-        if (filter) extra.push(filter);
-      }
-    }
-
-    const [drawn] = await underReaderWindow(snapshot.scope, snapshot.map.timeline, [layer], window, request.signal);
-    const extent = await layerExtent(snapshot.scope, drawn, extra, request.signal).catch((error: unknown) => {
-      // The documented sentence for the code, as every published answer has.
-      throw error instanceof ApiError ? new ApiError(error.code, publishedMessage(error.code), error.status) : error;
-    });
-    requirePublicationScope(snapshot.scope);
+    const extent = await readerExtent(await publishedJsonBody(request), layerId, () => linkReader(token), request.signal);
+    if (!extent) throw new ApiError("not_found", "This map is not available.", 404);
     return NextResponse.json(extent, {
       headers: { "cache-control": "private, no-store" },
     });

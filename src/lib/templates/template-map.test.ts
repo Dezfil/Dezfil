@@ -434,6 +434,7 @@ const READER_ROADS: [string, string, unknown?, number?][] = [
   // A template is never published: its publication reads as none.
   ["GET", `/api/maps/${MAP}/publish`, undefined, 204],
   ["GET", `/api/maps/${MAP}/published-fields`],
+  ["GET", `/api/maps/${MAP}/preview`],
   ["GET", `/api/layers/${STATIONS}`],
   ["GET", `/api/layers/${STATIONS}/render`],
   ["POST", `/api/layers/${STATIONS}/render`, { selections: [] }, 400],

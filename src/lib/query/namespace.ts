@@ -59,20 +59,28 @@ export function declaredOutputs(recipeId: string, runner: string | null, db: Dat
  * caller's reach comes from the reach kernel and nowhere else. A
  * publication has its owner's reach restricted to the datasets the map's
  * own SQL names (publication-namespace.ts), resolved by its evaluation's
- * registration; until that has happened it binds nothing.
+ * registration; until that has happened it binds nothing. A person looking at
+ * a map as its readers would has their own reach restricted the same way, and
+ * outside an evaluation always binds nothing: what it resolves to is kept
+ * nowhere.
  */
 export function namespaceFor(scope: DatasetScope, db: Database = metadataDb()): Namespace {
   const full = unrestrictedNamespace(scope, db);
-  const authority = contextOf(scope, db).authority;
+  const { authority, asPublished } = contextOf(scope, db);
+  if (asPublished) return { ...full, datasets: [] };
   if (!isPublicationScope(authority)) return full;
   return rememberedPublication(authority.mapId, full, db)?.namespace ?? { ...full, datasets: [] };
 }
 
 /** A publication's namespace for an evaluation on this connection, its
- * restriction resolved here before anything is mounted. */
-export async function publicationNamespace(conn: DuckDBConnection, scope: PublicationScope,
-  stopped?: () => boolean, db: Database = metadataDb()): Promise<PublicationReach> {
-  return resolvePublication(conn, scope.mapId, unrestrictedNamespace(scope, db), db, stopped);
+ * restriction resolved here before anything is mounted; null for an
+ * evaluation that is not restricted to what a map names. */
+export async function publicationNamespace(conn: DuckDBConnection, scope: DatasetScope,
+  stopped?: () => boolean, db: Database = metadataDb()): Promise<PublicationReach | null> {
+  const { authority, asPublished, resource } = contextOf(scope, db);
+  if (asPublished) return resolvePublication(conn, resource!.id, unrestrictedNamespace(scope, db), db, stopped, false);
+  if (!isPublicationScope(authority)) return null;
+  return resolvePublication(conn, authority.mapId, unrestrictedNamespace(authority, db), db, stopped);
 }
 
 /** The same without an evaluation: what the last one resolved, while the
