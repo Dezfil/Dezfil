@@ -152,7 +152,9 @@ export function fieldIntent<T>(before: T, after: T): (accepted: T) => T {
     const edits = Object.entries(after).filter(([key, value]) => !equal(before[key], value))
       .map(([key, value]) => [key, fieldIntent(before[key], value)] as const);
     return (accepted) => {
-      const result: RecordValue = { ...(record(accepted) ? accepted : before) };
+      // An edit made in one variant has nothing to stand on in another: where
+      // the switch to it was never stored, it brings the variant along.
+      const result: RecordValue = { ...(record(accepted) && accepted.type === before.type ? accepted : before) };
       for (const key of removed) delete result[key];
       for (const [key, apply] of edits) result[key] = apply(result[key]);
       return result as T;

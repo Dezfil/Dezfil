@@ -4,7 +4,7 @@ import type { LayerViz } from "@/lib/viz";
 import type { MapWidget } from "@/lib/widgets";
 import { aLayer, aMap } from "../../testing/a-map";
 import { panelSections, styleChanges, vizChanges } from "./layer-fields";
-import { layerFieldChanges, mapChanges, refusedWords, type HeldMap } from "./map-changes";
+import { layerFieldChanges, mapChanges, refusedWords, stillHere, type HeldMap } from "./map-changes";
 
 const after = (held: Partial<MapWithLayers>, rest: Partial<HeldMap> = {}) => mapChanges({ saved: aMap(), held: aMap(held), typed: {}, open: null, ...rest });
 const afterLayer = (over: Partial<Layer>, rest: Partial<HeldMap> = {}) => after({ layers: [aLayer(over)] }, rest);
@@ -84,6 +84,24 @@ describe("what a reload would drop", () => {
     expect(refusedWords(afterLayer({ sql: "x", visible: false }))).toBe("Your changes to Collisions are not saved. They are still here, marked unsaved.");
     expect(refusedWords(after({ layers: [aLayer({ visible: false })], basemap: "dark", legendCorner: "top-left", widgets: [widget()], name: "B" })))
       .toBe("Your changes to Collisions, the widget Collisions by hour, the name and 2 more are not saved. They are still here, marked unsaved.");
+  });
+
+  it.each([
+    [[], "Your last change is"],
+    [after({ name: "Berlin crashes" }), "The new name is"],
+    [after({ basemap: "dark" }), "The new basemap is"],
+    [after({ widgets: [widget()] }), "Your changes to the widget Collisions by hour are"],
+    [afterLayer({ sql: "SELECT 1" }), "Your SQL is"],
+    [afterLayer({ legendTitle: "Per 100k" }), "The new legend title is"],
+    [afterLayer({ legendLabels: ["Few"] }), "The new legend labels are"],
+    [afterLayer({ name: "Crashes" }), "The new layer name is"],
+    [afterLayer({ name: "Crashes", visible: false }), "Your changes to Crashes are"],
+    [afterLayer({ visible: false }), "Your changes to Collisions are"],
+    // Taken away, there is no new title to speak of.
+    [mapChanges({ saved: aMap({ layers: [aLayer({ legendTitle: "Old" })] }), held: aMap(), typed: {}, open: null }), "Your changes to Collisions are"],
+    [afterLayer({ sql: "SELECT 1", legendTitle: "Per 100k" }), "Your changes to Collisions are"],
+  ])("says what a failed save left here, by its own name where it has one (%#)", (changes, words) => {
+    expect(stillHere(changes)).toBe(`${words} still here, but only on this page.`);
   });
 });
 

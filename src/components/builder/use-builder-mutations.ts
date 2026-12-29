@@ -125,14 +125,14 @@ export function useBuilderMutations({
     });
   }, []);
 
-  // A refused save stored nothing: the live text it carried leaves with
-  // it, title, label slot and variable name each, so the legend draws the
-  // stored text there again. Text typed or saved since stays.
-  const retireLegendLive = useCallback((layerId: string, refused: Record<string, unknown>, stored: Layer | undefined) => {
+  // Once a save is refused the page holds its text with the layer: the live
+  // text it carried leaves, title, label slot and variable name each. Text
+  // typed or saved since stays.
+  const retireLegendLive = useCallback((layerId: string, refused: Record<string, unknown>, held: Layer | undefined) => {
     setLegendLive((prev) => {
       const live = prev[layerId];
       if (!live) return prev;
-      const kept = withoutRefusedLegendText(live, refused, stored);
+      const kept = withoutRefusedLegendText(live, refused, held);
       if (JSON.stringify(kept) === JSON.stringify(live)) return prev;
       const next = { ...prev };
       if (Object.keys(kept).length) next[layerId] = kept;
@@ -147,6 +147,7 @@ export function useBuilderMutations({
   // beside MapBuilder (use-mutation-lane.ts), sharing the truth refs above.
   const {
     stale, drafts,
+    kept, dismissKept,
     failures, failureTitles,
     fail,
     clearFailure,
@@ -176,14 +177,15 @@ export function useBuilderMutations({
   });
 
   const settledLayer = useCallback((layerId: string): Layer | null =>
-    drafts.hasLayer(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,
+    drafts.waits(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,
   [drafts]);
+  const keepsLayer = useCallback((layerId: string): boolean => drafts.keeps(`layer:${layerId}`), [drafts]);
 
   /** The layer a new gesture starts from: as the server last answered with
-   * it, and once the map can save nothing more, as this page holds it, so
-   * one unsaved change does not put another back. */
+   * it, and once a change of it was refused, as this page holds it, so the
+   * gesture does not put the unsaved change back. */
   const heldLayer = useCallback((layerId: string): Layer | undefined =>
-    sequence.stale && serverMapRef.current ? drafts.apply(serverMapRef.current).layers.find((layer) => layer.id === layerId)
+    (sequence.stale || drafts.keeps(`layer:${layerId}`)) && serverMapRef.current ? drafts.apply(serverMapRef.current).layers.find((layer) => layer.id === layerId)
       : authoritativeLayersRef.current[layerId],
   [sequence, drafts]);
 
@@ -234,7 +236,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, savedMap, turn, request, sequence, settledLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
+    stale, drafts, kept, dismissKept, savedMap, turn, request, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
@@ -258,7 +260,7 @@ export function useBuilderReload({
   cameraRef: React.RefObject<CameraHandle | null>;
 }) {
   const {
-    sequence, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
+    sequence, drafts, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
     layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef,
     serverMapRef, clearFailure, setHistory, fail,
   } = mutations;
@@ -309,7 +311,8 @@ export function useBuilderReload({
         mapAppliedAtRef.current = truthSeqRef.current;
         sequence.accept(body);
         serverMapRef.current = body;
-        setMap(body);
+        // What was refused, or still waits its turn, stands over it.
+        setMap(drafts.apply(body));
         setMapProjectId(
           (body as { projectId?: string | null }).projectId ?? null,
         );
@@ -351,6 +354,6 @@ export function useBuilderReload({
     return () => {
       cancelled = true;
     };
-  }, [sequence, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
+  }, [sequence, drafts, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

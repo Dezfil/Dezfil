@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
@@ -14,9 +15,9 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import type { LayerRenderData } from "./render-data";
-import { BuilderDrafts } from "./builder-drafts";
+import { BuilderDrafts, storedAlready, type DraftLane } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
-import { mapPart, refusedSave, type FailureWords } from "./unsaved/refused-save";
+import { refusalReason, type FailureWords } from "./unsaved/refused-save";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
 import { DocumentSequence, patchIntent } from "../document-sequence";
 import { readStored, saveUntilAnswered } from "../save-again";
@@ -25,7 +26,6 @@ import { layerEditNeedsRender, mapEditRenders } from "./render-field-refresh";
 /** Who raised a failure — and therefore who owns clearing it. */
 export const FAILURE_LANES = [
   "load",
-  "map",
   "layer",
   "history",
   "preview",
@@ -45,6 +45,28 @@ export type FailureLane = (typeof FAILURE_LANES)[number];
  * failure). The bare "layer" lane remains the add-layer path's, which has
  * no id yet. */
 export type FailureKey = FailureLane | `layer:${string}`;
+
+/** How one write of the map goes out. */
+interface MapSave {
+  /** A distinct history gesture: without a group, two
+   * same-shape writes inside the server's coalescing window merge
+   * into one step — a legend move followed quickly by its reset
+   * would undo to nothing. */
+  changeGroup?: string;
+  /** What the server is sent, where it takes by reference what the
+   * map will hold (a library style by its id). The request stays
+   * what the map holds: the optimistic map, its drafts and a lost
+   * response's confirmation all read it, so the builder never draws
+   * a reference as if it were the stored value. */
+  sends?: Record<string, unknown>;
+  /** For a write whose stored value the server derives in part (a
+   * pasted style's credit, read again at save): the request as the
+   * map read back after a lost answer would hold it. The rest of the
+   * read must still match the request exactly. */
+  adopt?: (request: Record<string, unknown>, read: MapWithLayers) => Record<string, unknown>;
+}
+/** How one write of a layer goes out. */
+interface LayerSave { skipRefresh?: boolean; separateHistoryStep?: boolean; skipUnchanged?: boolean }
 
 /**
  * The mutation/recovery lane — kept beside MapBuilder instead of inside
@@ -108,12 +130,15 @@ export function useMutationLane({
   /** Discards a layer's in-progress Legend-tab text — a recovered read
    * is authoritative for it too. */
   clearLegendLive: (layerId: string, accepted?: Layer) => void;
-  /** Retires the Legend-tab text a refused write carried: the refusal
-   * stored nothing, so the legend draws the stored text (the server's
-   * layer with the saves still pending over it) again. */
-  retireLegendLive: (layerId: string, refused: Record<string, unknown>, stored: Layer | undefined) => void;
+  /** Retires the Legend-tab text a refused write carried: the layer holds
+   * it from then on. */
+  retireLegendLive: (layerId: string, refused: Record<string, unknown>, held: Layer | undefined) => void;
 }) {
-  const drafts = useMemo(() => new BuilderDrafts(), []);
+  // One document's drafts: another map's never draw over this one.
+  const drafts = useMemo(() => new BuilderDrafts(sequence), [sequence]);
+  // What was refused and still stands on this page, read again whenever the
+  // stored map under it changes.
+  const kept = useSyncExternalStore(drafts.subscribe, () => drafts.standing(serverMapRef.current), () => null);
   const stale = useSyncExternalStore(sequence.subscribe, sequence.snapshot, sequence.snapshot);
   // Failures are keyed by the lane that raised them. One shared string
   // meant nine writers and a single clearer, so "the layer save could
@@ -243,46 +268,33 @@ export function useMutationLane({
     ],
   );
 
-  const patchMap = useCallback(
-    (
-      request:
-        | Record<string, unknown>
-        | ((current: MapWithLayers | null) => Record<string, unknown>),
-      opts: {
-        /** A distinct history gesture: without a group, two
-         * same-shape writes inside the server's coalescing window merge
-         * into one step — a legend move followed quickly by its reset
-         * would undo to nothing. */
-        changeGroup?: string;
-        /** What the server is sent, where it takes by reference what the
-         * map will hold (a library style by its id). The request stays
-         * what the map holds: the optimistic map, its drafts and a lost
-         * response's confirmation all read it, so the builder never draws
-         * a reference as if it were the stored value. */
-        sends?: Record<string, unknown>;
-        /** For a write whose stored value the server derives in part (a
-         * pasted style's credit, read again at save): the request as the
-         * map read back after a lost answer would hold it. The rest of the
-         * read must still match the request exactly. */
-        adopt?: (request: Record<string, unknown>, read: MapWithLayers) => Record<string, unknown>;
-      } = {},
-    ): Promise<boolean> => {
-      const compose = typeof request === "function" ? request : patchIntent(map, request);
-      const ticket = drafts.map(compose);
-      setMap(current => current ? { ...current, ...compose(current) } : current);
+  // A try takes its own turn, so the change that failed can take another one.
+  const sendMapRef = useRef<(ticket: number, opts: MapSave) => Promise<boolean>>(async () => false);
+  const sendMap = useCallback(
+    (ticket: number, opts: MapSave): Promise<boolean> => {
       const made = Date.now();
-      const result = sequence.enqueue(async () => {
+      return sequence.enqueue(async () => {
         if (sequence.stale) return false;
         // A queued whole-object body (basemap group toggles) built at call
         // time would be stale by its turn — the earlier queued edit already
-        // landed. A thunk builds the body from server truth as the turn
-        // starts, so queued edits compose instead of reverting each other.
-        const body = compose(serverMapRef.current);
+        // landed. The body is built from server truth as the turn starts, so
+        // queued edits compose instead of reverting each other.
+        const body = drafts.body(ticket, serverMapRef.current);
+        // Something newer took its place, or it was taken back, meanwhile.
+        if (!body) return true;
         // Taken inside the lane, immediately before the request goes out:
         // any layer confirmed after this point outranks what comes back.
         const sentAt = truthSeqRef.current;
         const epoch = reloadEpochRef.current;
         const before = serverMapRef.current;
+        // An edit of what only this page holds, a new title for a widget
+        // whose adding failed or the stored value picked again, writes
+        // nothing: it changes what is kept.
+        if (drafts.keeps("map") && before && storedAlready(before, body)) {
+          drafts.accepted(ticket, before);
+          setMap(shown => shown ? withoutRefusedMapWrite(shown, drafts.apply(before), Object.keys(body)) : shown);
+          return true;
+        }
         // A widget or timeline edit can make a layer read a field its render
         // was built without, or shift which filters the canvas applies:
         // those layers ask again once the edit is accepted.
@@ -311,23 +323,15 @@ export function useMutationLane({
         }));
         if (sent.kind === "over") return false;
         if (sent.kind === "refused") {
-          // A refusal stores nothing: the gesture leaves the screen and the
-          // fields it drew show the stored map. A stale refusal halts the
-          // editor instead, which says so itself and keeps the unsaved
-          // values for copying.
+          // A stale refusal halts the editor, which says so itself. Any
+          // other stores nothing either: the change stays on the page, says
+          // that it is not saved, and can be sent again.
           if (sequence.stale) return false;
-          fail("map", await refusedSave(sent.response, mapPart(body)));
-          drafts.discard(ticket);
-          if (reloadEpochRef.current === epoch && serverMapRef.current) {
-            const truth = drafts.apply(serverMapRef.current);
-            setMap(current => current ? withoutRefusedMapWrite(current, truth, Object.keys(body)) : current);
-          }
+          const reason = await refusalReason(sent.response);
+          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: crypto.randomUUID() }) });
           return false;
         }
         const updated = sent.body;
-        // A clean save clears this lane's standing failure — and only
-        // this lane's.
-        clearFailure("map");
         if (reloadEpochRef.current !== epoch) {
           // A whole-map resync (assistant turn, applied history step)
           // landed while this request was in flight: the echo is older
@@ -340,24 +344,36 @@ export function useMutationLane({
         await refreshRenders(updated);
         return true;
       });
-      return result;
     },
     [
       drafts,
       setMap,
       mapId,
-      map,
       sequence,
       track,
       applyMapResponse,
-      clearFailure,
-      fail,
       reloadEpochRef,
       refreshLayer,
       rendersRef,
       serverMapRef,
       truthSeqRef,
     ],
+  );
+  useLayoutEffect(() => { sendMapRef.current = sendMap; }, [sendMap]);
+
+  const patchMap = useCallback(
+    (
+      request:
+        | Record<string, unknown>
+        | ((current: MapWithLayers | null) => Record<string, unknown>),
+      opts: MapSave = {},
+    ): Promise<boolean> => {
+      const compose = typeof request === "function" ? request : patchIntent(map, request);
+      const ticket = drafts.map(compose);
+      setMap(current => current ? { ...current, ...compose(current) } : current);
+      return sendMap(ticket, opts);
+    },
+    [drafts, setMap, map, sendMap],
   );
 
   const syncAuthoritativeLayer = useCallback(
@@ -406,22 +422,17 @@ export function useMutationLane({
     ],
   );
 
-  const patchLayer = useCallback(
-    (
-      layerId: string,
-      request: Record<string, unknown> | ((current: Layer) => Record<string, unknown>),
-      opts: { skipRefresh?: boolean; separateHistoryStep?: boolean; skipUnchanged?: boolean } = {},
-    ): Promise<Layer | null> => {
-      const shown = map?.layers.find((layer) => layer.id === layerId);
-      const compose = typeof request === "function" ? request : patchIntent(shown, request);
-      const ticket = drafts.layer(layerId, current => compose(current));
-      setMap(current => current ? { ...current, layers: current.layers.map(layer => layer.id === layerId ? { ...layer, ...compose(layer) } : layer) } : current);
+  const sendLayerRef = useRef<(ticket: number, layerId: string, opts: LayerSave) => Promise<Layer | null>>(async () => null);
+  const sendLayer = useCallback(
+    (ticket: number, layerId: string, opts: LayerSave): Promise<Layer | null> => {
       const made = Date.now();
-      const result = sequence.enqueue(async () => {
+      return sequence.enqueue(async () => {
         if (sequence.stale) return null;
         const current = authoritativeLayersRef.current[layerId];
         if (!current) return null;
-        const body = compose(current);
+        const body = drafts.body(ticket, { layers: [current] } as MapWithLayers);
+        // Something newer took its place, or it was taken back, meanwhile.
+        if (!body) return current;
         const epoch = reloadEpochRef.current;
         const before = serverMapRef.current;
         const sentAt = truthSeqRef.current;
@@ -429,8 +440,9 @@ export function useMutationLane({
         // layer must keep its banner through another layer's success.
         const lane = `layer:${layerId}` as const;
         // A gesture may reset an earlier queued change. Compare only once
-        // that predecessor has settled and this gesture owns the turn.
-        if (opts.skipUnchanged && Object.entries(body).every(([key, value]) => JSON.stringify(value) === JSON.stringify(current[key as keyof Layer]))) {
+        // that predecessor has settled and this gesture owns the turn. An
+        // edit of what only this page holds writes nothing either.
+        if ((opts.skipUnchanged || drafts.keeps(lane)) && storedAlready(current, body)) {
           drafts.accepted(ticket, serverMapRef.current);
           // Retire the gesture locally. A cached layer's document facts
           // cannot establish a revision or attribution without a response.
@@ -477,16 +489,14 @@ export function useMutationLane({
         }));
         if (sent.kind === "over") return null;
         if (sent.kind === "refused") {
-          // As on the map lane: the refused gesture leaves the screen, a
-          // stale refusal keeps it for copying.
+          // As on the map lane: the change stays on the page.
           if (sequence.stale) return null;
-          fail(lane, await refusedSave(sent.response, `${current.name} is`));
-          drafts.discard(ticket);
-          const truth = serverMapRef.current ? drafts.apply(serverMapRef.current) : null;
-          retireLegendLive(layerId, body, truth?.layers.find((layer) => layer.id === layerId));
-          if (reloadEpochRef.current === epoch && truth) {
-            setMap(shown => shown ? withoutRefusedLayerWrite(shown, truth, layerId) : shown);
-          }
+          const reason = await refusalReason(sent.response);
+          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendLayerRef.current(ticket, layerId, { ...opts, separateHistoryStep: true }) });
+          // The text it carried stands in the layer the page holds from now
+          // on: the live copy goes, unless something was typed since.
+          const held = serverMapRef.current ? drafts.apply(serverMapRef.current) : null;
+          retireLegendLive(layerId, body, held?.layers.find((layer) => layer.id === layerId));
           return null;
         }
         // A confirmed layer save clears this lane's standing failure —
@@ -517,10 +527,8 @@ export function useMutationLane({
         }
         return updated;
       });
-      return result;
     },
     [
-      map,
       mapId,
       applyMapResponse,
       truthSeqRef,
@@ -534,15 +542,44 @@ export function useMutationLane({
       serverMapRef,
       track,
       clearFailure,
-      fail,
       reloadEpochRef,
       rendersRef,
       retireLegendLive,
     ],
   );
+  useLayoutEffect(() => { sendLayerRef.current = sendLayer; }, [sendLayer]);
+
+  const patchLayer = useCallback(
+    (
+      layerId: string,
+      request: Record<string, unknown> | ((current: Layer) => Record<string, unknown>),
+      opts: LayerSave = {},
+    ): Promise<Layer | null> => {
+      const shown = map?.layers.find((layer) => layer.id === layerId);
+      const compose = typeof request === "function" ? request : patchIntent(shown, request);
+      const ticket = drafts.layer(layerId, current => compose(current));
+      setMap(current => current ? { ...current, layers: current.layers.map(layer => layer.id === layerId ? { ...layer, ...compose(layer) } : layer) } : current);
+      return sendLayer(ticket, layerId, opts);
+    },
+    [map, drafts, setMap, sendLayer],
+  );
+
+  /** Takes back what was refused and stands on the page: it shows what is
+   * stored, with the changes still on their way over it. */
+  const dismissKept = useCallback((lane: DraftLane) => {
+    const stored = serverMapRef.current;
+    const layerId = lane === "map" ? null : lane.slice("layer:".length);
+    const fields = drafts.dismiss(lane, stored);
+    if (!stored || !fields.length) return;
+    const truth = drafts.apply(stored);
+    setMap(shown => !shown ? shown : layerId ? withoutRefusedLayerWrite(shown, truth, layerId) : withoutRefusedMapWrite(shown, truth, fields));
+  }, [drafts, serverMapRef, setMap]);
+
 
   return {
     stale, drafts,
+    /** What the server refused and this page still shows. */
+    kept, dismissKept,
     /** Standing failure banners by lane; the reader can dismiss any. */
     failures, failureTitles,
     fail,

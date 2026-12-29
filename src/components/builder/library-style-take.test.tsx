@@ -195,23 +195,30 @@ it.each([
 /** The server's refusal of a take whose style the library no longer offers. */
 const GONE = "customBasemap.libraryStyle names no style the basemap library offers now.";
 
-it("takes a refused take off the screen: the map shows the style the server stores, the failure line stays", async () => {
+it("keeps a refused take drawn until it is taken back, and says why it is not stored", async () => {
   const { w, flush, thrown, builder, failure, credit, card } = await mount({ ...initial, customBasemap: EARLIER } as MapWithLayers);
   expect(credit()).toBe("© Earlier Tiles");
   await flush(() => card().click());
   expect(credit()).toBe("© Fixture Charts");
   await flush(() => w.pending("PATCH", "/api/maps/m")[0].refuse(400, "invalid_request", GONE));
-  // A refusal stores nothing: the copy, its credit and its active card go.
   expect(builder.editor.sequence.revision).toBe("first");
+  expect(credit()).toBe("© Fixture Charts");
+  expect(card().getAttribute("data-active")).toBe("true");
+  expect(failure()).toContain(GONE);
+  // Sent again, it goes as the take it was.
+  await flush(() => void builder.editor.drafts.again("map"));
+  const [again] = w.pending("PATCH", "/api/maps/m");
+  expect(again.body).toEqual({ customBasemap: { libraryStyle: HARBOUR.id } });
+  await flush(() => again.refuse(400, "invalid_request", GONE));
+  await flush(() => builder.editor.dismissKept("map"));
   expect(credit()).toBe("© Earlier Tiles");
   expect(card().getAttribute("data-active")).toBe("false");
-  expect(failure()).toContain(GONE);
   // Nothing of the refused take waits to be drawn again.
   expect(builder.editor.drafts.apply({ ...initial, customBasemap: EARLIER } as MapWithLayers).customBasemap).toEqual(EARLIER);
   expect(thrown).toEqual([]);
 });
 
-it("takes a refused take off the screen while a change queued behind it stays drawn until its own answer", async () => {
+it("stores a change queued behind a refused take without it, and keeps the take drawn", async () => {
   const { w, flush, thrown, builder, failure, credit, card } = await mount({ ...initial, customBasemap: EARLIER } as MapWithLayers);
   // A take, and a rename made while it is in flight.
   await flush(() => card().click());
@@ -219,20 +226,19 @@ it("takes a refused take off the screen while a change queued behind it stays dr
   const [refused] = w.pending("PATCH", "/api/maps/m");
   expect(refused.body).toEqual({ customBasemap: { libraryStyle: HARBOUR.id } });
   await flush(() => refused.refuse(400, "invalid_request", GONE));
-  // The take leaves the screen; the rename is the user's own later intent,
-  // drawn and sent over the map the server stores.
-  expect(credit()).toBe("© Earlier Tiles");
-  expect(card().getAttribute("data-active")).toBe("false");
+  // The rename is the person's own later intent, sent over the map the
+  // server stores.
+  expect(credit()).toBe("© Fixture Charts");
   expect(builder.map!.name).toBe("Harbour at night");
   expect(failure()).toContain(GONE);
   const [queued] = w.pending("PATCH", "/api/maps/m");
   expect(queued.body).toEqual({ name: "Harbour at night" });
   expect(queued.headers.get("X-Edit-Revision")).toBe("first");
-  // Its answer is what the map then shows: the earlier style, renamed.
+  // Its answer is what the map then shows, the take over it.
   await flush(() => queued.ok({ ...initial, customBasemap: EARLIER, name: "Harbour at night", editRevision: "renamed" }));
   expect(builder.editor.sequence.revision).toBe("renamed");
-  expect(credit()).toBe("© Earlier Tiles");
-  expect(card().getAttribute("data-active")).toBe("false");
+  expect(credit()).toBe("© Fixture Charts");
+  expect(builder.editor.kept).toMatchObject({ saved: { customBasemap: EARLIER, name: "Harbour at night" }, lanes: [{ lane: "map", count: 1 }] });
   expect(builder.map!.name).toBe("Harbour at night");
   expect(thrown).toEqual([]);
 });
