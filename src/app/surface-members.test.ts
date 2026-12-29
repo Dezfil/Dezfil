@@ -127,6 +127,7 @@ export const MEMBERS: Member[] = [
   m(STEP.chrome, "glass-chrome", C + "builder/search/SearchControl.module.css", ".field", GLASS, "the search field"),
   m(STEP.chrome, "glass-chrome", C + "builder/publish/PublishControl.module.css", '.trigger[data-published="true"]', GLASS, "Publish once published"),
   m(STEP.chrome, "glass-chrome", C + "builder/publish/PublishControl.module.css", ".trigger[data-draft]", GLASS, "the same button on somebody else's draft"),
+  m(STEP.chrome, "glass-chrome", C + "builder/PublishDoor.module.css", '.door[data-no-layers] [data-published="false"]', GLASS, "Publish while the map has no layer"),
   m(STEP.chrome, "glass-chrome", C + "ui/SaveStatusChip.module.css", ".chip", GLASS, "the save chip"),
   m(STEP.chrome, "glass-chrome", C + "ui/StateCard.module.css", ".card", GLASS, "the card that says what state a document is in"),
   m(STEP.chrome, "glass-chrome", C + "ui/StateCard.module.css", ".chip", GLASS, "the same in one line"),

@@ -916,7 +916,7 @@ function BuilderEditor({
                     />
                   )}
                 />
-                <AddLayerTrigger onOpen={openCatalogAdd} />
+                <AddLayerTrigger onOpen={openCatalogAdd} first={map.layers.length === 0} />
               </>
             )}
 

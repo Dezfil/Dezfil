@@ -60,6 +60,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Where the plain names in a map's SQL are somebody else's, the line over the list of
   tables says whose, and what the names of your own datasets start with.
 - The sign of **Tools** is a wrench. It looked like a second search field.
+- On a map without a layer, **Add layer** is the green button and **Publish** a plain one.
 
 ### Fixed
 

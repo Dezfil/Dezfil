@@ -14,7 +14,7 @@ import { TextInput } from "../ui/Field";
 import { PreviewIcon } from "../ui/icons";
 import { usePublishedPause } from "../published-pause";
 import { AssistantDoor, type AssistantDoorProps } from "./assistant/AssistantDoor";
-import { PublishControl } from "./publish/PublishControl";
+import { PublishDoor } from "./PublishDoor";
 import type { LayerRenderData } from "@/lib/layer-service";
 import { ExportControl } from "./export/ExportControl";
 import type { ToolsDoorState } from "./drawer/ToolsControl";
@@ -209,7 +209,7 @@ export function HeaderChrome({
         imageExportAvailable={imageExportAvailable}
         layerDataDownloads={layerDataDownloads}
       />
-      <PublishControl map={map} onChange={onPublishChange} />
+      <PublishDoor map={map} onChange={onPublishChange} />
     </>
   );
 

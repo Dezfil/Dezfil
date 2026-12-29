@@ -55,13 +55,14 @@ export type { CatalogRequest };
 /** The Layers-tab entry (cutover): in the old panel's place, it
  * opens the catalog instead of growing a card in the rail. The catalog and
  * its SQL want a wide window, so on a phone one sentence stands here for
- * everything the phone leaves out. */
-export function AddLayerTrigger({ onOpen }: { onOpen: () => void }) {
+ * everything the phone leaves out. On a map without a layer it is the next
+ * step, and the filled button. */
+export function AddLayerTrigger({ onOpen, first = false }: { onOpen: () => void; first?: boolean }) {
   if (useBuilderPhone() !== null) {
     return <p className={phone.wider}>Adding a layer, editing its SQL, drawing, search and export need a wider window.</p>;
   }
   return (
-    <button className={styles.trigger} onClick={onOpen}>
+    <button className={styles.trigger} data-first={first || undefined} onClick={onOpen}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <path d="M12 5v14M5 12h14" />
       </svg>
