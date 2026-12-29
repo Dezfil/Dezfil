@@ -67,10 +67,10 @@ With no sure match, **Add data** stops at **Column matching**. Columns named `x`
 
 1. Under **Format**, check or change the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
 2. Choose the column. For a pair, choose the columns under **Longitude · x** and **Latitude · y**.
-3. If the numbers are not in degrees, pick their system under **Projection**, which starts at WGS 84.
-4. Check the preview and the count of rows that read, then click **Confirm**. You should see the dataset on the **Data** page with its geometry.
+3. If **Projection** is empty, choose the system the numbers are in.
+4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page with its geometry.
 
-To keep the file as a table without geometry, click **Cancel**. In a map, **Add layer** does so by itself.
+To keep the file as a table without geometry, click **Keep without geometry**. In a map, **Add layer** does so by itself.
 
 ## Import from a link
 

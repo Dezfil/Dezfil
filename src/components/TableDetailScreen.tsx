@@ -119,11 +119,14 @@ export function TableDetailScreen({
   // mount. The facts a door opens on are the current read's.
   const read = tableState.status === "ready" ? tableState.value : null;
   const showGeometryData = useCallback(() => setTab("data"), []);
+  // The proof of a projection is where it puts the rows.
+  const showGeometryMap = useCallback(() => setTab("map"), []);
   const panel = useSetGeometryPanel({
     name,
     table: { geometryColumn: read?.geometryColumn ?? null, crsAssumed: read?.crsAssumed ?? false },
     onApplied: reread,
     onOpen: showGeometryData,
+    onPlaced: showGeometryMap,
   });
 
   const refresh = useCallback(

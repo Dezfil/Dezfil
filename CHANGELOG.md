@@ -142,6 +142,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
 
+- **Set geometry** and **Column matching** suggest the projection when a pair of columns
+  holds numbers that are not degrees: the one that puts the rows next to your other data.
+  When none does, or several do, the field is empty and asks for it, and nothing can be
+  applied before. A preview through the API carries the suggestion too
+  (`projectionSuggestion`).
+- With a projection suggested or chosen, **Set geometry** shows the map by itself, once.
+- The column fields in both show the whole name of a column. Its type stands in the open
+  list.
+- **Column matching** says why it asks. Its buttons read **Keep without geometry** and
+  **Set geometry**; they were **Cancel** and **Confirm**.
+
 ### Fixed
 
 - Updating an Overture dataset to the latest release no longer moves it back to an older

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { GeometryFormat } from "@/lib/geometry-evidence";
 import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { FormatH3Icon, FormatJsonIcon, FormatPairIcon, FormatWkbIcon, FormatWktIcon, InfoIcon, SwapIcon } from "../ui/icons";
 import { acceptedColumns } from "./columns";
-import { AMBIGUOUS_PAIR, countSentence, pairHint as ambiguousPair, panelNotice } from "./derivations";
+import { AMBIGUOUS_PAIR, awaitsProjection, countSentence, pairHint, panelNotice, projectionLine } from "./derivations";
 import { FORMAT_ORDER } from "./opening-choice";
 import type { PanelController, PanelState } from "./panel-controller";
 import { CURATED_PROJECTIONS, projectionFieldValue, takesProjection } from "./projection";
@@ -22,16 +22,25 @@ const FORMATS: Record<GeometryFormat, { label: string; example: string; Icon: ()
   h3: { label: "H3 cell", example: "881f1d4899fffff", Icon: FormatH3Icon },
 };
 
+/** Past this many letters a name may not fit into half the panel. */
+const FITS = 12;
+
+/** The columns by their type, each type as a heading in the open list. The
+ * closed field then shows the name alone, which is what one looks for. */
 function ColumnSelect({ value, options, onChange, label }: {
   value: string;
   options: { name: string; type: string }[];
   onChange: (name: string) => void;
   label: string;
 }) {
+  const types = [...new Set(options.map((c) => c.type))];
+  const long = value.length > FITS;
   return (
-    <Select value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-      {options.map((c) => (
-        <option key={c.name} value={c.name}>{c.name} · {c.type}</option>
+    <Select value={value} aria-label={label} data-hint={long ? value : undefined} data-hint-always={long ? "" : undefined} onChange={(e) => onChange(e.target.value)}>
+      {types.map((type) => (
+        <optgroup key={type} label={type}>
+          {options.filter((c) => c.type === type).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+        </optgroup>
       ))}
     </Select>
   );
@@ -73,22 +82,24 @@ function OtherCodeField({ text, onCommit }: { text: string; onCommit: (text: str
 
 /**
  * The set-geometry controls (03 P and C): the format, the column or the
- * pair with its swap, the projection with its Other code entry, the
- * notice, the hint and the count sentence, in the drawn order. They take
- * their data and callbacks from the panel's state and know nothing of the
- * page, so Add data's column matching can reuse them. That surface draws
- * no map, so it asks through `pairHint` to omit the one hint that names
- * the map; the dataset panel's default shows it as merged.
+ * pair with its swap, the projection with its Other code entry and the line
+ * about it, the notice, the hint and the count sentence, in the drawn order.
+ * They take their data and callbacks from the panel's state and know nothing
+ * of the page, so Add data's column matching can reuse them. That surface
+ * draws no map, and with `hasMap` off nothing here sends the person to one.
  */
-export function SetGeometryControls({ state, controller, pairHint = true }: { state: PanelState; controller: PanelController; pairHint?: boolean }) {
+export function SetGeometryControls({ state, controller, hasMap = true }: { state: PanelState; controller: PanelController; hasMap?: boolean }) {
+  const lineId = useId();
   const { inspection, choice, marked, preview } = state;
   if (inspection === null) return null;
   const native = inspection.geometryColumn !== null && choice.columns.includes(inspection.geometryColumn);
   const options = acceptedColumns(choice.format, inspection.columns, inspection.geometryColumn, native);
   const notice = panelNotice(preview.answer);
-  const fieldMarked = marked || notice?.kind === "not-degrees";
-  const field = projectionFieldValue(choice, inspection.geometryRecord, marked);
-  const count = countSentence(preview.answer);
+  const line = projectionLine(state.suggestedBecause, notice, hasMap);
+  const awaited = awaitsProjection(preview.answer) && choice.projection.kind === "implicit";
+  const fieldMarked = marked || line?.kind === "not-degrees";
+  const field = projectionFieldValue(choice, inspection.geometryRecord, marked || awaited);
+  const count = awaited && preview.answer?.canApply ? null : countSentence(preview.answer);
   return (
     <div className={styles.body}>
       <div className={styles.field}>
@@ -125,19 +136,19 @@ export function SetGeometryControls({ state, controller, pairHint = true }: { st
           <ColumnSelect label="Column" value={choice.columns[0] ?? ""} options={options} onChange={(name) => controller.setColumn(0, name)} />
         </label>
       )}
-      {notice && (
-        <p className={styles.notice} data-notice={notice.kind} role="status">
+      {notice?.kind === "issue" && (
+        <p className={styles.notice} data-notice="issue" role="status">
           <InfoIcon />
           <span>{notice.text}</span>
         </p>
       )}
-      {!notice && pairHint && ambiguousPair(inspection.candidates, choice) && <p className={styles.hint}>{AMBIGUOUS_PAIR}</p>}
+      {!notice && hasMap && pairHint(inspection.candidates, choice) && <p className={styles.hint}>{AMBIGUOUS_PAIR}</p>}
 
       {takesProjection(choice.format) && (
         <div className={styles.field}>
           <label className={styles.field}>
             <FieldLabel note="the numbers are in">Projection</FieldLabel>
-            <Select value={field.value} aria-label="Projection" data-attn={fieldMarked || undefined} data-field="projection" onChange={(e) => controller.chooseProjection(e.target.value)}>
+            <Select value={field.value} aria-label="Projection" data-attn={fieldMarked || undefined} data-field="projection" aria-describedby={line ? lineId : undefined} onChange={(e) => controller.chooseProjection(e.target.value)}>
               {field.value === "" && <option value="">Choose a projection</option>}
               {CURATED_PROJECTIONS.map((p) => (
                 <option key={p.epsg} value={String(p.epsg)}>{p.name} (EPSG:{p.epsg})</option>
@@ -146,6 +157,17 @@ export function SetGeometryControls({ state, controller, pairHint = true }: { st
             </Select>
           </label>
           {field.value === "other" && <OtherCodeField text={field.text} onCommit={(text) => controller.typeOtherCode(text)} />}
+          {/* It comes by itself, once the rows were read: the place for it
+              stands before, so that it is read out. */}
+          <div role="status" className={styles.line}>
+            {line?.kind === "suggested" && <p id={lineId} className={styles.hint} data-projection-line="suggested">{line.text}</p>}
+            {line?.kind === "not-degrees" && (
+              <p id={lineId} className={styles.notice} data-notice="not-degrees">
+                <InfoIcon />
+                <span>{line.text}</span>
+              </p>
+            )}
+          </div>
         </div>
       )}
 

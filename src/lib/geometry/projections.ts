@@ -6,10 +6,13 @@ import { withConnection } from "@/lib/duckdb";
 import { lit } from "@/lib/ingest/sql";
 
 const CURATED = [4326, 3857, 25832, 25833, 3035, 27700, 4269];
+const DEGREES = [4326, 4269];
+/** The listed projections whose numbers are not degrees. */
+export const IN_METRES: readonly number[] = CURATED.filter(epsg => !DEGREES.includes(epsg));
 function entry(epsg: number) {
   return {
     epsg, name: GEOMETRY_PROJECTION_NAMES[epsg] ?? `EPSG:${epsg}`,
-    unit: CURATED.includes(epsg) ? ([4326, 4269].includes(epsg) ? "degrees" : "metres") : null,
+    unit: CURATED.includes(epsg) ? (DEGREES.includes(epsg) ? "degrees" : "metres") : null,
   };
 }
 export async function projectionSupported(conn: DuckDBConnection, epsg: number): Promise<boolean> {

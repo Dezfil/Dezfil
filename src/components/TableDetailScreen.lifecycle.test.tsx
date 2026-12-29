@@ -59,7 +59,7 @@ const inspection = (over: Partial<GeometryInspection> = {}): GeometryInspection 
 });
 const answer: GeometryPreview = {
   tableId: "fixture", revision: "r1", choice: wkt, canApply: true, issues: [], rowCount: 1000, unreadableCount: 0, geometryType: "LINESTRING",
-  extent: [1, 2, 3, 4], degreeCompatible: true,
+  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null,
   sample: { rows: [{ index: 0, values: { id: 1, column01: "LINESTRING(1 2, 3 4)" }, status: "readable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const read = (table: TableInspection) => ({ ok: true, json: async () => table });

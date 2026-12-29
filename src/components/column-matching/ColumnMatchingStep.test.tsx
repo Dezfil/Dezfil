@@ -12,7 +12,7 @@ import type { MatchingStep, MatchingStepState } from "./matching-step";
  * The step's frame: the controls column with
  * the note under it, the grid heading naming the API's sample, the
  * reused grid with the picks tagged and the unreadable rows marked, and
- * the footer with the first-apply sentence, Cancel and Confirm. Markup
+ * the footer with the first-apply sentence and the two ways on. Markup
  * only; the look is the field round's.
  */
 const controller = {
@@ -32,7 +32,7 @@ const inspection: GeometryInspection = {
 };
 const answer: GeometryPreview = {
   tableId: "t", revision: "r1", choice: { format: "pair", columns: ["a", "b"] }, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
-  extent: [8, 50, 9, 51], degreeCompatible: true,
+  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
   sample: {
     rows: [
       { index: 0, values: { id: 1, a: 8.57, b: 50.05 }, status: "readable" },
@@ -53,9 +53,12 @@ const text = (h: string) => h.replace(/<[^>]+>/g, "");
 const order = (h: string, parts: string[]) => parts.map((p) => h.indexOf(p)).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]));
 
 describe("the column-matching step's frame", () => {
-  it("the controls come first with the format and the pair, then the grid under its heading, then the footer with the first-apply sentence, Cancel and Confirm", () => {
+  it("the controls come first with the format and the pair, then the grid under its heading, then the footer with the first-apply sentence and the two ways on; why the step asks stands above them", () => {
     const h = html(state(open));
-    expect(order(h, [">Format<", "Longitude · x", "Latitude · y", "Preview of the first 2 rows", "<table", KEEP_SENTENCE, "Cancel", "Confirm"])).toBe(true);
+    expect(order(h, [">Format<", "Longitude · x", "Latitude · y", "Preview of the first 2 rows", "<table", KEEP_SENTENCE, "Keep without geometry", ">Set geometry<"])).toBe(true);
+    expect(order(h, ["Dezfil could not tell for sure which columns hold the coordinates. Check the choice below.", ">Format<"])).toBe(true);
+    const none = html(state({ ...open, inspection: { ...inspection, candidates: [] } }));
+    expect(order(none, ["No columns look like coordinates. Choose them, or keep the file as a plain table.", ">Format<"])).toBe(true);
     expect(h).toContain('aria-label="Swap the two columns"');
     expect(h).toContain('aria-label="Projection"');
   });
@@ -76,11 +79,11 @@ describe("the column-matching step's frame", () => {
     expect(text(html(state(open), ["berlin_addresses_utm.csv", "rhein_main_stations.csv"]))).toContain("2 more files wait for this step: berlin_addresses_utm.csv, rhein_main_stations.csv");
     expect(text(html(state(open), ["rhein_main_stations.csv"]))).toContain("1 more file waits for this step: rhein_main_stations.csv");
   });
-  it("Confirm follows the step's gate; while the set is in flight Cancel is inert and Confirm says it is busy", () => {
-    expect(html(state(open))).toMatch(/<button[^>]*disabled[^>]*>Confirm<\/button>/);
-    expect(html(state(open, { confirmable: true }))).not.toMatch(/<button[^>]*disabled[^>]*>Confirm<\/button>/);
+  it("Set geometry follows the step's gate; while the set is in flight the way out is inert and Set geometry says it is busy", () => {
+    expect(html(state(open))).toMatch(/<button[^>]*disabled[^>]*>Set geometry<\/button>/);
+    expect(html(state(open, { confirmable: true }))).not.toMatch(/<button[^>]*disabled[^>]*>Set geometry<\/button>/);
     const busy = html(state({ ...open, applying: true }, { busy: true }));
-    expect(busy).toMatch(/<button[^>]*disabled[^>]*>Cancel<\/button>/);
+    expect(busy).toMatch(/<button[^>]*disabled[^>]*>Keep without geometry<\/button>/);
     expect(busy).toMatch(/<button[^>]*aria-busy="true"[^>]*>/);
   });
   it("a refusal renders in the kit's error note, as the API worded it, with the controls still there", () => {
@@ -90,12 +93,13 @@ describe("the column-matching step's frame", () => {
     expect(h).toContain('aria-label="Swap the two columns"');
     const unopened = html(state({ ...CLOSED_STATE, openError: "The source of this dataset cannot carry a geometry choice." }));
     expect(text(unopened)).toContain("The source of this dataset cannot carry a geometry choice.");
-    expect(text(unopened)).toContain("Cancel");
+    expect(text(unopened)).toContain("Keep without geometry");
+    expect(unopened).not.toContain("data-matching-why");
   });
-  it("while the inspection is in flight the frame stands with its footer and no controls, Confirm off", () => {
+  it("while the inspection is in flight the frame stands with its footer and no controls, Set geometry off", () => {
     const h = html(state({ ...CLOSED_STATE, phase: "opening" }));
     expect(h).not.toContain(">Format<");
     expect(text(h)).toContain("Preview");
-    expect(h).toMatch(/<button[^>]*disabled[^>]*>Confirm<\/button>/);
+    expect(h).toMatch(/<button[^>]*disabled[^>]*>Set geometry<\/button>/);
   });
 });

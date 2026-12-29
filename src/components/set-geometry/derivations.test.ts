@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { GeometryCandidate } from "@/lib/geometry-evidence";
-import { columnTags, countSentence, mapNotice, markedRows, pairHint, panelNotice, readout } from "./derivations";
+import { awaitsProjection, columnTags, countSentence, mapNotice, markedRows, pairHint, panelNotice, readout } from "./derivations";
+import { sampleCollection } from "./ChoicePreviewMap";
 import type { GeometryPreview, PanelChoice } from "./types";
 
 type Status = GeometryPreview["sample"]["rows"][number]["status"];
 function answer(statuses: Status[], over: Partial<GeometryPreview> = {}): GeometryPreview {
   return {
     tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["geom_wkt"] }, canApply: true, issues: [], rowCount: 212,
-    unreadableCount: 30, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true,
+    unreadableCount: 30, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: {}, status })),
       features: { type: "FeatureCollection", features: statuses.map((s, id) => ({ type: "Feature", id, geometry: s === "readable" ? { type: "Point", coordinates: [8.5, 50.5] } : null, properties: {} })) } },
     ...over,
@@ -39,6 +40,16 @@ describe("what the panel derives from the API's sample", () => {
     expect(panelNotice(berlin)).toEqual({ kind: "not-degrees", text: "These numbers are not degrees. Choose the projection they are in." });
     expect(mapNotice(berlin)).toBe("Nothing can be drawn until the projection is chosen.");
     expect(countSentence(berlin)?.readable).toBe(0);
+  });
+  it("waits for a projection while one is missing, though a row reads as degrees by chance: nothing is drawn or counted as placed", () => {
+    const reason = "These numbers are not degrees. Choose the projection they are in.";
+    const mixed = answer(["readable", "unreadable", "unreadable"], { projectionSuggestion: { epsg: null, reason } });
+    expect(awaitsProjection(mixed)).toBe(true);
+    expect(panelNotice(mixed)).toEqual({ kind: "not-degrees", text: reason });
+    expect(mapNotice(mixed)).toBe("Nothing can be drawn until the projection is chosen.");
+    expect(readout(mixed, null)).toBeNull();
+    expect(sampleCollection(mixed).features).toEqual([]);
+    expect(awaitsProjection(answer(["readable"]))).toBe(false);
   });
   it("every other issue appears in the notice's place with the API's own sentence", () => {
     const unsupported = answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] });

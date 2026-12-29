@@ -57,8 +57,8 @@ const readTable = (page: Page, name: string) => api<{ geometryColumn: string | n
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Add data" });
 const step = (page: Page) => dialog(page).locator("[data-column-matching]");
-const confirm = (page: Page) => dialog(page).getByRole("button", { name: "Confirm" });
-const cancel = (page: Page) => dialog(page).getByRole("button", { name: "Cancel" });
+const confirm = (page: Page) => dialog(page).getByRole("button", { name: "Set geometry", exact: true });
+const cancel = (page: Page) => dialog(page).getByRole("button", { name: "Keep without geometry" });
 const notice = (page: Page) => page.getByRole("status");
 async function openAddData(page: Page) {
   await listAnswered(page);
@@ -85,7 +85,7 @@ function clean(errors: ConsoleError[], induced: { status: number; url: RegExp }[
 }
 
 test.describe("column matching", () => {
-  test("the field case: a weak pair CSV opens the step filled in from the API's first candidate, and Confirm lands it as points on the card", async ({ page, context }) => {
+  test("the field case: a weak pair CSV opens the step filled in from the API's first candidate, and Set geometry lands it as points on the card", async ({ page, context }) => {
     const errors = trackConsole(page);
     await routeHouse(context);
     await page.goto("/data");
@@ -108,9 +108,10 @@ test.describe("column matching", () => {
     await expect(step(page).getByLabel("Longitude column")).toHaveValue(first.orientations![0].lon);
     await expect(step(page).getByLabel("Latitude column")).toHaveValue(first.orientations![0].lat);
     await expect(step(page).getByLabel("Projection")).toHaveValue("4326");
+    await expect(dialog(page)).toContainText("Dezfil could not tell for sure which columns hold the coordinates. Check the choice below.");
     // no pair hint in the step, for the pair the panel would hint on.
     await expect(step(page)).not.toContainText("Both columns fit both ranges");
-    // the grid over the answer's rows with the picks tagged; the count; Confirm on.
+    // the grid over the answer's rows with the picks tagged; the count; Set geometry on.
     await expect(step(page)).toContainText("3 of 3 sampled rows read as points.");
     await expect(step(page)).toContainText("Preview of the first 3 rows");
     await expect(step(page).locator("th[data-pick]")).toHaveCount(2);
@@ -119,7 +120,7 @@ test.describe("column matching", () => {
     await expect(step(page)).not.toContainText("wait for this step");
     await expect(confirm(page)).toBeEnabled();
 
-    // Confirm sets it; the clean batch of one closes the host with today's notice; the card reads
+    // The button sets it; the clean batch of one closes the host with today's notice; the card reads
     // it.
     await confirm(page).click();
     await expect(dialog(page)).toHaveCount(0, { timeout: 30_000 });
@@ -128,12 +129,12 @@ test.describe("column matching", () => {
     expect(after.geometryColumn).toBe("geometry");
     expect(after.mode).toBe("set");
     expect(after.currentChoice).toMatchObject({ format: "pair", columns: [first.orientations![0].lon, first.orientations![0].lat] });
-    expect((await api<{ crsAssumed: boolean }>(page, "GET", `/api/tables/${name}`)).crsAssumed, "an untouched Confirm sends no code: the dataset stays assumed").toBe(true);
+    expect((await api<{ crsAssumed: boolean }>(page, "GET", `/api/tables/${name}`)).crsAssumed, "an untouched choice sends no code: the dataset stays assumed").toBe(true);
     await expect(page.locator(`[data-table-card="${name}"]`)).toContainText(/point/i, { timeout: 15_000 });
     clean(errors);
   });
 
-  test("a batch of three waits file by file: the note, Cancel advancing, the strong file passing, the weak WKT's own step, and the close leaving plain tables with their doors", async ({ page, context }) => {
+  test("a batch of three waits file by file: the note, Keep without geometry advancing, the strong file passing, the weak WKT's own step, and the close leaving plain tables with their doors", async ({ page, context }) => {
     const errors = trackConsole(page);
     await routeHouse(context);
     await page.goto("/data");
@@ -152,11 +153,11 @@ test.describe("column matching", () => {
     await page.waitForTimeout(1500);
     expect(posts, "the next upload has not started while the step is open").toBe(1);
 
-    // Cancel writes nothing and advances; the strong file lands with no step; the weak WKT stops.
+    // Keeping it plain writes nothing and advances; the strong file lands with no step; the weak WKT stops.
     await cancel(page).click();
     await expectStepFor(page, `${c}.csv`);
     await expect.poll(() => posts).toBe(3);
-    expect((await inspect(page, a)).geometryColumn, "Cancel wrote nothing").toBeNull();
+    expect((await inspect(page, a)).geometryColumn, "keeping it plain wrote nothing").toBeNull();
     expect((await readTable(page, b)).geometryColumn, "the strong file landed with its geometry").toBe("geometry");
     await expect(step(page).getByRole("button", { name: "WKT text" })).toHaveAttribute("aria-pressed", "true");
     await expect(step(page)).toContainText("2 of 3 sampled rows read as lines.");
@@ -254,7 +255,7 @@ test.describe("column matching", () => {
     clean(errors);
   });
 
-  test("the URL road opens the same step; after Confirm the choice replays on refresh", async ({ page, context }) => {
+  test("the URL road opens the same step; after it the choice replays on refresh", async ({ page, context }) => {
     const errors = trackConsole(page);
     await routeHouse(context);
     const name = T("url");
@@ -290,7 +291,7 @@ test.describe("column matching", () => {
     clean(errors);
   });
 
-  test("an attribute CSV with no candidate stops too: the step opens on the fallback with Confirm off, and Cancel leaves the plain table", async ({ page, context }) => {
+  test("an attribute CSV with no candidate stops too: the step opens on the fallback, says that no column looks like coordinates, and Keep without geometry leaves the plain table", async ({ page, context }) => {
     const errors = trackConsole(page);
     await routeHouse(context);
     await page.goto("/data");
@@ -299,11 +300,12 @@ test.describe("column matching", () => {
     await page.locator('input[type="file"]').setInputFiles(csv(name, ATTRIBUTES));
     await expectStepFor(page, `${name}.csv`);
     expect((await inspect(page, name)).candidates, "the fixture carries no candidate").toEqual([]);
+    await expect(dialog(page)).toContainText("No columns look like coordinates. Choose them, or keep the file as a plain table.");
     // the first format with the first columns it accepts, in column order.
     await expect(step(page).getByRole("button", { name: "Coordinate pair" })).toHaveAttribute("aria-pressed", "true");
     await expect(step(page).getByLabel("Longitude column")).toHaveValue("label");
     await expect(step(page).getByLabel("Latitude column")).toHaveValue("amount");
-    // nothing reads, Confirm off.
+    // nothing reads, Set geometry off.
     await expect(step(page)).toContainText("0 of 3 sampled rows can be read.");
     await expect(confirm(page)).toBeDisabled();
     await cancel(page).click();

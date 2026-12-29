@@ -3,6 +3,12 @@ import { geometryKindWord } from "../geometry-class";
 import { effectiveProjectionName } from "./projection";
 import type { GeometryPreview, PanelChoice } from "./types";
 
+/** Whether the answer waits for a projection: its numbers are mostly not
+ * degrees, and nothing said what they are in. A row or two may still read as
+ * degrees, 0/0 above all, and drawing those would show a place that is not
+ * meant. */
+export const awaitsProjection = (answer: GeometryPreview | null): boolean => answer?.projectionSuggestion != null;
+
 /** The drawn words for the count sentence. */
 export function kindWord(geometryType: string | null): string {
   if (geometryType === null) return "geometry";
@@ -36,18 +42,28 @@ export const NOTHING_UNTIL_PROJECTION = "Nothing can be drawn until the projecti
 export const NO_ROW_READS = "No sampled row can be read this way.";
 export const AMBIGUOUS_PAIR = "Both columns fit both ranges. If the map is wrong, swap them.";
 
-/** The notice under the controls: the API's `projection_required` is the
- * drawn not-degrees notice; every other issue shows the API's sentence. */
+/** What the answer has to say against the choice: that the numbers are not
+ * degrees, in the suggestion's words where there is one, else the API's
+ * sentence for its issue. */
 export function panelNotice(answer: GeometryPreview | null): { kind: "not-degrees" | "issue"; text: string } | null {
+  if (answer?.projectionSuggestion) return { kind: "not-degrees", text: answer.projectionSuggestion.reason };
   const issue = answer?.issues[0];
   if (!issue) return null;
   if (issue.code === "projection_required") return { kind: "not-degrees", text: NOT_DEGREES };
   return { kind: "issue", text: issue.message };
 }
 
+/** The line under the projection field: why the code in it was chosen, or
+ * that one has to be. Only a surface with a map sends the person to it. */
+export function projectionLine(suggestedBecause: string | null, notice: ReturnType<typeof panelNotice>, hasMap: boolean): { kind: "suggested" | "not-degrees"; text: string } | null {
+  if (suggestedBecause !== null) return { kind: "suggested", text: hasMap ? `${suggestedBecause} Check the map.` : suggestedBecause };
+  return notice?.kind === "not-degrees" ? { kind: "not-degrees", text: notice.text } : null;
+}
+
 /** The map's notice in the plate's place. */
 export function mapNotice(answer: GeometryPreview | null): string | null {
   if (answer === null) return null;
+  if (awaitsProjection(answer)) return NOTHING_UNTIL_PROJECTION;
   const issue = answer.issues[0];
   if (issue) return issue.code === "projection_required" ? NOTHING_UNTIL_PROJECTION : issue.message;
   return countSentence(answer)?.readable === 0 ? NO_ROW_READS : null;
@@ -90,6 +106,6 @@ export function markedRows(answer: GeometryPreview): boolean[] {
  * kept with the answer, never the current inspection's. */
 export function readout(answer: GeometryPreview | null, record: GeometryRecord | null): string[] | null {
   const count = countSentence(answer);
-  if (!count || count.readable === 0 || answer === null) return null;
+  if (!count || count.readable === 0 || answer === null || awaitsProjection(answer)) return null;
   return [`${count.readable} of ${count.total} sampled rows`, geometryKindWord(answer.geometryType), effectiveProjectionName(answer.choice, record)];
 }

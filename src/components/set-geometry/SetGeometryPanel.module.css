@@ -172,6 +172,11 @@
   margin-top: 1px;
 }
 
+/* Nothing in it, no gap for it. */
+.line:empty {
+  margin-top: -6px;
+}
+
 .count {
   margin: 0;
   font-size: var(--text-label);

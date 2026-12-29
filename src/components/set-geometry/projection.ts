@@ -37,6 +37,17 @@ export function chooseProjection(choice: PanelChoice, value: string): PanelChoic
   return { ...choice, projection: { kind: "explicit", code, text: "" } };
 }
 
+/** The code the API found for the choice's columns. */
+export function takeSuggestion(choice: PanelChoice, epsg: number): PanelChoice {
+  return { ...choice, projection: { kind: "suggested", code: epsg, text: "" } };
+}
+
+/** The choice once its columns or format changed: a suggestion was for the
+ * ones before, so nothing is said about these yet. */
+export function withoutSuggestion(choice: PanelChoice): PanelChoice {
+  return choice.projection.kind === "suggested" ? { ...choice, projection: IMPLICIT } : choice;
+}
+
 export function typeOtherCode(choice: PanelChoice, text: string): PanelChoice {
   return { ...choice, projection: { kind: "other", code: parseEpsgText(text), text } };
 }
@@ -81,7 +92,7 @@ export function previewable(choice: PanelChoice): boolean {
   if (!complete) return false;
   if (!takesProjection(choice.format)) return true;
   const { kind, code } = choice.projection;
-  return kind === "implicit" || kind === "explicit" || (kind === "other" && code !== null);
+  return kind === "implicit" || code !== null;
 }
 
 /** The choice as the API takes it: the code goes only when the
@@ -106,7 +117,7 @@ export function projectionFieldValue(choice: PanelChoice, record: GeometryRecord
   const { kind, code, text } = choice.projection;
   if (kind === "unset" || (marked && kind === "implicit")) return { value: "", text: "" };
   if (kind === "other") return { value: "other", text };
-  if (kind === "explicit" && code !== null) return isCurated(code) ? { value: String(code), text: "" } : { value: "other", text: String(code) };
+  if (code !== null) return isCurated(code) ? { value: String(code), text: "" } : { value: "other", text: String(code) };
   const declared = record?.crs.stance === "declared" && record.crs.srid !== null ? record.crs.srid : 4326;
   return isCurated(declared) ? { value: String(declared), text: "" } : { value: "other", text: String(declared) };
 }

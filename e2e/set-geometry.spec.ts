@@ -421,6 +421,13 @@ test.describe("set geometry", () => {
   test("Berlin: numbers that are not degrees, then two projections, Other EPSG code and an unsupported code", async ({ page, context }, info) => {
     const errors = trackConsole(page);
     const name = T("berlin");
+    // As for a person without other data: what the instance holds near
+    // Berlin would otherwise pick the projection.
+    await page.route(`**/api/tables/${name}/geometry/preview`, async (route) => {
+      const response = await route.fetch(), answer = await response.json() as { projectionSuggestion: { epsg: number | null; reason: string } | null };
+      if (answer.projectionSuggestion) answer.projectionSuggestion = { epsg: null, reason: "These numbers are not degrees. Choose the projection they are in." };
+      return route.fulfill({ response, json: answer });
+    });
     await page.goto("/data");
     await seedCsv(page, name, berlinCsv());
     await openDataset(page, name);
@@ -432,6 +439,7 @@ test.describe("set geometry", () => {
     await expect(dock(page).getByLabel("Longitude column")).toHaveValue("x");
     await expect(dock(page).getByLabel("Latitude column")).toHaveValue("y");
     await expect(dock(page).locator('[data-notice="not-degrees"]')).toContainText("These numbers are not degrees. Choose the projection they are in.");
+    await expect(projectionField(page)).toHaveValue("");
     await expect(projectionField(page)).toHaveAttribute("data-attn", "true");
     // Its edge is amber, not red: a choice is still to be made, and nothing is wrong yet.
     await expect.poll(async () => { const choice = await lookOf(projectionField(page)); return choice.edge === choice.tone.amber; }).toBe(true);
@@ -498,6 +506,34 @@ test.describe("set geometry", () => {
     await expect(projectionField(page)).toHaveValue("25833");
     await expect(page.locator("[data-choice-readout]")).toContainText("ETRS89 / UTM 33N");
     await expectInk(page, "light", [BERLIN_33]);
+    await expect(applyButton(page)).toBeEnabled();
+    await applyButton(page).click();
+    await expect(dock(page)).toHaveCount(0);
+    expect((await inspect(page, name)).currentChoice?.epsg).toBe(25833);
+    clean(errors);
+    await context.close();
+  });
+
+  test("Berlin next to other data: the projection is suggested, the map comes to the front once, and applying declares it", async ({ page, context }) => {
+    const errors = trackConsole(page);
+    const [name, near] = [T("suggested"), T("near")];
+    await page.goto("/data");
+    await seedCsv(page, near, ["id,lon,lat", "1,13.3,52.45", "2,13.5,52.58"].join("\n"));
+    await seedCsv(page, name, berlinCsv());
+    await openDataset(page, name);
+    await page.locator('[data-set-geometry-door="primary"]').click();
+    await expect(projectionField(page)).toHaveValue("25833");
+    await expect(dock(page).locator('[data-projection-line="suggested"]')).toHaveText("These numbers are not degrees. This projection puts the rows next to your other data. Check the map.");
+    await expect(page.getByRole("tab", { name: "Map preview" })).toHaveAttribute("aria-selected", "true");
+    await expect(dock(page)).toContainText("3 of 3 sampled rows read as points.");
+    await expectInk(page, "light", [BERLIN_33]);
+    // After that the tab is the person's.
+    await page.getByRole("tab", { name: "Data preview" }).click();
+    await projectionField(page).selectOption("25832");
+    await expect(dock(page)).toContainText("3 of 3 sampled rows read as points.");
+    await expect(dock(page).locator('[data-projection-line]')).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
+    await projectionField(page).selectOption("25833");
     await expect(applyButton(page)).toBeEnabled();
     await applyButton(page).click();
     await expect(dock(page)).toHaveCount(0);

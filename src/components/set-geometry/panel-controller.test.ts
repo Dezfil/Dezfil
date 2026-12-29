@@ -24,7 +24,7 @@ const inspection = (over: Partial<GeometryInspection> = {}): GeometryInspection 
 function answer(choice: GeometryChoice, over: Partial<GeometryPreview> = {}, statuses: GeometryPreview["sample"]["rows"][number]["status"][] = ["readable", "unreadable", "missing"]): GeometryPreview {
   return {
     tableId: "t", revision: "r1", choice, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
-    extent: [10, 20, 10, 20], degreeCompatible: true,
+    extent: [10, 20, 10, 20], degreeCompatible: true, projectionSuggestion: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: { payload: "POINT(10 20)" }, status })),
       features: { type: "FeatureCollection", features: statuses.map((s, id) => ({ type: "Feature", id, geometry: s === "readable" ? { type: "Point", coordinates: [10, 20] } : null, properties: {} })) } },
     ...over,
@@ -56,6 +56,92 @@ async function opened(over: Partial<GeometryInspection> = {}, table = { geometry
   return { ...fake, c, onApplied };
 }
 const wkt: GeometryChoice = { format: "wkt", columns: ["payload"] };
+
+describe("a suggested projection", () => {
+  const PAIR = ["x", "y"];
+  const pairOf = (epsg?: number): GeometryChoice => ({ format: "pair", columns: [...PAIR], ...(epsg ? { epsg } : {}) });
+  const fits = { projectionSuggestion: { epsg: 25833, reason: "It fits." } };
+  const none = { projectionSuggestion: { epsg: null, reason: "Choose one." }, canApply: false, issues: [{ code: "projection_required" as const, message: "Choose the projection." }] };
+  /** Opened, on the pair of numbers. */
+  async function onPair() {
+    const all = await opened();
+    const onPlaced = vi.fn();
+    all.c.configure({ onApplied: all.onApplied, onPlaced });
+    all.c.setFormat("pair");
+    all.c.setColumn(0, "x");
+    all.c.setColumn(1, "y");
+    const settle = async (over: Partial<GeometryPreview> = {}, statuses?: Parameters<typeof answer>[2]) => {
+      const last = all.previews.at(-1)!;
+      last.d.resolve(answer(last.choice, over, statuses));
+      await flush();
+    };
+    return { ...all, onPlaced, settle };
+  }
+
+  it("is taken into the field and previewed, and is sent when it is applied", async () => {
+    const { c, previews, sets, settle, onPlaced } = await onPair();
+    expect(previews.at(-1)!.choice).toEqual(pairOf());
+    await settle(fits, ["projection-required"]);
+    expect(previews.at(-1)!.choice).toEqual(pairOf(25833));
+    expect(c.getState()).toMatchObject({ choice: { projection: { kind: "suggested", code: 25833 } }, suggestedBecause: "It fits.", preview: { status: "pending" } });
+    expect([applyEnabled(c.getState()), onPlaced.mock.calls.length], "not before its own rows are read").toEqual([false, 0]);
+    await settle();
+    expect([applyEnabled(c.getState()), onPlaced.mock.calls.length]).toEqual([true, 1]);
+    void c.apply();
+    expect(sets[0].choice).toEqual(pairOf(25833));
+  });
+
+  it("is asked for anew when the columns change, and never takes the place of a chosen one", async () => {
+    const { c, previews, settle } = await onPair();
+    await settle(fits, ["projection-required"]);
+    await settle();
+    c.swap();
+    expect(previews.at(-1)!.choice).toEqual({ format: "pair", columns: ["y", "x"] });
+    expect(c.getState().suggestedBecause).toBeNull();
+
+    c.chooseProjection("25832");
+    await settle();
+    c.swap();
+    expect(previews.at(-1)!.choice).toEqual(pairOf(25832));
+    const asked = previews.length;
+    await settle(fits);
+    expect(previews).toHaveLength(asked);
+    expect(c.getState().choice.projection).toMatchObject({ kind: "explicit", code: 25832 });
+  });
+
+  it("holds Apply back while one has to be chosen, also where a row reads as degrees", async () => {
+    const { c, settle, onPlaced } = await onPair();
+    await settle({ ...none, canApply: true, issues: [] }, ["readable", "unreadable"]);
+    expect(applyEnabled(c.getState())).toBe(false);
+    expect(onPlaced).not.toHaveBeenCalled();
+    c.chooseProjection("27700");
+    await settle();
+    expect(applyEnabled(c.getState())).toBe(true);
+  });
+
+  it("brings the map once for each opening, and for a chosen one only when rows can be placed", async () => {
+    const { c, inspects, first, settle, onPlaced } = await onPair();
+    await settle();
+    expect(onPlaced, "nothing was suggested or chosen").not.toHaveBeenCalled();
+    c.typeOtherCode("999999");
+    await settle({ canApply: false, issues: [{ code: "unsupported_projection", message: "No." }] }, ["unreadable"]);
+    expect(onPlaced).not.toHaveBeenCalled();
+    c.chooseProjection("25833");
+    await settle();
+    c.chooseProjection("25832");
+    await settle();
+    expect(onPlaced).toHaveBeenCalledTimes(1);
+
+    c.cancel();
+    const again = c.open({ geometryColumn: null, crsAssumed: false });
+    await flush();
+    inspects.at(-1)!.resolve(first);
+    await again;
+    c.chooseProjection("3857");
+    await settle();
+    expect(onPlaced).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("the set-geometry panel controller", () => {
   it("opening previews the opening choice once, with the read revision and the choice", async () => {

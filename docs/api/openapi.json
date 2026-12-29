@@ -18879,7 +18879,7 @@
     "/api/tables/{name}/geometry/preview": {
       "post": {
         "summary": "Preview an explicit geometry choice",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. For file uploads and URL imports only. SQL-save, workflow, PostGIS, OSM, Overture and sketch datasets refuse with 409 geometry_not_supported and a sentence. Unknown or reclaimed dataset identity answers 404 not_found; a stale artifact revision answers 409 input_changed. Column names are identifiers, never SQL expressions or file paths. Original values and rows remain. WKT/EWKT, GeoJSON geometry objects, WKB hex/EWKB, validated H3 boundaries and x/y pairs from numeric or text-typed columns are supported. Pair values are read tolerantly per row on preview, first set, change and replay. Declared CRS wins: an explicit differing EPSG refuses with conflicting_crs; mixed/unknown declarations refuse. H3 and GeoJSON have inherent WGS84 and take no projection. Undeclared WKT/WKB/pairs assume WGS84 unless EPSG is explicit. Transformation produces WGS84 longitude/latitude. Under WGS84, mixed out-of-range rows are unreadable; only when no decoded nonempty row fits degrees does projection_required block application. Missing inputs do not count as unreadable. All-bad/empty inputs otherwise retain a geometry identity with null class and extent. No artifact, metadata, history, tile or saved-choice writes and no URL fetch. Returns the first 50 rows with corresponding feature ids and row outcomes, including null geometries; indexes belong only to the returned revision. Counts, geometry class, degree compatibility and extent are sampled from those first 50 rows, without extrapolation. CRS declarations are still checked across the full source column. Apply validates and counts the full input independently and may refuse a choice that the sample accepted. Map geometries are simplified for preview; text and geometry-valued grid cells longer than 512 characters end in an ellipsis after a 512-character excerpt. Original stored values are unchanged. A syntactically valid unusable projection or unavailable H3 returns 200 with canApply false and issues; unsupported ownership changes refuse with 422 and source_unavailable. Invalid JSON/unknown fields/types answer 400 invalid_request; missing columns answer 400 column_unavailable. The complete uncompressed UTF-8 JSON answer, including metadata, grid rows and map features together, is limited to 33,554,432 bytes (32 MiB); each non-geometry column value after excerpts, including nested values, to 2,097,152 bytes (2 MiB). Equality is admitted. Native geometry WKT excerpts and evaluated native map geometry count only toward the result ceiling. Source text and JSON remain non-geometry. Exceeding either fixed bound refuses the whole preview with HTTP 422 query_result_too_large and no partial sample. Preview is optional before apply.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. For file uploads and URL imports only. SQL-save, workflow, PostGIS, OSM, Overture and sketch datasets refuse with 409 geometry_not_supported and a sentence. Unknown or reclaimed dataset identity answers 404 not_found; a stale artifact revision answers 409 input_changed. Column names are identifiers, never SQL expressions or file paths. Original values and rows remain. WKT/EWKT, GeoJSON geometry objects, WKB hex/EWKB, validated H3 boundaries and x/y pairs from numeric or text-typed columns are supported. Pair values are read tolerantly per row on preview, first set, change and replay. Declared CRS wins: an explicit differing EPSG refuses with conflicting_crs; mixed/unknown declarations refuse. H3 and GeoJSON have inherent WGS84 and take no projection. Undeclared WKT/WKB/pairs assume WGS84 unless EPSG is explicit. Transformation produces WGS84 longitude/latitude. Under WGS84, mixed out-of-range rows are unreadable; only when no decoded nonempty row fits degrees does projection_required block application. Missing inputs do not count as unreadable. All-bad/empty inputs otherwise retain a geometry identity with null class and extent. No artifact, metadata, history, tile or saved-choice writes and no URL fetch. Returns the first 50 rows with corresponding feature ids and row outcomes, including null geometries; indexes belong only to the returned revision. Counts, geometry class, degree compatibility and extent are sampled from those first 50 rows, without extrapolation. CRS declarations are still checked across the full source column. For a pair without epsg whose sampled numbers are mostly not degrees, projectionSuggestion gives the reason and the listed projection that puts at least nine of ten sampled rows in, or within 50 km of, the box around another dataset the caller can open, or null when none or several do; it names no dataset, and rows without two numbers or at 0/0 do not count. Apply validates and counts the full input independently and may refuse a choice that the sample accepted. Map geometries are simplified for preview; text and geometry-valued grid cells longer than 512 characters end in an ellipsis after a 512-character excerpt. Original stored values are unchanged. A syntactically valid unusable projection or unavailable H3 returns 200 with canApply false and issues; unsupported ownership changes refuse with 422 and source_unavailable. Invalid JSON/unknown fields/types answer 400 invalid_request; missing columns answer 400 column_unavailable. The complete uncompressed UTF-8 JSON answer, including metadata, grid rows and map features together, is limited to 33,554,432 bytes (32 MiB); each non-geometry column value after excerpts, including nested values, to 2,097,152 bytes (2 MiB). Equality is admitted. Native geometry WKT excerpts and evaluated native map geometry count only toward the result ceiling. Source text and JSON remain non-geometry. Exceeding either fixed bound refuses the whole preview with HTTP 422 query_result_too_large and no partial sample. Preview is optional before apply.",
         "tags": [
           "Tables"
         ],
@@ -89239,6 +89239,16 @@
             ],
             "description": "The first 50 sampled rows' decoded nonempty source coordinates before transformation: true if every row fits degrees, false if any does not, null when none has coordinates."
           },
+          "projectionSuggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectionSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sample": {
             "type": "object",
             "properties": {
@@ -89342,9 +89352,32 @@
           "geometryType",
           "extent",
           "degreeCompatible",
+          "projectionSuggestion",
           "sample"
         ],
         "additionalProperties": false
+      },
+      "ProjectionSuggestion": {
+        "type": "object",
+        "properties": {
+          "epsg": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "The listed projection that puts the sampled rows next to other data the caller can open; null when none does or several do."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "epsg",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "For a pair sent without epsg whose sampled numbers are mostly not degrees; null otherwise. Send the suggested code, or the one the numbers are in, as `epsg` in the choice."
       },
       "GeometryMutation": {
         "type": "object",

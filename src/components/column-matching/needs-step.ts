@@ -1,3 +1,4 @@
+import type { GeometryCandidate } from "@/lib/geometry-evidence";
 import type { DataTable } from "../api";
 
 /**
@@ -14,6 +15,14 @@ import type { DataTable } from "../api";
 export function needsStep(table: DataTable): boolean {
   const evidence = table.geometryCandidates !== undefined || table.geometryRecord !== undefined;
   return evidence && (table.geometryRecord ?? null) === null && table.geometryColumn === null;
+}
+
+/** Why the step stands there, in one line above the choice: some columns look
+ * like coordinates but not surely, or none does. */
+export function whyItAsks(candidates: readonly GeometryCandidate[]): string {
+  return candidates.length > 0
+    ? "Dezfil could not tell for sure which columns hold the coordinates. Check the choice below."
+    : "No columns look like coordinates. Choose them, or keep the file as a plain table.";
 }
 
 /** The first of a file's tables that needs the step, or none. A CSV

@@ -46,9 +46,11 @@ export interface ProjectionList {
  * the panel opened on it. `other`: Other EPSG code is selected, its code
  * the field's resolved integer or null while the field is empty or not a
  * number. `unset`: the native first-projection-change path, where the
- * field is marked and holds no code until the person chooses one. */
+ * field is marked and holds no code until the person chooses one.
+ * `suggested`: a code the API found for these columns. It is sent like one
+ * the person picked, and goes with the columns it was found for. */
 export interface PanelProjection {
-  kind: "implicit" | "explicit" | "other" | "unset";
+  kind: "implicit" | "explicit" | "other" | "unset" | "suggested";
   code: number | null;
   text: string;
 }
