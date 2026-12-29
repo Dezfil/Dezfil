@@ -24,13 +24,16 @@ export function SourceNavButton({
   spec,
   active,
   onSelect,
+  ref,
 }: {
+  ref?: React.Ref<HTMLButtonElement>;
   spec: SourceEntrySpec;
   active: boolean;
   onSelect: () => void;
 }) {
   return (
     <button
+      ref={ref}
       className={styles.source}
       data-active={active || undefined}
       aria-current={active}

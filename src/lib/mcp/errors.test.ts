@@ -112,8 +112,8 @@ describe('coded known-tool errors', () => {
   });
   it('a documented SQL refusal retains diagnostic locations and identifiers', async () => {
     const diagnostic = 'Column "missing_identifier" does not exist. LINE 1: SELECT missing_identifier';
-    const client = await testClient(() => Response.json({ error: { code: 'sql_error', message: diagnostic, position: { line: 1, column: 8 }, details: 'undocumented' } }, { status: 400 }));
-    try { expect(decode(await client.callTool({ name: 'run_sql', arguments: { sql: 'SELECT missing_identifier' } }))).toEqual({ code: 'sql_error', message: diagnostic, position: { line: 1, column: 8 } }); }
+    const client = await testClient(() => Response.json({ error: { code: 'sql_error', message: diagnostic, position: { line: 1, column: 8 }, queryAtFault: true, details: 'undocumented' } }, { status: 400 }));
+    try { expect(decode(await client.callTool({ name: 'run_sql', arguments: { sql: 'SELECT missing_identifier' } }))).toEqual({ code: 'sql_error', message: diagnostic, position: { line: 1, column: 8 }, queryAtFault: true }); }
     finally { await client.close(); }
   });
   it('a failed plan read carries no mutation uncertainty', async () => {

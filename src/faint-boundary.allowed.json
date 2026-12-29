@@ -815,6 +815,7 @@
       "src/components/builder/PaletteControl.tsx :: PaletteControl <IconButton.hint.iconBtn.itemDelete>",
       "src/components/builder/PaletteControl.tsx :: PaletteControl <IconButton.hint.iconBtn.stopRemove>",
       "src/components/builder/SharedHistoryControls.tsx :: SharedHistoryControls <IconButton.chromeBtn.hint.iconBtn>",
+      "src/components/builder/WidgetsTab.tsx :: WidgetsTab <IconButton.hint.iconBtn.rowBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn> #2",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
@@ -1207,12 +1208,12 @@
     "id": "src/components/builder/StylePanel.module.css :: .segment:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <button.segment> {face.label}",
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <button.segment> {face.label}",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Classified\"",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Continuous\""
     ],
     "inside": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <span> {state.reason}"
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <span> {state.reason}"
     ]
   },
   {
@@ -1228,7 +1229,7 @@
     "id": "src/components/builder/WidgetsTab.module.css :: .typeTile:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <button.typeTile> {TYPE_ICONS[t]} {TYPE_LABELS[t]}"
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <button.typeTile> {TYPE_ICONS[t]} {WIDGET_KINDS[t]}"
     ],
     "inside": [
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <span> \"Add a layer first\""
@@ -1534,6 +1535,7 @@
       "src/components/auth/EntryScreen.tsx :: EntryScreen <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
       "src/components/auth/StartSignIn.tsx :: StartSignIn <Button.btn.submit> {label}",
       "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <Button.btn.primaryBtn> {busy ? \"Adding…\" : \"Add layer\"}",
+      "src/components/builder/draw/DrawDock.tsx :: DrawDock <Button.btn.dockDone> \"Done\"",
       "src/components/builder/publish/PublishPopover.tsx :: EmbedView <Button.btn.copyBtn> {copied ? \"Code copied\" : \"Copy code\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.copyBtn> {copied ? \"Link copied\" : \"Copy link\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.publishBtn> {copied ? \"Link copied\" : \"Publish map\"}",

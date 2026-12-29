@@ -44,6 +44,9 @@ export interface MountPlan {
   qualified: Map<string, QualifiedBinding>;
   /** The relation each synthetic binding reads, filled at registration. */
   synthetic: Map<string, string>;
+  /** The views registration could not make, lower-cased: their files could
+   * not be read. */
+  unread: Set<string>;
   /** The catalogue is not read on this mount: a publication's, when its
    * owner's reach holds datasets the map does not name, so what it could
    * discover is not what it had; or that of a workflow in a project, whose
@@ -66,7 +69,7 @@ export interface MountPlan {
 export function analysisPlan(namespace: Namespace): MountPlan {
   return {
     namespace, purpose: "resource", callerIsHome: false,
-    views: new Map(), plain: new Map(), qualified: new Map(), synthetic: new Map(),
+    views: new Map(), plain: new Map(), qualified: new Map(), synthetic: new Map(), unread: new Set(),
     analysis: true,
   };
 }
@@ -74,7 +77,7 @@ export function analysisPlan(namespace: Namespace): MountPlan {
 export function planMounts(namespace: Namespace, purpose: EvaluationPurpose, callerIsHome: boolean): MountPlan {
   const plan: MountPlan = {
     namespace, purpose, callerIsHome,
-    views: new Map(), plain: new Map(), qualified: new Map(), synthetic: new Map(),
+    views: new Map(), plain: new Map(), qualified: new Map(), synthetic: new Map(), unread: new Set(),
   };
   const byId = new Map(namespace.datasets.map((dataset) => [dataset.id, dataset]));
   const viewOf = new Map<string, string>();

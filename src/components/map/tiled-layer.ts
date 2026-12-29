@@ -15,6 +15,7 @@ import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
+import { HOVER_WASH } from "./hover-wash";
 import { PatientMVTLayer } from "./patient-tiles";
 import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
 
@@ -61,6 +62,8 @@ export interface TiledLayerRuntime {
   /** The tone of the basemap under the tiles, which a label's automatic
    * paint follows. */
   labelTone: LabelTone;
+  /** Other tiles are on the map than before. */
+  onTiles?: (layerId: string) => void;
 }
 
 type TileProps = { id: string; data: unknown };
@@ -76,7 +79,7 @@ const within = (data: unknown, dims: LiveDim[]) =>
  */
 export function createTiledLayer(
   layer: TiledLayerDefinition,
-  { interactive, markScale, windowing = null, labelFont = null, labelTone }: TiledLayerRuntime,
+  { interactive, markScale, windowing = null, labelFont = null, labelTone, onTiles }: TiledLayerRuntime,
 ): DeckLayer {
   const tiles = layer.tiles;
   if (!tiles?.url) {
@@ -102,6 +105,7 @@ export function createTiledLayer(
     maxZoom: tiles.maxZoom,
     extent: WHOLE_MAP,
     onViewportLoad: tiles.onDrawn,
+    ...(onTiles ? { onTiles: () => onTiles(layer.id) } : null),
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.
     loadOptions: {
@@ -112,8 +116,7 @@ export function createTiledLayer(
     // so tooltips and data-driven fills match the inline road.
     binary: false,
     pickable: interactive,
-    autoHighlight: interactive,
-    highlightColor: [95, 227, 171, 90],
+    ...HOVER_WASH,
     ...deckLayerProps(layer.style, markScale),
     ...(tiledExtrusion ? extrusionProps(tiledExtrusion) : null),
     // TileLayer forwards windowing into its GeoJsonLayer sublayers; the

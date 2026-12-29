@@ -7,6 +7,7 @@ import type { Layer } from "@/lib/metadata/maps";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { DataTable } from "../api";
 import { readApiError } from "../api";
+import { layerNameFor } from "../layer-name";
 import { useTransientNotice, type NoticeTone } from "../use-transient-notice";
 import { failedFilesClause, settleTone } from "../upload-settle-notice";
 import { skipTone, underSource, withSkips, type SkippedMember } from "../skipped-members";
@@ -166,7 +167,7 @@ export async function createPostgisLayerFromTable(
       // The imported table is the importer's own: named as their console
       // names it and carried into the map's home by the server.
       body: JSON.stringify({
-        name: table.name,
+        name: layerNameFor(table.name),
         sql: `SELECT * FROM ${tableReference(table.name)}`,
         writtenIn: { kind: "console" },
       }),
@@ -346,7 +347,7 @@ export function useLayerSourceCoordinator({
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              name: table.name,
+              name: layerNameFor(table.name),
               sql: `SELECT * FROM ${tableReference(table.name)}`,
               writtenIn: { kind: "console" },
             }),

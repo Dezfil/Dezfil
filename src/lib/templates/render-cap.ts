@@ -1,4 +1,5 @@
 import { liveFilters } from "@/lib/live-filters";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import type { DatasetScope } from "@/lib/query/access";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { effectiveSql, OD_GEOMETRY, wrappable } from "@/lib/query/compile";
@@ -73,7 +74,7 @@ export async function drawnFeatures(
     const sql = await namedSql(conn, layer.sql);
     const described = await conn.runAndReadAll(`DESCRIBE SELECT * FROM (${wrappable(sql)}) AS q`);
     const geometry = (described.getRowObjects() as unknown as { column_name: string; column_type: string }[])
-      .find((column) => column.column_type.startsWith("GEOMETRY"));
+      .find((column) => isGeometryColumn(column.column_type));
     // A result without a geometry was refused before it was counted.
     if (!geometry) return 0;
     const drawn = ident(isAggregated(layer.viz) ? "geometry" : isOdViz(layer.viz) ? OD_GEOMETRY : geometry.column_name);

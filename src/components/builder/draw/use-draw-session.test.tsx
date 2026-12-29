@@ -82,10 +82,32 @@ it("stores shapes still waiting when the dock closes in the dataset they were dr
   expect(sent.at(-1)).toBe("POST /api/sketches/sketch_2/features");
   expect(minted).toHaveBeenCalledExactlyOnceWith("layer_2");
   expect(api.session).toBeNull();
+  // Closing is told once, when all of it is stored.
+  expect(announce).toHaveBeenCalledExactlyOnceWith("Sketch saved · 2 shapes · sketch_2");
   // The next opening is a drawing of its own.
   act(() => { openDraw(); armDrawTool("point"); });
   await act(async () => { await api.commit(point(3)); });
   expect(sent.at(-1)).toBe("POST /api/maps/m1/sketches");
+});
+
+it("says what it saved when the dock closes, without the shapes that were taken back", async () => {
+  await act(async () => { await api.commit(point(1)); await api.commit(point(2)); await api.commit(point(3)); });
+  // One is deleted, and its answer comes after the close.
+  await act(async () => { void api.deleteFeature({ layerId: "layer_1", table: "sketch_1", featureId: "f2", kind: "point" }); closeDraw(); });
+  expect(announce).toHaveBeenCalledExactlyOnceWith("Sketch saved · 2 shapes · sketch_1");
+  // Nothing drawn, nothing said.
+  await act(async () => { openDraw(); closeDraw(); });
+  expect(announce).toHaveBeenCalledOnce();
+});
+
+it("says only why, when a shape is refused after the dock closed", async () => {
+  await act(async () => { await api.commit(point(1)); });
+  answers = [() => Response.json({ error: { code: "invalid", message: "This sketch is full." } }, { status: 422 })];
+  await act(async () => { void api.commit(point(2)); closeDraw(); });
+  expect(announce).toHaveBeenCalledExactlyOnceWith("This sketch is full.");
+  // The next drawing is told as ever.
+  await act(async () => { openDraw(); await api.commit(point(3)); closeDraw(); });
+  expect(announce).toHaveBeenLastCalledWith("Sketch saved · 1 shape · sketch_3");
 });
 
 it.each([
@@ -99,11 +121,13 @@ it.each([
   expect(announce).toHaveBeenCalledExactlyOnceWith(words);
 });
 
-it("stops with the page", async () => {
+it("stops with the page, and says nothing of a drawing that is left", async () => {
+  await act(async () => { await api.commit(point(1)); });
   answers = Array(20).fill(busy);
-  await act(async () => { void api.commit(point(1)); });
+  await act(async () => { void api.commit(point(2)); });
+  act(() => closeDraw());
   act(() => root.render(null));
   await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-  expect(sent).toHaveLength(1);
+  expect(sent).toHaveLength(2);
   expect(announce).not.toHaveBeenCalled();
 });

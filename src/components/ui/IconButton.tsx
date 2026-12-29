@@ -16,6 +16,9 @@ type Props = Omit<
    * read is the defect this primitive exists to end. Actions whose
    * meaning changes with state pass the current one ("Hide layer"). */
   action: string;
+  /** What the action is done to, where a list repeats it row by row: said
+   * after the action, and left out of the hint, which the row stands beside. */
+  of?: string;
   icon: ReactNode;
   /** Appended to the visible hint in parentheses — never to the accessible
    * name, which stays the action. A keyboard shortcut is an aid, not part
@@ -44,6 +47,7 @@ type Props = Omit<
  * hint, and at least a 24×24px target whatever the icon's size. */
 export function IconButton({
   action,
+  of,
   icon,
   shortcut,
   tone = "default",
@@ -61,7 +65,7 @@ export function IconButton({
       type="button"
       className={classes}
       data-tone={tone}
-      aria-label={action}
+      aria-label={of ? `${action} ${of}` : action}
       data-hint={hint ? tip : undefined}
       title={hint ? undefined : tip}
     >

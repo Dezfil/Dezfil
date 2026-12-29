@@ -12,6 +12,7 @@ import type { SketchGeometry } from "@/lib/sketch/geometry";
 import { formatDistanceKm, haversineKm } from "@/lib/geo-measure";
 import {
   registerDraftCancel,
+  registerDraftFinish,
   useDrawMode,
   type DrawSelection,
 } from "./draw-mode";
@@ -214,6 +215,14 @@ export function DrawOverlay({
     },
     [commit],
   );
+
+  // Done finishes it too.
+  useEffect(() => {
+    registerDraftFinish(() => {
+      if (vertexDraft) finishVertexDraft(vertexDraft);
+    });
+    return () => registerDraftFinish(null);
+  }, [vertexDraft, finishVertexDraft]);
 
   // Enter finishes a vertex draft; Backspace removes the last vertex.
   useEffect(() => {

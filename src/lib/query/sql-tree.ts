@@ -1,5 +1,5 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { ApiError } from "@/lib/api/errors";
+import { sqlRejected } from "@/lib/api/errors";
 import { parseSqlJson } from "./sql-json";
 import { sameStatement } from "./same-statement";
 import { wrappable } from "./compile";
@@ -93,7 +93,7 @@ export async function sqlText(conn: DuckDBConnection, tree: SqlNode): Promise<st
   if (!sameStatement(tree, readTree(String(j)))) throw misread();
   return String(s);
 }
-const misread = (what = "Use letters, digits and underscores in the names you give.") => new ApiError("sql_rejected", `The engine would read this query differently from how it is written. ${what}`, 400);
+const misread = (what = "Use letters, digits and underscores in the names you give.") => sqlRejected(`The engine would read this query differently from how it is written. ${what}`);
 const UNCLEAR_END = "Leave out the comment at its end, and what stands between dollar signs or after a backslash.";
 /** A checked statement without the comment or semicolon at its end, so that it
  * can stand in brackets inside another. The engine reads it there as well: it

@@ -22,6 +22,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { buildZip } from "../test-support/zip";
 import { buildGpkg } from "../test-support/gpkg";
 import { buildKml } from "../test-support/kml";
@@ -443,10 +444,10 @@ test("upload formats, URL end-to-end, and the refusal surfaces", async ({
       // Both spatial members became builder layers through the dialog
       // road — the fan-out itself, not just the notice.
       await expect(
-        page.getByRole("button", { name: new RegExp(`${gpkgBase}b_stations`) }).first(),
+        page.getByRole("button", { name: new RegExp(layerNameFor(`${gpkgBase}b_stations`)) }).first(),
       ).toBeVisible({ timeout: 30_000 });
       await expect(
-        page.getByRole("button", { name: new RegExp(`${gpkgBase}b_zones`) }).first(),
+        page.getByRole("button", { name: new RegExp(layerNameFor(`${gpkgBase}b_zones`)) }).first(),
       ).toBeVisible();
     });
 

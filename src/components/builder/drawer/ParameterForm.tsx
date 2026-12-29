@@ -5,6 +5,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { FieldLabel } from "../../ui/Field";
+import { layerNameFor } from "../../layer-name";
 import { Spinner } from "../../Spinner";
 import { acceptsTable, geometryClass } from "./derived-tables";
 import {
@@ -159,13 +160,12 @@ export function ParameterForm({
   const problem = nameProblem(name, taken);
   /**
    * D1's derived display name: the contextual layer's name when the input
-   * arrived through the door, otherwise a readable form of the primary
-   * input, with the served tool label — “Stations (Buffer)”.
+   * arrived through the door, otherwise the name a layer of the primary
+   * input takes, with the served tool label — “Stations (Buffer)”.
    */
   const displayBase =
-    originLayer?.name ??
-    pickedLayer ??
-    (inputName ? inputName.replace(/_/g, " ") : registeredName(name).replace(/_/g, " "));
+    originLayer?.name ?? pickedLayer ??
+    layerNameFor(inputName || registeredName(name));
   const displayName = `${displayBase} (${operation.label})`;
 
   /**

@@ -56,6 +56,7 @@ const GLYPH_SITES = new Set([
   'src/components/builder/drawer/parameter-controls.tsx :: placeholder="—"',
   'src/components/widgets/WidgetRail.tsx :: if (n === null || !Number.isFinite(n)) return "—";',
   'src/lib/operations/summary.ts :: if (value === null || value === undefined) return "—";',
+  'src/lib/style/field-text.ts :: export const NO_VALUE = "—";',
   'src/lib/widgets.ts :: if (n === null || !Number.isFinite(n)) return "—";',
 ]);
 

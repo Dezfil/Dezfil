@@ -9,10 +9,11 @@ import {
 } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerField } from "@/lib/layer-service";
-import { MAX_WIDGETS, type MapWidget } from "@/lib/widgets";
+import { MAX_WIDGETS, WIDGET_KINDS, widgetWords, type MapWidget } from "@/lib/widgets";
 import { SortableCards } from "../widgets/SortableCards";
 import type { ReorderHandle } from "../reorder-a11y";
-import { GripIcon, PlusIcon } from "../ui/icons";
+import { IconButton } from "../ui/IconButton";
+import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { SwitchRow } from "../ui/Switch";
 import { useUnsavedNote } from "../unsaved-note";
 import { useOtherOwner } from "./map-owner";
@@ -27,6 +28,8 @@ import {
   type Draft,
 } from "./widget-editor/draft";
 import { UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
+import { useFocusAfterDelete } from "./widget-row/after-delete";
+import { WidgetRowMenu } from "./widget-row/WidgetRowMenu";
 import panel from "./panel.module.css";
 import styles from "./WidgetsTab.module.css";
 
@@ -75,6 +78,7 @@ export function WidgetsTab({
     Record<string, LayerField[]>
   >({});
   const listRef = useRef<HTMLDivElement | null>(null);
+  const focusAfterDelete = useFocusAfterDelete(listRef, widgets);
 
   // The rail's ⋮ opens this row's editor — a one-shot request consumed
   // with the render-phase "previous render info" pattern (the NotePanel
@@ -213,6 +217,7 @@ export function WidgetsTab({
       const w = widgets.find((x) => x.id === id);
       if (!w) return null;
       const expanded = !floating && !dragging && draft?.id === w.id;
+      const words = widgetWords(w.type);
       return (
         <div
           className={styles.row}
@@ -222,6 +227,7 @@ export function WidgetsTab({
         >
           <div
             className={styles.rowHead}
+            data-widget-head={w.id}
             role="button"
             tabIndex={0}
             aria-label={`${w.title} widget`}
@@ -250,78 +256,44 @@ export function WidgetsTab({
             </button>
             <div className={styles.name}>
               <WithMark mark={<UnsavedThing id={`widget:${w.id}`} />}><strong>{w.title}</strong></WithMark>
-              {/* The kind alone (tail) — the field and layer tail
-                  retired at the sitting. */}
-              <small>{w.type}</small>
+              <small>{WIDGET_KINDS[w.type]}</small>
             </div>
-            {/* The eye button, kept by a field ruling (08-20, misread
-                of tail) — the deliberate exception to the switch rule
-                for these rows. */}
-            <button
-              className={styles.rowBtn}
-              data-no-dnd
-              title={w.visible ? "Hide" : "Show"}
-              aria-label={`${w.visible ? "Hide" : "Show"} ${w.title}`}
-              aria-pressed={!w.visible}
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange(
-                  widgets.map((x) =>
-                    x.id === w.id ? { ...x, visible: !x.visible } : x,
-                  ),
-                );
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" />
-                <circle cx="12" cy="12" r="3" />
-                {!w.visible && <path d="M4 4l16 16" />}
-              </svg>
-            </button>
-            <button
-              className={styles.rowBtn}
-              data-no-dnd
-              title={w.type === "note" ? "Delete note" : "Delete widget"}
-              aria-label={`${w.type === "note" ? "Delete note" : "Delete widget"} ${w.title}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (draft?.id === w.id) {
-                  setDraft(null);
-                  onPreview?.(null);
-                }
-                onChange(widgets.filter((x) => x.id !== w.id));
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15" />
-              </svg>
-            </button>
+            <span className={styles.actions} data-no-dnd>
+              <IconButton
+                className={styles.rowBtn}
+                tone={w.visible ? "accent" : "default"}
+                action={w.visible ? words.hide : words.show}
+                of={w.title}
+                icon={w.visible ? <EyeIcon /> : <EyeOffIcon />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange(
+                    widgets.map((x) =>
+                      x.id === w.id ? { ...x, visible: !x.visible } : x,
+                    ),
+                  );
+                }}
+              />
+              <WidgetRowMenu
+                widget={w}
+                // An open editor keeps what is typed in it.
+                onOptions={() => setDraft((now) => (now?.id === w.id ? now : draftOf(w)))}
+                onDelete={() => {
+                  if (draft?.id === w.id) {
+                    setDraft(null);
+                    onPreview?.(null);
+                  }
+                  focusAfterDelete(w.id);
+                  onChange(widgets.filter((x) => x.id !== w.id));
+                }}
+              />
+            </span>
           </div>
           {expanded && editor}
         </div>
       );
     },
-    [widgets, draft, editor, onChange, onPreview],
+    [widgets, draft, editor, onChange, onPreview, focusAfterDelete],
   );
 
   const adding = draft !== null && draft.id === null;

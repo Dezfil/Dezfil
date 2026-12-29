@@ -1,6 +1,6 @@
 {
   "count": 164,
-  "overall": "72a360c65d1127a30a539b1e5ed6e6d775e123ef1300c725a60116f65313a100",
+  "overall": "b7e4d3a4ae5c39b5d20980aa615828245dc1139aaa38437ed72b5de30398bd0e",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -42,8 +42,8 @@
     "list_palettes": "d873a552c5c3243362a95e5b62137935e4c184f5a7e019e6d19a4bc0f2a11a10",
     "create_palette": "93808a5c47e7166ab0406ab4f1f20eb202a272719051421ed907a343e6286ea7",
     "delete_palette": "0e29294c77ecf3869d0473ecc303988fa3fe63011007eed74c00decc47e5f33d",
-    "get_settings": "8a4c2557a7e78cd7b6b24d4a0d6189d8e8dfa4fc5e89a02d556182ae745156f5",
-    "update_settings": "81600b5608e93c74dc026f25d71af18baf52b93345c8e47a5346a9e5da37dc60",
+    "get_settings": "6f5e542ad9c60d3aec8002cc58bb12992c0de009f4e1d85af11565dbd11f2c58",
+    "update_settings": "85f951df2999b17c22b8aea7df98c178506aaf0a5ae36cda2f99ec7543ea8ad0",
     "get_api_description": "3a41d95f1eedd6e4b14610419780e0d29ec392bd2fcbe1a462451708e6ca735a",
     "list_tables": "d50b4f54613ccb0f4f33c3c4d076052c1a790601ed70e672f2877f0db4914e44",
     "upload_table": "26a811766fdf6ab8b81f3758f47f11200d009022bd8e2a5976fb915f5bf8545a",

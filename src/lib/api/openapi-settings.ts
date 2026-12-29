@@ -74,7 +74,7 @@ export function settingsContract() {
           description:
             "The signed-in account's display name, per-screen view/sort preferences, " +
             "how the SQL console's source list groups datasets and its look (color, contrast, typeface, " +
-            "background, corners, side menu and panels), " +
+            "background, corners, side menu, panels and how short a layer's settings are), " +
             "plus the instance name shown beside the wordmark and in browser titles " +
             "(null when unnamed). Cookie or bearer authentication is required. " +
             "Responses, including refusals, are private, no-store.",

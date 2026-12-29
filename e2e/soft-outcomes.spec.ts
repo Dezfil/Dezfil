@@ -13,6 +13,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { buildGpkg } from "../test-support/gpkg";
 import {
   consumeExpected,
@@ -141,7 +142,7 @@ test("the field find, re-staged: a no-layer file holds the catalog open, named",
   ).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(
-    page.getByRole("button", { name: new RegExp(good) }).first(),
+    page.getByRole("button", { name: new RegExp(layerNameFor(good)) }).first(),
   ).toBeAttached({ timeout: 30_000 });
 
   // The user leaves by choice; a fresh open carries no stale note.
@@ -295,7 +296,7 @@ test("an unconfirmed layer create: the answer is lost, the layer is real, nothin
     ).json()) as { name: string }[];
   }, mapId);
   expect(
-    layers.filter((l) => l.name.startsWith(ghost)).length,
+    layers.filter((l) => l.name.startsWith(layerNameFor(ghost))).length,
   ).toBe(1);
   await expect(
     dialog.getByRole("alert").filter({ hasText: "could not be confirmed" }),
@@ -339,7 +340,7 @@ test("skips do not block closure, and neither does a partial-success file", asyn
       return route.fallback();
     }
     const body = route.request().postDataJSON() as { name?: string };
-    if (body.name?.endsWith("_zones")) {
+    if (body.name?.endsWith(" zones")) {
       rejectedOne = true;
       return route.fulfill({
         status: 400,
@@ -449,7 +450,7 @@ test("the warning end to end: import answer, card, list row, detail — and a wa
     { timeout: 30_000 },
   );
   await expect(
-    page.getByRole("button", { name: new RegExp(spatialWarn) }).first(),
+    page.getByRole("button", { name: new RegExp(layerNameFor(spatialWarn)) }).first(),
   ).toBeVisible({ timeout: 30_000 });
 
   const unexpected = consoleErrors.filter(

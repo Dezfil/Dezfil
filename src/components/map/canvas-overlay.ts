@@ -1,6 +1,7 @@
 import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { pointerHandlers, type PointerContext } from "./canvas-pointer";
 import { wireCaptureHandles } from "./capture";
+import { endHoverOnLeaving } from "./hover-wash";
 
 type CaptureOptions = Omit<Parameters<typeof wireCaptureHandles>[0], "instance" | "overlay">;
 
@@ -19,6 +20,7 @@ export function attachCanvasOverlay(pointer: PointerContext, capture: CaptureOpt
     deviceProps: { waitForPageLoad: false },
   });
   pointer.instance.addControl(overlay);
+  const disposeLeaving = endHoverOnLeaving(pointer.instance, overlay);
   // Consumers retain handles; capture reads the camera only when invoked.
   // Binding here is safe before the rest of the mount configures the camera.
   const disposeCapture = wireCaptureHandles({
@@ -31,6 +33,7 @@ export function attachCanvasOverlay(pointer: PointerContext, capture: CaptureOpt
     dispose() {
       capture.onCaptureHandle?.(null);
       disposeCapture();
+      disposeLeaving();
     },
   };
 }
