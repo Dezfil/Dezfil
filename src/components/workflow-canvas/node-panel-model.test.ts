@@ -28,13 +28,18 @@ const graphOf = (steps: WorkflowStep[]) => canvasGraph({ steps, layout: { steps:
 const node = (g: ReturnType<typeof canvasGraph>, id: string) => g.members.find((m) => m.id === id) as NodeMember;
 
 describe("the node panel's callouts", () => {
-  it("says an output outside the reader's reach is not available to them, never that it was deleted, and names nothing", () => {
+  it("leaves an output outside the reader's reach to the block that says so, and never calls it deleted", () => {
     const g = graphOf([step({ id: "c", operation: "sql_step", parameters: { sql: "SELECT 1", name: "c_out" },
       condition: "output_unavailable", conditions: ["output_unavailable"] })]);
-    const said = callouts(node(g, "c"), OPS[0]);
-    expect(said.map((c) => c.key)).toEqual(["output_unavailable"]);
-    expect(said[0]).toMatchObject({ head: "Output not available to you." });
-    expect(said[0].body).toBeUndefined();
+    expect(callouts(node(g, "c"), OPS[0])).toEqual([]);
+  });
+
+  it("asks only somebody who may run the node to run it again", () => {
+    const g = graphOf([step({ id: "c", operation: "sql_step", parameters: { sql: "SELECT 1", name: "c_out" },
+      condition: "output_missing", conditions: ["output_missing"] })]);
+    const body = (runs?: boolean) => callouts(node(g, "c"), OPS[0], runs).map((c) => c.body);
+    expect(body()).toEqual(["The dataset this made is gone. Run again to make it."]);
+    expect(body(false)).toEqual(["The dataset this made is gone."]);
   });
 
   it("orders them as discloses: in flight, cannot run, unavailable, failed, cancelled, deleted, stale, edited", () => {
@@ -79,6 +84,9 @@ describe("changed values and shown values", () => {
     ]);
     expect(showValue(undefined)).toBe("not set");
     expect(showValue([])).toBe("none");
+    // A carried column says the name it gets, where it has one of its own.
+    expect(showValue([{ aggregate: "count", as: "collisions" }, { aggregate: "sum", field: "pop", as: "people" }]))
+      .toBe("count as collisions, sum(pop) as people");
   });
 });
 

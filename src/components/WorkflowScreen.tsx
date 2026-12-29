@@ -40,6 +40,7 @@ import { useRunConfirm } from "./workflow-canvas/use-run-confirm";
 import { useWorkflowAssistant } from "./workflow-canvas/WorkflowAssistantHost";
 import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
+import { makesFirstCopy, otherOwner, type Whose } from "./workflow-canvas/whose-results";
 import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-canvas/workflow-facts";
 import { useLaterVersion } from "./workflow-canvas/use-later-version";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./workflow-canvas/template-canvas";
@@ -324,7 +325,10 @@ function WorkflowEditor({
     ? overlayFor(runner.state.active)
     : null;
   // The start flow (behaviours 1, 4, 9) lives in the shared owner; the
-  // guard and the pre-re-plan read stay this screen's.
+  // guard and the pre-re-plan read stay this screen's, and whose workflow
+  // it is, which decides what the question says and when it is asked.
+  const reader = useSignedInSqlName();
+  const whose: Whose = { owner: template ? null : live?.recipe.owner, reader };
   const {
     confirm,
     refusal,
@@ -338,6 +342,7 @@ function WorkflowEditor({
       guard: () =>
         !live || live.recipe.steps.length === 0 ? NOTHING_TO_RUN : null,
       onPlanChanged: refreshRecipe,
+      asks: (members) => makesFirstCopy(members, live?.recipe.steps ?? [], whose),
     });
   // A run under way answers a card about one that did not start.
   const activeRun = runner.state.active?.id;
@@ -373,7 +378,6 @@ function WorkflowEditor({
   // A table the reader just imported is their own: on someone else's
   // workflow its loose source is written qualified with their SQL name, so
   // it names their dataset rather than a same-named one of the home's.
-  const reader = useSignedInSqlName();
   const home = page?.recipe.home ?? null;
   const sourceRequest = useMemo(
     () =>
@@ -448,7 +452,8 @@ function WorkflowEditor({
         <RunConfirmDialog
           plan={confirm.plan}
           from={confirm.from?.label ?? null}
-          rows={rowsFromGraph(confirm.plan.members, graph)}
+          rows={rowsFromGraph(confirm.plan.members, graph, whose)}
+          copiesOf={otherOwner(whose)}
           notice={confirm.notice}
           busy={confirming}
           onConfirm={() => void confirmRun()}

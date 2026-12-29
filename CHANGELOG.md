@@ -23,6 +23,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   deactivated it says so, and who can turn the account back on.
 - How a run goes stands left of the undo button, so no button moves while it runs, and
   **Run all** is off until there is a step to run.
+- A run on someone else's workflow says before it starts that the results are your own
+  copies, and names them. The panel of a node says whose result it shows.
+- A node's panel has three parts, **Inputs**, **Parameters** and **Output**, and its run
+  buttons stay in view at its foot. Whoever cannot change a workflow reads its settings as
+  text instead of a locked form.
 
 ### Fixed
 

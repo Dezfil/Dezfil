@@ -86,7 +86,7 @@ describe("the class-gated surfaces consume column-first state", () => {
 describe("zero-row and all-null agreement copy", () => {
   it.each([
     "builder/drawer/ParameterForm.tsx",
-    "workflow-canvas/NodePanel.tsx",
+    "workflow-canvas/NodeForm.tsx",
   ])("%s reads its preview's kind through the shared words", (file) => {
     const source = readFileSync(path.join(process.cwd(), "src/components", file), "utf8");
     expect(source).toMatch(/resultKindWord\([^)]*\{ preview: true \}\)/);

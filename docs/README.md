@@ -71,8 +71,8 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 
 - [Workflows with other people](use/shared-workflows.md)
   - path: `docs/use/shared-workflows.md`
-  - summary: What you can do in a workflow of a shared project, and what the canvas says when somebody else saved first or nobody can change it.
-  - read when: a workflow says that somebody saved a newer version of it, and your changes are marked unsaved; a workflow says View only or Read-only for now; you want your own copy of a workflow that belongs to someone else
+  - summary: What you can do in a workflow of a shared project, whose results a run makes, and what the canvas says when somebody else saved first.
+  - read when: a workflow says that somebody saved a newer version of it, and your changes are marked unsaved; a workflow says View only or Read-only for now; you want your own copy of a workflow that belongs to someone else; you run someone else's workflow and want to know what happens to their datasets
   - audience: user
 
 - [Templates](use/templates.md)

@@ -32,7 +32,7 @@ const open = (id = "buffer") =>
 /** A setting that keeps what is typed, as the forms do. */
 function Kept({ id, name, start, refusal }: { id: string; name: string; start?: unknown; refusal?: string }) {
   const [value, setValue] = useState<unknown>(start);
-  return <ParameterRow parameter={setting(id, name)} value={value} ofInputTable={null} givenColumns={[]} refusal={refusal} onChange={setValue} />;
+  return <ParameterRow parameter={setting(id, name)} value={value} ofInputTable={null} refusal={refusal} onChange={setValue} />;
 }
 const polite = () => form.one('[aria-live="polite"]').textContent;
 

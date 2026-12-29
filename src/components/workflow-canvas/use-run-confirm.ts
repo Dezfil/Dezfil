@@ -6,9 +6,10 @@ import type { RunPlan, WorkflowRunner } from "./use-workflow-run";
 /**
  * The start flow's one owner, extracted from the workflow screen so the
  * project home shares the identical interaction rather than growing a
- * second path: plan, ask when wide, start exactly what was confirmed; a
- * refusal is said at the action or in the dialog; a plan that changed
- * mid-confirm re-plans with the reason after the host re-reads.
+ * second path: plan, ask when wide or when the host wants the plan asked
+ * about, start exactly what was confirmed; a refusal is said at the action
+ * or in the dialog; a plan that changed mid-confirm re-plans with the
+ * reason after the host re-reads.
  */
 
 export interface RunFrom {
@@ -21,10 +22,12 @@ export interface RunRefusal {
   /** What refused it, in the API's code or this page's own. */
   code: string;
   retry: (() => void) | null;
+  /** The node whose panel asked for the run, which says the refusal there. */
+  from?: string;
 }
 
 /** The refusal of a start over a change that could not be saved. */
-const unsaved = (message: string): RunRefusal =>
+export const unsaved = (message: string): RunRefusal =>
   ({ code: "save_failed", message: `Couldn't save the change, so nothing started. ${message}`, retry: null });
 
 export interface RunConfirmState {
@@ -40,6 +43,8 @@ export function useRunConfirm(opts: {
   /** Re-read before re-planning when the workflow changed mid-confirm,
    * so the dialog names what is there now. */
   onPlanChanged?: () => Promise<unknown>;
+  /** Whether a plan of these nodes is asked about though it is not wide. */
+  asks?: (members: string[]) => boolean;
 }): {
   confirm: RunConfirmState | null;
   refusal: RunRefusal | null;
@@ -49,9 +54,10 @@ export function useRunConfirm(opts: {
   closeConfirm: () => void;
   dismissRefusal: () => void;
 } {
-  const { runner, guard, onPlanChanged } = opts;
+  const { runner, guard, onPlanChanged, asks } = opts;
   const [confirm, setConfirm] = useState<RunConfirmState | null>(null);
   const [refusal, setRefusal] = useState<RunRefusal | null>(null);
+  const refuse = (from: RunFrom | null, why: RunRefusal) => setRefusal(from ? { ...why, from: from.id } : why);
   const [confirming, setConfirming] = useState(false);
   const dismissRefusal = useCallback(() => setRefusal(null), []);
 
@@ -59,15 +65,15 @@ export function useRunConfirm(opts: {
     setRefusal(null);
     const guarded = guard?.() ?? null;
     if (guarded !== null) {
-      setRefusal({ message: guarded, code: "nothing_to_run", retry: null });
+      refuse(from, { message: guarded, code: "nothing_to_run", retry: null });
       return;
     }
     const plan = await runner.plan(from?.id, true);
     if ("refused" in plan) {
-      setRefusal({ message: plan.refused, code: plan.code, retry: plan.retryable ? () => void askRun(from) : null });
+      refuse(from, { message: plan.refused, code: plan.code, retry: plan.retryable ? () => void askRun(from) : null });
       return;
     }
-    if (!plan.wide) {
+    if (!plan.wide && !asks?.(plan.members)) {
       const outcome = await runner.start({
         fromStepId: from?.id,
         members: plan.members,
@@ -76,12 +82,12 @@ export function useRunConfirm(opts: {
       });
       if (outcome.kind === "refused")
         // The refusal and its Retry are this owner's: Retry asks again here.
-        setRefusal({
+        refuse(from, {
           message: outcome.message,
           code: outcome.code,
           retry: outcome.retryable ? () => void askRun(from) : null,
         });
-      else if (outcome.kind === "save_failed") setRefusal(unsaved(outcome.message));
+      else if (outcome.kind === "save_failed") refuse(from, unsaved(outcome.message));
       return;
     }
     setConfirm({ plan, from, notice: null });
@@ -112,12 +118,12 @@ export function useRunConfirm(opts: {
     }
     setConfirm(null);
     if (outcome.kind === "refused")
-      setRefusal({
+      refuse(confirm.from, {
         message: outcome.message,
         code: outcome.code,
         retry: outcome.retryable ? () => void confirmRun() : null,
       });
-    else if (outcome.kind === "save_failed") setRefusal(unsaved(outcome.message));
+    else if (outcome.kind === "save_failed") refuse(confirm.from, unsaved(outcome.message));
   };
 
   return {

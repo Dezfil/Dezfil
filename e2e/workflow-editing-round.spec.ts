@@ -128,12 +128,12 @@ test("the picker: groups from fixtures, the keyboard path, a choice that stays a
   await settled(page);
   await selectTile(page, w.bufName);
 
-  await test.step("closed: glyph, name and fact; the accepted kinds as glyphs; no sentence", async () => {
+  await test.step("closed: glyph, name and fact, and nothing of the kinds it takes", async () => {
     const trigger = picker(page);
     await expect(trigger).toHaveAttribute("data-value", points);
     await expect(trigger).toContainText(points);
     await expect(trigger).toContainText("2 rows");
-    await expect(panel(page).locator('[data-accepts="point line polygon"]')).toHaveCount(1);
+    await expect(panel(page).locator("[data-accepts]")).toHaveCount(0);
     await expect(panel(page).getByText(/Accepts point, line, polygon\./)).toHaveCount(0);
     // The SQL node has no picker: every named input has one (the filter's too).
     await expect(panel(page).getByRole("combobox")).toHaveCount(1);

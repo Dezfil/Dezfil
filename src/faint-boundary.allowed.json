@@ -761,7 +761,6 @@
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
       "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"Company dark\"",
       "src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection <TextInput.field.input> placeholder \"https://…/style.json\"",
       "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
@@ -797,7 +796,8 @@
       "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.nameInput>",
       "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.noteInput>",
       "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>"
+      "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>"
     ]
   },
   {
@@ -904,14 +904,6 @@
     "kind": "non-text",
     "elements": [
       "src/components/gallery-icons.tsx :: Stroke <svg> {children}"
-    ]
-  },
-  {
-    "layer": "ink",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .acceptGlyph[data-kind=\"none\"]",
-    "kind": "non-text",
-    "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.acceptGlyph>"
     ]
   },
   {
@@ -1552,7 +1544,7 @@
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <Button.btn.removeBtn> \"Remove node\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <Button.btn.removeBtn> \"Remove node\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Cancel\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
     ],
@@ -1645,9 +1637,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .inert:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <fieldset.inert>",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <fieldset.inert> #2",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <fieldset.inert> #3"
+      "src/components/workflow-canvas/NodeForm.tsx :: Held <fieldset.inert> {children}"
     ],
     "inside": [
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
@@ -1696,34 +1686,32 @@
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.nodeTag> {o.fact === \"not named\" ? \"not named\" : ",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {disabledReason}",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span> {o.reason}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> \"Dataset name\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldLabel> {input.label}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {inputWrong}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <FieldMessage.atField.message> {nameWrong}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <NotSavedMark.fieldMark.mark> \"Unsaved\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Inputs\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Parameters\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> \"Reads\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <h4.secLabel> {produced ? \"Would make on the next run\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Checking what this will produce…\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Columns of\" \"come after its node runs.\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Geometry:\" \".\" {expected === \"none\" ? \"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Nothing to set.\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Nothing yet.\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Registered as\" \".\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"Taken from the query. Change the query ",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"The dataset keeps its name after the fi",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> \"The preview comes after\" \"is produced.\"",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> {input.description}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> {missing.length ? `Choose ${missing.join",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.help> {w}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.problem> {gate.message}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.chip> {r}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.cnt> {step.reads.length}",
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldLabel> \"Dataset name\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldLabel> {input.label}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldMessage.atField.message> {inputWrong}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldMessage.atField.message> {nameWrong}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <NotSavedMark.fieldMark.mark> \"Unsaved\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Would make on the next run\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Checking what this will produce…\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Columns of\" \"come after its node runs.\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Geometry:\" \".\" {expected === \"none\" ? \"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Nothing to set.\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Nothing yet.\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Registered as\" \".\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Taken from the query. Change the query ",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"The dataset keeps its name after the fi",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"The preview comes after\" \"is produced.\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {input.description}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {missing.length ? `Choose ${missing.join",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {w}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.problem> {gate.message}",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}",
+      "src/components/workflow-canvas/PanelPart.tsx :: PanelPart <h4.partName> {name}",
+      "src/components/workflow-canvas/PanelPart.tsx :: PanelPart <span.cnt> {count}",
+      "src/components/workflow-canvas/PanelPart.tsx :: ReadsChips <span.chip> {name}"
     ]
   },
   {

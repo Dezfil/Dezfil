@@ -108,6 +108,18 @@ it("points to the newer version instead of repeating the refusal of a halted pag
   expect(cards()).toEqual(["The run didn’t start | You can no longer edit this workflow."]);
 });
 
+it("leaves a run asked for in a node's panel to the panel", async () => {
+  await show({ refusal: { from: "b" } });
+  expect(cards()).toEqual([]);
+  await show({ refusal: { code: "unconfirmed_start", from: "b" } });
+  expect(cards()).toEqual([]);
+  // The panel's look reads the runs, and says there what it could not read.
+  await show({ refusal: { code: "unconfirmed_start", from: "b" }, failure: { of: "list" } });
+  expect(cards()).toEqual([]);
+  await show({ refusal: { code: "internal", from: "b" }, failure: { of: "list" } });
+  expect(cards()).toEqual(["Couldn’t read this workflow’s runs | Not allowed."]);
+});
+
 it("is read out at once", async () => {
   await show({});
   await show({ refusal: {} });

@@ -892,7 +892,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .callout .mono",
     "kind": "engine-error",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.mono> {c.mono}"
+      "src/components/workflow-canvas/NodeCallouts.tsx :: NodeCallouts <span.mono> {c.mono}"
     ]
   },
   {
@@ -901,7 +901,7 @@
     "kind": "keeps",
     "note": "A workflow step's parameter value after an edit, as written.",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.now> {ch.now}"
+      "src/components/workflow-canvas/NodeCallouts.tsx :: NodeCallouts <span.now> {ch.now}"
     ]
   },
   {
@@ -910,7 +910,7 @@
     "kind": "keeps",
     "note": "A workflow step's parameter value before an edit, as written.",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.was> {ch.was}"
+      "src/components/workflow-canvas/NodeCallouts.tsx :: NodeCallouts <span.was> {ch.was}"
     ]
   },
   {
@@ -935,7 +935,8 @@
     "kind": "sql-name",
     "note": "The node panel's Dataset: the output as the workflow's SQL reads it. The Rows beside it are in the reading face.",
     "elements": [
-      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {step.output?.name ?? outputName}"
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd.kvSql> {fact.value}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {dataset}"
     ]
   },
   {
@@ -943,7 +944,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .nameInput",
     "kind": "new-dataset-name",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <TextInput.field.nameInput>"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>"
     ]
   },
   {
@@ -964,11 +965,23 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .query",
+    "kind": "sql",
+    "elements": [
+      "src/components/workflow-canvas/NodeFacts.tsx :: NodeFacts <SqlExcerpt.query>"
+    ],
+    "inherits": [
+      "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text}",
+      "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text} #2"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .registered",
     "kind": "sql-name",
     "note": "The name a typed dataset name is registered as, under the node panel's Dataset name field, when the two differ.",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <span.registered> {registeredName(typedName)}"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}"
     ]
   },
   {
@@ -1941,7 +1954,10 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .kv dd",
     "elements": [
-      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {step.output?.name ?? outputName}",
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd.kvSql> {fact.value}",
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd> {fact.value}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {dataset}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> \"You\"",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {lastRun(step, template)}",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {table ? formatCount(table.rowCount) : \"",
       "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <dd> {facts ? formatCount(facts.rowCount) : m",
@@ -1953,10 +1969,10 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .previewLine",
     "elements": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo"
     ],
     "inherits": [
-      "src/components/workflow-canvas/NodePanel.tsx :: NodePanel <b> \"rows\" {gate.preview.rowCount.toLocaleSt"
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt"
     ]
   },
   {

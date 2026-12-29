@@ -20,9 +20,9 @@ import { VIEW_ONLY_REASON, ViewOnly } from "./view-only";
  * datasets no one's listing. The pane's place holds the template's How
  * it's made; the results band is not drawn; a source's and a node's panel
  * ask nothing of the dataset roads (no facts, columns or dry run) and say
- * what the page handed over; a node's output names the template's result,
- * never a run, and offers no map. On any other canvas each stays as
- * shipped.
+ * what the page handed over, a node's as facts; its output names the
+ * template's result, never a run, and offers no map. On a canvas that can
+ * be edited each stays as shipped.
  */
 
 const asked = vi.hoisted(() => ({ dryRun: [] as unknown[], columns: [] as (string | null)[], facts: [] as (string | null)[] }));
@@ -90,16 +90,24 @@ const graph = canvasGraph({ steps: STEPS, layout: { steps: {}, sources: {} }, ta
 const node = (id: string) => graph.members.find((m) => m.id === id) as NodeMember;
 const source = graph.members.find((m) => m.kind === "source") as SourceMember;
 
-/** A canvas as the page draws it: view-only, and a template's or not. */
-function draw(node: ReactNode, template: boolean) {
+/** A canvas as the page draws it: a template's, or a reader's, or, with
+ * `editable`, one's own. */
+function draw(node: ReactNode, template: boolean, editable = false) {
   return renderToStaticMarkup(
-    <ViewOnly value runs={false}>
+    <ViewOnly value={!editable} runs={editable}>
       <TemplateCanvas value={template ? seam : null}>
         <ReactFlowProvider>{node}</ReactFlowProvider>
       </TemplateCanvas>
     </ViewOnly>,
   );
 }
+
+/** The node panel as a template's page or one's own canvas draws it. */
+const panel = (id: string, canvas: "template" | "own") => draw(<NodePanel recipeId="template.busy-stations.1.workflow" member={node(id)}
+  graph={graph} operations={OPERATIONS} tables={TABLES} onClose={() => {}} onRemove={() => {}}
+  lockReason={canvas === "own" ? null : VIEW_ONLY_REASON} />, canvas === "template", canvas === "own");
+/** What a fact's line says. */
+const fact = (html: string, key: string) => html.match(new RegExp(`data-fact="${key}"><dt>[^<]*</dt><dd[^>]*>([^<]*)</dd>`))?.[1];
 
 describe("a template's canvas", () => {
   it("holds the template's How it's made in the pane's place", () => {
@@ -143,57 +151,33 @@ describe("a template's canvas", () => {
     expect(shipped).toContain("data-open-explorer");
   });
 
-  it("tries no node and reads no columns of its input, and drops the preview of a run", () => {
+  it("shows a node's settings as facts, trying no node and reading no columns of its input", () => {
     asked.dryRun = [];
     asked.columns = [];
-    const panel = (template: boolean) => draw(<NodePanel recipeId="template.busy-stations.1.workflow" member={node("step-busy")}
-      graph={graph} operations={OPERATIONS} tables={TABLES} onClose={() => {}} onRemove={() => {}} lockReason={VIEW_ONLY_REASON} />, template);
-    const html = panel(true);
-    expect(asked.dryRun.every((request) => request === null)).toBe(true);
-    expect(asked.columns.every((name) => name === null)).toBe(true);
+    const html = panel("step-busy", "template");
+    expect(asked).toMatchObject({ dryRun: [], columns: [] });
     expect(html).not.toContain("data-preview");
+    expect(html).not.toMatch(/<(select|input|textarea|fieldset)/);
+    expect(fact(html, "field")).toBe("riders");
+    expect(fact(html, "value")).toBe("100");
+    expect(html).toContain("the template&#x27;s result");
+  });
+
+  it("shows the columns a list and an aggregate saved", () => {
+    const html = panel("step-sum", "template");
+    expect(fact(html, "group_by")).toBe("district");
+    expect(fact(html, "aggregates")).toBe("sum(riders)");
+  });
+
+  it("keeps the form, its columns and its dry run on a canvas that can be edited", () => {
     asked.dryRun = [];
     asked.columns = [];
-    const shipped = panel(false);
+    const html = panel("step-busy", "own");
     expect(asked.dryRun.some((request) => request !== null)).toBe(true);
     expect(asked.columns).toContain("stations");
-    expect(shipped).toContain("data-preview");
-  });
-});
-
-describe("a template's step's saved parameters", () => {
-  const panel = (id: string, template: boolean) => draw(<NodePanel recipeId="template.busy-stations.1.workflow" member={node(id)}
-    graph={graph} operations={OPERATIONS} tables={TABLES} onClose={() => {}} onRemove={() => {}} lockReason={VIEW_ONLY_REASON} />, template);
-
-  it("shows a field the step saved as chosen, reading no columns", () => {
-    asked.columns = [];
-    const html = panel("step-busy", true);
-    expect(html).toMatch(/<select[^>]*data-param="field"[^>]*>.*<option value="riders" selected="">riders<\/option>/);
-    expect(asked.columns.every((name) => name === null)).toBe(true);
-  });
-
-  it("shows the columns a list and an aggregate saved, reading no columns", () => {
-    asked.columns = [];
-    const html = panel("step-sum", true);
-    expect(html).toMatch(/<input type="checkbox" data-param-column="group_by:district" checked=""\/>/);
-    expect(html).toMatch(/<select[^>]*data-carry-field="0"[^>]*>.*<option value="riders" selected="">riders<\/option>/);
-    expect(html).not.toContain("Choose an input first.");
-    expect(asked.columns.every((name) => name === null)).toBe(true);
-  });
-
-  it("asks for no input beside a list the step saved empty", () => {
-    const empty = STEPS.map((s) => (s.id === "step-sum" ? { ...s, parameters: { ...s.parameters, group_by: [] } } : s));
-    const g = canvasGraph({ steps: empty, layout: { steps: {}, sources: {} }, tables: TABLES, operations: OPERATIONS, home: null });
-    const html = draw(<NodePanel recipeId="template.busy-stations.1.workflow" member={g.members.find((m) => m.id === "step-sum") as NodeMember}
-      graph={g} operations={OPERATIONS} tables={TABLES} onClose={() => {}} onRemove={() => {}} lockReason={VIEW_ONLY_REASON} />, true);
-    expect(html).not.toContain("data-param-column=");
-    expect(html).not.toContain("Choose an input first.");
-  });
-
-  it("still reads the input's columns on any other canvas", () => {
-    asked.columns = [];
-    panel("step-sum", false);
-    expect(asked.columns).toContain("busy_stations");
+    expect(html).toContain("data-preview");
+    expect(html).toContain("data-param=\"value\"");
+    expect(html).not.toContain("data-fact=");
   });
 });
 
@@ -227,7 +211,7 @@ describe("a copied workflow's node panel", () => {
 
   it("says so in the panel the copy's canvas opens", () => {
     const html = draw(<NodePanel recipeId="recipe-9" member={node("step-rings")} graph={graph} operations={OPERATIONS}
-      tables={TABLES} onClose={() => {}} onRemove={() => {}} />, false);
+      tables={TABLES} onClose={() => {}} onRemove={() => {}} />, false, true);
     expect(html).toContain('data-last-run="true">copied from the template<');
   });
 

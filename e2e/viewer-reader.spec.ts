@@ -4,9 +4,9 @@ import { readThenWriteRequestSetup } from "./edit-basis";
 // and no shortcut writes anything; a layer reading a dataset the Viewer
 // cannot reach fails in the shipped failure note with the product's own
 // sentence; the workflow opens on the drawn view-only canvas with no unlock
-// and no run. An Editor of the same project gets the builder and the canvas
-// that edit, which is what makes the Viewer's absences mean something. Run
-// against a fresh scratch instance.
+// and no run, a node's panel in facts. An Editor of the same project gets
+// the builder and the canvas that edit, which is what makes the Viewer's
+// absences mean something. Run against a fresh scratch instance.
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { routeHouse } from "./support";
 import { closeAll, createMapWithLayer, createProject, expectNotFoundPage, invitePerson, PERMISSION, runTag, share, uploadSentinel, type Person } from "./sharing-support";
@@ -100,7 +100,13 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       const editor = await eli.context.newPage();
       await editor.goto(`/workflows/${recipe}`);
       await expect(editor.getByRole("button", { name: /^(Lock|Unlock) canvas$/ })).toBeVisible({ timeout: 30_000 });
-      await expect(editor.getByRole("button", { name: "Run all" })).toBeVisible();
+      // The Editor's first run of the one node asks: it makes their own copy.
+      await editor.getByRole("button", { name: "Run all" }).click();
+      const question = editor.locator("[data-run-confirm]");
+      await expect(question.locator("[data-plan-list] code")).toHaveText(`${eli.sqlName}.staged_${tag}`);
+      await expect(question.locator("[data-plan-copies]")).toContainText("The results are your own copies.");
+      await question.getByRole("button", { name: "Cancel" }).click();
+      await expect(question).toHaveCount(0);
       await editor.close();
       const page = await vic.context.newPage();
       const writes = writesOf(page);
@@ -117,6 +123,11 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       const refused = await readThenWriteRequestSetup(vic.api, `/api/recipes/${recipe}`, () => ({ method: "POST", path: `/api/recipes/${recipe}/runs`, options: { data: {} } }));
       expect(refused.status()).toBe(403);
       expect(await refused.json()).toEqual(PERMISSION);
+      // A node's panel says its settings and its output as facts.
+      await page.locator('[data-node][data-kind="node"] [data-v]').first().click();
+      const panel = page.locator("[data-node-panel]");
+      await expect(panel.locator("[data-output-facts]")).toBeVisible();
+      await expect(panel.locator("input, select, textarea, [data-remove-node], [data-run-section]")).toHaveCount(0);
     });
 
     await test.step("a non-member opening the map or the workflow finds nothing", async () => {

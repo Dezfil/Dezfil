@@ -1,10 +1,11 @@
 ---
 title: "Workflows with other people"
-summary: "What you can do in a workflow of a shared project, and what the canvas says when somebody else saved first or nobody can change it."
+summary: "What you can do in a workflow of a shared project, whose results a run makes, and what the canvas says when somebody else saved first."
 read_when:
   - "a workflow says that somebody saved a newer version of it, and your changes are marked unsaved"
   - "a workflow says View only or Read-only for now"
   - "you want your own copy of a workflow that belongs to someone else"
+  - "you run someone else's workflow and want to know what happens to their datasets"
 audience:
   - user
 checked: none
@@ -18,9 +19,19 @@ A workflow in a project is open to the people of the project. Its owner adds the
 | You are | On the canvas |
 |---|---|
 | The owner or an **Editor** | You change the workflow and run it. |
-| A **Viewer** | You look at it. The canvas says **View only**. |
+| A **Viewer** | You look at it. The canvas says **View only**, and a node's panel shows its settings as text. |
 
 Where the canvas cannot be changed, **Make a copy** gives you a workflow of your own that has not run.
+
+## Whose results a run makes
+
+An Editor can run someone else's workflow. The run writes your own copies: the owner's datasets stay as they are, and so do the maps that use them.
+
+1. Click **Run all**. You should see your copies in the list, with your name in front, such as `jonas_weber.district_rates`.
+2. Click **Run 2 nodes**, or whatever number the button shows.
+3. Click a node, and look at **Output** in its panel. You should see **Belongs to** with **You** beside it.
+
+A node you have not run yet shows the owner's result.
 
 ## When somebody else saved first
 
@@ -36,6 +47,8 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 **Not now** closes the question and keeps everything on the page.
 
 ## Troubleshooting
+
+**A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.
 
 **The canvas says "Read-only for now".** The account of the workflow's owner is deactivated, so nobody can change the workflow. An admin can turn the account back on. Editors can still run it.
 

@@ -240,7 +240,12 @@ test("Run all: the confirmation, the run across the tiles and the dock, the outc
 
   await test.step("Run from here on the middle node asks, names the middle and the leaf, and runs those two", async () => {
     await selectTile(page, `${stations}_b`);
-    await expect(panel(page).getByText("Run from here also runs the 1 node after it.")).toBeVisible();
+    await expect(panel(page).locator("[data-run-from]")).toHaveAttribute("title", "Also runs the 1 node after it.");
+    // The run buttons are in view however far the panel is scrolled.
+    await panel(page).locator("[data-remove-node]").scrollIntoViewIfNeeded();
+    await expect(panel(page).locator("[data-run-node]")).toBeInViewport({ ratio: 1 });
+    await panel(page).getByLabel(/^SQL/).scrollIntoViewIfNeeded();
+    await expect(panel(page).locator("[data-run-node]")).toBeInViewport({ ratio: 1 });
     await panel(page).locator("[data-run-from]").click();
     const dialog = confirmDialog(page);
     await expect(dialog).toHaveAttribute("data-plan-kind", "from_step");

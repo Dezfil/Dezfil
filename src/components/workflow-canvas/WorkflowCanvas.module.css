@@ -1227,6 +1227,56 @@ button.tableRow {
   gap: 8px;
 }
 
+/* One of the node panel's parts. The line before it runs across the whole
+   panel, past the body's own padding, so it is drawn beside the part's box
+   and everything in the part keeps to the content's edges. */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+:is(.part, .inert) + .part {
+  position: relative;
+  padding-top: 14px;
+}
+
+:is(.part, .inert) + .part::before {
+  content: "";
+  position: absolute;
+  inset: 0 -14px auto;
+  border-top: 1px solid var(--border);
+}
+
+/* A part's name: a step over the names of the fields in it. */
+.partName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--fg);
+}
+
+/* A name inside a part that no control wears, on the field labels' look. */
+.fieldName {
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--fg);
+}
+
+/* The panel's foot: the run buttons, in view however far the body above
+   them is scrolled. */
+.inspFoot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px 12px;
+  border-top: 1px solid var(--border);
+}
+
 .cnt {
   font-size: var(--text-meta);
   color: var(--fg-muted);
@@ -1341,8 +1391,10 @@ button.tableRow {
   font-size: var(--text-label);
 }
 
+/* A name wraps between its words; a long value takes the room it leaves. */
 .kv dt {
   color: var(--fg-muted);
+  overflow-wrap: break-word;
 }
 
 .kv dd {
@@ -1365,6 +1417,35 @@ button.tableRow {
   font-family: var(--font-ui);
   font-size: var(--text-label);
   color: var(--fg-muted);
+}
+
+/* A SQL step's query as text to read and copy, on the ground of a field
+   that is held. */
+.queryFact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-label);
+}
+
+.queryFact dt {
+  color: var(--fg-muted);
+}
+
+.queryFact dd {
+  margin: 0;
+}
+
+.query {
+  padding: 8px 9px;
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
 }
 
 .chips {
@@ -1476,34 +1557,6 @@ span.chip {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-/* The input's accepted geometry kinds as glyphs under the picker, in
-   place of the sentence. */
-.accepts {
-  display: inline-flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-
-.acceptGlyph {
-  width: 16px;
-  height: 16px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  color: var(--accent-bright);
-  background: var(--accent-wash);
-}
-
-.acceptGlyph[data-kind="none"] {
-  color: var(--fg-faint);
-  background: var(--bg-raised);
-}
-
-.acceptGlyph svg {
-  width: 10px;
-  height: 10px;
 }
 
 .nameInput {
@@ -1651,8 +1704,10 @@ span.chip {
   overflow: auto;
 }
 
+/* A dataset's name takes a line of its own where the two do not fit. */
 .planList li {
   padding: 2px 0;
+  overflow-wrap: anywhere;
 }
 
 .planList li[data-current] b::after {
@@ -1673,6 +1728,18 @@ span.chip {
 .planList code {
   font-family: var(--font-mono);
   font-size: var(--text-meta);
+  color: var(--fg);
+}
+
+.planCopies {
+  margin: 0;
+  padding: 6px 18px 4px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.planCopies b {
   color: var(--fg);
 }
 
@@ -1756,6 +1823,7 @@ span.chip {
 
 .inspector .callout,
 .inspector .kv dd,
+.inspector .query,
 .inspector .columns,
 .inspector .changeRow,
 .inspector .previewLine,

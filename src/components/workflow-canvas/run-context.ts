@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { NodeMember } from "./graph";
+import type { RunRefusal } from "./use-run-confirm";
 import type { WorkflowRunner } from "./use-workflow-run";
 
 /** The workflow's runs, for the panel and the host. */
@@ -19,7 +20,7 @@ export function useRunner(): WorkflowRunner {
 export interface RunActions {
   runNode: (member: NodeMember) => void;
   runFrom: (member: NodeMember) => void;
-  refusalFor: (stepId: string) => { message: string; retry: (() => void) | null } | null;
+  refusalFor: (stepId: string) => RunRefusal | null;
   dismissRefusal: (stepId: string) => void;
 }
 
