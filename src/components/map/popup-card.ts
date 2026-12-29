@@ -1,5 +1,5 @@
 import { AUTO_TOOLTIP_FIELDS } from "@/lib/field-dependencies";
-import { fieldText, isEmptyValue } from "@/lib/style/field-text";
+import { fieldText, isEmptyValue, namesSomething } from "@/lib/style/field-text";
 import { formatCompact } from "@/lib/style/legend";
 import type { RenderedLayer } from "./MapCanvas";
 
@@ -86,8 +86,9 @@ function labelField(layer: SaidLayer): string | null {
 /**
  * The card a click opens: the layer, the place's own title and the other
  * fields. The title is what stands on the map as the place's label, else the
- * first text among the card's fields; a place with neither goes by its
- * layer's name. Null where the layer's pop-up shows no field: no card opens.
+ * first text among the card's fields that is no id or code; a place with
+ * neither goes by its layer's name. Null where the layer's pop-up shows no
+ * field: no card opens.
  */
 export function popupCard(layer: SaidLayer, props: Fields, tiled: boolean): PopupCard | null {
   const entries = shown(layer, props, layer.popup, tiled);
@@ -97,7 +98,7 @@ export function popupCard(layer: SaidLayer, props: Fields, tiled: boolean): Popu
     ? undefined
     : labelled !== null && isName(props[labelled])
       ? labelled
-      : entries.find(([, value]) => isName(value))?.[0];
+      : entries.find(([field, value]) => isName(value) && !namesSomething(field))?.[0];
   const rows = entries.filter(([field]) => field !== titled).map((entry) => written(layer, entry));
   return titled === undefined
     ? { layer: null, title: layer.name, rows }

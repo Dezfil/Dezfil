@@ -45,6 +45,17 @@ describe("the title of a pop-up", () => {
     expect(popupCard(layer(over), fields, false)?.title).toBe("Mitte");
   });
 
+  it("is no id and no code, though they are text, unless the labels show them", () => {
+    const land = { feature_id: "8c5f", country_code: "DE", postcode: "10115", name: "Berlin" };
+    expect(popupCard(layer(), land, false)).toEqual({
+      layer: "Districts", title: "Berlin", rows: [["feature_id", "8c5f"], ["country_code", "DE"], ["postcode", "10115"]],
+    });
+    expect(popupCard(layer({ label: "country_code" }), land, false)?.title).toBe("DE");
+    expect(popupCard(layer({ popup: ["feature_id", "country_code"] }), land, false)).toEqual({
+      layer: null, title: "Districts", rows: [["feature_id", "8c5f"], ["country_code", "DE"]],
+    });
+  });
+
   it("is the layer's name for a place without any text, with nothing over it", () => {
     expect(popupCard(layer({ popup: ["population", "id"] }), mitte, false)).toEqual({
       layer: null, title: "Districts", rows: [["population", "397,000"], ["id", "1001"]],

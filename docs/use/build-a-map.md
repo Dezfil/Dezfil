@@ -91,7 +91,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. The layer's query stays as it is. |
 | **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. |
-| **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields. |
+| **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
 

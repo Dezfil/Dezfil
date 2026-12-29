@@ -140,8 +140,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
 - The pop-up of a map says which place it is about: its title is what the layer’s labels
-  show, or else the first text among its fields, and the layer’s name stands over it. A
-  title is never cut, and a value that is cut can be read whole by pointing at it.
+  show, or else the first text among its fields that is no id or code, and the layer’s name
+  stands over it. A title is never cut, and a value that is cut can be read whole by
+  pointing at it.
 - While a pop-up is open, a dark line with a light edge runs around its place, over every
   layer: around an area and its holes, along a line, as a ring around a point. It is there
   in layers drawn from tiles too; a layer whose tiles were made before this version marks
