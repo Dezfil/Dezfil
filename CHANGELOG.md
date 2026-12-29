@@ -155,6 +155,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- The notice that a drawing is saved counts the shapes that were still being saved when
+  you ended it, and waits for them. It left them out, or did not come at all.
 
 ## [0.12.0]
 
