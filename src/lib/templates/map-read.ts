@@ -83,6 +83,7 @@ export function templateMapAnswer(resident: ResidentTemplate): TemplateMapRead {
     layers,
     projectId: null,
     owner: { ...TEMPLATE_OWNER },
+    ownerDeactivated: false,
     home: TEMPLATE_OWNER.sqlName,
     ...facts,
   };

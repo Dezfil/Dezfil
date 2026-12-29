@@ -4,7 +4,7 @@ import type { AccountScope } from "@/lib/auth/scope";
 import { requirePermitted, requireReachable, type ActionOf } from "@/lib/auth/reach";
 import { getMap, listLayers, type MapRecord, type MapWithLayers } from "@/lib/metadata/maps";
 import { getOwnedMap } from "@/lib/metadata/map-queries";
-import { mapPresence, type Presence } from "@/lib/reach-presence";
+import { mapPresence, type MapPresence } from "@/lib/reach-presence";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { readTemplateMap } from "@/lib/templates/map-read";
@@ -35,9 +35,10 @@ export function mapWithLayers(scope: AccountScope, id: string): MapWithLayers & 
 }
 
 /** A reached map as its reader sees it: its layers, the project it is filed
- * in as its reader may know it, its owner, its SQL home, and its
- * publication's token only when the reader owns the map. */
-export function readMap(scope: AccountScope, id: string): MapWithLayers & Presence & DocumentFacts {
+ * in as its reader may know it, its owner and whether their account is
+ * deactivated, its SQL home, and its publication's token only when the
+ * reader owns the map. */
+export function readMap(scope: AccountScope, id: string): MapWithLayers & Omit<MapPresence, "publishToken"> & DocumentFacts {
   if (isTemplateDocumentId(id)) return readTemplateMap(scope, id);
   return metadataDb().transaction(() => {
     const map = mapWithLayers(scope, id);

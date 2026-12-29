@@ -233,6 +233,7 @@ export const MAP_CREATED = {
   lastChangedBy: { name: "Ana Diaz", sqlName: "ana_diaz" },
   projectId: null,
   owner: { name: "Ana Diaz", sqlName: "ana_diaz" },
+  ownerDeactivated: false,
   home: "ana_diaz",
 };
 
@@ -326,6 +327,7 @@ export const MAP_PUBLISHED = {
   ],
   projectId: null,
   owner: { name: "Ana Diaz", sqlName: "ana_diaz" },
+  ownerDeactivated: false,
   home: "ana_diaz",
 };
 
@@ -386,6 +388,7 @@ export const MAP_LIGHT = {
   ],
   projectId: null,
   owner: { name: "Ana Diaz", sqlName: "ana_diaz" },
+  ownerDeactivated: false,
   home: "ana_diaz",
 };
 
@@ -414,6 +417,7 @@ export const MAPS_LISTED = [
     lastChangedBy: { name: "Ana Diaz", sqlName: "ana_diaz" },
     projectId: null,
     owner: { name: "Ana Diaz", sqlName: "ana_diaz" },
+    ownerDeactivated: false,
     home: "ana_diaz",
     layerCount: 1,
     layerColors: ["rgba(18, 147, 154, 1)"],
@@ -781,6 +785,7 @@ export const FIELD_NOTES = {
   lastChangedBy: { name: "Ana Diaz", sqlName: "ana_diaz" },
   projectId: null,
   owner: { name: "Ana Diaz", sqlName: "ana_diaz" },
+  ownerDeactivated: false,
   home: "ana_diaz",
 };
 

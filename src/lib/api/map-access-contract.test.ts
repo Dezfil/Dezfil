@@ -28,7 +28,7 @@ it("documents the owner, SQL home and reachable project on every map read shape"
   const schemas = buildOpenApiDocument().components.schemas as unknown as Record<string, { properties?: Record<string, unknown>; required?: string[]; allOf?: { $ref?: string }[] }>;
   expect(schemas.ResourceOwner.required).toEqual(["name", "sqlName"]);
   expect(Object.keys(schemas.ResourceOwner.properties!)).not.toContain("email");
-  expect(schemas.MapPresence.required).toEqual(["projectId", "owner", "home"]);
+  expect(schemas.MapPresence.required).toEqual(["projectId", "owner", "ownerDeactivated", "home"]);
   for (const name of ["MapOverview", "MapWithLayers", "MapCreated"]) {
     expect(schemas[name].allOf!.map(part => part.$ref), name).toContain("#/components/schemas/MapPresence");
   }

@@ -14,7 +14,7 @@ export { mapHistory, undoChange, redoChange, type MapWithHistory } from "./map-h
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { canReach, mayFileInto, requireFilingDestination, requirePermitted, requireReachable } from "@/lib/auth/reach";
 import { listReachableMaps } from "@/lib/metadata/map-queries";
-import { mapPresencesOf, type Presence } from "@/lib/reach-presence";
+import { mapPresencesOf, type MapPresence } from "@/lib/reach-presence";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { removeTileArtifacts } from "@/lib/tiles/build";
@@ -206,7 +206,7 @@ export function allMaps(scope: AccountScope): MapRecord[] {
  * project it is in (null = not in one), its owner and its SQL home. The
  * reference is deliberately not on MapRecord, so the published snapshot's
  * revision never observes a membership change. */
-export interface MapOverview extends MapRecord, Presence, DocumentFacts, PictureListing {
+export interface MapOverview extends MapRecord, Omit<MapPresence, "publishToken">, DocumentFacts, PictureListing {
   layerCount: number;
   layerColors: string[];
   hasThumbnail: boolean;

@@ -138,6 +138,38 @@ describe("listing maps over reach", () => {
   });
 });
 
+describe("a map whose owner is deactivated", () => {
+  type Read = { id: string; ownerDeactivated?: boolean };
+  const setStatus = (id: string, status: string) => db.prepare("UPDATE accounts SET status = ? WHERE id = ?").run(status, id);
+  /** What each reader is told, by its own read and by the listing. */
+  async function told(account: string, id: string) {
+    const read = (await call(route.map, "GET", input(account, `/api/maps/${id}`), { id })).body as Read;
+    const listed = ((await list(account)).body as Read[]).find(map => map.id === id)!;
+    return [read.ownerDeactivated, listed.ownerDeactivated];
+  }
+
+  it("says so to everyone who reads or lists it, and only then", async () => {
+    expect(await told("ada", "M")).toEqual([false, false]);
+    for (const account of ["pat", "edd", "viv"]) expect(await told(account, "M"), account).toEqual([false, false]);
+    setStatus("ada", "deactivated");
+    for (const account of ["pat", "edd", "viv"]) {
+      expect(await told(account, "M"), account).toEqual([true, true]);
+      // Pat's own map in the same project is not Ada's.
+      expect(await told(account, "PM"), account).toEqual([false, false]);
+    }
+    setStatus("ada", "active");
+    expect(await told("viv", "M")).toEqual([false, false]);
+  });
+
+  it("is not the project's owner being deactivated, and a copy of the map is the copier's own", async () => {
+    setStatus("pat", "deactivated");
+    expect(await told("edd", "M")).toEqual([false, false]);
+    expect(await told("edd", "PM")).toEqual([true, true]);
+    const copy = await call(route.duplicate, "POST", input("edd", "/api/maps/PM/duplicate", "POST"), { id: "PM" });
+    expect(copy.body).toMatchObject({ owner: { sqlName: "edd" }, ownerDeactivated: false });
+  });
+});
+
 describe("a publication's token", () => {
   const TOKEN = "token-shared-map-000000";
   it("is read by the map's owner alone: everyone else who reaches the map reads that it is published, and since when", async () => {
@@ -163,10 +195,10 @@ describe("a publication's token", () => {
   it("stays out of what an editor's own changes answer", async () => {
     const renamed = await call(route.map, "PATCH", withFixtureRevision(input("edd", "/api/maps/M", "PATCH", { name: "Renamed" }), readEditRevision({ kind: "map", id: "M" })?.editRevision), { id: "M" });
     expect(renamed.status).toBe(200);
-    expect(renamed.body).toMatchObject({ name: "Renamed", publishToken: null, published: true });
+    expect(renamed.body).toMatchObject({ name: "Renamed", publishToken: null, published: true, ownerDeactivated: false });
     const undone = await call(route.undo, "POST", withFixtureRevision(input("edd", "/api/maps/M/undo", "POST"), readEditRevision({ kind: "map", id: "M" })!.editRevision!), { id: "M" });
     expect(undone.status).toBe(200);
-    expect(undone.body).toMatchObject({ name: "Shared map", publishToken: null, published: true });
+    expect(undone.body).toMatchObject({ name: "Shared map", publishToken: null, published: true, ownerDeactivated: false });
     for (const answer of [renamed, undone]) expect(answer.text).not.toContain(TOKEN);
   });
 });

@@ -101,6 +101,14 @@ export function accountLabels(ids: Iterable<string | null>, db: Database = metad
   return new Map(rows.map(row => [row.id, { name: row.name, sqlName: row.sql_name }]));
 }
 
+/** Which of these accounts are not active: what they own is read-only for
+ * everyone. */
+export function inactiveAccounts(ids: Iterable<string>, db: Database = metadataDb()): Set<string> {
+  const rows = db.prepare("SELECT id FROM accounts WHERE status <> 'active' AND id IN (SELECT value FROM json_each(?))")
+    .all(JSON.stringify([...new Set(ids)])) as { id: string }[];
+  return new Set(rows.map(row => row.id));
+}
+
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
