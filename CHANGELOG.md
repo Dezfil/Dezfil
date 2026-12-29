@@ -30,6 +30,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their
   heading. In a narrow window, and on a phone, it shows what fits beside the names.
+- Deleting a map that is published, or that other people see, asks first and says who
+  loses it and that its link stops working. A draft nobody else sees still goes on the
+  second click.
 - **Publish map** on a card and in a row of **Maps** has a globe for its sign.
 - A map without a picture says "No preview" on its card, where a compass stood that
   looked like a picture of something.

@@ -43,11 +43,12 @@ async function readPeople(id: string): Promise<ProjectPersonWire[] | null> {
 
 function resolve(id: string): Promise<ProjectPersonWire[] | null> {
   const known = cache.get(id);
-  return known ? Promise.resolve(known) : ask(id);
+  return known ? Promise.resolve(known) : askProjectPeople(id);
 }
 
-/** Asks the server, sharing a read of the same project already on its way. */
-function ask(id: string): Promise<ProjectPersonWire[] | null> {
+/** Asks the server who is in a project now, sharing a read of the same project
+ * already on its way; null where that cannot be read. */
+export function askProjectPeople(id: string): Promise<ProjectPersonWire[] | null> {
   const pending = inflight.get(id);
   if (pending) return pending;
   const started = generation;
@@ -126,7 +127,7 @@ export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string,
     const read = () => {
       const mine = ++round;
       for (const id of wanted) {
-        void ask(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
+        void askProjectPeople(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
       }
     };
     const again = () => {

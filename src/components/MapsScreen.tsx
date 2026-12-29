@@ -31,7 +31,7 @@ import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects, type ScopeProject } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
@@ -46,6 +46,7 @@ import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import { useLimitMark, useRuleRefusal } from "./use-instance-rules";
+import { useMapDelete } from "./use-map-delete";
 import gallery from "./gallery.module.css";
 import styles from "./MapsScreen.module.css";
 import { readList } from "./read-failure";
@@ -54,7 +55,7 @@ import type { PictureBasemaps } from "@/lib/picture-credit";
 type Filter = "all" | "published" | "drafts";
 export type MapsSort = "edited" | "created" | "name";
 const MAPS_SORTS = ["edited", "created", "name"] as const;
-
+const NO_PROJECTS: ScopeProject[] = [];
 
 /** The listing. */
 function fetchMaps(scope?: string): Promise<MapOverview[]> {
@@ -128,7 +129,6 @@ export function MapsScreen({
     "edited",
     MAPS_SORTS,
   );
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   // The 14-A dialog's subject and the stated outcome.
@@ -174,26 +174,16 @@ export function MapsScreen({
     }
   }, [router, scope]);
 
-  const deleteMap = useCallback(async (item: MapOverview) => {
-    const { id } = item;
-    setDeletingId(id);
-    try {
-      const response = await fetch(`/api/maps/${id}`, { method: "DELETE", headers: editHeaders(item) });
-      if (!response.ok) throw new Error(await readApiError(response));
-      mutate((w) => ({
-        ...w,
-        all: w.all.filter((m) => m.id !== id),
-        scoped: w.scoped.filter((m) => m.id !== id),
-      }));
+  const ownMaps = useMemo(() => (world?.all ?? []).filter((m) => !ownedByOther(m.owner, me)), [world, me]);
+  const deletion = useMapDelete({
+    maps: ownMaps,
+    projects: world?.projects ?? NO_PROJECTS,
+    onDeleted: ({ id }) => {
+      mutate((w) => ({ ...w, all: w.all.filter((m) => m.id !== id), scoped: w.scoped.filter((m) => m.id !== id) }));
       setActionError(null);
-    } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "The map couldn't be deleted.",
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }, [mutate]);
+    },
+    onRefused: setActionError,
+  });
 
   const publishMap = useCallback(
     async (item: MapOverview, name = item.name) => {
@@ -369,8 +359,7 @@ export function MapsScreen({
           hint="Delete map"
           armedHint="Click again to delete permanently"
           question="Delete?"
-          disabled={deletingId === m.id}
-          onConfirm={() => deleteMap(m)}
+          {...deletion.bin(m)}
         />
       )}
     </span>
@@ -679,6 +668,7 @@ export function MapsScreen({
           }}
         />
       )}
+      {deletion.dialog}
       {filing && (
         <AddToProjectDialog
           subject={{
