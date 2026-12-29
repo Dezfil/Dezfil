@@ -13,7 +13,7 @@ export const TABLE_CATALOGUE_PATHS = {
       parameters: [
         query("after", "Exclusive qualifiedName cursor from nextAfter."),
         query("names", "Comma-separated exact names as the caller would type them (qualifiedName), at most 32: a plain name is the caller's own dataset, <sql name>.<name> another owner's. Missing or unreached names answer not_found."),
-        query("project", "Only this reached project's datasets, whoever owns them; none means the caller's own datasets filed in no project at all. An unknown or unreached project answers not_found."),
+        query("project", "Only this reached project's datasets, whoever owns them; none means the caller's own datasets filed in no project at all, unreached the caller's own datasets filed in at least one project the caller does not reach. Any other value is a project's id: that of an unknown project, or of one the caller does not reach, answers not_found."),
         query("limit", "Tables per page, 1 to 32; default 32.", { type: "integer", minimum: 1, maximum: 32 }),
         query("columns", "Columns per table, 0 to 64; default 64. Zero returns identities and recorded facts with the column count.", { type: "integer", minimum: 0, maximum: 64 }),
         query("columnOffset", "Zero-based column cursor, default 0.", { type: "integer", minimum: 0 }),

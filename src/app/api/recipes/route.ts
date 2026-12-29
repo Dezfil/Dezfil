@@ -37,8 +37,8 @@ export async function GET(request: Request) {
       );
     }
     // `?project=` composes with origin: any project the caller reaches, whoever
-    // owns its workflows; an unknown or unreached project answers not found,
-    // never an empty list.
+    // owns its workflows, or one of the two words for the caller's own work; an
+    // unknown or unreached project answers not found, never an empty list.
     const project = projectScope(request);
     const recipes = await Promise.all(
       listRecipes(scope, undefined, {

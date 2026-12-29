@@ -4,6 +4,7 @@ import type { Database } from "better-sqlite3";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireOwnedResource, resourceAbsent } from "@/lib/auth/owned-resource";
 import { canReach, REACHED_PROJECTS, requirePermitted, requireReachable } from "@/lib/auth/reach";
+import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { metadataDb } from "./db";
 import * as recipes from "./recipes";
 export { fileRecipe } from "./owned-projects";
@@ -33,14 +34,16 @@ export function requireRecipe(scope: AccountScope, id: string, db: Database = me
 /** The workflows an account reaches, most recent first: its own, and every
  * workflow filed in a project it owns or belongs to. `project` narrows to one
  * reached project's workflows, whoever owns them; `none` to the account's own
- * workflows filed nowhere. One still filed in a project its owner no longer
- * reaches is filed, not none: its owner can see and withdraw that filing. */
-export function listRecipes(scope: AccountScope, db: Database = metadataDb(), filter: { origin?: recipes.RecipeOrigin; project?: string | "none" } = {}) {
+ * workflows filed nowhere, `unreached` to its own filed in a project it does
+ * not reach: those are filed, not none, and their owner can see and withdraw
+ * that filing. */
+export function listRecipes(scope: AccountScope, db: Database = metadataDb(), filter: { origin?: recipes.RecipeOrigin; project?: string } = {}) {
   const me = requireAccountScope(scope, db);
   const where = [`(owner_id = @me OR project_id IN (${REACHED_PROJECTS}))`, `owner_id IN (SELECT id FROM accounts WHERE status NOT IN ('deleting', 'deleted'))`];
   const args: Record<string, string> = { me };
   if (filter.origin) { where.push("origin = @origin"); args.origin = filter.origin; }
-  if (filter.project === "none") where.push("owner_id = @me AND project_id IS NULL");
+  if (filter.project === NO_PROJECT) where.push("owner_id = @me AND project_id IS NULL");
+  else if (filter.project === UNREACHED_PROJECT) where.push(`owner_id = @me AND project_id IS NOT NULL AND project_id NOT IN (${REACHED_PROJECTS})`);
   else if (filter.project) {
     requireReachable(scope, "project", filter.project, db);
     where.push("project_id = @project"); args.project = filter.project;

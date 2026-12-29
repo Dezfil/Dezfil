@@ -241,11 +241,11 @@ The API calls a workflow a recipe: workflows live under `/api/recipes`. [Share a
 
 ## Lists and paging
 
-Most lists answer everything you reach, in one answer. Add `?project=<PROJECT_ID>` to keep one project's items, or `?project=none` to keep your own items that are in no project.
+Most lists answer everything you reach. Add `?project=<PROJECT_ID>` for one project's items, `?project=none` for your own in none, or `?project=unreached` for your own in one you cannot open.
 
 | Operation | How it pages |
 |---|---|
-| `GET /api/catalogue/tables` | `limit`: datasets per page, 1 to 32, default 32. `after`: the `nextAfter` of the page before. `columns`: columns per dataset, 0 to 64, default 64. `columnOffset`: the column to continue from. It takes `project` too. |
+| `GET /api/catalogue/tables` | `limit`: datasets per page, 1 to 32, default 32. `after`: the `nextAfter` of the page before. `columns`: columns per dataset, 0 to 64, default 64. `columnOffset`: the column to continue from. Also takes `project`. |
 | `GET /api/operations/runs` | `limit`: how many runs, newest first; 100 by default, at most 1,000. |
 | `GET /api/maps`, `GET /api/tables`, `GET /api/recipes` and every other list | No paging. `project` narrows the first three. |
 
@@ -259,7 +259,7 @@ curl -s "http://localhost:3000/api/catalogue/tables?limit=1" -H "Authorization: 
 {"tables":[{"id":"<DATASET_ID>","name":"world_cities","qualifiedName":"world_cities",...,"columnCount":6,"nextColumnOffset":null}],"total":2,"nextAfter":"world_cities"}
 ```
 
-Yours lists your own datasets.
+Yours lists your datasets.
 
 - `total` counts every dataset that matches, on all pages.
 - `nextAfter` is the last name on this page. Send it as `after=world_cities` for the next page. It is `null` on the last page.

@@ -206,9 +206,11 @@ it("reports one's own filing in a project one no longer reaches, by identity, an
   for (const path of ["/api/maps", "/api/recipes", "/api/tables"]) {
     const scope = (paths[path].get.parameters as unknown as { name: string; description: string }[]).find(p => p.name === "project")!;
     expect(scope.description, path).toContain("filed in no project at all");
+    expect(scope.description, path).toContain('"unreached" narrows to the caller\'s own items filed in at least one project the caller does not reach');
   }
   const catalogue = (paths["/api/catalogue/tables"].get.parameters as unknown as { name: string; description: string }[]).find(p => p.name === "project")!;
   expect(catalogue.description).toContain("filed in no project at all");
+  expect(catalogue.description).toContain("unreached the caller's own datasets filed in at least one project the caller does not reach");
   for (const name of ["list_maps", "get_map", "list_recipes", "get_recipe", "list_tables", "inspect_table", "read_table_catalogue"]) {
     expect(JSON.stringify(tool(name).outputSchema), name).toMatch(own);
   }

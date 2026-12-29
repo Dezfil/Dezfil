@@ -22,9 +22,11 @@ export const PROJECT_SCOPE_PARAM = {
     "caller reaches, its own or one shared with it, whoever owns what " +
     'is filed there; "none" narrows to the caller\'s own items filed ' +
     "in no project at all (one still filed in a project the caller no " +
-    "longer reaches is not none). Omitted, everything the caller reaches " +
-    "answers. An unknown or unreached project is not found, never an " +
-    "empty list.",
+    'longer reaches is not none); "unreached" narrows to the caller\'s own ' +
+    "items filed in at least one project the caller does not reach, " +
+    "such as one they left. Omitted, everything the caller reaches " +
+    "answers. The id of an unknown project, or of one the caller does not " +
+    "reach, is not found, never an empty list.",
 };
 
 export const PROJECT_PATHS = {

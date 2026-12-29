@@ -2,6 +2,7 @@ import { metadataDb } from "./db";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { REACHED_PROJECTS, requireReachable } from "@/lib/auth/reach";
+import { namesProject, NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 
 export interface CatalogueQuery {
   after?: string;
@@ -31,7 +32,7 @@ export interface CatalogueRecord {
 export function catalogueRecords(scope: AccountScope, query: CatalogueQuery) {
   const db = metadataDb();
   const me = requireAccountScope(scope, db);
-  if (query.project && query.project !== "none") requireReachable(scope, "project", query.project, db);
+  if (namesProject(query.project)) requireReachable(scope, "project", query.project, db);
   const reached = `SELECT t.id, t.name, t.file, t.row_count, t.geometry_column, t.geometry_type, t.crs_assumed, t.owner_id,
       CASE WHEN t.owner_id = @me THEN t.name ELSE a.sql_name || '.' || t.name END AS qualified,
       a.name AS owner_name, a.sql_name AS owner_sql_name, a.picture_version AS owner_picture_version
@@ -45,10 +46,12 @@ export function catalogueRecords(scope: AccountScope, query: CatalogueQuery) {
     if (found.length !== query.names.length) throw resourceAbsent();
     predicates.push("r.qualified IN (SELECT value FROM json_each(@names))");
   }
-  if (query.project === "none") {
+  if (query.project === NO_PROJECT) {
     // One's own dataset filed in a project one no longer reaches is filed:
     // its memberships name that project, and its owner can withdraw it.
     predicates.push("r.owner_id = @me AND NOT EXISTS (SELECT 1 FROM project_datasets p WHERE p.table_id = r.id)");
+  } else if (query.project === UNREACHED_PROJECT) {
+    predicates.push(`r.owner_id = @me AND EXISTS (SELECT 1 FROM project_datasets p WHERE p.table_id = r.id AND p.project_id NOT IN (${REACHED_PROJECTS}))`);
   } else if (query.project) {
     predicates.push("EXISTS (SELECT 1 FROM project_datasets p WHERE p.table_id = r.id AND p.project_id = @project)");
     args.project = query.project;

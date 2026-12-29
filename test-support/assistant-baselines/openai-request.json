@@ -1982,7 +1982,7 @@
         "properties": {
           "project": {
             "type": "string",
-            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none). Omitted, everything the caller reaches answers. An unknown or unreached project is not found, never an empty list."
+            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none); \"unreached\" narrows to the caller's own items filed in at least one project the caller does not reach, such as one they left. Omitted, everything the caller reaches answers. The id of an unknown project, or of one the caller does not reach, is not found, never an empty list."
           }
         }
       },
@@ -3106,7 +3106,7 @@
           },
           "project": {
             "type": "string",
-            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none). Omitted, everything the caller reaches answers. An unknown or unreached project is not found, never an empty list."
+            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none); \"unreached\" narrows to the caller's own items filed in at least one project the caller does not reach, such as one they left. Omitted, everything the caller reaches answers. The id of an unknown project, or of one the caller does not reach, is not found, never an empty list."
           }
         }
       },
@@ -3897,7 +3897,7 @@
         "properties": {
           "project": {
             "type": "string",
-            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none). Omitted, everything the caller reaches answers. An unknown or unreached project is not found, never an empty list."
+            "description": "Narrow to one project's members by project id: any project the caller reaches, its own or one shared with it, whoever owns what is filed there; \"none\" narrows to the caller's own items filed in no project at all (one still filed in a project the caller no longer reaches is not none); \"unreached\" narrows to the caller's own items filed in at least one project the caller does not reach, such as one they left. Omitted, everything the caller reaches answers. The id of an unknown project, or of one the caller does not reach, is not found, never an empty list."
           }
         }
       },
@@ -8436,7 +8436,7 @@
           },
           "project": {
             "type": "string",
-            "description": "Only this reached project's datasets, whoever owns them; none means the caller's own datasets filed in no project at all. An unknown or unreached project answers not_found."
+            "description": "Only this reached project's datasets, whoever owns them; none means the caller's own datasets filed in no project at all, unreached the caller's own datasets filed in at least one project the caller does not reach. Any other value is a project's id: that of an unknown project, or of one the caller does not reach, answers not_found."
           },
           "limit": {
             "type": "integer",

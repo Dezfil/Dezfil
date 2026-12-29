@@ -97,6 +97,38 @@ describe("a removed member's own work filed in the project", () => {
     expect(absent.status).toBe(404);
   });
 
+  it("lists her own work in a project she is not in under the word for it, each as the whole list has it, and nobody else's to anybody", async () => {
+    const lists = [
+      [route.tables, "/api/tables", customers.id], [route.catalogue, "/api/catalogue/tables?columns=0", customers.id],
+      [route.maps, "/api/maps", mapId], [route.recipes, "/api/recipes?origin=workflow", workflowId],
+    ] as const;
+    const asked = (url: string) => `${url}${url.includes("?") ? "&" : "?"}project=unreached`;
+    // Her work that is in no project, or in one she is in, is not in it.
+    const scope = testAccountScope(undefined, "ada");
+    createMap(scope, "Loose map"); createMap(scope, "Own project's map", "Q");
+    for (const [load, url, id] of lists) {
+      const whole = await rows("ada", load, url);
+      const found = await rows("ada", load, asked(url));
+      expect(found.map((row) => row.id), url).toEqual([id]);
+      expect(found[0], url).toEqual(find(whole, id));
+      const { status, body } = await call("ada", load, asked(url));
+      expect(status, url).toBe(200);
+      // Neither the project's name nor its owner's is anywhere in the answer.
+      expect(JSON.stringify(body), url).not.toMatch(/Project B|"bo"|"cy"/);
+      // Dee reads the dataset through Q, Cy and Bo all of it through B: no
+      // answer tells any of them of a project besides the ones they are in.
+      for (const other of ["bo", "cy", "dee"]) expect(await rows(other, load, asked(url)), `${other} ${url}`).toEqual([]);
+    }
+    expect((await call("dee", route.catalogue, "/api/catalogue/tables?columns=0&project=unreached")).body).toMatchObject({ total: 0 });
+  });
+
+  it("takes the word for no project's id, and an upload for no destination", async () => {
+    const upload = await call("ada", route.tables, "/api/tables?project=unreached", "POST");
+    expect([upload.status, (upload.body as { error: { code: string } }).error.code]).toEqual([400, "invalid_request"]);
+    expect((await call("ada", route.maps, "/api/maps?project=Unreached")).status).toBe(404);
+    expect((await call("ada", route.maps, "/api/maps?project=")).body).toMatchObject({ error: { message: '"project" must be a project id, "none" or "unreached" when given.' } });
+  });
+
   it("names to nobody else a project they do not reach", async () => {
     expect(find(await rows("dee", route.tables, "/api/tables"), customers.id)?.projectIds).toEqual(["Q"]);
     expect(find(await rows("dee", route.catalogue, "/api/catalogue/tables?columns=0"), customers.id)?.projectIds).toEqual(["Q"]);
@@ -111,6 +143,8 @@ describe("a removed member's own work filed in the project", () => {
     expect(find(await rows("ada", route.tables, "/api/tables"), customers.id)?.projectIds).toEqual(["Q"]);
     expect(find(await rows("ada", route.maps, "/api/maps?project=none"), mapId)?.projectId).toBeNull();
     expect(find(await rows("ada", route.recipes, "/api/recipes?origin=workflow&project=none"), workflowId)?.projectId).toBeNull();
+    for (const [load, url] of [[route.tables, "/api/tables?project=unreached"], [route.maps, "/api/maps?project=unreached"],
+      [route.recipes, "/api/recipes?project=unreached"]] as const) expect(await rows("ada", load, url), url).toEqual([]);
     for (const [load, url, params] of [[route.table, "/api/tables/ada.customers", { name: "ada.customers" }],
       [route.map, `/api/maps/${mapId}`, { id: mapId }], [route.recipe, `/api/recipes/${workflowId}`, { id: workflowId }]] as const) {
       const gone = await call("cy", load, url, "GET", params);

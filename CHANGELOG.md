@@ -18,6 +18,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`ownerDeactivated`).
 - Each step in a map's history answer names the layer or map it changed (`name`), a
   removed layer by the name it had.
+- The API's lists of maps, workflows and datasets take `project=unreached` beside
+  `project=none`. It keeps your own work in a project you cannot open, such as one you
+  left.
 
 ### Changed
 

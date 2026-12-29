@@ -12,7 +12,8 @@ import { requireAllowedStyleAddress, requireOfferedBasemap, requireOfferedLibrar
 export { requireMap, mapWithLayers, readMap, requireMapFor, mapWithLayersFor, requireOwnMap, ownMapWithLayers, ownsMap } from "./map-access";
 export { mapHistory, undoChange, redoChange, type MapWithHistory } from "./map-history";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
-import { canReach, mayFileInto, requireFilingDestination, requirePermitted, requireReachable } from "@/lib/auth/reach";
+import { canReach, mayFileInto, reachableProjectIds, requireFilingDestination, requirePermitted, requireReachable } from "@/lib/auth/reach";
+import { namesProject, NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { listReachableMaps } from "@/lib/metadata/map-queries";
 import { mapPresencesOf, type MapPresence } from "@/lib/reach-presence";
 import { randomUUID } from "node:crypto";
@@ -221,10 +222,10 @@ function cssColor(c: { r: number; g: number; b: number; a: number }): string {
  * The maps the acting account reaches: its own and every map filed in a
  * project it owns or belongs to. `project` narrows to one reachable
  * project's maps, whoever owns them; `none` to the account's own maps that
- * are filed nowhere. One still filed in a project its owner no longer
- * reaches names that project and is not none.
+ * are filed nowhere, `unreached` to its own filed in a project it does
+ * not reach: those name that project and are not none.
  */
-export async function mapsOverview(scope: AccountScope, project?: string | "none"): Promise<MapOverview[]> {
+export async function mapsOverview(scope: AccountScope, project?: string): Promise<MapOverview[]> {
   const maps = listedMaps(scope, project);
   const pictured = await servedThumbnails(scope, maps.map((m) => m.id));
   // The picture reads await files, so access is checked again after them,
@@ -232,21 +233,22 @@ export async function mapsOverview(scope: AccountScope, project?: string | "none
   // meanwhile refuses as before, and a map no longer reached drops out.
   return metadataDb().transaction(() => {
     requireAccountScope(scope);
-    if (project && project !== "none") requireReachable(scope, "project", project);
+    if (namesProject(project)) requireReachable(scope, "project", project);
     return maps
       .filter((m) => canReach(scope, "map", m.id))
       .map((m) => ({ ...m, ...pictureListing(m.id, pictured.has(m.id), m.updatedAt), hasThumbnail: pictured.has(m.id), thumbnailBasemap: pictured.get(m.id) ?? null }));
   })();
 }
 
-function listedMaps(scope: AccountScope, project?: string | "none"): Omit<MapOverview, "hasThumbnail" | "thumbnailBasemap" | keyof PictureListing>[] {
+function listedMaps(scope: AccountScope, project?: string): Omit<MapOverview, "hasThumbnail" | "thumbnailBasemap" | keyof PictureListing>[] {
   // An unknown or unreachable project refuses — a silently empty list
   // would read as an empty project.
   return metadataDb().transaction(() => {
   requireAccountScope(scope);
-  if (project && project !== "none") requireReachable(scope, "project", project);
+  if (namesProject(project)) requireReachable(scope, "project", project);
   const entries = listReachableMaps(scope);
   const presences = mapPresencesOf(scope, entries);
+  const projects = project === UNREACHED_PROJECT ? reachableProjectIds(scope) : null;
   return entries
     .map((entry, i) => {
       const layers = listLayers(entry.map.id);
@@ -261,9 +263,11 @@ function listedMaps(scope: AccountScope, project?: string | "none"): Omit<MapOve
     .filter((m, i) =>
       project === undefined
         ? true
-        : project === "none"
+        : project === NO_PROJECT
           ? m.projectId === null && entries[i].ownerId === scope.accountId
-          : m.projectId === project,
+          : projects
+            ? m.projectId !== null && entries[i].ownerId === scope.accountId && !projects.has(m.projectId)
+            : m.projectId === project,
     );
   })();
 }
