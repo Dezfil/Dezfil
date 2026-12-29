@@ -7,8 +7,9 @@ import type { RecipeSummary } from "../builder/drawer/recipe-model";
 import { GeometryProvenance } from "../GeometryProvenance";
 import { InfoIcon } from "../ui/icons";
 import { focusForNow } from "../ui/focus-for-now";
-import { releaseLine, type ReleaseList } from "./overture-release";
+import { releaseLine } from "./overture-release";
 import { copiedFrom, originLine, originState } from "./table-origin";
+import { useReleases } from "./use-releases";
 import { useRerun } from "./use-rerun";
 import styles from "./TableOrigin.module.css";
 
@@ -24,28 +25,6 @@ function useTools(wanted: boolean): Tools | null {
     return () => { left = true; };
   }, [wanted]);
   return tools;
-}
-
-/** Overture's releases, asked for only on the page of one's own Overture
- * table: each question may go on to Overture. */
-function useReleases(wanted: boolean): ReleaseList | null {
-  const [list, setList] = useState<ReleaseList | null>(null);
-  useEffect(() => {
-    if (!wanted) return;
-    let left = false;
-    void (async () => {
-      try {
-        const response = await fetch("/api/imports/overture/releases");
-        if (!response.ok) return;
-        const read = (await response.json()) as ReleaseList;
-        if (!left) setList(read);
-      } catch {
-        // Not known, so nothing is said about it; Refresh still works.
-      }
-    })();
-    return () => { left = true; };
-  }, [wanted]);
-  return list;
 }
 
 /** More letters than three lines hold on a phone. */

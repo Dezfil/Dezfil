@@ -294,6 +294,40 @@ describe("Overture's releases", () => {
     await show({ table: older, recipes: [] });
     expect(lines()).toEqual(["Overture places · release 2026-11-18.0"]);
   });
+
+  it("claims the latest one only as long as the list is just read, and asks again when the page is looked at", async () => {
+    answers[RELEASES] = list(4);
+    await show({ table: own, recipes: [] });
+    expect(lines()[1]).toBe(LATEST);
+    await look("hidden");
+    await pass(2 * HOUR - 60_000);
+    expect(lines()[1]).toBe(LATEST);
+    await pass(2 * 60_000);
+    // Four hours old when it came, six now.
+    expect(lines()).toHaveLength(1);
+    await pass(HOUR);
+    expect(count(RELEASES)).toBe(1);
+    answers[RELEASES] = list(0);
+    await look("visible");
+    expect(count(RELEASES)).toBe(2);
+    expect(lines()[1]).toBe(LATEST);
+  });
+
+  it("goes on offering a newer one from a list that has grown old", async () => {
+    answers[RELEASES] = list(4);
+    await show({ table: older, recipes: [] });
+    answers[RELEASES] = () => new Response("<html>", { status: 502 });
+    await pass(3 * HOUR);
+    expect(lines()[1]).toBe("Release 2026-12-16.0 is out.Update to it");
+  });
+
+  it("does not ask without end while the list stays old", async () => {
+    answers[RELEASES] = list(9, "earlier");
+    await show({ table: own, recipes: [] });
+    await pass(10 * HOUR);
+    expect(lines()).toHaveLength(1);
+    expect(count(RELEASES)).toBe(1);
+  });
 });
 
 it("the chip with the age opens the exact time on a press, and closes it", async () => {

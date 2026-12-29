@@ -1,4 +1,4 @@
-import { compareReleases } from "@/lib/overture/release-order";
+import { compareReleases, RELEASES_FRESH_MS } from "@/lib/overture/release-order";
 
 /** Overture's releases as the server knows them. */
 export interface ReleaseList {
@@ -6,6 +6,15 @@ export interface ReleaseList {
   /** Read from Overture within the last hours, or one that was read before,
    * or the one that came with the server. */
   source: "fresh" | "earlier" | "built_in";
+  /** When Overture gave it; null for the built-in one. */
+  readAt: string | null;
+}
+
+/** How much longer a list counts as just read, at a time on the clock that
+ * wrote its reading time. */
+export function freshForMs({ source, readAt }: ReleaseList, now: number): number {
+  const age = source === "fresh" && readAt !== null ? now - Date.parse(readAt) : NaN;
+  return Number.isNaN(age) ? 0 : Math.min(RELEASES_FRESH_MS, Math.max(0, RELEASES_FRESH_MS - age));
 }
 
 /** How one's own Overture table stands to Overture's releases. A newer one is
