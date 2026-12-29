@@ -81,7 +81,7 @@ You should see an **Assign H3 cells** tile linked to the filter, writing `world_
 
 ![The Run all dialog: 2 nodes run in this order, Filter rows writing world_cities_filter_rows and Assign H3 cells writing world_cities_filter_rows_h3_cell, with Cancel and Run 2 nodes](../images/use/workflows-run-all.webp)
 
-You should see **running** and a count of nodes beside the button, then **Completed · 2 nodes**. Each node's tile shows a check mark. The results band opens under the canvas on **Messages**, the log of every run.
+You should see **Running · 0 of 2 done** at the top, left of the undo button, then **Completed · 2 nodes**. Each node's tile shows a check mark. The results band opens under the canvas on **Messages**, the log of every run.
 
 While a run is going, **Run all** turns into **Cancel**. A workflow runs one run at a time.
 
@@ -190,13 +190,19 @@ To take one node out, click **Remove node** at the foot of its panel. The dialog
 
 **A node's run buttons are greyed out, and the line under them says "A run is in flight."** A run is going, perhaps started by someone else. Wait for it, or click **Cancel** at the top right.
 
-**A run is refused with "Too many operations are already queued".** The instance is busy. Click **Retry** once other runs finish.
+**A run is refused with "Too many operations are already queued".** The instance is busy. Click **Try again** once other runs finish.
 
 **Nothing on the canvas moves or links, and it says "Canvas locked".** Click **unlock**. A reload also starts the canvas unlocked.
 
-**A change is not kept, and the canvas says "This item has changed. Reload it before trying again."** The page holds an older copy of the workflow: someone else changed it, or you ran a node you had edited. Click **Reload** at the top of the canvas, click **Reload** again to confirm, then make the change again.
+**The canvas says "Couldn’t confirm that the run started".** The connection broke before the answer came, so the run may be going. Click **Look again**: it reads the runs and starts nothing.
 
-**A panel says "You can view this but cannot make this change."** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**. Everyone sees a workflow this way while its owner's account is deactivated.
+**The canvas says that somebody "saved a newer version of this workflow".** Your page holds the version before it, so your last changes are not saved. They stay on the canvas, marked **Unsaved**. Click **Reload…** to see each of them. Copy the text you want to keep, click **Drop my changes and reload**, then make the changes again.
+
+**The canvas says "Couldn’t save your last change".** The change is on your page and not on the server. Click **Try again**. While the server is only busy, the page tries again by itself.
+
+**The canvas says "Read-only for now".** The account of the workflow's owner is deactivated. An admin can turn it back on. Until then nobody can change the workflow, and its Editors can still run it. **Make a copy** gives you a workflow of your own.
+
+**A panel says "You can view this but cannot make this change."** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**.
 
 ## Next steps
 

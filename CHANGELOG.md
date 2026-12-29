@@ -7,6 +7,30 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A workflow in the API says whether its owner's account is deactivated
+  (`ownerDeactivated`), and each step names other people's latest outputs of it, the
+  ones you can reach (`otherOutputs`).
+
+### Changed
+
+- When a save on a workflow is refused, the canvas names who saved the newer version and
+  what of yours is not saved, and before a reload it lists each change, with your text to
+  copy. A save, a new name or a run that failed says so in a card beside the canvas's
+  buttons and can be tried again there.
+- A workflow you cannot change offers **Make a copy**. While its owner's account is
+  deactivated it says so, and who can turn the account back on.
+- How a run goes stands left of the undo button, so no button moves while it runs, and
+  **Run all** is off until there is a step to run.
+
+### Fixed
+
+- A run whose start got no answer is no longer offered again: the page looks whether it
+  is going, and otherwise says that it may be.
+- "Couldn't cancel the run" stays until you act on it. The next look at the run took it
+  away after a second.
+
 ## [0.12.0]
 
 ### Changed
