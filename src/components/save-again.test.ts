@@ -190,6 +190,17 @@ it("takes a save for stored that broke only after it was", async () => {
   expect((await saved).kind).toBe("found");
 });
 
+it.each(["cut", "busy"] as const)("knows nothing of a save that broke until a read is answered: %s", async (lost) => {
+  const outcome = vi.fn(), saved = save().then((answer) => { outcome(answer.kind); return answer; });
+  patch()[0].refuse(500, "internal", "No."); await turn();
+  if (lost === "cut") read()[0].cut(); else read()[0].refuse(503, "later", "Come back later.");
+  await turn(1_000);
+  expect(outcome).not.toHaveBeenCalled();
+  read()[0].ok({ name: "new" });
+  expect((await saved).kind).toBe("found");
+  expect(w.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+});
+
 it("sends again when the read is refused, so that the save hears the refusal itself", async () => {
   const saved = save();
   patch()[0].cut(); await turn();

@@ -266,8 +266,10 @@ describe("the whisper an inverse's failure raised is cleared when the inverse is
     await c.w.settle();
     c.w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: { steps: [reading("n1", { input: "points", distance: 200, name: "n1" })] } });
     await c.w.settle();
-    // The PATCH lands on the server, which then answers with a failure.
+    // The PATCH is on its way to the server, which answers with a failure and
+    // has nothing of it when it is asked: it lands a moment later.
     c.w.pending("PATCH", `/api/recipes/${W}/steps/n1`)[0].refuse(500, "internal", "Couldn't save the change.");
+    await c.w.unchanged(W);
     await undo;
     expect(c.whispers.at(-1)?.kind).toBe("failed");
     const retry = c.retryOffered();

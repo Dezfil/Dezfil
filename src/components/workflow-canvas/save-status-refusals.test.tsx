@@ -163,6 +163,11 @@ it.each(["saved", "refused", "failed", "stale"] as const)("a queued rename leave
     else if (outcome === "stale") rename.refuse(409, "stale_revision", STALE_MESSAGE);
     else rename.refuse(outcome === "failed" ? 500 : 400, outcome === "failed" ? "internal" : "invalid", "The name could not be filed.");
   });
+  // A server that broke over the name may have stored it: it is asked.
+  if (outcome === "failed") await flush(() => {
+    w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, editRevision: "layout" } });
+    w.pending("GET", "/api/recipes/w/layout")[0].ok({ layout: { ...page.layout, editRevision: "layout" } });
+  });
   if (outcome === "stale") {
     await flush(() => {
       w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, name: "Theirs", editRevision: "foreign" } });

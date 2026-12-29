@@ -36,7 +36,7 @@ describe("the production layout save coordinator", () => {
     const moved = { positions: { n1: { x: 48, y: 40 } }, notes };
     if (queued) coordinator.save(moved);
     w.pending("PUT", `/api/recipes/${W}/layout`)[0].refuse(500, "internal", "The server failed.");
-    await w.settle();
+    await w.unchanged(W);
     if (!queued) {
       expect(states.at(-1)?.kind).toBe("failed");
       coordinator.save(moved);
@@ -93,7 +93,7 @@ describe("the production layout save coordinator", () => {
     const first = w.pending("PUT", `/api/recipes/${W}/layout`)[0];
     expect(first.body).toEqual({ steps: { n1: { x: 48, y: 40 } }, sources: {}, notes: [] });
     first.refuse(500, "internal", "The server failed.");
-    await w.settle();
+    await w.unchanged(W);
     const failed = states.at(-1);
     expect(failed?.kind).toBe("failed");
     if (!failed || failed.kind !== "failed") throw new Error("the failed save offered no Retry");
