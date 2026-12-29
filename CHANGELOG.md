@@ -36,6 +36,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A table without geometry offers **Set geometry** once: beside the two columns that look
+  like coordinates, or at the top of its page. The page opens on **Data preview**, and on
+  the map as soon as the geometry is there.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their

@@ -87,30 +87,3 @@
 .readout span[data-warn] {
   color: var(--warn);
 }
-
-/* The plate's door (01): the drawn button beside the sentence. */
-.door {
-  margin-left: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--text-label);
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.door:hover {
-  background: var(--accent-bright);
-}
-
-.door svg {
-  width: 14px;
-  height: 14px;
-  color: inherit;
-}

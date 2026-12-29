@@ -67,11 +67,13 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 /** Settle one hand-held promise inside React's act, and let its chain run. */
 const settle = <T,>(d: Deferred<T>, value: T) => act(async () => { d.resolve(value); await flush(); });
 
-describe("the dataset page reached at its open-with-panel address", () => {
+describe("the dataset page, mounted", () => {
   let host: ReturnType<typeof installDomHost>;
   let container: HostElement;
   let root: ReturnType<typeof createRoot>;
   beforeEach(() => {
+    for (const list of [fake.reads, fake.inspects, fake.previews, fake.sets]) list.length = 0;
+    vi.clearAllMocks();
     host = installDomHost();
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
       if (String(input) !== "/api/tables/trips") throw new Error(`unexpected fetch ${String(input)}`);
@@ -89,8 +91,65 @@ describe("the dataset page reached at its open-with-panel address", () => {
     host.uninstall();
   });
 
+  const dock = () => container.querySelector("[data-set-geometry-panel]");
+  const doors = () => container.querySelectorAll("[data-set-geometry-door]").map((b) => b.getAttribute("data-set-geometry-door"));
+  const door = (which: string) => container.querySelector(`[data-set-geometry-door="${which}"]`)!;
+  const button = (name: string) => container.querySelectorAll("button").find((b) => b.textContent === name)!;
+  const front = () => container.querySelectorAll('[role="tab"]').find((t) => t.getAttribute("aria-selected") === "true")?.textContent;
+  const press = (b: HostElement) => act(async () => { b.focus(); b.click(); await flush(); });
+  const pair = { ...inspection().candidates[0], columns: ["lon", "lat"], format: "pair", strength: "weak", orientations: [{ lon: "lon", lat: "lat" }] } as unknown as NonNullable<TableInspection["geometryCandidates"]>[number];
+
+  it("offers Set geometry once: beside the guess, at the top after Not now, and nowhere while the panel is open; the pressed button turns", async () => {
+    await act(async () => root.render(<TableDetailScreen name="trips" />));
+    await settle(fake.reads[0], read({ ...before, geometryCandidates: [pair] }));
+    expect(front()).toBe("Data preview");
+    expect(doors()).toEqual(["strip"]);
+    await press(button("Not now"));
+    expect(doors()).toEqual(["primary"]);
+    await press(door("primary"));
+    expect(door("primary").getAttribute("aria-busy")).toBe("true");
+    expect(host.document.activeElement).toBe(dock());
+    await settle(fake.inspects[0], inspection());
+    expect(dock()).not.toBeNull();
+    expect(doors()).toEqual([]);
+    await press(button("Cancel"));
+    expect(doors()).toEqual(["primary"]);
+    expect(host.document.activeElement).toBe(door("primary"));
+    expect(door("primary").hasAttribute("aria-busy")).toBe(false);
+  });
+
+  it("turns the button beside the guess when that one was pressed", async () => {
+    await act(async () => root.render(<TableDetailScreen name="trips" />));
+    await settle(fake.reads[0], read({ ...before, geometryCandidates: [pair] }));
+    await press(door("strip"));
+    expect(doors()).toEqual(["strip"]);
+    expect(door("strip").getAttribute("aria-busy")).toBe("true");
+    expect(button("Not now").disabled).toBe(true);
+  });
+
+  it("opens somebody else's table without geometry on its rows, with nothing to set", async () => {
+    await act(async () => root.render(<TableDetailScreen name="trips" />));
+    await settle(fake.reads[0], read({ ...before, geometryCandidates: [pair], qualifiedName: "ada.trips" }));
+    expect(front()).toBe("Data preview");
+    expect(doors()).toEqual([]);
+  });
+
+  it("brings the map to the front once after Apply", async () => {
+    await act(async () => root.render(<TableDetailScreen name="trips" />));
+    await settle(fake.reads[0], read(before));
+    await press(door("primary"));
+    await settle(fake.inspects[0], inspection());
+    await settle(fake.previews[0], answer);
+    expect(front()).toBe("Data preview");
+    await press(button("Apply"));
+    await settle(fake.sets[0], { table: { ...after, geometryCandidates: [] } as unknown as GeometrySetResult["table"], revision: "r2", currentChoice: wkt, mode: "set", extent: [1, 2, 3, 4] });
+    await settle(fake.reads[1], read(after));
+    expect(front()).toBe("Map preview");
+    await press(container.querySelectorAll('[role="tab"]')[1]);
+    expect(front()).toBe("Data preview");
+  });
+
   it("opens the panel once through the address; after Apply closes it, the re-read that remounts the detail leaves it closed", async () => {
-    const dock = () => container.querySelector("[data-set-geometry-panel]");
     await act(async () => root.render(<TableDetailScreen name="trips" openGeometry />));
     expect(fake.reads).toHaveLength(1);
     await settle(fake.reads[0], read(before));

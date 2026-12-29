@@ -100,12 +100,14 @@ test("the preview map survives a theme flip in place on every host", async ({
   });
 
   await test.step("Data Explorer, Map preview, a table without geometry", async () => {
+    // Such a table opens on its rows; its map is one press away.
     await page.goto(`/tables/${plain}`);
-    await expect(page.getByText("This table has no geometry column.")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("tab", { name: "Map preview" }).click({ timeout: 20_000 });
+    await expect(page.getByText("This table has no geometry yet.")).toBeVisible();
     await expectLanded(page);
     await flipAndSurvive(page, consoleErrors);
     await flipAndSurvive(page, consoleErrors);
-    await expect(page.getByText("This table has no geometry column.")).toBeVisible();
+    await expect(page.getByText("This table has no geometry yet.")).toBeVisible();
   });
 
   await test.step("SQL workspace, the result's map", async () => {
@@ -260,8 +262,8 @@ function contrast(a: string, b: string) {
 const alpha = (rgb: string) => channels(rgb)[3] ?? 1;
 
 // the no-geometry refusal is stated, not whispered. The
-// sentence is the API's and stays byte-identical (the step above asserts
-// it); what changes is measured here in both themes from the rendered
+// step above asserts the sentence; what changes is measured here in both
+// themes from the rendered
 // notice: a mark beside the sentence, the body colour rather than the
 // muted one, on an opaque plate that holds its own contrast. The loading
 // message shares the notice element and must still read as loading, so it
@@ -274,17 +276,23 @@ test("the preview's no-geometry refusal reads at the body colour on a plate, in 
   const consoleErrors = trackConsole(page);
   await page.goto("/data");
   const { name: plain } = await seedCsv(page, T("plate"), "name,value\nonly,1\n");
+  const { name: points } = await seedFile(
+    page,
+    `${T("held")}.geojson`,
+    readFileSync(path.join(FIXTURES_DIR, "stations.geojson")),
+    "application/geo+json",
+  );
 
   // Hold the features read so the loading state stands still to be read.
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await context.route(`**/api/tables/${plain}/features*`, async (route) => {
+  await context.route(`**/api/tables/${points}/features*`, async (route) => {
     await held;
     await route.continue();
   });
-  await page.goto(`/tables/${plain}`);
+  await page.goto(`/tables/${points}`);
   const loading = page.getByText("Reading features…");
   await expect(loading).toBeVisible({ timeout: 20_000 });
   const loadingPaint = await loading.evaluate((el) => {
@@ -299,13 +307,15 @@ test("the preview's no-geometry refusal reads at the body colour on a plate, in 
   expect(loadingPaint.mark, "loading carries no mark").toBe(false);
   release();
 
-  await expect(page.getByText("This table has no geometry column.")).toBeVisible({ timeout: 20_000 });
+  await page.goto(`/tables/${plain}`);
+  await page.getByRole("tab", { name: "Map preview" }).click({ timeout: 20_000 });
+  await expect(page.getByText("This table has no geometry yet.")).toBeVisible();
   for (const theme of ["light", "dark"] as const) {
     if ((await appliedTheme(page)) !== theme) {
       await toggle(page).click();
       await expect.poll(() => appliedTheme(page)).toBe(theme);
     }
-    await expect(page.getByText("This table has no geometry column.")).toBeVisible();
+    await expect(page.getByText("This table has no geometry yet.")).toBeVisible();
     const paint = await refusalPaint(page);
     expect(paint.mark, `${theme}: a mark beside the sentence`).toBe(true);
     expect(paint.text, `${theme}: the sentence at the body colour`).toBe(paint.body);

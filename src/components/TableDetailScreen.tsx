@@ -27,6 +27,8 @@ import { SetGeometryPanel } from "./set-geometry/SetGeometryPanel";
 import { canSetGeometry } from "./set-geometry/eligibility";
 import { ProposalStrip, proposedPair } from "./set-geometry/ProposalStrip";
 import { useSetGeometryPanel } from "./set-geometry/use-set-geometry-panel";
+import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "./table-page/geometry-door";
+import { usePanelFocus } from "./table-page/use-panel-focus";
 import {
   IconAddToMap,
   IconMap,
@@ -54,8 +56,6 @@ import { ErrorNote } from "./ui/ErrorNote";
 import { PostgisProvenance } from "./connections/PostgisProvenance";
 import { formatExactTime, formatRelativeTime } from "./when";
 import styles from "./TableDetailScreen.module.css";
-
-type Tab = "map" | "data";
 
 /** The dataset detail: header with chips and actions, then two
  * tabs — the table's features on a map, and its first rows. */
@@ -90,7 +90,8 @@ export function TableDetailScreen({
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [addToMap, setAddToMap] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("map");
+  // Until the reader picks a preview, the table decides which one stands.
+  const [chosenTab, setTab] = useState<TablePageTab | null>(null);
   // **Where a derived dataset came from, on the surface a user inspects its
   // features from**. Without it this screen shows an operation's output as an
   // anonymous table: the name of the step that wrote it lives only in the
@@ -105,6 +106,11 @@ export function TableDetailScreen({
     setError(null);
     setVersion((v) => v + 1);
   }, []);
+  // The shapes are new, so the map comes to the front, once.
+  const applied = useCallback(() => {
+    setTab("map");
+    reread();
+  }, [reread]);
 
   const { state: tableState, retry: retryTable } = useAsync<TableInspection>(
     async () => {
@@ -124,7 +130,7 @@ export function TableDetailScreen({
   const panel = useSetGeometryPanel({
     name,
     table: { geometryColumn: read?.geometryColumn ?? null, crsAssumed: read?.crsAssumed ?? false },
-    onApplied: reread,
+    onApplied: applied,
     onOpen: showGeometryData,
     onPlaced: showGeometryMap,
   });
@@ -185,7 +191,7 @@ export function TableDetailScreen({
   return (
     <TableDetail
       table={table}
-      tab={tab}
+      tab={chosenTab ?? openingTab(table)}
       setTab={setTab}
       error={error}
       setError={setError}
@@ -228,8 +234,8 @@ function TableDetail({
   openGeometry,
 }: {
   table: TableInspection;
-  tab: Tab;
-  setTab: (tab: Tab) => void;
+  tab: TablePageTab;
+  setTab: (tab: TablePageTab) => void;
   error: string | null;
   setError: (error: string | null) => void;
   deleting: DeletableTable | null;
@@ -250,15 +256,30 @@ function TableDetail({
   // click, whichever door opened it, rather than nothing until it lands.
   const opening = panel.state.phase === "opening";
   const answer = panelOpen ? panel.state.preview.answer : null;
-  // The doors: only where the API accepts the dataset's source.
-  const doors = canSetGeometry(table);
+  // Only where the API accepts the dataset's source, and to its owner.
+  const canSet = canSetGeometry(table);
   // The proposal strip over the page's own read: the first weak
   // pair candidate; Not now removes it for this visit.
   const proposal =
-    doors && table.geometryColumn === null
+    canSet && table.geometryColumn === null
       ? proposedPair(table.geometryCandidates)
       : null;
   const [proposalDismissed, setProposalDismissed] = useState(false);
+  const door = geometryDoor({
+    geometryColumn: table.geometryColumn,
+    canSet,
+    guess: proposal !== null,
+    dismissed: proposalDismissed,
+    panelOpen,
+  });
+  // The button that was pressed is the one that turns until the panel is there.
+  const [pressed, setPressed] = useState<GeometryDoor | null>(null);
+  const openFrom = (from: GeometryDoor, ...options: Parameters<typeof panel.open>) => {
+    setPressed(from);
+    panel.open(...options);
+  };
+  const busyDoor = opening ? pressed : null;
+  usePanelFocus(panel.state, pressed);
   // The address opens the panel once per dataset, however often the
   // detail mounts; a dataset the API refuses shows the page as shipped
   // with the refusal in its note.
@@ -291,10 +312,11 @@ function TableDetail({
             <CrsChip
               table={table}
               onOpen={
-                canSetGeometry(table)
-                  ? () => panel.open(null, { markProjection: true })
+                canSet
+                  ? () => openFrom("crs", null, { markProjection: true })
                   : undefined
               }
+              busy={busyDoor === "crs"}
             />
             <HeaderChip table={table} />
             <span className={gallery.chip}>
@@ -320,7 +342,7 @@ function TableDetail({
               Add to a map
             </button>
           ) : (
-            doors && (
+            door === "primary" && (
               // The list pages' add button (ListHeading), so the slot reads
               // as one family with Add data and New map. While the
               // inspection is read the door is busy the way the kit's
@@ -328,13 +350,13 @@ function TableDetail({
               <button
                 type="button"
                 className={gallery.primary}
-                onClick={() => panel.open()}
+                onClick={() => openFrom("primary")}
                 disabled={opening}
-                aria-busy={opening || undefined}
+                aria-busy={busyDoor === "primary" || undefined}
                 data-set-geometry-door="primary"
               >
                 <GeoPinIcon />
-                {opening && <Spinner size={12} tone="current" />}
+                {busyDoor === "primary" && <Spinner size={12} tone="current" />}
                 Set geometry
               </button>
             )
@@ -385,10 +407,12 @@ function TableDetail({
         </div>
       </div>
 
-      {proposal && !proposalDismissed && !panelOpen && (
+      {proposal && door === "strip" && (
         <ProposalStrip
           pair={proposal}
-          onSetGeometry={(seed) => panel.open(seed)}
+          disabled={opening}
+          busy={busyDoor === "strip"}
+          onSetGeometry={(seed) => openFrom("strip", seed)}
           onNotNow={() => setProposalDismissed(true)}
         />
       )}
@@ -408,7 +432,8 @@ function TableDetail({
         )}
         <GeometryProvenance
           record={table.geometryRecord}
-          onChange={canSetGeometry(table) ? () => panel.open() : undefined}
+          onChange={canSet ? () => openFrom("change") : undefined}
+          busy={busyDoor === "change"}
         />
         <TableRunState
           // A failed read answers `[]` with an error beside it; ownership
@@ -490,11 +515,7 @@ function TableDetail({
                 <TablePreviewMap
                   name={table.qualifiedName}
                   crsAssumed={table.crsAssumed}
-                  onSetGeometry={
-                    doors && table.geometryColumn === null
-                      ? () => panel.open()
-                      : undefined
-                  }
+                  hasGeometry={table.geometryColumn !== null}
                 />
               )}
             </TabPanel>

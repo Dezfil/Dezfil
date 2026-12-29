@@ -56,7 +56,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/data");
     await seedCsv(page, name, 'id,payload\n1,"LINESTRING (10 20, 11 21)"\n2,bad\n');
     await page.goto(`/tables/${name}`);
-    await expect(page.getByRole("tab", {name:"Map preview"})).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", {name:"Data preview"})).toHaveAttribute("aria-selected", "true");
     const opened = gate(), checked = gate(), applied = gate();
     const route = `/api/tables/${name}/geometry`;
     let failApply = true;
@@ -91,13 +91,13 @@ for (const theme of ["light", "dark"] as const) {
     await expect(dock.getByRole("alert")).toContainText("The synthetic write failed.");
     await dock.getByRole("button", {name:"Apply", exact:true}).click();
     await expect(dock).toHaveCount(0);
-    await expect(page.getByRole("tab", {name:"Data preview"})).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", {name:"Map preview"})).toHaveAttribute("aria-selected", "true");
     // Change, the assumed-CRS chip, and the address all use the same door.
     for (const selector of ['[data-set-geometry-door="change"]', '[data-set-geometry-door="crs"]']) {
-      await page.getByRole("tab", {name:"Map preview"}).click();
       await page.locator(selector).click();
       await expect(page.getByRole("tab", {name:"Data preview"})).toHaveAttribute("aria-selected", "true");
       await dock.getByRole("button", {name:"Cancel", exact:true}).click();
+      await page.getByRole("tab", {name:"Map preview"}).click();
     }
     await page.goto(`/tables/${name}?geometry=set`);
     await expect(dock).toBeVisible();

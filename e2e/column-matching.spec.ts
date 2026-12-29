@@ -170,10 +170,10 @@ test.describe("column matching", () => {
     await expect(dialog(page)).toHaveCount(0);
     await expect(notice(page)).toContainText("3 tables ready.");
     expect((await inspect(page, c)).geometryColumn).toBeNull();
-    // the plain table is fixable on its page doors.
+    // the plain table is fixable on its page.
     await page.goto(`/tables/${a}`);
     await expect(page.getByRole("heading", { level: 1, name: a })).toBeVisible();
-    await expect(page.locator('[data-set-geometry-door="primary"]')).toBeVisible();
+    await expect(page.locator("[data-set-geometry-door]")).toHaveCount(1);
     clean(errors);
   });
 

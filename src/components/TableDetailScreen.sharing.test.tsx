@@ -50,9 +50,7 @@ describe("the dataset page's owner-only actions", () => {
       geometryColumn: null, geometryType: null,
       geometryCandidates: [{ format: "pair", strength: "weak", sourceRetained: true, columns: ["x", "y"] }],
     } as unknown as Partial<TableInspection>;
-    const withoutOwn = markup({ ...own, ...pairs });
-    expect(withoutOwn).toContain('data-set-geometry-door="primary"');
-    expect(withoutOwn).toContain('data-set-geometry-door="strip"');
+    expect(markup({ ...own, ...pairs })).toContain('data-set-geometry-door="strip"');
     // With geometry whose projection was assumed, the CRS chip is the door.
     expect(markup({ ...own, crsAssumed: true })).toContain('data-set-geometry-door="crs"');
     expect(markup({ ...theirs, ...pairs })).not.toContain("data-set-geometry-door");

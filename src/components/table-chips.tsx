@@ -3,6 +3,7 @@
 import type { DataTable } from "./api";
 import { classOfTable, geometryKindWord } from "./geometry-class";
 import { GeometryIcon, geometryKind } from "./gallery-icons";
+import { Spinner } from "./Spinner";
 import { CaretIcon } from "./ui/icons";
 import { templateSentence } from "./template-sentence";
 import gallery from "./gallery.module.css";
@@ -155,7 +156,7 @@ export const CRS_DOOR_TIP_ACTION = "Click to choose the projection.";
  * shows the drawn tooltip on hover and keyboard focus, and opens the panel with the
  * projection field marked. Cards and rows pass nothing and keep the
  * shipped chip. */
-export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => void }) {
+export function CrsChip({ table, onOpen, busy = false }: { table: DataTable; onOpen?: () => void; busy?: boolean }) {
   if (!table.crsAssumed) return null;
   if (!onOpen) {
     return (
@@ -173,11 +174,12 @@ export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => vo
         type="button"
         className={`${gallery.chipWarn} ${gallery.chipDoor}`}
         onClick={onOpen}
+        aria-busy={busy || undefined}
         aria-describedby="crs-chip-tip"
         data-set-geometry-door="crs"
       >
         WGS 84 assumed
-        <CaretIcon />
+        {busy ? <Spinner size={10} tone="current" /> : <CaretIcon />}
       </button>
       <span className={gallery.tip} role="tooltip" id="crs-chip-tip">
         {CRS_DOOR_TIP}

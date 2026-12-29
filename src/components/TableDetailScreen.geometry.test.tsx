@@ -93,7 +93,8 @@ it("a No geometry upload or URL import carries Set geometry in the primary slot;
   const strip = none("upload", [pair]);
   expect(strip).toContain("data-proposal-strip");
   expect(strip.replace(/<[^>]+>/g, "")).toContain("column07 and column06 look like coordinates.");
-  expect(strip).toContain('data-set-geometry-door="primary"');
+  // One door: beside the guess, and none at the top.
+  expect(strip.match(/data-set-geometry-door="[a-z]+"/g)).toEqual(['data-set-geometry-door="strip"']);
   expect(none("upload", [{ ...pair, columns: ["column01"], format: "wkt", orientations: undefined }])).not.toContain("data-proposal-strip");
   expect(none("upload", [{ ...pair, strength: "strong" }])).not.toContain("data-proposal-strip");
   expect(none("sketch", [pair])).not.toContain("data-proposal-strip");
