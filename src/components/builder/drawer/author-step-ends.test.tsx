@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountForm } from "@/components/testing/field-host";
 import { DocumentEditorContext } from "../../document-editor-context";
 import { DocumentSequence } from "../../document-sequence";
+import { QueryLimitProvider } from "../QueryLimitProvider";
+import { answerLimitMs } from "./answer-limit";
 import { runEndWords } from "./run-end";
 import { useAuthorStep, type AuthorOutcome, type AuthorStepPort } from "./use-author-step";
 
@@ -13,7 +15,7 @@ const PATHS = {
   recipe: "POST /api/recipes",
   step: "POST /api/recipes/r/steps",
   start: "POST /api/recipes/r/steps/s/run",
-  history: "GET /api/operations/runs?subject=s&limit=1",
+  runs: "GET /api/recipes/r/runs",
   run: "GET /api/operations/runs/job",
   table: "GET /api/tables/out",
   layer: "POST /api/maps/map/layers",
@@ -23,6 +25,11 @@ type Part = keyof typeof PATHS;
 const refusal = (code: string, message: string, status = 409) => () => Response.json({ error: { code, message } }, { status });
 const broke = refusal("internal", "An unexpected server error occurred.", 500);
 const proxy = (status: number) => () => new Response("<html>", { status });
+/** The line hangs: nothing comes, and nothing breaks. */
+const hang = () => new Promise<Response>(() => {});
+const QUERY_LIMIT = 10_000;
+/** The server's longest answer, in seconds. */
+const LONGEST = answerLimitMs(QUERY_LIMIT) / 1000;
 const cut = () => { throw new TypeError("Failed to fetch"); };
 
 let form: ReturnType<typeof mountForm>;
@@ -32,7 +39,7 @@ let calls: string[];
 let settledCalls: number;
 let began: number;
 /** What each part answers instead of its good answer, and between which seconds. */
-let answers: Partial<Record<Part, () => Response>>;
+let answers: Partial<Record<Part, () => Response | Promise<Response>>>;
 let line: { from: number; to: number };
 /** When the run ends, in seconds. */
 let endsAt: number;
@@ -41,11 +48,13 @@ const good: Record<Part, () => Response> = {
   recipe: () => Response.json({ recipe: { id: "r", editRevision: "1" } }),
   step: () => Response.json({ step: { id: "s" }, editRevision: "2" }),
   start: () => Response.json({ run: { id: "run", members: [{ jobId: "job" }] } }, { status: 202 }),
-  history: () => Response.json({ runs: [{ id: "job", state: "running" }] }),
+  runs: () => listed({ state: "running", jobId: "job" }),
   run: () => Response.json({ run: { id: "job", ...(second() >= endsAt ? { state: "succeeded", output: { id: "t", name: "out" } } : { state: "running" }) } }),
   table: () => Response.json({ geometryColumn: "geom", geometryType: "POLYGON", rowCount: 3 }),
   layer: () => Response.json({ id: "layer" }, { status: 201 }),
 };
+/** The recipe's runs, with the step's own as it stands, or none. */
+const listed = (member: object | null) => Response.json({ runs: member ? [{ members: [{ stepId: "s", state: "pending", jobId: null, stoppedBy: null, stoppedReason: null, ...member }] }] : [] });
 const second = () => (Date.now() - began) / 1000;
 
 function Probe({ openIn, hand }: { openIn: number | null; hand: (now: AuthorStepPort) => void }) {
@@ -56,21 +65,27 @@ function Probe({ openIn, hand }: { openIn: number | null; hand: (now: AuthorStep
 const onSettled = () => { settledCalls += 1; };
 /** The drawer, open in a session or closed. */
 const drawer = (openIn: number | null) => (
-  <DocumentEditorContext.Provider value={{ sequence, request: sequence.writeFetch, turn: (work) => work() }}>
-    <Probe openIn={openIn} hand={(now) => { port = now; }} />
-  </DocumentEditorContext.Provider>
+  <QueryLimitProvider ms={QUERY_LIMIT}>
+    <DocumentEditorContext.Provider value={{ sequence, request: (input, init) => sequence.enqueue(() => sequence.writeFetch(input, init)), turn: (work) => work() }}>
+      <Probe openIn={openIn} hand={(now) => { port = now; }} />
+    </DocumentEditorContext.Provider>
+  </QueryLimitProvider>
 );
 
 beforeEach(async () => {
   form = mountForm();
   calls = []; settledCalls = 0; answers = {}; line = { from: Infinity, to: Infinity }; endsAt = 0;
   const fetcher = async (path: RequestInfo | URL, init?: RequestInit) => {
+    // The browser sends nothing for a question that was given up before.
+    if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const call = `${init?.method ?? "GET"} ${String(path)}`;
     calls.push(call);
     const part = (Object.keys(PATHS) as Part[]).find((key) => PATHS[key] === call);
     if (!part) throw new Error(`Unexpected call: ${call}`);
     if (second() >= line.from && second() < line.to) return cut();
-    return (answers[part] ?? good[part])();
+    const given = (answers[part] ?? good[part])();
+    // As the browser does it, a question that was given up ends there.
+    return Promise.race([given, new Promise<never>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))))]);
   };
   vi.stubGlobal("fetch", vi.fn(fetcher));
   sequence = new DocumentSequence("map");
@@ -98,6 +113,7 @@ async function run(seconds = 200): Promise<{ outcome: AuthorOutcome | null; said
 const count = (part: Part) => calls.filter((call) => call === PATHS[part]).length;
 
 const KEPT = "Buffer didn’t finish. Your settings are kept, so you can run it again.";
+const OPEN = "Buffer may still finish. Look in Data before you run it again.";
 const LOST = "The connection was lost. Buffer may still finish. Look in Data before you run it again.";
 const NOT_ADDED = "Buffer made the dataset out, but it could not be added to this map. You find it in Data.";
 const UNKNOWN = "Buffer made the dataset out. It is not known whether it is on this map. Reload the page to see.";
@@ -121,12 +137,13 @@ describe("a run that does not", () => {
     ["the queue is full", { start: refusal("operation_queue_full", "20 operations are already waiting to run.", 503) }, "20 operations are already waiting to run.", null],
     ["the server breaks before it runs", { recipe: broke }, KEPT, "An unexpected server error occurred."],
     ["nothing answers before it runs", { step: cut }, KEPT, "The server did not answer."],
-    ["a proxy turns the start away", { start: proxy(503) }, KEPT, "The server is busy. Try again in a moment."],
+    ["a proxy answers for the start, and no run is to be seen", { start: proxy(503), runs: () => listed(null) }, OPEN, "The server is busy. Try again in a moment."],
     ["the run fails with its own reason", { run: () => Response.json({ run: { state: "failed", error: { code: "sql_error", message: "Buffer could not run on this data: no." } } }) }, "Buffer could not run on this data: no.", null],
     ["the run breaks", { run: () => Response.json({ run: { state: "failed", error: { code: "internal", message: "An unexpected server error occurred." } } }) }, KEPT, "An unexpected server error occurred."],
     ["the run is cancelled elsewhere", { run: () => Response.json({ run: { state: "cancelled" } }) }, "The run was cancelled.", null],
     ["the layer is refused", { layer: refusal("invalid_request", "This layer cannot be drawn.", 400) }, NOT_ADDED, "This layer cannot be drawn."],
     ["the answer about the layer is a proxy's", { layer: proxy(502) }, UNKNOWN, null],
+    ["a proxy is busy with the layer", { layer: proxy(503) }, UNKNOWN, null],
     ["the answer about the dataset never comes", { table: proxy(504) }, UNKNOWN, null],
   ])("%s", async (_name, over, sentence, detail) => {
     answers = over;
@@ -155,22 +172,42 @@ describe("the connection is cut", () => {
     expect(port.running).toBeNull();
   });
 
-  it("over the start, and the run began: its history has it, and it is followed", async () => {
-    answers = { start: cut };
-    const { outcome } = await run();
-    expect(count("history")).toBe(1);
-    expect(count("start")).toBe(1);
-    expect(outcome?.layerId).toBe("layer");
+  it.each([["the line is cut", cut], ["a proxy is busy", proxy(503)], ["a proxy gave up", proxy(502)]])(
+    "over the start, where %s, and the run began: the recipe's runs have it, and it is followed", async (_name, start) => {
+      answers = { start };
+      const { outcome } = await run();
+      expect(count("runs")).toBe(1);
+      expect(count("start")).toBe(1);
+      expect(outcome?.layerId).toBe("layer");
+    });
+
+  it("over the start, while the run is admitted for longer than a minute: it is waited for", async () => {
+    answers = { start: cut, runs: () => listed(second() < 100 ? {} : { state: "running", jobId: "job" }) };
+    await run(90);
+    expect(port.running).toBe("Buffer");
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(count("layer")).toBe(1);
+    expect(port.failure).toBeNull();
   });
 
-  it("over the start, and nothing began: after a minute of asking it can be run again", async () => {
-    answers = { start: cut, history: () => Response.json({ runs: [] }) };
-    expect((await run()).said).toBe(KEPT);
+  it("over the start, and the run was there and is gone: it was refused, and can be run again", async () => {
+    answers = { start: cut, runs: () => listed(second() < 5 ? {} : null) };
+    expect(await run()).toMatchObject({ said: KEPT, detail: null });
+  });
+
+  it("over the start, and the run stopped before it had a job: its own reason stands", async () => {
+    answers = { start: cut, runs: () => listed({ state: "failed", stoppedBy: "name_taken", stoppedReason: "A table named “out” already exists." }) };
+    expect((await run()).said).toBe("A table named “out” already exists.");
+  });
+
+  it("over the start, and a minute shows no run: nobody claims that nothing began", async () => {
+    answers = { start: cut, runs: () => listed(null) };
+    expect(await run()).toMatchObject({ said: OPEN, detail: "The server did not answer." });
     expect(count("start")).toBe(1);
   });
 
   it("over the start and for good: the run may be there", async () => {
-    answers = { start: cut, history: cut };
+    answers = { start: cut, runs: cut };
     expect((await run()).said).toBe(LOST);
   });
 
@@ -194,6 +231,41 @@ describe("the connection is cut", () => {
     answers = { run: refusal("authentication_required", "Sign in to continue.", 401) };
     expect(await run()).toMatchObject({ said: "Buffer may still finish. Look in Data before you run it again.", detail: "Sign in to continue." });
     expect(count("run")).toBe(1);
+  });
+});
+
+describe("the line hangs without breaking", () => {
+  it("over the start: it is given up after the server's longest answer, never sent again, and the run is followed", async () => {
+    answers = { start: hang };
+    await run(LONGEST - 1);
+    expect(port.running).toBe("Buffer");
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(count("start")).toBe(1);
+    expect(count("layer")).toBe(1);
+    expect(port.running).toBeNull();
+  });
+
+  it("over the layer: nobody claims to know, and it is never sent again", async () => {
+    answers = { layer: hang };
+    const { said } = await run(LONGEST + 20);
+    expect(said).toBe(UNKNOWN);
+    expect(count("layer")).toBe(1);
+    expect(port.running).toBeNull();
+  });
+
+  it("over another change of the map: the layer waits behind it no longer, and is not sent later", async () => {
+    let free = () => {};
+    void sequence.enqueue(() => new Promise<void>((resolve) => { free = resolve; }));
+    expect((await run(LONGEST + 20)).said).toBe(UNKNOWN);
+    expect(port.running).toBeNull();
+    await act(async () => { free(); await vi.advanceTimersByTimeAsync(1_000); });
+    expect(count("layer")).toBe(0);
+  });
+
+  it("before anything runs: it can be run again", async () => {
+    answers = { step: hang };
+    expect((await run(LONGEST + 20)).said).toBe(KEPT);
+    expect(count("start")).toBe(0);
   });
 });
 

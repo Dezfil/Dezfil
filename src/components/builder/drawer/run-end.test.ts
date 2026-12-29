@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOT_TAKEN, runEnd, runEndWords, type RunEnd, type RunTrouble } from "./run-end";
+import { runEnd, runEndWords, type RunEnd, type RunTrouble } from "./run-end";
 
 const MADE = "stations_buffer";
 const said = (end: RunEnd, kept = true) => {
@@ -24,15 +24,12 @@ describe("what is said of a run that did not end as it should", () => {
     ["no answer before it ran", trouble("prepare", null, "The server did not answer."), null, KEPT, "The server did not answer."],
     ["a server that broke before it ran", trouble("prepare", "internal", BROKE), null, KEPT, BROKE],
     ["a server that broke as it started", trouble("start", "internal", BROKE), null, KEPT, BROKE],
-    ["a proxy that turned the start away", trouble("start", NOT_TAKEN, "The server is busy. Try again in a moment."), null, KEPT, "The server is busy. Try again in a moment."],
     ["a run that broke", trouble("run", "internal", BROKE), null, KEPT, BROKE],
-    ["the answer to the start was lost", trouble("start", null, "The server did not answer."), null, LOST, null],
+    ["nobody knows whether the start arrived", trouble("start", null, "The server did not answer."), null, OPEN, "The server did not answer."],
     ["the answers stopped while it ran", trouble("follow", null, "The server did not answer."), null, LOST, null],
-    ["a proxy that answers for the server while it runs", trouble("follow", NOT_TAKEN, "The server is busy. Try again in a moment."), null, LOST, null],
     ["asking is refused while it runs", trouble("follow", "authentication_required", "Sign in to continue."), null, OPEN, "Sign in to continue."],
     ["the layer is refused", trouble("layer", "stale_revision", "This item has changed."), MADE, NOT_ADDED, "This item has changed."],
     ["the server breaks over the layer", trouble("layer", "internal", BROKE), MADE, NOT_ADDED, BROKE],
-    ["a proxy that turned the layer away", trouble("layer", NOT_TAKEN, "The server is busy. Try again in a moment."), MADE, NOT_ADDED, "The server is busy. Try again in a moment."],
     ["the answer about the layer is lost", trouble("layer", null, "The server did not answer."), MADE, UNKNOWN, null],
     ["the answer about the dataset is lost", trouble("read", null, "The server did not answer."), MADE, UNKNOWN, null],
     ["the dataset cannot be read", trouble("read", "internal", BROKE), MADE, UNKNOWN, null],
@@ -42,7 +39,7 @@ describe("what is said of a run that did not end as it should", () => {
 
   it("never says that nothing was made, or gives a reason instead, once the dataset is there", () => {
     for (const part of ["prepare", "start", "run", "follow", "read", "layer"] as const) {
-      for (const code of [null, NOT_TAKEN, "internal", "name_taken", "invalid_request"]) {
+      for (const code of [null, "internal", "name_taken", "invalid_request"]) {
         expect(["not_added", "unknown"]).toContain(runEnd({ part, code, words: "Words." }, MADE).kind);
       }
     }

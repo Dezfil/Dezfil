@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MapBuilder } from "@/components/builder/MapBuilder";
 import { MapReader } from "@/components/reader/MapReader";
 import { LayerDownloadControlProvider } from "@/components/builder/LayerDownloadControlProvider";
+import { QueryLimitProvider } from "@/components/builder/QueryLimitProvider";
 import { deriveLayerDownloadPreparationTimeoutMs } from "@/components/builder/layer-download-control";
 import {
   basemapChoices,
@@ -66,20 +67,22 @@ export default async function MapBuilderPage({
         limits.queryTimeoutMs,
       )}
     >
-      <ScreenDefaultsProvider defaults={instanceDefaults()}>
-        <MapOpeningProvider framed={framed || layer !== undefined}>
-          <PreviewPageProvider start={startingView(instanceDefaults())} operatorPage={operatorPage()}>
-            <MapBuilder
-              mapId={id}
-              initialLayerId={layer ?? null}
-              basemapUrl={basemapUrl()}
-              basemapOverrideUrl={basemapOverrideUrl()}
-              basemapOverrideAttribution={basemapOverrideAttribution()}
-              basemaps={basemapChoices()}
-            />
-          </PreviewPageProvider>
-        </MapOpeningProvider>
-      </ScreenDefaultsProvider>
+      <QueryLimitProvider ms={limits.queryTimeoutMs}>
+        <ScreenDefaultsProvider defaults={instanceDefaults()}>
+          <MapOpeningProvider framed={framed || layer !== undefined}>
+            <PreviewPageProvider start={startingView(instanceDefaults())} operatorPage={operatorPage()}>
+              <MapBuilder
+                mapId={id}
+                initialLayerId={layer ?? null}
+                basemapUrl={basemapUrl()}
+                basemapOverrideUrl={basemapOverrideUrl()}
+                basemapOverrideAttribution={basemapOverrideAttribution()}
+                basemaps={basemapChoices()}
+              />
+            </PreviewPageProvider>
+          </MapOpeningProvider>
+        </ScreenDefaultsProvider>
+      </QueryLimitProvider>
     </LayerDownloadControlProvider>
   );
 }

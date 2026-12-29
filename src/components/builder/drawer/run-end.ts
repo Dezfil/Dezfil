@@ -23,14 +23,10 @@ export type RunPart =
   /** Adding that dataset to the map. */
   | "layer";
 
-/** Stands for a code where a proxy turned the request away: the app never had
- * it, so nothing came of it. */
-export const NOT_TAKEN = "not_taken";
-
 export interface RunTrouble {
   part: RunPart;
-  /** The server's code, or NOT_TAKEN; null when no answer of its own came, so
-   * that nothing is known of what it did. */
+  /** The server's code; null when no answer of its own came, so that nothing
+   * is known of what it did. */
   code: string | null;
   /** Its words, or what is known without them. */
   words: string | null;
@@ -52,15 +48,16 @@ export type RunEnd =
 
 /** Whether the server gave no reason of its own: no answer, or only that it
  * failed. */
-export const withoutReason = (code: string | null): boolean => code === null || code === NOT_TAKEN || code === "internal";
+export const withoutReason = (code: string | null): boolean => code === null || code === "internal";
 
 /** How the run ended, from what went wrong and the dataset it had made. */
 export function runEnd({ part, code, words }: RunTrouble, made: string | null): RunEnd {
   if (made !== null) {
     return part === "layer" && code !== null ? { kind: "not_added", table: made, detail: words } : { kind: "unknown", table: made };
   }
-  if (part === "follow") return code === null || code === NOT_TAKEN ? { kind: "lost" } : { kind: "open", detail: words };
-  if (part === "start" && code === null) return { kind: "lost" };
+  if (part === "follow") return code === null ? { kind: "lost" } : { kind: "open", detail: words };
+  // The recipe answered, and does not show whether the start arrived.
+  if (part === "start" && code === null) return { kind: "open", detail: words };
   return withoutReason(code) || words === null ? { kind: "failed", detail: words } : { kind: "refused", words };
 }
 
