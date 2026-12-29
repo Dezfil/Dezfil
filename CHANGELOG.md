@@ -139,6 +139,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- The assistant's model menu says that more effort is slower and costs more. The first
+  choice there reads **Model’s own setting**, where it read **Default**.
 
 ### Fixed
 

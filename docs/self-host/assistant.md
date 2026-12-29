@@ -108,7 +108,7 @@ To offer a model Dezfil does not list, or other effort levels, add a model catal
 
 - `anthropic` and `openai` each hold a list of models. Leave out a provider you do not change.
 - Each model has exactly `id`, `name` and `efforts`. A model whose `id` Dezfil lists replaces it in its place; a new `id` joins the end of the list.
-- `efforts` are the levels the chip offers after **Default**: `low`, `medium`, `high`, `xhigh` or `max` for Anthropic, and `none`, `minimal`, `low`, `medium`, `high` or `xhigh` for OpenAI. An empty list offers **Default** alone.
+- `efforts` are the levels the chip offers after **Model’s own setting**: `low`, `medium`, `high`, `xhigh` or `max` for Anthropic, and `none`, `minimal`, `low`, `medium`, `high` or `xhigh` for OpenAI. With an empty list the chip's menu has no **Effort** part.
 
 While `DEZFIL_AI_MODELS_ANTHROPIC` or `DEZFIL_AI_MODELS_OPENAI` is set, a model reaches the chip only if the list names it.
 

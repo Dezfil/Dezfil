@@ -52,7 +52,7 @@ Click the small picture to open **The image the model was given**. Whoever runs 
 
 Click an action's line to see the SQL it ran, or the values it used, and the operation's name.
 
-When an action makes a file, a button downloads it, such as **Download the PNG** for a map image or **Download the GeoJSON file** for a layer's data.
+When an action makes a file, a button downloads it, such as **Download the PNG** for a map image.
 
 ## Confirm or cancel an action
 
@@ -119,7 +119,7 @@ On a workflow the assistant only reads: it explains nodes and runs but does not 
 
 ## Choose a model
 
-Where your instance offers more than one model, a button under the box names the model in use. Click it and pick a model under **Model**. Where that model has levels, click the button again and pick one under **Effort**.
+Where your instance offers more than one model, a button under the box names the model in use. Click it and pick a model under **Model**. Where that model has levels, click the button again and pick one under **Effort**. More effort is slower and costs more.
 
 Your choice holds for every page in this browser tab, and a new tab starts with the instance's default.
 
