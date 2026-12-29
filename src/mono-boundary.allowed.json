@@ -935,7 +935,8 @@
     "kind": "sql-name",
     "note": "The node panel's Dataset: the output as the workflow's SQL reads it. The Rows beside it are in the reading face.",
     "elements": [
-      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {step.output?.name ?? outputName}"
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd.kvSql> {fact.value}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {dataset}"
     ]
   },
   {
@@ -960,6 +961,18 @@
     "kind": "sql-name",
     "elements": [
       "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <code> {r.dataset || \"unnamed\"}"
+    ]
+  },
+  {
+    "layer": "mono",
+    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .query",
+    "kind": "sql",
+    "elements": [
+      "src/components/workflow-canvas/NodeFacts.tsx :: NodeFacts <SqlExcerpt.query>"
+    ],
+    "inherits": [
+      "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text}",
+      "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text} #2"
     ]
   },
   {
@@ -1941,7 +1954,9 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .kv dd",
     "elements": [
-      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {step.output?.name ?? outputName}",
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd.kvSql> {fact.value}",
+      "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd> {fact.value}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {dataset}",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {lastRun(step, template)}",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {table ? formatCount(table.rowCount) : \"",
       "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <dd> {facts ? formatCount(facts.rowCount) : m",

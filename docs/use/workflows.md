@@ -196,7 +196,7 @@ To take one node out, click **Remove node** at the end of its panel. The dialog 
 
 **The canvas says "Couldn’t save your last change".** The change is only on your page. Click **Try again**.
 
-**A panel says "You can view this but cannot make this change."** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**. [Workflows with other people](shared-workflows.md) says more.
+**A node's panel shows its settings as text.** You are a **Viewer** in the workflow's project: ask the project's owner to make you an **Editor**. [Workflows with other people](shared-workflows.md) says more.
 
 ## Next steps
 

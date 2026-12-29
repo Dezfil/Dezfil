@@ -34,22 +34,18 @@ export interface ChangedValue {
   now: string;
 }
 
+/** A carried value: "count", "sum(population)", "count as collisions". */
+function showCarried({ aggregate, field, column, as }: { aggregate?: unknown; field?: unknown; column?: unknown; as?: unknown }): string {
+  const of = field ?? column;
+  return `${String(aggregate ?? "")}${of ? `(${String(of)})` : ""}${as ? ` as ${String(as)}` : ""}`;
+}
+
 /** A value as the panel says it: lists joined, aggregates as call syntax. */
 export function showValue(value: unknown): string {
   if (value === undefined || value === null || value === "") return "not set";
   if (Array.isArray(value)) {
     if (value.length === 0) return "none";
-    return value
-      .map((x) =>
-        typeof x === "object" && x !== null
-          ? `${String((x as { aggregate?: unknown }).aggregate ?? "")}${
-              (x as { field?: unknown; column?: unknown }).field ?? (x as { column?: unknown }).column
-                ? `(${String((x as { field?: unknown }).field ?? (x as { column?: unknown }).column)})`
-                : ""
-            }`
-          : String(x),
-      )
-      .join(", ");
+    return value.map((x) => (typeof x === "object" && x !== null ? showCarried(x) : String(x))).join(", ");
   }
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
@@ -82,7 +78,12 @@ function causeSentence(cause: { reason: string; tableName: string }): string {
  * first, then what stops it running, then what its last run did, then
  * what makes it un-current, then the pending edit.
  */
-export function callouts(member: NodeMember, operation: OperationDef | null): Callout[] {
+export function callouts(
+  member: NodeMember,
+  operation: OperationDef | null,
+  /** Whether the reader may run the node, and so be told to. */
+  runs = true,
+): Callout[] {
   const step = member.step;
   const out: Callout[] = [];
   const attempt = step.latestAttempt;
@@ -131,10 +132,7 @@ export function callouts(member: NodeMember, operation: OperationDef | null): Ca
     out.push({ key: "cancelled", tone: "warn", head: "The last run was cancelled.", body: hasOutput ? "The previous output stands." : undefined });
   }
   if (step.conditions.includes("output_missing")) {
-    out.push({ key: "output_missing", tone: "warn", head: "Output deleted.", body: "The dataset this made is gone. Run again to make it." });
-  }
-  if (step.conditions.includes("output_unavailable")) {
-    out.push({ key: "output_unavailable", tone: "plain", head: "Output not available to you." });
+    out.push({ key: "output_missing", tone: "warn", head: "Output deleted.", body: `The dataset this made is gone.${runs ? " Run again to make it." : ""}` });
   }
   if (step.conditions.includes("stale")) {
     out.push({ key: "stale", tone: "warn", head: "Stale.", body: step.causes.map(causeSentence).join(" ") || undefined });
@@ -277,25 +275,4 @@ export function unproducedOutput(name: string | null, graph: CanvasGraph, tables
   if (listedFor(tables, name, graph.home)) return false;
   const m = memberByName(graph, name);
   return m !== null && m.kind === "node" && m.step.output === null;
-}
-
-/**
- * The columns a parameter's saved value names, as a column control offers
- * them: a field's name, a column list's names, a carried value's column.
- * A template's step is shown by what it saved, and its inputs are no one's
- * datasets whose columns a road could read; their types are not known
- * here, so none is given.
- */
-export function savedColumns(value: unknown): { name: string; type: string }[] {
-  const names = typeof value === "string"
-    ? [value]
-    : Array.isArray(value)
-      ? value.flatMap((entry: unknown) =>
-        typeof entry === "string"
-          ? [entry]
-          : entry !== null && typeof entry === "object" && typeof (entry as { field?: unknown }).field === "string"
-            ? [(entry as { field: string }).field]
-            : [])
-      : [];
-  return [...new Set(names.filter((name) => name !== ""))].map((name) => ({ name, type: "" }));
 }

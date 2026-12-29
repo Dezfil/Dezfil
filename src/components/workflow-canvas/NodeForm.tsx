@@ -22,14 +22,13 @@ import { normalName } from "../workflow-producers";
 import { effectiveParameters, type CanvasGraph, type NodeMember } from "./graph";
 import { outputNameTaken, readerAddressOf } from "./home-names";
 import { expectedClass } from "./link-rules";
-import { callouts, currentOption, pickerOptions, savedColumns, unproducedOutput } from "./node-panel-model";
+import { callouts, currentOption, pickerOptions, unproducedOutput } from "./node-panel-model";
 import { InputPicker } from "./InputPicker";
 import { usePanelDraft, type Draft } from "./use-panel-draft";
 import { NodeCallouts } from "./NodeCallouts";
 import { OutputFacts } from "./OutputFacts";
 import { PanelPart, ReadsChips } from "./PanelPart";
 import { useCanvasRecovery } from "./WorkflowRecovery";
-import { useTemplateCanvas } from "./template-canvas";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -79,10 +78,6 @@ export function NodeForm({
   lockReason: string | null;
 }) {
   const { stale } = useCanvasRecovery();
-  // A template's step reads nothing of a dataset's and is never tried: its
-  // data is no one's, and it never runs. Its column parameters show the
-  // columns it saved.
-  const template = useTemplateCanvas() !== null;
   const step = member.step;
   const effective = useMemo(() => effectiveParameters(step), [step]);
 
@@ -153,7 +148,7 @@ export function NodeForm({
   const tableFor = (parameter: OperationParameter): string | null => {
     const port = parameter.ofInput ?? firstInput?.name ?? null;
     const name = port && typeof values[port] === "string" ? (values[port] as string) : null;
-    if (template || !name || unproducedOutput(name, graph, tables)) return null;
+    if (!name || unproducedOutput(name, graph, tables)) return null;
     return readerAddressOf(name, graph, tables);
   };
   const unproducedInputs = operation
@@ -175,7 +170,7 @@ export function NodeForm({
   // The dry run reads the node's parameters in the workflow's context, its
   // SQL home and declared outputs, so the preview binds like the run will.
   const gate = useDryRun(
-    complete && operation && !waitingOn && !template
+    complete && operation && !waitingOn
       ? { operation: operation.id, parameters: withoutName(sent), writtenIn: { kind: "workflow", id: recipeId } }
       : null,
   );
@@ -188,7 +183,7 @@ export function NodeForm({
           {lockReason}
         </p>
       ) : null}
-      <NodeCallouts marks={callouts(member, operation)}>
+      <NodeCallouts step={step} marks={callouts(member, operation)}>
         <Button variant="quiet" size="compact" onClick={discard} disabled={locked} aria-describedby={locked ? LOCK_REASON_ID : undefined} data-discard-edit>
           Discard edit
         </Button>
@@ -261,7 +256,6 @@ export function NodeForm({
                     parameter={parameter}
                     value={values[parameter.name]}
                     ofInputTable={tableFor(parameter)}
-                    givenColumns={template ? savedColumns(values[parameter.name]) : undefined}
                     refusal={refusals[parameter.name]}
                     mark={unsaved(parameter.name)}
                     onChange={(value) => {
@@ -314,52 +308,50 @@ export function NodeForm({
             the action changes a map, never the node. */}
         {produced ? <OutputFacts step={step} outputName={member.outputName} table={producedTable} /> : null}
 
-        {template ? null : (
-          <Held inert={inert} locked={locked}>
-            <div className={styles.sec} data-preview>
-              <h4 className={styles.fieldName}>{produced ? "Would make on the next run" : "Would make"}</h4>
-              {!complete ? (
-                <p className={styles.help} data-preview-blocked>
-                  {missing.length
-                    ? `Choose ${missing.join(", ")}.`
-                    : invalid.length
-                      ? `Fix the ${invalid.join(" and the ")} first.`
-                      : nameIssue
-                        ? "Fix the name first."
-                        : ""}
+        <Held inert={inert} locked={locked}>
+          <div className={styles.sec} data-preview>
+            <h4 className={styles.fieldName}>{produced ? "Would make on the next run" : "Would make"}</h4>
+            {!complete ? (
+              <p className={styles.help} data-preview-blocked>
+                {missing.length
+                  ? `Choose ${missing.join(", ")}.`
+                  : invalid.length
+                    ? `Fix the ${invalid.join(" and the ")} first.`
+                    : nameIssue
+                      ? "Fix the name first."
+                      : ""}
+              </p>
+            ) : waitingOn ? (
+              <p className={styles.help} data-preview-waiting>
+                The preview comes after {waitingOn} is produced.
+              </p>
+            ) : gate.state === "checking" || gate.state === "waiting" ? (
+              <p className={styles.help} role="status" data-preview-checking>
+                Checking what this will produce…
+              </p>
+            ) : gate.state === "refused" ? (
+              <p className={styles.problem} role="alert" data-preview-refusal>
+                {gate.message}
+              </p>
+            ) : (
+              <>
+                <p className={styles.previewLine} role="status" data-preview-line>
+                  <b>{gate.preview.rowCount.toLocaleString()} rows</b>
+                  {" · "}
+                  {resultKindWord(gate.preview.geometry, gate.preview.geometryType, { preview: true })}
                 </p>
-              ) : waitingOn ? (
-                <p className={styles.help} data-preview-waiting>
-                  The preview comes after {waitingOn} is produced.
-                </p>
-              ) : gate.state === "checking" || gate.state === "waiting" ? (
-                <p className={styles.help} role="status" data-preview-checking>
-                  Checking what this will produce…
-                </p>
-              ) : gate.state === "refused" ? (
-                <p className={styles.problem} role="alert" data-preview-refusal>
-                  {gate.message}
-                </p>
-              ) : (
-                <>
-                  <p className={styles.previewLine} role="status" data-preview-line>
-                    <b>{gate.preview.rowCount.toLocaleString()} rows</b>
-                    {" · "}
-                    {resultKindWord(gate.preview.geometry, gate.preview.geometryType, { preview: true })}
+                {gate.preview.warnings.map((w) => (
+                  <p key={w} className={styles.help} role="status" data-preview-warning>
+                    {w}
                   </p>
-                  {gate.preview.warnings.map((w) => (
-                    <p key={w} className={styles.help} role="status" data-preview-warning>
-                      {w}
-                    </p>
-                  ))}
-                </>
-              )}
-              {!complete && expected !== "unknown" ? (
-                <p className={styles.help}>Geometry: {expected === "none" ? "none, a table" : expected}.</p>
-              ) : null}
-            </div>
-          </Held>
-        )}
+                ))}
+              </>
+            )}
+            {!complete && expected !== "unknown" ? (
+              <p className={styles.help}>Geometry: {expected === "none" ? "none, a table" : expected}.</p>
+            ) : null}
+          </div>
+        </Held>
       </PanelPart>
 
       <div className={styles.btnRow}>

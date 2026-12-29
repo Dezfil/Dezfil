@@ -1391,8 +1391,10 @@ button.tableRow {
   font-size: var(--text-label);
 }
 
+/* A name wraps between its words; a long value takes the room it leaves. */
 .kv dt {
   color: var(--fg-muted);
+  overflow-wrap: break-word;
 }
 
 .kv dd {
@@ -1415,6 +1417,35 @@ button.tableRow {
   font-family: var(--font-ui);
   font-size: var(--text-label);
   color: var(--fg-muted);
+}
+
+/* A SQL step's query as text to read and copy, on the ground of a field
+   that is held. */
+.queryFact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-label);
+}
+
+.queryFact dt {
+  color: var(--fg-muted);
+}
+
+.queryFact dd {
+  margin: 0;
+}
+
+.query {
+  padding: 8px 9px;
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
 }
 
 .chips {
@@ -1778,6 +1809,7 @@ span.chip {
 
 .inspector .callout,
 .inspector .kv dd,
+.inspector .query,
 .inspector .columns,
 .inspector .changeRow,
 .inspector .previewLine,

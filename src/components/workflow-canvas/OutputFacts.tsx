@@ -13,7 +13,8 @@ import styles from "./WorkflowCanvas.module.css";
 
 /**
  * The node panel's Output facts with *Add to a map* beside them: the
- * dataset, its rows, its last run, and the door to a map for a spatial
+ * dataset, its rows, its last run (of a node that made none yet the name it
+ * will have, and that no run succeeded), and the door to a map for a spatial
  * dataset, unavailable with the reason for a table, absent for an output
  * the listing no longer holds. Outside the panel's inert fieldsets: the
  * action changes a map, never the node, and stays usable while the node
@@ -24,21 +25,29 @@ import styles from "./WorkflowCanvas.module.css";
 export function OutputFacts({ step, outputName, table }: { step: WorkflowStep; outputName: string; table: TableListing | null }) {
   const [subject, setSubject] = useState<string | null>(null);
   const template = useTemplateCanvas() !== null;
+  const dataset = step.output?.name ?? outputName;
   return (
     <>
       <dl className={styles.kvs} data-output-facts>
-        <div className={styles.kv}>
-          <dt>Dataset</dt>
-          <dd className={styles.kvSql}>{step.output?.name ?? outputName}</dd>
-        </div>
-        <div className={styles.kv}>
-          <dt>Rows</dt>
-          <dd>{table ? formatCount(table.rowCount) : "not listed"}</dd>
-        </div>
-        <div className={styles.kv}>
-          <dt>Last run</dt>
-          <dd data-plain data-last-run>{lastRun(step, template)}</dd>
-        </div>
+        {dataset ? (
+          <div className={styles.kv}>
+            <dt>Dataset</dt>
+            <dd className={styles.kvSql}>{dataset}</dd>
+          </div>
+        ) : null}
+        {step.output ? (
+          <div className={styles.kv}>
+            <dt>Rows</dt>
+            <dd>{table ? formatCount(table.rowCount) : "not listed"}</dd>
+          </div>
+        ) : null}
+        {/* A result the reader may not see says so at the top of the panel. */}
+        {step.conditions.includes("output_unavailable") ? null : (
+          <div className={styles.kv}>
+            <dt>Last run</dt>
+            <dd data-plain data-last-run>{lastRun(step, template)}</dd>
+          </div>
+        )}
       </dl>
       {table && !template ? (
         <div data-output-actions>
