@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { CERTIFICATE_FAILURE, CERTIFICATE_FAILURE_LOCKED } from "@/lib/postgis/certificate-failure";
 import {
-  ASKED, NOT_ASKED, REFUSED, SAVED_AS, SECRETS, STARTS, STRING_FORMS, outcomeOf, tableCases, withMode,
+  ASKED, NOT_ASKED, REFUSED, SAVED_AS, SECRETS, STARTS, STRING_FORMS, asks, outcomeOf, tableCases, withMode,
   type Start, type StringForm,
 } from "@/lib/test-support/connection-string-cases";
 import { mountForm } from "../testing/field-host";
@@ -103,18 +103,64 @@ describe.each(Object.keys(STRING_FORMS) as StringForm[])("a connection URL in th
     }
   }, 60_000);
 
-  it.each(STARTS)("fills nothing when it contradicts itself (%s)", async (start) => {
+  it.each(STARTS)("fills nothing when it contradicts itself, and holds what it asks for (%s)", async (start) => {
     for (const { string, says } of REFUSED) {
       await open(start);
       const before = read();
       await form.type(url(), STRING_FORMS[kind](string));
       expect(form.wrong(url()), JSON.stringify(string)).toBe(says);
-      expect(read()).toBe(before);
-      expect(field(SSL).getAttribute("aria-disabled")).toBeNull();
+      expect(read()).toBe(asks(string) ? "V" : before);
+      expect(field(SSL).getAttribute("aria-disabled")).toBe(asks(string) ? "true" : null);
+      expect(form.main.textContent).not.toContain(NOTICE);
       expect(field("Host").value).toBe(start === "new" ? "" : "prior.example.org");
       for (const secret of SECRETS) expect(form.main.textContent).not.toContain(secret);
     }
   }, 60_000);
+});
+
+describe.each(Object.keys(STRING_FORMS) as StringForm[])("a text that is refused after one that was taken, as %s", (kind) => {
+  const taken = STRING_FORMS[kind]([["channel_binding", "require"]]);
+  const refused = STRING_FORMS[kind]([["channel_binding", "require"], ["sslmode", "disable"]]);
+
+  it.each(STARTS)("keeps both switches, and is not sent until it is corrected or gone (%s)", async (start) => {
+    for (const [then, held] of [[taken, true], ["", false]] as const) {
+      sent = [];
+      await open(start);
+      await form.type(url(), taken);
+      await form.type(field("Connection name"), "City");
+      await form.type(url(), refused);
+      for (const label of [SSL, CHECK]) {
+        expect(said(label)).toBe(LOCKED);
+        click(label, false);
+        await form.settle();
+        expect(read()).toBe("V");
+      }
+      // The fields are full from the text before, and still nothing goes out.
+      expect(field("Host").value).toBe("pasted.example.org");
+      await submit(start);
+      expect(sent).toEqual([]);
+      expect(form.document.activeElement).toBe(url());
+      expect(form.wrong(url())).toMatch(/^This connection string contradicts itself/);
+      await form.type(url(), then);
+      expect(form.wrong(url())).toBeNull();
+      expect(field(CHECK).getAttribute("aria-disabled")).toBe(held ? "true" : null);
+      await submit(start);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ host: "pasted.example.org", ssl: true, sslVerify: true });
+    }
+  });
+
+  it("sends nothing beside a text that asks for nothing and cannot be read", async () => {
+    await open("new");
+    await form.type(url(), taken);
+    await form.type(field("Connection name"), "City");
+    await form.type(url(), "pasted.example.org");
+    expect(field(CHECK).getAttribute("aria-disabled")).toBeNull();
+    await submit("new");
+    expect(sent).toEqual([]);
+    expect(form.wrong(url())).toBe("That does not look like a Postgres URL.");
+    expect(form.document.activeElement).toBe(url());
+  });
 });
 
 describe("the switches after such a URL", () => {

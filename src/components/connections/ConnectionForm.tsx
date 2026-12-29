@@ -11,6 +11,7 @@ import {
   weakerProtection,
 } from "@/lib/postgis/connection-input";
 import { certificateHelp } from "@/lib/postgis/certificate-failure";
+import { CHANNEL_BINDING, demandsChannelBinding } from "@/lib/postgis/protection-parameters";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { readApiError } from "@/components/api";
 import { CHECK_NOTE, LEFT_OUT_NOTICE, LOCKED_BY_URL, missingFields, stillMissing, type MissingFields } from "./connection-form-model";
@@ -171,17 +172,18 @@ export function ConnectionForm({
   /** What a pasted URL filled in, or why it could not be read. */
   const [urlFilled, setUrlFilled] = useState<string | null>(null);
   const [urlProblem, setUrlProblem] = useState<string | null>(null);
-  /** What the URL in the field asks for that Dezfil cannot use. While there
-   * is any, SSL and the certificate check are on and stay on. */
+  /** What the text in the URL field asks for that Dezfil cannot use, also a
+   * text that is refused. While there is any, SSL and the certificate check
+   * are on and stay on. */
   const [leftOut, setLeftOut] = useState<readonly string[]>([]);
   const locked = leftOut.length > 0;
   const [missing, setMissing] = useState<MissingFields>({});
-  /** Counts the presses that found something missing: each leads to the
-   * first of the marked fields. */
+  /** Counts the presses that found something missing or a URL that was
+   * refused: each leads to the first of the marked fields. */
   const [refused, setRefused] = useState(0);
-  const grid = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (refused) grid.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    if (refused) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refused]);
 
   const dirty = JSON.stringify(fields) !== JSON.stringify(initial);
@@ -213,10 +215,12 @@ export function ConnectionForm({
     setUrl(value);
     setUrlFilled(null);
     setUrlProblem(null);
-    // Only a URL that stands in the field holds the switches: without it they
-    // stay on and are the person's again.
-    setLeftOut([]);
-    if (!value.trim()) return;
+    // Only what stands in the field holds the switches: without it they stay
+    // on and are the person's again.
+    if (!value.trim()) {
+      setLeftOut([]);
+      return;
+    }
     try {
       const parsed = parseConnectionUrl(value);
       // A string that says nothing of SSL starts from the defaults, or from
@@ -252,6 +256,11 @@ export function ConnectionForm({
       );
       setPhase({ kind: "idle" });
     } catch (error) {
+      // Nothing is taken from it but this: what an earlier text filled in is
+      // not sent with less than this one asks for.
+      const asks = demandsChannelBinding(value);
+      setLeftOut(asks ? [CHANNEL_BINDING] : []);
+      if (asks) setFields((current) => ({ ...current, ssl: true, sslVerify: true }));
       setUrlProblem(
         error instanceof ConnectionInputError
           ? error.message
@@ -263,7 +272,8 @@ export function ConnectionForm({
   const submit = async () => {
     const empty = missingFields(mode, fields);
     setMissing(empty);
-    if (Object.keys(empty).length > 0) {
+    // Fields beside a URL that was refused are not what the person pasted.
+    if (urlProblem || Object.keys(empty).length > 0) {
       setPhase({ kind: "idle" });
       setRefused((count) => count + 1);
       return;
@@ -285,6 +295,7 @@ export function ConnectionForm({
       const created = await pending;
       setFields((current) => ({ ...current, password: "" }));
       setUrl("");
+      setUrlProblem(null);
       setLeftOut([]);
       setPhase({ kind: "saved", connection: created });
       window.setTimeout(
@@ -310,7 +321,7 @@ export function ConnectionForm({
   );
 
   return (
-    <div className={styles.form}>
+    <div ref={form} className={styles.form}>
       {title ? (
         <h2>{mode === "edit" ? `Edit ${connection?.name ?? "connection"}` : "Connect a PostGIS database"}</h2>
       ) : null}
@@ -325,14 +336,14 @@ export function ConnectionForm({
                 className={styles.mono}
                 value={url}
                 disabled={held}
-                {...fieldError(urlProblem, urlProblemId, locked && urlProblemId)}
+                {...fieldError(urlProblem, urlProblemId, locked && !urlProblem && urlProblemId)}
                 onChange={(event) => fillUrl(event.target.value)}
                 spellCheck={false}
                 autoComplete="off"
                 placeholder="postgres://user:password@host:5432/database?sslmode=verify-full"
               />
             </label>
-            <FieldMessage id={urlProblemId} polite data-tone={locked ? "warn" : undefined}>{locked ? LEFT_OUT_NOTICE : urlProblem}</FieldMessage>
+            <FieldMessage id={urlProblemId} polite data-tone={locked && !urlProblem ? "warn" : undefined}>{urlProblem ?? (locked ? LEFT_OUT_NOTICE : null)}</FieldMessage>
           </div>
           {urlFilled ? (
             <div className={styles.urlFilled}>
@@ -347,7 +358,7 @@ export function ConnectionForm({
         </button>
       )}
 
-      <div ref={grid} className={styles.grid}>
+      <div className={styles.grid}>
         <Field label="Connection name" wide problem={missing.name} problemId={missingId("name")}>
           <TextInput tier="place" value={fields.name} disabled={heldNew} {...needed("name")} onChange={(event) => change("name", event.target.value)} placeholder="City geodata" />
         </Field>

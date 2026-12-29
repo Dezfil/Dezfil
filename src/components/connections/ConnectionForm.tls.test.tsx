@@ -20,7 +20,7 @@ function change(element: ReactElement<Props>, value: string) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("invalid-paste parity in the production form callbacks", () => {
-  it("fills nothing, shows the exact refusal and preserves submission after a refused paste", async () => {
+  it("fills nothing, shows the exact refusal and sends nothing after a refused paste", async () => {
     const send = vi.fn().mockResolvedValue(Response.json({ error: { message: "Source rejected" } }, { status: 502 }));
     vi.stubGlobal("fetch", send);
     const h = new HookHarness(() => ConnectionForm({ mode: "add", onSaved: vi.fn() }));
@@ -31,6 +31,12 @@ describe("invalid-paste parity in the production form callbacks", () => {
     change(url(), "postgres://reader:prior-secret@prior.example.org/gis?sslmode=disable");
     const inputs = () => all().filter((n) => (n.type === "input" || n.type === TextInput) && n.props.placeholder !== "postgres://user:password@host:5432/database?sslmode=verify-full").map((n) => [n.props.value, n.props.checked]);
     const before = inputs();
+    const submit = () => (all().find((n) => n.props.children === "Test & save connection")!.props.onClick as () => void)();
+    submit();
+    await vi.waitFor(() => expect(all().some((n) => n.props.role === "alert")).toBe(true));
+    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ host: "prior.example.org", password: "prior-secret", ssl: false });
+    const alert = all().find((n) => n.props.role === "alert");
+    send.mockClear();
     change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=unknown");
     expect(inputs()).toEqual(before);
     const notice = all().find((n) => n.type === FieldMessage && n.props.children)!;
@@ -40,15 +46,11 @@ describe("invalid-paste parity in the production form callbacks", () => {
     expect(notice).toBeDefined();
     expect(nodes(notice).flatMap((n) => n.props.children)).toContain("This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.");
     expect(JSON.stringify(notice)).not.toContain("refused-secret");
-    const submit = all().find((n) => n.props.children === "Test & save connection")!;
-    expect(submit.props.disabled).toBe(false);
-    (submit.props.onClick as () => void)();
-    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
-    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ host: "prior.example.org", password: "prior-secret", ssl: false });
-    await vi.waitFor(() => expect(all().some((n) => n.props.role === "alert")).toBe(true));
-    const alert = all().find((n) => n.props.role === "alert");
-    change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=verify-ca");
     expect(all().find((n) => n.props.role === "alert")).toEqual(alert);
+    submit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(send, "the fields of the text before are not sent").not.toHaveBeenCalled();
+    expect(url().props["aria-invalid"]).toBe(true);
     change(url(), "postgres://new:corrected-secret@new.example.org/new?sslmode=require");
     expect(all().some((n) => n.type === FieldMessage && n.props.children)).toBe(false);
     expect(url().props["aria-invalid"]).toBeUndefined();

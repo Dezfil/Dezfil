@@ -204,3 +204,27 @@ it("is one form in all three places: nothing on it says where it stands", async 
   }
   expect(new Set(drawn).size).toBe(1);
 });
+
+it("holds the protection a refused URL asks for, and sends nothing, in all three places", async () => {
+  const URLS = ["postgres://u:secret@db.example.test/gis?channel_binding=require", "host=db.example.test dbname=gis user=u password=secret channel_binding=require"];
+  for (const taken of URLS) for (const [index, screen] of [<NewConnectionScreen key="page" />, <PostgisPane key="pane" onTableCreated={() => {}} />, <ConnectionDetail key="saved" id="c1" />].entries()) {
+    await act(async () => root.unmount());
+    root = createRoot(container as unknown as Element);
+    connections = index === 2 ? [saved] : [];
+    await mount(screen);
+    if (index === 2) await act(async () => buttons("Paste a new connection URL")[0].click());
+    const url = field("Paste a connection URL optional")!;
+    await type(url, taken);
+    await type(field("Connection name")!, "City archive");
+    await type(url, `${taken}${taken.startsWith("host") ? " " : "&"}sslmode=disable`);
+    const check = container.querySelectorAll("label").find(element => element.textContent === "Check the server's certificate")!.querySelector("input")!;
+    expect([ssl(), check].map(one => one.getAttribute("aria-disabled")), `place ${index}`).toEqual(["true", "true"]);
+    vi.mocked(fetch).mockClear();
+    const press = buttons(index === 2 ? "Test & save changes" : "Test & save connection")[0];
+    expect(press.disabled).toBe(false);
+    await act(async () => press.click());
+    expect(vi.mocked(fetch).mock.calls).toEqual([]);
+    expect(url.getAttribute("aria-invalid")).toBe("true");
+    expect(host.document.activeElement).toBe(url);
+  }
+});

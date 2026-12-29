@@ -33,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals());
 for (const placement of ["add", "edit"] as const) {
   describe(`${placement} production form protection callbacks`, () => {
     for (const [form, refused] of Object.entries(forms)) {
-      it(`${form} preserves fields, password, status and submission, then saves corrected input`, async () => {
+      it(`${form} preserves fields, password and status and is not sent, then saves corrected input`, async () => {
         const send = vi.fn().mockImplementation(async () => Response.json({ error: { code: "connection_failed", message: "Prior source failure." } }, { status: 502 }));
         vi.stubGlobal("fetch", send);
         vi.stubGlobal("window", { setTimeout: (callback: () => void) => callback() });
@@ -43,17 +43,21 @@ for (const placement of ["add", "edit"] as const) {
         const url = () => all().find((n) => n.props.placeholder === placeholder)!;
         const button = () => all().find((n) => n.type === "button" && String(n.props.children).startsWith("Test & save"))!;
         const values = () => all().filter((n) => (n.type === "input" || n.type === TextInput) && n.props.placeholder !== placeholder).map((n) => [n.props.value, n.props.checked]);
+        const texts = () => values().flat().filter((value) => typeof value === "string");
+        const switches = () => values().flat().filter((value) => typeof value === "boolean");
         const status = () => all().find((n) => n.props.role === "alert");
         if (placement === "edit") (all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
         change(all().find((n) => n.props.placeholder === "City geodata")!, "Entered name");
         change(url(), "postgres://reader:prior-password@prior.example.org/prior?sslmode=disable");
         (button().props.onClick as () => void)();
         await vi.waitFor(() => expect(status()).toBeDefined());
-        const before = values();
+        const before = texts();
+        expect(switches()).toEqual([false]);
         const priorStatus = status();
         send.mockClear();
         change(url(), refused);
-        expect.soft(values(), "refused paste fills no fields").toEqual(before);
+        expect.soft(texts(), "refused paste fills no fields").toEqual(before);
+        expect.soft(switches(), "what it asks for is heard").toEqual([true, true]);
         expect.soft(status(), "refused paste preserves the prior status").toEqual(priorStatus);
         const notice = all().find((n) => n.type === FieldMessage && n.props.children);
         expect.soft(notice, "the URL error slot remains the refusal surface").toBeDefined();
@@ -62,11 +66,12 @@ for (const placement of ["add", "edit"] as const) {
           expect.soft(JSON.stringify(notice) ?? "", "no input echoed in the error").not.toContain(secret);
         }
         expect.soft(send, "paste itself makes no request").not.toHaveBeenCalled();
-        expect.soft(button().props.disabled, "prior fields remain submittable").toBe(false);
+        expect.soft(button().props.disabled, "the press answers with the reason").toBe(false);
         (button().props.onClick as () => void)();
-        await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
-        expect.soft(JSON.parse(send.mock.calls[0][1].body)).toEqual({ name: "Entered name", host: "prior.example.org", port: "5432", database: "prior", username: "reader", password: "prior-password", ssl: false, sslVerify: false });
-        await vi.waitFor(() => expect(status()).toBeDefined());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect.soft(send, "the fields of the text before are not sent").not.toHaveBeenCalled();
+        expect.soft(texts()).toEqual(before);
+        expect.soft(url().props["aria-invalid"]).toBe(true);
         change(url(), "postgres://corrected:corrected-password@corrected.example.org/corrected?sslmode=require&channel_binding=prefer");
         expect.soft(all().some((n) => n.type === FieldMessage && n.props.children)).toBe(false);
         expect.soft(status()).toBeUndefined();
