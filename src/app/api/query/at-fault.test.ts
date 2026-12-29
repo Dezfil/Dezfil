@@ -62,6 +62,11 @@ const WRONG: [string, string, string][] = [
   ["a statement that writes", "DELETE FROM roads", "sql_rejected"],
   ["two statements", "SELECT 1; SELECT 2", "sql_rejected"],
   ["a file read directly", "SELECT * FROM read_csv('/tmp/x.csv')", "sql_rejected"],
+  ["a coordinate definition that reads a file", "SELECT ST_AsText(ST_Transform(ST_Point(lon, lat), 'EPSG:4326', '+proj=utm +zone=33 +nadgrids=/tmp/x.gsb')) FROM roads", "sql_rejected"],
+  // Worked out while the names are resolved, before the query itself is read.
+  ["a function that is not there, for the name of a table", "SELECT * FROM query_table(no_such_function())", "sql_error"],
+  ["a function that is not there, for a query in a query", "SELECT * FROM query(no_such_function())", "sql_error"],
+  ["a table's name read from another table", "SELECT * FROM query_table((SELECT name FROM roads))", "sql_error"],
 ];
 
 describe("a query whose text is wrong", () => {
@@ -86,6 +91,27 @@ describe("a failure that says nothing about the text", () => {
       expect(error.code, sql).toBe("sql_error");
       expect(error, sql).not.toHaveProperty("queryAtFault");
     }
+  });
+
+  it("does not blame it for a coordinate definition that stands in the data", async () => {
+    const sql = "SELECT ST_AsText(ST_Transform(ST_Point(lon, lat), 'EPSG:4326', name)) AS at FROM systems";
+    const file = path.join(directory, "systems.csv");
+    const holding = async (system: string) => {
+      await writeFile(file, `name,lon,lat\n${system},13.33,52.51\n`);
+      return (await ingestFile(testAccountScope(undefined, "ada"), file, "systems.csv")).name;
+    };
+    const asked = (name: string) => refusal(sql.replace("systems", name));
+    const error = await asked(await holding("+proj=utm +zone=33 +nadgrids=/tmp/x.gsb"));
+    expect(error).toMatchObject({ code: "sql_rejected", message: expect.stringContaining("coordinate definitions are not accepted") });
+    expect(error).not.toHaveProperty("queryAtFault");
+    // The same text works where the data is right.
+    expect(await asked(await holding("EPSG:25833"))).toBeUndefined();
+  });
+
+  it("does not blame it for a value that does not convert while a table's name is worked out", async () => {
+    const error = await refusal("SELECT * FROM query_table(CAST('a' AS INTEGER))");
+    expect(error.code).toBe("sql_error");
+    expect(error).not.toHaveProperty("queryAtFault");
   });
 
   it("does not blame it for a dataset whose file is damaged, whoever reads it", async () => {

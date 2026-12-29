@@ -2,10 +2,10 @@ import type { DatasetScope } from "@/lib/query/access";
 import { readBudgetedRows } from "./budget-reader";
 import { ResultBudget, jsonBytes } from "./result-budget";
 import { limits } from "@/lib/limits";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { namedSql } from "./named-sql";
 import { wrappable } from "./compile";
-import { enginePosition, QUERY_AT_FAULT, refusedForItsText, sqlError } from "./engine-message";
+import { enginePosition, refusedForItsText, sqlError } from "./engine-message";
 import { mountPlanOf } from "./mount-plan";
 import {
   boundedEvaluation,

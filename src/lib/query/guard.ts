@@ -1,9 +1,9 @@
 import { projectionRejection } from "./projection-policy";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT, sqlRejected } from "@/lib/api/errors";
 import { parseSql, sqlText } from "./sql-tree";
 import { enforceFilePolicy, READ_ONLY_REJECTION } from "./file-policy";
-import { offsetPosition, QUERY_AT_FAULT, safeEngineMessage } from "./engine-message";
+import { offsetPosition, safeEngineMessage } from "./engine-message";
 
 /**
  * First hardening layer: only read-only SELECT statements pass (spec:
@@ -39,7 +39,7 @@ export async function readOnlySql(conn: DuckDBConnection, sql: string): Promise<
   if (parsed.error) {
     // The parser accepted the syntax but it is not a SELECT statement.
     if (parsed.error_type === "not implemented") {
-      throw new ApiError("sql_rejected", READ_ONLY_REJECTION, 400);
+      throw sqlRejected(READ_ONLY_REJECTION);
     }
     // Genuine parse problem — surface the engine's own message, and where
     // the parser stopped, in the user's coordinates.
@@ -54,11 +54,7 @@ export async function readOnlySql(conn: DuckDBConnection, sql: string): Promise<
   }
 
   if ((parsed.statements?.length ?? 0) !== 1) {
-    throw new ApiError(
-      "sql_rejected",
-      "Send exactly one statement per query.",
-      400,
-    );
+    throw sqlRejected("Send exactly one statement per query.");
   }
   try {
     const changed = await enforceFilePolicy(conn, tree, nested => readOnlySql(conn, nested));

@@ -1,5 +1,5 @@
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { projectionRejection } from "./projection-policy";
 
 /**
@@ -69,13 +69,6 @@ export function enginePosition(
   }
   return { line, column: caret + 1 };
 }
-
-/** Carried by a refusal that is about the text of the query: it cannot be
- * read, or names a table, column or function that is not there for the
- * caller. The same text is refused again, so it is the query that has to
- * change. A file that cannot be read, a limit and a failure of the engine say
- * nothing about the text and never carry it. */
-export const QUERY_AT_FAULT = { queryAtFault: true } as const;
 
 export const UNKNOWN_TABLE_MESSAGE = "The query refers to an unknown table.";
 

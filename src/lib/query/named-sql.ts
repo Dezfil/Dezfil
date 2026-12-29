@@ -3,9 +3,9 @@ import { NAMED_TABLE_FUNCTIONS } from "./file-policy";
 import { parseSql as parse, sqlText as text, isSqlNode as record, constantArgument as argument, constantExpression as expression, closedSql, foldName, namesWithin, selectNode, type SqlNode } from "./sql-tree";
 import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, QUERY_AT_FAULT, sqlRejected } from "@/lib/api/errors";
 import { isOutOfMemory } from "./bounded";
-import { DatasetUnavailable, QUERY_AT_FAULT, sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
+import { DatasetUnavailable, refusedForItsText, sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
 import { readOnlySql } from "./guard";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { isCteReference } from "./references";
@@ -101,7 +101,7 @@ async function refuseUnbound(conn: DuckDBConnection, plan: MountPlan | undefined
  * there, and a listing holds the names of whoever runs it. */
 function catalogueWithheld(plan: MountPlan): ApiError {
   return plan.withheld === "workflow"
-    ? new ApiError("sql_rejected", "A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.", 400)
+    ? sqlRejected("A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.")
     : new ApiError("catalogue_not_published", ERROR_CATALOGUE.catalogue_not_published, 400);
 }
 
@@ -308,6 +308,7 @@ export async function namedSql(conn: DuckDBConnection, sql: string): Promise<str
     return await closedSql(conn, synthetics.size ? await defineSynthetics(conn, compiled, synthetics) : compiled);
   } catch (error) {
     if (error instanceof ApiError || isOutOfMemory(error)) throw error;
-    throw sqlError(error);
+    // What a name is worked out from here stands in the text itself.
+    throw sqlError(error, refusedForItsText(error) ? QUERY_AT_FAULT : {});
   }
 }
