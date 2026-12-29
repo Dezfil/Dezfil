@@ -327,6 +327,14 @@ export function AddLayerCatalog({
     setCreateError(null);
     setSource(next);
   }, []);
+  const filesEntry = useRef<HTMLButtonElement>(null);
+  const goToUpload = useCallback(() => {
+    // The button that was pressed goes with its view; the entry in the rail
+    // that is now current has the focus instead.
+    filesEntry.current?.focus();
+    setFilesTab("upload");
+    switchSource("files");
+  }, [switchSource]);
 
   const settleCreate = useCallback(
     (outcome: CreateLayerOutcome) => {
@@ -448,6 +456,7 @@ export function AddLayerCatalog({
         {(["files", "overture", "osm", "postgis"] as const).map((key) => (
           <SourceNavButton
             key={key}
+            ref={key === "files" ? filesEntry : undefined}
             spec={IMPORT_SOURCES[key]}
             active={source === key}
             onSelect={() => switchSource(key)}
@@ -492,6 +501,7 @@ export function AddLayerCatalog({
             onDismissError={() => setCreateError(null)}
             onCreate={() => void submitPick()}
             onSetGeometry={setGeometry}
+            onUpload={goToUpload}
           />
         ) : source === "sql" ? (
           <div className={styles.sqlView}>

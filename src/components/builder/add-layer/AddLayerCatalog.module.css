@@ -592,6 +592,22 @@
   gap: 8px;
 }
 
+/* No table in the short list beside the SQL editor. */
+.nothingHere p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.nothingHere[data-on] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 /* Derived-table grouping: recipe outputs above
    workspace tables, each derived row carrying the step that wrote it. Without
    it a twelve-step recipe's twelve datasets arrive as names nobody can

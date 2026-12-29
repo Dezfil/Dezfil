@@ -331,9 +331,13 @@ test("the scoped catalog end to end", async ({ page, context }) => {
       count: "· 0",
     });
     await expect(search).toBeVisible();
-    await expect(
-      dialog.getByText("No tables yet. Import data first."),
-    ).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: `No tables in ${PZ}`, exact: true })).toBeVisible();
+    await expect(dialog.getByText("Your other tables are not in this project.")).toBeVisible();
+    // The way out shows every table, and the empty scope can be picked again.
+    await dialog.getByRole("button", { name: "Show all tables" }).click();
+    await expect(filter).toHaveText("All projects");
+    await expect(dialog.getByRole("button", { name: T_B, exact: true })).toBeVisible();
+    await pickScope(PZ);
   });
 
   await test.step("the SQL workbench shares the scope; the draft is never scoped", async () => {

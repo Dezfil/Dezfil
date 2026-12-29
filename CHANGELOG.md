@@ -46,6 +46,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Edit source** shows the layer's data as soon as it opens: its query runs once by
   itself. **Run preview** can start anew while a query runs, and closing the window stops
   the query on the server.
+- **Add layer** › **Tables** without a table to offer says why, and what to do next: upload
+  a file when there are none at all, or show all tables when the picked project has none.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listShown, openingShown, scopeAt, type ListAt, type ListPage } from "./list-states";
+import { listShown, openingShown, scopeAt, tablesShown, type ListAt, type ListPage } from "./list-states";
 import type { FailureFacts } from "./read-failure";
 import type { ProjectScope } from "./scope/model";
 import type { NothingShown } from "./ui/ListArea";
@@ -200,5 +200,29 @@ describe("a map that is opened", () => {
     ["anything else", {}, "Something went wrong on the server. Try again in a moment.", "The store is closed."],
   ] as [string, Partial<FailureFacts>, string, string | null][])("did not open: %s", (_what, facts, sentence, detail) => {
     expect(openingShown(failed(facts))).toEqual({ is: "failed", heading: "This map didn’t open", sentence, button: { does: "again", says: "Try again" }, detail });
+  });
+});
+
+describe("the tables a layer can come from", () => {
+  const ALL: ProjectScope = { kind: "all" };
+  const TRAM: ProjectScope = { kind: "project", id: "tram" };
+  const upload = { does: "add", says: "Upload a file" };
+  const all = { does: "all", says: "Show all tables" };
+
+  it.each([
+    ["none anywhere", ALL, null, 0, 0, { heading: "No tables yet", sentence: "Upload a file, or take open data from Overture Maps or OpenStreetMap.", button: upload }],
+    ["none anywhere, behind a project", TRAM, "Tram corridors", 0, 0, { heading: "No tables yet", sentence: "Upload a file, or take open data from Overture Maps or OpenStreetMap.", button: upload }],
+    ["none in the picked project", TRAM, "Tram corridors", 5, 0, { heading: "No tables in Tram corridors", sentence: "Your other tables are not in this project.", button: all }],
+    ["none in a project without a known name", TRAM, null, 5, 0, { heading: "No tables in this project", sentence: "Your other tables are not in this project.", button: all }],
+    ["none outside the projects", { kind: "none" }, null, 5, 0, { heading: "Every table is in a project", button: all }],
+    ["none in a project one is not in", { kind: "unreached" }, null, 5, 0, { sentence: "No tables in a project you’re not in.", button: all }],
+  ] as [string, ProjectScope, string | null, number, number, object][])("%s", (_what, scope, name, held, offered, says) => {
+    expect(tablesShown(scope, name, held, offered)).toEqual({ is: "empty", ...says });
+  });
+
+  it("are the list as soon as there is one", () => {
+    for (const scope of [ALL, TRAM, { kind: "none" }, { kind: "unreached" }] as ProjectScope[]) {
+      expect(tablesShown(scope, null, 5, 1)).toEqual({ is: "list" });
+    }
   });
 });
