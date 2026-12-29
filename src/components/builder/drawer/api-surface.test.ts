@@ -42,7 +42,7 @@ const ALLOWED: Record<string, string> = {
   "POST /api/operations/run": "the dry run that gates Run (dryRun: true only; committed runs go through the step)",
   "GET /api/operations": "the catalog, as data",
   "GET /api/operations/runs/X": "poll a run",
-  "GET /api/recipes/X/runs": "a recipe's runs, when the answer to a start was lost",
+  "GET /api/recipes/X/runs": "a recipe's runs, when the answer to a start was lost, and on a table's page to follow one",
   "GET /api/recipes": "the workspace's recipes",
   "POST /api/recipes": "create a recipe",
   "POST /api/recipes/X/steps": "add a step",
