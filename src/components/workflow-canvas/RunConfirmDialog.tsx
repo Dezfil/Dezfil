@@ -5,12 +5,14 @@ import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import type { CanvasGraph } from "./graph";
 import type { RunPlan } from "./use-workflow-run";
+import { writtenDataset, type Whose } from "./whose-results";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
  * The wide-run confirmation: one dialog naming the run, listing the nodes
  * in the order the API plans with the dataset each writes, saying which
  * are up to date and will run again, and offering Run N nodes or Cancel.
+ * On somebody else's workflow it says that the results are one's own.
  * Confirming starts exactly these, in this order. The rows arrive derived,
  * so a host without the canvas graph (the project home) shares the same
  * dialog.
@@ -24,11 +26,11 @@ export interface PlanRow {
 }
 
 /** The canvas host's row derivation, exactly as the dialog owned it. */
-export function rowsFromGraph(memberIds: string[], graph: CanvasGraph): PlanRow[] {
+export function rowsFromGraph(memberIds: string[], graph: CanvasGraph, whose: Whose): PlanRow[] {
   return memberIds.map((id) => {
     const m = graph.members.find((x) => x.id === id);
     const label = m?.kind === "node" ? m.label : id;
-    const dataset = m?.kind === "node" ? m.outputName : "";
+    const dataset = m?.kind === "node" ? writtenDataset(m.step, whose) : "";
     const current = m?.kind === "node" && m.step.conditions.includes("current");
     return { id, label, dataset, current };
   });
@@ -39,6 +41,7 @@ export function RunConfirmDialog({
   from,
   rows,
   notice,
+  copiesOf = null,
   busy,
   onConfirm,
   onClose,
@@ -49,6 +52,9 @@ export function RunConfirmDialog({
   rows: PlanRow[];
   /** A refusal to show above the plan: the workflow changed since. */
   notice: string | null;
+  /** The first name of the workflow's owner where that is someone else,
+   * whose results the run leaves alone. */
+  copiesOf?: string | null;
   busy: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -79,6 +85,11 @@ export function RunConfirmDialog({
           </li>
         ))}
       </ol>
+      {copiesOf ? (
+        <p className={styles.planCopies} data-plan-copies>
+          <b>The results are your own copies.</b> {copiesOf}’s stay as they are, and so do the maps that use them.
+        </p>
+      ) : null}
       <div className={styles.confirmFoot}>
         <Button variant="quiet" onClick={onClose} disabled={busy} data-cancel-run>
           Cancel

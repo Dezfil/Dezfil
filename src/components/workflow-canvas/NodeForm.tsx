@@ -25,6 +25,7 @@ import { expectedClass } from "./link-rules";
 import { callouts, currentOption, pickerOptions, unproducedOutput } from "./node-panel-model";
 import { InputPicker } from "./InputPicker";
 import { usePanelDraft, type Draft } from "./use-panel-draft";
+import { CopyWords } from "./CopyWords";
 import { NodeCallouts } from "./NodeCallouts";
 import { OutputFacts } from "./OutputFacts";
 import { PanelPart, ReadsChips } from "./PanelPart";
@@ -306,7 +307,7 @@ export function NodeForm({
 
         {/* The facts and the map door stand between the inert parts:
             the action changes a map, never the node. */}
-        {produced ? <OutputFacts step={step} outputName={member.outputName} table={producedTable} /> : null}
+        {produced ? <OutputFacts step={step} outputName={member.outputName} table={producedTable} /> : <CopyWords step={step} />}
 
         <Held inert={inert} locked={locked}>
           <div className={styles.sec} data-preview>

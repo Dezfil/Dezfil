@@ -1,6 +1,7 @@
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 import type { WorkflowRun } from "../workflow-canvas/run-overlay";
@@ -18,7 +19,8 @@ import { attentionRows } from "./home-model";
  * run it is pending (the pending line in Run's place) or failed (its
  * failure note with Try again); and quiet runners that read no runs,
  * which must still start a run after development's strict mode has
- * replayed their mount.
+ * replayed their mount. To whoever is signed in, a run of somebody else's
+ * workflow says that its results are their own copies.
  */
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
@@ -151,5 +153,41 @@ describe("a row's options for another host", () => {
     expect(container.querySelectorAll("[role=\"alert\"]").map((a) => a.textContent)).toEqual([]);
     expect(w.calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ plan: true }, { members: ["a"] }]);
     expect(runsReads()).toEqual([]);
+  });
+});
+
+describe("a run of somebody else's workflow from its row", () => {
+  const named = (extra: object) => [workflow("w-ada", "Survey", ada, 1, [step("c", { parameters: { name: "Survey rings" }, conditions: ["stale"], ...extra })])];
+  /** Run on the row, signed in as `me`, and its plan of the one node. */
+  const runAs = async (me: typeof ada, workflows: WorkflowListing[]) => {
+    await act(async () => root.render(
+      <SignedIn account={me}><AttentionArea rows={attentionRows(workflows)} workflows={workflows} opLabel={(op) => op} onChanged={onChanged} quiet /></SignedIn>,
+    ));
+    await act(async () => runOf("w-ada")!.click());
+    await settle();
+    w.pending("POST", "/api/recipes/w-ada/runs")[0].ok({ plan: { wide: false, kind: "run_all", members: ["c"] } });
+    await settle();
+  };
+  const starts = () => w.calls.filter((c) => c.method === "POST").slice(1).map((c) => c.body);
+  const question = () => host.document.querySelector("[data-run-confirm]");
+
+  it("asks before the first copy even for one node, naming the dataset it writes", async () => {
+    await runAs(bo, named({ output: { id: "t", name: "survey_rings", runner: ada } }));
+    expect(starts()).toEqual([]);
+    expect(question()!.querySelector("code")!.textContent).toBe("bo.survey_rings");
+    expect(question()!.querySelector("[data-plan-copies]")!.textContent)
+      .toBe("The results are your own copies. Ada’s stay as they are, and so do the maps that use them.");
+  });
+
+  it("starts at once where there is a copy already", async () => {
+    await runAs(bo, named({ output: { id: "t", name: "survey_rings", runner: bo } }));
+    expect(question()).toBeNull();
+    expect(starts()).toEqual([{ members: ["c"] }]);
+  });
+
+  it("starts at once for the owner", async () => {
+    await runAs(ada, named({}));
+    expect(question()).toBeNull();
+    expect(starts()).toEqual([{ members: ["c"] }]);
   });
 });

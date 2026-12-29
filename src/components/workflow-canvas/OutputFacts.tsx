@@ -8,6 +8,9 @@ import { Button } from "../ui/Button";
 import type { WorkflowStep } from "../workflow-model";
 import { NO_GEOMETRY_LAYER } from "./band-selection";
 import { useTemplateCanvas } from "./template-canvas";
+import { CopyWords } from "./CopyWords";
+import { ownCopy, writtenDataset } from "./whose-results";
+import { useWorkflowFacts } from "./workflow-facts";
 import { formatRelativeTime } from "../when";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -21,11 +24,14 @@ import styles from "./WorkflowCanvas.module.css";
  * waits in a run. On a template's page the output is the template's own
  * result, named as such and never as a run, and no map takes it; in a
  * copy, a result that came with the template says so until its first run.
+ * On somebody else's workflow the reader's own copy is named as theirs.
  */
 export function OutputFacts({ step, outputName, table }: { step: WorkflowStep; outputName: string; table: TableListing | null }) {
   const [subject, setSubject] = useState<string | null>(null);
   const template = useTemplateCanvas() !== null;
-  const dataset = step.output?.name ?? outputName;
+  const whose = useWorkflowFacts();
+  const own = ownCopy(step, whose) !== null;
+  const dataset = own ? writtenDataset(step, whose) : (step.output?.name ?? outputName);
   return (
     <>
       <dl className={styles.kvs} data-output-facts>
@@ -48,7 +54,14 @@ export function OutputFacts({ step, outputName, table }: { step: WorkflowStep; o
             <dd data-plain data-last-run>{lastRun(step, template)}</dd>
           </div>
         )}
+        {own && !step.conditions.includes("output_missing") ? (
+          <div className={styles.kv}>
+            <dt>Belongs to</dt>
+            <dd data-belongs-to>You</dd>
+          </div>
+        ) : null}
       </dl>
+      <CopyWords step={step} />
       {table && !template ? (
         <div data-output-actions>
           <div className={styles.btnRow}>

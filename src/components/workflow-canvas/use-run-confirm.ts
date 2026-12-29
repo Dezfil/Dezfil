@@ -6,9 +6,10 @@ import type { RunPlan, WorkflowRunner } from "./use-workflow-run";
 /**
  * The start flow's one owner, extracted from the workflow screen so the
  * project home shares the identical interaction rather than growing a
- * second path: plan, ask when wide, start exactly what was confirmed; a
- * refusal is said at the action or in the dialog; a plan that changed
- * mid-confirm re-plans with the reason after the host re-reads.
+ * second path: plan, ask when wide or when the host wants the plan asked
+ * about, start exactly what was confirmed; a refusal is said at the action
+ * or in the dialog; a plan that changed mid-confirm re-plans with the
+ * reason after the host re-reads.
  */
 
 export interface RunFrom {
@@ -40,6 +41,8 @@ export function useRunConfirm(opts: {
   /** Re-read before re-planning when the workflow changed mid-confirm,
    * so the dialog names what is there now. */
   onPlanChanged?: () => Promise<unknown>;
+  /** Whether a plan of these nodes is asked about though it is not wide. */
+  asks?: (members: string[]) => boolean;
 }): {
   confirm: RunConfirmState | null;
   refusal: RunRefusal | null;
@@ -49,7 +52,7 @@ export function useRunConfirm(opts: {
   closeConfirm: () => void;
   dismissRefusal: () => void;
 } {
-  const { runner, guard, onPlanChanged } = opts;
+  const { runner, guard, onPlanChanged, asks } = opts;
   const [confirm, setConfirm] = useState<RunConfirmState | null>(null);
   const [refusal, setRefusal] = useState<RunRefusal | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -67,7 +70,7 @@ export function useRunConfirm(opts: {
       setRefusal({ message: plan.refused, code: plan.code, retry: plan.retryable ? () => void askRun(from) : null });
       return;
     }
-    if (!plan.wide) {
+    if (!plan.wide && !asks?.(plan.members)) {
       const outcome = await runner.start({
         fromStepId: from?.id,
         members: plan.members,

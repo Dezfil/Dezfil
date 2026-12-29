@@ -118,6 +118,8 @@ Three buttons start a run:
 | **Run from here** | A node's panel, when other nodes read from it | The node and every node that reads from it. A dialog lists them first. |
 | **Run this node**, or **Run again** once it has made a dataset | A node's panel | The node alone. |
 
+On someone else's workflow, a run's results are your own copies.
+
 ## What a node tells you
 
 A node's tile wears a small badge for most states. Point at a tile for its state in words, or open its panel, which says it at the top:

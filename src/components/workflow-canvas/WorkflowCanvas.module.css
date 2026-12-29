@@ -1704,8 +1704,10 @@ span.chip {
   overflow: auto;
 }
 
+/* A dataset's name takes a line of its own where the two do not fit. */
 .planList li {
   padding: 2px 0;
+  overflow-wrap: anywhere;
 }
 
 .planList li[data-current] b::after {
@@ -1726,6 +1728,18 @@ span.chip {
 .planList code {
   font-family: var(--font-mono);
   font-size: var(--text-meta);
+  color: var(--fg);
+}
+
+.planCopies {
+  margin: 0;
+  padding: 6px 18px 4px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.planCopies b {
   color: var(--fg);
 }
 

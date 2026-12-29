@@ -100,7 +100,13 @@ test("a Viewer reads the shared map and workflow and can change nothing", async 
       const editor = await eli.context.newPage();
       await editor.goto(`/workflows/${recipe}`);
       await expect(editor.getByRole("button", { name: /^(Lock|Unlock) canvas$/ })).toBeVisible({ timeout: 30_000 });
-      await expect(editor.getByRole("button", { name: "Run all" })).toBeVisible();
+      // The Editor's first run of the one node asks: it makes their own copy.
+      await editor.getByRole("button", { name: "Run all" }).click();
+      const question = editor.locator("[data-run-confirm]");
+      await expect(question.locator("[data-plan-list] code")).toHaveText(`${eli.sqlName}.staged_${tag}`);
+      await expect(question.locator("[data-plan-copies]")).toContainText("The results are your own copies.");
+      await question.getByRole("button", { name: "Cancel" }).click();
+      await expect(question).toHaveCount(0);
       await editor.close();
       const page = await vic.context.newPage();
       const writes = writesOf(page);

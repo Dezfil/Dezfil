@@ -16,7 +16,8 @@ import { WorkflowFactsProvider, useWorkflowFacts } from "./workflow-facts";
  * The node panel of whoever reads the canvas and cannot edit it: the
  * settings as names and values in the form's own words, and nothing that
  * can only be done by somebody who may change them. And, in either panel,
- * a result that is there and not the reader's to see.
+ * a result that is there and not the reader's to see, and whose a result
+ * is on somebody else's workflow.
  */
 
 const asked = vi.hoisted(() => ({ dryRun: 0, columns: 0 }));
@@ -165,5 +166,42 @@ describe("a result the reader cannot see", () => {
   it("is not said of a step whose result the reader sees, or that never ran", () => {
     expect(panel(step("filter_by_location", NEARBY))).not.toContain("data-hidden-result");
     expect(panel(step("filter_by_location", NEARBY, { output: { id: "t", name: "safe_schools" }, conditions: ["current"], condition: "current" }))).not.toContain("data-hidden-result");
+  });
+});
+
+describe("whose a result is", () => {
+  const OMAR = { name: "Omar Haddad", sqlName: "omar" };
+  const made = (runner: { name: string; sqlName: string }) => step("filter_by_location", NEARBY, {
+    output: { id: `t_${runner.sqlName}`, name: "safe_schools", runner }, conditions: ["current"], lastSuccessAt: new Date().toISOString(),
+    otherOutputs: runner === OMAR ? [{ id: "t_lena", name: "safe_schools", runner: LENA }] : [],
+  });
+  const output = (html: string) => html.slice(html.indexOf("data-output-facts"));
+
+  it.each([["the facts", false], ["the form", true]])("is the reader's own in %s, by its name in their space, after a run of theirs", (_, mayEdit) => {
+    const html = output(panel(made(OMAR), { mayEdit, runs: true }));
+    expect(html).toContain(">omar.safe_schools<");
+    expect(html).toContain('<dt>Belongs to</dt><dd data-belongs-to="true">You</dd>');
+    expect(html).toContain("Your own copy. Lena’s result has the same name and stays as it is.");
+  });
+
+  it("is the owner's as it was before that, with what a run makes for whoever may run it", () => {
+    const html = output(panel(made(LENA), { runs: true }));
+    expect(html).toContain(">safe_schools<");
+    expect(html).not.toContain("omar.");
+    expect(html).not.toContain("Belongs to");
+    expect(html).toContain("A run makes your own copy. Lena’s result stays as it is.");
+    expect(panel(made(LENA))).not.toContain("own copy");
+  });
+
+  it("is said in the form of a node that made nothing yet", () => {
+    expect(panel(step("filter_by_location", NEARBY), { mayEdit: true, runs: true })).toContain("A run makes your own copy. Lena’s results stay as they are.");
+  });
+
+  it("is not said on one's own workflow", () => {
+    const html = panel(made(OMAR), { mayEdit: true, runs: true, owner: { ...OMAR, id: "u-omar" } });
+    expect(output(html)).toContain(">safe_schools<");
+    expect(html).not.toContain("omar.");
+    expect(html).not.toContain("Belongs to");
+    expect(html).not.toContain("own copy");
   });
 });

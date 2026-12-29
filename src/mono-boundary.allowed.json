@@ -1957,6 +1957,7 @@
       "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd.kvSql> {fact.value}",
       "src/components/workflow-canvas/NodeFacts.tsx :: Facts <dd> {fact.value}",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd.kvSql> {dataset}",
+      "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> \"You\"",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {lastRun(step, template)}",
       "src/components/workflow-canvas/OutputFacts.tsx :: OutputFacts <dd> {table ? formatCount(table.rowCount) : \"",
       "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <dd> {facts ? formatCount(facts.rowCount) : m",

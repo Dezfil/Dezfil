@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OwnerPill } from "../sharing/PeopleMarks";
 import type { PersonLabel } from "../sharing/people";
+import { useSignedInSqlName } from "../sharing/signed-in";
 import { AsyncState } from "../ui/AsyncState";
 import { Button } from "../ui/Button";
 import { ErrorNote } from "../ui/ErrorNote";
 import { PlayIcon } from "../ui/icons";
-import { outputNameOf } from "../workflow-canvas/graph";
 import {
   RunConfirmDialog,
   type PlanRow,
 } from "../workflow-canvas/RunConfirmDialog";
 import { useRunConfirm } from "../workflow-canvas/use-run-confirm";
 import { useWorkflowRun } from "../workflow-canvas/use-workflow-run";
+import { makesFirstCopy, otherOwner, writtenDataset, type Whose } from "../workflow-canvas/whose-results";
 import { nodeWord, type WorkflowListing } from "../workflow-model";
 import type { AttentionRow } from "./home-model";
 import styles from "./ProjectHome.module.css";
@@ -98,8 +99,15 @@ function AttentionRun({
     [onChanged, onUnderWay],
   );
   const runner = useWorkflowRun(row.id, ports, undefined, quiet);
+  const reader = useSignedInSqlName();
+  const owner = workflow?.owner;
+  const whose = useMemo<Whose>(() => ({ owner, reader }), [owner, reader]);
   const { confirm, refusal, confirming, askRun, confirmRun, closeConfirm, dismissRefusal } =
-    useRunConfirm({ runner, onPlanChanged: onChanged });
+    useRunConfirm({
+      runner,
+      onPlanChanged: onChanged,
+      asks: (members) => makesFirstCopy(members, workflow?.steps ?? [], whose),
+    });
   // Settled, and read again after it: the run is no longer followed.
   const idle = runner.state.phase === "idle";
   useEffect(() => {
@@ -118,11 +126,11 @@ function AttentionRun({
       return {
         id,
         label: step ? opLabel(step.operation) : id,
-        dataset: step ? outputNameOf(step) : "",
+        dataset: step ? writtenDataset(step, whose) : "",
         current: step?.conditions.includes("current") ?? false,
       };
     });
-  }, [confirm, workflow, opLabel]);
+  }, [confirm, workflow, opLabel, whose]);
 
   if (hidden && !failure) return null;
   return (
@@ -177,6 +185,7 @@ function AttentionRun({
           from={null}
           rows={rows}
           notice={confirm.notice}
+          copiesOf={otherOwner(whose)}
           busy={confirming}
           onConfirm={() => void confirmRun()}
           onClose={() => {
