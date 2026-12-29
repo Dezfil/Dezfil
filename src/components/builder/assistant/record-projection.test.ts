@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DECLINED_NOTE, SUPERSEDED_NOTE, UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, inputsOf, mergeLiveDetail } from "./record-projection";
+import { DECLINED_NOTE, SUPERSEDED_NOTE, UNCERTAIN, entryFromAction, entryFromCall, entryFromConfirmation, entryFromResult, inputsOf, mergeLiveDetail, wordCutReads, type RecordEntry } from "./record-projection";
+import { recoveredTurn } from "./assistant-turn-state";
+import type { ActionEffects } from "@/lib/assistant/action-metadata";
+import type { ConfirmationRecord, RunState } from "@/lib/assistant/runs";
 
 /** The projection: expected display values are
  * written here, never read back through the projection. */
@@ -71,5 +74,53 @@ describe("the record projection", () => {
   it("words inputs compactly and leaves the SQL out of them", () => {
     expect(inputsOf({ id: "l1", sql: "SELECT 1", classes: 3, filters: [{ kind: "range", min: 1 }] })).toEqual([["id", "l1"], ["classes", "3"], ["filters", "[{\"kind\":\"range\",\"min\":1}]"]]);
     expect(inputsOf(undefined)).toEqual([]);
+  });
+});
+
+/** Red is for what broke or was refused. What the person dropped, or what went
+ * with the request, was not done either, and nothing is wrong with it. */
+describe("what was dropped is told apart from what was refused", () => {
+  const gate = { id: "p1", runId: "r", tool: "publish_map", args: { id: "m1" }, confirmation: { target: "Publish Evening (m1)?", button: "Publish map", consequence: "Anyone with the link can view it." } };
+  const settled = (state: RunState, confirmations: ConfirmationRecord[]) => recoveredTurn({ id: "r", state, text: "", actions: [], incomplete: false, confirmations }).actions[0];
+  it.each([
+    ["the person's No", settled("completed", [{ ...gate, decision: "declined" }]), true],
+    ["a question the person went on from or stopped", settled("interrupted", [{ ...gate, decision: "superseded" }]), true],
+    ["a Yes whose request was ended before it ran", settled("interrupted", [{ ...gate, decision: "approved" }]), true],
+    ["a Yes whose request broke before it ran", settled("failed", [{ ...gate, decision: "approved" }]), undefined],
+    ["the No as the stream tells it", entryFromResult(undefined, { type: "tool_result", id: "g", tool: "publish_map", ok: false, outcome: "refused", decision: "declined", body: {} }), true],
+    ["the No as the record tells it", entryFromAction({ id: "g", tool: "publish_map", status: "refused", decision: "declined" }), true],
+    ["a refusal by the server", entryFromAction({ id: "g", tool: "publish_map", status: "refused" }), undefined],
+    ["a refusal of what the person agreed to", entryFromAction({ id: "g", tool: "publish_map", status: "refused", decision: "approved" }), undefined],
+    ["an end that is not known", entryFromAction({ id: "g", tool: "publish_map", status: "uncertain" }), undefined],
+  ] as [string, RecordEntry, true | undefined][])("%s", (_what, entry, dropped) => {
+    expect(entry.dropped).toBe(dropped);
+  });
+  it("words the person's No the same after a reload", () => {
+    expect(entryFromAction({ id: "g", tool: "publish_map", status: "refused", decision: "declined" }).failure).toEqual({ code: "declined", message: DECLINED_NOTE });
+  });
+
+  const read: ActionEffects = { readOnly: true, writes: [] }, write: ActionEffects = { readOnly: false, writes: [{ resource: "layers", ids: ["l"], collection: false }] };
+  const running = entryFromCall({ type: "tool_call", id: "a", tool: "run_sql", args: {} });
+  const refusedLive = entryFromResult(running, { type: "tool_result", id: "a", tool: "run_sql", ok: false, outcome: "refused", body: { error: { code: "sql_error", message: "No column area." } } });
+  const cutLive = entryFromResult(running, { type: "tool_result", id: "a", tool: "run_sql", ok: false, outcome: "refused", body: { error: { code: "assistant_action_interrupted", message: "The read was interrupted before completion." } } });
+  const after = (state: RunState, effects: ActionEffects | undefined, shown: RecordEntry[], status: "refused" | "uncertain" = "refused") => {
+    const actions = [{ id: "a", tool: "run_sql", status, ...(effects ? { effects } : {}) }];
+    return wordCutReads(mergeLiveDetail(actions.map(entryFromAction), shown), shown, { state, actions })[0];
+  };
+  const CUT = { code: "assistant_action_interrupted", message: "The read was interrupted before completion." };
+  it("a read that was running when the request was ended was cut off, and nobody refused it", () => {
+    expect(after("interrupted", read, [running])).toMatchObject({ status: "refused", dropped: true, failure: CUT });
+    expect(after("interrupted", read, [cutLive])).toMatchObject({ dropped: true, failure: CUT });
+  });
+  it.each([
+    ["a read refused before the end", after("interrupted", read, [refusedLive]), "sql_error"],
+    ["a read this page never saw run", after("interrupted", read, []), "refused"],
+    ["a read lost in a request that broke", after("failed", read, [cutLive]), "assistant_action_interrupted"],
+    ["a change", after("interrupted", write, [running]), "refused"],
+    ["an action of which nothing is declared", after("interrupted", undefined, [running]), "refused"],
+    ["a change whose end is not known", after("interrupted", write, [running], "uncertain"), "assistant_action_uncertain"],
+  ])("stays red: %s", (_what, entry, code) => {
+    expect(entry.dropped).toBeUndefined();
+    expect(entry.failure?.code).toBe(code);
   });
 });

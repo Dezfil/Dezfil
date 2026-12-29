@@ -141,6 +141,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it, and lists every file by the name it has in the zip.
 - The assistant's model menu says that more effort is slower and costs more. The first
   choice there reads **Model’s own setting**, where it read **Default**.
+- What you said No to in the assistant, and what was dropped because you went on or
+  stopped, has a grey cross. Red is left for what was refused or may have failed.
 
 ### Fixed
 

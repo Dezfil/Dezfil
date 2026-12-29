@@ -68,10 +68,10 @@ test.describe("Stop during execution, four cases, nothing admitted after", () =>
     await settleDoor(page);
     const line = turnView(page, runId).locator("[data-record-entry][data-tool='run_sql']");
     await expect(line).toHaveAttribute("data-status", "refused");
-    // The interruption's own words ride the stream this pane aborted, so the
-    // settled line carries the receipt's refusal; the receipt itself records
+    // Cut off, not refused: the pane saw it run. The receipt itself records
     // the action refused, never done.
-    await expect(line.getByRole("button")).toContainText(/The read was interrupted before completion\.|The action was refused\./);
+    await expect(line).toHaveAttribute("data-dropped", "true");
+    await expect(line.getByRole("button")).toContainText("The read was interrupted before completion.");
     expect((await api(page, "GET", `/api/assistant/runs/${runId}`) as { actions: { status: string }[] }).actions[0].status).toBe("refused");
     await expect(turnView(page, runId).locator("[data-record-entry]")).toHaveCount(1);
     await expect(composer(page)).toBeEnabled();
@@ -156,6 +156,7 @@ test.describe("task 14: the confirmation branches", () => {
     const entries = turnView(page, runId).locator("[data-record-entry]");
     await expect(entries).toHaveCount(2);
     await expect(entries.nth(0)).toHaveAttribute("data-tool", "publish_map");
+    await expect(entries.nth(0)).toHaveAttribute("data-dropped", "true");
     await expect(entries.nth(0).getByRole("button")).toContainText("You cancelled it, so this was not done.");
     await expect(entries.nth(1)).toHaveAttribute("data-status", "succeeded");
     expect((await api(page, "GET", `/api/maps/${mapId}`) as { publishToken: string | null }).publishToken).toBeNull();

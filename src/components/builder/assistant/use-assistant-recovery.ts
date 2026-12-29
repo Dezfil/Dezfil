@@ -4,7 +4,7 @@ import type { RunSnapshot } from "@/lib/assistant/runs";
 import { requiresRefresh } from "./assistant-event-metadata";
 import type { PaneFailure } from "./assistant-words";
 import { completedTurns, emptyTurn, lostTurns, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
-import { mergeLiveDetail, wordStoppedGate } from "./record-projection";
+import { mergeLiveDetail, wordCutReads, wordStoppedGate } from "./record-projection";
 import { settlementAnnouncements, terminalWords } from "./turn-announcements";
 import { conversation } from "./conversation-store";
 import { failed, json, note, RequestError, runPath } from "./assistant-transport";
@@ -54,8 +54,9 @@ export function useAssistantRecovery(
     // The receipt keeps no result body: a refusal's own text stays from the
     // stream this tab saw. The turn's message and run stay on the live
     // turn: a parked or still-settling turn keeps its view. A gate this
-    // pane's Stop ended is worded for a stopped request.
-    const recovered = { ...read, actions: wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), runId: receipt.id,
+    // pane's Stop ended is worded for a stopped request, and a read that the
+    // end cut off for what it was.
+    const recovered = { ...read, actions: wordCutReads(wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), streamed.actions, receipt), runId: receipt.id,
       ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId };
     store.stoppedPending = null;
     replace(recovered);

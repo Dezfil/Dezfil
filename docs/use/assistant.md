@@ -38,7 +38,7 @@ The assistant acts with your account, so it can open and change only what you ca
 
 While it works, the box reads **Working…** and **Send** turns into **Stop**.
 
-An action's line shows a spinner, then a check mark when it is done or a cross when it is not.
+An action's line shows a spinner, then a check mark when it is done or a cross when it is not. The cross is red after an error, and grey when you said no or stopped.
 
 Changes from one message form one step in the map's history, so **Undo** in the top bar takes them back together. An edit of your own in between starts a new step.
 
@@ -46,7 +46,7 @@ Changes from one message form one step in the map's history, so **Undo** in the 
 
 After a message that changed the map, the assistant takes a picture of the map and looks at it. The line reads **Checked the map.**, followed by what the model saw.
 
-Click the small picture to open **The image the model was given**. Whoever runs your instance can turn this automatic check off; you can still ask the assistant to look at the map.
+Click the small picture to open **The image the model was given**. Whoever runs your instance can turn this automatic check off; you can always ask it to look.
 
 ### What it did
 
@@ -148,9 +148,7 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 **The check line says "This instance cannot take a picture of the map."** The server has no browser to draw maps with. Whoever runs it sets one up, or turns the automatic check off, as [Set up the assistant](../self-host/assistant.md#the-check-line-says-this-instance-cannot-take-a-picture-of-the-map) shows.
 
-**Tools closes when you open the assistant.** On a window narrower than 1,860 pixels, **Tools** and the assistant take turns on the map: opening one closes the other. Widen the window to keep both open.
-
-With **Settings** › **Appearance** › **Side menu** set to **Always open**, the window needs 2,016 pixels for both.
+**Tools closes when you open the assistant.** On a window narrower than 1,860 pixels, **Tools** and the assistant take turns on the map: opening one closes the other. With **Settings** › **Appearance** › **Side menu** set to **Always open**, both need 2,016 pixels.
 
 **The pane says "The message and its context are too large to send."** Shorten the message, or click **Clear conversation**: each message carries the conversation before it, and on the SQL page your draft. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
 

@@ -96,7 +96,7 @@ export function recoveredTurn(receipt: RunReceipt): LiveTurn {
   const settled = (receipt.confirmations ?? [])
     .filter((record) => record.decision === "superseded" || !(record.callId && ran.has(record.callId)))
     .filter((record) => record.decision !== "approved" || finished)
-    .flatMap((record) => { const entry = entryFromConfirmation(record, false); return entry ? [entry] : []; });
+    .flatMap((record) => { const entry = entryFromConfirmation(record, false, receipt.state === "failed"); return entry ? [entry] : []; });
   const requested = receipt.provenance?.requested;
   return { text: receipt.text, pending: receipt.pending ?? null,
     ...(requested ? { choice: { model: requested.model, effort: requested.effort } } : {}),

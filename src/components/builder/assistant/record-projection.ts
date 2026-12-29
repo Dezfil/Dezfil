@@ -1,6 +1,7 @@
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { Observation } from "@/lib/assistant/observation";
-import type { ConfirmationRecord, Decision, HistoryAssociation, RecoveredLookFacts, RecoveryAction } from "@/lib/assistant/runs";
+import type { ConfirmationRecord, Decision, HistoryAssociation, RecoveredLookFacts, RecoveryAction, RunReceipt } from "@/lib/assistant/runs";
 import { downloadFor, type ActionDownload } from "./assistant-downloads";
 import { formatElapsed } from "./talking-about";
 
@@ -36,6 +37,9 @@ export interface RecordEntry {
   omitted: boolean;
   history?: HistoryAssociation;
   decision?: Decision;
+  /** Not done because the person said No, went on or stopped. Nothing went
+   * wrong with it, so its line is not red like a refusal's. */
+  dropped?: true;
   download?: ActionDownload;
   /** A map check's facts, for the note and its inspection. */
   check?: CheckFacts;
@@ -76,6 +80,9 @@ export function checkFactsOf(render: RecoveredLookFacts): CheckFacts {
 export const UNCERTAIN: EntryFailure = { code: "assistant_action_uncertain", message: "The outcome is uncertain. Check the affected data." };
 const REFUSED: EntryFailure = { code: "refused", message: "The action was refused." };
 export const DECLINED_NOTE = "You cancelled it, so this was not done.";
+const DECLINED: EntryFailure = { code: "declined", message: DECLINED_NOTE };
+/** A read that the request's end cut off. */
+const CUT_OFF: EntryFailure = { code: "assistant_action_interrupted", message: ERROR_CATALOGUE.assistant_action_interrupted };
 /** A gate the API records as superseded: a newer message from a headless
  * client, or the pane's Stop on a parked turn read back after a reload;
  * the wording is true for either. */
@@ -116,7 +123,7 @@ export function entryFromCall(event: CallEvent): RecordEntry {
 export function entryFromResult(prior: RecordEntry | undefined, event: ResultEvent): RecordEntry {
   const status: EntryStatus = event.outcome ?? (event.ok ? "succeeded" : "refused");
   const args = event.args ?? undefined;
-  const failure = event.decision === "declined" ? { code: "declined", message: DECLINED_NOTE } : failureOf(event.body, status);
+  const failure = event.decision === "declined" ? DECLINED : failureOf(event.body, status);
   return {
     id: event.id, tool: event.tool, label: event.label ?? prior?.label ?? event.tool, status,
     ...(event.elapsedMs !== undefined ? { elapsed: formatElapsed(event.elapsedMs) } : {}),
@@ -127,6 +134,7 @@ export function entryFromResult(prior: RecordEntry | undefined, event: ResultEve
     omitted: false,
     ...(event.history ? { history: event.history } : {}),
     ...(event.decision ? { decision: event.decision } : {}),
+    ...(event.decision === "declined" ? { dropped: true } : {}),
     ...(event.ok ? { download: prior?.download ?? downloadFor(event.tool, args ?? {}) } : {}),
     // A check's facts land with its result; its observation is awaited from
     // here, the offset filled by the live turn's state.
@@ -137,7 +145,7 @@ export function entryFromResult(prior: RecordEntry | undefined, event: ResultEve
 
 export function entryFromAction(action: RecoveryAction): RecordEntry {
   const status: EntryStatus = action.status === "attempted" ? "running" : action.status;
-  const failure = status === "uncertain" ? UNCERTAIN : status === "refused" ? REFUSED : undefined;
+  const failure = status === "uncertain" ? UNCERTAIN : action.decision === "declined" ? DECLINED : status === "refused" ? REFUSED : undefined;
   return {
     id: action.id, tool: action.tool, label: action.label ?? action.tool, status,
     ...(action.elapsedMs !== undefined ? { elapsed: formatElapsed(action.elapsedMs) } : {}),
@@ -148,6 +156,7 @@ export function entryFromAction(action: RecoveryAction): RecordEntry {
     omitted: action.omitted === true,
     ...(action.history ? { history: action.history } : {}),
     ...(action.decision ? { decision: action.decision } : {}),
+    ...(action.decision === "declined" ? { dropped: true } : {}),
     ...(status === "succeeded" && action.args ? { download: downloadFor(action.tool, action.args) } : {}),
     ...(action.render ? { check: checkFactsOf(action.render) } : {}),
     ...(action.observation ? { observation: action.observation } : {}),
@@ -159,16 +168,18 @@ export function entryFromAction(action: RecoveryAction): RecordEntry {
  * action that was not done, in the gate's own words. An approved one is
  * the action's entry, with its real outcome; when no action carries its
  * call (the continuation stopped before the call ran), it is an entry
- * of its own too, confirmed and not done. */
-export function entryFromConfirmation(record: ConfirmationRecord, ran = record.decision === "approved"): RecordEntry | undefined {
+ * of its own too, confirmed and not done; `failed` then says that the
+ * request broke before it, where otherwise it was only ended. */
+export function entryFromConfirmation(record: ConfirmationRecord, ran = record.decision === "approved", failed = false): RecordEntry | undefined {
   if (record.decision === "approved" && ran) return undefined;
   const target = record.confirmation?.target.replace(/\?\s*$/, "") ?? record.tool;
   return {
     id: `confirmation:${record.id}`, tool: record.tool, label: target, status: "refused",
     failure: record.decision === "approved" ? { code: "approved_not_run", message: APPROVED_NOT_RUN_NOTE }
-      : { code: record.decision, message: record.decision === "declined" ? DECLINED_NOTE : SUPERSEDED_NOTE },
+      : record.decision === "declined" ? DECLINED : { code: record.decision, message: SUPERSEDED_NOTE },
     ...(typeof record.args?.sql === "string" ? { sql: record.args.sql } : {}),
     inputs: inputsOf(record.args), omitted: record.omitted === true, decision: record.decision,
+    ...(record.decision === "approved" && failed ? {} : { dropped: true }),
   };
 }
 
@@ -193,5 +204,17 @@ export function wordStoppedGate(entries: RecordEntry[], pendingId: string | null
   if (!pendingId) return entries;
   return entries.map((entry) => entry.id === `confirmation:${pendingId}` && entry.decision === "superseded"
     ? { ...entry, failure: { code: "stopped", message: STOPPED_NOTE } }
+    : entry);
+}
+
+/** A read that was still running when the request was ended: the record holds
+ * it as refused, though nobody refused it. Only a pane that saw it run can
+ * tell the two apart. A change is another matter: it is never cut off. */
+export function wordCutReads(settled: RecordEntry[], shown: RecordEntry[], receipt: Pick<RunReceipt, "state" | "actions">): RecordEntry[] {
+  if (receipt.state !== "interrupted") return settled;
+  const reads = new Set(receipt.actions.flatMap((action) => action.status === "refused" && action.effects?.readOnly && action.decision !== "declined" ? [action.id] : []));
+  const running = new Set(shown.flatMap((entry) => entry.status === "running" ? [entry.id] : []));
+  return settled.map((entry) => reads.has(entry.id) && (running.has(entry.id) || entry.failure?.code === CUT_OFF.code)
+    ? { ...entry, failure: CUT_OFF, dropped: true }
     : entry);
 }
