@@ -6,7 +6,7 @@ vi.mock("react", () => hookReact);
 import { useBuilderMutations } from "./use-builder-mutations";
 
 afterEach(() => vi.unstubAllGlobals());
-it("takes refused SQL off the screen at its refusal, then lands its correction and preserves unrelated and newer drafts", async () => {
+it("keeps refused SQL beside its reason, lands its correction in its place, and leaves the rest of it and other layers unsaved", async () => {
   const w = wire(); vi.stubGlobal("fetch", w.fetch);
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
   const layer = { id: "a", sql: "SELECT 1", legendTitle: "original", style: { opacity: 1 } };
@@ -14,30 +14,32 @@ it("takes refused SQL off the screen at its refusal, then lands its correction a
   const h = new HookHarness(() => useBuilderMutations({ mapId: "m", map, setMap: next => { map = typeof next === "function" ? next(map)! : next!; }, rendersRef: { current: {} }, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} }));
   const editor = h.value;
   editor.serverMapRef.current = map; editor.authoritativeLayersRef.current = Object.fromEntries(map.layers.map(l => [l.id, l])); editor.sequence.accept(map);
-  // A refusal stores nothing: the whole refused write leaves the map, while
-  // the edit dialog keeps the typed SQL beside the failure line.
   const invalid = editor.patchLayer("a", { sql: "INVALID SQL", legendTitle: "keep this title" });
   await w.settle(); w.pending("PATCH", "/api/layers/a")[0].refuse(400, "invalid_request", "Invalid SQL");
   expect(await invalid).toBeNull(); h.render();
-  expect(h.value.failures["layer:a"]).toMatch(/^Invalid SQL\. .+ is back as it was before\.$/);
-  expect(map.layers[0]).toMatchObject({ sql: "SELECT 1", legendTitle: "original" });
-  expect(editor.drafts.hasLayer("a")).toBe(false);
+  const kept = () => (h.render().kept?.lanes ?? []).map(({ lane, reason }) => [lane, reason]);
+  expect(kept()).toEqual([["layer:a", "Invalid SQL."]]);
+  expect(map.layers[0]).toMatchObject({ sql: "INVALID SQL", legendTitle: "keep this title" });
   const other = h.value.patchLayer("b", { sql: "OTHER INVALID SQL" });
   await w.settle(); w.pending("PATCH", "/api/layers/b")[0].refuse(400, "invalid_request", "Invalid SQL"); await other; h.render();
-  expect(map.layers[1].sql).toBe("SELECT 1");
-  expect(h.value.failures["layer:b"]).toMatch(/^Invalid SQL\./);
+  expect(map.layers[1].sql).toBe("OTHER INVALID SQL");
+  expect(kept()).toEqual([["layer:a", "Invalid SQL."], ["layer:b", "Invalid SQL."]]);
   const correction = h.value.patchLayer("a", { sql: "SELECT 2" });
   await w.settle();
   const newer = h.value.patchLayer("a", { style: { opacity: 0.5 } });
+  expect(w.pending("PATCH", "/api/layers/a")[0].body).toEqual({ sql: "SELECT 2" });
   w.pending("PATCH", "/api/layers/a")[0].ok({ ...layer, sql: "SELECT 2", editRevision: "corrected" });
   await correction; await w.settle(); h.render();
   expect(editor.serverMapRef.current?.layers[0].sql).toBe("SELECT 2");
-  expect(map.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "original", style: { opacity: 0.5 } });
-  expect(map.layers[1].sql).toBe("SELECT 1");
-  expect(h.value.failures["layer:a"]).toBeUndefined();
-  expect(h.value.failures["layer:b"]).toMatch(/^Invalid SQL\./);
+  expect(map.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "keep this title", style: { opacity: 0.5 } });
+  expect(map.layers[1].sql).toBe("OTHER INVALID SQL");
+  // What the correction did not touch is still not stored.
+  expect(h.value.kept!.saved.layers[0].legendTitle).toBe("original");
+  expect(h.value.kept!.held.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "keep this title" });
   w.pending("PATCH", "/api/layers/a")[0].ok({ ...layer, sql: "SELECT 2", style: { opacity: 0.5 }, editRevision: "styled" }); await newer;
+  h.render(); h.value.dismissKept("layer:a");
   expect(editor.drafts.hasLayer("a")).toBe(false);
   expect(map.layers[0]).toMatchObject({ sql: "SELECT 2", legendTitle: "original", style: { opacity: 0.5 } });
+  expect(kept()).toEqual([["layer:b", "Invalid SQL."]]);
   h.unmount();
 });

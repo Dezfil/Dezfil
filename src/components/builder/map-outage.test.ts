@@ -50,7 +50,7 @@ it.each(["cut", "unavailable", "truncated"] as const)("keeps a card added during
     // What the server holds is not known: nothing is sent, nothing is dropped.
     expect(c.w.pending("PATCH", "/api/maps/m")).toHaveLength(0);
     expect(c.h.render().visibleWidgets.map(widget => widget.note)).toEqual(["first", "accepted", "outage"]);
-    expect(c.h.value.failures.map).toBeUndefined();
+    expect(c.h.value.kept).toBeNull();
   }
   c.w.pending("GET", "/api/maps/m")[0].ok(c.h.value.serverMapRef.current); await c.w.settle();
   const again = c.w.pending("PATCH", "/api/maps/m")[0];

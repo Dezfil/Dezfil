@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DocumentSequence } from "../../document-sequence";
 import { aLayer, aMap } from "../../testing/a-map";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
+import type { KeptChanges } from "../builder-drafts";
 import type { useBuilderMutations } from "../use-builder-mutations";
 import { mapChanges } from "./map-changes";
 import { MapStateCards } from "./MapStateCards";
@@ -23,6 +24,8 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.uninstall(); vi.unstubAllGlobals(); });
 
 const show = (node: ReactNode) => act(async () => root.render(node));
+const guard = vi.hoisted(() => ({ asks: [] as boolean[] }));
+vi.mock("../../use-unsaved-navigation", () => ({ useUnsavedNavigation: (asks: boolean) => { guard.asks.push(asks); } }));
 const press = (label: string) => act(async () => {
   page.querySelectorAll("button").find((b) => b.textContent!.trim() === label)!.click();
   await new Promise((done) => setTimeout(done, 0));
@@ -33,19 +36,51 @@ const states: Pick<MapStates, "unsaved" | "askLater"> = {
   unsaved: { ...NOTHING_UNSAVED, saver: { kind: "other", name: "Jonas" }, changes: mapChanges({ saved: aMap(), held, typed: {}, open: null }) },
   askLater: vi.fn(),
 };
-const failures = { map: "The server had a problem, so the basemap is back as it was before.", "layer:a": "No. A is back as it was before.", "layer:b": "The server had a problem. Try again.", fit: "Not here." };
-const failureTitles = { map: { title: "Couldn’t save your last change", nth: 3 }, "layer:a": { title: "Couldn’t save your last change", nth: 1 }, "layer:b": { title: "Couldn’t delete B", nth: 2 } };
-const mutations = (over: Partial<Mutations> = {}) => ({ stale: false, sequence: new DocumentSequence("map"), failures: {}, failureTitles: {}, clearFailure: vi.fn(), ...over }) as unknown as Mutations;
+const failures = { "layer:a": "No.", "layer:b": "The server had a problem. Try again.", fit: "Not here." };
+const failureTitles = { "layer:a": { title: "Couldn’t duplicate A", nth: 1 }, "layer:b": { title: "Couldn’t delete B", nth: 2 } };
+const mutations = (over: Partial<Mutations> = {}) => ({ stale: false, kept: null, sequence: new DocumentSequence("map"), failures: {}, failureTitles: {}, clearFailure: vi.fn(), ...over }) as unknown as Mutations;
 const halted = () => { const sequence = new DocumentSequence("map"); sequence.halt(); return sequence; };
 
-it("keeps every failed save on its own card, under what is not saved, the newest first", async () => {
+it("keeps every act that failed on its own card, under what is not saved, the newest first", async () => {
   const clearFailure = vi.fn();
   await show(<MapStateCards mapId="map" states={states} mutations={mutations({ stale: true, sequence: halted(), failures, failureTitles, clearFailure })} />);
-  expect(cards()).toEqual(["Jonas saved a newer version of this map", "Couldn’t save your last change", "Couldn’t delete B", "Couldn’t save your last change"]);
+  expect(cards()).toEqual(["Jonas saved a newer version of this map", "Couldn’t delete B", "Couldn’t duplicate A"]);
   // What the panel says itself is not said here too.
   expect(page.textContent).not.toContain("Not here.");
   await act(async () => page.querySelector('[data-lane="layer:b"]')!.querySelector("button")!.click());
   expect(clearFailure.mock.calls).toEqual([["layer:b"]]);
+});
+
+const refused = aMap({ layers: [aLayer({ legendTitle: "Per 100k" })], basemap: "dark", name: "Crashes" });
+const lanes: KeptChanges["lanes"] = [
+  { lane: "layer:collisions", layerId: "collisions", count: 1, reason: null, nth: 2, trying: false },
+  { lane: "map", count: 2, reason: "No.", nth: 1, trying: false },
+];
+const kept = (over: Partial<KeptChanges["lanes"][number]> = {}): KeptChanges => ({ saved: aMap(), held: refused, lanes: lanes.map((lane) => ({ ...lane, ...over })) });
+const left = { ...states, unsaved: { ...NOTHING_UNSAVED, changes: mapChanges({ saved: aMap(), held: refused, typed: {}, open: null }) } };
+
+it("says of each failed save why and what is still here, sends it again or takes it back, and asks before leaving", async () => {
+  const again = vi.fn(), dismissKept = vi.fn(), of = (over = {}) => mutations({ kept: kept(over), dismissKept, drafts: { again } as unknown as Mutations["drafts"] });
+  await show(<MapStateCards mapId="map" states={left} mutations={of()} />);
+  expect(page.querySelectorAll("[data-state-card]").map((card) => card.querySelectorAll("p").map((p) => p.textContent))).toEqual([
+    ["Couldn’t save your last change", "The server had a problem. The new legend title is still here, but only on this page."],
+    ["Couldn’t save your last changes", "No. Your changes to the name and the basemap are still here, but only on this page."],
+  ]);
+  await act(async () => { await new Promise((done) => setTimeout(done, 0)); });
+  expect(page.querySelector('[data-state-news="urgent"]')!.textContent).toBe("Couldn’t save your last change. The server had a problem. The new legend title is still here, but only on this page.");
+  expect(guard.asks.at(-1)).toBe(true);
+  await press("Try again");
+  await press("Dismiss");
+  expect([again.mock.calls, dismissKept.mock.calls]).toEqual([[["layer:collisions"]], [["layer:collisions"]]]);
+  // On its way: neither is offered twice.
+  await show(<MapStateCards mapId="map" states={left} mutations={of({ trying: true })} />);
+  expect(page.querySelectorAll("button").map((b) => b.getAttribute("aria-disabled") ?? String(b.hasAttribute("disabled")))).toEqual(["true", "true", "true", "true"]);
+});
+
+it("makes room for the one card about everything once somebody else saved first", async () => {
+  await show(<MapStateCards mapId="map" states={left} mutations={mutations({ stale: true, sequence: halted(), kept: kept() })} />);
+  expect(cards()).toHaveLength(1);
+  expect(page.textContent).toContain("Your changes to Collisions, the name and the basemap are not saved.");
 });
 
 it("asks before it drops the changes, one row for each, and reads the map in place", async () => {

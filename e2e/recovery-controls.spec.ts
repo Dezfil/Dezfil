@@ -1,10 +1,10 @@
 // Recovery drives: the four map-level controls the record names as
 // reaching the ordered lane but never individually driven through an
 // injected failure — layer reorder, basemap group toggles, the legend
-// corner, and the timeline (speed) — each one: a transport failure on
-// ITS OWN write surfaces the lane's owned banner, the optimistic state
-// rolls back to durable truth, and the very next clean attempt on the
-// same control succeeds. Promotes the residual from *plausible* exactly
+// corner, and the timeline (speed) — each one: a failure of ITS OWN write
+// surfaces the map's card, the change stays on the page and out of the
+// store, and it is stored once it is sent again, or gone once it is taken
+// back. Promotes the residual from *plausible* exactly
 // as its row prescribed.
 //
 // Environment: the documented gate — production standalone,
@@ -27,7 +27,7 @@ import {
   seedCsv,
   trackConsole,
 } from "./support";
-import { failSave } from "./save-faults";
+import { failSave, MAP_SAVE_FAILED, sendAgain, STILL_HERE, takeBack } from "./save-faults";
 
 const runId = Date.now().toString(36);
 const tableName = `rec_${runId}`;
@@ -64,7 +64,7 @@ async function armRefusal(page: Page): Promise<() => Promise<void>> {
   return () => page.unroute(MAP_ROUTE, refuse);
 }
 
-test("the four map-level controls fail loudly, roll back, and recover", async ({
+test("the four map-level controls fail loudly, keep the change, and recover", async ({
   page,
   context,
 }) => {
@@ -107,7 +107,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
       return map.layers.map((l) => l.id);
     }, mapId);
 
-  await test.step("layer reorder: refused save → banner, rollback, clean retry lands", async () => {
+  await test.step("layer reorder: refused save → card, taken back, clean retry lands", async () => {
     const before = await layerOrder();
     // The drag surface: each layer card carries a drag handle.
     const cardOf = (name: string) =>
@@ -155,9 +155,11 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
-    // Rolled back to durable truth — and the ROWS re-settled to it, so
-    // the retry drags a stable surface, not one mid-reconcile.
+    await expect(mapBanner).toContainText(`${MAP_SAVE_FAILED}The new layer order is ${STILL_HERE}`);
+    // Never stored. Taken back, the ROWS re-settle to what is, so the retry
+    // drags a stable surface, not one mid-reconcile.
     await expect.poll(layerOrder).toEqual(before);
+    await takeBack(mapBanner);
     await expect
       .poll(async () => {
         const b = await beta.boundingBox();
@@ -196,7 +198,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("basemap group toggle: refused save → banner, rollback, clean retry lands", async () => {
+  await test.step("basemap group toggle: refused save → card, the row stays off, sent again it lands", async () => {
     await page.getByRole("tab", { name: "Basemap" }).click();
     const labelsRow = page.locator("li", { hasText: "Labels" }).first();
     const eye = labelsRow.locator("button");
@@ -207,11 +209,10 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
-    // Reconciled: the group is still visible, durably and on screen.
-    await expect(eye).toHaveAttribute("aria-pressed", "true");
+    await expect(eye).toHaveAttribute("aria-pressed", "false");
 
     let arrived = mapSaveArrived(page);
-    await eye.click();
+    await sendAgain(mapBanner);
     await arrived;
     await saveSettled(page);
     await expect(eye).toHaveAttribute("aria-pressed", "false");
@@ -223,7 +224,7 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await saveSettled(page);
   });
 
-  await test.step("legend corner: refused save → banner, rollback, clean retry lands", async () => {
+  await test.step("legend corner: refused save → card, the corner stays picked, sent again it lands", async () => {
     await page
       .getByRole("tablist", { name: "Builder panels" })
       .getByRole("tab", { name: "Legend" })
@@ -245,17 +246,17 @@ test("the four map-level controls fail loudly, roll back, and recover", async ({
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
-    await expect(bottomLeft).toHaveAttribute("aria-checked", "true");
+    await expect(topRight).toHaveAttribute("aria-checked", "true");
 
     const arrived = mapSaveArrived(page);
-    await topRight.click();
+    await sendAgain(mapBanner);
     await arrived;
     await saveSettled(page);
     await expect(topRight).toHaveAttribute("aria-checked", "true");
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("timeline speed: refused save → banner, rollback, clean retry lands", async () => {
+  await test.step("timeline speed: refused save → card, taken back, clean retry lands", async () => {
     // Dock the timeline for its own step (a timerange filter plus the
     // map-level timeline trio), then drive its speed control.
     await page.evaluate(
@@ -292,6 +293,8 @@ return fetch(`/api/layers/${id}`, {
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
+    await expect(speed).toHaveText("2×");
+    await takeBack(mapBanner);
     await expect(speed).toHaveText("1×");
 
     const arrived = mapSaveArrived(page);
@@ -302,7 +305,7 @@ return fetch(`/api/layers/${id}`, {
     await expect(mapBanner).toBeHidden();
   });
 
-  await test.step("timeline undock and dock: refused saves → banner, rollback, clean retries land", async () => {
+  await test.step("timeline undock and dock: refused saves → card, taken back or sent again", async () => {
     // The trio's other two controls: the filter row's
     // Playback toggle undocks (timeline: null) and docks the timeline —
     // both map-lane writes, each driven through its own failure. The
@@ -321,13 +324,15 @@ return fetch(`/api/layers/${id}`, {
       .first();
     await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
 
-    // UNDOCK under a refusal: still docked, banner, then a clean
-    // undock lands.
+    // UNDOCK under a refusal: gone from the page, there again once it is
+    // taken back, then a clean undock lands.
     let disarm = await armRefusal(page);
     await rowToggle.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
+    await expect(page.getByTestId("timeline")).toBeHidden();
+    await takeBack(mapBanner);
     await expect(page.getByTestId("timeline")).toBeVisible();
     await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
     let arrived = mapSaveArrived(page);
@@ -337,17 +342,16 @@ return fetch(`/api/layers/${id}`, {
     await expect(page.getByTestId("timeline")).toBeHidden();
     await expect(mapBanner).toBeHidden();
 
-    // DOCK under a refusal: still hidden, banner, then a clean dock
-    // lands.
+    // DOCK under a refusal: docked on the page alone, and stored once it is
+    // sent again.
     disarm = await armRefusal(page);
     await rowToggle.click();
     await expect(mapBanner).toBeVisible({ timeout: 15_000 });
     await consumeExpected(consoleErrors, /\/api\/maps\//);
     await disarm();
-    await expect(page.getByTestId("timeline")).toBeHidden();
-    await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
     arrived = mapSaveArrived(page);
-    await rowToggle.click();
+    await sendAgain(mapBanner);
     await arrived;
     await saveSettled(page);
     await expect(page.getByTestId("timeline")).toBeVisible();

@@ -34,10 +34,10 @@ it.each(["cut", "truncated", "bodyFailure"] as const)("reconciles a %s map respo
   const following = c.w.pending("PATCH", "/api/maps/m")[0];
   expect(following.body).toEqual({ name: "Queued name" });
   expect(following.headers.get("X-Edit-Revision")).toBe("accepted");
-  expect(c.h.render().failures.map).toBeUndefined();
+  expect(c.h.render().kept).toBeNull();
   following.ok({ ...c.initial, basemap: "dark", name: "Queued name", editRevision: "renamed" });
   await next;
-  expect(c.h.render().failures.map).toBeUndefined();
+  expect(c.h.render().kept).toBeNull();
 });
 
 it.each(["different edit", "matching field with another edit"])("never writes over another change found after a lost response: a %s", async found => {
@@ -58,7 +58,7 @@ it.each(["different edit", "matching field with another edit"])("never writes ov
   expect(c.h.value.serverMapRef.current?.basemap).toBe("light");
   expect(c.h.value.sequence.revision).toBe("seen");
   // The halted map says so itself, on its own card.
-  expect(c.h.render().failures.map).toBeUndefined();
+  expect(c.h.render().kept).toBeNull();
 });
 
 it("keeps the draft and old basis after a stale refusal, once a read shows another change", async () => {
@@ -84,7 +84,7 @@ it("sends a lost group toggle again before the group edit queued behind it, and 
   c.w.pending("PATCH", "/api/maps/m")[0].cut(); await c.w.settle();
   c.w.pending("GET", "/api/maps/m")[0].ok(c.initial); await c.w.settle();
   expect(c.shown().basemapLayers).toEqual({ labels: false, roads: false });
-  expect(c.h.render().failures.map).toBeUndefined();
+  expect(c.h.render().kept).toBeNull();
   const labels = c.w.pending("PATCH", "/api/maps/m");
   expect(labels).toHaveLength(1);
   expect(labels[0].headers.get("X-Edit-Revision")).toBe("seen");
@@ -106,7 +106,7 @@ it.each([429, 502, 503, 504])("keeps a map edit drawn while the server answers %
   for (let tries = 0; tries < 3; tries++) {
     c.w.pending("PATCH", "/api/maps/m")[0].refuse(status, "later", "Come back later."); await c.w.settle();
     expect(c.shown().basemap).toBe("dark");
-    expect(c.h.render().failures.map).toBeUndefined();
+    expect(c.h.render().kept).toBeNull();
     expect(c.h.value.sequence.saves.snapshot().since).not.toBeNull();
     c.w.pending("GET", "/api/maps/m")[0].ok(c.initial); await c.w.settle();
   }

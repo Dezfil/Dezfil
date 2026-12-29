@@ -1,12 +1,10 @@
 import type { MapWithLayers } from "@/lib/metadata/maps";
 
 /**
- * What the builder draws once the server refuses a write. A refusal stores
- * nothing, so the refused gesture leaves the screen: each field the write
- * drew shows the server's stored map with the intent still pending over it
- * (`truth`), and every other field stays as drawn. A pending change built on
- * the refused one leaves with it, because pending intent is replayed over
- * the stored map, where what it was built on does not exist.
+ * What the builder draws once a refused write is taken back, or something
+ * newer took its place: each field it drew shows the server's stored map
+ * again with the changes that still stand over it (`truth`), and every other
+ * field stays as drawn.
  */
 export function withoutRefusedMapWrite(
   shown: MapWithLayers,
@@ -17,8 +15,8 @@ export function withoutRefusedMapWrite(
   const stored = truth as MapWithLayers & Record<string, unknown>;
   for (const field of fields) {
     if (field === "layerOrder") {
-      // The map draws its order as the order of its layers; a reorder still
-      // pending names its own.
+      // The map draws its order as the order of its layers; a reorder that
+      // still stands names its own.
       const order = Array.isArray(stored.layerOrder)
         ? (stored.layerOrder as string[])
         : truth.layers.map((layer) => layer.id);
