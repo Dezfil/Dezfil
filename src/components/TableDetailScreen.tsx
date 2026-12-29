@@ -30,6 +30,8 @@ import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "
 import { firstName } from "@/lib/first-name";
 import { NamedSentence } from "./table-page/NamedSentence";
 import { RefreshNote, RefreshStatus } from "./table-page/RefreshReport";
+import { TableOrigin } from "./table-page/TableOrigin";
+import { UpdatedChip } from "./table-page/UpdatedChip";
 import { usePanelFocus } from "./table-page/use-panel-focus";
 import { useTableRead } from "./table-page/use-table-read";
 import { useTableRefresh } from "./table-page/use-table-refresh";
@@ -47,19 +49,14 @@ import {
   GeometryChip,
   HeaderChip,
   SourceChip,
-  sourceTitle,
   isRefreshableImport,
 } from "./table-chips";
-import { GeometryProvenance } from "./GeometryProvenance";
-import { TableRunState } from "./TableRunState";
 import { useRecipes } from "./builder/drawer/use-recipes";
 import gallery from "./gallery.module.css";
 import { TabPanel, Tabs } from "./ui/Tabs";
 import { AsyncState } from "./ui/AsyncState";
 import { CaretIcon, ChevronIcon, GeoPinIcon } from "./ui/icons";
 import { ErrorNote } from "./ui/ErrorNote";
-import { PostgisProvenance } from "./connections/PostgisProvenance";
-import { formatExactTime, formatRelativeTime } from "./when";
 import styles from "./TableDetailScreen.module.css";
 
 /** The dataset detail: header with chips and actions, then two
@@ -126,6 +123,11 @@ export function TableDetailScreen({
     onPlaced: showGeometryMap,
   });
 
+  const runSettled = useCallback(() => {
+    reloadRecipes();
+    reread();
+  }, [reloadRecipes, reread]);
+
   // Pending, failed-with-retry and content are distinct, and the empty
   // shell is never shown as if the read had finished. A table that is read
   // again stays on the screen meanwhile.
@@ -165,10 +167,7 @@ export function TableDetailScreen({
       addToMap={addToMap}
       setAddToMap={setAddToMap}
       recipes={recipesError ? null : recipes}
-      onRunSettled={() => {
-        reloadRecipes();
-        reread();
-      }}
+      onRunSettled={runSettled}
       panel={panel}
       router={router}
       openGeometry={openGeometry}
@@ -289,9 +288,7 @@ function TableDetail({
               busy={busyDoor === "crs"}
             />
             <HeaderChip table={table} />
-            <span className={gallery.chip}>
-              updated {formatRelativeTime(table.importedAt ?? table.createdAt)}
-            </span>
+            <UpdatedChip at={table.importedAt ?? table.createdAt} />
           </div>
           {/* The name the SQL page opens this dataset by, one's own too. */}
           <p className={styles.inSql} data-sql-name="">
@@ -420,37 +417,19 @@ function TableDetail({
         />
       )}
 
-      {!refresh.running && <p className={styles.provenance}>
-        {table.source === "postgis" ? (
-          <PostgisProvenance table={table} />
-        ) : (
-          sourceTitle(table)
-        )}
-        <GeometryProvenance
-          record={table.geometryRecord}
-          onChange={canSet ? () => openFrom("change") : undefined}
-          busy={busyDoor === "change"}
-        />
-        <TableRunState
-          // A failed read answers `[]` with an error beside it; ownership
-          // is then unknown, never "nothing owns it".
-          recipes={recipes}
+      {!refresh.running && (
+        <TableOrigin
           table={table}
+          own={own}
+          // A failed read answers `[]` with an error beside it; what keeps
+          // the table is then unknown, never "nothing keeps it".
+          recipes={recipes}
           onSettled={onRunSettled}
+          onUpdate={(release) => andStayAtRefresh(() => refresh.start(release))}
+          onChangeGeometry={canSet ? () => openFrom("change") : undefined}
+          changing={busyDoor === "change"}
         />
-        {own && table.source === "overture" && (
-          <button
-            className={styles.provenanceAct}
-            onClick={() => refresh.start("latest")}
-            title="Move the stored recipe to the newest Overture release and re-import"
-          >
-            Update to latest release
-          </button>
-        )}
-        {table.importedAt && (
-          <> · last run {formatExactTime(table.importedAt)}</>
-        )}
-      </p>}
+      )}
 
       <div className={styles.bodyRow}>
         {(panelOpen || opening) && (

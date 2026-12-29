@@ -1313,8 +1313,16 @@
 
 .chipDoor {
   cursor: pointer;
-  font: inherit;
   padding-right: 7px;
+}
+
+/* The time as a chip: its hint opens with a press as well. */
+.chipTime {
+  cursor: pointer;
+}
+
+.chipTime:hover {
+  color: var(--fg);
 }
 
 .chipDoor svg {
@@ -1363,8 +1371,10 @@
 }
 
 /* Keyboard focus only: a click leaves focus on the chip, and a tooltip
-   that outlives its click stays drawn over the page below it. */
+   that outlives its click stays drawn over the page below it. A chip whose
+   press does nothing else opens its own, and closes it on the next one. */
 .chipDoorWrap:hover .tip,
+.chipDoorWrap[data-open] .tip,
 .chipDoorWrap:has(:focus-visible) .tip {
   opacity: 1;
   visibility: visible;

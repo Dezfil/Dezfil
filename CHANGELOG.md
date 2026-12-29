@@ -38,6 +38,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The lines under a table's name say in plain words where it comes from, such as "Made by
+  Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
+  time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap
+  too. **Re-run** says that it runs, and why it did not start.
+- The page of your own table from Overture Maps says when a newer release is out, with
+  **Update to it**, or that this is the latest one. It offered **Update to latest release**
+  at all times.
 - The page of a table that belongs to somebody else says who can change or delete it.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
@@ -151,7 +158,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
-
 - **Set geometry** and **Column matching** suggest the projection when a pair of columns
   holds numbers that are not degrees: the one that puts the rows next to your other data.
   When none does, or several do, the field is empty and asks for it, and nothing can be

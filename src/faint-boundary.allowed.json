@@ -1518,14 +1518,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/TableRunState.module.css :: .rerun:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/TableRunState.tsx :: TableRunState <button.rerun> {running ? \"re-running…\" : \"Re-run\"}"
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/ui/Button.module.css :: .btn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [

@@ -4,7 +4,8 @@ import type { AddressInfo } from "node:net";
 import { GET as releasesRoute } from "@/app/api/imports/overture/releases/route";
 import { egressBlockedError } from "@/lib/net/egress";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
-import { compareReleases, latestReleaseAfter, listOvertureReleases, parseReleaseListing, readOvertureReleases, resetReleaseCache } from "./releases";
+import { latestReleaseAfter, listOvertureReleases, parseReleaseListing, readOvertureReleases, resetReleaseCache } from "./releases";
+import { compareReleases } from "./release-order";
 
 /**
  * The Overture release listing goes through the egress check like every

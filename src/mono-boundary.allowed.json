@@ -1348,7 +1348,6 @@
       "src/components/PublishChip.tsx :: PublishChip <span.chip> \"Draft\"",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {live}",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {paused}",
-      "src/components/TableDetailScreen.tsx :: TableDetail <span.chip> \"updated\" {formatRelativeTime(table.impo",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipGeo.see> {open ? \"Close\" : `See ${folder.outputs.",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.chip> \"Workflow\"",
       "src/components/WorkflowStatusChip.tsx :: WorkflowStatusChip <span.chip.stateChip> {chip.label}",
@@ -1363,6 +1362,8 @@
       "src/components/table-chips.tsx :: GeometryChip <span.chip.chipGeo> {label}",
       "src/components/table-chips.tsx :: HeaderChip <span.chip.chipWarn> \"Header looks broken\"",
       "src/components/table-chips.tsx :: SourceChip <span.chip> {sourceLabel(table)}",
+      "src/components/table-page/UpdatedChip.tsx :: UpdatedChip <button.chip.chipTime> \"updated\" {formatRelativeTime(at)}",
+      "src/components/table-page/UpdatedChip.tsx :: UpdatedChip <span.tip> {formatExactTime(at)}",
       "src/components/templates/TemplateCard.tsx :: TemplateCard <span.chip> {tag}"
     ]
   },

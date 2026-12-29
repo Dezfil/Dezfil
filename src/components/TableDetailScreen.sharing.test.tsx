@@ -65,9 +65,8 @@ describe("the dataset page's owner-only actions", () => {
     expect(markup({ ...theirs, crsAssumed: true })).not.toContain("data-set-geometry-door");
   });
 
-  it("offers an Overture dataset's move to the latest release to its owner alone", () => {
-    const overture = { source: "overture" as const, sourceParams: { theme: "transportation", type: "segment", release: "2026-09-17.0" } };
-    expect(markup({ ...own, ...overture })).toContain("Update to latest release");
-    expect(markup({ ...theirs, ...overture })).not.toContain("Update to latest release");
+  it("names neither the database table nor the connection of somebody else's copy", () => {
+    const html = markup({ ...theirs, source: "postgis", sourceParams: null });
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Copied from a PostGIS database");
   });
 });

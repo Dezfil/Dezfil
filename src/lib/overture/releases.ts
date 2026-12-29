@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { readCapped } from "@/lib/net/read-capped";
 import { openRemote } from "@/lib/net/remote-fetch";
 import { OVERTURE_BUCKET, OVERTURE_REGION } from "./bucket";
+import { compareReleases } from "./release-order";
 
 /**
  * Overture release discovery (the release picker is honest). The public
@@ -52,13 +53,6 @@ export interface OvertureReleaseList {
   source: "fresh" | "earlier" | "built_in";
   /** When Overture gave the list; null for the built-in one. */
   readAt: string | null;
-}
-
-/** Whether a release came out before (-1) or after (1) another one. The last
- * part is a number of its own, so `.10` comes after `.9`. */
-export function compareReleases(a: string, b: string): number {
-  const [dayA, partA] = a.split("."), [dayB, partB] = b.split(".");
-  return dayA === dayB ? Math.sign(Number(partA) - Number(partB)) : dayA < dayB ? -1 : 1;
 }
 
 export function parseReleaseListing(xml: string): string[] {

@@ -42,13 +42,12 @@ it.each(cases)("the actual dataset provenance renders %s with %s and its recorde
   const prose = html.replace(/<[^>]+>/g, "");
   expect(prose).toContain(`Geometry: ${columns.join(", ")} read as ${label}, ${crs.label}`);
   expect(prose).toContain("Uploaded as trips.csv");
-  expect(prose).toContain("last run");
+  // The time stands in the chip alone.
+  expect(prose).not.toContain("last run");
   expect(prose.indexOf("Uploaded as trips.csv")).toBeLessThan(prose.indexOf("Geometry:"));
-  expect(prose.indexOf("Geometry:")).toBeLessThan(prose.indexOf("last run"));
   // The Change door: in the record line of a file
   // upload or URL import with a record, and nowhere else.
   expect(html).toMatch(/Geometry:.*<button[^>]*>Change<\/button>/);
-  expect(prose.indexOf("Change")).toBeLessThan(prose.indexOf("last run"));
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "url")).toContain(">Change<");
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "operation")).not.toContain(">Change<");
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "sketch")).not.toContain(">Change<");

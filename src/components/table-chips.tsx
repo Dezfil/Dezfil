@@ -5,7 +5,7 @@ import { classOfTable, geometryKindWord } from "./geometry-class";
 import { GeometryIcon, geometryKind } from "./gallery-icons";
 import { Spinner } from "./Spinner";
 import { CaretIcon } from "./ui/icons";
-import { templateSentence } from "./template-sentence";
+import { originLine } from "./table-page/table-origin";
 import gallery from "./gallery.module.css";
 
 /**
@@ -48,51 +48,10 @@ export function sourceLabel(table: DataTable): string {
   }
 }
 
-export function sourceTitle(table: DataTable): string {
-  switch (table.source) {
-    case "url":
-      return `Imported from ${String(table.sourceParams?.url ?? "a URL")}`;
-    case "overture":
-      return `Overture ${String(table.sourceParams?.theme ?? "")} · release ${String(table.sourceParams?.release ?? "?")}`;
-    case "osm": {
-      const selectors = table.sourceParams?.selectors;
-      return Array.isArray(selectors)
-        ? `Overpass query: ${selectors.map(String).join(", ")}. Refresh re-runs the whole import group`
-        : "Custom Overpass query. Refresh re-runs the whole import group";
-    }
-    case "postgis":
-      return `Snapshot of ${String(table.sourceParams?.schema ?? "")}.${String(table.sourceParams?.table ?? "")} from "${String(table.sourceParams?.connectionName ?? "?")}"`;
-    case "operation": {
-      // never "uploaded". A derived table is described by the operation that
-      // produced it, and by the tables that operation read.
-      const op = String(table.sourceParams?.operation ?? "an operation");
-      const inputs = table.sourceParams?.inputs;
-      const names = Array.isArray(inputs)
-        ? inputs
-            .map((i) =>
-              typeof i === "object" && i !== null && "name" in i
-                ? String((i as { name: unknown }).name)
-                : String(i),
-            )
-            .filter(Boolean)
-        : [];
-      return names.length
-        ? `Produced by ${op} from ${names.join(", ")}`
-        : `Produced by ${op}`;
-    }
-    case "sketch": {
-      // a sketch belongs to the map it was drawn on; the params carry
-      // the map's name for exactly this sentence.
-      const mapName = table.sourceParams?.mapName;
-      return typeof mapName === "string" && mapName
-        ? `Drawn on "${mapName}"`
-        : "Drawn on a map";
-    }
-    case "template":
-      return templateSentence(table.sourceParams);
-    default:
-      return `Uploaded as ${table.sourceFilename ?? "a file"}`;
-  }
+/** A chip's hint: where the table comes from, as its page says it. A listing
+ * knows no tool by its name and no input by what it is called today. */
+export function sourceTitle(table: DataTable & { qualifiedName?: string }): string {
+  return originLine(table, { own: table.qualifiedName === undefined || table.qualifiedName === table.name });
 }
 
 export const SOURCE_COLORS: Record<DataTable["source"], string> = {

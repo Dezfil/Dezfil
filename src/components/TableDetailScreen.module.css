@@ -166,25 +166,6 @@
   }
 }
 
-.provenance {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  color: var(--fg-muted);
-  word-break: break-word;
-}
-
-.provenanceAct {
-  font: inherit;
-  color: var(--accent);
-  margin-left: 10px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.provenanceAct:hover:not(:disabled) {
-  color: var(--accent-bright);
-}
-
 /* The body row: the set-geometry dock beside the previews ---- */
 
 .bodyRow {

@@ -143,7 +143,7 @@ Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fe
 1. Open the dataset from the **Data** page.
 2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data is unchanged.
 
-For a newer Overture Maps release, click **Update to latest release** under the dataset's name.
+When a newer Overture Maps release is out, the page says so: click **Update to it**.
 
 A connection's page refreshes its snapshots one by one or with **Refresh all**.
 

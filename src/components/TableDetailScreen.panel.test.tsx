@@ -80,7 +80,7 @@ describe("the dataset page while the set-geometry panel is open", () => {
   });
   it("nothing else on the page changes while the panel is open: the header's actions, the provenance and the export menu stay", () => {
     const html = markup(open);
-    for (const part of ["Uploaded as trips.csv", "last run"]) expect(html.replace(/<[^>]+>/g, " ")).toContain(part);
+    expect(html.replace(/<[^>]+>/g, " ")).toContain("Uploaded as trips.csv");
     expect(html).toContain('data-hint="Export this table"');
     expect(html).toContain('aria-label="Query trips in SQL"');
     expect(html).toContain('aria-label="Delete trips"');

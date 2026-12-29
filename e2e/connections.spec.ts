@@ -496,7 +496,7 @@ test("connections add, edit, import, provenance and keyboard flows", async ({
     await expect(live).toHaveAttribute("href", "/connections/c-berlin");
     fixture.deleteLiveConnection();
     await page.reload();
-    await expect(page.getByText(/from "Berlin warehouse"/)).toBeVisible();
+    await expect(page.getByText(/^Copied from .+ in "Berlin warehouse"/)).toBeVisible();
     await expect(page.locator('a[href="/connections/c-berlin"]')).toHaveCount(0);
   });
 

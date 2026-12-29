@@ -23,7 +23,7 @@ const DRAWER_DIR = path.join(process.cwd(), "src/components/builder/drawer");
  * the scan follows designated modules, not a folder. */
 const ALSO_SCANNED = [
   "src/components/builder/ExceptionStrip.tsx",
-  "src/components/TableRunState.tsx",
+  "src/components/table-page/use-rerun.ts",
   // the catalog and the tables list are read through the shared
   // browser-safe reads the workflow canvas also uses; the calls moved
   // there, the endpoints did not change.
