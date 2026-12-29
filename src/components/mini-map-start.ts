@@ -62,13 +62,15 @@ function frame(map: maplibregl.Map, container: Element, box: Bbox): RectFraction
 const ROOM = 2 * MIN_SIZE;
 
 /** The rectangle in the map's own view, cut to the limit. Where that would
- * leave too little of it to take hold of, the map comes closer instead. */
-function inView(map: maplibregl.Map, container: Element, limitKm2: number | null): RectFractions {
+ * leave too little of it to take hold of, the map comes closer instead, or
+ * there is none yet when the map is to stay. */
+function inView(map: maplibregl.Map, container: Element, limitKm2: number | null, stays: boolean): RectFractions | null {
   const box = rectBox(map, container, DEFAULT_RECT);
   const cut = cutToLimit(box, limitKm2);
   if (cut === box) return DEFAULT_RECT;
   const rect = rectAround(map, container, cut);
-  return rect.x1 - rect.x0 >= ROOM && rect.y1 - rect.y0 >= ROOM ? rect : frame(map, container, cut);
+  if (rect.x1 - rect.x0 >= ROOM && rect.y1 - rect.y0 >= ROOM) return rect;
+  return stays ? null : frame(map, container, cut);
 }
 
 /**
@@ -89,7 +91,7 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
 }) {
   const [rect, setRect] = useState<RectFractions | null>(null);
   const [placed, setPlaced] = useState(false);
-  /** The person moved the map or drew on it before the start was known: the
+  /** The person moved the map or chose on it before the start was known: the
    * map stays where they have it. */
   const touched = useRef(false);
 
@@ -97,7 +99,7 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
     const map = mapRef.current, container = containerRef.current;
     if (!map || !container || !ready || !start || placed || mode === "idle") return;
     const area = start.kind === "data" && !touched.current ? startArea(start.box, limitKm2) : null;
-    if (start.kind === "view") setRect(inView(map, container, limitKm2));
+    if (start.kind === "view") setRect(inView(map, container, limitKm2, touched.current));
     else if (area) setRect(frame(map, container, area));
     setPlaced(true);
   }, [mapRef, containerRef, ready, mode, start, limitKm2, placed]);

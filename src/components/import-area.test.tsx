@@ -12,12 +12,12 @@ import { MercatorMap, PLACE } from "./testing/mercator-map";
  * Where the area of an import starts and what the page says of it: both
  * panes with their real map component, over a renderer that draws nothing.
  */
-const editor = vi.hoisted(() => ({ change: null as ((text: string) => void) | null }));
+const editor = vi.hoisted(() => ({ value: "", change: null as ((text: string) => void) | null }));
 vi.mock("next/dynamic", async () => {
   const { MiniMap } = await import("./MiniMap");
   return {
     default: (load: () => unknown) => String(load).includes("MiniMap") ? MiniMap
-      : function Editor({ onChange }: { onChange: (text: string) => void }) { editor.change = onChange; return null; },
+      : function Editor({ value, onChange }: { value: string; onChange: (text: string) => void }) { Object.assign(editor, { value, change: onChange }); return null; },
   };
 });
 vi.mock("@/lib/maplibre", async (original) => {
@@ -28,18 +28,18 @@ vi.mock("@/lib/maplibre", async (original) => {
 const BERLIN: Bbox = [13.1, 52.35, 13.75, 52.68];
 const FRANCE: Bbox = [-5.1, 41.3, 9.6, 51.1];
 const NOTHING_FOUND = { geojson: { type: "FeatureCollection", features: [] }, featureCount: 0, truncated: false, cap: 1000 };
-const RELEASE = "2026-06-17.0";
+const [RELEASE, OLDER] = ["2026-06-17.0", "2026-05-20.0"];
 
 let page: ReturnType<typeof mountForm>;
 let answers: Record<string, unknown>;
 let asked: { path: string; body: Record<string, unknown> | null }[];
-/** Holds the start back until it is called. */
+/** Holds the start and the limits back until it is done. */
 let held: Promise<void> | null;
 beforeEach(() => {
   answers = {
     "/api/config": { importAreaKm2: { overture: 25_000, osm: 10_000 } },
     "/api/imports/start-area": { area: BERLIN },
-    "/api/imports/overture/releases": { releases: [RELEASE], latest: RELEASE },
+    "/api/imports/overture/releases": { releases: [RELEASE, OLDER], latest: RELEASE },
     "/api/imports/overture/preview": NOTHING_FOUND,
     "/api/imports/osm/preview": NOTHING_FOUND,
     "/api/imports/overture/divisions/countries": { countries: [{ code: "FR", name: "France", bbox: FRANCE }] },
@@ -49,8 +49,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const path = input.split("?")[0];
     asked.push({ path: input, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : null });
-    if (path === "/api/imports/start-area") await held;
-    return path in answers ? Response.json(answers[path]) : new Promise<Response>(() => {});
+    if (path === "/api/imports/start-area" || path === "/api/config") await held;
+    const answer = answers[path];
+    if (typeof answer === "function") return (answer as (query: URLSearchParams) => Promise<Response>)(new URLSearchParams(input.split("?")[1]));
+    return path in answers ? Response.json(answer) : new Promise<Response>(() => {});
   }));
   (HostElement.prototype as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect = () => ({ left: 0, top: 0, ...PLACE });
   page = mountForm();
@@ -199,17 +201,6 @@ describe("after the first area", () => {
     near(await bboxAsked(), before.box);
   });
 
-  it("leaves a map the person moved before the start was known", async () => {
-    let arrive = () => {};
-    held = new Promise((resolve) => { arrive = resolve; });
-    await open("overture");
-    await move(9, { lng: 100, lat: 14 });
-    arrive();
-    await page.settle();
-    expect(view()).toMatchObject({ zoom: 9, lng: expect.closeTo(100, 6) });
-    expect({ rectangle: rectangle(), off: off() }).toEqual({ rectangle: true, off: [false, false] });
-  });
-
   it("comes back to its place after a boundary", async () => {
     await open("overture");
     const before = await bboxAsked();
@@ -222,6 +213,57 @@ describe("after the first area", () => {
     await press("BBox");
     expect(view()).toEqual({ lng: expect.closeTo(mine.lng, 9), lat: expect.closeTo(mine.lat, 9), zoom: mine.zoom });
     expect(before).not.toEqual(await bboxAsked());
+  });
+});
+
+describe("a start that is known late", () => {
+  const IN_A_MAP: Opened = { initialViewport: { lng: 2.35, lat: 48.85, zoom: 2 } };
+  /** Opens a pane whose start waits, lets the person act, and then lets it come. */
+  async function late(pane: "overture" | "osm", props: Opened, act: () => Promise<void>) {
+    let arrive = () => {};
+    held = new Promise((resolve) => { arrive = resolve; });
+    await open(pane, props);
+    await act();
+    const before = view();
+    arrive();
+    await page.settle();
+    await page.settle();
+    expect(asked.map(({ path }) => path), "the harness: it was asked").toContain("/api/config");
+    expect(view(), "the map stays where the person has it").toEqual(before);
+  }
+  const PLACES: [string, Opened][] = [["around the data", {}], ["inside a map", IN_A_MAP]];
+
+  it.each(PLACES)("leaves a map the person moved, %s", async (_, props) => {
+    await late("overture", props, () => move(9, { lng: 100, lat: 14 }));
+    expect({ rectangle: rectangle(), off: off() }).toEqual({ rectangle: true, off: [false, false] });
+  });
+
+  it.each(PLACES)("asks to come closer where the person zoomed out, %s", async (_, props) => {
+    await late("overture", props, () => move(3));
+    expect({ rectangle: rectangle(), line: line(), off: off() }).toEqual({ rectangle: false, line: ZOOM_FIRST, off: [true, true] });
+    await move(10);
+    expect({ rectangle: rectangle(), off: off() }).toEqual({ rectangle: true, off: [false, false] });
+  });
+
+  it.each(PLACES)("leaves a map the person began to draw on, %s", async (_, props) => {
+    await late("osm", props, async () => {
+      await press("Polygon");
+      await act(async () => map().tell("click", { lngLat: { lng: 20, lat: 40 }, point: { x: 500, y: 200 } }));
+    });
+    expect(page.all("circle"), "the point is still there").toHaveLength(1);
+  });
+
+  it.each(PLACES)("leaves a map on which the person picked a shape, %s", async (_, props) => {
+    const square = { type: "Polygon", coordinates: [[[2, 48], [2.5, 48], [2.5, 48.5], [2, 48.5], [2, 48]]] };
+    answers["/api/tables"] = [{ name: "parks", geometryColumn: "geom", geometryType: "Polygon", rowCount: 1 }];
+    answers["/api/tables/parks/features"] = { ok: true, geojson: { type: "FeatureCollection", features: [{ type: "Feature", id: 7, properties: {}, geometry: square }] } };
+    await late("overture", props, async () => {
+      await press("Polygon");
+      await press("Select from Layer");
+      map().hits = [{ source: "tbl-parks", id: 7 }];
+      await act(async () => map().tell("click", { lngLat: { lng: 2.2, lat: 48.2 }, point: { x: 400, y: 300 } }));
+    });
+    expect(page.one("[data-area-line]").textContent).toContain("Feature from parks");
   });
 });
 

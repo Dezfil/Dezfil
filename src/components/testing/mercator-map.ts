@@ -19,6 +19,8 @@ const round = ({ x, y }: Point) => ({ lng: x * 360 - 180, lat: (Math.atan(Math.s
 export class MercatorMap {
   static last: MercatorMap | null = null;
   readonly doubleClickZoom = { disable() {} };
+  /** What a press on the map meets, by the layer's source. */
+  hits: { source: string; id: number }[] = [];
   private readonly told = new Map<string, ((event: unknown) => void)[]>();
   private readonly container: { querySelectorAll: (selector: string) => unknown[] };
   private readonly canvas = { style: {} };
@@ -69,6 +71,8 @@ export class MercatorMap {
 
   getContainer() { return this.container; }
   getCanvas() { return this.canvas; }
+  getLayer() { return {}; }
+  queryRenderedFeatures() { return this.hits; }
   isStyleLoaded() { return false; }
   setStyle() {}
   remove() { if (MercatorMap.last === this) MercatorMap.last = null; }

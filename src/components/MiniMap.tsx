@@ -525,6 +525,7 @@ export function MiniMap({
           source: table,
           featureId: original.id,
         });
+        touch();
         return;
       }
     });
