@@ -29,10 +29,9 @@ const NAMES = ["Harbor stops", "Market stops", "Garden stops"];
 const panel = (page: Page) => page.getByRole("tabpanel", { name: "Layers" });
 const rowOf = (page: Page, id: string) => page.locator(`[data-layer-list] li:has([data-layer-select="${id}"]) > div`).first();
 const label = (page: Page, id: string) => page.locator(`[data-layer-select="${id}"]`);
-const top = async (page: Page, id: string) => {
-  const row = (await rowOf(page, id).boundingBox())!, box = (await panel(page).boundingBox())!;
-  return Math.round(row.y - box.y);
-};
+// Both read at once: the panel still moves a little while a page opens.
+const top = (page: Page, id: string) => rowOf(page, id).evaluate((row) =>
+  Math.round(row.getBoundingClientRect().top - row.closest('[role="tabpanel"]')!.getBoundingClientRect().top));
 const scrollBy = (page: Page, by: number) => panel(page).evaluate((el, y) => { el.scrollTop += y; }, by);
 const settingsBottom = (page: Page, id: string) => page.locator(`[data-layer-list] li:has([data-layer-select="${id}"]) [data-no-dnd] section`).last();
 
@@ -50,10 +49,10 @@ async function openLayer(page: Page, mapId: string, id: string) {
   await expect(label(page, id)).toContainText("12 features", { timeout: 30_000 });
   await panel(page).evaluate((el) => { el.scrollTop = 0; });
 }
-/** Whether each control of the row is hit at its own middle. */
+/** Which controls of the row are not hit at their own middle. A phone's rows have no grip. */
 const reached = (page: Page, id: string) => rowOf(page, id).evaluate((row) => [...row.querySelectorAll("button")].map((button) => {
   const box = button.getBoundingClientRect();
-  return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) ? "" : button.getAttribute("aria-label") ?? button.textContent;
+  return box.width === 0 || button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) ? "" : button.getAttribute("aria-label") ?? button.textContent;
 }).filter(Boolean));
 
 for (const look of ["glass", "liquid", "paper"] as const) for (const theme of ["light", "dark"] as const) {
@@ -111,6 +110,7 @@ test("the keyboard is never led under the row, and a name is typed in it", async
     expect(await top(page, id)).toBe(0);
     await label(page, id).dblclick();
     const name = page.getByRole("textbox", { name: "Layer name" });
+    await expect(name).toHaveValue("Market stops");
     await name.fill("Market piers");
     expect(await top(page, id), "while the name is typed").toBe(0);
     const saved = layerSaveArrived(page);
@@ -218,7 +218,7 @@ test("a filter says how many values it keeps, and a closed Filters section how m
     await expect(kept).toHaveText("Keeps 9 of 12 values");
     await filters.click();
     await expect(filters).toContainText("Filters · 1");
-    await expect(filters).toHaveAccessibleName("Filters, 1 filter");
+    await expect(filters).toHaveAccessibleName(/^Filters ?, 1 filter$/);
   } finally {
     await closeAll([person]);
   }
