@@ -7,6 +7,7 @@ import type { ClusterBubble } from "@/lib/cluster";
 import type { LiveDim } from "@/lib/live-filters";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { PinnedPopup } from "./canvas-pointer";
+import { showsPlace, tilesOnMap } from "./clicked-place";
 import { endHover } from "./hover-wash";
 import type { RenderedLayer } from "./MapCanvas";
 import { markLayers } from "./mark-layers";
@@ -41,7 +42,7 @@ export function usePlaceMark({ overlayRef, deckLayersRef, layersRef, liveFilters
   const mark = useCallback((): DeckLayer[] => {
     const place = pinnedRef.current?.place;
     const layer = place && layersRef.current.find(({ id }) => id === place.owner);
-    if (!place || !layer) {
+    if (!place || !layer || !showsPlace(layer, place)) {
       drawnRef.current = null;
       return [];
     }
@@ -52,7 +53,8 @@ export function usePlaceMark({ overlayRef, deckLayersRef, layersRef, liveFilters
     const from = [place, layer, bubbles, tilesRef.current, markScaleRef.current, toneRef.current];
     if (!drawnRef.current || drawnRef.current.from.some((one, i) => one !== from[i])) {
       const alone = !!bubbles?.some((bubble) => bubble.clusterId === null && bubble.properties === place.properties);
-      const mark = placeMark(place, layer, { markScale: markScaleRef.current, tone: toneRef.current, alone });
+      const tiles = place.tile ? tilesOnMap(overlayRef.current, layer.id) : [];
+      const mark = placeMark(place, layer, { markScale: markScaleRef.current, tone: toneRef.current, alone, tiles });
       drawnRef.current = { from, layers: markLayers(mark, markScaleRef.current) };
     }
     // A cluster layer counts only what is in range, so its points are out of
@@ -60,7 +62,7 @@ export function usePlaceMark({ overlayRef, deckLayersRef, layersRef, liveFilters
     const visible = bubbles !== undefined || staysInRange(place, liveFiltersRef.current[layer.id], liveRangesRef.current[layer.id]);
     // A copy keeps the data, which deck then has no need to load again.
     return drawnRef.current.layers.map((one) => one.clone({ visible }) as DeckLayer);
-  }, [deckLayersRef, layersRef, liveFiltersRef, liveRangesRef, markScaleRef, pinnedRef]);
+  }, [deckLayersRef, layersRef, liveFiltersRef, liveRangesRef, markScaleRef, overlayRef, pinnedRef]);
 
   /** Draws these layers, with the mark over them. */
   const draw = useCallback((next: DeckLayer[]) => {

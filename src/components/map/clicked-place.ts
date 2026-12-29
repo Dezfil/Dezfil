@@ -1,4 +1,5 @@
-import type { PickingInfo } from "@deck.gl/core";
+import type { Layer as DeckLayer, PickingInfo } from "@deck.gl/core";
+import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import type { RenderedLayer } from "./MapCanvas";
 import type { TilePart } from "./tile-parts";
 
@@ -41,8 +42,6 @@ export interface PlaceInTiles {
    * before places had one say null: there the clicked part is all there is. */
   number: string | number | null;
   clicked: TilePart;
-  /** The tiles on the map at the time of asking. */
-  drawn: () => readonly DrawnTile[];
 }
 
 /** What is read of one of deck's tiles. */
@@ -56,19 +55,27 @@ export const readFromTiles = (place: Pick<ClickedPlace, "source">): boolean => t
 
 type TiledPick = PickingInfo & { tile?: DrawnTile };
 type SourceLayer = Pick<RenderedLayer, "id" | "visible" | "viz" | "geojson" | "tiles" | "popup">;
+type DrawnLayer = Pick<DeckLayer, "id"> & { state?: { tileset?: { tiles?: (DrawnTile & { isVisible?: boolean })[] } } | null };
 
 const drawnAs = (layer: Pick<RenderedLayer, "viz">): string => layer.viz?.type ?? "points";
-const sourceOf = (layer: SourceLayer): unknown => layer.tiles?.url ?? layer.geojson;
+const sourceOf = (layer: Pick<SourceLayer, "tiles" | "geojson">): unknown => layer.tiles?.url ?? layer.geojson;
+
+/** Whether the layer draws what the place was read from. While a slider draws
+ * estimates it does not: the place may look otherwise there, or be missing. */
+export const showsPlace = (layer: Pick<SourceLayer, "tiles" | "geojson">, place: Pick<ClickedPlace, "source">): boolean =>
+  sourceOf(layer) === place.source;
 
 function rowsOf(layer: SourceLayer): Row[] {
   const features = (layer.geojson as { features?: unknown } | null | undefined)?.features;
   return Array.isArray(features) ? (features as Row[]) : [];
 }
 
-/** The tiles deck shows of the layer that was picked. Asked of the layer as
- * it is by then: every build of the map makes a new one with the same state. */
-function drawnTilesOf(picked: PickingInfo["layer"]): readonly DrawnTile[] {
-  const tileset = (picked?.getCurrentLayer?.()?.state as { tileset?: { tiles?: (DrawnTile & { isVisible?: boolean })[] } } | null)?.tileset;
+/** The tiles of a layer that are on the map, read from the deck layer that
+ * draws it now: a filter that moves on the graphics card draws it with
+ * another one, and the one before has let go of its tiles. */
+export function tilesOnMap(overlay: MapLibreOverlay | null, layerId: string): readonly DrawnTile[] {
+  const layers = (overlay as unknown as { _deck?: { layerManager?: { getLayers(): DrawnLayer[] } | null } } | null)?._deck?.layerManager?.getLayers() ?? [];
+  const tileset = layers.find(({ id, state }) => id.startsWith(`${layerId}:mvt`) && state?.tileset)?.state?.tileset;
   return (tileset?.tiles ?? []).filter((tile) => tile.isVisible && tile.content);
 }
 
@@ -85,7 +92,7 @@ export function placeOf(info: PickingInfo, layer: SourceLayer): ClickedPlace {
     return {
       ...place, index: info.index, shape: null,
       ...(tile && row?.geometry
-        ? { tile: { number: picked.id ?? null, clicked: { ...tile.index, shape: row.geometry }, drawn: () => drawnTilesOf(info.layer) } }
+        ? { tile: { number: picked.id ?? null, clicked: { ...tile.index, shape: row.geometry } } }
         : null),
     };
   }
@@ -135,26 +142,25 @@ function sameValues(row: Row, before: Fields): number {
 /**
  * The place after a change of the layers: the same one while its layer still
  * draws from the same data, itself again among new data, or null once it is
- * gone. A feature with an identity of its own is told by it; every other one
- * by its geometry, and where several lie on one spot by its values.
+ * gone. It is told by its geometry: the same shape at the same spot. Where
+ * several lie on one spot it is the one with its identity, if it has one of
+ * its own, else the one with its values.
  */
 export function followPlace(place: ClickedPlace, layer: SourceLayer | undefined): ClickedPlace | null {
   if (!layer?.visible || drawnAs(layer) !== place.drawnAs) return null;
   const source = sourceOf(layer);
   // Between two answers a layer has nothing to read, and while a slider is
   // dragged it draws estimates, which no card shows.
-  if (!source || source === place.source || layer.popup?.length === 0) return place;
+  if (!source || showsPlace(layer, place) || layer.popup?.length === 0) return place;
   if (layer.tiles?.url || readFromTiles(place)) return null;
   const identity = place.properties.feature_id;
-  const same = typeof identity === "string"
-    ? (row: Row) => row?.properties?.feature_id === identity
-    : (row: Row) => sameShape(row?.geometry, place.shape);
   const rows = rowsOf(layer);
   let index = -1;
   let most = -1;
   rows.forEach((row, i) => {
-    if (!same(row)) return;
-    const values = sameValues(row, place.properties);
+    if (!sameShape(row?.geometry, place.shape)) return;
+    const itself = typeof identity === "string" && row.properties?.feature_id === identity;
+    const values = itself ? Infinity : sameValues(row, place.properties);
     if (values > most || (values === most && i === place.index)) [index, most] = [i, values];
   });
   if (index === -1) return null;

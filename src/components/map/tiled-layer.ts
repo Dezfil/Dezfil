@@ -62,7 +62,7 @@ export interface TiledLayerRuntime {
   /** The tone of the basemap under the tiles, which a label's automatic
    * paint follows. */
   labelTone: LabelTone;
-  /** The tiles on the map changed, and what is there has drawn. */
+  /** Other tiles are on the map than before. */
   onTiles?: (layerId: string) => void;
 }
 
@@ -104,10 +104,8 @@ export function createTiledLayer(
     minZoom: tiles.minZoom,
     maxZoom: tiles.maxZoom,
     extent: WHOLE_MAP,
-    onViewportLoad: () => {
-      tiles.onDrawn?.();
-      onTiles?.(layer.id);
-    },
+    onViewportLoad: tiles.onDrawn,
+    ...(onTiles ? { onTiles: () => onTiles(layer.id) } : null),
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.
     loadOptions: {

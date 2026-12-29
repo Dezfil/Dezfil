@@ -1,4 +1,5 @@
 import type { Layer as DeckLayer } from "@deck.gl/core";
+import { PathStyleExtension, type PathStyleExtensionProps } from "@deck.gl/extensions";
 import { ArcLayer, PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { DeckColor } from "@/lib/style/deck-style";
 import { DARK_PX, LIGHT_PX, type PlaceMark } from "./place-mark";
@@ -15,7 +16,10 @@ import type { Ground } from "./tile-parts";
 const DARK: DeckColor = [36, 50, 48, 255];
 const LIGHT: DeckColor = [255, 255, 255, 255];
 
-interface Stroke { path: Ground[]; width: number; color?: DeckColor }
+/** Draws a path beside its own course and not on it. */
+const ASIDE = new PathStyleExtension({ offset: true });
+/** A path, and how far to its side it is drawn, in its own widths. */
+interface Stripe { path: Ground[]; aside: number }
 
 const overAll = {
   pickable: false,
@@ -25,25 +29,36 @@ const overAll = {
 export function markLayers(mark: PlaceMark, markScale: number): DeckLayer[] {
   const light = LIGHT_PX * markScale;
   const dark = DARK_PX * markScale;
-  /** What a line gains on both sides: the dark edge, and the light one past it. */
+  /** What an arc gains on both sides: the dark edge, and the light one past it. */
   const darkEdge = 2 * dark;
   const lightEdge = darkEdge + light - dark;
 
-  const paths = (id: string, data: Stroke[], color: DeckColor | null) => data.length > 0 && new PathLayer<Stroke>({
-    id: `clicked-place-${id}`, data, ...overAll,
-    getPath: (stroke) => stroke.path as [number, number][],
-    getWidth: (stroke) => stroke.width,
-    getColor: color ?? ((stroke) => stroke.color!),
+  const edges = (id: string, width: number, color: DeckColor) => mark.edges.length > 0 && new PathLayer<Ground[]>({
+    id: `clicked-place-${id}`, data: mark.edges, ...overAll,
+    getPath: (path) => path as [number, number][],
+    getWidth: width,
+    getColor: color,
     widthUnits: "pixels",
-    // Its own color ends where the line does, as on the layer itself.
-    capRounded: color !== null,
-    jointRounded: color !== null,
+    capRounded: true,
+    jointRounded: true,
   });
 
-  const around = (width: number, more: number): Stroke[] => [
-    ...mark.edges.map((path) => ({ path, width })),
-    ...mark.lines.map((line) => ({ path: line.path, width: line.width + more })),
-  ];
+  /** A stripe at both sides of a line, this far from its edge. The line is
+   * left alone, so it keeps the color it has on what lies under it. */
+  const beside = (id: string, width: number, gap: number, color: DeckColor) => mark.lines.length > 0 && new PathLayer<Stripe, PathStyleExtensionProps<Stripe>>({
+    id: `clicked-place-line-${id}`, ...overAll,
+    data: mark.lines.flatMap(({ path, width: line }) => {
+      const aside = (line / 2 + gap) / width + 0.5;
+      return [{ path, aside }, { path, aside: -aside }];
+    }),
+    getPath: (stripe) => stripe.path as [number, number][],
+    getWidth: width,
+    getColor: color,
+    widthUnits: "pixels",
+    billboard: mark.upright,
+    extensions: [ASIDE],
+    getOffset: (stripe) => stripe.aside,
+  });
 
   type Arc = PlaceMark["arcs"][number];
   const arcs = (id: string, more: number, color: DeckColor | null) => mark.arcs.length > 0 && new ArcLayer<Arc>({
@@ -72,13 +87,14 @@ export function markLayers(mark: PlaceMark, markScale: number): DeckLayer[] {
   });
 
   return [
-    paths("light", around(light, lightEdge), LIGHT),
+    edges("light", light, LIGHT),
+    beside("light", (light - dark) / 2, dark, LIGHT),
     arcs("light", lightEdge, LIGHT),
     rings("light", light, LIGHT),
-    paths("dark", around(dark, darkEdge), DARK),
+    edges("dark", dark, DARK),
+    beside("dark", dark, 0, DARK),
     arcs("dark", darkEdge, DARK),
     rings("dark", dark, DARK),
-    paths("own", mark.lines, null),
     arcs("own", 0, null),
   ].filter((layer): layer is Exclude<typeof layer, false> => layer !== false) as unknown as DeckLayer[];
 }

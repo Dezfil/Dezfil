@@ -16,8 +16,8 @@ const red = { r: 200, g: 40, b: 40, a: 1 };
 const style = (over: Partial<LayerStyle> = {}): LayerStyle => ({ ...defaultStyle("POLYGON"), pointRadius: 6, strokeWidth: 2, stroke: red, strokeOpacity: 1, opacity: 1, ...over });
 const drawn = (over: Partial<LayerStyle> = {}, viz?: LayerViz): RenderedLayer => ({ id: "L", name: "L", visible: true, geojson: {}, style: style(over), viz });
 const at = (shape: Shape, properties: Record<string, unknown> = {}): ClickedPlace => ({ owner: "L", drawnAs: "points", source: {}, index: 0, properties, shape });
-const mark = (place: ClickedPlace, layer: RenderedLayer, over: { alone?: boolean; markScale?: number; tone?: "light" | "dark" } = {}) =>
-  placeMark(place, layer, { markScale: 1, tone: "light", alone: true, ...over });
+const mark = (place: ClickedPlace, layer: RenderedLayer, over: { alone?: boolean; markScale?: number; tone?: "light" | "dark"; tiles?: DrawnTile[] } = {}) =>
+  placeMark(place, layer, { markScale: 1, tone: "light", alone: true, tiles: [], ...over });
 const half = LIGHT_PX / 2;
 
 const outer = [[0, 0], [9, 0], [9, 9], [0, 0]];
@@ -71,25 +71,26 @@ describe("the ring around a point", () => {
 });
 
 describe("the mark of a line", () => {
-  it("keeps the line's color and width", () => {
-    expect(mark(at(route), drawn()).lines).toEqual([{ path: route.coordinates, width: 2, color: [200, 40, 40, 255] }]);
+  it("goes by the line's width now", () => {
+    expect(mark(at(route), drawn())).toMatchObject({ lines: [{ path: route.coordinates, width: 2 }], upright: false });
     const strokeWidthBy = { attribute: "lanes", domain: [0, 4] as [number, number], range: [1, 9] as [number, number] };
     expect(mark(at(route, { lanes: 2 }), drawn({ strokeWidthBy })).lines[0].width).toBe(5);
     expect(mark(at(route), drawn({ strokeWidth: 0.1 })).lines[0].width).toBe(0.5);
   });
 
-  it("has a see-through line's color as it looks on the map, not on the dark under it", () => {
-    const color = (tone: "light" | "dark") => mark(at(route), drawn({ opacity: 0.5 }), { tone }).lines[0].color;
-    expect(color("light")).toEqual([222, 142, 142, 255]);
-    expect(color("dark")).toEqual([110, 30, 30, 255]);
+  it("between two places runs straight from one to the other, as wide on a tilted map", () => {
+    const line = { type: "line", height: 0.4 } as unknown as LayerViz;
+    expect(mark(at(route), drawn({}, line))).toMatchObject({ lines: [{ path: [[0, 0], [2, 0]], width: 2 }], upright: true, arcs: [] });
   });
 
-  it("follows an arc between two places, with its two colors", () => {
+  it("follows an arc between two places, with its two colors as they look on the map", () => {
     const arc = { type: "arc", height: 0.4, targetColor: { r: 0, g: 0, b: 200, a: 1 } } as unknown as LayerViz;
     expect(mark(at(route), drawn({}, arc)).arcs).toEqual([
       { source: [0, 0], target: [2, 0], width: 2, height: 0.4, sourceColor: [200, 40, 40, 255], targetColor: [0, 0, 200, 255] },
     ]);
-    expect(mark(at(route), drawn({}, { ...arc, type: "line" } as LayerViz)).arcs[0].height).toBe(0);
+    const color = (tone: "light" | "dark") => mark(at(route), drawn({ opacity: 0.5 }, arc), { tone }).arcs[0].sourceColor;
+    expect(color("light")).toEqual([222, 142, 142, 255]);
+    expect(color("dark")).toEqual([110, 30, 30, 255]);
   });
 });
 
@@ -102,26 +103,27 @@ describe("the mark of a place in tiles", () => {
     { index: { x: 0, y: 0, z: 1 }, content: [inTile(7, ring(0.5, 1.02))] },
     { index: { x: 1, y: 0, z: 1 }, content: [inTile(8, ring(0.5, 0.9)), inTile(7, ring(-0.02, 0.5))] },
   ];
-  const place = (number: number | null, on = tiles): ClickedPlace => ({
-    ...at(area), source: "/t/1", shape: null, tile: { number, clicked: { x: 0, y: 0, z: 1, shape: ring(0.5, 1.02) }, drawn: () => on },
-  });
+  const marked = (number: number | null, on = tiles) => mark(
+    { ...at(area), source: "/t/1", shape: null, tile: { number, clicked: { x: 0, y: 0, z: 1, shape: ring(0.5, 1.02) } } },
+    drawn(), { tiles: on },
+  );
   const across = (one: PlaceMark) => {
     const lngs = one.edges.flat().map(([lng]) => lng);
     return [Math.min(...lngs), Math.max(...lngs)];
   };
 
   it("is whole, without its neighbour of the same values", () => {
-    expect(across(mark(place(7), drawn()))).toEqual([-90, 90]);
+    expect(across(marked(7))).toEqual([-90, 90]);
   });
 
   it("is as whole as its tiles are there", () => {
-    expect(across(mark(place(7, tiles.slice(1)), drawn()))).toEqual([0, 90]);
-    expect(mark(place(7, []), drawn()).edges).toEqual([]);
-    expect(mark(place(7, [{ index: { x: 0, y: 0, z: 1 }, content: null }]), drawn()).edges).toEqual([]);
+    expect(across(marked(7, tiles.slice(1)))).toEqual([0, 90]);
+    expect(marked(7, []).edges).toEqual([]);
+    expect(marked(7, [{ index: { x: 0, y: 0, z: 1 }, content: null }]).edges).toEqual([]);
   });
 
   it("is the clicked part where the tiles have no numbers", () => {
-    expect(across(mark(place(null), drawn()))).toEqual([-90, 0]);
+    expect(across(marked(null))).toEqual([-90, 0]);
   });
 });
 
@@ -152,15 +154,32 @@ describe("the layers of the mark", () => {
     const both = layers(mark(at(area), drawn()));
     expect(both.map(({ id }) => id)).toEqual(["clicked-place-light", "clicked-place-dark"]);
     const [light, dark] = both.map(({ props }) => props);
-    expect([widths(light), widths(dark)]).toEqual([[5.5, 5.5], [2.25, 2.25]]);
+    expect([light, dark].map((props) => [props.data, props.getWidth])).toEqual([[[outer, hole], 5.5], [[outer, hole], 2.25]]);
     for (const props of [light, dark]) {
       expect(props).toMatchObject({ pickable: false, visible: true, parameters: { depthCompare: "always", depthWriteEnabled: false } });
     }
   });
 
-  it("draw a line and an arc once more over their dark edges", () => {
-    const lines = layers(mark(at(route), drawn()));
-    expect(lines.map(({ id, props }) => [id, ...widths(props)])).toEqual([["clicked-place-light", 9.75], ["clicked-place-dark", 6.5], ["clicked-place-own", 2]]);
+  it("lay two stripes at both sides of a line and nothing on the line itself", () => {
+    const stripes = layers(mark(at(route), drawn({ strokeWidth: 3, opacity: 0.4 })));
+    expect(stripes.map(({ id }) => id)).toEqual(["clicked-place-line-light", "clicked-place-line-dark"]);
+    /** What deck makes of a path drawn aside: it widens the path to this many
+     * times its width, and keeps the outermost stripe. */
+    const from = ({ props }: { props: Record<string, unknown> }) => (props.data as { aside: number }[]).map((row) => {
+      const width = props.getWidth as number;
+      const aside = (props.getOffset as (row: unknown) => number)(row);
+      const end = (width * (2 * Math.abs(aside) + 1)) / 2;
+      return [aside, end - width, end].map((one, i) => (i === 0 ? Math.sign(one) : Number(one.toFixed(6))));
+    });
+    expect(from(stripes[1])).toEqual([[1, 1.5, 3.75], [-1, 1.5, 3.75]]);
+    expect(from(stripes[0])).toEqual([[1, 3.75, 5.375], [-1, 3.75, 5.375]]);
+    for (const { props } of stripes) {
+      expect(props).toMatchObject({ pickable: false, billboard: false, parameters: { depthCompare: "always", depthWriteEnabled: false } });
+      expect((props.extensions as { opts: object }[])[0].opts).toMatchObject({ offset: true });
+    }
+  });
+
+  it("draw an arc once more over its dark edges", () => {
     const arcs = layers(mark(at(route), drawn({}, { type: "arc", height: 0.4 } as unknown as LayerViz)));
     expect(arcs.map(({ id, props }) => [id, ...widths(props)])).toEqual([["clicked-place-arc-light", 9.75], ["clicked-place-arc-dark", 6.5], ["clicked-place-arc-own", 2]]);
   });

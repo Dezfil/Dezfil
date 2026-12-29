@@ -59,7 +59,7 @@ function press(key: string) {
   return prevented;
 }
 
-const feature = (id: string, kind = "point") => ({ type: "Feature", geometry: null, properties: { feature_id: id, kind, name: `Shape ${id}` } });
+const feature = (id: string, kind = "point", at = id.charCodeAt(0)) => ({ type: "Feature", geometry: { type: "Point", coordinates: [at, 52] }, properties: { feature_id: id, kind, name: `Shape ${id}` } });
 const layer = (id: string, features: unknown[], extra: Partial<RenderedLayer> = {}): RenderedLayer =>
   ({ id, name: `Layer ${id}`, style: {}, visible: true, popup: null, tooltip: null, geojson: { type: "FeatureCollection", features }, ...extra }) as unknown as RenderedLayer;
 
@@ -145,6 +145,13 @@ describe("the feature the pinned pop-up describes", () => {
     expect(c.pinned()).not.toBeNull();
     c.draw([layer("L", [feature("a")])]);
     expect(c.pinned(), "the pop-up outlived the shape it describes").toBeNull();
+  });
+
+  it("closes the pop-up when that drawn shape was moved elsewhere", () => {
+    const c = canvas([layer("L", [feature("a"), feature("b")])]);
+    c.click("L", 1);
+    c.draw([layer("L", [feature("a"), feature("b", "point", 7)])]);
+    expect(c.pinned(), "the pop-up stayed at a place the shape has left").toBeNull();
   });
 
   it("closes the pop-up when its layer leaves the map", () => {

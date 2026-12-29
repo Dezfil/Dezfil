@@ -6,7 +6,6 @@ import type { LiveDim } from "@/lib/live-filters";
 import { defaultStyle } from "@/lib/style/defaults";
 import type { LayerViz } from "@/lib/viz";
 import type { PinnedPopup } from "./canvas-pointer";
-import type { DrawnTile } from "./clicked-place";
 import type { RenderedLayer } from "./MapCanvas";
 import { usePlaceMark } from "./use-place-mark";
 
@@ -31,7 +30,9 @@ function pinnedOn(place: Partial<PinnedPopup["place"]> = {}): PinnedPopup {
 function canvas(layer = base) {
   const setProps = vi.fn<(props: { layers: DeckLayer[] }) => void>();
   const pointed = vi.fn();
-  const overlay = { current: { setProps, _deck: { _onPointerMove: pointed } } as never };
+  /** The deck layers on the map now, which hold its tiles. */
+  const onMap: { current: object[] } = { current: [] };
+  const overlay = { current: { setProps, _deck: { _onPointerMove: pointed, layerManager: { getLayers: () => onMap.current } } } as never };
   const deckLayers = { current: own };
   const layers = { current: [layer] };
   const filters: { current: Record<string, LiveDim[]> } = { current: {} };
@@ -45,7 +46,7 @@ function canvas(layer = base) {
   unmounts.push(() => h.unmount());
   const last = () => (setProps.mock.lastCall?.[0].layers ?? []) as unknown as { id: string; props: { data: unknown; visible: boolean } }[];
   return {
-    h, setProps, pointed, deckLayers, layers, filters, ranges, last,
+    h, setProps, pointed, deckLayers, layers, filters, ranges, last, onMap,
     marks: () => last().filter(({ id }) => id.startsWith("clicked-place")),
     pin: (pinned: PinnedPopup | null) => { pinnedRef.current = pinned; h.render(); },
   };
@@ -112,20 +113,57 @@ describe("the mark over the canvas's layers", () => {
     expect(c.marks()).toHaveLength(2);
   });
 
-  it("grows as the tiles of its layer come", () => {
-    const part = (x: number) => ({ index: { x, y: 0, z: 1 }, content: [{ id: 7, geometry: { type: "Polygon", coordinates: [[[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.2]]] } }] });
-    let there: DrawnTile[] = [part(0)];
-    const c = canvas({ ...base, geojson: null, tiles: { url: "/t/1" } });
-    c.pin(pinnedOn({ source: "/t/1", shape: null, tile: { number: 7, clicked: { x: 0, y: 0, z: 1, shape: part(0).content[0].geometry }, drawn: () => there } }));
-    const edges = () => c.marks()[0].props.data as unknown[];
-    expect(edges()).toHaveLength(1);
-    there = [part(0), part(1)];
-    c.h.value.onTiles("another layer");
-    c.h.render();
-    expect(edges()).toHaveLength(1);
-    c.h.value.onTiles("L");
-    c.h.render();
-    expect(edges()).toHaveLength(2);
+  it("goes while a slider draws estimates, where the place may be another, and comes back with the answer", () => {
+    const c = canvas();
+    const pinned = pinnedOn();
+    c.pin(pinned);
+    expect(c.marks()).toHaveLength(2);
+    // The card stays for now, about the place in the answer before.
+    c.layers.current = [{ ...base, popup: [], geojson: { ...geojson } }];
+    c.h.value.draw(own);
+    expect(c.marks()).toHaveLength(0);
+    c.layers.current = [base];
+    c.h.value.draw(own);
+    expect(c.marks()).toHaveLength(2);
+  });
+
+  describe("in tiles", () => {
+    const part = (x: number) => ({ index: { x, y: 0, z: 1 }, isVisible: true, content: [{ id: 7, geometry: { type: "Polygon", coordinates: [[[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.2]]] } }] });
+    const inTiles = pinnedOn({ source: "/t/1", shape: null, tile: { number: 7, clicked: { x: 0, y: 0, z: 1, shape: part(0).content[0].geometry } } });
+    const drawing = (id: string, ...tiles: object[]) => ({ id, state: { tileset: { tiles } } });
+    const tiled = () => {
+      const c = canvas({ ...base, geojson: null, tiles: { url: "/t/1" } });
+      return { ...c, parts: () => (c.marks()[0]?.props.data as unknown[] | undefined)?.length ?? 0, come: (id = "L") => { c.h.value.onTiles(id); c.h.render(); } };
+    };
+
+    it("grows as the tiles of its layer come", () => {
+      const c = tiled();
+      c.onMap.current = [drawing("L:mvt", part(0))];
+      c.pin(inTiles);
+      expect(c.parts()).toBe(1);
+      c.onMap.current = [drawing("L:mvt", part(0), part(1))];
+      c.come("another layer");
+      expect(c.parts()).toBe(1);
+      c.come();
+      expect(c.parts()).toBe(2);
+    });
+
+    it("comes back when a filter gives its layer another drawing, and when it is cleared again", () => {
+      const c = tiled();
+      const clicked = drawing("L:mvt", part(0));
+      c.onMap.current = [clicked];
+      c.pin(inTiles);
+      for (const id of ["L:mvt:windowed", "L:mvt"]) {
+        // Deck empties the drawing that went, and the new one begins without a tile.
+        clicked.state.tileset.tiles = [];
+        c.onMap.current = [drawing(id)];
+        c.come();
+        expect(c.parts(), id).toBe(0);
+        c.onMap.current = [drawing(id, part(0), part(1))];
+        c.come();
+        expect(c.parts(), id).toBe(2);
+      }
+    });
   });
 
   it("takes the pointer's wash off the map when new data moves the place to another row", () => {

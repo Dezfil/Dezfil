@@ -9,7 +9,7 @@ import {
 } from "@/lib/style/deck-style";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import { iconSource } from "./icon-source";
-import type { ClickedPlace } from "./clicked-place";
+import type { ClickedPlace, DrawnTile } from "./clicked-place";
 import type { RenderedLayer } from "./MapCanvas";
 import { strokesInTiles, strokesOf, type Ground } from "./tile-parts";
 
@@ -26,13 +26,14 @@ export const LIGHT_PX = 5.5;
 export interface PlaceMark {
   /** Around areas. */
   edges: Ground[][];
-  /** Around points and icons, by the middle and the radius of the ring. An
-   * icon stands up to the reader on a tilted map, and its ring with it. */
+  /** Around points and icons, by the middle and the radius of the ring. */
   rings: { at: Ground; radius: number }[];
+  /** On both sides of lines, by the line and its width. */
+  lines: { path: Ground[]; width: number }[];
+  /** Icons and the lines between two places are as large on a tilted map as
+   * on a flat one, and their rings and edges with them. */
   upright: boolean;
-  /** Lines, which keep their color between two dark edges. */
-  lines: { path: Ground[]; width: number; color: DeckColor }[];
-  /** Lines and arcs between two places. */
+  /** Arcs between two places, which are drawn once more between their edges. */
   arcs: { source: Ground; target: Ground; width: number; height: number; sourceColor: DeckColor; targetColor: DeckColor }[];
 }
 
@@ -43,10 +44,10 @@ function valueFor<T>(channel: T | ((feature: GeoJsonFeature) => T), feature: Geo
   return typeof channel === "function" ? (channel as (feature: GeoJsonFeature) => T)(feature) : channel;
 }
 
-/** What a see-through line lies on: about the color of the basemap. */
+/** What a see-through arc lies on: about the color of the basemap. */
 const UNDER: Record<LabelTone, number> = { light: 244, dark: 20 };
 
-/** A line's color as it looks on the map, made solid, so that the dark of
+/** An arc's color as it looks on the map, made solid, so that the dark of
  * the mark under it does not come through. */
 function solid([r, g, b, a]: DeckColor, opacity: number, tone: LabelTone): DeckColor {
   const share = (a / 255) * Math.min(1, Math.max(0, opacity));
@@ -55,16 +56,16 @@ function solid([r, g, b, a]: DeckColor, opacity: number, tone: LabelTone): DeckC
 }
 
 /** The mark around a place as its layer is drawn now. `alone` is false for a
- * point that a cluster has taken in. */
+ * point that a cluster has taken in; `tiles` are its layer's on the map. */
 export function placeMark(
   place: ClickedPlace,
   layer: RenderedLayer,
-  { markScale, tone, alone }: { markScale: number; tone: LabelTone; alone: boolean },
+  { markScale, tone, alone, tiles }: { markScale: number; tone: LabelTone; alone: boolean; tiles: readonly DrawnTile[] },
 ): PlaceMark {
   const { style, viz } = layer;
   const feature = { properties: place.properties };
   const strokes = place.tile
-    ? strokesInTiles(place.tile.number === null ? [place.tile.clicked] : numbered(place.tile.number, place))
+    ? strokesInTiles(place.tile.number === null ? [place.tile.clicked] : numbered(place.tile.number, tiles))
     : place.shape ? strokesOf(place.shape) : null;
   if (!strokes) return NOTHING;
   const ring = (outer: number) => strokes.points.map((at) => ({ at, radius: outer + (LIGHT_PX / 2) * markScale }));
@@ -82,12 +83,13 @@ export function placeMark(
   if (viz?.type === "arc" || viz?.type === "line") {
     const props = odLayerProps(style, viz, markScale);
     const width = Math.max(valueFor(props.getWidth, feature), props.widthMinPixels);
+    const between = strokes.lines.filter((path) => path.length > 1).map((path): [Ground, Ground] => [path[0], path[path.length - 1]]);
+    // One that does not rise is a straight line on the ground.
+    if (props.getHeight === 0) return { ...NOTHING, upright: true, lines: between.map((path) => ({ path, width })) };
     const [sourceColor, targetColor] = [props.getSourceColor, props.getTargetColor].map((color) => solid(valueFor(color, feature), style.opacity, tone));
     return {
       ...NOTHING,
-      arcs: strokes.lines.filter((path) => path.length > 1).map((path) => ({
-        source: path[0], target: path[path.length - 1], width, height: props.getHeight, sourceColor, targetColor,
-      })),
+      arcs: between.map(([source, target]) => ({ source, target, width, height: props.getHeight, sourceColor, targetColor })),
     };
   }
   const props = deckLayerProps(style, markScale);
@@ -99,13 +101,13 @@ export function placeMark(
     edges: top === 0 ? strokes.edges : strokes.edges.map((edge) => edge.map(([lng, lat, height = 0]) => [lng, lat, height + top])),
     // A point's own outline lies half outside its radius.
     rings: ring(Math.max(valueFor(props.getPointRadius, feature), props.pointRadiusMinPixels) + strokeWidth / 2),
-    lines: strokes.lines.map((path) => ({ path, width: strokeWidth, color: solid(valueFor(props.getLineColor, feature), style.opacity, tone) })),
+    lines: strokes.lines.map((path) => ({ path, width: strokeWidth })),
   };
 }
 
 /** Every part of the place in the tiles that are on the map. */
-function numbered(number: string | number, { tile }: ClickedPlace) {
-  return tile!.drawn().flatMap(({ index: { x, y, z }, content }) =>
+function numbered(number: string | number, tiles: readonly DrawnTile[]) {
+  return tiles.flatMap(({ index: { x, y, z }, content }) =>
     (Array.isArray(content) ? content : [])
       .filter((feature: { id?: unknown }) => feature.id === number)
       .map((feature: { geometry: ClickedPlace["shape"] }) => ({ x, y, z, shape: feature.geometry! })));

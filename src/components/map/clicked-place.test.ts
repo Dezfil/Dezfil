@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PickingInfo } from "@deck.gl/core";
 import type { LayerViz } from "@/lib/viz";
-import { followPlace, isPlace, placeOf, type DrawnTile, type Shape } from "./clicked-place";
+import { followPlace, isPlace, placeOf, showsPlace, tilesOnMap, type DrawnTile, type Shape } from "./clicked-place";
 import type { RenderedLayer } from "./MapCanvas";
 
 /**
@@ -30,19 +30,33 @@ describe("the clicked place", () => {
     expect(place).toMatchObject({ drawnAs: "icon", index: 2, shape: { type: "Point", coordinates: [2, 2] } });
   });
 
-  it("in tiles is its number, the clicked part and the tiles that are there", () => {
+  it("in tiles is its number and the clicked part", () => {
     const part = { ...square(0.2, { name: "a" }), id: 7 };
-    const shown: DrawnTile & { isVisible: boolean } = { index: { x: 1, y: 2, z: 3 }, content: [part], isVisible: true };
-    const tiles = [shown, { ...shown, isVisible: false }, { index: { x: 2, y: 2, z: 3 }, content: null, isVisible: true }];
-    // The layer that was clicked is an old one by the time it is asked.
-    const now = { state: { tileset: { tiles } } };
+    const tile = { index: { x: 1, y: 2, z: 3 }, content: [part] };
     const tiled = layer(null, { tiles: { url: "/t/1" } });
-    const place = placeOf(pick({ ...part, geometry: { type: "Polygon", coordinates: "on the ground" } }, 0, { tile: shown, layer: { getCurrentLayer: () => now } }), tiled);
+    const place = placeOf(pick({ ...part, geometry: { type: "Polygon", coordinates: "on the ground" } }, 0, { tile }), tiled);
     expect(place).toMatchObject({ source: "/t/1", index: 0, shape: null, tile: { number: 7, clicked: { x: 1, y: 2, z: 3, shape: part.geometry } } });
-    expect(place.tile?.drawn()).toEqual([shown]);
-    const old = placeOf(pick({ properties: {} }, 0, { tile: { ...shown, content: [square(0.2)] }, layer: null }), tiled);
-    expect(old.tile).toMatchObject({ number: null });
-    expect(old.tile?.drawn()).toEqual([]);
+    expect(placeOf(pick({ properties: {} }, 0, { tile: { ...tile, content: [square(0.2)] } }), tiled).tile).toMatchObject({ number: null });
+  });
+});
+
+describe("the tiles on the map", () => {
+  const shown: DrawnTile & { isVisible: boolean } = { index: { x: 1, y: 2, z: 3 }, content: [], isVisible: true };
+  const overlay = (...layers: object[]) => ({ _deck: { layerManager: { getLayers: () => layers } } }) as never;
+
+  it("are those of the layer's present drawing, by whichever name, that are seen and there", () => {
+    const tiles = [shown, { ...shown, isVisible: false }, { index: { x: 2, y: 2, z: 3 }, content: null, isVisible: true }];
+    const others = { id: "M:mvt", state: { tileset: { tiles: [{ ...shown }] } } };
+    for (const id of ["L:mvt", "L:mvt:windowed"]) {
+      const now = { id, state: { tileset: { tiles } } };
+      expect(tilesOnMap(overlay(others, { id: "L:mvt-1-2-3", state: {} }, now), "L")).toEqual([shown]);
+    }
+  });
+
+  it("are none before the map or the layer is there", () => {
+    expect(tilesOnMap(null, "L")).toEqual([]);
+    expect(tilesOnMap({} as never, "L")).toEqual([]);
+    expect(tilesOnMap(overlay({ id: "L:mvt", state: undefined }), "L")).toEqual([]);
   });
 });
 
@@ -77,7 +91,9 @@ describe("a place through a change of its layer", () => {
   it("is untouched while the data is the same, or there is none to read", () => {
     expect(followPlace(place, { ...before, name: "New name" } as RenderedLayer)).toBe(place);
     expect(followPlace(place, layer(null))).toBe(place);
-    expect(followPlace(place, layer([square(9)], { popup: [] })), "an estimate under a slider").toBe(place);
+    const estimate = layer([square(9)], { popup: [] });
+    expect(followPlace(place, estimate), "an estimate under a slider").toBe(place);
+    expect([before, estimate, layer(null)].map((one) => showsPlace(one, place))).toEqual([true, false, false]);
   });
 
   it.each<[string, RenderedLayer | undefined]>([
@@ -108,11 +124,18 @@ describe("a place through a change of its layer", () => {
     expect(followPlace(second, layer([point([5, 5], { name: "b", floor: 2 }), point([5, 5]), point(at, { name: "r" })]))).toMatchObject({ index: 2 });
   });
 
-  it("with an identity of its own is told by it, though it moved", () => {
+  it("among several at one spot is the one with its identity, whatever became of its values", () => {
+    const at = [1, 1];
+    const drawn = (id: string, name: string) => point(at, { feature_id: id, name, kind: "point" });
+    const all = [drawn("f1", "a"), drawn("f2", "b")];
+    const place = placeOf(pick(all[1], 1), layer(all));
+    expect(followPlace(place, layer([drawn("f2", "z"), drawn("f3", "b")]))).toMatchObject({ index: 0, properties: { name: "z" } });
+  });
+
+  it("is gone when the shape with its identity lies elsewhere now", () => {
     const drawn = [point([1, 1], { feature_id: "f1" }), point([2, 2], { feature_id: "f2" })];
     const second = placeOf(pick(drawn[1], 1), layer(drawn));
-    expect(followPlace(second, layer([point([3, 3], { feature_id: "f2" })]))).toMatchObject({ index: 0, shape: { coordinates: [3, 3] } });
-    expect(followPlace(second, layer([point([2, 2], { feature_id: "f3" })]))).toBeNull();
+    expect(followPlace(second, layer([drawn[0], point([3, 3], { feature_id: "f2" })]))).toBeNull();
   });
 
   it("in tiles goes with them: new tiles hold other parts and numbers", () => {
