@@ -556,7 +556,10 @@ test("mutations order, recover, and tell the truth", async ({
         "basemap",
         async () => {
           await page.getByRole("tab", { name: "Basemap" }).click();
-          await page.getByRole("button", { name: "Dark", exact: true }).click();
+          // Not the stored one: a save of what is there already is stored,
+          // whatever the server answered.
+          expect((await readMap(page)).basemap).toBe("dark");
+          await page.getByRole("button", { name: "Light", exact: true }).click();
         },
       ],
       [

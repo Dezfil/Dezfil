@@ -1211,7 +1211,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
       .click();
     await expect(timeline).toBeVisible();
     const readout = page.getByTestId("timeline-window");
-    await expect(readout).toContainText("Mar 1, 2021");
+    await expect(readout).toContainText("1 Mar 2021");
     // The window must move PIXELS, not just the readout — a docked-late
     // filter extension once sat inert while the widget played happily.
     // Deterministic check: all points under the full window, then a
