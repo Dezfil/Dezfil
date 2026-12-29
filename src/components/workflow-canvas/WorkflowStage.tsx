@@ -4,6 +4,8 @@ import { ReactFlow, type ReactFlowProps } from "@xyflow/react";
 import { BadgeNode } from "./BadgeNode";
 import { SourceNode } from "./SourceNode";
 import { NoteNode } from "./NoteNode";
+import { NodeHint } from "./NodeHint";
+import { NameRooms } from "./TileWords";
 import { ConnectionLine, ReadEdge } from "./ReadEdge";
 import { NoteActionsContext } from "./note-actions";
 import { CanvasGrid } from "./CanvasGrid";
@@ -74,6 +76,7 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
         canvas, so their place here moves nothing on screen. */}
     {controls}
     <NoteActionsContext.Provider value={noteActions}>
+    <NameRooms nodes={shown}>
         <ReactFlow<FlowNode, ReadFlowEdge>
           {...flowProps}
           nodes={nodes}
@@ -106,7 +109,9 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
           <CanvasGrid />
           <SavedPositionGhosts nodes={nodes} layout={marked} />
         </ReactFlow>
-        </NoteActionsContext.Provider>
+    </NameRooms>
+    </NoteActionsContext.Provider>
+    <NodeHint nodes={shown} />
     {children}
     <CanvasSaveStatus changes={changes} covered={(panel ? PANEL_ROOM : 0) + helperRight} />
   </>;

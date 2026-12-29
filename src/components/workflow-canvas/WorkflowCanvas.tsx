@@ -49,7 +49,7 @@ import {
   type ReadFlowEdge,
 } from "./to-flow";
 import type { SaveState } from "./use-layout-saves";
-import { FAR_ZOOM } from "./view";
+import { detailAt, leastText } from "./view";
 import styles from "./WorkflowCanvas.module.css";
 
 export type { HistoryChrome };
@@ -176,10 +176,9 @@ function Canvas({
   useEffect(() => {
     reserveRef.current = reserve;
   }, [reserve]);
-  // Far zoom follows the viewport itself, whatever moved it — a gesture,
-  // the stack, fit, the minimap — not the library's gesture events.
+  // What the canvas writes, and how large, follows the viewport itself,
+  // whatever moved it: a gesture, the stack, fit, the minimap.
   const { zoom } = useViewport();
-  const lod = zoom < FAR_ZOOM ? "far" : "near";
   const [animating, setAnimating] = useState(false);
   const [nodes, setNodes] = useOpeningNodes(graph, layout);
   // Whether a panel is open, for the fits that run outside render.
@@ -370,12 +369,12 @@ function Canvas({
       ref={hostRef}
       className={styles.host}
       data-view={view}
-      data-lod={lod}
+      data-lod={detailAt(zoom)}
       data-animating={animating || undefined}
       data-panel={selectedMember ? selectedMember.kind : undefined}
       data-mode={notesCtl.mode.on ? "note" : undefined}
       data-locked={gate.locked || undefined}
-      style={{ "--band-h": `${reserve}px`, "--assistant-right": `${helperLayout.hostRight}px`, "--band-right": `${helperLayout.bandRight}px` } as React.CSSProperties}
+      style={{ "--band-h": `${reserve}px`, "--assistant-right": `${helperLayout.hostRight}px`, "--band-right": `${helperLayout.bandRight}px`, "--least-text": `${leastText(zoom)}px` } as React.CSSProperties}
       data-workflow-canvas
     >
       <span id={NOTE_A11Y_ID} hidden>

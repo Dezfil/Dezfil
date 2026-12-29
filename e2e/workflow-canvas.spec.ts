@@ -280,7 +280,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await expect(page.getByRole("group", { name: /cannot run/ }).first()).toBeVisible();
   });
 
-  await test.step("the stage: zoom changes the scale, fit contains, the view toggles; far zoom drops the secondary text (c)", async () => {
+  await test.step("the stage: zoom changes the scale, fit contains, the view toggles; zoomed out the secondary text goes, then the names, and a tile pointed at shows them", async () => {
     const id = await newRecipe(page, `Stage ${runId}`);
     await addSql(page, id, `SELECT name FROM ${table}`, `${table}_stage`);
     await page.goto(`/workflows/${id}`);
@@ -297,9 +297,20 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-view", "full");
     for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Zoom out" }).click();
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "far");
-    const out = member(page, `${table}_stage`).locator("[class*='tOut']").first();
-    expect(await out.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
-    await expect(member(page, `${table}_stage`).getByText("SQL step", { exact: true })).toBeVisible();
+    const stage = member(page, `${table}_stage`);
+    const out = stage.locator("[class*='tOut']").first();
+    await expect(out).toBeHidden();
+    await expect(stage.getByText("SQL step", { exact: true })).toBeVisible();
+    // Further out no name has room; the tile pointed at says all of its own.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Zoom out" }).click();
+      await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "bare", { timeout: 400 });
+    }).toPass({ timeout: 10_000 });
+    const words = stage.locator("[data-tile-words]");
+    await expect(words).toHaveCSS("opacity", "0");
+    await stage.locator("[data-v='badge']").hover();
+    await expect(words).toHaveCSS("opacity", "1");
+    await expect(out).toBeVisible();
     await page.getByRole("button", { name: "Fit to view" }).click();
     await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "near");
   });
@@ -493,7 +504,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await settled(page);
     await expect(nodes(page)).toHaveCount(41);
     await expect(page.locator("[data-minimap]")).toBeVisible();
-    await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", "far");
+    await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-lod", /^(far|bare)$/);
     await page.getByRole("button", { name: "Zoom in" }).click();
     await page.getByRole("button", { name: "Fit to view" }).click();
   });

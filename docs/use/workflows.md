@@ -43,7 +43,7 @@ For a dataset that is not in the list yet, click **Add data** at the foot of the
 2. Open **Tools** in the pane.
 3. Click **Filter rows**.
 
-You should see a **Filter rows** tile beside the source, linked to it. Under it stands the dataset it will write, `world_cities_filter_rows`, its name cut short to fit.
+You should see a **Filter rows** tile beside the source, linked to it. Under it stands the dataset it will write, `world_cities_filter_rows`.
 
 A tool you add while a tile is selected reads that tile's dataset, when it can.
 

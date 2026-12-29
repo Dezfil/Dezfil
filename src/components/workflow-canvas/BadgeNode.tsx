@@ -5,7 +5,8 @@ import { CheckIcon, PencilIcon, RerunIcon, WarnIcon } from "../ui/icons";
 import { OperationGlyph } from "../ui/operation-icons";
 import type { BadgeFlowNode } from "./to-flow";
 import { SQL_HANDLE, OUT_HANDLE, disclosureId } from "./to-flow";
-import { NAME_GAP, SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
+import { SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
+import { TileWords } from "./TileWords";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -14,9 +15,10 @@ import styles from "./WorkflowCanvas.module.css";
  * group's hue, the state as a corner badge, the operation's name and the
  * output's name under it; input ports on the left for a named-input node,
  * one silent side for the SQL node; the output port on the right. The
- * disclosure — every condition true of it and its last successful run —
- * shows on hover and on keyboard focus, and stays in the accessible tree.
- * Ports say what they are and do nothing.
+ * disclosure, every condition true of it and its last successful run, is its
+ * description in the accessible tree; a pointer or the keyboard's focus shows
+ * it with the names of its inputs (NodeHint.tsx). Ports say what they are and
+ * do nothing.
  */
 
 function Badge({ glyph }: { glyph: "spinner" | "warn" | "rerun" | "edit" | "check" | null }) {
@@ -59,12 +61,12 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
           </svg>
         ) : null}
       </span>
-      <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
+      <TileWords id={m.id} name={m.label} under={m.outputName} marks={Number(!!data.unsaved)}>
         <b className={styles.tName}>{m.label}</b>
         <span className={`${styles.tOut} ${styles.tOutName}`}>{m.outputName}</span>
         {data.unsaved && <NotSavedMark className={styles.tMark} />}
-      </span>
-      <span id={disclosureId(m.id)} className={styles.disclosure} data-disclosure>
+      </TileWords>
+      <span id={disclosureId(m.id)} hidden data-disclosure>
         {m.disclosure}
       </span>
       {m.sql ? (
@@ -89,12 +91,7 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
             data-on={p.value !== null || undefined}
             style={{ left: SQUARE.x, top: portTop(i, ports.length) }}
             aria-label={p.value ? `${p.label}: ${p.value}` : `${p.label}: not set`}
-          >
-            <i className={styles.pLabel} aria-hidden="true">
-              {p.label}
-              {p.value ? ` · ${p.value}` : ""}
-            </i>
-          </Handle>
+          />
         ))
       )}
       <Handle

@@ -6,7 +6,8 @@ import { geometryGlyphType } from "../geometry-class";
 import { GeometryGlyph } from "../ui/operation-icons";
 import type { SourceFlowNode } from "./to-flow";
 import { OUT_HANDLE } from "./to-flow";
-import { NAME_GAP, SQUARE, SQUARE_RIGHT } from "./tile-geometry";
+import { SQUARE, SQUARE_RIGHT } from "./tile-geometry";
+import { TileWords } from "./TileWords";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -19,6 +20,7 @@ import styles from "./WorkflowCanvas.module.css";
 
 export function SourceNode({ data, selected, dragging, isConnectable }: NodeProps<SourceFlowNode>) {
   const m = data.member;
+  const rows = m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
   return (
     <div
       className={styles.member}
@@ -36,11 +38,11 @@ export function SourceNode({ data, selected, dragging, isConnectable }: NodeProp
           <GeometryGlyph geometryType={geometryGlyphType(m.table)} />
         </span>
       </span>
-      <span className={styles.tLabel} style={{ top: SQUARE.y + SQUARE.h + NAME_GAP }}>
+      <TileWords id={m.id} name={m.name} under={rows} marks={Number(!!data.unsaved)}>
         <span className={styles.srcName}>{m.name}</span>
-        <span className={`${styles.tOut} ${styles.tOutCount}`}>{m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : ""}</span>
+        <span className={`${styles.tOut} ${styles.tOutCount}`}>{rows}</span>
         {data.unsaved && <NotSavedMark className={styles.tMark} />}
-      </span>
+      </TileWords>
       <Handle
         type="source"
         id={OUT_HANDLE}
