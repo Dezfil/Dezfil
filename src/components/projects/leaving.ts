@@ -133,8 +133,8 @@ export async function findLosses(
     readRecipes("workflow").catch(() => []),
   ]);
   const items = [
-    ...maps.filter((m) => m.layerCount > 0).map((m) => ({ ...m, path: "maps" })),
-    ...workflows.filter((w) => w.steps.length > 0).map((w) => ({ ...w, path: "recipes" })),
+    ...maps.filter((m) => m.layerCount > 0).map((m) => ({ ...m, reads: `/api/maps/${m.id}/dependencies` })),
+    ...workflows.filter((w) => w.steps.length > 0).map((w) => ({ ...w, reads: `/api/recipes/${w.id}/dependencies` })),
   ]
     .filter((item) => item.owner?.sqlName === me)
     .sort((a, b) => Number(b.projectId === projectId) - Number(a.projectId === projectId));
@@ -146,7 +146,7 @@ export async function findLosses(
       const item = items[next++];
       let datasets: Dependency[];
       try {
-        datasets = await readList<Dependency>("read its data", `/api/${item.path}/${item.id}/dependencies`, "datasets", { cache: "no-store", signal });
+        datasets = await readList<Dependency>("read its data", item.reads, "datasets", { cache: "no-store", signal });
       } catch {
         continue;
       }
