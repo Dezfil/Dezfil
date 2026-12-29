@@ -122,7 +122,7 @@ Run it with `node change-limit.mjs`.
 - A key that a variable sets answers 409 `setting_locked`, and nothing changes.
 - To go back to the default, send `{"previewRows": null}`.
 
-Read `previewRows` and `renderCapFeatures` through `GET /api/config`.
+Read `previewRows`, `renderCapFeatures` and `importAreaKm2` through `GET /api/config`.
 
 > [!NOTE]
 > A change applies to new work. A query, upload or tool run that has already started keeps the limit it started with.
