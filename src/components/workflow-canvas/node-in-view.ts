@@ -59,6 +59,14 @@ export class Glide {
     this.going = null;
     return at;
   }
+
+  /** A person took hold: it is over where it stands. Answers where it was
+   * going, or null where it was not under way any more. */
+  stop(at: View, now: number): View | null {
+    const to = this.heading(at, now);
+    this.going = null;
+    return sameView(to, at) ? null : to;
+  }
 }
 
 /**
@@ -93,6 +101,12 @@ export class PanelMoves {
     this.home = this.put = null;
     this.theirs = false;
     return home && put && !theirs && sameView(at, put) && !sameView(at, home) ? home : null;
+  }
+
+  /** The page's move to `to` was held up on its way. A hand on the canvas has
+   * not moved it yet: from here on the canvas is where the page put it. */
+  heldUp(at: View, to: View) {
+    if (this.put && sameView(this.put, to)) this.put = at;
   }
 
   /** The frame moved under the canvas, and the view with it so that every tile

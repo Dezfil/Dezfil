@@ -55,11 +55,12 @@ const paint = () => {
 };
 
 function target() {
-  const heard = new Map<string, Set<() => void>>();
+  const heard = new Map<string, Set<(e: object) => void>>();
   return {
-    addEventListener: (type: string, fn: () => void) => heard.set(type, (heard.get(type) ?? new Set()).add(fn)),
-    removeEventListener: (type: string, fn: () => void) => heard.get(type)?.delete(fn),
-    fire: (type: string) => heard.get(type)?.forEach((fn) => fn()),
+    addEventListener: (type: string, fn: (e: object) => void) => heard.set(type, (heard.get(type) ?? new Set()).add(fn)),
+    removeEventListener: (type: string, fn: (e: object) => void) => heard.get(type)?.delete(fn),
+    /** On the canvas, or on something that lies over it. */
+    fire: (type: string, on: "canvas" | "panel" = "canvas") => heard.get(type)?.forEach((fn) => fn({ target: { closest: () => (on === "canvas" ? {} : null) } })),
     listeners: () => [...heard.values()].reduce((n, s) => n + s.size, 0),
   };
 }
@@ -172,6 +173,69 @@ describe("a chosen node beside its panel", () => {
     c.win.fire("pointerup");
     paint();
     expect(sentTo()).toEqual([{ x: PANEL - (1000 + TILE), y: 0, zoom: 1 }]);
+  });
+
+  describe("taken hold of on its way", () => {
+    const END = PANEL - (1000 + TILE);
+    /** The canvas on its way to the chosen node, not quite half there. */
+    const onItsWay = () => {
+      const c = open();
+      c.show({ selected: "far" }, PANEL);
+      expect(sentTo()).toEqual([{ x: END, y: 0, zoom: 1 }]);
+      page.view = { x: -30, y: 0, zoom: 1 };
+      page.sent = [];
+      return c;
+    };
+    const letGo = (c: ReturnType<typeof open>) => { c.win.fire("pointerup"); paint(); };
+
+    it("stands still under the pointer, and stays where the person drags it", () => {
+      const c = onItsWay();
+      c.host.fire("pointerdown");
+      expect(page.sent).toEqual([{ to: { x: -30, y: 0, zoom: 1 }, duration: undefined }]);
+      page.view = { x: -60, y: 20, zoom: 1 };
+      letGo(c);
+      c.show({ selected: null }, 1440);
+      expect(page.sent).toHaveLength(1);
+    });
+
+    it("goes on after a press that moved nothing, and still finds its way back", () => {
+      const c = onItsWay();
+      c.host.fire("pointerdown");
+      letGo(c);
+      expect(sentTo().at(-1)).toEqual({ x: END, y: 0, zoom: 1 });
+      c.arrive();
+      c.show({ selected: null }, 1440);
+      expect(sentTo().at(-1)).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("goes to the next node from where it was stopped, and back to where it began", () => {
+      const c = onItsWay();
+      c.host.fire("pointerdown");
+      c.show({ selected: "further" }, PANEL);
+      letGo(c);
+      expect(sentTo().at(-1)).toEqual({ x: PANEL - (1200 + TILE), y: 0, zoom: 1 });
+      c.arrive();
+      c.show({ selected: null }, 1440);
+      expect(sentTo().at(-1)).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("is the person's after a scroll, though they stop between here and there", () => {
+      const c = onItsWay();
+      c.host.fire("wheel");
+      page.view = { x: -50, y: 0, zoom: 1 };
+      c.show({ selected: null }, 1440);
+      expect(page.sent).toEqual([]);
+    });
+
+    it("goes on while something over the canvas is pressed or scrolled", () => {
+      const c = onItsWay();
+      c.host.fire("wheel", "panel");
+      c.host.fire("pointerdown", "panel");
+      letGo(c);
+      expect(page.sent).toEqual([]);
+      c.show({ selected: null }, 1440);
+      expect(sentTo()).toEqual([{ x: 0, y: 0, zoom: 1 }]);
+    });
   });
 
   it("moves without an animation where the person asked for less motion", () => {

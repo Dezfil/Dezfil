@@ -144,6 +144,17 @@ describe("the page's own move while it is under way", () => {
     expect(glide.heading(at(-30), 1500)).toEqual(at(-30));
   });
 
+  it("is over where a person stopped it, though the place is on its way", () => {
+    const glide = new Glide();
+    glide.start({ x: 0, y: 0, zoom: 1 }, { x: -100, y: 0, zoom: 1 }, 240, 0);
+    const half = { x: -50, y: 0, zoom: 1 };
+    expect(glide.stop(half, 120)).toEqual({ x: -100, y: 0, zoom: 1 });
+    expect(glide.heading(half, 121)).toEqual(half);
+    expect(glide.stop(half, 122)).toBeNull();
+    glide.start(half, { x: -100, y: 0, zoom: 1 }, 240, 200);
+    expect(glide.stop({ x: -100, y: 0, zoom: 1 }, 440)).toBeNull();
+  });
+
   it("is none without an animation", () => {
     const glide = new Glide();
     glide.start(at(0), at(-100), 0, 1000);

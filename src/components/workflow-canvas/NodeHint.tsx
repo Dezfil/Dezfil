@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore, useViewport } from "@xyflow/react";
 import { clearRectOf } from "./CanvasFurniture";
 import type { NodeMember } from "./graph";
-import { hintPlace } from "./hint-place";
+import { hintPlace, hintWidth } from "./hint-place";
 import { NAME_GAP, NAME_H, SQUARE, TILE_W } from "./tile-geometry";
 import { isMemberNode, type FlowNode, type MemberFlowNode } from "./to-flow";
 import styles from "./WorkflowCanvas.module.css";
@@ -18,9 +18,6 @@ import styles from "./WorkflowCanvas.module.css";
  * description says the same to assistive technology, and its ports say their
  * names.
  */
-
-/** The widest a hint gets, about forty letters. */
-const WIDEST = 264;
 
 /** The member the pointer is on, else the one with the keyboard's focus. */
 function useHinted(): string | null {
@@ -89,12 +86,17 @@ function Hint({ node, member, others }: { node: MemberFlowNode; member: NodeMemb
     const words = area.querySelector(`.react-flow__node[data-id="${CSS.escape(node.id)}"] [data-tile-words]`)?.getBoundingClientRect();
     const tile = boxOf(node);
     const free = clearRectOf(host);
-    el.style.maxWidth = `${Math.min(WIDEST, free.right - free.left)}px`;
+    const heightAt = (width: number) => {
+      el.style.maxWidth = `${width}px`;
+      return el.offsetHeight;
+    };
+    heightAt(hintWidth(free, heightAt));
+    const minimap = host.querySelector("[data-minimap]")?.getBoundingClientRect();
     const place = hintPlace(
       { ...tile, bottom: words && words.height > 0 ? words.bottom : tile.bottom },
       { width: el.offsetWidth, height: el.offsetHeight },
       free,
-      others.map(boxOf),
+      [...others.map(boxOf), ...(minimap ? [minimap] : [])],
     );
     el.style.left = `${place.left - origin.left}px`;
     el.style.top = `${place.top - origin.top}px`;

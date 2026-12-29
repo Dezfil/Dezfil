@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { useReactFlow, useStore } from "@xyflow/react";
 import { clearRectOf } from "./CanvasFurniture";
 import type { CanvasView } from "./canvas-opening";
-import { Glide, PanelMoves, sidewaysBy, type Span, type View } from "./node-in-view";
+import { Glide, PanelMoves, sameView, sidewaysBy, type Span, type View } from "./node-in-view";
 import { TILE_W } from "./tile-geometry";
 import type { FlowNode } from "./to-flow";
 
@@ -102,6 +102,8 @@ export function useCanvasView({ hostRef, nodesRef, setView, selected, assistantO
   // The library selects on a press that may become a drag: nothing moves
   // under a held pointer, and what is due happens at its release.
   const held = useRef(false);
+  /** Where a press stopped the canvas on its way. */
+  const cut = useRef<View | null>(null);
   const now = useRef({ selected, assistantOpen });
   const seen = useRef<{ selected: string; assistantOpen: boolean; right: number } | null>(null);
   const settle = useCallback(() => {
@@ -140,23 +142,42 @@ export function useCanvasView({ hostRef, nodesRef, setView, selected, assistantO
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const press = () => {
+    const onCanvas = (e: Event) => !!(e.target as Element | null)?.closest?.(".react-flow");
+    const press = (e: Event) => {
       held.current = true;
+      if (!onCanvas(e)) return;
+      const at = flow.getViewport();
+      const to = glide.stop(at, performance.now());
+      if (!to) return;
+      // A tile taken hold of stays under the pointer: the canvas stands still.
+      void flow.setViewport(at);
+      moves.heldUp(at, to);
+      cut.current = at;
     };
     const release = () => {
       if (!held.current) return;
       held.current = false;
+      // A press that moved nothing, the second of a double click say, only
+      // held the canvas up: the chosen node is brought into view after all.
+      if (cut.current && sameView(cut.current, flow.getViewport())) seen.current = null;
+      cut.current = null;
       requestAnimationFrame(settle);
     };
+    // Scrolling or zooming is the person's own way: the page's ends there.
+    const wheel = (e: Event) => {
+      if (onCanvas(e)) glide.stop(flow.getViewport(), performance.now());
+    };
     host.addEventListener("pointerdown", press, true);
+    host.addEventListener("wheel", wheel, { capture: true, passive: true });
     window.addEventListener("pointerup", release, true);
     window.addEventListener("pointercancel", release, true);
     return () => {
       host.removeEventListener("pointerdown", press, true);
+      host.removeEventListener("wheel", wheel, true);
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointercancel", release, true);
     };
-  }, [hostRef, settle]);
+  }, [flow, glide, hostRef, moves, settle]);
 
   return { onView, moveTo, centreOn };
 }
