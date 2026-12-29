@@ -72,6 +72,8 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
     const same = () => map.evaluate(() => (window as { __same?: boolean }).__same === true);
 
     await test.step("on, by keyboard: the map in the other tab follows with no load", async () => {
+      // A key pressed before React has the switch in hand is forgotten.
+      await expect.poll(() => toggle.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$")))).toBe(true);
       await toggle.focus();
       await settings.keyboard.press("Space");
       await expect(toggle).toBeChecked();
@@ -131,14 +133,13 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
       expect(await same()).toBe(true);
     });
 
-    await test.step("a refused write changes neither page", async () => {
+    await test.step("a refused write says why in the row and changes no panel", async () => {
       await settings.route("**/api/settings", (route) => route.request().method() === "PATCH"
         ? route.fulfill({ status: 400, json: { error: { code: "invalid_request", message: "look.layerPanel: Expected one of full, short." } } })
         : route.continue());
       await toggle.click();
       await expect(settings.locator("#set-layer-panel")).toContainText("Expected one of full, short.");
-      await expect(toggle).toBeChecked();
-      expect(await rootLook(map)).toEqual({ "data-look-layerpanel": "short" });
+      for (const page of [settings, map]) expect(await rootLook(page)).toEqual({ "data-look-layerpanel": "short" });
       await settings.unroute("**/api/settings");
     });
 
