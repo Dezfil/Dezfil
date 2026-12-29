@@ -49,14 +49,21 @@ describe("the members line", () => {
   });
 });
 
-describe("a list of names", () => {
+describe("names in a sentence", () => {
   it.each([
-    [["Bo"], "Bo"],
-    [["Bo", "Cy"], "Bo and Cy"],
+    [[], ""],
+    [["Bo Lindqvist"], "Bo Lindqvist"],
+    [["Bo Lindqvist", "Cy Marsh"], "Bo Lindqvist and Cy Marsh"],
     [["Bo", "Cy", "Dee"], "Bo, Cy and Dee"],
     [["Bo", "Cy", "Dee", "Eli"], "Bo, Cy and 2 more people"],
-    [["Bo", "Cy", "Dee", "Eli", "Kai"], "Bo, Cy and 3 more people"],
-  ])("%j", (names, says) => expect(namesWithMore(names)).toBe(says));
+    [["Bo", "Cy", "Dee", "Eli", "Fay"], "Bo, Cy and 3 more people"],
+  ])("%j", (names, words) => {
+    expect(namesWithMore(names)).toBe(words);
+  });
+
+  it("counts what the caller names", () => {
+    expect(namesWithMore(["a", "b", "c", "d"], "maps")).toBe("a, b and 2 more maps");
+  });
 });
 
 describe("the dialog's sentences", () => {

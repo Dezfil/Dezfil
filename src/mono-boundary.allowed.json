@@ -1584,13 +1584,6 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/projects/AddToProjectDialog.module.css :: .pMeta",
-    "elements": [
-      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.pMeta> {current ? \"current project\" : contentsW"
-    ]
-  },
-  {
-    "layer": "digits",
     "id": "src/components/projects/ExportProjectDialog.module.css :: .meta",
     "elements": [
       "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <span.meta> {r.meta}"

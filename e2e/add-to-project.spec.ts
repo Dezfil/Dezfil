@@ -279,9 +279,9 @@ test("the add-to-project dialog end to end", async ({
     // (it was true only for the checked rows, and rows are added).
     await expectHead(page, MAP, `Move ${MAP} to another project`);
     await expect(dialog).not.toContainText("move together");
-    // Nothing picked; the confirm is unavailable.
+    // Nothing picked; the confirm is unavailable, and it moves.
     await expect(
-      dialog.getByRole("button", { name: /^Add \d+ item/ }),
+      dialog.getByRole("button", { name: "Move", exact: true }),
     ).toBeDisabled();
     // The current project is identified and unavailable.
     const currentRow = dialog.locator("label").filter({ hasText: PA }).first();
@@ -312,8 +312,14 @@ test("the add-to-project dialog end to end", async ({
 
   await test.step("search keeps the picked row; unchecking updates the counts; the move applies as one change", async () => {
     const dialog = page.getByRole("dialog");
+    // Each project says who is in it: nobody else, in these.
+    await expect(
+      dialog.locator("label").filter({ hasText: PB }).first().locator("[data-project-people]"),
+    ).toHaveText("Only you");
     // Pick PB, then search for something else: the picked row stays.
     await dialog.locator("label").filter({ hasText: PB }).first().click();
+    // Nobody but its owner sees the map before or after: nothing to say.
+    await expect(dialog.locator("[data-access]")).toHaveText("");
     await dialog.getByLabel("Find a project").fill(PC.slice(0, 8));
     await expect(
       dialog.locator("label").filter({ hasText: PB }).first(),
@@ -327,7 +333,7 @@ test("the add-to-project dialog end to end", async ({
       .getByRole("checkbox")
       .uncheck();
     await expect(dialog).toContainText("Map · 2 datasets · 1 workflow");
-    const go = dialog.getByRole("button", { name: `Add 4 items to ${PB}` });
+    const go = dialog.getByRole("button", { name: `Move to ${PB}`, exact: true });
     await expect(go).toBeEnabled();
     await go.click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -432,7 +438,7 @@ test("the add-to-project dialog end to end", async ({
     // The destination dies under the open dialog: the confirm refuses,
     // the dialog stays with its selections, nothing changed.
     await api(page, "DELETE", `/api/projects/${doomed}`);
-    await dialog.getByRole("button", { name: /^Add \d+ item/ }).click();
+    await dialog.getByRole("button", { name: `Move to Doomed ${runId}`, exact: true }).click();
     // A project the caller cannot reach answers like a missing one.
     await expect(dialog.getByText("The requested resource was not found.", { exact: true })).toBeVisible();
     await expect(dialog).toBeVisible();
@@ -543,8 +549,7 @@ test("the add-to-project dialog end to end", async ({
     }
     // The workflow never carries producers — not even its own: no
     // producers section, and the count names no workflow beside the
-    // datasets. (The destination list's project counts can name
-    // workflows; they are other projects', not this move's.)
+    // datasets.
     await expect(dialog.locator("[data-producers]")).toHaveCount(0);
     await expect(dialog.getByText("Workflow · 4 datasets", { exact: true })).toBeVisible();
     const currentRow = dialog.locator("label").filter({ hasText: PB }).first();
@@ -561,7 +566,7 @@ test("the add-to-project dialog end to end", async ({
       .getByRole("checkbox")
       .uncheck();
     await expect(dialog).toContainText("Workflow · 3 datasets");
-    const go = dialog.getByRole("button", { name: `Add 4 items to ${PC}` });
+    const go = dialog.getByRole("button", { name: `Move to ${PC}`, exact: true });
     await expect(go).toBeEnabled();
     await go.click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -628,7 +633,7 @@ test("the add-to-project dialog end to end", async ({
     await api(page, "DELETE", `/api/projects/${doomed}`);
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: /^Add \d+ item/ })
+      .getByRole("button", { name: `Move to Doomed wf ${runId}`, exact: true })
       .click();
     await expect(
       page.getByRole("dialog").getByText("The requested resource was not found.", { exact: true }),

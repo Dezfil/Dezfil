@@ -4,6 +4,8 @@ import {
   distinctProducers,
   footer,
   initialSelection,
+  movesOnFiling,
+  notInNote,
   producersOf,
   resolveEnter,
   searchRows,
@@ -52,7 +54,7 @@ describe("the live footer", () => {
   const deps = [dep("a", wf), dep("b", wf), dep("c")];
   const names = (id: string) => (id === "p1" ? "Berlin" : null);
 
-  it("counts the map, datasets and distinct workflows; Map only with none", () => {
+  it("counts the map, datasets and distinct workflows; just the map with none", () => {
     const all = footer(
       deps,
       pick(["a", "b", "c"], ["w1"]),
@@ -63,8 +65,27 @@ describe("the live footer", () => {
     expect(all.label).toBe("Add 5 items to Berlin");
     expect(all.enabled).toBe(true);
     const none = footer(deps, pick([]), { kind: "existing", id: "p1" }, names);
-    expect(none.status).toBe("Map only");
+    expect(none.status).toBe("Just the map");
     expect(none.label).toBe("Add 1 item to Berlin");
+    // A workflow that goes along without its data is still said.
+    expect(footer(deps, pick([], ["w1"]), null, names).status).toBe("Map · 1 workflow");
+  });
+
+  it("says Move for what is in a project already, and where to; what goes along stays on the left", () => {
+    const move = (destination: Parameters<typeof footer>[2], kind: "map" | "workflow" = "map") =>
+      footer(deps, pick(["a"]), destination, names, kind, true);
+    expect(move(null)).toEqual({ status: "Map · 1 dataset", label: "Move", enabled: false });
+    expect(move({ kind: "existing", id: "p1" })).toEqual({ status: "Map · 1 dataset", label: "Move to Berlin", enabled: true });
+    expect(move({ kind: "new", name: " " })).toMatchObject({ label: "Move to a new project", enabled: false });
+    expect(move({ kind: "new", name: " Atlas " })).toMatchObject({ label: "Move to Atlas", enabled: true });
+    expect(move({ kind: "existing", id: "p1" }, "workflow")).toMatchObject({ status: "Workflow · 1 dataset", label: "Move to Berlin" });
+  });
+
+  it("moves a map or a workflow that is in a project, and never a dataset", () => {
+    expect(movesOnFiling({ kind: "map", id: "m", name: "M", projectId: "p" })).toBe(true);
+    expect(movesOnFiling({ kind: "workflow", id: "w", name: "W", projectId: "p" })).toBe(true);
+    expect(movesOnFiling({ kind: "map", id: "m", name: "M", projectId: null })).toBe(false);
+    expect(movesOnFiling({ kind: "dataset", id: "t", name: "t", projectIds: ["p"] })).toBe(false);
   });
 
   it("stays unavailable without a destination or an unnamed New", () => {
@@ -183,7 +204,7 @@ describe("the subject kinds", () => {
       enabled: true,
     });
     expect(footer(deps, pick([]), null, () => null, "workflow").status).toBe(
-      "Workflow only",
+      "Just the workflow",
     );
   });
 
@@ -288,6 +309,25 @@ describe("the dialog's head", () => {
     // The whole sentence, against literals (not the parts re-joined).
     expect(dialogTitle(filed)).toBe("Move Stations to another project");
     expect(dialogTitle(loose)).toBe("Add stations to a project");
+  });
+
+  it("does not say that a map or a workflow uses no data: the read leaves out what the reader cannot open", () => {
+    expect(subjectCopy("map").empty).toBe("No datasets to take along.");
+    expect(subjectCopy("workflow").empty).toBe("No datasets to take along.");
+  });
+
+  it("says that one's own work is still in a project one is not in, and what moving does", () => {
+    const said = (kind: "map" | "workflow" | "dataset", count = 1) => {
+      const { where, rest } = notInNote(kind, count);
+      return `${where} ${rest}`;
+    };
+    expect(said("map")).toBe("In a project you’re not in. Its people still see this map. Moving it also takes it out of there.");
+    expect(said("workflow")).toBe(
+      "In a project you’re not in. Its people still see this workflow. Moving it also takes it out of there.",
+    );
+    // Adding a dataset elsewhere does not take it out.
+    expect(said("dataset")).toBe("In a project you’re not in. Its people still see this dataset.");
+    expect(said("dataset", 2)).toBe("In 2 projects you’re not in. Their people still see this dataset.");
   });
 
   it("keeps a line under the dataset dialog only", () => {

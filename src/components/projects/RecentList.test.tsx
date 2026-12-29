@@ -12,8 +12,8 @@ import { RecentCard, RecentRow } from "./RecentList";
  * The recent rows in their opening form, as Bo reads them at 15:00 with no
  * project to file into: Ada's map Survey in Berlin, changed by her at
  * 14:00; his unfiled workflow Flow at 13:00; his dataset roads in Atlas
- * and Berlin at 12:00; his map Depot, filed in a project he no longer
- * reaches, at 11:00. Each row is the link to its item, named by the item
+ * and Berlin at 12:00; his map Depot, filed in a project he is not in,
+ * at 11:00. Each row is the link to its item, named by the item
  * with the owner's name after it on someone else's, and offers neither Add
  * nor Move; the line under the name says where it lives, one fact and who
  * changed it when, the time alone for a dataset.
@@ -97,7 +97,7 @@ describe("an opening recent row", () => {
       "in Berlin·2 layers·Ada · 1 h ago",
       "not in a project·3 nodes·2 h ago",
       "in Atlas, Berlin·1 row · No geometry·3 h ago",
-      "in a project you no longer reach·2 layers·4 h ago",
+      "in a project you’re not in·2 layers·4 h ago",
     ]);
     expect(rows().map((r) => r.querySelector("[data-last-changed]") !== null)).toEqual([true, true, false, true]);
   });

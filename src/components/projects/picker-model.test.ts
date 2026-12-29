@@ -1,11 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
+  PICKER_LINE,
   bringAlong,
   composeChange,
   emptySelection,
+  pickerEmptyLine,
   pickerItems,
   pickerLabel,
   pickerStatus,
+  pickerTitle,
   searchItems,
   selectionCount,
   type DepsRead,
@@ -120,6 +123,17 @@ describe("one composed change", () => {
     expect(pickerStatus({ maps: 1, workflows: 0, datasets: 2, brought: 3 })).toBe("1 map · 2 datasets · 3 they bring");
     expect(pickerLabel({ maps: 1, workflows: 0, datasets: 2, brought: 3 })).toBe("Add 6 items");
     expect(pickerLabel({ maps: 0, workflows: 0, datasets: 1, brought: 0 })).toBe("Add 1 item");
+    expect(pickerLabel({ maps: 0, workflows: 0, datasets: 0, brought: 0 })).toBe("Add");
+  });
+
+  it("says that only one's own work is listed, and why a tab is empty", () => {
+    expect(pickerTitle("Berlin cycling safety")).toBe("Add items to Berlin cycling safety");
+    expect(PICKER_LINE).toBe(
+      "Only your own work is listed. A map or workflow is in one project at a time, so adding it moves it here.",
+    );
+    expect(pickerEmptyLine("maps", true)).toBe("You have no maps outside this project. Other people add their own.");
+    expect(pickerEmptyLine("workflows", true)).toBe("You have no workflows outside this project. Other people add their own.");
+    expect(pickerEmptyLine("datasets", false)).toBe("You have no datasets outside this project.");
   });
 });
 

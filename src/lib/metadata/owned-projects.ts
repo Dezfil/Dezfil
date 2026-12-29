@@ -182,12 +182,12 @@ export function fileTable(scope: AccountScope, id: string, projectId: string, db
   })();
 }
 /** What a reached project holds, whoever owns it: every map, workflow-origin
- * workflow and dataset filed there. */
+ * workflow and dataset filed there, in the order the listings give them. */
 export function projectMemberIds(scope: AccountScope, id: string, db: Database = metadataDb()) {
   requireProject(scope, id, db);
   const ids = (sql: string) => (db.prepare(sql).all(id) as { id: string }[]).map(row => row.id);
   return {
-    maps: ids("SELECT id FROM maps WHERE project_id = ? ORDER BY created_at DESC"),
+    maps: ids("SELECT id FROM maps WHERE project_id = ? ORDER BY created_at DESC, id DESC"),
     recipes: ids("SELECT id FROM recipes WHERE project_id = ? AND origin = 'workflow' ORDER BY created_at DESC, id DESC"),
     tables: ids(`SELECT t.id FROM data_tables t JOIN project_datasets pd ON pd.table_id = t.id
       WHERE pd.project_id = ? ORDER BY t.created_at DESC, t.name`),

@@ -1256,7 +1256,6 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
     return p.id;
   };
   await page.goto("/projects");
-  await api(page, "PATCH", "/api/settings", { instanceName: `Stadtwerke ${run}` });
   let empty = "";
   let other = "";
   let mapId = "";
@@ -1295,8 +1294,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       for (const name of ["New map", "New workflow", "Add data"]) {
         await expect(plate.getByRole("button", { name, exact: true })).toBeVisible();
       }
-      await expect(page.locator("[data-recent-heading]")).toHaveText(`Recent in Stadtwerke ${run}`);
-      await expect(page.locator("[data-recent-hint]")).toHaveText(`none of these is in ${P("Fresh shelf")}`);
+      await expect(page.locator("[data-recent-heading]")).toHaveText(`Recent work you can add to ${P("Fresh shelf")}`);
       const rows = page.locator("[data-recent-row]");
       await expect(rows.first()).toBeVisible();
       const count = await rows.count();
@@ -1405,7 +1403,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       await context.unroute("**/api/tables");
     });
 
-    await test.step("a workspace with nothing eligible says so, without the hint; an unnamed instance heads plainly", async () => {
+    await test.step("with nothing outside the project the card says so", async () => {
       await context.route("**/api/maps", (route) =>
         route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("project")
           ? route.fulfill({ json: [] })
@@ -1417,11 +1415,8 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
           ? route.fulfill({ json: [] })
           : route.fallback(),
       );
-      await api(page, "PATCH", "/api/settings", { instanceName: null });
       await page.reload();
-      await expect(page.locator("[data-recent-none]")).toHaveText("Nothing recent yet.");
-      await expect(page.locator("[data-recent-hint]")).toHaveCount(0);
-      await expect(page.locator("[data-recent-heading]")).toHaveText("Recent");
+      await expect(page.locator("[data-recent-none]")).toHaveText("You have no work outside this project yet.");
       await context.unroute("**/api/maps");
       await context.unroute(/\/api\/recipes\?origin=workflow$/);
       await context.unroute("**/api/tables");
@@ -1510,7 +1505,6 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       expect(created.recipes.map((r) => r.name)).toEqual([P("Shelf flow")]);
     });
   } finally {
-    await api(page, "PATCH", "/api/settings", { instanceName: null }).catch(() => {});
     for (const id of made) await api(page, "DELETE", `/api/projects/${id}`).catch(() => {});
   }
 });
@@ -1588,7 +1582,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       );
       await page.goto(`/projects/${home}`);
       await page.getByRole("button", { name: "Add items", exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
+      const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(dialog.getByText("Workspace read failed for the test.")).toBeVisible();
       await expect(dialog.locator("[data-tab-count]")).toHaveCount(0);
       await page.keyboard.press("Escape");
@@ -1599,14 +1593,14 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       await page.goto(`/projects/${home}`);
       await expect(page.getByRole("heading", { name: "Data", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Add items", exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
+      const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("tab", { name: /^Maps/ })).toHaveAttribute("aria-selected", "true");
       const row = dialog.locator("[data-picker-row]").filter({ hasText: P("Layered map") });
       await expect(row).toBeVisible();
       await expect(row.locator("[data-picker-where]")).toHaveText(`in ${P("Elsewhere")}`);
       await expect(dialog.locator("[data-picker-status]")).toHaveText("Nothing picked");
-      await expect(dialog.getByRole("button", { name: /^Add \d+ item/ })).toBeDisabled();
+      await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
       // The window keeps one height across the tabs, measured once the
       // entrance animation has settled.
       const settled = async () => {
@@ -1635,7 +1629,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
     });
 
     await test.step("pick a map, a workflow and a dataset across tabs; the footer counts each object once", async () => {
-      const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
+      const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") }).getByRole("checkbox").check();
       await dialog.getByRole("tab", { name: /^Maps/ }).click();
       const mapRow = dialog.locator("[data-picker-row]").filter({ hasText: P("Layered map") });
@@ -1656,7 +1650,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
     });
 
     await test.step("a refusal changes nothing; the confirmed change lands atomically", async () => {
-      const dialog = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
+      const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       let sent: unknown = null;
       await context.route(`**/api/projects/${home}/members`, (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
@@ -1689,7 +1683,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       expect(ids(tOut)).toEqual([home]);
       // Reopened, the picker no longer offers what joined.
       await page.getByRole("button", { name: "Add items", exact: true }).click();
-      const again = page.getByRole("dialog", { name: `Add to ${P("Picker home")}` });
+      const again = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await expect(again.locator("[data-picker-row]").filter({ hasText: P("Layered map") })).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(again).toHaveCount(0);

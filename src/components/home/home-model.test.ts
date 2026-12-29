@@ -358,7 +358,7 @@ describe("Recent", () => {
     ]);
   });
 
-  it("names where each item lives once the projects answered: one, several, none, and one no longer reached", () => {
+  it("names where each item lives once the projects answered: one, several, none, and one the reader is not in", () => {
     const v = view({
       maps: ready([map("in-one", { changed: at(9), project: "p1" }), map("in-none", { changed: at(1), updated: at(8) })]),
       workflows: ready([wf("unreached", { changed: at(1), updated: at(7), project: "gone" })]),
@@ -369,7 +369,7 @@ describe("Recent", () => {
     const where = v.recent.state === "shown" ? v.recent.items.map((i) => [i.id, i.where]) : [];
     expect(where).toEqual([
       ["in-none", []],
-      ["unreached", ["a project you no longer reach"]],
+      ["unreached", ["a project you’re not in"]],
       ["in-two", ["Project p1", "Project p2"]],
     ]);
     expect(leadWord(v.lead)).toBe("map:in-one");
