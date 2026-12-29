@@ -275,9 +275,9 @@ describe("a row", () => {
   const parts = (el: HostElement) => el.descendants().flatMap((e) => /_(icon|label|description)_/.exec(e.className)?.[1] ?? []);
 
   it("draws its icon, its words and the description under them", () => {
-    const drawn = row(<MenuItem icon={<svg />} description="as stored">GeoParquet</MenuItem>);
+    const drawn = row(<MenuItem icon={<svg />} description="Every column">GeoParquet</MenuItem>);
     expect(parts(drawn)).toEqual(["icon", "label", "description"]);
-    expect(drawn.textContent).toBe("GeoParquet as stored");
+    expect(drawn.textContent).toBe("GeoParquet Every column");
     expect(parts(row(<MenuItem>Rename</MenuItem>))).toEqual(["label"]);
   });
 

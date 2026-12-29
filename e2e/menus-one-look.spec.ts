@@ -161,7 +161,7 @@ const picker = (page: Page) => page.locator("[data-node-panel]").getByRole("comb
 
 const MENUS: Menu[] = [
   {
-    name: "Dataset Export", description: "as stored",
+    name: "Dataset Export", description: "Every column, exactly as it is here",
     visit: async (page) => { await dataPage(page); await page.getByRole("button", { name: `Export ${points}`, exact: true }).scrollIntoViewIfNeeded(); },
     from: (page) => page.getByRole("button", { name: `Export ${points}`, exact: true }), sheet: menu(`Export ${points}`),
   },

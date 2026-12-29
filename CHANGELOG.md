@@ -59,6 +59,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   PostGIS, URL, Result, Drawn and Template. The filter on **Data** named them otherwise than
   the chips did, and several colours were hard to tell apart, more so in the dark.
 - The page of a table that belongs to somebody else says who can change or delete it.
+- **Export** says what each file is for, the same way on a table and on a layer of a map:
+  GeoJSON opens in QGIS and most web maps, CSV is for spreadsheets. A table without geometry
+  no longer promises geometry in its CSV.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer
