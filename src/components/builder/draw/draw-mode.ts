@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { onPrivateReset } from "../../auth/private-state";
 import { pinnedPopupOpen } from "../../map/use-pinned-popup";
+import { underPreview } from "../../map-preview/under-preview";
 import {
   armedPickLabel,
   disarmPick,
@@ -112,6 +113,7 @@ function inTextEditing(t: EventTarget | null): boolean {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (underPreview()) return;
   if (e.key === "Escape") {
     if (e.defaultPrevented) return;
     // An armed pick-mode owns this press — its own capture handler

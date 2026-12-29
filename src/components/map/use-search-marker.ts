@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import * as maplibregl from "@/lib/maplibre";
+import { underPreview } from "../map-preview/under-preview";
 import styles from "./search-marker.module.css";
 
 /**
@@ -65,7 +66,7 @@ export function useSearchMarker(
     // Escape dismisses — unless something closer already consumed the
     // press (the search dropdown prevents default when it closes).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) dismissRef.current?.();
+      if (e.key === "Escape" && !e.defaultPrevented && !underPreview()) dismissRef.current?.();
     };
     document.addEventListener("keydown", onKey);
     return () => {

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { onPrivateReset } from "../../auth/private-state";
+import { underPreview } from "../../map-preview/under-preview";
 
 /**
  * Select mode: the armed state that lets the next eligible layer card — or a
@@ -48,7 +49,7 @@ function publish(next: PickState) {
 }
 
 function onEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape" || event.defaultPrevented) return;
+  if (event.key !== "Escape" || event.defaultPrevented || underPreview()) return;
   event.preventDefault();
   disarmPick();
 }

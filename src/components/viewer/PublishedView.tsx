@@ -47,7 +47,6 @@ import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
 import { FitIcon, MoonIcon, SunIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
-import { LogoMark } from "../LogoMark";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
 import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
@@ -60,6 +59,7 @@ import { useSmallFraming } from "./small/small-framing";
 import { useSmallScreen } from "./small-screen";
 import type { ViewAddresses } from "./view-addresses";
 import type { ViewerParts } from "./viewer-parts";
+import { WithoutMap } from "./WithoutMap";
 import styles from "./PublishedView.module.css";
 
 const MapCanvas = dynamic(
@@ -452,23 +452,7 @@ export function PublishedView({
   );
 
   if (status !== "ok" || !view) {
-    return (
-      <>
-        {status === "notfound" ? gone : (
-          <div className={styles.splash}>
-            {status === "loading" ? (
-              <>
-                <LogoMark size={30} motion="shimmer" />
-                <span className={styles.splashText}>Loading map…</span>
-              </>
-            ) : (
-              <p className={styles.notfoundText}>The map could not load.</p>
-            )}
-          </div>
-        )}
-        {card && <div className={styles.aloneCard}>{card(null)}</div>}
-      </>
-    );
+    return <WithoutMap status={status === "ok" ? "error" : status} gone={gone} card={card?.(null)} />;
   }
 
   const timeline = view.timeline;

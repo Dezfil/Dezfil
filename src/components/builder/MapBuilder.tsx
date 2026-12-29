@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type {
   MapWithLayers,
@@ -45,6 +44,8 @@ import { usePublishedThemeSync } from "./use-published-theme-sync";
 import { SearchControl } from "./search/SearchControl";
 import { BuilderLoadFailure, BuilderLoading } from "./BuilderFallback";
 import { InspectorCard } from "./InspectorCard";
+import { useStageMarks } from "./use-stage-marks";
+import { BuilderPreview } from "./BuilderPreview";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { usePhoneSheet } from "./phone/use-phone-sheet";
 import { useLegendTab } from "./use-legend-tab";
@@ -92,7 +93,7 @@ import styles from "./MapBuilder.module.css";
 import { withBuilderRecovery } from "./BuilderRecovery";
 import { MapStateCards } from "./unsaved/MapStateCards";
 import { sheetNews } from "./unsaved/says-over-map";
-import { tabsWithDots, UnsavedMapProvider } from "./unsaved/marks";
+import { tabsWithDots } from "./unsaved/marks";
 import { useMapStates } from "./unsaved/use-map-states";
 import { useStyleAppearanceCommit } from "./use-style-appearance-commit";
 import { nextStyleDraft } from "./style-draft";
@@ -154,22 +155,7 @@ function BuilderEditor({
   // mirror of the ref, because the overlay must re-render when the
   // handle arrives.
   const [drawCamera, setDrawCamera] = useState<CameraHandle | null>(null);
-  const statusPillHidden = useSyncExternalStore(
-    statusPillStore.subscribe,
-    statusPillStore.read,
-    () => false,
-  );
-  useEffect(() => {
-    const body = document.body;
-    const set = (name: string, on: boolean) =>
-      on ? body.setAttribute(name, "") : body.removeAttribute(name);
-    set("data-map-full", mapFull);
-    set("data-status-pill-hidden", statusPillHidden);
-    return () => {
-      body.removeAttribute("data-map-full");
-      body.removeAttribute("data-status-pill-hidden");
-    };
-  }, [mapFull, statusPillHidden]);
+  const statusPillHidden = useStageMarks(mapFull);
   const viewportRef = useRef<Viewport | null>(null);
   // The export image card: opened from the header's Export menu. Its
   // live handle leads, while settled and stored fallbacks keep Image
@@ -775,7 +761,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <UnsavedMapProvider value={states.unsaved}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -1025,7 +1011,7 @@ function BuilderEditor({
       />
 
     </div>
-    </UnsavedMapProvider>
+    </BuilderPreview>
     </LabelToneContext.Provider>
     </DocumentEditorContext.Provider>
   );

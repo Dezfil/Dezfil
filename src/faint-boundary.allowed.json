@@ -1539,6 +1539,8 @@
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.publishBtn> {copied ? \"Link copied\" : \"Publish map\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.unpublish> \"Unpublish\"",
       "src/components/builder/publish/PublishPopover.tsx :: SharedFields <Button.btn.resetBtn> \"Reset to automatic\"",
+      "src/components/map-preview/PreviewCard.tsx :: PreviewCard <Button.back.btn> \"Back to editing\"",
+      "src/components/map-preview/preview-door.tsx :: PreviewButton <Button.btn> \"Preview\"",
       "src/components/projects/RecentList.tsx :: FilingRow <Button.add.btn> {moves ? \"Move\" : \"Add\"}",
       "src/components/set-geometry/ProposalStrip.tsx :: ProposalStrip <Button.btn.door> \"Set geometry\"",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",

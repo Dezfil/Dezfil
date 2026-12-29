@@ -19,6 +19,7 @@ import {
 } from "./draw-mode";
 import { builderCanvasPick } from "./canvas-pick";
 import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
+import { underPreview } from "../../map-preview/under-preview";
 import {
   sketchSentence,
   useMapSketches,
@@ -206,7 +207,7 @@ export function useDrawIntegration(opts: {
     const sel = mode.selected;
     if (!sel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Backspace" && e.key !== "Delete") return;
+      if ((e.key !== "Backspace" && e.key !== "Delete") || underPreview()) return;
       const t = e.target;
       if (
         t instanceof HTMLElement &&

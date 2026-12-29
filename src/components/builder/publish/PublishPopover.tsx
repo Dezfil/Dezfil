@@ -23,6 +23,7 @@ import {
   GlobeIcon,
   PauseIcon,
 } from "@/components/ui/icons";
+import { PreviewButton } from "../../map-preview/preview-door";
 import { sendsFilteredRows } from "./filtered-rows";
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import { formatRelativeTime } from "../../when";
@@ -693,7 +694,7 @@ export function PublishPopover({
             {errorNote}
             <div className={styles.top}>
               <PublishedSince publishedAt={map.publishedAt} paused={pause !== null} />
-              {url && !pause && (
+              {pause ? <PreviewButton /> : url && (
                 <a
                   className={styles.openLink}
                   href={url}
@@ -790,6 +791,7 @@ export function PublishPopover({
               >
                 {copied ? "Link copied" : "Publish map"}
               </Button>
+              <PreviewButton className={styles.previewBtn} />
               {refusal && <p className={styles.refusal}>{refusal}</p>}
               {pause
                 ? <p className={styles.refusal}>{PAUSE_LEAD} Its link opens once the pause is lifted.</p>

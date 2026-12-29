@@ -12,6 +12,7 @@ import { MenuHeading, MenuRow } from "../../ui/Menu";
 import kit from "../../ui/Menu.module.css";
 import { useSearch } from "./use-search";
 import { usePlacesUnconfiguredLine } from "./places-remedy";
+import { underPreview } from "../../map-preview/under-preview";
 import type { SearchAction } from "./rows";
 import styles from "./SearchControl.module.css";
 
@@ -66,7 +67,7 @@ export function SearchControl({
   // focus event will fire, so the shortcut runs the round itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !underPreview()) {
         e.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();

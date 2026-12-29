@@ -27,7 +27,7 @@ the installed package.
 | Compute classification, size and legend text | `compute_fill`, `compute_scale`, `update_layer` |
 | Inspect history and undo or redo the latest step | `get_history`, `undo_change`, `redo_change` |
 | Observe a rendered map and open its retained image | `look_at_map`, `read_map_look_image` |
-| Publish, read or revoke a view | `publish_map`, `view_published_map`, `unpublish_map` |
+| Preview, publish, read or revoke a view | `preview_map`, `publish_map`, `view_published_map`, `unpublish_map` |
 | Bring a file or URL into the catalogue | `upload_table`, `import_table_from_url` |
 | Materialize an operation and follow its outcome | `list_operations`, `run_operation`, `get_operation_run` |
 | Diagnose a workflow and its member outcomes | `get_recipe`, `list_recipe_runs`, `get_recipe_run` |
