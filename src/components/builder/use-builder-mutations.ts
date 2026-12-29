@@ -17,6 +17,8 @@ import { useMapHistory } from "./use-map-history";
 import { acceptedMapWrite } from "./builder-write-response";
 import { withoutRefusedLegendText } from "./refused-legend-text";
 import { DocumentSequence } from "../document-sequence";
+import { useSignedInSqlName } from "../sharing/signed-in";
+import { goesOnWith } from "./newer-version";
 import { readAgain } from "../read-again";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
@@ -189,6 +191,15 @@ export function useBuilderMutations({
       : authoritativeLayersRef.current[layerId],
   [sequence, drafts]);
 
+  const reader = useSignedInSqlName();
+  /** Whether the page may go on with a map it has read again; else it stops,
+   * and says who was faster. */
+  const goesOn = useCallback((read: MapWithLayers, assistant = false): boolean => {
+    if (goesOnWith(read, { drafts, known: serverMapRef.current, reader, assistant })) return true;
+    sequence.halt();
+    return false;
+  }, [drafts, reader, sequence]);
+
   const request = useCallback<typeof fetch>((input, init) => sequence.enqueue(async () => {
     const response = await sequence.writeFetch(input, init);
     if (response.ok) {
@@ -210,11 +221,12 @@ export function useBuilderMutations({
     const response = await fetch(`/api/maps/${mapId}`, { cache: "no-store" });
     if (!response.ok) throw new Error(await readApiError(response));
     const body = await response.json() as MapWithLayers;
+    if (!goesOn(body, true)) return;
     applyMapResponse(body, false, truthSeqRef.current);
     edited();
     // The accepted document replaces the map, layers it removed included.
     await replaceRenders(body.layers.map((layer) => layer.id));
-  }), [sequence, mapId, applyMapResponse, replaceRenders, edited]);
+  }), [sequence, mapId, goesOn, applyMapResponse, replaceRenders, edited]);
 
   // Undo/redo — extracted to use-map-history.ts at the touch; the queue
   // and the keyboard binding live there.
@@ -236,7 +248,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, turn, request, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
@@ -260,7 +272,7 @@ export function useBuilderReload({
   cameraRef: React.RefObject<CameraHandle | null>;
 }) {
   const {
-    sequence, drafts, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
+    sequence, drafts, goesOn, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
     layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef,
     serverMapRef, clearFailure, setHistory, fail,
   } = mutations;
@@ -297,6 +309,7 @@ export function useBuilderReload({
           if (cancelled) return;
           if (truthSeqRef.current === seqAtStart) break;
         }
+        if (!goesOn(body)) return;
         authoritativeLayersRef.current = Object.fromEntries(
           body.layers.map((layer) => [layer.id, layer]),
         );
@@ -354,6 +367,6 @@ export function useBuilderReload({
     return () => {
       cancelled = true;
     };
-  }, [sequence, drafts, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
+  }, [sequence, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

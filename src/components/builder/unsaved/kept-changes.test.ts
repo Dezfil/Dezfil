@@ -5,6 +5,7 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import { aLayer, aMap } from "../../testing/a-map";
 vi.mock("react", () => hookReact);
+vi.mock("../../sharing/signed-in", () => ({ useSignedInSqlName: () => "lena" }));
 import { useBuilderLayerActions } from "../use-builder-layer-actions";
 import { useBuilderMutations, useBuilderReload } from "../use-builder-mutations";
 import { mapChanges, stillHere } from "./map-changes";
@@ -65,14 +66,16 @@ function builder(over: Partial<MapWithLayers> = {}) {
   ends.push(() => h.unmount());
   const settle = async () => { for (let i = 0; i < 4; i++) { h.render(); await h.value.sequence.idle(); await wire().settle(); } h.render(); };
   const layer = (id = "collisions") => map.layers.find((l) => l.id === id)!;
-  return {
+  const page = {
     h, settle, writes, layer,
     map: () => map,
     stored: () => stored,
     wrong: (...ways: Way[]) => { wrong = ways; },
     hold: () => { let open!: () => void; gate = new Promise((done) => { open = done; }); return () => { gate = null; open(); }; },
-    /** Somebody else saves. */
-    elsewhere: (next: Partial<MapWithLayers>) => put({ ...stored, ...next }),
+    /** Saved by somebody else, or by the same person in another way. */
+    elsewhere: (next: Partial<MapWithLayers>, by?: "jonas" | "lena") => put({ ...stored, ...next, ...(by ? { lastChangedAt: `2026-01-01T00:00:0${revision}Z`, lastChangedBy: { name: by, sqlName: by } } : {}) } as MapWithLayers),
+    /** The same with one layer changed. */
+    layerElsewhere: (id: string, patch: Partial<Layer>, by?: "jonas" | "lena") => page.elsewhere({ layers: stored.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }, by),
     edit: async (id: string, patch: Record<string, unknown>) => { h.render(); void h.value.patchLayer(id, patch); await settle(); },
     editMap: async (patch: Record<string, unknown>) => { h.render(); void h.value.patchMap(patch); await settle(); },
     /** The cards, as they stand: whose, why, and what of it is still here. */
@@ -85,6 +88,7 @@ function builder(over: Partial<MapWithLayers> = {}) {
     /** Under what is kept, the page has the layers as they are stored. */
     agrees: () => expect(h.value.serverMapRef.current!.layers.map((l) => ({ ...l, editRevision: undefined }))).toEqual(stored.layers.map((l) => ({ ...l, editRevision: undefined }))),
   };
+  return page;
 }
 type Page = ReturnType<typeof builder>;
 
@@ -303,6 +307,99 @@ it("sends nothing over what somebody else saved first, and lists the failed chan
   await page.again("layer:collisions");
   expect([page.stored(), page.writes.length]).toEqual([theirs, writes]);
   expect(mapChanges({ saved: page.h.render().savedMap, held: page.map(), typed: {}, open: null }).map((c) => c.name)).toEqual(["Collisions: legend title", "Lane gaps"]);
+});
+
+const dropped = (page: Page) => mapChanges({ saved: page.h.render().savedMap, held: page.map(), typed: {}, open: null }).map((c) => c.name);
+
+it.each([
+  ["what somebody else saved, the same setting", (page: Page) => page.layerElsewhere("collisions", { legendTitle: "Theirs" }, "jonas")],
+  ["what somebody else saved, another setting", (page: Page) => page.layerElsewhere("gaps", { visible: false }, "jonas")],
+  ["the same setting, saved by the same person somewhere else", (page: Page) => page.layerElsewhere("collisions", { legendTitle: "Mine, elsewhere" }, "lena")],
+  ["the same setting, saved by nobody knows whom", (page: Page) => page.layerElsewhere("collisions", { legendTitle: "Theirs" })],
+])("stops where the map read again brings %s", async (_name, saves) => {
+  for (const read of ["reload", "assistant"] as const) {
+    const page = builder();
+    await page.settle();
+    page.wrong("breaks before");
+    await page.edit("collisions", { legendTitle: "Mine" });
+    saves(page);
+    const byOther = (page.stored() as { lastChangedBy?: { sqlName: string } }).lastChangedBy?.sqlName === "jonas";
+    if (read === "assistant" && !byOther) continue;
+    if (read === "reload") page.h.value.reload();
+    else await page.h.value.turn(async () => {});
+    await page.settle();
+    const theirs = page.stored(), writes = page.writes.length;
+    expect([page.h.render().stale, page.layer().legendTitle]).toEqual([true, "Mine"]);
+    expect(dropped(page)).toEqual(["Collisions: legend title"]);
+    await page.again("layer:collisions");
+    expect([page.stored(), page.writes.length]).toEqual([theirs, writes]);
+  }
+});
+
+it("goes on where the map read again holds what the same person did beside it", async () => {
+  const page = builder();
+  await page.settle();
+  page.wrong("breaks before");
+  await page.edit("collisions", { legendTitle: "Mine" });
+  page.layerElsewhere("collisions", { visible: false }, "lena");
+  page.h.value.reload();
+  await page.settle();
+  expect([page.h.render().stale, page.layer().legendTitle, page.layer().visible, page.cards().length]).toEqual([false, "Mine", false, 1]);
+  await page.again("layer:collisions");
+  expect([page.stored().layers[0], page.cards()]).toEqual([expect.objectContaining({ legendTitle: "Mine", visible: false }), []]);
+});
+
+it("lets what the assistant set take the place of the same failed setting, and of nothing else", async () => {
+  const page = builder({ widgets: [note("a", "a"), note("b", "b")] });
+  await page.settle();
+  page.wrong("breaks before", "breaks before", "breaks before");
+  await page.edit("collisions", { legendTitle: "Mine", ...style({ opacity: 0.4 }) });
+  await page.editMap({ widgets: [note("a", "a2"), note("b", "b2")] });
+  await page.editMap({ name: "My name" });
+  await page.h.value.turn(async () => {
+    page.layerElsewhere("collisions", { legendTitle: "The assistant’s" }, "lena");
+    page.elsewhere({ name: "The assistant’s", widgets: [note("a", "a3"), note("b", "b")] }, "lena");
+  });
+  await page.settle();
+  expect([page.h.render().stale, page.map().name, page.layer().legendTitle, page.layer().style.opacity]).toEqual([false, "The assistant’s", "The assistant’s", 0.4]);
+  expect(page.map().widgets).toEqual([note("a", "a3"), note("b", "b2")]);
+  await page.again("layer:collisions");
+  await page.again("map");
+  expect(page.stored()).toMatchObject({ name: "The assistant’s", widgets: [note("a", "a3"), note("b", "b2")] });
+  expect(page.stored().layers[0]).toMatchObject({ legendTitle: "The assistant’s", style: { opacity: 0.4 } });
+  expect(page.cards()).toEqual([]);
+});
+
+it("stores a color, and a widget, as it was chosen: never mixed with the stored one", async () => {
+  const rgb = (r: number, g: number, b: number) => ({ stroke: { r, g, b } }) as unknown as Partial<Layer["style"]>;
+  const sum = (over: object) => ({ ...note("a", "a"), type: "formula", agg: "count", aggField: null, ...over }) as unknown as MapWidget;
+  const page = builder({ widgets: [sum({})], layers: [aLayer({ style: { ...aLayer().style, ...rgb(255, 0, 0) } })] });
+  await page.settle();
+  page.wrong("breaks before", "breaks before");
+  await page.edit("collisions", { style: { ...page.layer().style, ...rgb(0, 0, 255) } });
+  await page.editMap({ widgets: [sum({ agg: "sum", aggField: "n" })] });
+  await page.edit("collisions", { style: { ...page.layer().style, ...rgb(0, 255, 0) } });
+  await page.editMap({ widgets: [sum({ agg: "sum", aggField: "m" })] });
+  expect(page.stored().layers[0].style).toMatchObject(rgb(0, 255, 0));
+  expect(page.stored().widgets).toEqual([sum({ agg: "sum", aggField: "m" })]);
+  expect(page.cards()).toEqual([]);
+});
+
+it("saves one setting of the labels without the failed one beside it, however the panel hands it over", async () => {
+  const label = { attribute: "n", size: 12, weight: "normal" } as unknown as Layer["style"]["label"];
+  for (const how of ["object", "function"] as const) {
+    const page = builder({ layers: [aLayer({ style: { ...aLayer().style, label } })] });
+    await page.settle();
+    page.wrong("breaks before");
+    await page.edit("collisions", { style: { ...page.layer().style, label: { ...label, weight: "bold" } } });
+    const shown = page.layer().style.label!;
+    page.h.render();
+    void page.h.value.patchLayer("collisions", how === "object" ? { style: { ...page.layer().style, label: { ...shown, size: 20 } } }
+      : (layer) => ({ style: { ...layer.style, label: { ...shown, size: 20 } } }));
+    await page.settle();
+    expect(page.stored().layers[0].style.label).toEqual({ ...label, size: 20 });
+    expect([page.layer().style.label, page.cards().length]).toEqual([{ ...label, size: 20, weight: "bold" }, 1]);
+  }
 });
 
 it("brings the kind of layer along where a change was made in one that failed to be stored", async () => {

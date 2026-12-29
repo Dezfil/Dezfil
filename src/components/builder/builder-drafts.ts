@@ -1,6 +1,8 @@
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { patchIntent, type DocumentSequence } from "../document-sequence";
+import type { DocumentSequence } from "../document-sequence";
+import { settingIntent } from "./setting-intent";
 import { same } from "./unsaved/layer-fields";
+import { mapChanges } from "./unsaved/map-changes";
 
 type Intent = (map: MapWithLayers) => Record<string, unknown>;
 type Draft = { layerId?: string; patch: Intent };
@@ -41,7 +43,7 @@ export interface KeptChanges {
 }
 
 const laneOf = (edit: Draft): DraftLane => (edit.layerId ? `layer:${edit.layerId}` : "map");
-const target = (edit: Draft, map: MapWithLayers): Record<string, unknown> | null =>
+const target = (edit: Pick<Draft, "layerId">, map: MapWithLayers): Record<string, unknown> | null =>
   (edit.layerId ? map.layers.find(layer => layer.id === edit.layerId) ?? null : map) as Record<string, unknown> | null;
 
 /** An order drawn over layers that came or went since: those it names in its
@@ -109,15 +111,17 @@ export class BuilderDrafts {
     const accepted = this.edits.get(ticket);
     if (!accepted) return;
     this.drop(ticket);
-    if (map) this.retire(accepted, ticket, map);
+    if (map) this.retire(accepted, map, this.before(ticket));
     this.tell();
   }
+  private before(ticket: number) { return [...this.edits.keys()].filter(older => older < ticket); }
   /** Earlier intent on the fields a gesture sets, taken out of the drafts
    * before it. */
-  private retire(newer: Draft, ticket: number, map: MapWithLayers) {
+  private retire(newer: Draft, map: MapWithLayers, earlier: readonly number[]) {
     const before = target(newer, apply(map, newer)), fields = Object.keys(newer.patch(map));
-    for (const [older, edit] of this.edits) {
-      if (older >= ticket || edit.layerId !== newer.layerId) continue;
+    for (const older of earlier) {
+      const edit = this.edits.get(older)!;
+      if (edit.layerId !== newer.layerId) continue;
       if (!Object.keys(edit.patch(map)).some(field => fields.includes(field))) continue;
       // Apply the newer intent to both sides of the older draft. Only
       // unresolved differences remain, including nested fields and list IDs.
@@ -127,7 +131,7 @@ export class BuilderDrafts {
         .map(field => [field, after?.[field]]));
       if (Object.keys(remaining).length === 0) this.drop(older);
       else {
-        const compose = patchIntent(before, remaining);
+        const compose = settingIntent(before, remaining);
         edit.patch = current => compose(target(edit, current));
       }
     }
@@ -140,9 +144,10 @@ export class BuilderDrafts {
     const edit = this.edits.get(ticket);
     if (!edit) return;
     this.kept.set(ticket, { ...how, nth: ++this.failed });
-    if (map) this.retire(edit, ticket, map);
+    if (map) this.retire(edit, map, this.before(ticket));
     this.tell();
   }
+  get keepsAny() { return this.kept.size > 0; }
   /** Whether something of a lane was refused and stands on the page. */
   keeps(lane: DraftLane) { return [...this.kept.keys()].some(ticket => laneOf(this.edits.get(ticket)!) === lane); }
 
@@ -167,6 +172,30 @@ export class BuilderDrafts {
     taken.forEach(ticket => this.drop(ticket));
     this.tell();
     return [...fields];
+  }
+
+  /** Whether the map as it was read again holds another value where a kept
+   * change sets one. */
+  crossed(known: MapWithLayers, read: MapWithLayers): boolean {
+    const changed = (held: MapWithLayers) => mapChanges({ saved: known, held, typed: {}, open: null }).map(change => change.id);
+    const moved = new Set(changed(read));
+    return moved.size > 0 && [...this.kept.keys()].some(ticket => changed(apply(known, this.edits.get(ticket)!)).some(id => moved.has(id)));
+  }
+  /** What the map as it was read again holds anew takes the place of the
+   * kept changes of the same settings. */
+  overtake(known: MapWithLayers, read: MapWithLayers) {
+    const order = (map: MapWithLayers) => map.layers.map(layer => layer.id);
+    /** The fields that differ, as one gesture made on what was known. */
+    const newer = (layerId: string | undefined, was: Record<string, unknown>, is: Record<string, unknown>): Draft => {
+      const compose = settingIntent(was, Object.fromEntries(Object.entries(is).filter(([field, value]) => field !== "layers" && !same(value, was[field]))));
+      const ordered = layerId || same(order(known), order(read)) ? {} : { layerOrder: order(read) };
+      return { layerId, patch: map => ({ ...compose(target({ layerId }, map)), ...ordered }) };
+    };
+    for (const id of [undefined, ...read.layers.map(layer => layer.id)]) {
+      const was = target({ layerId: id }, known), is = target({ layerId: id }, read);
+      if (was && is) this.retire(newer(id, was, is), known, [...this.kept.keys()]);
+    }
+    this.tell();
   }
 
   /** What was refused and still differs from the stored map. A change of a

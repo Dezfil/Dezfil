@@ -19,7 +19,8 @@ import { BuilderDrafts, storedAlready, type DraftLane } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
 import { refusalReason, type FailureWords } from "./unsaved/refused-save";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
-import { DocumentSequence, patchIntent } from "../document-sequence";
+import type { DocumentSequence } from "../document-sequence";
+import { settingIntent } from "./setting-intent";
 import { readStored, saveUntilAnswered } from "../save-again";
 import { layerEditNeedsRender, mapEditRenders } from "./render-field-refresh";
 
@@ -368,7 +369,7 @@ export function useMutationLane({
         | ((current: MapWithLayers | null) => Record<string, unknown>),
       opts: MapSave = {},
     ): Promise<boolean> => {
-      const compose = typeof request === "function" ? request : patchIntent(map, request);
+      const compose = typeof request === "function" ? request : settingIntent(map, request);
       const ticket = drafts.map(compose);
       setMap(current => current ? { ...current, ...compose(current) } : current);
       return sendMap(ticket, opts);
@@ -552,16 +553,21 @@ export function useMutationLane({
   const patchLayer = useCallback(
     (
       layerId: string,
-      request: Record<string, unknown> | ((current: Layer) => Record<string, unknown>),
+      request: Record<string, unknown> | ((shown: Layer) => Record<string, unknown>),
       opts: LayerSave = {},
     ): Promise<Layer | null> => {
-      const shown = map?.layers.find((layer) => layer.id === layerId);
-      const compose = typeof request === "function" ? request : patchIntent(shown, request);
-      const ticket = drafts.layer(layerId, current => compose(current));
+      // A gesture is made on the layer as the page shows it, unsaved changes
+      // included, and sends what it sets there and nothing of the rest. A
+      // whole field was made from the last render; a function hears of a
+      // gesture made since.
+      const live = typeof request === "function" && serverMapRef.current ? drafts.apply(serverMapRef.current) : map;
+      const shown = live?.layers.find((layer) => layer.id === layerId);
+      const compose = settingIntent(shown, typeof request === "function" ? (shown ? request(shown) : {}) : request);
+      const ticket = drafts.layer(layerId, compose);
       setMap(current => current ? { ...current, layers: current.layers.map(layer => layer.id === layerId ? { ...layer, ...compose(layer) } : layer) } : current);
       return sendLayer(ticket, layerId, opts);
     },
-    [map, drafts, setMap, sendLayer],
+    [map, drafts, setMap, sendLayer, serverMapRef],
   );
 
   /** Takes back what was refused and stands on the page: it shows what is
