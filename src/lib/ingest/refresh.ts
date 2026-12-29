@@ -20,7 +20,7 @@ import {
   buildOvertureArtifact,
   parseStoredOvertureParams,
 } from "@/lib/overture/import";
-import { isValidRelease, latestOvertureRelease } from "@/lib/overture/releases";
+import { isValidRelease, latestReleaseAfter } from "@/lib/overture/releases";
 import { buildClassArtifact, osmGroupMembers } from "@/lib/osm/import";
 import { buildPostgisArtifact, requireTarget } from "@/lib/postgis/import";
 import type {
@@ -352,7 +352,7 @@ async function performRefresh(
         if (options.release !== undefined) {
           const release =
             options.release === "latest"
-              ? await latestOvertureRelease()
+              ? await latestReleaseAfter(params.release)
               : options.release;
           if (!isValidRelease(release)) {
             throw new ApiError(

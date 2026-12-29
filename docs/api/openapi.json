@@ -26374,7 +26374,7 @@
     "/api/imports/overture/releases": {
       "get": {
         "summary": "List Overture releases",
-        "description": "Available releases, newest first.",
+        "description": "Available releases, newest first, with where the list comes from. While Overture cannot be asked, the last list it gave stays in use, and before it gave any, one that comes with this server. Only a list whose `source` is `fresh` says what the latest release is now.",
         "tags": [
           "Tables"
         ],
@@ -26409,9 +26409,33 @@
                       }
                     },
                     "latest": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "The newest release in this list."
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "earlier",
+                        "built_in"
+                      ],
+                      "description": "`fresh`: Overture gave this list within the last six hours. `earlier`: it cannot be asked now, and this is the last list it gave. `built_in`: it has not answered since this server started, and this list came with it."
+                    },
+                    "readAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "When Overture gave this list; null for the built-in one."
                     }
-                  }
+                  },
+                  "required": [
+                    "releases",
+                    "latest",
+                    "source",
+                    "readAt"
+                  ]
                 }
               }
             }
@@ -29214,7 +29238,7 @@
     "/api/tables/{name}/refresh": {
       "post": {
         "summary": "Refresh an imported table",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Re-runs the table's stored import (URL, Overture, and OSM imports) and replaces its data atomically. A failed refresh leaves the previous data fully intact. Dependent layers pick up the refreshed data on their next render. Overture tables accept an optional release (\"latest\" or a specific one) to move the stored import parameters — an explicit choice, never implicit. Refreshing any table of an OSM import group re-runs the stored query once (bypassing the cache) and updates every table of the group together. Refresh is single-flight per table (per group for OSM): while one runs, a second request answers 409 refresh_in_flight without starting another build; retry when the running refresh completes. A table deleted while its refresh runs answers 404 not_found and nothing is replaced. A saved manual geometry choice on a URL import replays against fresh source columns before automatic conversion, survives restart, and commits with the artifact and geometryRecord. Missing selected columns fail atomically with 400 column_unavailable; bad rows remain null geometries and are counted. Each container member keeps its own choice and the group downloads once and publishes together. Clear removes the override: the next refresh resumes automatic recognition, records its fresh result and resets geometry mode to unmodified. An unusable saved choice refuses atomically with 422 geometry_choice_invalid, including projection_required or conflicting_crs issues. A changed generation refuses with 409 input_changed.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Re-runs the table's stored import (URL, Overture, and OSM imports) and replaces its data atomically. A failed refresh leaves the previous data fully intact. Dependent layers pick up the refreshed data on their next render. Overture tables accept an optional release (\"latest\" or a specific one) to move the stored import parameters — an explicit choice, never implicit. \"latest\" never moves a table back: when the newest release known here is older than the table's own, it answers 409 not_refreshable and the table stays as it is. Refreshing any table of an OSM import group re-runs the stored query once (bypassing the cache) and updates every table of the group together. Refresh is single-flight per table (per group for OSM): while one runs, a second request answers 409 refresh_in_flight without starting another build; retry when the running refresh completes. A table deleted while its refresh runs answers 404 not_found and nothing is replaced. A saved manual geometry choice on a URL import replays against fresh source columns before automatic conversion, survives restart, and commits with the artifact and geometryRecord. Missing selected columns fail atomically with 400 column_unavailable; bad rows remain null geometries and are counted. Each container member keeps its own choice and the group downloads once and publishes together. Clear removes the override: the next refresh resumes automatic recognition, records its fresh result and resets geometry mode to unmodified. An unusable saved choice refuses atomically with 422 geometry_choice_invalid, including projection_required or conflicting_crs issues. A changed generation refuses with 409 input_changed.",
         "x-storage": "write",
         "tags": [
           "Tables"
@@ -29270,7 +29294,7 @@
                 "properties": {
                   "release": {
                     "type": "string",
-                    "description": "Overture only: \"latest\" or a release like 2026-06-17.0."
+                    "description": "Overture only: \"latest\" or a release like 2026-06-17.0. A release asked for by its name may be an older one."
                   }
                 }
               }

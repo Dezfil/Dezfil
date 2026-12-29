@@ -31,6 +31,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- The API says beside its list of Overture releases where the list comes from (`source`)
+  and when it was read (`readAt`).
 
 ### Changed
 
@@ -142,6 +144,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Updating an Overture dataset to the latest release no longer moves it back to an older
+  one while Overture cannot be reached. The last list of releases that was read stays in
+  use, and a "latest" that is older than what the dataset has is refused, on the page, in
+  the API and for connected tools.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.

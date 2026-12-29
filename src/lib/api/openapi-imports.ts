@@ -743,7 +743,11 @@ export const IMPORT_PATHS = {
   "/api/imports/overture/releases": {
     get: op({
       summary: "List Overture releases",
-      description: "Available releases, newest first.",
+      description:
+        "Available releases, newest first, with where the list comes from. " +
+        "While Overture cannot be asked, the last list it gave stays in use, " +
+        "and before it gave any, one that comes with this server. Only a " +
+        "list whose `source` is `fresh` says what the latest release is now.",
       tag: "Tables",
       tool: "list_overture_releases", mcp: REMOTE_READ,
       display: {"verb": "Listed Overture releases"},
@@ -757,8 +761,23 @@ export const IMPORT_PATHS = {
                 type: "object",
                 properties: {
                   releases: { type: "array", items: { type: "string" } },
-                  latest: { type: "string" },
+                  latest: { type: "string", description: "The newest release in this list." },
+                  source: {
+                    type: "string",
+                    enum: ["fresh", "earlier", "built_in"],
+                    description:
+                      "`fresh`: Overture gave this list within the last six " +
+                      "hours. `earlier`: it cannot be asked now, and this is " +
+                      "the last list it gave. `built_in`: it has not answered " +
+                      "since this server started, and this list came with it.",
+                  },
+                  readAt: {
+                    type: ["string", "null"],
+                    format: "date-time",
+                    description: "When Overture gave this list; null for the built-in one.",
+                  },
                 },
+                required: ["releases", "latest", "source", "readAt"],
               },
             },
           },

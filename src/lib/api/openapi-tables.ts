@@ -86,7 +86,9 @@ export const TABLE_RESOURCE_PATHS = {
         "up the refreshed data on their next render. Overture tables " +
         'accept an optional release ("latest" or a specific one) to ' +
         "move the stored import parameters — an explicit choice, never " +
-        "implicit. Refreshing any table of an OSM import group re-runs " +
+        'implicit. "latest" never moves a table back: when the newest ' +
+        "release known here is older than the table's own, it answers 409 " +
+        "not_refreshable and the table stays as it is. Refreshing any table of an OSM import group re-runs " +
         "the stored query once (bypassing the cache) and updates every " +
         "table of the group together. Refresh is single-flight per " +
         "table (per group for OSM): while one runs, a second request " +
@@ -110,7 +112,8 @@ export const TABLE_RESOURCE_PATHS = {
                 release: {
                   type: "string",
                   description:
-                    'Overture only: "latest" or a release like 2026-06-17.0.',
+                    'Overture only: "latest" or a release like 2026-06-17.0. ' +
+                    "A release asked for by its name may be an older one.",
                 },
               },
             },

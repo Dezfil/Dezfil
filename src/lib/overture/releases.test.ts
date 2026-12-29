@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { GET as releasesRoute } from "@/app/api/imports/overture/releases/route";
 import { egressBlockedError } from "@/lib/net/egress";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
-import { listOvertureReleases, resetReleaseCache } from "./releases";
+import { compareReleases, latestReleaseAfter, listOvertureReleases, parseReleaseListing, readOvertureReleases, resetReleaseCache } from "./releases";
 
 /**
  * The Overture release listing goes through the egress check like every
@@ -99,7 +99,55 @@ describe("an outage", () => {
     if (kind === "closed") await new Promise<void>(resolve => fixtures.pop()!.close(() => resolve()));
     await expect(listOvertureReleases()).resolves.toEqual(FALLBACK);
     const response = await releasesRoute();
-    expect(await response.json()).toEqual({ releases: FALLBACK, latest: FALLBACK[0] });
+    expect(await response.json()).toEqual({ releases: FALLBACK, latest: FALLBACK[0], source: "built_in", readAt: null });
+  });
+
+  it("keeps the last list that was read, however old, and says that it is not of now", async () => {
+    const start = Date.now(), clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      let answer = lists("2026-11-18.0", "2026-12-16.0");
+      const listed = await mirror(res => answer(res));
+      seam(listed.port);
+      const readAt = new Date(start).toISOString(), releases = ["2026-12-16.0", "2026-11-18.0"];
+      expect(await readOvertureReleases()).toEqual({ releases, source: "fresh", readAt });
+
+      answer = res => { res.writeHead(503); res.end("slow down"); };
+      clock.mockReturnValue(start + 5 * 60 * 60 * 1000);
+      expect(await readOvertureReleases()).toEqual({ releases, source: "fresh", readAt });
+      expect(listed.asked, "a fresh list is not asked for again").toHaveLength(1);
+
+      clock.mockReturnValue(start + 30 * 24 * 60 * 60 * 1000);
+      expect(await readOvertureReleases()).toEqual({ releases, source: "earlier", readAt });
+      expect(await (await releasesRoute()).json()).toEqual({ releases, latest: "2026-12-16.0", source: "earlier", readAt });
+
+      answer = lists("2027-01-20.0", "2026-12-16.0");
+      expect(await readOvertureReleases()).toEqual({ releases: ["2027-01-20.0", "2026-12-16.0"], source: "fresh", readAt: new Date(Date.now()).toISOString() });
+    } finally { clock.mockRestore(); }
+  });
+});
+
+describe("the latest release for a table that has one", () => {
+  it("is a newer one, or the table's own again", async () => {
+    const listed = await mirror(lists("2026-11-18.0", "2026-12-16.0"));
+    seam(listed.port);
+    await expect(latestReleaseAfter("2026-11-18.0")).resolves.toBe("2026-12-16.0");
+    await expect(latestReleaseAfter("2026-12-16.0")).resolves.toBe("2026-12-16.0");
+  });
+
+  it("is refused when the newest one known is older", async () => {
+    const listed = await mirror(res => { res.writeHead(503); res.end("slow down"); });
+    seam(listed.port);
+    await expect(latestReleaseAfter("2026-12-16.0")).rejects.toMatchObject({
+      code: "not_refreshable", status: 409,
+      message: "The newest Overture release known here is 2026-06-17.0, and this table already has 2026-12-16.0. It was not updated, and its data is unchanged. Try again later, or ask for a release by its name.",
+    });
+  });
+
+  it("orders releases by their day, then by their number", () => {
+    const listed = ["2026-06-17.9", "2026-06-17.10", "2026-12-16.0", "2025-12-17.0"];
+    const ordered = ["2026-12-16.0", "2026-06-17.10", "2026-06-17.9", "2025-12-17.0"];
+    expect(parseReleaseListing(listed.map(release => `<Prefix>release/${release}/</Prefix>`).join(""))).toEqual(ordered);
+    expect(compareReleases("2026-06-17.0", "2026-06-17.0")).toBe(0);
   });
 });
 
