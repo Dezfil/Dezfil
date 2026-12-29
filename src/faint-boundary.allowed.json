@@ -1541,6 +1541,7 @@
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.publishBtn> {copied ? \"Link copied\" : \"Publish map\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.unpublish> \"Unpublish\"",
       "src/components/builder/publish/PublishPopover.tsx :: SharedFields <Button.btn.resetBtn> \"Reset to automatic\"",
+      "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <Button.btn.go>",
       "src/components/projects/RecentList.tsx :: FilingRow <Button.add.btn> {moves ? \"Move\" : \"Add\"}",
       "src/components/set-geometry/ProposalStrip.tsx :: ProposalStrip <Button.btn.door> \"Set geometry\"",
       "src/components/sharing/HandOver.tsx :: HandOver <Button.btn.handOverBtn>",
