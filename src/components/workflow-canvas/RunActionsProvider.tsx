@@ -12,7 +12,8 @@ const without = (all: Record<string, RunRefusal>, stepId: string) =>
 /** The panel's run actions: a node's own run
  * started here with its refusal kept per node; a run from a node handed
  * to the screen, which asks first when it is wide, and whose refusal
- * comes back to the node it was asked from. */
+ * comes back to the node it was asked from. A node says the refusal of what
+ * was asked last: asking again, in either way, takes the older one away. */
 export function RunActionsProvider({
   runner,
   onRunFrom,
@@ -44,10 +45,14 @@ export function RunActionsProvider({
             else if (outcome.kind === "save_failed") refuse(unsaved(outcome.message));
           });
         };
+        if (asked?.from === m.step.id) dismiss();
         attempt();
       },
-      // The node as the canvas names it: its operation and its dataset.
-      runFrom: (m) => onRunFrom({ id: m.step.id, label: m.outputName ? `${m.label} · ${m.outputName}` : m.label }),
+      runFrom: (m) => {
+        setRefusals((r) => without(r, m.step.id));
+        // The node as the canvas names it: its operation and its dataset.
+        onRunFrom({ id: m.step.id, label: m.outputName ? `${m.label} · ${m.outputName}` : m.label });
+      },
       refusalFor: (stepId) => refusals[stepId] ?? (asked?.from === stepId ? asked : null),
       dismissRefusal: (stepId) => {
         setRefusals((r) => without(r, stepId));

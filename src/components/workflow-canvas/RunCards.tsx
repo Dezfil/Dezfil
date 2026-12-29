@@ -47,8 +47,9 @@ export function RunCards() {
   const halted = stale && (refusal?.code === "stale_revision" || refusal?.code === "save_failed")
     ? document?.accessLost ? "ended" : "stale" : null;
   const refused = refusal && !unconfirmed ? refusedText(refusal, halted) : null;
-  // The look for a start whose answer was lost reads this very list.
-  const read = failure && !(unconfirmed && failure.of === "list") ? failure : null;
+  // The look for a start whose answer was lost reads this very list, and says
+  // so where the start was asked for: here, or in the node's panel.
+  const read = failure && !(last?.code === UNCONFIRMED && failure.of === "list") ? failure : null;
   const reason = read && (read.unanswered ? "The server did not answer. Check your connection, then try again." : read.message);
   return (
     <>

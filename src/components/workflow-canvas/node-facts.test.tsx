@@ -82,13 +82,19 @@ describe("a step's facts", () => {
     expect(lines(factsOf(step("filter_by_location", { ...NEARBY, relation: "within" })).settings)).toEqual(["Relation: within", "Negate: No"]);
     const bare = factsOf(step("filter_by_location", { input: "schools", mask: null, relation: "intersects", negate: undefined, name: "x" }));
     expect(lines(bare.inputs)).toEqual(["Features to filter: schools"]);
-    expect(lines(bare.settings)).toEqual(["Relation: intersects"]);
+    expect(lines(bare.settings)).toEqual(["Relation: intersects", "Negate: No"]);
     expect(factsOf(step("group_summarize", { input: "crashes", group_by: [], aggregates: [], name: "x" })).settings).toEqual([]);
   });
 
-  it("are the settings the next run would use", () => {
+  it("are the settings the next run would use, with the defaults it gives to what was never written", () => {
     const edited = step("filter_by_location", NEARBY, { proposedParameters: { ...NEARBY, distance: 300 } });
     expect(lines(factsOf(edited).settings)).toContain("Distance: 300 m");
+    // Written through the API without its comparison, and run as "equals".
+    const open = { input: "tickets", field: "status", value: "open", name: "open_tickets" };
+    const filled = ["Field: status", "Comparison: equals", "Value: open"];
+    expect(lines(factsOf(step("filter_rows", open)).settings)).toEqual(filled);
+    expect(lines(factsOf(step("filter_rows", { ...open, comparison: "" })).settings)).toEqual(filled);
+    expect(lines(factsOf(step("filter_rows", { ...open, comparison: "is_null" })).settings)).toEqual(["Field: status", "Comparison: is_null"]);
   });
 
   it("set the names SQL uses apart from words, and keep a query for itself", () => {

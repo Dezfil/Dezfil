@@ -113,6 +113,11 @@ it("leaves a run asked for in a node's panel to the panel", async () => {
   expect(cards()).toEqual([]);
   await show({ refusal: { code: "unconfirmed_start", from: "b" } });
   expect(cards()).toEqual([]);
+  // The panel's look reads the runs, and says there what it could not read.
+  await show({ refusal: { code: "unconfirmed_start", from: "b" }, failure: { of: "list" } });
+  expect(cards()).toEqual([]);
+  await show({ refusal: { code: "internal", from: "b" }, failure: { of: "list" } });
+  expect(cards()).toEqual(["Couldn’t read this workflow’s runs | Not allowed."]);
 });
 
 it("is read out at once", async () => {

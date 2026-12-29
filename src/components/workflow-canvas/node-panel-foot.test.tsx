@@ -153,6 +153,23 @@ describe("the node panel's foot", () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
+  it("says why the run asked for last did not start, whichever of the two it was", async () => {
+    const full: StartOutcome = { kind: "refused", code: "operation_queue_full", message: "Too many operations are already queued.", retryable: true };
+    const { onRunFrom } = await open("a", { answer: full });
+    await form.press(form.one("[data-run-node]"));
+    expect(alerts()).toEqual(["Too many operations are already queued."]);
+    await form.press(form.one("[data-run-from]"));
+    expect(onRunFrom).toHaveBeenCalledTimes(1);
+    expect(alerts()).toEqual([]);
+    // Its answer was lost: the panel looks, and does not offer the old retry.
+    const dismiss = vi.fn(), lost = { code: "unconfirmed_start", message: "unused", retry: null, from: "a" };
+    await open("a", { answer: full, run: { refusal: lost, dismiss } });
+    expect(footButtons()).toEqual(["Look again", "Dismiss", "Run this node", "Run from here"]);
+    await form.press(form.one("[data-run-node]"));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(alerts()).toEqual(["Too many operations are already queued."]);
+  });
+
   it("drops the refusal when a run is under way", async () => {
     const answer: StartOutcome = { kind: "refused", code: "operation_queue_full", message: "Too many operations are already queued.", retryable: true };
     await open("a", { answer });
