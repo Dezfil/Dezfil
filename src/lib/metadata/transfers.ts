@@ -81,14 +81,14 @@ function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string
   return db.transaction(() => {
     const resource = requirePermitted(scope, kind, id, "transfer", db);
     if (resource.projectId === null) {
-      throw new ApiError("invalid_request", `File the ${noun} in a project first: only someone who already reaches it can receive it.`, 400);
+      throw new ApiError("invalid_request", `File the ${noun} in a project first: only someone who can already open it can receive it.`, 400);
     }
     const recipient = db.prepare(`SELECT a.id FROM accounts a
       WHERE a.sql_name = @name AND a.status = 'active' AND a.id <> @owner
         AND (a.id = (SELECT owner_id FROM projects WHERE id = @project)
           OR EXISTS (SELECT 1 FROM project_people pp WHERE pp.project_id = @project AND pp.account_id = a.id))`)
       .get({ name, owner: resource.ownerId, project: resource.projectId }) as { id: string } | undefined;
-    if (!recipient) throw new ApiError("invalid_request", `Transfer a ${noun} only to another active person who already reaches it.`, 400);
+    if (!recipient) throw new ApiError("invalid_request", `Transfer a ${noun} only to another active person who can already open it.`, 400);
     requireDocumentRevision(scope, { kind, id, action: "transfer", expectedRevision }, db);
     admitted?.();
     throughTransferGate({ kind, id: resource.parentId, from: resource.ownerId, to: recipient.id }, db, () => {

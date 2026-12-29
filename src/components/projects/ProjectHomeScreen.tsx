@@ -13,7 +13,7 @@ import {
   IconList,
 } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
-import { contributePath, releasePath, useInstanceName } from "../shell/path-model";
+import { contributePath, releasePath } from "../shell/path-model";
 import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
@@ -141,7 +141,6 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   const [stale, setStale] = useState(false);
   // The project-first picker (behaviors 11 and 12, page 23).
   const [picking, setPicking] = useState(false);
-  const instanceName = useInstanceName();
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -671,7 +670,6 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           <EmptyHome
             projectId={id}
             projectName={record.name}
-            instanceName={instanceName}
             catalogue={catalogue.state}
             exclude={exclude}
             names={names}

@@ -56,7 +56,7 @@ import { useProjectsWorld, type ProjectsWorld } from "./projects/read";
 import { PeopleChip } from "./sharing/PeopleMarks";
 import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
-import { useProjectPeople } from "./sharing/use-project-people";
+import { peopleRead, useProjectPeople, useProjectPeopleNow } from "./sharing/use-project-people";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
 import styles from "./ProjectsScreen.module.css";
@@ -174,6 +174,9 @@ export function ProjectsScreen({
     [world],
   );
   const people = useProjectPeople(ownedIds);
+  // Who loses access is asked when the question of a deletion opens.
+  const [asking, setAsking] = useState<string | null>(null);
+  const losing = useProjectPeopleNow(useMemo(() => (asking ? [asking] : []), [asking]));
   const markOf = (p: ProjectOverview) => (
     <PeopleChip mark={peopleMark(p, people.get(p.id))} />
   );
@@ -353,7 +356,7 @@ export function ProjectsScreen({
   const acts = (p: ProjectOverview, rowStyle: string) => {
     // Members export what they can read or end their own grant.
     const owned = !p.role || p.role === "owner";
-    const asks = deleteQuestion(p.name, people.get(p.id));
+    const asks = deleteQuestion(p.name, peopleRead(losing.get(p.id)));
     return (
       <span className={rowStyle}>
         {owned && (
@@ -412,6 +415,7 @@ export function ProjectsScreen({
             hint="Delete project"
             question={asks.question}
             disabled={deletingId === p.id}
+            onArmed={(armed) => setAsking((now) => (armed ? p.id : now === p.id ? null : now))}
             onConfirm={() => deleteProject(p.id)}
           />
         )}

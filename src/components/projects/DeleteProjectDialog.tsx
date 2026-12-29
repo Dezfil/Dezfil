@@ -1,6 +1,7 @@
 "use client";
 
-import { useProjectPeople } from "../sharing/use-project-people";
+import { useMemo } from "react";
+import { peopleRead, useProjectPeopleNow } from "../sharing/use-project-people";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { losesAccess, ONLY_THE_PROJECT_GOES } from "./project-words";
@@ -15,7 +16,8 @@ export function DeleteProjectDialog({ projectId, projectName, deleting, onClose,
   onClose: () => void;
   onDelete: () => void;
 }) {
-  const loses = losesAccess(useProjectPeople([projectId]).get(projectId));
+  const people = useProjectPeopleNow(useMemo(() => [projectId], [projectId]));
+  const loses = losesAccess(peopleRead(people.get(projectId)));
   return (
     <Dialog
       label="Delete project"

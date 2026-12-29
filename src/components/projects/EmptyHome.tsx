@@ -46,7 +46,6 @@ export function EmptyHome({
   projectId: string;
   projectName: string;
   /** Not said here any more: the heading names the project. */
-  instanceName?: string | null;
   catalogue: CatalogueState;
   exclude: { maps: Set<string>; workflows: Set<string>; tables: Set<string> };
   names: Map<string, string>;

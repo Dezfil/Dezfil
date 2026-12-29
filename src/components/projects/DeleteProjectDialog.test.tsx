@@ -6,8 +6,9 @@ import { installDomHost } from "../testing/dom-host";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
 
 const read = vi.hoisted(() => ({ people: undefined as unknown }));
-vi.mock("../sharing/use-project-people", () => ({
-  useProjectPeople: () => new Map(read.people ? [["P", read.people as ProjectPersonWire[]]] : []),
+vi.mock("../sharing/use-project-people", async (original) => ({
+  ...await original<typeof import("../sharing/use-project-people")>(),
+  useProjectPeopleNow: () => new Map([["P", read.people ? { status: "ready", people: read.people } : { status: "loading" }]]),
 }));
 
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>;

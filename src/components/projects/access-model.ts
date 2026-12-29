@@ -1,6 +1,6 @@
 import { unreachedProjects } from "../scope/model";
-import type { PersonLabel, ProjectPersonWire } from "../sharing/people";
-import { membersLine, namesWithMore, orderedPeople } from "../sharing/share-model";
+import type { PersonLabel } from "../sharing/people";
+import { activeMembers, membersLine, namesWithMore } from "../sharing/share-model";
 import type { PeopleRead } from "../sharing/use-project-people";
 import type { SubjectKind } from "./add-model";
 
@@ -30,13 +30,8 @@ export interface Phrase {
 }
 const strong = (text: string): Phrase => ({ text, strong: true });
 
-/** The active people of one's own project beside its owner, in the order the
- * Share dialog lists them. */
-export const activeMembers = (people: readonly ProjectPersonWire[]): ProjectPersonWire[] =>
-  orderedPeople(people).filter((p) => p.role !== "owner" && !p.deactivated);
-
-/** The same of a place; null while they are not known: on their way, or not
- * to be read. */
+/** The active people of one's own project beside its owner; null while they
+ * are not known: on their way, or not to be read. */
 const known = (place: Place): readonly PersonLabel[] | null =>
   place.kind === "own" && place.people.status === "ready" ? activeMembers(place.people.people) : null;
 

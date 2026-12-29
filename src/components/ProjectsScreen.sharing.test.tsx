@@ -169,11 +169,15 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     root.render(<SignedIn account={bo}><ProjectsScreen /></SignedIn>);
   });
 
-  it("says who loses access when a project is deleted, or that others may while its people are not known", async () => {
+  it("asks who loses access when the question of a deletion opens, and says that others may while that is not known", async () => {
     await mount();
     const stays = "Every map, workflow and dataset in it stays with its owner.";
-    await click(button("Delete Port traffic"));
-    expect(button(`Really delete Port traffic? 2 people lose access to it. ${stays}`)?.textContent).toBe("Delete? 2 people lose access");
+    // The marks on the page counted two people; one of them has gone since.
+    expect(calls).not.toContain("GET /api/projects/port/people");
+    act(() => { button("Delete Port traffic")!.click(); });
+    expect(button(`Really delete Port traffic? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(button(`Really delete Port traffic? 1 person loses access to it. ${stays}`)?.textContent).toBe("Delete? 1 person loses access");
     await click(button("Delete Quay survey"));
     expect(button(`Really delete Quay survey? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
   });
