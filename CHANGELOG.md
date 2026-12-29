@@ -63,6 +63,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and **Preview** are gone from it, and **Undo** and **Redo** share one card. On a narrow
   window the project's name is cut first, then the search, and the map's name last. The
   published page opens from the panel under **Published**.
+- While a map opens, its place says so. When it does not open, it says **This map didn’t
+  open** with what happened, **Try again** and the server's own words, and **Map not
+  found** when it is gone or no longer shared with you.
 - The sign of **Tools** is a wrench. It looked like a second search field.
 - On a map without a layer, **Add layer** is the green button and **Publish** a plain one.
 

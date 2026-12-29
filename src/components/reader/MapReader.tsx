@@ -6,19 +6,19 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { AttributionLine, BasemapStyle } from "@/lib/basemap";
 import { useTheme } from "@/components/theme";
-import { readApiError } from "../api";
-import { serverUnreachable } from "../failure-copy";
 import { readAgain } from "../read-again";
+import { readJson } from "../read-failure";
 import { contributePath, releasePath } from "../shell/path-model";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { StageButton, StageStack } from "../map/StageStack";
 import type { CameraHandle } from "../map/camera-handle";
+import { useAsync } from "../ui/AsyncState";
 import { ErrorNote } from "../ui/ErrorNote";
 import { StateChip } from "../ui/StateCard";
 import { FitIcon, LockIcon } from "../ui/icons";
 import { useOpensFramed } from "../map-opening";
-import { BuilderLoadFailure, BuilderLoading } from "../builder/BuilderFallback";
+import { MapOpening } from "../builder/BuilderFallback";
 import { builderBasemap } from "../builder/builder-basemap";
 import { layerFailureCopy, layerUnavailable } from "../builder/layer-failure";
 import { MapPresentation } from "../builder/MapPresentation";
@@ -61,14 +61,9 @@ export async function loadReader(
   mapId: string,
   fetcher: typeof fetch = fetch,
 ): Promise<ReaderData> {
-  let response: Response;
-  try {
-    response = await readAgain(`/api/maps/${mapId}`, {}, fetcher);
-  } catch {
-    throw new Error(serverUnreachable("load the map"));
-  }
-  if (!response.ok) throw new Error(await readApiError(response));
-  const map = (await response.json()) as MapWithLayers & { projectId?: string | null };
+  const map = await readJson<MapWithLayers & { projectId?: string | null }>(
+    "load the map", `/api/maps/${mapId}`, {}, (url, init) => readAgain(url, init, fetcher),
+  );
   const entries = await Promise.all(
     map.layers.map(async (l) => [l.id, await fetchLayerRender(l.id, fetcher)] as const),
   );
@@ -82,52 +77,10 @@ interface BasemapProps {
   basemaps: BasemapStyle[];
 }
 
-type ReaderState =
-  | { status: "pending" }
-  | { status: "failed"; message: string }
-  | { status: "ready"; data: ReaderData };
-
 export function MapReader({ mapId, ...basemap }: BasemapProps & { mapId: string }) {
-  const [state, setState] = useState<ReaderState>({ status: "pending" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    loadReader(mapId).then(
-      (data) => {
-        if (!cancelled) setState({ status: "ready", data });
-      },
-      (e: unknown) => {
-        if (!cancelled) {
-          setState({ status: "failed", message: e instanceof Error ? e.message : "Failed to load map" });
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [mapId, attempt]);
-
-  if (state.status === "failed") {
-    return (
-      <BuilderLoadFailure
-        message={state.message}
-        onRetry={() => {
-          setState({ status: "pending" });
-          setAttempt((n) => n + 1);
-        }}
-      />
-    );
-  }
-  if (state.status === "pending") return <BuilderLoading />;
-  return (
-    <ReaderStage
-      mapId={mapId}
-      map={state.data.map}
-      projectId={state.data.projectId}
-      renders={state.data.renders}
-      {...basemap}
-    />
-  );
+  const { state, retry } = useAsync(() => loadReader(mapId), mapId);
+  if (state.status !== "ready") return <MapOpening read={state} onAgain={retry} />;
+  return <ReaderStage mapId={mapId} {...state.value} {...basemap} />;
 }
 
 /** Which layers stay blank for this reader. */
