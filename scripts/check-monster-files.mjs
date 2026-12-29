@@ -33,15 +33,16 @@ const CEILINGS = {
   // label-marks with the labels' paint, as the labels' tone and faces have
   // for use-label-look. The card picture's snapshot handle is gone with the
   // builder's capture, and the view padding's glide has joined the other
-  // camera requests in use-camera-requests.
-  "src/components/map/MapCanvas.tsx": 1161,
+  // camera requests in use-camera-requests. The hand-over of the layers to
+  // deck is use-place-mark's.
+  "src/components/map/MapCanvas.tsx": 1157,
   // Layer service. Extractions so far: layer geometry inspection, the
   // deletion cascade, field/schema/statistics queries, creation, access, rendering and slider previews,
   // and the write admission.
   "src/lib/layer-service.ts": 10,
-  // The style panel. Extractions so far: the icon picker, the Label
+  // The style panel. Extractions so far: the type grid, the icon picker, the Label
   // section and the hover-field sections.
-  "src/components/builder/StylePanel.tsx": 943,
+  "src/components/builder/StylePanel.tsx": 885,
   // The parameter form, after the catalog-driven parameter controls left
   // for parameter-controls so the workflow canvas composes the same rows,
   // and its foot, the check and Run, for RunFoot.

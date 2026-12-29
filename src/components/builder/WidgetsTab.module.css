@@ -95,24 +95,25 @@
   display: block;
 }
 
-.rowBtn {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-item);
-  color: var(--fg-muted);
-  border: 0;
-  background: none;
-  cursor: pointer;
-  padding: 0;
-  font-size: 12px;
+/* The eye and the menu, as a layer's row has them. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
-.rowBtn:hover {
-  background: var(--accent-dim);
-  color: var(--accent);
+.rowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.rowBtn svg {
+  display: block;
 }
 
 .add {
@@ -297,9 +298,18 @@
   display: none;
 }
 
+:global(body[data-builder-phone]) .actions {
+  gap: 0;
+}
+
 :global(body[data-builder-phone]) .rowBtn {
   width: 40px;
   height: 44px;
+}
+
+:global(body[data-builder-phone]) .rowBtn svg {
+  width: 16px;
+  height: 16px;
 }
 
 :global(body[data-builder-phone]) .add {

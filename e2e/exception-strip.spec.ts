@@ -11,6 +11,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { addLayer, createMap, routeHouse, seedFile, trackConsole } from "./support";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
@@ -138,7 +139,7 @@ test("the strip appears on the affected card alone, re-runs in place, and Ignore
     await expect(
       page
         .locator("[data-layer-list]")
-        .getByText(`${rings.replace(/_/g, " ")} (Centroid)`),
+        .getByText(`${layerNameFor(rings)} (Centroid)`),
     ).toBeVisible();
   });
 

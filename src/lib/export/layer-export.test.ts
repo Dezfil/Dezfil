@@ -836,6 +836,24 @@ describe("query result export", () => {
     await file.cleanup();
   });
 
+  it("takes the shape and not its kind or a list of shapes for the geometry", async () => {
+    const before = "ST_GeometryType(geometry) AS kind, [geometry] AS shapes";
+    const sql = `SELECT ${before}, geometry FROM stations ORDER BY name LIMIT 1`;
+    const csv = await exportQueryResult(testAccountScope(), sql, "csv");
+    expect((await readFile(csv.path, "utf8")).trim().split("\n")).toEqual([
+      "kind,shapes,geometry", expect.stringMatching(/^POINT,.*,POINT \(/),
+    ]);
+    await csv.cleanup();
+    const geojson = await exportQueryResult(testAccountScope(), sql.replace(", [geometry] AS shapes", ""), "geojson");
+    expect(JSON.parse(await readFile(geojson.path, "utf8")).features).toMatchObject([
+      { properties: { kind: "POINT" }, geometry: { type: "Point" } },
+    ]);
+    await geojson.cleanup();
+    await expect(exportQueryResult(testAccountScope(), `SELECT ${before} FROM stations`, "geojson")).rejects.toMatchObject({
+      message: "GeoJSON needs a geometry column, and this result has none. Download CSV or Parquet instead.",
+    });
+  });
+
   it("CSV and parquet export a non-spatial result; GeoJSON refuses it with a reason", async () => {
     const csv = await exportQueryResult(
       testAccountScope(), "SELECT category, count(*) AS n FROM stations GROUP BY category ORDER BY category",

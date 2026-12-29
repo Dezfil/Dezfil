@@ -374,7 +374,7 @@ test("zero-row results and the deleted-table degradation are designed states", a
     await saveSettled(page);
   });
 
-  await test.step("workbench: a zero-row preview presents its 0-row header", async () => {
+  await test.step("workbench: a zero-row layer opens on its 0-row header", async () => {
     const row = page
       .locator("li", { hasText: `${tableName} zero` })
       .first();
@@ -383,7 +383,6 @@ test("zero-row results and the deleted-table degradation are designed states", a
     await expect(
       page.getByRole("dialog", { name: /Layer source/ }),
     ).toBeVisible();
-    await page.getByRole("button", { name: /Run preview/ }).click();
     await expect(page.getByText(/0\s*rows/).first()).toBeVisible({
       timeout: 30_000,
     });

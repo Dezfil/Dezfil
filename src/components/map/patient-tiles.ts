@@ -66,10 +66,15 @@ const load: Loads = (url, context) => loadByItself(url, {
   loadOptions: { ...context.loadOptions, fetch: (address: string) => readTile(address, context.signal) },
 });
 
-/** A vector tile layer that loads its tiles so. */
+/** A vector tile layer that loads its tiles so. It says through `onTiles`
+ * when other tiles are on the map than before, and waits for no slow one
+ * among them. */
 export class PatientMVTLayer extends MVTLayer {
   static layerName = "PatientMVTLayer";
-  static defaultProps = { fetch: { type: "function", value: load } } as unknown as typeof MVTLayer.defaultProps;
+  static defaultProps = {
+    fetch: { type: "function", value: load },
+    onTiles: { type: "function", value: null, optional: true },
+  } as unknown as typeof MVTLayer.defaultProps;
   declare state: MVTLayer["state"] & { givenUp?: Tile[] };
 
   getTileData(tile: Parameters<MVTLayer["getTileData"]>[0]) {
@@ -83,6 +88,10 @@ export class PatientMVTLayer extends MVTLayer {
     if (params.changeFlags.viewportChanged) {
       for (const tile of this.state.givenUp?.splice(0) ?? []) tile.setNeedsReload();
     }
+    const before = this.state.frameNumber;
     super.updateState(params);
+    // Deck counts a change of the tiles it shows, and shows one as soon as it
+    // is there. It updates a layer once for each picture of the map at the most.
+    if (this.state.frameNumber !== before) (this.props as { onTiles?: (() => void) | null }).onTiles?.();
   }
 }

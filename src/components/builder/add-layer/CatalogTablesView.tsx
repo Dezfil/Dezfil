@@ -23,6 +23,8 @@ interface Props {
    * dataset page with the set-geometry panel open. Given only where the
    * picked table's source is one the API accepts. */
   onSetGeometry?: (table: TableListing) => void;
+  /** To the part of the window where a file is uploaded, for who has no table. */
+  onUpload: () => void;
 }
 
 /**
@@ -33,7 +35,8 @@ interface Props {
  * the reason must be visible. The footer is the constant anchor across
  * the browser's tri-state (the invariant rides the view: without a
  * visible pick the submit is disabled, so a retained selection can
- * never ride invisibly into a create).
+ * never ride invisibly into a create). With no table anywhere it is gone:
+ * there is nothing to name.
  */
 export function CatalogTablesView({
   listing,
@@ -46,8 +49,10 @@ export function CatalogTablesView({
   onDismissError,
   onCreate,
   onSetGeometry,
+  onUpload,
 }: Props) {
   const spatial = picked !== null && picked.geometryColumn !== null;
+  const none = listing.world?.all.length === 0;
 
   return (
     <div className={styles.tablesView}>
@@ -55,6 +60,7 @@ export function CatalogTablesView({
         listing={listing}
         selected={picked?.qualifiedName ?? null}
         onPick={onPick}
+        onUpload={onUpload}
       />
 
       {picked !== null && !spatial && (
@@ -73,7 +79,7 @@ export function CatalogTablesView({
         </p>
       )}
 
-      <footer className={styles.foot}>
+      {!none && <footer className={styles.foot}>
         <label className={styles.nameField}>
           <FieldLabel>Layer name</FieldLabel>
           <TextInput
@@ -93,7 +99,7 @@ export function CatalogTablesView({
         >
           {busy ? "Adding…" : "Add layer"}
         </Button>
-      </footer>
+      </footer>}
       {error !== null && (
         <ErrorNote message={error} onDismiss={onDismissError} />
       )}

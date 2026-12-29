@@ -14,6 +14,28 @@ import type { LayerFilter } from "@/lib/viz";
 export const WIDGET_TYPES = ["formula", "category", "histogram", "note"] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
+/** What each kind is called wherever a person reads it. The API keeps the
+ * words above, which maps are stored with. */
+export const WIDGET_KINDS: Record<WidgetType, string> = {
+  formula: "Number",
+  category: "Categories",
+  histogram: "Histogram",
+  note: "Note",
+};
+
+/** What can be done with a widget, in its row and on its card: a note is
+ * called a note. */
+export function widgetWords(type: WidgetType) {
+  const thing = type === "note" ? "note" : "widget";
+  return {
+    hide: `Hide ${thing}`,
+    show: `Show ${thing}`,
+    menu: type === "note" ? "Note menu" : "Widget menu",
+    options: type === "note" ? "Note options" : "Widget options",
+    remove: `Delete ${thing}`,
+  };
+}
+
 export const WIDGET_AGGS = ["count", "sum", "avg", "min", "max"] as const;
 export type WidgetAgg = (typeof WIDGET_AGGS)[number];
 

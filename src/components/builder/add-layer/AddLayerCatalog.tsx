@@ -26,7 +26,8 @@ import { FieldLabel, TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
-import { followName, followSeed, homeLine, impliedQuery, typedInHome } from "./catalog-state";
+import { followName, followSeed, homeLine, impliedQuery, NO_NAME, typedInHome, typeName } from "./catalog-state";
+import { layerNameFor } from "../../layer-name";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
 import { scopeOfRow, type ProjectScope } from "../../scope/model";
@@ -285,15 +286,10 @@ export function AddLayerCatalog({
       : scope.kind === "project" && scope.id === projectId
         ? `Imported datasets join ${projectName}.`
         : `Imported datasets join ${projectName}, this map's project.`;
-  const [name, setName] = useState("");
-  const prevAutoRef = useRef<string | null>(null);
+  const [name, setName] = useState(NO_NAME);
+  const nameTyped = useCallback((text: string) => setName(typeName(text)), []);
   const pick = useCallback((t: TableListing) => {
-    // Capture before mutating: the updater runs after this handler, so
-    // reading the ref inside it would compare against the NEW pick and
-    // freeze the auto-name on the first table.
-    const previousAuto = prevAutoRef.current;
-    setName((n) => followName(n, previousAuto, t.name));
-    prevAutoRef.current = t.name;
+    setName((n) => followName(n, layerNameFor(t.name)));
     setPickedName(t.qualifiedName);
   }, []);
 
@@ -325,6 +321,14 @@ export function AddLayerCatalog({
     setCreateError(null);
     setSource(next);
   }, []);
+  const filesEntry = useRef<HTMLButtonElement>(null);
+  const goToUpload = useCallback(() => {
+    // The button that was pressed goes with its view; the entry in the rail
+    // that is now current has the focus instead.
+    filesEntry.current?.focus();
+    setFilesTab("upload");
+    switchSource("files");
+  }, [switchSource]);
 
   const settleCreate = useCallback(
     (outcome: CreateLayerOutcome) => {
@@ -349,7 +353,7 @@ export function AddLayerCatalog({
     // The pick names the dataset as the console does, and that is where
     // the server carries it from: another person's map gets its identity.
     const outcome = await createLayer(
-      name.trim() || picked.name,
+      name.text.trim() || layerNameFor(picked.name),
       impliedQuery(picked.qualifiedName),
       { kind: "console" },
     );
@@ -360,7 +364,7 @@ export function AddLayerCatalog({
     if (busy || sqlDraft.trim() === "") return;
     setBusy(true);
     setCreateError(null);
-    const outcome = await createLayer(name, sqlDraft);
+    const outcome = await createLayer(name.text, sqlDraft);
     setBusy(false);
     settleCreate(outcome);
   }, [busy, sqlDraft, name, createLayer, settleCreate]);
@@ -392,7 +396,7 @@ export function AddLayerCatalog({
           <header className={styles.head}>
             <div className={styles.headTitle}>
               <strong>{title}</strong>
-              <small>Scoped to this layer. The map updates on save</small>
+              <small>The map changes when you press Update layer</small>
             </div>
             <IconButton
               className={styles.close}
@@ -446,6 +450,7 @@ export function AddLayerCatalog({
         {(["files", "overture", "osm", "postgis"] as const).map((key) => (
           <SourceNavButton
             key={key}
+            ref={key === "files" ? filesEntry : undefined}
             spec={IMPORT_SOURCES[key]}
             active={source === key}
             onSelect={() => switchSource(key)}
@@ -483,13 +488,14 @@ export function AddLayerCatalog({
             listing={listing}
             picked={picked}
             onPick={pick}
-            name={name}
-            onName={setName}
+            name={name.text}
+            onName={nameTyped}
             busy={busy}
             error={createError}
             onDismissError={() => setCreateError(null)}
             onCreate={() => void submitPick()}
             onSetGeometry={setGeometry}
+            onUpload={goToUpload}
           />
         ) : source === "sql" ? (
           <div className={styles.sqlView}>
@@ -510,9 +516,9 @@ export function AddLayerCatalog({
                 <TextInput
                   tier="place"
                   className={styles.nameInput}
-                  value={name}
+                  value={name.text}
                   placeholder="Untitled layer"
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => nameTyped(e.target.value)}
                 />
               </label>
             </footer>

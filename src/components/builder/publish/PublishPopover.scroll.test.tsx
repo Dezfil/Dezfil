@@ -123,7 +123,7 @@ describe("what stays and what scrolls", () => {
     expect(top.querySelector("[data-publish-url]")?.textContent).toBe("maps.example.test/v/token-owner");
     expect(top.querySelectorAll("button").map((b) => b.textContent)).toEqual(["Copy link"]);
     const rest = scroller(pop);
-    await act(async () => rest.querySelectorAll("button").find((b) => b.textContent?.startsWith("Shared fields"))!.click());
+    await act(async () => rest.querySelectorAll("button").find((b) => b.textContent?.startsWith("Fields readers can see"))!.click());
     await act(async () => rest.querySelectorAll("button").find((b) => b.textContent === "Edit")!.click());
     expect(rest.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThanOrEqual(fields.length);
     expect(rest.textContent).toContain("Readers can");
@@ -134,7 +134,7 @@ describe("what stays and what scrolls", () => {
   it("keeps a draft's Publish map in the head and scrolls the fields it will share", async () => {
     const pop = await open(false);
     expect(head(pop).querySelectorAll("button").map((b) => b.textContent)).toEqual(["Publish map"]);
-    expect(scroller(pop).textContent).toContain("Fields this will share");
+    expect(scroller(pop).textContent).toContain("Fields readers will see");
   });
 
   it("scrolls the embed view whole, its Back still taking focus", async () => {

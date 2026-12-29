@@ -826,6 +826,7 @@ export const SETTINGS = {
     rail: "hover",
     panels: "glass",
     transparency: "clear",
+    layerPanel: "full",
   },
 };
 
@@ -909,5 +910,6 @@ export const SETTINGS_CHANGED = {
     rail: "hover",
     panels: "glass",
     transparency: "clear",
+    layerPanel: "full",
   },
 };

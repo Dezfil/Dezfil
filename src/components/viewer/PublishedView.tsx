@@ -9,6 +9,7 @@ import type { LayerRenderData } from "@/lib/layer-service";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { HintLayer } from "../ui/HintLayer";
 import {
+  legendName,
   orderForLegend,
   successfulLegendLayers,
 } from "@/lib/style/legend-order";
@@ -332,6 +333,7 @@ export function PublishedView({
     () =>
       (view?.layers ?? []).map((l) => ({
         id: l.id,
+        name: legendName(l),
         style: l.style, // already effective — the server resolved the viz fill
         visible: l.visible,
         tooltip: l.tooltip,

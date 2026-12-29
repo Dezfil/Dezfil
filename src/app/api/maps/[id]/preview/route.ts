@@ -2,7 +2,7 @@ import { privateResponse } from "@/lib/auth/http";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/errors";
-import { parsePreviewTheme, previewMap } from "@/lib/publish/map-preview";
+import { parsePreviewSettings, previewMap } from "@/lib/publish/map-preview";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -16,8 +16,8 @@ export async function GET(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
     const { id } = await params;
-    const theme = parsePreviewTheme(new URL(request.url).searchParams.get("theme"));
-    return privateResponse(NextResponse.json(await previewMap(scope, id, theme, request.signal)));
+    const settings = parsePreviewSettings(new URL(request.url).searchParams);
+    return privateResponse(NextResponse.json(await previewMap(scope, id, settings, request.signal)));
   } catch (error) {
     return privateResponse(errorResponse(error));
   }

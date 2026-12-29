@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { TableFeaturesResult } from "@/lib/table-service";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
 import type { TableListing } from "../api";
 import { formatBytes, formatCount, readApiError } from "../api";
@@ -119,7 +120,7 @@ function useTableFeatures(name: string | null) {
 }
 
 function firstGeometryColumn(columns: readonly { name: string; type: string }[]): string | null {
-  return columns.find((c) => c.type.startsWith("GEOMETRY"))?.name ?? null;
+  return columns.find((c) => isGeometryColumn(c.type))?.name ?? null;
 }
 
 export function ResultsPane(p: Props) {

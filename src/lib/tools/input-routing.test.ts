@@ -12,6 +12,7 @@ function fixture(upload = false) {
       { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0 } },
       { name: 'enabled', in: 'query', schema: { type: 'boolean' } },
       { name: 'search', in: 'query', schema: { type: 'string' } },
+      { name: 'shown', in: 'query', style: 'deepObject', schema: { type: 'object', properties: { tilt: { type: 'boolean' } } } },
       { name: 'X-Change-Group', in: 'header', 'x-tool-name': 'change_group', schema: { type: 'string', pattern: '^[\\w-]{1,64}$' } },
     ],
     ...(upload ? { 'x-tool-input': { multipart: { field: 'file', filename: 'filename', content: 'content_base64' } } } : {}),
@@ -31,6 +32,16 @@ describe('declared routing', () => {
     await executeTool(fixture(), { id: 'a' }, 'http://localhost:3307', fetcher);
     expect(seen[1].url).toBe('http://localhost:3307/fixture/a');
     expect(seen[1].body).toBeUndefined();
+  });
+  it('writes a set in the query as one parameter for each member', async () => {
+    const seen: string[] = [];
+    const fetcher: typeof fetch = async (url) => { seen.push(String(url)); return Response.json({}); };
+    await executeTool(fixture(), { id: 'a', shown: { tilt: false, fit: true } }, 'http://localhost:3307', fetcher);
+    expect([...new URL(seen[0]).searchParams]).toEqual([['shown[tilt]', 'false'], ['shown[fit]', 'true']]);
+    await executeTool(fixture(), { id: 'a', shown: {} }, 'http://localhost:3307', fetcher);
+    expect(seen[1]).toBe('http://localhost:3307/fixture/a');
+    expect(await executeTool(fixture(), { id: 'a', shown: { tilt: 'no' } }, 'http://localhost:3307', fetcher)).toMatchObject({ ok: false });
+    expect(seen).toHaveLength(2);
   });
   it('forwards permitted extra body fields and declared headers to distinct locations', async () => {
     let sent: RequestInit | undefined;

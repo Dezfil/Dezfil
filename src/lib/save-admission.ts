@@ -1,6 +1,6 @@
 import type { AccountScope } from "@/lib/auth/scope";
 import { reachableDatasetIds, requirePermitted, requireReachable } from "@/lib/auth/reach";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, sqlRejected } from "@/lib/api/errors";
 import { getMap, listLayers } from "@/lib/metadata/maps";
 import { listSteps } from "@/lib/metadata/owned-recipes";
 import { findOperation } from "@/lib/operations/catalog";
@@ -85,7 +85,7 @@ export async function admitSavedSql(evaluation: EvaluationContext, sql: string, 
       if (!resolution.external && await bindsAsRelation(conn, read.reference.parts)) continue;
       throw refusalOf(evaluation, namespace, resolution, read.reference.parts, read.written)!;
     }
-    if (!await settledNames(conn, sql)) throw new ApiError("sql_rejected", MOVING_NAME, 400);
+    if (!await settledNames(conn, sql)) throw sqlRejected(MOVING_NAME);
     return { bound };
   }, { scope: evaluation, signal, again: true });
 }
@@ -189,7 +189,7 @@ export async function requireCopyable(scope: AccountScope, recipeId: string, ste
     const { sql } = step.parameters;
     if (typeof sql !== "string" || sql.trim() === "") continue;
     const reads = await boundedEvaluation(async (conn) => {
-      if (!await settledNames(conn, sql)) throw new ApiError("sql_rejected", MOVING_NAME, 400);
+      if (!await settledNames(conn, sql)) throw sqlRejected(MOVING_NAME);
       try { return (await resolveSql(conn, sql, namespace)).reads; } catch (error) {
         if (isBoundedOutcome(error)) throw error;
         return [];

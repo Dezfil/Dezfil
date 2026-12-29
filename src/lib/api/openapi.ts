@@ -989,6 +989,21 @@ export function buildOpenApiDocument() {
                   },
                   required: ["line", "column"],
                 },
+                queryAtFault: {
+                  type: "boolean",
+                  enum: [true],
+                  description:
+                    "The refusal is about the text of the SQL: it cannot " +
+                    "be read, asks for what is not accepted, or names a " +
+                    "table, column or function that is not there for the " +
+                    "caller. The same text is refused " +
+                    "again, so change it before the next request. With a " +
+                    "sql_rejected for what the SQL says, and with a " +
+                    "sql_error that POST /api/query gives for one of these " +
+                    "reasons; other operations may leave it out. Absent " +
+                    "from every other failure, such as a file that cannot " +
+                    "be read, a value in the data or a limit.",
+                },
               },
               required: ["code", "message"],
             },

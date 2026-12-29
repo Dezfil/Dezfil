@@ -177,6 +177,9 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
     "glass", choice("glass", "liquid", "paper"), "account"),
   stored("look.transparency", "Transparency", "How much of the map shows through Liquid's cards and panels: clear, medium or firm. Only while Panels is Liquid.",
     "clear", choice("clear", "medium", "firm"), "account"),
+  stored("look.layerPanel", "Short layer settings", "How much of a layer's settings the map builder shows at first. With full, every type and every section, open. " +
+    "With short, only the types that fit the layer, and the sections rarely changed start closed and say what is set.",
+    "full", choice("full", "short"), "account"),
   { ...deployment("port", "PORT", "text", "Listening port", "Port used by the server and its internal API calls.", { rule: "runtime-port-or-request-origin" }, "3000 in the container"), scope: "platform", changedBy: "platform" },
   { ...deployment("extensionDir", "DUCKDB_EXTENSION_DIR", "path", "Engine extensions", "Location of the baked offline extension bundle.", { rule: "engine-default-extension-directory" }, "/app/duckdb-extensions in the container"), scope: "platform", changedBy: "platform" },
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldEntries } from "@/components/map/canvas-pointer";
+import { fieldEntries } from "@/components/map/popup-card";
 import {
   autoInteractionFields,
   hasInteraction,

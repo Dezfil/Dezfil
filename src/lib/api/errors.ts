@@ -210,6 +210,19 @@ export class QueryResultTooLarge extends ApiError {
   }
 }
 
+/** Carried by a refusal that is about the text of the query: it cannot be
+ * read, asks for what is not accepted, or names a table, column or function
+ * that is not there for the caller. The same text is refused again, so it is
+ * the query that has to change. A value in the data, a file that cannot be
+ * read, a limit and a failure of the engine say nothing about the text and
+ * never carry it. */
+export const QUERY_AT_FAULT = { queryAtFault: true } as const;
+
+/** SQL that is not accepted for what is written in it. */
+export function sqlRejected(message: string): ApiError {
+  return new ApiError("sql_rejected", message, 400, QUERY_AT_FAULT);
+}
+
 export function errorResponse(error: unknown): NextResponse {
   if (isStorageExhausted(error) && !(error instanceof ApiError)) error = storageExhausted();
   // The client already closed the request; the status is for logs only

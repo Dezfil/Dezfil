@@ -88,7 +88,7 @@ describe("who may publish, in the publish popover", () => {
       await open(false);
       expect(button("Publish map")!.disabled).toBe(true);
       expect(sentences()).toEqual([sentence]);
-      await editFields("Fields this will share");
+      await editFields("Fields readers will see");
       expect(checkbox("kind")!.disabled).toBe(false);
       expect(button("Reset to automatic")!.disabled).toBe(false);
     });
@@ -104,7 +104,7 @@ describe("who may publish, in the publish popover", () => {
       }
       for (const kept of ["Copy link", "Embed", "Unpublish"]) expect(button(kept)!.disabled, kept).toBe(false);
       expect(container.textContent).toContain("/v/token-owner");
-      await editFields("Shared fields");
+      await editFields("Fields readers can see");
       expect(checkbox("kind")!.disabled).toBe(true);
       expect(checkbox("name")!.disabled).toBe(true);
       expect(button("Reset to automatic")!.disabled).toBe(true);
@@ -124,7 +124,7 @@ describe("who may publish, in the publish popover", () => {
       expect(sentences()).toEqual([]);
       for (const mode of ["Light", "Dark"]) expect(button(mode)!.disabled, mode).toBe(false);
       expect(checkbox("3D tilt")!.disabled).toBe(false);
-      await editFields("Shared fields");
+      await editFields("Fields readers can see");
       expect(checkbox("kind")!.disabled).toBe(false);
       expect(button("Reset to automatic")!.disabled).toBe(false);
     });

@@ -119,6 +119,27 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     // The panel stays open under it, for the publish that follows.
   });
 
+  const panel = page.locator("#publish-popover");
+  await test.step("what readers get is chosen on the draft, and its preview has it", async () => {
+    await expect(panel).toContainText("Zoom and north are always on.");
+    await panel.getByRole("button", { name: "Dark", exact: true }).click();
+    await panel.getByRole("checkbox", { name: "Fit to data" }).uncheck();
+    await panel.getByRole("button", { name: "Preview", exact: true }).click();
+    const preview = page.locator("[data-map-preview]");
+    await expect(preview.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(preview.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "dark");
+    await expect(preview.getByRole("button", { name: "Zoom in" })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Fit to data" })).toHaveCount(0);
+    await preview.getByRole("button", { name: "Back to editing" }).click();
+    await expect(preview).toHaveCount(0);
+    // Closing the panel takes nothing back.
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(panel.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByRole("checkbox", { name: "Fit to data" })).not.toBeChecked();
+  });
+
   await test.step("publish through the real UI yields a working link", async () => {
     // The map's data is named before it is anybody's to see.
     await expect(page.getByText(`This map reads the dataset ${tableName}.`)).toBeVisible();
@@ -129,8 +150,12 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
         .locator("[data-publish-url]")
         .getAttribute("data-publish-url")) ?? "";
     expect(firstUrl).toMatch(/\/v\/.+/);
+    const stored = (await (await page.request.get(`/api/maps/${mapId}/publish`)).json()) as Record<string, unknown>;
+    expect(stored).toMatchObject({ theme: "dark", viewerControls: { tilt: true, fit: false, theme: true, basemap: true, coords: true } });
     await page.goto(firstUrl);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(page.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "dark");
+    await expect(page.getByRole("button", { name: "Fit to data" })).toHaveCount(0);
     await expect(page.getByText("made with Dezfil")).toBeVisible();
   });
 
@@ -183,6 +208,9 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await page.getByRole("dialog", { name: "Unpublish publish lifecycle" }).getByRole("button", { name: "Unpublish map" }).click();
     await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
+    // What readers get starts anew, by the app's own mode.
+    await expect(panel.getByRole("button", { name: "Light", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByRole("checkbox", { name: "Fit to data" })).toBeChecked();
     // The embed is the same publication: it stops with the link.
     await page.goto(`${firstUrl}?embed=1`);
     await expect(page.getByText("Map not found")).toBeVisible();

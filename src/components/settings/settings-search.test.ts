@@ -38,11 +38,11 @@ const index = (admin = true, overrides: Partial<IndexSources> = {}) => buildSear
 const paths = (hits: SearchHit[]) => hits.map(hitPath);
 
 describe("Appearance in the search", () => {
-  const rows = ["Color", "Contrast", "Panels", "Background", "Typeface", "Corners", "Side menu"];
+  const rows = ["Color", "Contrast", "Panels", "Background", "Typeface", "Corners", "Side menu", "Short layer settings"];
   const appearance = (query: string, overrides: Partial<IndexSources> = {}, admin = true) =>
     searchSettings(index(admin, overrides), query).filter(hit => hitPath(hit).startsWith("You / Appearance · "));
 
-  it("finds each of the seven rows by its label, as You / Appearance · Row, opening the tab on the row", () => {
+  it("finds each of the eight rows by its label, as You / Appearance · Row, opening the tab on the row", () => {
     for (const label of rows) {
       const hit = appearance(label.toLowerCase()).find(found => found.entry.kind === "row" && found.name === label);
       expect(hitPath(hit!), label).toBe(`You / Appearance · ${label}`);
@@ -58,6 +58,7 @@ describe("Appearance in the search", () => {
     expect(appearance("font family").map(hitPath)).toEqual(["You / Appearance · Typeface"]);
     expect(appearance("radius").map(hitPath)).toEqual(["You / Appearance · Corners"]);
     expect(appearance("sidebar").map(hitPath)).toEqual(["You / Appearance · Side menu"]);
+    expect(appearance("collapsed").map(hitPath)).toEqual(["You / Appearance · Short layer settings"]);
     for (const word of ["glass", "frosted", "liquid", "paper", "transparent", "blur", "solid"]) {
       expect(appearance(word).map(hitPath), word).toContain("You / Appearance · Panels");
     }
@@ -88,6 +89,8 @@ describe("Appearance in the search", () => {
     expect(appearance("liquid", { look: { ...defaultLook(), panels: "liquid" } }).find(hit => hit.name === "Panels")?.meta)
       .toBe("Panels and background · Liquid");
     expect(appearance("paper").find(hit => hit.name === "Panels")?.meta).toBe("Panels and background · Glass");
+    expect(appearance("short layer").map(hit => hit.meta)).toEqual(["Extras · Off"]);
+    expect(appearance("short layer", { look: { ...defaultLook(), layerPanel: "short" } }).map(hit => hit.meta)).toEqual(["Extras · On"]);
     expect(appearance("always open").find(hit => hit.name === "Side menu")).toBeUndefined();
   });
 
