@@ -147,6 +147,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it. So does one that was interrupted, by leaving the page for example. A red box is
   left for what broke: the pane says that the assistant couldn’t answer, with what the
   provider said under **Technical detail**.
+- **Try again** under such a reply asks the same question once more, in its place and
+  about the same layer, SQL text or workflow node. It is not there when the reply had
+  already changed something.
 
 ### Fixed
 

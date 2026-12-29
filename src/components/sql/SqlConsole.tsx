@@ -110,6 +110,10 @@ export function SqlConsole() {
     seedRef.current = lastSeed;
   }, [lastSeed]);
   const [restored, setRestored] = useState(false);
+  /* The text in the editor, as one thing while it is edited: another one put
+     in its place, or a cleared editor, gets another mark. */
+  const [textMark, setTextMark] = useState(() => Symbol("text"));
+  const anotherText = useCallback(() => setTextMark(Symbol("text")), []);
   const editorRef = useRef<SqlEditorHandle | null>(null);
   const pendingInserts = useRef<string[]>([]);
   /* A replacement asked for before the editor mounted (the Data Explorer
@@ -126,11 +130,12 @@ export function SqlConsole() {
       pendingReplace.current = null;
       handle.replaceAll(replace.text);
       draftRef.current = replace.text;
+      anotherText();
       setLastSeed(replace.seed);
       setRestored(false);
     }
     for (const text of pendingInserts.current.splice(0)) handle.insertAtCursor(text);
-  }, []);
+  }, [anotherText]);
   const [selection, setSelection] = useState("");
 
   /* ---- selection, view, results ---- */
@@ -335,11 +340,12 @@ export function SqlConsole() {
       const w = applyAutomatic(draft, lastSeed, statement);
       setDraft(w.text);
       draftRef.current = w.text;
+      if (w.replaced) anotherText();
       setLastSeed(w.replaced ? statement : lastSeed);
       setRestored(false);
       return w;
     },
-    [draft, lastSeed],
+    [draft, lastSeed, anotherText],
   );
 
   /* An explicit replacement of the draft — Open as SQL, the door, a
@@ -353,9 +359,10 @@ export function SqlConsole() {
     }
     editorRef.current.replaceAll(text);
     draftRef.current = text;
+    anotherText();
     setLastSeed(seed);
     setRestored(false);
-  }, []);
+  }, [anotherText]);
 
   /* Open as SQL: afterwards the editor holds exactly the statement that
      ran, and nothing else. */
@@ -388,10 +395,11 @@ export function SqlConsole() {
     if (editorRef.current) editorRef.current.replaceAllSelecting(write.text, write.from, write.to);
     else pendingReplace.current = { text: write.text, seed: null };
     draftRef.current = write.text;
+    if (write.outcome === "replaced") anotherText();
     setLastSeed(null);
     setRestored(false);
     return write.outcome;
-  }, []);
+  }, [anotherText]);
 
   /* Activation selects and previews: no unfold, and a
      second activation changes nothing. */
@@ -479,7 +487,7 @@ export function SqlConsole() {
       <SqlAssistantHost
         assistant={assistant}
         context={sqlAssistantContext(draft, selection, lastExecution)}
-        facts={sqlFacts(draft, edited, lastExecution)}
+        facts={sqlFacts(draft, edited, lastExecution, textMark)}
         onInsert={insertFromAssistant}
         // A resolved run that declared writes re-reads the tables: a builder action parked under
         // its full policy may have added or deleted one.
@@ -647,6 +655,7 @@ export function SqlConsole() {
                       pendingReplace.current = null;
                       setDraft("");
                       draftRef.current = "";
+                      anotherText();
                       setLastSeed(null);
                       setRestored(false);
                       writeStored(SQL_KEYS.draft, null);
@@ -666,6 +675,7 @@ export function SqlConsole() {
               onClick={() => {
                 pendingReplace.current = null;
                 setDraft("");
+                anotherText();
                 setLastSeed(null);
                 setRestored(false);
                 setErrorAt(null);

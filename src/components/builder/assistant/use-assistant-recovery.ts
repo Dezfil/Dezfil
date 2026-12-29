@@ -1,6 +1,7 @@
 "use client";
 import { useCallback } from "react";
 import type { RunSnapshot } from "@/lib/assistant/runs";
+import { mayAskAgain } from "./ask-again";
 import { requiresRefresh } from "./assistant-event-metadata";
 import { NOT_STARTED, STILL_SETTLING, TRIMMED, note, type PaneFailure } from "./assistant-words";
 import { completedTurns, emptyTurn, goneTurns, lostTurns, recoveredTurn, type LiveTurn } from "./assistant-turn-state";
@@ -43,14 +44,14 @@ export function useAssistantRecovery(
       // Nothing was bound. Release the unused slot and restore the draft, so
       // any future submission is a deliberate action.
       await json(runPath(receipt.id), { method: "DELETE" });
-      replace(emptyTurn());
-      store.set({ input: current.message });
+      store.giveBack(current.message);
       store.active = null; store.set({ recoveryId: null });
       // The note is for the case where nothing said why: the reason a route
       // gave says more than that nothing happened.
       if (!reported && (stopped || cut)) store.say(NOT_STARTED); else store.set({ error: reported ?? note(NOT_STARTED) });
       return;
     }
+    store.replaced = null;
     const streamed = store.get().live;
     const shown = streamed.runId === receipt.id;
     // The refusal of this turn's answer stands in it and says enough.
@@ -63,7 +64,7 @@ export function useAssistantRecovery(
     // pane's Stop ended is worded for a stopped request, and a read that the
     // end cut off for what it was.
     const recovered = { ...read, actions: wordCutReads(wordStoppedGate(mergeLiveDetail(read.actions, streamed.actions), store.stoppedPending), streamed.actions, receipt), runId: receipt.id,
-      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId };
+      ...(current.message ? { message: current.message } : {}), ...(current.origin ? { origin: current.origin } : {}), mapId: receipt.pending?.mapId ?? current.mapId, ...(current.about ? { about: current.about } : {}) };
     store.stoppedPending = null;
     replace(recovered);
     if (!silent && requiresRefresh(receipt.actions)) onMutate();
@@ -81,7 +82,8 @@ export function useAssistantRecovery(
     } else {
       store.forget(receipt.id);
       const end = turnEnd(receipt, recovered.actions, stopped);
-      store.set((s) => ({ turns: [...s.turns.filter((t) => t.runId !== receipt.id), ...completedTurns(receipt.id, current.message, recovered, current.origin, end)] }));
+      const again = mayAskAgain(end.failure, receipt.actions) ? current.about : undefined;
+      store.set((s) => ({ turns: [...s.turns.filter((t) => t.runId !== receipt.id), ...completedTurns(receipt.id, current.message, recovered, current.origin, { ...end, ...(again ? { about: again } : {}) })] }));
       // The settled turn holds its message and entries now; the live turn
       // empties under the same run's key.
       replace(emptyTurn());
@@ -104,7 +106,7 @@ export function useAssistantRecovery(
     const turn = store.turnOf(runId), held = shown ? live : emptyTurn();
     const lost = known ? lostTurns(turn, held, known.approved === true) : goneTurns(turn, held, store.stopped.has(runId), reported ?? undefined);
     store.forget(runId); store.waitsNoLonger(runId); store.stopped.delete(runId);
-    store.active = null;
+    store.active = null; store.replaced = null;
     store.set((s) => ({ turns: [...s.turns.filter((turn) => turn.runId !== runId), ...lost], recoveryId: null, ...(shown ? { live: emptyTurn() } : {}), ...(silent && checking !== runId ? {} : { error: null }) }));
     const said = lost.at(-1)?.note;
     if ((shown || !silent) && said) store.announce(said);

@@ -27,7 +27,7 @@ export function PaneFailureNote({ failure, onDismiss, onReplaceKey }: { failure:
 
 /** What broke, in the turn it broke. Under an older reply it only stands
  * there: it was said when it happened, and offers nothing any more. */
-export function ReplyFailureNote({ failure, last, onDismiss, onReplaceKey }: { failure: PaneFailure; last: boolean } & Ways) {
+export function ReplyFailureNote({ failure, last, onDismiss, onReplaceKey, onTryAgain }: { failure: PaneFailure; last: boolean; onTryAgain?: () => void } & Ways) {
   const { message, detail } = replyFailureWords(failure);
-  return <ErrorNote data-reply-failure message={message} detail={detail} announce={last} onDismiss={onDismiss}>{last ? replaceKey(failure, onReplaceKey) : null}</ErrorNote>;
+  return <ErrorNote data-reply-failure message={message} detail={detail} announce={last} onRetry={last ? onTryAgain : undefined} onDismiss={onDismiss}>{last ? replaceKey(failure, onReplaceKey) : null}</ErrorNote>;
 }

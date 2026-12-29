@@ -108,7 +108,7 @@ export function CanvasFurniture({ selected, graph, operations, tables, layout, l
           assistant={assistant}
           overlay={layout.paneOverlay}
           context={workflowAssistantContext(recipe.id, selected, run)}
-          facts={workflowFacts(recipe.name, selected, run)}
+          facts={workflowFacts(recipe.name, selected, run, graph.members)}
         />
       )}
     </>

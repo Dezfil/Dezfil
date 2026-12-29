@@ -34,10 +34,13 @@ export type WorkflowRunFact =
   | { kind: "running"; startedAt: string }
   | { kind: "settled"; outcome: string; finishedAt: string };
 
+/** The last fact of each page is not worded: it tells whether what an earlier
+ * question was about is still there. The text in the SQL editor has no name of
+ * its own, so the page marks it, and gives another text another mark. */
 export type PageFacts =
-  | { page: "builder"; mapName: string; selectedLayerName: string | null }
-  | { page: "sql"; draft: string; edited: boolean; execution: SqlExecutionFact }
-  | { page: "workflow"; workflowName: string; selectedStepLabel: string | null; run: WorkflowRunFact };
+  | { page: "builder"; mapName: string; selectedLayerName: string | null; layerIds?: string[] }
+  | { page: "sql"; draft: string; edited: boolean; execution: SqlExecutionFact; text?: symbol }
+  | { page: "workflow"; workflowName: string; selectedStepLabel: string | null; run: WorkflowRunFact; stepIds?: string[] };
 
 const rows = new Intl.NumberFormat("en-US");
 

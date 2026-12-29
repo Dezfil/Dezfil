@@ -32,13 +32,14 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
   onInsert?: (sql: string, originDraft: string) => InsertOutcome;
   /** The page's display facts for the "talking about" row:
    * the same identities the context carries, in the page's
-   * own words; absent on a host with nothing to talk about. */
+   * own words, and what is there to be asked about again; absent
+   * on a host with nothing to talk about. */
   facts?: PageFacts;
   showTitle?: boolean;
 }) {
   const { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput,
     busy, phase, streaming, announcements, live, error, setError, submit, resolve, recoveryId,
-    recover, stop, waitingUnread, answerRefused, forgetRefusal, forgetFailure, markInserted, submitText } = useAssistantTurn(context, onMutate);
+    recover, stop, waitingUnread, answerRefused, forgetRefusal, forgetFailure, tryAgain, markInserted, submitText } = useAssistantTurn(context, onMutate, facts);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replacingKey, setReplacingKey] = useState(false);
   const confirmPromptId = useId();
@@ -125,7 +126,7 @@ export function AssistantPanel({ onMutate, layerDataDownloads, context, facts, o
               refusal={answerRefused && view.runId === answerRefused.runId
                 ? <PaneFailureNote failure={answerRefused.failure} onDismiss={forgetRefusal} /> : undefined}
               failure={view.failure && <ReplyFailureNote failure={view.failure} last={index === views.length - 1}
-                onDismiss={() => forgetFailure((turn) => turn.runId === view.runId)} onReplaceKey={replaceKey} />}
+                onDismiss={() => forgetFailure((turn) => turn.runId === view.runId)} onReplaceKey={replaceKey} onTryAgain={tryAgain && (() => void tryAgain())} />}
               confirmation={view.live ? { promptId: confirmPromptId, busy, resolve, below: error } : undefined}
             />
           );

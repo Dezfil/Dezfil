@@ -4,6 +4,7 @@ import { endedNote, turnEnd, type TurnEnd } from "./turn-ending";
 import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { PendingReceipt, RunReceipt } from "@/lib/assistant/runs";
+import type { About } from "./ask-again";
 import type { ActionDownload } from "./assistant-downloads";
 import type { InsertOutcome } from "./ProposalBlock";
 import { NO_REPLY, replyFailureWords, type PaneFailure } from "./assistant-words";
@@ -32,6 +33,8 @@ export interface Turn {
   note?: string;
   /** What broke, where something did. It stays with its turn until dismissed. */
   failure?: PaneFailure;
+  /** What the question was about, where it may be asked again. */
+  about?: About;
 }
 export function originOf(context: AssistantContext | undefined): TurnOrigin | undefined {
   if (!context) return undefined;
@@ -46,6 +49,8 @@ export interface LiveTurn {
   /** The map the message was sent from, or null: the only page that shows
    * the turn while it waits for an answer. */
   mapId?: string | null;
+  /** What the message was sent about, by the page that sent it. */
+  about?: About;
   runId?: string;
   /** The model and effort this run is bound to: what the
    * picker reads while the run owns it, rather than the next message's
@@ -106,7 +111,7 @@ export function recoveredTurn(receipt: RunReceipt): LiveTurn {
     ...(requested ? { choice: { model: requested.model, effort: requested.effort } } : {}),
     actions: [...receipt.actions.map(entryFromAction), ...settled] };
 }
-export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin, end: TurnEnd = {}): Turn[] {
+export function completedTurns(runId: string, message: string, live: LiveTurn, origin?: TurnOrigin, end: TurnEnd & Pick<Turn, "about"> = {}): Turn[] {
   const downloads = live.actions.flatMap((a) => a.status === "succeeded" && a.download ? [a.download] : []);
   return [...(message ? [{ role: "user" as const, text: message, runId, ...(origin ? { origin } : {}) }] : []),
     { role: "assistant", text: live.text, runId, ...end, ...(downloads.length ? { downloads } : {}),

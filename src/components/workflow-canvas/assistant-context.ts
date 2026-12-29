@@ -28,9 +28,10 @@ export function workflowAssistantContext(recipeId: string, member: CanvasMember 
   return { page: "workflow", recipeId, selectedStepId: selectedStep(member)?.id ?? null, lastRunId: run?.id ?? null };
 }
 
-export function workflowFacts(workflowName: string, member: CanvasMember | null, run: WorkflowRun | null): WorkflowPageFacts {
+export function workflowFacts(workflowName: string, member: CanvasMember | null, run: WorkflowRun | null, members: CanvasMember[]): WorkflowPageFacts {
   const fact = run === null ? null
     : run.outcome === null ? { kind: "running" as const, startedAt: run.startedAt }
     : { kind: "settled" as const, outcome: run.outcome, finishedAt: run.finishedAt ?? run.startedAt };
-  return { page: "workflow", workflowName, selectedStepLabel: selectedStep(member)?.label ?? null, run: fact };
+  return { page: "workflow", workflowName, selectedStepLabel: selectedStep(member)?.label ?? null, run: fact,
+    stepIds: members.flatMap((each) => selectedStep(each)?.id ?? []) };
 }

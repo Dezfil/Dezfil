@@ -52,7 +52,7 @@ Click the small picture to open **The image the model was given**. Whoever runs 
 
 Click an action's line to see the SQL it ran, or the values it used, and the operation's name.
 
-When an action makes a file, a button downloads it, such as **Download the PNG** for a map image.
+When an action makes a file, a button such as **Download the PNG** downloads it.
 
 ## Confirm or cancel an action
 
@@ -99,7 +99,7 @@ If you edited your draft after you asked, the query goes below your draft instea
 
 With each message, the assistant gets your draft, the text you selected, and the last run's SQL with its row count and columns, or its error. It can run read-only queries to see data.
 
-To fix a failed query, ask while the **Last run** chip shows the error, such as `Why does this fail?`, then insert the corrected query.
+To fix a failed query, ask `Why does this fail?` while the **Last run** chip shows the error, then insert the corrected query.
 
 On the SQL page the assistant only reads. To have it change a map or a dataset, ask on the map.
 
@@ -111,7 +111,7 @@ On the SQL page the assistant only reads. To have it change a map or a dataset, 
 2. Click **Assistant**. You should see the **Workflow** chip.
 3. If the pane holds an earlier conversation, click **Clear conversation**, the broom at its top. You should see an empty pane, which the buttons below need.
 4. Click a tool's tile on the canvas. You should see the **Node** chip and **Explain this node** above the box. A source or a note gives no **Node** chip.
-5. Click **Explain this node**. It sends those words as your message, and the reply explains what the node does.
+5. Click **Explain this node**. It sends those words, and the reply explains what the node does.
 
 After a run you start or watch on this page, the **Last run** chip shows its outcome and, in an empty conversation, **Diagnose the last run** appears above the box. An earlier run counts for neither: run the workflow again here.
 
@@ -142,7 +142,7 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 **The pane says "The assistant couldn't be reached."** The server did not answer. Click **Try again**.
 
-**A reply ends with "The assistant couldn’t answer."** The model, its provider or the server failed. **Technical detail** holds what it said. Ask again.
+**A reply ends with "The assistant couldn’t answer."** The model, its provider or the server failed. **Technical detail** holds what it said. **Try again** asks the same question once more. It is not there when the reply had already changed something.
 
 **The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Answer or cancel an action listed under it, or wait for a request to finish.
 

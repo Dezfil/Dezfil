@@ -59,11 +59,17 @@ describe("opening, moving and dismissing the menu", () => {
 });
 
 describe("where focus lands when a control is disabled under it", () => {
-  const places: FocusPlace[] = ["input", "slot", "card", "picker", "pane", "elsewhere"];
+  const places: FocusPlace[] = ["input", "slot", "card", "picker", "failure", "pane", "elsewhere"];
 
   it("submission hands the input's focus and the picker's focus to Stop", () => {
     expect(focusLanding("idle", "executing", "input")).toBe("slot");
     expect(focusLanding("idle", "executing", "picker")).toBe("slot");
+  });
+
+  it("Try again leaves with its reply, and Stop takes its focus", () => {
+    expect(focusLanding("idle", "executing", "failure")).toBe("slot");
+    // Any other way there stays what it was: a press outside the pane's controls.
+    expect(focusLanding("idle", "executing", "pane")).toBe(null);
   });
 
   it("a card that waited already, shown at rest, hands nobody's focus to a button", () => {
@@ -96,6 +102,7 @@ describe("where focus lands when a control is disabled under it", () => {
     } as Element);
     expect(focusPlace(el(["[data-model-choice]", "[data-assistant-pane]"]), false, false)).toBe("picker");
     expect(focusPlace(el(["[data-confirmation]", "[data-assistant-pane]"]), false, false)).toBe("card");
+    expect(focusPlace(el(["[data-reply-failure]", "[data-assistant-pane]"]), false, false)).toBe("failure");
     expect(focusPlace(el(["[data-assistant-pane]"]), false, false)).toBe("pane");
     expect(focusPlace(el([]), false, false)).toBe("elsewhere");
     expect(focusPlace(el(["[data-assistant-pane]"]), true, false)).toBe("input");

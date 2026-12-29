@@ -42,10 +42,11 @@ export function sqlAssistantContext(draft: string, selection: string, execution:
   return { page: "sql", draft, selection: selection === "" ? null : selection, lastExecution: execution };
 }
 
-/** The chips' facts, from the same draft and the same snapshot. */
-export function sqlFacts(draft: string, edited: boolean, execution: SqlExecutionSnapshot | null): SqlPageFacts {
+/** The chips' facts, from the same draft and the same snapshot, with the
+ * page's mark for the text it holds. */
+export function sqlFacts(draft: string, edited: boolean, execution: SqlExecutionSnapshot | null, text: symbol): SqlPageFacts {
   const fact = execution === null ? null
     : "result" in execution ? { kind: "result" as const, rows: execution.result.totalRows, elapsedMs: execution.result.elapsedMs }
     : { kind: "error" as const, message: execution.error.message };
-  return { page: "sql", draft, edited, execution: fact };
+  return { page: "sql", draft, edited, execution: fact, text };
 }

@@ -693,6 +693,8 @@ test.describe("task 13: error termination", () => {
     await expect(broke.locator("details")).not.toHaveAttribute("open", /.*/);
     await broke.getByText("Technical detail", { exact: true }).click();
     await expect(broke.locator("details")).toContainText(/provider|model|API/i);
+    // It had renamed the layer, so asking again could do that twice.
+    await expect(broke.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);
     await expect(composer(page)).toBeEnabled();
     await expect(pane(page).locator("[data-slot-control]")).toHaveAttribute("data-slot-control", "send");
     await expect(view.locator("[data-record-entry]")).toHaveCount(1);
@@ -703,6 +705,30 @@ test.describe("task 13: error termination", () => {
     const receipt = await api(page, "GET", `/api/assistant/runs/${runId}`) as { state: string; error?: { code: string } };
     expect(receipt.state).toBe("failed");
     expect(receipt.error?.code).toBe("assistant_provider");
+  });
+
+  test("Try again asks the failed question once more in its reply's place, by key, with Stop under the focus and the draft untouched", async ({ page }) => {
+    const { mapId } = await seed(page);
+    await onBuilder(page, mapId);
+    // No scripted reply: the provider fails before the first word.
+    const failed = await sendAndIdentify(page, "How many parks are there?");
+    const button = turnView(page, failed).getByRole("button", { name: "Try again", exact: true });
+    await expect(button).toBeVisible({ timeout: 15_000 });
+    await composer(page).fill("Something else");
+    provider.replies.push({ chunks: ["Twelve ", "parks."], hold: { first: true } });
+    const asked = page.waitForRequest((r) => r.url().endsWith("/api/assistant/messages") && r.method() === "POST");
+    await button.focus();
+    await page.keyboard.press("Enter");
+    const body = (await asked).postDataJSON() as { runId: string; message: string; history: unknown[] };
+    expect(body.message).toBe("How many parks are there?");
+    expect(body.history).toEqual([]);
+    await expect(stopButton(page)).toBeFocused();
+    await provider.reached("1:first");
+    provider.release("1:first");
+    await expect(turnView(page, body.runId).locator("[data-turn-answer]")).toHaveText("Twelve parks.");
+    await expect(pane(page).locator("[data-turn-message]")).toHaveCount(1);
+    await expect(pane(page).locator("[data-reply-failure]")).toHaveCount(0);
+    await expect(composer(page)).toHaveValue("Something else");
   });
 });
 

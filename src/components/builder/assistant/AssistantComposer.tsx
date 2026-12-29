@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Textarea } from "../../ui/Field";
 import { StopIcon } from "../../ui/icons";
-import { useSendAfterStop } from "./second-press";
+import { isSecondEnter, useSendAfterStop } from "./second-press";
 import { composerWorking, showsStop, type TurnPhase } from "./turn-phase";
 import { focusLanding, focusLost, focusPlace, type FocusPlace } from "./composer-focus";
 import { ASSISTANT_INPUT } from "./clear-control";
@@ -93,7 +93,7 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
       className={stop ? styles.stop : styles.send}
       data-slot-control={stop ? "stop" : "send"}
       disabled={!stop && (blocked || input.trim() === "")}
-      onClick={stop ? onStop : undefined}
+      onClick={stop ? (press) => { if (!isSecondEnter(press)) onStop(); } : undefined}
     >
       {stop ? <><StopIcon />Stop</> : "Send"}
     </button>

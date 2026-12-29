@@ -5,12 +5,15 @@ import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
+import { aboutOf, askAgain } from "./ask-again";
 import { NOT_STARTED, answeredElsewhere, type PaneFailure } from "./assistant-words";
 import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status, type Turn } from "./assistant-turn-state";
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
 import { failed, json, RequestError, runPath, unanswered } from "./assistant-transport";
+import { isSecondPress } from "./second-press";
+import type { PageFacts } from "./talking-about";
 import { useAssistantRecovery } from "./use-assistant-recovery";
 import { useWaitingTurns } from "./use-waiting-turns";
 import type { InsertOutcome } from "./ProposalBlock";
@@ -29,7 +32,7 @@ import { CONTINUING, TURN_STARTED, eventAnnouncements } from "./turn-announcemen
  * abandonment while a card waits, which settles the run with the parked action
  * not done; the person then writes a new message. The pane no longer sends while
  * a card waits, so supersession stays the API's for headless clients. */
-export function useAssistantTurn(context: AssistantContext | undefined, onMutate: () => void) {
+export function useAssistantTurn(context: AssistantContext | undefined, onMutate: () => void, facts?: PageFacts) {
   const editor = useContext(DocumentEditorContext);
   const refreshAfterRecovery = useCallback(() => { if (!editor) onMutate(); }, [editor, onMutate]);
   const store = conversation;
@@ -140,7 +143,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       // text, actions and card start empty. The pair this submission bound
       // stays with it, so the run keeps it from the moment it starts and
       // not only from the receipt that settles it (PR).
-      if (fresh) replace({ ...emptyTurn(), message: current.message, origin: current.origin, mapId: current.mapId, runId: current.id,
+      if (fresh) replace({ ...emptyTurn(), message: current.message, origin: current.origin, mapId: current.mapId, about: current.about, runId: current.id,
         ...(store.get().live.choice ? { choice: store.get().live.choice } : {}) });
       else replace({ ...store.get().live, pending: null });
       answering = false;
@@ -209,24 +212,21 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       if (!settled) {
         const { active } = store;
         if (fresh && active) {
-          // Never sent: the words go back to the box, before a card that waits
-          // here takes their place in the transcript, and their request's
-          // place is free again.
-          replace(emptyTurn()); store.set({ input: active.message }); store.active = null;
+          // Never sent: the words go back, before a card that waits here
+          // takes their place in the transcript, and their request's place is
+          // free again.
+          store.giveBack(active.message); store.active = null;
           void json(runPath(active.id), { method: "DELETE" }).catch(() => {});
         }
         afterFlightRef.current();
       }
     }
-  }, [editor, replace, streamUnordered, store]);
-  /** Send these words as the person's message; the input's are the
-   * default, an entry chip's the other way in. */
-  const submitText = useCallback(async (text: string) => {
-    const message = text.trim();
-    // A parked turn takes no message (the field ruling): Stop first.
-    if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
+  }, [editor, streamUnordered, store]);
+  /** Send a message about `subject`: the page as it is, or, where a failed
+   * question is asked again, what that one was about. */
+  const send = useCallback(async (message: string, subject: AssistantContext | undefined) => {
     store.hold(); store.noCardYet(); store.set({ error: null, answerRefused: null, announcements: [TURN_STARTED] });
-    const origin = originOf(context);
+    const origin = originOf(subject), about = aboutOf(subject, facts);
     // The message enters the transcript at once, while the reservation is
     // still out; the draft clears with it. History is composed from the
     // settled list alone, so the message reaches the model once, as the
@@ -241,32 +241,53 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const offered = status?.enabled ? status.models ?? [] : [];
     const remembered = reconcile(offered, modelChoice.get(), instanceModel);
     const bound = boundFor(remembered, instanceModel);
-    replace({ ...emptyTurn(), message, origin, mapId: here, ...(bound ? { choice: bound } : {}) });
-    store.set({ input: "" });
+    replace({ ...emptyTurn(), message, origin, mapId: here, about, ...(bound ? { choice: bound } : {}) });
     const reserving = new AbortController(); store.flight = reserving;
     let handedOff = false;
     try {
       const reservation = await json<RunSnapshot>("/api/assistant/runs", { method: "POST", signal: reserving.signal });
-      store.active = { id: reservation.id, message, origin, mapId: here };
+      store.active = { id: reservation.id, message, origin, mapId: here, about };
       replace({ ...store.get().live, runId: reservation.id });
       const history = historyOf(store.get().turns);
       handedOff = true;
-      await stream({ runId: reservation.id, message, history, ...(context ? { context } : {}), ...choicePayload(remembered) }, true);
+      await stream({ runId: reservation.id, message, history, ...(subject ? { context: subject } : {}), ...choicePayload(remembered) }, true);
     } catch (e) {
-      // No run was reserved: the provisional message goes back to the
-      // draft, so the words stand in one place and a retry is deliberate.
-      if (messageAfterFailure(store.active, message) === "draft") { replace(emptyTurn()); store.set({ input: message }); }
+      // No run was reserved: the provisional message goes back to where it
+      // came from, so the words stand in one place and a retry is deliberate.
+      if (messageAfterFailure(store.active, message) === "draft") store.giveBack(message);
       // Stopped, or the page left: a browser has words of its own for that.
       if (reserving.signal.aborted) store.say(NOT_STARTED); else store.set({ error: failed(e, "The request couldn't be reserved.") });
     }
     finally { if (store.flight === reserving) store.flight = null; if (!handedOff) afterFlightRef.current(); }
-  }, [context, here, replace, status, store, stream]);
+  }, [facts, here, replace, status, store, stream]);
+  /** Send these words as the person's message; the input's are the
+   * default, an entry chip's the other way in. */
+  const submitText = useCallback(async (text: string) => {
+    const message = text.trim();
+    // A parked turn takes no message (the field ruling): Stop first.
+    if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
+    store.replaced = null; store.set({ input: "" });
+    await send(message, context);
+  }, [context, send, store]);
+  const offered = askAgain(state, context, facts) !== null;
+  /** Ask the failed question again, in its reply's place. Decided afresh at
+   * the press, from what is true then, and the reply leaves the conversation
+   * before the history is composed, so the question is in neither twice. What
+   * stands in the box is not touched. */
+  const tryAgain = useCallback(async () => {
+    const again = store.locked || isSecondPress() ? null : askAgain(store.get(), context, facts);
+    if (!again) return;
+    store.pressed = performance.now();
+    store.replaced = again.failed; store.set({ turns: again.rest });
+    await send(again.message, again.context);
+  }, [context, facts, send, store]);
   const submit = useCallback(() => submitText(input), [input, submitText]);
   /** A press answers the question it was made on: if another one stands there
    * by now, nothing is sent. */
   const resolve = useCallback(async (actionId: string, approved: boolean) => {
     const pending = store.get().live.pending;
     if (pending?.id !== actionId || store.locked) return;
+    store.pressed = performance.now();
     store.hold(); store.set({ error: null, answerRefused: null });
     store.announce(CONTINUING);
     store.active = store.turnOf(pending.runId);
@@ -333,9 +354,9 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   /** The red box of a failed reply goes, by its × or because the key that was
    * refused has been replaced. */
   const forgetFailure = useCallback((of: (turn: Turn) => boolean) => {
-    store.set((s) => ({ turns: s.turns.map((t) => t.failure && of(t) ? { ...t, failure: undefined } : t) }));
+    store.set((s) => ({ turns: s.turns.map((t) => t.failure && of(t) ? { ...t, failure: undefined, about: undefined } : t) }));
   }, [store]);
   return { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput, busy, phase, announcements,
     live, streaming: live.segment !== undefined, error, setError,
-    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), forgetFailure, markInserted };
+    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), forgetFailure, tryAgain: offered ? tryAgain : undefined, markInserted };
 }

@@ -20,9 +20,9 @@ describe("the workflow assistant context", () => {
     expect(lastObservedRun({ active: null, ended: null })).toBeNull();
   });
   it("words the chips: the workflow, the node only for a node, the run in progress or settled", () => {
-    expect(workflowFacts("W", source, null)).toEqual({ page: "workflow", workflowName: "W", selectedStepLabel: null, run: null });
-    expect(workflowFacts("W", node, run({})).run).toEqual({ kind: "running", startedAt: "2026-09-15T10:00:00Z" });
-    expect(workflowFacts("W", node, run({ outcome: "failed", finishedAt: "2026-09-15T10:01:00Z" })).run).toEqual({ kind: "settled", outcome: "failed", finishedAt: "2026-09-15T10:01:00Z" });
-    expect(workflowFacts("W", node, null).selectedStepLabel).toBe("Buffer 500 m");
+    expect(workflowFacts("W", source, null, [source, node])).toEqual({ page: "workflow", workflowName: "W", selectedStepLabel: null, run: null, stepIds: ["s1"] });
+    expect(workflowFacts("W", node, run({}), []).run).toEqual({ kind: "running", startedAt: "2026-09-15T10:00:00Z" });
+    expect(workflowFacts("W", node, run({ outcome: "failed", finishedAt: "2026-09-15T10:01:00Z" }), []).run).toEqual({ kind: "settled", outcome: "failed", finishedAt: "2026-09-15T10:01:00Z" });
+    expect(workflowFacts("W", node, null, []).selectedStepLabel).toBe("Buffer 500 m");
   });
 });
