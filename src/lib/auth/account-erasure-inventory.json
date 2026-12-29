@@ -7047,6 +7047,11 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/postgis/source-failure.ts#SourceEngineError.#words": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
     "memory:src/lib/postgis/source-owner.ts#PgSourceOwner.cancelling": {
       "stores": [
         "memory:request-closures"

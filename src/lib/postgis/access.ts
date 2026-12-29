@@ -8,7 +8,7 @@ import { withConnection, withSideConnection } from "@/lib/duckdb";
 import { resolveAllowed } from "@/lib/net/egress";
 import { PgSourceOwner, SOURCE_STATEMENT_MS, type SourceCancellation } from "./source-owner";
 import type { PgConnection } from "@/lib/metadata/connections";
-import { CERTIFICATE_FAILURE } from "./certificate-failure";
+import { connectionRefusal, readRefusal, SourceEngineError, withoutWords } from "./source-failure";
 import { trustedRootsFile } from "./trusted-roots";
 
 /**
@@ -78,22 +78,6 @@ function sqlLit(s: string): string {
 /** Quote a Postgres identifier for pass-through SQL. */
 export function pgIdent(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
-}
-
-function mapAttachError(error: unknown, target: ConnectionTarget): never {
-  const message = error instanceof Error ? error.message : String(error);
-  const friendly = target.sslVerify && /certificate verify failed|does not match host name/i.test(message)
-    ? CERTIFICATE_FAILURE
-    : /password authentication|authentication failed/i.test(message)
-    ? "Authentication failed. Check the username and password."
-    : /database .* does not exist/i.test(message)
-      ? "The database does not exist on that server."
-      : /timeout|timed out|could not connect|connection refused|no route|could not translate/i.test(
-            message,
-          )
-        ? "The server is unreachable. Check host, port, and network."
-        : "The connection failed while accessing the source.";
-  throw new ApiError("connection_failed", friendly, 502);
 }
 
 /** The cancelling attachment's own connect limit and statement ceiling, the
@@ -221,9 +205,8 @@ export async function withPg<T>(
           if (isTrustedOperationRefusal(classified)) throw classified;
           throw new ApiError(
             "connection_failed",
-            `The DuckDB postgres extension could not be loaded${
-              error instanceof Error ? `: ${error.message}` : ""
-            }`,
+            // Nothing is attached yet, so the engine's words name no connection.
+            `The DuckDB postgres extension could not be loaded: ${SourceEngineError.words(error)}`,
             502,
           );
         }
@@ -242,7 +225,7 @@ export async function withPg<T>(
           owner.check();
           const classified = owner.classify(error);
           if (isTrustedOperationRefusal(classified)) throw classified;
-          mapAttachError(classified, target);
+          throw connectionRefusal(classified, target);
         }
         owner.check();
         const passthrough = (sql: string) =>
@@ -250,10 +233,13 @@ export async function withPg<T>(
         const result = await fn(guarded, passthrough);
         owner.check();
         return result;
+      } catch (error) {
+        throw readRefusal(error, target);
       } finally {
         owner.drainComplete();
         const cleanup = endTrustedConnectionWork(conn);
         try { if (attached) await cleanup.run(`DETACH ${alias}`); }
+        catch (error) { throw readRefusal(withoutWords(owner.classify(error)), target); }
         finally { await owner.cancellationSettled(); }
       }
     });

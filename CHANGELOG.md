@@ -191,6 +191,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   refused, and says so. It put back what it had read before, the certificate check too.
 - A password or a database's connection URL that the assistant uses reads "given, not
   shown" in its list of actions and in the API's record of the run. The value stood there.
+- A PostGIS database that fails after Dezfil connected to it answers `connection_failed`.
+  It answered `internal`, and the server's log kept the engine's own words, which can hold
+  the connection's password.
 
 ## [0.12.0]
 

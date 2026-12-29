@@ -2,6 +2,7 @@ import { currentTrustedOperation, type TrustedOperation } from "@/lib/trusted-op
 import { trustedEngineError } from "@/lib/trusted-connection";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
+import { withoutWords } from "./source-failure";
 import { sourceSlots } from "./source-slots";
 
 export function assertPreviewActive(signal?: AbortSignal): void {
@@ -123,7 +124,7 @@ export class PgSourceOwner {
       this.check();
       const classified = this.classify(error);
       this.operation?.refuseIfFinal(classified);
-      throw classified;
+      throw withoutWords(classified);
     }
     this.running -= 1; release();
     try { this.check(); } catch (error) { discard?.(result); throw error; }
