@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/first-name";
 import type { TableListing } from "../../api";
 import type { QueryResult } from "../../query-types";
 import { tableReference } from "../../sql/sql-draft";
@@ -40,23 +41,32 @@ export function typedInHome(
   return t.owner && t.owner.sqlName !== home ? `${t.owner.sqlName}.${t.name}` : t.name;
 }
 
+/** Whose datasets have plain names in a map's SQL, and what one's own start
+ * with there. */
+export interface HomeLine {
+  /** The map owner's first name, or the SQL name of whoever else it is. */
+  whose: string;
+  /** `whose` is a SQL name, and is set as one. */
+  asTyped: boolean;
+  /** One's own SQL name with its dot. */
+  mine: string;
+}
+
 /**
- * The one line under the catalogue's scope on a map whose SQL home is
- * someone else's: one's own datasets carry one's SQL name there, which is
- * the surprise it names, with one of them as it is typed. Nothing on one's
- * own map.
+ * The one line under the catalogue's scope while the names in the map's SQL
+ * are somebody else's: one's own datasets need one's SQL name there, which is
+ * the surprise it names. That goes by the map's SQL home and not by who owns
+ * the map, since a map that was handed over keeps its home: its new owner
+ * needs the line on their own map, and the one who gave it away does not.
  */
 export function homeLine(
   home: string | null,
   owner: { name: string; sqlName: string } | null,
   me: string | null,
-  offered: readonly { name: string; owner?: { sqlName: string } }[],
-): { lead: string; example: string } | null {
+): HomeLine | null {
   if (home === null || me === null || home === me) return null;
-  const mine = offered.find((t) => t.owner?.sqlName === me);
-  const example = mine ? `${me}.${mine.name}` : me;
-  const whose = owner && owner.sqlName === home ? `This map is ${owner.name.trim().split(/\s+/)[0]}’s` : `This map reads ${home}’s datasets`;
-  return { lead: `${whose}, so your own datasets carry your SQL name:`, example };
+  const owners = owner?.sqlName === home;
+  return { whose: owners ? firstName(owner.name) : home, asTyped: !owners, mine: `${me}.` };
 }
 
 /** The SQL a table pick compiles to — one definition, shared by the

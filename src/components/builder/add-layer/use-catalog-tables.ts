@@ -5,6 +5,7 @@ import type { TableListing } from "../../api";
 import { readApiError } from "../../api";
 import { scopeParam, type ProjectScope } from "../../scope/model";
 import { readProjectsDirectory } from "../../scope/use-scope-world";
+import type { HomeLine } from "./catalog-state";
 
 /** The catalog's base world: the project directory and the
  * unscoped listing — the popover's rows and counts, and All's rows. */
@@ -31,8 +32,8 @@ export interface CatalogListing {
   /** A dataset as the map's SQL types it; the reader's console's way
    * without a map. */
   typed?: (table: TableListing) => string;
-  /** The line under the scope on someone else's map. */
-  homeLine?: { lead: string; example: string } | null;
+  /** The line under the scope where the plain names are somebody else's. */
+  homeLine?: HomeLine | null;
 }
 
 async function readListing(scopeKey: string | null): Promise<TableListing[]> {
