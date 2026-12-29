@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Rea
 import { useNodes, useReactFlow } from "@xyflow/react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import { formatCount, type TableListing } from "../api";
-import { groupTables } from "../builder/drawer/derived-tables";
 import { geometryGlyphType } from "../geometry-class";
 import { TextInput } from "../ui/Field";
 import { DatabaseIcon, PlusIcon, SearchIcon } from "../ui/icons";
@@ -13,9 +12,11 @@ import { GeometryGlyph, OperationGlyph, ToolsIcon } from "../ui/operation-icons"
 import { NODE_H, NODE_W } from "./arrange";
 import type { CanvasGraph } from "./graph";
 import { paneRow, typedName } from "./home-names";
+import { listedSources, sourceGroups } from "./source-groups";
 import type { FlowNode } from "./to-flow";
 import { useViewOnly } from "./view-only";
 import { useTemplateCanvas } from "./template-canvas";
+import { useWorkflowFacts } from "./workflow-facts";
 import styles from "./WorkflowCanvas.module.css";
 import { useHeaderReach } from "../shell/use-header-reach";
 
@@ -82,11 +83,8 @@ function ListingPane({
   const flow = useReactFlow<FlowNode>();
   const nodes = useNodes<FlowNode>();
 
-  const liveOutputs = useMemo(
-    () => new Set(graph.members.flatMap((m) => (m.kind === "node" && m.step.output ? [m.step.output.id] : []))),
-    [graph],
-  );
-  const listed = useMemo(() => tables.filter((t) => !liveOutputs.has(t.id)), [liveOutputs, tables]);
+  const { reader } = useWorkflowFacts();
+  const listed = useMemo(() => listedSources(tables, graph), [graph, tables]);
   // Each row by the dataset it is: the name its reader types, the name a
   // drop writes in the workflow's home, and the source holding this very
   // dataset. Two people's same-named datasets are two rows, never one. A
@@ -94,18 +92,12 @@ function ListingPane({
   const rows = useMemo(() => new Map(listed.map((t) => [t.id, paneRow(t, graph)])), [graph, listed]);
   const sq = queries.sources.trim().toLowerCase();
   const tq = queries.tools.trim().toLowerCase();
-  // The reference's order: the workspace's tables first, the other
-  // workflows' outputs after (keeps the groups' names).
   const groups = useMemo(() => {
-    const order = ["workspace", "outputs", "sketches"];
+    const written = (t: TableListing) => rows.get(t.id)?.written ?? t.name;
     // A search finds a row by the name it shows or the name its reader types.
-    const found = (t: TableListing) =>
-      [rows.get(t.id)?.written ?? "", typedName(t)].some((n) => n.toLowerCase().includes(sq));
-    return groupTables(
-      listed.filter((t) => !sq || found(t)),
-      [],
-    ).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
-  }, [listed, rows, sq]);
+    const found = (t: TableListing) => [written(t), typedName(t)].some((n) => n.toLowerCase().includes(sq));
+    return sourceGroups(listed.filter((t) => !sq || found(t)), reader, written);
+  }, [listed, reader, rows, sq]);
   const tools = useMemo(() => {
     const byGroup = new Map<string, OperationDef[]>();
     for (const op of operations) {
@@ -248,9 +240,9 @@ function ListingPane({
             <p className={styles.paneEmpty}>{sq ? `No source matches “${queries.sources.trim()}”.` : "No tables yet."}</p>
           ) : (
             groups.map((g) => (
-              <div key={g.key} className={styles.paneGroup}>
+              <div key={g.key} className={styles.paneGroup} data-source-group={g.key}>
                 <p className={styles.eyebrow}>{g.label}</p>
-                {g.tables.map(({ table }) => {
+                {g.tables.map((table) => {
                   const row = rows.get(table.id) ?? paneRow(table, graph);
                   const { here, written } = row;
                   return (

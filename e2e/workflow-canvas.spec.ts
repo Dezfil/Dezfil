@@ -405,7 +405,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     expect(Object.keys(layout.sources as object)).toEqual([table]);
   });
 
-  await test.step("the pane: Sources in two groups without this workflow's outputs, on-canvas rows centre; Tools lists the catalog; searches filter; nothing writes", async () => {
+  await test.step("the pane: Sources in the reader's groups without this workflow's outputs, on-canvas rows centre; Tools lists the catalog; searches filter; nothing writes", async () => {
     // Another workflow's output is a Tool output here; this workflow's own
     // live output is not listed at all.
     const elsewhere = await newRecipe(page, `Elsewhere ${runId}`);
@@ -422,8 +422,8 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await page.goto(`/workflows/${id}`);
     await settled(page);
     const pane = page.locator("[data-canvas-pane]");
-    await expect(pane.getByText("Workspace tables")).toBeVisible();
-    await expect(pane.getByText("Tool outputs")).toBeVisible();
+    await expect(pane.locator('[data-source-group="tables"]').getByText("Your tables")).toBeVisible();
+    await expect(pane.locator('[data-source-group="outputs"]').getByText("Your tool outputs")).toBeVisible();
     await expect(pane.locator(`[data-table="${table}_theirs"]`)).toHaveCount(1);
     await expect(pane.locator(`[data-table="${table}_pane"]`)).toHaveCount(0);
     const onCanvas = pane.getByRole("button", { name: `${table}, on canvas: centre the view on it` });
