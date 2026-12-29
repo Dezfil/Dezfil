@@ -333,6 +333,12 @@ export function weakerProtection(
   return (current.ssl && !next.ssl) || (current.sslVerify && !next.sslVerify);
 }
 
+/** Whether two versions of a connection reach the database differently. What
+ * was tested as one is not tested as the other. */
+export function connectivityDiffers(left: Omit<ConnectionValues, "name">, right: Omit<ConnectionValues, "name">): boolean {
+  return (["host", "port", "database", "username", "password", "ssl", "sslVerify"] as const).some((field) => left[field] !== right[field]);
+}
+
 export function resolveUpdateConnectionInput(
   input: Input,
   current: ConnectionValues,
@@ -375,14 +381,7 @@ export function resolveUpdateConnectionInput(
     ssl,
     sslVerify: keepsCheck || sslVerifyValue(input, fromUrl, ssl, false),
   });
-  const connectivityChanged =
-    values.host !== current.host ||
-    values.port !== current.port ||
-    values.database !== current.database ||
-    values.username !== current.username ||
-    values.password !== current.password ||
-    values.ssl !== current.ssl ||
-    values.sslVerify !== current.sslVerify;
+  const connectivityChanged = connectivityDiffers(values, current);
   const endpointChanged = !connectionEndpointsEqual(values, current);
   const passwordReentryRequired =
     passwordFromStore &&

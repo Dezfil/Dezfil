@@ -122,7 +122,9 @@ export const CONNECTION_PATHS = {
         "not turn SSL or its certificate check off. Changing the host or " +
         "port, or turning either off, requires an entered password. So does every change but " +
         "the name's where the instance's encryption key cannot read the stored one, as after a " +
-        "restore with another key. Credentials and a submitted " +
+        "restore with another key. When the connection's address, user, password or protection was " +
+        "changed while the update was being tested, 409 input_changed answers and nothing is saved: " +
+        "read it again, then redo the change. Credentials and a submitted " +
         "URL are never returned.",
       tag: "Connections",
       tool: "update_postgis_connection", mcp: REMOTE_REPLACE,
@@ -191,6 +193,7 @@ export const CONNECTION_PATHS = {
       },
       responses: {
         "200": jsonOk("#/components/schemas/PgConnection"),
+        "409": { ...ERROR_RESPONSE, description: "input_changed: Another change was saved while this one was being tested. Nothing was saved." },
       },
     })),
     delete: op(connectionAccess({

@@ -11,7 +11,7 @@ import { listPostgisSnapshots } from "@/lib/metadata/tables";
 import { reachedTableProjectIds } from "@/lib/metadata/owned-tables";
 import { testConnection, browseRemoteTables, type ConnectionHealth } from "./access";
 import { certificateHelp } from "./certificate-failure";
-import { ConnectionInputError, connectionEndpointsEqual, connectionLeftOut, resolveCreateConnectionInput, resolveUpdateConnectionInput, type ConnectionEndpoint } from "./connection-input";
+import { ConnectionInputError, connectionEndpointsEqual, connectionLeftOut, connectivityDiffers, resolveCreateConnectionInput, resolveUpdateConnectionInput, type ConnectionEndpoint } from "./connection-input";
 import { requireTarget } from "./import";
 import { recordConnectionFailure, recordConnectionHealth } from "./status";
 
@@ -44,10 +44,11 @@ function answerStored(scope: AccountScope, written: PgConnection, health: Connec
  * after a restore with another key: an edit has to begin for a new one to be
  * typed. No typed password equals it, and none is sent or stored. */
 const UNREADABLE = randomUUID();
-function savedPassword(scope: AccountScope, id: string): string {
-  try { return connectionPassword(scope, id) ?? UNREADABLE; }
+function savedPassword(scope: AccountScope, id: string, db = metadataDb()): string {
+  try { return connectionPassword(scope, id, db) ?? UNREADABLE; }
   catch { return UNREADABLE; }
 }
+const CHANGED_MEANWHILE = "The connection was changed while this change was being tested; nothing was saved. Reload it before trying again.";
 /** The answer to a stored request says what its connection string asked for
  * and did not get as asked. */
 type StoredConnection = PgConnection & { leftOut?: string[] };
@@ -92,7 +93,8 @@ export async function editConnection(scope: AccountScope, id: string, input: unk
   return withTrustedMutation({ kind: "interactive-read", name: "PostGIS connection", signal }, async operation => {
     const current = requireConnection(scope, id);
     const body = jsonBody(input);
-    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(body, { ...current, password: savedPassword(scope, id) }));
+    const before = { ...current, password: savedPassword(scope, id) };
+    const { values, connectivityChanged, passwordReentryRequired } = resolveInput(() => resolveUpdateConnectionInput(body, before));
     const leftOut = connectionLeftOut(body);
     if (pointsElsewhere(current, values)) requireRule(scope.accountId, "connections.create");
     if (passwordReentryRequired) throw new ApiError("connection_password_required", ERROR_CATALOGUE.connection_password_required, 400);
@@ -105,9 +107,13 @@ export async function editConnection(scope: AccountScope, id: string, input: unk
     const db = metadataDb();
     const written = db.transaction(() => {
       const stored = getConnection(scope, id, db);
-      if (stored && pointsElsewhere(stored, values)) requireRule(scope.accountId, "connections.create", db);
+      if (!stored) throw resourceAbsent();
+      // What this request leaves out was tested as it was saved before. After
+      // a newer change it would put that back, its protection too.
+      if (connectivityDiffers(before, { ...stored, password: savedPassword(scope, id, db) })) throw new ApiError("input_changed", CHANGED_MEANWHILE, 409);
+      if (pointsElsewhere(stored, values)) requireRule(scope.accountId, "connections.create", db);
       operation.assertCanCommit();
-      const updated = updateConnection(scope, id, values, db);
+      const updated = updateConnection(scope, id, { ...values, name: "name" in body ? values.name : stored.name }, db);
       if (!updated) throw resourceAbsent();
       return updated;
     }).immediate();

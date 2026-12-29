@@ -185,6 +185,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- A change to a PostGIS connection that is still being tested when another one is saved is
+  refused, and says so. It put back what it had read before, the certificate check too.
 
 ## [0.12.0]
 
