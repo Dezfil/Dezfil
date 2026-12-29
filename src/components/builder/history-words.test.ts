@@ -13,6 +13,8 @@ type Step = HistoryTarget["steps"][number];
 
 const layer = (name: string, op: Step["op"] = "update"): Partial<Step> => ({ scope: "layer", targetId: `id-of-${name}`, name, op });
 const map: Partial<Step> = { scope: "map", targetId: "m", name: "Collisions through the year", op: "update" };
+/** The map's part in adding or removing a layer. */
+const follows: Partial<Step> = { ...map, follows: true };
 function target(author: AccountActor | null, steps: Partial<Step>[], reason: string | null = null): HistoryTarget {
   return { eligible: reason === null, reason,
     steps: steps.map((step, index) => ({ id: `s${index}`, createdAt: "2026-01-01T00:00:00.000Z", author, ...step } as Step)) };
@@ -40,7 +42,10 @@ describe("the hint of a step that can be taken", () => {
     ["one layer changed twice", JONAS, [layer("Collisions"), layer("Collisions")], "Jonas’s change to Collisions"],
     ["two layers removed together", JONAS, [layer("Collisions", "delete"), layer("Hotspots", "delete")], "Jonas’s changes to Collisions and Hotspots"],
     ["a layer added and then styled", LENA, [layer("Lane gaps"), layer("Lane gaps", "add")], "adding Lane gaps"],
-    ["a layer removed with its widgets", JONAS, [layer("Hotspots", "delete"), map, map], "Jonas removing Hotspots"],
+    ["a layer removed with its widgets", JONAS, [layer("Hotspots", "delete"), follows, follows], "Jonas removing Hotspots"],
+    ["a layer added and the map renamed", JONAS, [map, layer("Lane gaps", "add")], "Jonas’s changes to Lane gaps and this map"],
+    ["the same with the layer's place in the legend", JONAS, [map, follows, layer("Lane gaps", "add")], "Jonas’s changes to Lane gaps and this map"],
+    ["two layers removed with their widgets", LENA, [layer("Hotspots", "delete"), follows, layer("Collisions", "delete")], "your changes to Hotspots and Collisions"],
     ["a deleted account's change", GONE, [layer("Collisions")], "a change to Collisions by a deleted account"],
     ["a deleted account's changes", GONE, [layer("Collisions"), map], "changes to Collisions and this map by a deleted account"],
     ["a deleted account's new layer", GONE, [layer("Lane gaps", "add")], "a deleted account adding Lane gaps"],

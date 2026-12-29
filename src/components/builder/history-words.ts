@@ -31,7 +31,7 @@ function whose(author: AccountActor | null, me: string | null): Whose {
 }
 
 /** What the steps changed, each thing once. A layer put on or taken off
- * brings changes of the map's own with it, its widgets' and its place in the
+ * brings changes of the map's with it, its widgets' and its place in the
  * legend's, which are that same act; alone, it is named for the act. */
 function things(steps: Steps): { names: string[]; map: boolean; op: Steps[number]["op"] } {
   const layers = new Map<string, { name: string; op: Steps[number]["op"] }>();
@@ -41,9 +41,9 @@ function things(steps: Steps): { names: string[]; map: boolean; op: Steps[number
     layers.set(step.targetId, { name: step.name, op: step.op === "update" ? known : step.op });
   }
   const names = [...layers.values()].map((layer) => layer.name);
-  const map = steps.some((step) => step.scope === "map");
+  const map = steps.some((step) => step.scope === "map" && !step.follows);
   const [only] = layers.values();
-  if (layers.size === 1 && only.op !== "update") return { names, map: false, op: only.op };
+  if (layers.size === 1 && !map && only.op !== "update") return { names, map, op: only.op };
   return { names, map, op: "update" };
 }
 

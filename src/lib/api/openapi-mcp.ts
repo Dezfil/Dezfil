@@ -137,8 +137,9 @@ export const HISTORY_SCHEMAS = {
             steps: { type: "array", items: { type: "object", properties: {
               id: { type: "string" }, scope: { type: "string", enum: ["map", "layer"] },
               targetId: { type: "string" },
-              name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had." },
+              name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last." },
               op: { type: "string", enum: ["add", "update", "delete"] },
+              follows: { type: "boolean", enum: [true], description: "On a step of the map that is only a part of adding or removing a layer: the widgets bound to the layer, or its place in the legend." },
               createdAt: { type: "string", format: "date-time" },
               author: ACCOUNT_ACTOR_SCHEMA,
             }, required: ["id", "scope", "targetId", "name", "op", "author", "createdAt"] } },

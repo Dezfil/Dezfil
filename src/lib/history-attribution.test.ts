@@ -75,6 +75,39 @@ it("names what every step changed: by its name now, and a removed layer by the o
   expect(await named("redoTarget")).toEqual([["add", "layer", "Hotspots"]]);
   expect((await mapHistory(editor, map.id)).undoTarget).toBeNull();
 });
+it("calls a layer that is off the map by its last name, and tells the map's own change from its part in the layer's", async () => {
+  const { owner, map } = fixture();
+  const { createLayer } = await import("./layer-creation");
+  const { removeLayer } = await import("./layer-removal");
+  const { updateLayer } = await import("./layer-service");
+  const basis = (groupId?: string) => ({ expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision, groupId });
+  const told = async (direction: "undoTarget" | "redoTarget") =>
+    (await mapHistory(owner, map.id))[direction]?.steps.map(step => [step.op, step.name, step.follows ?? false]);
+  const sql = "SELECT ST_Point(1, 2) AS geom";
+  // Added and renamed in one gesture, and undone: Redo knows its last name.
+  const layer = await createLayer(owner, map.id, { name: "Untitled layer", sql }, basis("a"));
+  await updateLayer(owner, layer.id, { name: "Hotspots" }, basis("a"));
+  await undoChange(owner, map.id, basis());
+  expect(await told("redoTarget")).toEqual([["add", "Hotspots", false], ["update", "Hotspots", false]]);
+  await redoChange(owner, map.id, basis());
+  // With an order of its own, the legend takes a new layer in; a new name for the map is no part of that.
+  updateMap(owner, map.id, { legendOrder: [layer.id] }, basis("b"));
+  await createLayer(owner, map.id, { name: "Lane gaps", sql }, basis("c"));
+  expect(await told("undoTarget")).toEqual([["update", "Map", true], ["add", "Lane gaps", false]]);
+  updateMap(owner, map.id, { name: "Cycling" }, basis("c"));
+  expect(await told("undoTarget")).toEqual([["update", "Cycling", false], ["update", "Cycling", true], ["add", "Lane gaps", false]]);
+  // A widget goes with its layer. A note written in the same gesture does not,
+  // not even where the two changes of the widgets are recorded as one.
+  const widget = { id: "w1", type: "formula", title: "How many", layerId: layer.id, field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true };
+  const note = { ...widget, id: "w2", type: "note", title: "Note", layerId: null, note: "Counted by hand" };
+  updateMap(owner, map.id, { widgets: [widget] }, basis("d"));
+  await removeLayer(owner, layer.id, basis("e"));
+  expect(await told("undoTarget")).toEqual([["delete", "Hotspots", false], ["update", "Cycling", true], ["update", "Cycling", true]]);
+  await undoChange(owner, map.id, basis());
+  updateMap(owner, map.id, { widgets: [widget, note] }, basis("f"));
+  await removeLayer(owner, layer.id, basis("f"));
+  expect(await told("undoTarget")).toEqual([["delete", "Hotspots", false], ["update", "Cycling", true], ["update", "Cycling", false]]);
+});
 it("keeps unknown historical authors and reports SQL admission failure before replay", async () => {
   const { owner, editor, map } = fixture();
   const { createLayer } = await import("./layer-creation");

@@ -3,7 +3,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { ApiError } from "@/lib/api/errors";
 import type { AccountActor } from "./account-actor";
 import { accountActors } from "./metadata/account-actors";
-import type { HistoryStep } from "./metadata/history";
+import { stableJson, type HistoryStep } from "./metadata/history";
 import type { Layer, MapRecord } from "./metadata/maps";
 import { requireMapFor } from "./map-access";
 import { historyChangesPublication, requireLivePublicationChange } from "./publication-settings";
@@ -12,23 +12,36 @@ import { admitHistoryTarget } from "./history-admission-cache";
 
 export interface HistoryTarget {
   /** Each step with the thing it changed: `name` is the map's or the layer's
-   * name now, and for a layer that is not on the map the one it had. */
-  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; author: AccountActor | null; createdAt: string }[];
+   * name now, and for a layer that is not on the map the one it had last.
+   * `follows`: the map's part in adding or removing a layer, and no change of
+   * its own. */
+  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; follows?: true; author: AccountActor | null; createdAt: string }[];
   eligible: boolean;
   reason: string | null;
 }
 
-/** What each step's target is called: the name it has now, or, for a layer a
- * step takes off the map or puts back, the one its recorded row carries. A
- * later update in the same gesture reads it from there too. */
+/** What each step's target is called: the name it has now, or, for a layer
+ * that is not on the map, the last one the steps recorded for it. */
 function targetNames(map: MapRecord, layers: Layer[], steps: HistoryStep[]): string[] {
   const names = new Map<string, string>();
-  for (const step of steps) {
-    const recorded = step.op === "update" ? undefined : (step.before ?? step.after)?.name;
+  for (const step of [...steps].sort((a, b) => a.seq - b.seq)) {
+    const recorded = (step.after ?? step.before)?.name;
     if (step.scope === "layer" && typeof recorded === "string") names.set(step.targetId, recorded);
   }
   for (const layer of layers) names.set(layer.id, layer.name);
   return steps.map(step => step.scope === "map" ? map.name : names.get(step.targetId) ?? "Layer");
+}
+
+/** Whether a step of the map is only what a layer added or removed in the same
+ * gesture brings with it: the widgets bound to it, its place in the legend. */
+function followsLayer(step: HistoryStep, steps: HistoryStep[]): boolean {
+  if (step.scope !== "map") return false;
+  const moved = new Set(steps.filter(other => other.scope === "layer" && other.op !== "update").map(other => other.targetId));
+  const without = (value: unknown, field: string) => stableJson((Array.isArray(value) ? value : [])
+    .filter(entry => !moved.has(field === "widgets" ? entry?.layerId : entry)));
+  const fields = Object.keys(step.after ?? {});
+  return moved.size > 0 && fields.length > 0 && fields.every(field =>
+    (field === "widgets" || field === "legendOrder") && without(step.before?.[field], field) === without(step.after?.[field], field));
 }
 
 /** Explain the complete contiguous target using the same admission rules as
@@ -39,6 +52,7 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
   const names = targetNames(map, layers, steps);
   const target: HistoryTarget = {
     steps: steps.map((step, i) => ({ id: step.id, scope: step.scope, targetId: step.targetId, name: names[i], op: step.op,
+      ...(followsLayer(step, steps) ? { follows: true as const } : {}),
       author: step.authorId ? labels.get(step.authorId) ?? null : null, createdAt: step.createdAt })),
     eligible: true, reason: null,
   };
