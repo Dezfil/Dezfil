@@ -311,6 +311,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The step a run is at; one that waits keeps the line's muted ink. */
+.tOut[data-progress="running"] {
+  color: var(--accent);
+}
+
+/* Under the output's name: the reader cannot open that result. */
+.tLock {
+  display: var(--lock);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+  max-width: var(--widest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tLock svg {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+}
+
 .fieldMark {
   margin-left: 8px;
 }
@@ -329,6 +352,7 @@
 }
 
 .flow .tOut,
+.flow .tLock,
 .flow .edgeWord {
   font-size: max(var(--text-meta), var(--least-text));
 }
@@ -353,10 +377,12 @@
 .tLabel {
   --widest: var(--name-room);
   --under: block;
+  --lock: block;
 }
 
 .host[data-lod="far"] .tLabel {
   --under: none;
+  --lock: none;
 }
 
 .tLabel[data-short] {
@@ -375,6 +401,7 @@
 .host :global(.react-flow__node:focus-visible) .tLabel {
   --widest: none;
   --under: block;
+  --lock: block;
   opacity: 1;
 }
 

@@ -32,7 +32,7 @@ describe("the canvas's smallest words", () => {
   const note = sizes(read("NoteNode.module.css"));
   const ghosts = sizes(read("SavedPositionGhosts.module.css"));
 
-  it.each([".tName", ".srcName", ".tOut", ".tMark", ".edgeWord"])("%s of a tile or a line", (name) => {
+  it.each([".tName", ".srcName", ".tOut", ".tLock", ".tMark", ".edgeWord"])("%s of a tile or a line", (name) => {
     expect(canvas.get(`.flow ${name}`)?.at(-1)).toMatch(FLOOR);
   });
 
