@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Layer } from "@/lib/metadata/maps";
 import { aLayer } from "../testing/a-map";
-import { HostElement } from "../testing/dom-host";
+import { HostElement, HostEvent } from "../testing/dom-host";
 import { mountForm } from "../testing/field-host";
 import { LayerList } from "./LayerList";
 import { measureFromRow } from "./layer-row/row-at-top";
@@ -120,6 +120,44 @@ describe("an open layer's row", () => {
     const at = rowTop(card("Roads"));
     await press("Roads");
     expect([isOpen(card("Parks")), isOpen(card("Roads")), rowTop(card("Roads"))]).toEqual([false, true, at]);
+  });
+
+  describe("pressed with a mouse", () => {
+    /** One click of a mouse; `nth` counts the ones that follow each other quickly. */
+    const click = (name: string, nth: number) => act(async () => {
+      card(name).querySelector("[data-layer-select]")!.dispatchEvent(Object.assign(new HostEvent("click", { bubbles: true, cancelable: true }), { detail: nth }));
+    });
+    const wait = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
+    const standsAtTop = () => act(() => { const [[row, told]] = watching; told([{ rootBounds: { top: TOP + 1 }, boundingClientRect: { top: TOP }, intersectionRatio: 0.9, target: row }]); });
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it("closes from the top a moment later, so a double click names this layer and no other", async () => {
+      await page.render(<Panel first="roads" />);
+      scrolled = 500;
+      standsAtTop();
+      await click("Roads", 1);
+      expect(isOpen(card("Roads"))).toBe(true);
+      await click("Roads", 2);
+      await wait(2000);
+      expect(isOpen(card("Roads"))).toBe(true);
+      await click("Roads", 1);
+      await wait(2000);
+      expect(isOpen(card("Roads"))).toBe(false);
+    });
+
+    it("waits nowhere else, and another row pressed meanwhile is the one that counts", async () => {
+      await page.render(<Panel first="roads" />);
+      await click("Roads", 1);
+      expect(isOpen(card("Roads"))).toBe(false);
+      await click("Roads", 1);
+      scrolled = 500;
+      standsAtTop();
+      await click("Roads", 1);
+      await click("Stops", 1);
+      await wait(2000);
+      expect(cards().filter(isOpen)).toEqual([card("Stops")]);
+    });
   });
 
   it("is told apart only while it stands at the top with settings under it", async () => {

@@ -48,6 +48,29 @@ export function usePressedRowStays(selectedId: string | null): (card: Element) =
   }, []);
 }
 
+/** How long a press on a row at the top waits for a second one. */
+const SECOND_PRESS_MS = 300;
+
+/** Lets a double click on a row at the top name its layer. The first press
+ * closes the layer, and without its settings the list is often too short to
+ * stay scrolled: another row would be under the pointer by the second press.
+ * So there, and only there, the first one waits. By keyboard nothing waits. */
+export function useTopRowPress(): (card: Element, presses: number, act: () => void) => void {
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (waiting.current) clearTimeout(waiting.current); }, []);
+  return useCallback((card, presses, act) => {
+    const row = card.firstElementChild, second = presses > 1 && waiting.current !== null;
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = null;
+    if (second) return;
+    if (presses !== 1 || !row?.hasAttribute("data-at-top")) return act();
+    waiting.current = setTimeout(() => {
+      waiting.current = null;
+      if (row.hasAttribute("data-open")) act();
+    }, SECOND_PRESS_MS);
+  }, []);
+}
+
 /** A card as it is picked up: from its row down. What is scrolled away over a
  * row at the top is no part of it, or the dragged copy would float there. */
 export function measureFromRow(card: HTMLElement): ClientRect {
