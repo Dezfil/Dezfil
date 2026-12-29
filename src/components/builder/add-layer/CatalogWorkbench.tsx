@@ -8,9 +8,9 @@ import { CopyIcon } from "../../ui/icons";
 import { saverWords } from "../../document-states/saver";
 import { useCopied } from "../../document-states/use-copied";
 import { useUnsavedMap } from "../unsaved/marks";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { readApiError } from "../../api";
+import { readApiFailure } from "../../api";
 import type { CatalogListing } from "./use-catalog-tables";
 import type { QueryResult } from "../../query-types";
 import { ResultGrid } from "../../ResultGrid";
@@ -19,6 +19,8 @@ import type { SqlEditorHandle } from "../../sql-editor-handle";
 import {
   IDLE_PREVIEW,
   beginPreview,
+  commitBlock,
+  dismissFailure,
   impliedQuery,
   previewCurrency,
   previewRequest,
@@ -118,19 +120,16 @@ export function CatalogWorkbench({
             headers: { "content-type": "application/json" },
             body: JSON.stringify(previewRequest(sqlText, mapId)),
           });
-          const outcome = response.ok
-            ? {
-                result: (await response.json()) as QueryResult,
-                error: null as string | null,
-              }
-            : { result: null, error: await readApiError(response) };
+          const result = response.ok ? ((await response.json()) as QueryResult) : null;
+          const failure = response.ok ? null : await readApiFailure(response);
           setPreview((s) =>
             settlePreview(s, {
               seq,
               sql: sqlText,
-              result: outcome.result,
-              error: outcome.error,
-              ms: outcome.result?.runtimeMs ?? null,
+              result,
+              error: failure?.message ?? null,
+              queryAtFault: failure?.queryAtFault,
+              ms: result?.runtimeMs ?? null,
             }),
           );
         } catch (e) {
@@ -158,7 +157,10 @@ export function CatalogWorkbench({
   const settled = preview.settled;
   // A preview refusal that Add or Update met too is said once, beside the
   // draft, where the action's outcome stands.
-  const previewError = settled?.error != null && settled.error !== error ? settled.error : null;
+  const previewError =
+    settled?.error != null && !settled.dismissed && settled.error !== error ? settled.error : null;
+  const blockId = useId();
+  const block = halted || busy ? null : commitBlock(preview, draft);
 
   return (
     <div className={styles.workbench}>
@@ -188,7 +190,7 @@ export function CatalogWorkbench({
           <SqlEditor
             value={draft}
             editable={!busy}
-            hint="SELECT … a result with a geometry column becomes a layer; any result can be saved as a dataset"
+            hint="To become a layer, a result needs a geometry column with points, lines or polygons."
             ariaLabel={mode === "edit" ? "Layer SQL query" : "New layer SQL"}
             onChange={onDraft}
             onRun={runPreview}
@@ -207,7 +209,8 @@ export function CatalogWorkbench({
           </button>
           <button
             className={styles.primaryBtn}
-            disabled={busy || !dirty || halted}
+            disabled={busy || !dirty || halted || block !== null}
+            aria-describedby={block === null ? undefined : blockId}
             onClick={onCommit}
           >
             {busy
@@ -218,9 +221,13 @@ export function CatalogWorkbench({
                 ? "Update layer"
                 : "Add layer"}
           </button>
-          {mode === "edit" && dirty && !busy && !halted && (
+          {mode === "edit" && dirty && !busy && !halted && block === null && (
             <span className={styles.dirtyMark}>edited</span>
           )}
+          {/* It stands from the start, so a reason that appears after a run is read out. */}
+          <span id={blockId} className={styles.blockNote} role="status" data-commit-block>
+            {block}
+          </span>
         </div>
         {halted ? (
           <StateBlock tone="amber" data-stale-source
@@ -243,9 +250,7 @@ export function CatalogWorkbench({
           previewError === null ? null : (
             <ErrorNote
               message={previewError}
-              onDismiss={() =>
-                setPreview((s) => ({ ...s, settled: null }))
-              }
+              onDismiss={() => setPreview(dismissFailure)}
             />
           )
         ) : (

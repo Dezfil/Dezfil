@@ -1,5 +1,6 @@
 import { firstName } from "@/lib/first-name";
 import type { TableListing } from "../../api";
+import { resultIsMappable } from "../../query-promote";
 import type { QueryResult } from "../../query-types";
 import { tableReference } from "../../sql/sql-draft";
 
@@ -106,6 +107,11 @@ export interface PreviewSettled {
   sql: string;
   result: QueryResult | null;
   error: string | null;
+  /** The server said that the text itself is wrong, and not what it read or
+   * how busy it was. */
+  queryAtFault?: boolean;
+  /** The note about the failure was closed. What the run said still holds. */
+  dismissed?: boolean;
   ms: number | null;
 }
 
@@ -152,4 +158,27 @@ export function previewCurrency(
     return state.settled?.error ? "current" : "none";
   }
   return state.settled.sql === draft ? "current" : "stale";
+}
+
+/** Close the note about a failed run. The run stays known, since the text it
+ * was about is no better for it. */
+export function dismissFailure(state: PreviewState): PreviewState {
+  return state.settled === null || state.settled.error === null
+    ? state
+    : { ...state, settled: { ...state.settled, dismissed: true } };
+}
+
+export const NO_GEOMETRY = "No geometry column";
+export const FIX_THE_QUERY = "Fix the query first";
+
+/**
+ * Why the text in the editor cannot become a layer, as far as its own run
+ * showed, or null where it may be tried: another text, nothing run yet, or a
+ * failure that says nothing about the text, such as a time limit.
+ */
+export function commitBlock(state: PreviewState, draft: string): string | null {
+  const settled = state.settled;
+  if (settled === null || settled.sql !== draft) return null;
+  if (settled.result !== null) return resultIsMappable(settled.result) ? null : NO_GEOMETRY;
+  return settled.queryAtFault ? FIX_THE_QUERY : null;
 }

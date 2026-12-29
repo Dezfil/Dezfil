@@ -645,6 +645,27 @@ test("builder correctness II — the browser regressions", async ({
     await expect(dialog).toBeHidden();
   });
 
+  await test.step("Add layer is off while the text that ran has no geometry, and says why", async () => {
+    await page.getByRole("button", { name: "Add layer", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add layer" });
+    await dialog.getByRole("button", { name: "SQL query" }).click();
+    const editor = page.getByRole("textbox", { name: "New layer SQL" });
+    const add = dialog.getByRole("button", { name: "Add layer", exact: true });
+    const reason = dialog.getByText("No geometry column", { exact: true });
+    await editor.fill("SELECT 1 AS one");
+    await expect(add).toBeEnabled();
+    await dialog.getByRole("button", { name: /Run preview/ }).click();
+    await expect(reason).toBeVisible({ timeout: 15_000 });
+    await expect(add).toBeDisabled();
+    await editor.fill("SELECT ST_Point(13, 52) AS geometry");
+    await expect(add).toBeEnabled();
+    await expect(reason).toHaveCount(0);
+    await editor.fill("SELECT 1 AS one");
+    await expect(add).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
   await test.step("the new-layer card is loading, then failed with retry, then recovered", async () => {
     // A fresh builder holds no dataset list yet; the list fetch is parked
     // so the loading truth is stable and observable — a hung load reads
