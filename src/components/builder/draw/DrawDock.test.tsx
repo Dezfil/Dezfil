@@ -6,7 +6,7 @@ import { HostElement, HostEvent, installDomHost } from "../../testing/dom-host";
 import { DrawDock } from "./DrawDock";
 import { DrawOverlay } from "./DrawOverlay";
 import { DrawPill } from "./DrawPill";
-import { drawState, openDraw, resetDraw, setDrawSelection } from "./draw-mode";
+import { drawState, finishDraw, openDraw, resetDraw, setDrawSelection } from "./draw-mode";
 import { useDrawSession } from "./use-draw-session";
 
 /**
@@ -215,14 +215,13 @@ describe("Done", () => {
     expect(host.document.activeElement).not.toBe(button("Draw"));
   });
 
-  it("pressed twice over a shape that is stored slowly, keeps each shape once and in one dataset", async () => {
+  it("asked for twice before the page is drawn again, over a shape that is stored slowly, keeps each shape once and in one dataset", async () => {
     await press(button("Draw points"));
     await place([5, 5]);
     await press(button("Draw a line"));
     await place([1, 1], [9, 9]);
-    const done = button("Done");
-    await press(done);
-    await press(done);
+    // The draft is still the overlay's when the second one comes.
+    await act(async () => { finishDraw(); finishDraw(); });
     expect(sent).toHaveLength(1);
     expect(announce).not.toHaveBeenCalled();
     await stored(0);
