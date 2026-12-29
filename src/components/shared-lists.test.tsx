@@ -5,7 +5,9 @@ import type { WorkflowListing } from "./workflow-model";
 import { MapsScreen } from "./MapsScreen";
 import { WorkflowsScreen } from "./WorkflowsScreen";
 import { TableCard, TableRow, type TableActionsProps } from "./data-cards";
+import { datasetProjectFact } from "./scope/model";
 import { SignedIn } from "./sharing/signed-in";
+import { GlobeIcon } from "./ui/icons";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -167,6 +169,17 @@ describe("the Data list's card and row", () => {
     expect(html).not.toContain('aria-label="Delete roads"');
   });
 
+  it("says in the Project column who still sees one's own dataset in a project one is not in, and reads it aloud", () => {
+    const t = { ...table("roads", bo), projectIds: ["gone"] };
+    const row = (ids: string[]) => renderToStaticMarkup(
+      <table><tbody><TableRow table={t} actions={actions(t)} projectFact={datasetProjectFact(ids, { kind: "all" }, new Map([["berlin", "Berlin housing study"]]))} /></tbody></table>,
+    ).split("<td").find((cell) => cell.includes("projCell"))!;
+    const hint = "Its people still see this dataset. The folder button takes it out.";
+    expect(row(["gone"])).toContain(`data-hint="${hint}" data-hint-always=""`);
+    expect(row(["gone"])).toContain(`<span role="img" aria-label="in a project you’re not in. ${hint}">in a project you’re not in</span>`);
+    expect(row(["berlin"])).toMatch(/^ class="[^"]*">Berlin housing study<\/td>$/);
+  });
+
   it("leaves Bo's own dataset as it was", () => {
     const t = table("roads", bo);
     const html = renderToStaticMarkup(<TableCard table={t} index={0} actions={actions(t)} owner={null} />);
@@ -188,6 +201,17 @@ describe("one's own work still filed in a project one is not in", () => {
       expect(html, name).not.toContain("not in a project");
       expect(html, name).toMatch(new RegExp(`aria-label="[^"]*project[^"]*: ${name}"`, "i"));
     }
+  });
+});
+
+describe.each(["grid", "list"] as const)("Publish on a draft of one's own (%s)", (layout) => {
+  it("has the publish panel's globe for its sign, and keeps its name and hint", () => {
+    lists.view = layout;
+    lists.world = { projects, all: [], scoped: [map("m-bo", "Berth occupancy", bo)] };
+    const html = asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />);
+    const button = /<button data-hint="Publish map" aria-label="Publish Berth occupancy".*?<\/button>/.exec(html)![0];
+    const figure = (drawn: string) => drawn.match(/<(circle|path)[^>]*>/g);
+    expect(figure(button)).toEqual(figure(renderToStaticMarkup(<GlobeIcon />)));
   });
 });
 

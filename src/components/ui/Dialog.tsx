@@ -29,6 +29,7 @@ import { handFocusBack } from "./focus-for-now";
  * there. */
 export function Dialog({
   label,
+  describedBy,
   onClose,
   className,
   scrimClassName,
@@ -37,6 +38,9 @@ export function Dialog({
 }: {
   /** The dialog's accessible name. */
   label: string;
+  /** The id of the text read after the name when the dialog opens, for a
+   * question whose name alone does not say what it is about. */
+  describedBy?: string;
   onClose: () => void;
   className?: string;
   scrimClassName?: string;
@@ -178,6 +182,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        aria-describedby={describedBy}
         tabIndex={-1}
       >
         {children}

@@ -18,10 +18,10 @@ import {
 } from "./gallery-icons";
 import { CardDelete } from "./CardDelete";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
-import { ProjectTag } from "./MapsScreen";
+import { describedByTag, ProjectTag } from "./ProjectTag";
 import { ScopeFilter } from "./scope/ScopeFilter";
 import { ListCount, ListHeading } from "./ListHeading";
-import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
@@ -315,7 +315,11 @@ export function WorkflowsScreen() {
               x.id === workflowId && x.projectId !== null && projectIds.includes(x.projectId)
                 ? { ...x, projectId: null }
                 : x;
-            mutate((w) => ({ ...w, all: w.all.map(out), scoped: w.scoped.map(out) }));
+            mutate((w) => ({
+              ...w,
+              all: w.all.map(out),
+              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
+            }));
             if (refusal) setActionError(refusal);
             else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
             void reload().catch(() => {});
@@ -474,6 +478,7 @@ export function WorkflowsScreen() {
                         role="link"
                         tabIndex={0}
                         aria-label={`Open ${w.name}`}
+                        aria-describedby={describedByTag(w, world?.projects ?? [])}
                         className={gallery.cardLink}
                         onClick={() => open(w.id)}
                         onKeyDown={(e) => {
@@ -481,8 +486,8 @@ export function WorkflowsScreen() {
                         }}
                       >
                         <div className={gallery.strip} style={{ height: 148 }}>
-                          {/* No nodes, no graph to draw: the chart-paper
-                              placeholder an empty map's card shows. */}
+                          {/* No nodes, no graph to draw: the chart paper
+                              alone. */}
                           {w.steps.length > 0 ? (
                             <WorkflowThumb steps={w.steps} groupOf={groupOf} />
                           ) : (
@@ -516,8 +521,10 @@ export function WorkflowsScreen() {
                           <div className={gallery.cardChipsLine}>
                             <WorkflowStatusChip summary={w.summary} />
                             <ProjectTag
+                              itemId={w.id}
                               projectId={w.projectId}
                               projects={world?.projects ?? []}
+                              noun="workflow"
                             />
                           </div>
                         </div>

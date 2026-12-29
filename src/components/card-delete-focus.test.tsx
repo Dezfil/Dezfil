@@ -152,6 +152,9 @@ beforeEach(() => {
     const key = page.path.exec(url)?.[1];
     const readers = /^\/api\/tables\/([\w-]+)\/readers$/.exec(url)?.[1];
     if (readers) return Response.json({ table: { id: readers, name: readers.slice(2), rowCount: 10 }, readers: [], unlisted: 0 });
+    // A map is read again at the first press: it is still a draft in no project.
+    const drawn = (server.world as { scoped?: { id: string }[] }).scoped?.find((item) => item.id === key);
+    if (!init?.method && url.startsWith("/api/maps/") && drawn) return Response.json(drawn);
     if (init?.method === "DELETE" && key) {
       server.deleted.push(key);
       server.world = (page.drop as (w: unknown, key: string) => unknown)(server.world, key);

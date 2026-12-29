@@ -125,17 +125,26 @@
   max-width: min(340px, calc(100vw - 16px));
 }
 
-.rowName {
-  display: block;
+/* The name and its owner on one line; a long name gives way first. */
+.rowWords {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rowName,
+.rowOwner {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rowOwner {
+  flex: none;
+  max-width: 50%;
   color: var(--fg-muted);
   font-size: var(--text-meta);
-  flex: none;
 }
 
 .rowCount {

@@ -7,8 +7,7 @@ import { SignedIn } from "./sharing/signed-in";
 /**
  * The Workflows page's card and compact row draw a workflow's graph in
  * their picture; a workflow with no nodes has no graph to draw, so it shows
- * the chart-paper placeholder an empty map's card shows, not a blank
- * picture.
+ * the chart paper alone, not a blank picture.
  */
 
 const lists = vi.hoisted(() => ({ view: "grid" as "grid" | "list", world: null as unknown }));

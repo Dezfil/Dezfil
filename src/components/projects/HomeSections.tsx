@@ -198,7 +198,7 @@ export function HomeSections({
                   >
                     <span className={gallery.colThumb}>
                       <span className={styles.rowPic} data-row-pic>
-                        <MapStrip map={m} />
+                        <MapStrip map={m} small />
                       </span>
                     </span>
                     <span className={gallery.colName}>

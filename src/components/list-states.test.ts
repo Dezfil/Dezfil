@@ -135,6 +135,16 @@ describe("empty because of the project filter", () => {
     expect(read(page, scope({ kind: "all" }, { elsewhere: false }))[0]).toBe(none);
   });
 
+  it.each([
+    ["maps", "No maps in a project you’re not in", "Every map you can open is in a project you’re in, or in none.", "Show all maps", "No maps yet"],
+    ["data", "No data in a project you’re not in", "All the data you can open is in projects you’re in, or in none.", "Show all data", "No data yet"],
+    ["workflows", "No workflows in a project you’re not in", "Every workflow you can open is in a project you’re in, or in none.", "Show all workflows", "No workflows yet"],
+  ] as const)("%s in a project one is not in, once the last has left it", (page, heading, reached, all, none) => {
+    expect(read(page, scope({ kind: "unreached" }))).toEqual([heading, reached, all]);
+    expect(says(page, scope({ kind: "unreached" })).button?.does).toBe("all");
+    expect(read(page, scope({ kind: "unreached" }, { elsewhere: false }))[0]).toBe(none);
+  });
+
   it.each([["maps", "Show all maps"], ["data", "Show all data"], ["workflows", "Show all workflows"]] as const)("%s in a project that is gone", (page, all) => {
     const gone = { read: failed({ status: 404, code: "not_found", words: "No project with id p.", request: "picked" }) };
     expect(read(page, { ...scope(lab), ...gone })).toEqual(["This project can't be opened", "It was deleted, or it is no longer shared with you.", all]);

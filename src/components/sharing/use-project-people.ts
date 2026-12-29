@@ -43,18 +43,19 @@ async function readPeople(id: string): Promise<ProjectPersonWire[] | null> {
 
 function resolve(id: string): Promise<ProjectPersonWire[] | null> {
   const known = cache.get(id);
-  return known ? Promise.resolve(known) : ask(id);
+  return known ? Promise.resolve(known) : (inflight.get(id) ?? askProjectPeople(id));
 }
 
-/** Asks the server, sharing a read of the same project already on its way. */
-function ask(id: string): Promise<ProjectPersonWire[] | null> {
-  const pending = inflight.get(id);
-  if (pending) return pending;
+/** Asks the server who is in a project now; null where that cannot be read. A
+ * read already on its way is not joined: it can hold an answer from before
+ * somebody was added, and whoever asks here needs one from after it asked. */
+export function askProjectPeople(id: string): Promise<ProjectPersonWire[] | null> {
   const started = generation;
   const read = readPeople(id).then((people) => {
-    // A read that an invalidation overtook writes nothing.
-    if (people && started === generation && privateStateOpen()) cache.set(id, people);
-    if (inflight.get(id) === read) inflight.delete(id);
+    // A read that an invalidation or a newer read overtook writes nothing.
+    const newest = inflight.get(id) === read;
+    if (people && newest && started === generation && privateStateOpen()) cache.set(id, people);
+    if (newest) inflight.delete(id);
     return people;
   });
   inflight.set(id, read);
@@ -126,7 +127,7 @@ export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string,
     const read = () => {
       const mine = ++round;
       for (const id of wanted) {
-        void ask(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
+        void askProjectPeople(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
       }
     };
     const again = () => {

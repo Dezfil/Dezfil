@@ -8,7 +8,8 @@ import { readBudgetedRows } from "@/lib/query/budget-reader";
 import { ResultBudget, jsonBytes } from "@/lib/query/result-budget";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
-import { reachableDatasetIds, requireReachable } from "@/lib/auth/reach";
+import { reachableDatasetIds, reachableProjectIds, requireReachable } from "@/lib/auth/reach";
+import { namesProject, NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { getOwnedTableByName, listReachableTables, deleteOwnedTable, reachedTableProjectIds,
   ownedDependentLayerIds, updateOwnedTableGeometryType, type ReachedTable } from "@/lib/metadata/owned-tables";
 import { presentDataset, type DatasetPresence } from "@/lib/dataset-presence";
@@ -71,31 +72,35 @@ async function artifactSize(table: DataTable): Promise<number | null> {
  * in a project it owns or belongs to, each with its owner and the name its
  * reader would type, so two same-named datasets both appear, once each.
  * `project` narrows to one reached project's datasets, whoever owns them;
- * `none` to the account's own datasets filed in no project at all: its own
- * memberships name even a project it no longer reaches.
+ * `none` to the account's own datasets filed in no project at all, `unreached`
+ * to its own filed in at least one it does not reach: its own memberships
+ * name even that one.
  */
 export function listTablesWithSize(
   scope: AccountScope,
-  project?: string | "none",
+  project?: string,
 ): Promise<TableListing[]> {
   // An unknown or unreached project refuses, never an empty list.
   requireAccountScope(scope);
-  if (project && project !== "none") requireReachable(scope, "project", project);
+  if (namesProject(project)) requireReachable(scope, "project", project);
   return withSizes(scope, listReachableTables(scope), project);
 }
 
-function withSizes(scope: AccountScope, reached: ReachedTable[], project?: string | "none"): Promise<TableListing[]> {
+function withSizes(scope: AccountScope, reached: ReachedTable[], project?: string): Promise<TableListing[]> {
   const memberships = reachedTableProjectIds(scope);
   const reach = reachableDatasetIds(scope);
+  const projects = project === UNREACHED_PROJECT ? reachableProjectIds(scope) : null;
   return Promise.all(
     reached
       .map((t) => ({ reached: t, projectIds: memberships.get(t.table.id) ?? [] }))
       .filter((t) =>
         project === undefined
           ? true
-          : project === "none"
+          : project === NO_PROJECT
             ? t.projectIds.length === 0 && t.reached.ownerId === scope.accountId
-            : t.projectIds.includes(project),
+            : projects
+              ? t.reached.ownerId === scope.accountId && t.projectIds.some((id) => !projects.has(id))
+              : t.projectIds.includes(project),
       )
       .map(async (t) => ({
         ...presentDataset(scope, t.reached, reach),

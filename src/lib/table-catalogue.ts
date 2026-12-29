@@ -8,6 +8,7 @@ import { catalogueRecords, type CatalogueQuery } from "@/lib/metadata/table-cata
 import { reachedTableProjectIds } from "@/lib/metadata/owned-tables";
 import { personLabel, type PersonLabel } from "@/lib/metadata/accounts";
 import { trackInflight } from "@/lib/query/inflight";
+import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 
 export const CATALOGUE_MAX_BYTES = 96 * 1024;
 export interface CatalogueTable {
@@ -43,7 +44,7 @@ export function parseCatalogueQuery(url: URL): CatalogueQuery {
     throw new ApiError("invalid_request", "Provide 1 to 32 distinct table names.", 400);
   }
   const project = params.get("project") ?? undefined;
-  if (project !== undefined && !project.trim()) throw new ApiError("invalid_request", "Provide a project identity or none.", 400);
+  if (project !== undefined && !project.trim()) throw new ApiError("invalid_request", `Provide a project identity, ${NO_PROJECT} or ${UNREACHED_PROJECT}.`, 400);
   return { after: params.get("after") ?? undefined, names, project, limit: number("limit", 32, 1, 32), columns: number("columns", 64, 0, 64), columnOffset: number("columnOffset", 0, 0, Number.MAX_SAFE_INTEGER) };
 }
 

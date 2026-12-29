@@ -8,7 +8,7 @@ import { Spinner } from "../../Spinner";
 import { TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { ScopeFilter } from "../../scope/ScopeFilter";
-import { scopeRows } from "../../scope/model";
+import { scopeRows, unreachedProjects } from "../../scope/model";
 import { groupTables } from "../drawer/derived-tables";
 import { useRecipes } from "../drawer/use-recipes";
 import { filterTables } from "./catalog-state";
@@ -141,7 +141,9 @@ export function CatalogTableBrowser({ listing, selected, onPick }: Props) {
       />
       <div className={styles.tableList} role="group" aria-label="Tables">
         {offered.length === 0 ? (
-          <p className={styles.stateHint}>No tables yet. Import data first.</p>
+          <p className={styles.stateHint}>
+            {scope.kind === "unreached" ? `No tables in ${unreachedProjects(1)}.` : "No tables yet. Import data first."}
+          </p>
         ) : shown.length === 0 ? (
           <p className={styles.stateHint}>No table name matches “{query}”.</p>
         ) : null}

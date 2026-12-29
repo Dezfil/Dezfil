@@ -17,6 +17,9 @@ import gallery from "./gallery.module.css";
  * else the list's heading. A deletion that fails leaves the card, and
  * focus returns to the button if the in-flight disabling dropped it.
  *
+ * A page whose item needs more than a second press opens a question of its own
+ * instead (`onAsk`), and the button arms nothing.
+ *
  * One delete is armed at a time on the page: arming another disarms it.
  * Leaving the button is not enough for that, since a browser whose pointer
  * clicks do not focus a button never blurs it, and an armed delete left
@@ -29,6 +32,7 @@ export function CardDelete({
   armedHint,
   question,
   disabled = false,
+  onAsk,
   onArmed,
   onConfirm,
 }: {
@@ -43,9 +47,12 @@ export function CardDelete({
   question: string;
   /** True while the deletion is in flight. */
   disabled?: boolean;
+  /** Given while the page asks about this item itself: a press hands it the
+   * button and does nothing else. */
+  onAsk?: (button: HTMLButtonElement) => void;
   /** Told when the question opens and when it is put away, for a page that
    * asks the server what to say in it. */
-  onArmed?: (armed: boolean) => void;
+  onArmed?: (armed: boolean, button: HTMLButtonElement | null) => void;
   onConfirm: () => unknown;
 }) {
   const [armed, setArmed] = useState(false);
@@ -56,12 +63,12 @@ export function CardDelete({
     if (armedNow && armedNow !== self.current) armedNow.disarm();
     armedNow = self.current;
     setArmed(true);
-    onArmed?.(true);
+    onArmed?.(true, ref.current);
   };
   const disarm = () => {
     if (armedNow === self.current) armedNow = null;
     setArmed(false);
-    if (armed) onArmed?.(false);
+    if (armed) onArmed?.(false, ref.current);
   };
   // Set by a confirming press made with focus on this button: every
   // card's delete, in page order, as they stood at that press.
@@ -101,6 +108,10 @@ export function CardDelete({
       aria-label={armed ? armedLabel : label}
       onClick={(e) => {
         e.stopPropagation();
+        if (!armed && onAsk) {
+          onAsk(e.currentTarget);
+          return;
+        }
         if (!armed) {
           arm();
           return;
@@ -119,3 +130,9 @@ export function CardDelete({
 type Armed = { disarm: () => void };
 /** The page's one armed delete, if any. */
 let armedNow: Armed | null = null;
+
+/** Puts the armed delete away, for a page that asks in its own way after all. */
+export function putAwayArmedDelete(): void {
+  armedNow?.disarm();
+  armedNow = null;
+}

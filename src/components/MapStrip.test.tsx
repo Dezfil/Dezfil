@@ -9,9 +9,10 @@ import { MapStrip } from "./MapStrip";
 /**
  * A map's card picture is asked for by the listing's picture version, and
  * only when the listing says the reader is served one: a map with none
- * draws the chart-paper placeholder and sends no request, so no answer can
- * fail. While newer work waits or has failed, the last picture stays; a
- * picture that fails to load leaves the placeholder; a toggle of the theme
+ * stands on chart paper and sends no request, so no answer can fail. It says
+ * that there is no preview, never why, and says nothing while a picture is on
+ * its way. While newer work waits or has failed, the last picture stays; a
+ * picture that fails to load leaves the map without one; a toggle of the theme
  * asks for the same version in the other theme, and a map's edit that
  * leaves the version alone asks for nothing new.
  */
@@ -40,23 +41,38 @@ afterEach(() => {
   host.uninstall();
 });
 
-async function draw(picture: Picture) {
-  await act(async () => root.render(<MapStrip map={map(picture)} />));
+async function draw(picture: Picture, small = false) {
+  await act(async () => root.render(<MapStrip map={map(picture)} small={small} />));
 }
+/** What stands on the chart paper: the sign, and any words with it. */
+const says = () => container.querySelectorAll("[data-no-picture]").map((el) => [el.querySelectorAll("svg").length, el.textContent]);
 const placeholders = () => container.querySelectorAll("[data-placeholder]");
 const requested = () => container.querySelectorAll("img").map((img) => img.getAttribute("src"));
 
 describe("a map's card picture", () => {
   it.each([
-    ["waiting for its first picture", { pictureState: "waiting", pictureVersion: null, hasThumbnail: false }],
     ["whose last attempt failed with no picture before it", { pictureState: "failed", pictureVersion: null, hasThumbnail: false }],
     ["the renderer cannot draw yet", { pictureState: "unsupported", pictureVersion: null, hasThumbnail: false }],
     ["on an instance with no renderer", { pictureState: "unavailable", pictureVersion: null, hasThumbnail: false }],
     ["whose picture the reader is not served", { pictureState: "current", pictureVersion: null, hasThumbnail: false }],
-  ] as const)("with none, %s, draws only the placeholder and asks for nothing", async (_, picture) => {
+  ] as const)("with none, %s, says so on the chart paper and asks for nothing", async (_, picture) => {
     await draw(picture);
     expect(placeholders()).toHaveLength(1);
     expect(requested()).toEqual([]);
+    expect(says()).toEqual([[1, "No preview"]]);
+    // In a small picture the sign stands alone.
+    await draw(picture, true);
+    expect(says()).toEqual([[1, ""]]);
+  });
+
+  it("says nothing while its first picture is being made, nor while one is on its way to the browser", async () => {
+    await draw({ pictureState: "waiting", pictureVersion: null, hasThumbnail: false });
+    expect([placeholders().length, requested(), says()]).toEqual([1, [], []]);
+    await draw({ pictureState: "current", pictureVersion: "server-3", hasThumbnail: true });
+    expect([requested(), says()]).toEqual([[address("server-3")], []]);
+    // Before anything is measured or loaded: what the server draws of the page.
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    expect(renderToStaticMarkup(<MapStrip map={map({ pictureState: "current", pictureVersion: "server-3", hasThumbnail: true })} />)).not.toContain("No preview");
   });
 
   it.each([
@@ -79,13 +95,18 @@ describe("a map's card picture", () => {
     expect(requested()).toEqual([address("server-4")]);
   });
 
-  it("leaves the placeholder when the picture fails to load, and asks again for a new version", async () => {
+  it("says that there is none when the picture fails to load, and asks again for a new version", async () => {
     await draw({ pictureState: "current", pictureVersion: "server-3", hasThumbnail: true });
     await act(async () => { container.querySelector("img")!.dispatchEvent(new HostEvent("error")); });
     expect(requested()).toEqual([]);
     expect(placeholders()).toHaveLength(1);
+    expect(says()).toEqual([[1, "No preview"]]);
+    // A newer one is being made: that is on its way again.
+    await draw({ pictureState: "waiting", pictureVersion: "server-3", hasThumbnail: true });
+    expect(says()).toEqual([]);
     await draw({ pictureState: "current", pictureVersion: "server-4", hasThumbnail: true });
     expect(requested()).toEqual([address("server-4")]);
+    expect(says()).toEqual([]);
   });
 
   it("follows a theme toggle with the same version, and a failure in one theme strands nothing in the other", async () => {

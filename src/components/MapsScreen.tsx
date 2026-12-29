@@ -8,7 +8,6 @@ import type { MapOverview } from "./api";
 import { readApiError } from "./api";
 import {
   IconDuplicate,
-  IconFolder,
   IconFolderPlus,
   IconGrid,
   IconLink,
@@ -32,7 +31,7 @@ import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects, type ScopeProject } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
@@ -40,12 +39,14 @@ import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
+import { describedByTag, ProjectTag, projectTagId } from "./ProjectTag";
 import { PublishChip } from "./PublishChip";
 import { usePublishedPause } from "./published-pause";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import { useLimitMark, useRuleRefusal } from "./use-instance-rules";
+import { useMapDelete } from "./use-map-delete";
 import gallery from "./gallery.module.css";
 import styles from "./MapsScreen.module.css";
 import { readList } from "./read-failure";
@@ -54,7 +55,7 @@ import type { PictureBasemaps } from "@/lib/picture-credit";
 type Filter = "all" | "published" | "drafts";
 export type MapsSort = "edited" | "created" | "name";
 const MAPS_SORTS = ["edited", "created", "name"] as const;
-
+const NO_PROJECTS: ScopeProject[] = [];
 
 /** The listing. */
 function fetchMaps(scope?: string): Promise<MapOverview[]> {
@@ -65,35 +66,6 @@ function fetchMaps(scope?: string): Promise<MapOverview[]> {
       ? `/api/maps?project=${encodeURIComponent(scope)}`
       : "/api/maps";
   return readList("load the maps", path, undefined, { cache: "no-store" });
-}
-
-/** The passive project fact on a map's or workflow's card: the folder glyph
- * the page's project filter carries, then the name, read aloud as one
- * phrase. Never a control, never an id. Work in no project says nothing
- * here. One's own work can stay filed in a project one was removed from:
- * the directory has no name for it, and it is said as such rather than as
- * in no project. */
-export function ProjectTag({
-  projectId,
-  projects,
-}: {
-  projectId: string | null;
-  projects: { id: string; name: string }[];
-}) {
-  if (!projectId) return null;
-  const name = projects.find((p) => p.id === projectId)?.name;
-  const text = name ?? unreachedProjects(1);
-  return (
-    <span
-      className={gallery.projTag}
-      data-unreached={name ? undefined : true}
-      role="img"
-      aria-label={`Project: ${text}`}
-    >
-      <IconFolder />
-      <span className={gallery.projName}>{text}</span>
-    </span>
-  );
 }
 
 /** Whether this tab has drawn the page's cards already: on the way back they
@@ -157,7 +129,6 @@ export function MapsScreen({
     "edited",
     MAPS_SORTS,
   );
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   // The 14-A dialog's subject and the stated outcome.
@@ -188,7 +159,7 @@ export function MapsScreen({
         body: JSON.stringify({
           name: UNTITLED_MAP,
           // The provisional default: a named scope files at birth;
-          // All and Not-in-a-project keep today's unfiled creation.
+          // under any other pick the new map is in no project.
           ...(scope.kind === "project" ? { projectId: scope.id } : {}),
         }),
       });
@@ -203,26 +174,16 @@ export function MapsScreen({
     }
   }, [router, scope]);
 
-  const deleteMap = useCallback(async (item: MapOverview) => {
-    const { id } = item;
-    setDeletingId(id);
-    try {
-      const response = await fetch(`/api/maps/${id}`, { method: "DELETE", headers: editHeaders(item) });
-      if (!response.ok) throw new Error(await readApiError(response));
-      mutate((w) => ({
-        ...w,
-        all: w.all.filter((m) => m.id !== id),
-        scoped: w.scoped.filter((m) => m.id !== id),
-      }));
+  const ownMaps = useMemo(() => (world?.all ?? []).filter((m) => !ownedByOther(m.owner, me)), [world, me]);
+  const deletion = useMapDelete({
+    maps: ownMaps,
+    projects: world?.projects ?? NO_PROJECTS,
+    onDeleted: ({ id }) => {
+      mutate((w) => ({ ...w, all: w.all.filter((m) => m.id !== id), scoped: w.scoped.filter((m) => m.id !== id) }));
       setActionError(null);
-    } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "The map couldn't be deleted.",
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }, [mutate]);
+    },
+    onRefused: setActionError,
+  });
 
   const publishMap = useCallback(
     async (item: MapOverview, name = item.name) => {
@@ -398,8 +359,7 @@ export function MapsScreen({
           hint="Delete map"
           armedHint="Click again to delete permanently"
           question="Delete?"
-          disabled={deletingId === m.id}
-          onConfirm={() => deleteMap(m)}
+          {...deletion.bin(m)}
         />
       )}
     </span>
@@ -593,6 +553,7 @@ export function MapsScreen({
                 role="link"
                 tabIndex={0}
                 aria-label={`Open ${m.name}`}
+                aria-describedby={describedByTag(m, world?.projects ?? [])}
                 className={gallery.cardLink}
                 onClick={() => router.push(`/maps/${m.id}`)}
                 onKeyDown={(e) => {
@@ -613,8 +574,10 @@ export function MapsScreen({
                     <PublishChip published={m.published} />
                     <LayerCount count={m.layerCount} colors={m.layerColors} />
                     <ProjectTag
+                      itemId={m.id}
                       projectId={m.projectId}
                       projects={world?.projects ?? []}
+                      noun="map"
                     />
                   </div>
                 </div>
@@ -629,10 +592,11 @@ export function MapsScreen({
       )}
 
       {shown && view === "list" && (
-        <div className={gallery.listCard}>
+        <div className={gallery.mapList}>
           <div className={gallery.listHead} aria-hidden>
             <span className={gallery.colThumb} />
             <span className={gallery.colName}>Map name</span>
+            <span className={gallery.colProject}>Project</span>
             <span className={gallery.colMeta}>Layers</span>
             <span className={gallery.colState}>Status</span>
             <span className={gallery.colWhen}>Last changed</span>
@@ -644,15 +608,25 @@ export function MapsScreen({
                 className={gallery.listRow}
                 onClick={() => router.push(`/maps/${m.id}`)}
                 aria-label={`Open ${m.name}`}
+                aria-describedby={m.projectId ? projectTagId(m.id) : undefined}
               >
                 <span className={`${gallery.colThumb} ${gallery.rowThumb}`}>
-                  <MapStrip map={m} place={i} />
+                  <MapStrip map={m} place={i} small />
                 </span>
                 <span className={gallery.colName}>
                   <span className={gallery.rowName}>{m.name}</span>
                   {othersOwner(m) && (
                     <OwnerPill owner={othersOwner(m)!} placement="inline" />
                   )}
+                </span>
+                <span className={gallery.colProject}>
+                  <ProjectTag
+                    itemId={m.id}
+                    projectId={m.projectId}
+                    projects={world?.projects ?? []}
+                    noun="map"
+                    column
+                  />
                 </span>
                 <span className={gallery.colMeta}>
                   <LayerDots colors={m.layerColors} />
@@ -662,7 +636,7 @@ export function MapsScreen({
                 <span className={gallery.colState}>
                   <PublishChip published={m.published} />
                 </span>
-                <span className={`${gallery.colWhen} ${gallery.num}`}>
+                <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
                   <LastChanged value={m} />
                 </span>
                 <span className={gallery.colActs} />
@@ -694,6 +668,7 @@ export function MapsScreen({
           }}
         />
       )}
+      {deletion.dialog}
       {filing && (
         <AddToProjectDialog
           subject={{
@@ -713,7 +688,11 @@ export function MapsScreen({
               x.id === mapId && x.projectId !== null && projectIds.includes(x.projectId)
                 ? { ...x, projectId: null }
                 : x;
-            mutate((w) => ({ ...w, all: w.all.map(out), scoped: w.scoped.map(out) }));
+            mutate((w) => ({
+              ...w,
+              all: w.all.map(out),
+              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
+            }));
             if (refusal) setActionError(refusal);
             else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
             void refresh().catch(() => {});

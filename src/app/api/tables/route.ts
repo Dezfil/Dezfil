@@ -7,10 +7,12 @@ import { receiveUpload } from "@/lib/ingest/receive";
 import { ingestUpload, toIngestResponse } from "@/lib/ingest/gdal-formats";
 import { listTablesWithSize } from "@/lib/table-service";
 import { projectScope } from "@/lib/project-scope";
+import { namesProject } from "@/lib/project-filter";
 
 /** List all tables, each with its artifact's size on disk.
  * `?project=<id>` narrows to that project's datasets, `?project=none` to
- * the unfiled; an unknown project answers not found. */
+ * the unfiled, `?project=unreached` to the caller's own in a project they
+ * cannot open; an unknown project answers not found. */
 async function list(request: Request) {
   try {
     const scope = requireRequestScope(request);
@@ -28,7 +30,7 @@ async function upload(request: Request) {
     // Preflight: an unknown project refuses before the upload is even
     // received.
     const projectId = projectScope(request);
-    if (projectId === "none") {
+    if (projectId !== undefined && !namesProject(projectId)) {
       throw new ApiError(
         "invalid_request",
         '"project" must be a project id on an upload.',

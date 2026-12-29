@@ -27,6 +27,53 @@
   opacity: 1;
 }
 
+/* The question before a delete is wider than the actions' column: it takes the
+   time's place while it is asked. */
+.listRowWrap:has([data-confirm]) .when {
+  visibility: hidden;
+}
+
+/* Where the row keeps no column for them, the actions stand on the row. */
+@container (max-width: 600px) {
+  .listRowActs > span {
+    padding: 2px;
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+  }
+}
+
+/* A finger has no hover to bring them out: they are there, and on a phone they
+   have a line of their own under the name and the time. */
+@media (hover: none) {
+  .listRowActs > span {
+    opacity: 1;
+  }
+
+  @container (max-width: 480px) {
+    .listRowWrap > button {
+      padding-bottom: 44px;
+    }
+
+    .listRowActs {
+      top: auto;
+      right: auto;
+      bottom: 6px;
+      left: 77px;
+      transform: none;
+    }
+
+    .listRowActs > span {
+      padding: 0;
+      background: none;
+    }
+
+    .listRowActs > span > button {
+      min-width: 36px;
+      height: 34px;
+    }
+  }
+}
+
 /* The stated filing outcome. */
 .filedNote {
   font-size: var(--text-label);

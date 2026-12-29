@@ -970,6 +970,7 @@
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <small> \"layer\" \"· changed\" {m.layerCount === 1 ",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {formatRelativeTime(m.lastChangedAt)}",
       "src/components/AddToMapDialog.tsx :: AddToMapDialog <span.metaVal> {m.layerCount}",
+      "src/components/MapStrip.tsx :: MapStrip <span.noPicture> {!small && \"No preview\"}",
       "src/components/ui/Status.tsx :: StatusDot <span.dotText> {state}"
     ]
   },

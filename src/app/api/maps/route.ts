@@ -11,8 +11,8 @@ import { importProjectId, projectScope } from "@/lib/project-scope";
  * project they own or belong to), each with its layer count, colors,
  * owner, SQL home and whether it has a card image the caller is served.
  * `?project=<id>` narrows to that project's, `?project=none` to the
- * caller's own unfiled maps; an unknown or unreachable project answers
- * not found. */
+ * caller's own unfiled maps, `?project=unreached` to their own in a project
+ * they cannot open; an unknown or unreachable project answers not found. */
 export async function GET(request: Request) {
   try {
     const scope = requireRequestScope(request);

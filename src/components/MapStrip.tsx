@@ -2,12 +2,13 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { coveredWidth, KEPT_SHAPE, PICTURE_SHAPE } from "@/lib/pictures/shapes";
-import { MapPlaceholder } from "./gallery-icons";
+import { IconMap, MapPlaceholder } from "./gallery-icons";
 import { PictureImage, pictureOrder } from "./PictureImage";
 import { mapCardImageAddress } from "./map-card-image";
 import type { PictureCard } from "./picture-poll";
 import { useFreshPicture } from "./PicturePoll";
 import { useTheme } from "./theme";
+import gallery from "./gallery.module.css";
 
 interface Box { width: number; height: number }
 
@@ -36,8 +37,10 @@ function useStripBox(inside: RefObject<Element | null>): Box | null | undefined 
 }
 
 /**
- * A map's picture: the last picture the reader is served, chart-paper
- * placeholder when there is none. The image is asked for by the listing's
+ * A map's picture: the last picture the reader is served, on chart paper. A
+ * map without one says so there: the map sign and "No preview", or the sign
+ * alone where the picture is a small one. It never says why, and says nothing
+ * while a picture is on its way. The image is asked for by the listing's
  * picture version, and only when the listing says the reader is served
  * one, so a map without a picture sends no request that could fail; while
  * newer work waits or has failed, the version is still the last picture's
@@ -47,7 +50,7 @@ function useStripBox(inside: RefObject<Element | null>): Box | null | undefined 
  * asks its listing again while cards wait hands it the freshest picture
  * without a reload. The address carries the viewer's theme, so every host
  * follows a toggle with no reload; a failure is remembered per address, so
- * one theme's absent image cannot strand the placeholder in the other,
+ * one theme's absent image takes nothing from the other,
  * and a new version asks again. The strip's fade stands over the
  * placeholder and leaves once the picture is drawn.
  *
@@ -57,7 +60,12 @@ function useStripBox(inside: RefObject<Element | null>): Box | null | undefined 
  * cannot measure gets the default picture. A host that may list many maps
  * names the card's place, and the first screen's are fetched first.
  */
-export function MapStrip({ map: listed, place }: { map: PictureCard; place?: number }) {
+export function MapStrip({ map: listed, place, small = false }: {
+  map: PictureCard;
+  place?: number;
+  /** A row's or a tile's picture, with no room for words. */
+  small?: boolean;
+}) {
   const { theme } = useTheme();
   const map = useFreshPicture(listed);
   const placeholder = useRef<SVGSVGElement>(null);
@@ -70,9 +78,17 @@ export function MapStrip({ map: listed, place }: { map: PictureCard; place?: num
   } : null;
   const address = sized ? sized.srcSet : src;
   const [failed, setFailed] = useState<string | null>(null);
+  // A served picture is on its way until it fails, also before the box is measured.
+  const none = map.pictureState !== "waiting" && (!version || (address !== null && failed === address));
   return (
     <>
       <MapPlaceholder ref={placeholder} />
+      {none && (
+        <span className={gallery.noPicture} data-no-picture={small ? "sign" : "words"}>
+          <IconMap />
+          {!small && "No preview"}
+        </span>
+      )}
       {src && address && failed !== address && (
         <PictureImage address={address} {...pictureOrder(place)} src={src} {...(sized ?? {})} onFailed={() => setFailed(address)} />
       )}

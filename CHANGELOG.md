@@ -26,9 +26,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`ownerDeactivated`).
 - Each step in a map's history answer names the layer or map it changed (`name`), a
   removed layer by the name it had.
+- The API's lists of maps, workflows and datasets take `project=unreached` beside
+  `project=none`. It keeps your own work in a project you cannot open, such as one you
+  left.
+- The project filter has a row for your own work in a project you’re not in, while there
+  is any, so its numbers add up.
 
 ### Changed
 
+- On a card and in the **Data** list, your own work in a project you’re not in says who
+  still sees it there, and that the folder button takes it out.
+- The list view of **Maps** has a **Project** column, and its times line up under their
+  heading. In a narrow window, and on a phone, it shows what fits beside the names.
+- Deleting a map that is published, or that other people see, asks first and says who
+  loses it and that its link stops working. A draft nobody else sees still goes on the
+  second click.
+- **Publish map** on a card and in a row of **Maps** has a globe for its sign.
+- A map without a picture says "No preview" on its card, where a compass stood that
+  looked like a picture of something.
+- In the project filter a project shared with you names its owner beside its name, such
+  as "Kiezblocks by Ilse", and the number stands alone.
 - The **Share** dialog says what the picked role allows, and that the people are loading.
   A change that did not go through says first what did not happen, such as "Ilse Brandt
   wasn’t added.", then why.
