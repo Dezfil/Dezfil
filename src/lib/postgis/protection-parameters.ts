@@ -54,6 +54,16 @@ export function channelBinding(entries: Iterable<[string, string]>): "asked" | "
   return asked.length === values.length ? "asked" : "disputed";
 }
 
+/** Whether a text asks for channel binding, also one that is refused or not
+ * finished. It hears more than the strings that are taken: where nothing
+ * else can be read, the demand still holds the protection. */
+export function demandsChannelBinding(text: string): boolean {
+  const plain = text.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16))).replace(/\\/g, "");
+  // A URL is read without its line breaks and tabs, keywords with them.
+  return [plain, plain.replace(/[\t\n\r]/g, "")]
+    .some((one) => /(?:^|[^a-z0-9_])channel_binding\s*=\s*['"]?require(?![a-z0-9_-])/i.test(one));
+}
+
 /** Inspect occurrences in input order, before any last-value reduction.
  * requirepeer is deliberately absent: its peer-user check applies only to
  * Unix sockets, whereas the app always uses a guarded TCP address. */

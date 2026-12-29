@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASKED, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, STRING_FORMS, STARTS, outcomeOf, tableCases, withMode,
+  ASKED, MODE_NAMES, NOT_ASKED, OWN_CHOICE_REFUSED, REFUSED, SAVED_AS, STRING_FORMS, STARTS, asks, outcomeOf, tableCases, withMode,
   type Entries, type Start, type StringForm,
 } from "@/lib/test-support/connection-string-cases";
 import { ConnectionInputError, connectionLeftOut, resolveCreateConnectionInput, resolveUpdateConnectionInput } from "./connection-input";
+import { demandsChannelBinding } from "./protection-parameters";
 
 const forms = Object.keys(STRING_FORMS) as StringForm[];
 const saved = { name: "Prior", host: "prior.example.org", port: 5432, database: "prior", username: "prior", password: "stored-secret" };
@@ -23,8 +24,8 @@ const outcome = (read: ReturnType<typeof resolveCreateConnectionInput> | string)
 describe("what a connection string and the caller's own choice lead to", () => {
   it.each(forms)("holds the written table, as %s", (form) => {
     for (const [asked, spellings] of [[true, ASKED], [false, NOT_ASKED]] as const) {
-      for (const one of tableCases(asked)) for (const binding of spellings) {
-        const string = withMode(one.mode, binding);
+      for (const one of tableCases(asked)) for (const binding of spellings) for (const name of one.mode ? MODE_NAMES : [""]) {
+        const string = withMode(one.mode, binding, name);
         const url = STRING_FORMS[form](string);
         const answer = read(one.start, { url, ...one.own });
         expect(outcome(answer), JSON.stringify({ ...one, string })).toBe(one.outcome);
@@ -71,4 +72,25 @@ describe("what a connection string and the caller's own choice lead to", () => {
     expect(outcome(read("new", { url: quoted }))).toBe("V");
     expect(outcome(read("new", { url: `psql '${STRING_FORMS.URL([["sslmode", "require"], ["channel_binding", "require"]] as Entries)}'` }))).toBe("V");
   });
+});
+
+describe("whether a text asks for channel binding, also one that is refused", () => {
+  const url = "postgres://pasted:fixture-pasted-secret@pasted.example.org/next";
+  it.each([
+    ...forms.flatMap((form) => [...ASKED, ...REFUSED.map(({ string }) => string).filter(asks)].map((string) => STRING_FORMS[form](string))),
+    `${url}?channel_binding=require#x`,
+    `${url}?%63hannel_binding=%72equire&sslmode=disable`,
+    `${url}?channel_bi\nnding=require&sslmode=disable`,
+    // Not finished, or no address Dezfil takes.
+    `psql '${url}?channel_binding=require&sslmode=disable`,
+    "postgres://pasted@pasted.example.org:notaport/next?channel_binding=require",
+    "postgres://?channel_binding=require",
+    "host=pasted.example.org password='open channel_binding=require",
+    "dbname=next CHANNEL_BINDING = 're\\quire' sslmode=disable",
+  ])("hears it in %j", (text) => expect(demandsChannelBinding(text)).toBe(true));
+
+  it.each([
+    "", url, `${url}?channel_binding=`, `${url}?channel_binding=requir`, `${url}?channel_binding=required`, `${url}?channel_binding=prefer&gssencmode=require`,
+    `${url}?my_channel_binding=require`, "host=pasted.example.org channel_binding=disable sslmode=require",
+  ])("does not in %j", (text) => expect(demandsChannelBinding(text)).toBe(false));
 });

@@ -81,7 +81,12 @@ export const REFUSED: { string: Entries; says: string }[] = [
   { string: [["channel_binding", "require"], ["sslmode", "Allow"]], says: CONTRADICTION },
   { string: [["channel_binding", "require"], ["sslmode", "prefer"], ["sslmode", "prefer"]], says: CONTRADICTION },
   { string: [["channel_binding", "require"], ["SSLMODE", "disable"]], says: CONTRADICTION },
+  { string: [["channel_binding", "require"], ["sslmode", "require"], ["SslMode", "disable"]], says: NOT_A_MODE },
   { string: [["channel_binding", "require"], ["sslmode", "verify-ca"]], says: NOT_A_MODE },
+  { string: [["channel_binding", "require"], ["SSLMODE", "verify-ca"]], says: NOT_A_MODE },
+  { string: [["channel_binding", "require"], ["sslmode", "require"], ["SSLMODE", "verify-full"]], says: NOT_A_MODE },
+  { string: [["SSLMODE", "verify-ca"]], says: NOT_A_MODE },
+  { string: [["SslMode", "require"], ["sslmode", "verify-full"]], says: NOT_A_MODE },
   { string: [["channel_binding", "require"], ["sslmode", "require"], ["sslmode", "disable"]], says: NOT_A_MODE },
 ];
 
@@ -110,5 +115,9 @@ export function tableCases(asked: boolean): TableCase[] {
     row.flatMap((cell, own) => STARTS.map((start, at) => ({ asked, mode, own: OWN_CHOICES[own], start, outcome: cell[at] as Outcome }))));
 }
 
-export const withMode = (mode: string, binding: Entries): Entries => (mode ? [["sslmode", mode], ...binding] : binding);
+/** The mode's name as it may be written: the table holds for each. */
+export const MODE_NAMES = ["sslmode", "SSLMODE", "SslMode"] as const;
+export const withMode = (mode: string, binding: Entries, name: string = MODE_NAMES[0]): Entries => (mode ? [[name, mode], ...binding] : binding);
+/** Whether a string asks for channel binding, among whatever else it says. */
+export const asks = (string: Entries) => string.some(([key, value]) => key.toLowerCase() === "channel_binding" && value.toLowerCase() === "require");
 export const outcomeOf = (values: { ssl: boolean; sslVerify: boolean }): Outcome => (values.sslVerify ? "V" : values.ssl ? "S" : "-");
