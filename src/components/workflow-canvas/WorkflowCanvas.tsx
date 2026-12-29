@@ -1,7 +1,7 @@
 "use client";
 
 import "@xyflow/react/dist/base.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlowProvider,
   useReactFlow,
@@ -30,6 +30,7 @@ import { CanvasResults } from "./CanvasResults";
 import { NoteMenu } from "./NoteMenu";
 import { NOTE_TOOL_LIMIT } from "./use-canvas-notes";
 import { useCanvasEditing, type HistoryChrome } from "./use-canvas-editing";
+import { useCanvasView } from "./use-canvas-view";
 import { useOpeningNodes } from "./use-opening-nodes";
 import { usePageSelection } from "./use-page-selection";
 import type { WorkflowRunner } from "./use-workflow-run";
@@ -241,40 +242,11 @@ function Canvas({
   // The canvas host: the pane's adds, the notes' focus and the keys measure and listen here.
   const hostRef = useRef<HTMLDivElement>(null);
 
-  // The view toggle changes only the frame (ver re-fit): the flow area's
-  // origin moves between the views, and once the library has measured the
-  // container at its new size the viewport moves the other way by the
-  // same amount, so every tile stays under the same pixels at the same
-  // zoom. It still writes nothing. A layout effect, so the correction
-  // lands in the same frame as the library's measure and no frame paints
-  // the old transform at the new origin (found at review).
-  const shift = useRef<{ left: number; top: number } | null>(null);
-  /** The flow area's origin on the screen: its padding box, since the
-   * framed card's border is outside the library's pane. */
-  const origin = useCallback(() => {
-    const el = hostRef.current?.querySelector<HTMLElement>("[data-flow-area]");
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { left: r.left + el.clientLeft, top: r.top + el.clientTop };
-  }, []);
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
-  useLayoutEffect(() => {
-    const from = shift.current;
-    if (!from || width === 0 || height === 0) return;
-    shift.current = null;
-    const to = origin();
-    if (!to) return;
-    const vp = flow.getViewport();
-    void flow.setViewport({ x: vp.x - (to.left - from.left), y: vp.y - (to.top - from.top), zoom: vp.zoom });
-  }, [flow, height, origin, width]);
-  const onView = useCallback(
-    (next: "full" | "framed") => {
-      shift.current = origin();
-      setView(next);
-    },
-    [origin, setView],
-  );
+  // How the canvas moves by itself: beside an opening panel and back, to a
+  // member chosen elsewhere, and between the two views (use-canvas-view.ts).
+  const { onView, moveTo, centreOn } = useCanvasView({
+    hostRef, nodesRef, setView, selected: selectedMember?.id ?? null, assistantOpen: assistant.open,
+  });
 
   // Moving, adding, linking, selecting, removing, the keys that mutate,
   // copy and paste, the notes coordinator and the record's ports: the
@@ -309,6 +281,8 @@ function Canvas({
     setPendingSelect,
     selectedMember,
     hostRef,
+    moveTo,
+    centreOn,
   });
   const {
     gate, lock, notesCtl, edits, sealRecord, onNodesChange, arrange,

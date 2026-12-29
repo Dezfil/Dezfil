@@ -2,7 +2,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Locator, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { seedCsv, trackConsole } from "./support";
+import { canvasAtRest, seedCsv, trackConsole } from "./support";
 import { failSave } from "./save-faults";
 
 /**
@@ -153,6 +153,7 @@ async function selectByKey(page: Page, id: string) {
 }
 /** A drag by an offset in screen pixels, from a locator's centre, in steps. */
 async function dragBy(page: Page, from: Locator, dx: number, dy: number) {
+  await canvasAtRest(page);
   const a = await box(from);
   const x0 = a.x + a.width / 2;
   const y0 = a.y + a.height / 2;
@@ -170,6 +171,7 @@ async function dragBy(page: Page, from: Locator, dx: number, dy: number) {
 async function dragMember(page: Page, name: string, dx: number, dy: number) {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
+  await canvasAtRest(page);
   const from = await tilePoint(page, name);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -195,6 +197,7 @@ async function tilePoint(page: Page, name: string) {
 }
 /** A drag from one locator's centre to another's (a port to a port). */
 async function dragTo(page: Page, from: Locator, to: Locator) {
+  await canvasAtRest(page);
   const a = await box(from);
   const b = await box(to);
   await dragBy(page, from, b.x + b.width / 2 - (a.x + a.width / 2), b.y + b.height / 2 - (a.y + a.height / 2));
@@ -225,6 +228,7 @@ async function handlePoint(page: Page, handle: Locator) {
 }
 /** A click on a note where the note is on top (the notes journey's rule). */
 async function clickNote(page: Page, id: string) {
+  await canvasAtRest(page);
   const b = await box(noteEl(page, id));
   const candidates: { x: number; y: number }[] = [];
   for (let gy = 0.15; gy <= 0.9; gy += 0.15) for (let gx = 0.15; gx <= 0.9; gx += 0.15) candidates.push({ x: b.x + b.width * gx, y: b.y + b.height * gy });
@@ -390,6 +394,8 @@ test("layout steps: Arrange, a drag, arrow runs, every note step, a source, Arra
     await dragMember(page, w.bufName, 120, 64);
     await expect.poll(async () => (await readLayout(page, w.id)).steps[w.buf]).not.toEqual(start);
     const dragged = (await readLayout(page, w.id)).steps[w.buf];
+    // Dropped, the tile is selected, and the view brings it beside its panel.
+    await canvasAtRest(page);
     const view = await viewportTransform(page);
     const seen = writes.length;
     await undo(page);

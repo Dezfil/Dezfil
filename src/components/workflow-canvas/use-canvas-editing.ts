@@ -23,6 +23,7 @@ import { useCanvasHistory, type HistoryPorts } from "./use-canvas-history";
 import { useCanvasLinks } from "./use-canvas-links";
 import { useCanvasLock } from "./use-canvas-lock";
 import { useCanvasNotes } from "./use-canvas-notes";
+import { reducedMotion, type useCanvasView } from "./use-canvas-view";
 import { useLayoutSaves, type LayoutSnapshot, type SaveState } from "./use-layout-saves";
 import type { RecipeCoordinator } from "./use-recipe-edits";
 import type { WorkflowRunner } from "./use-workflow-run";
@@ -67,10 +68,6 @@ export interface CanvasEditGate {
   reason: string | null;
 }
 
-const reducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
 export function useCanvasEditing({
   id,
   graph,
@@ -101,6 +98,8 @@ export function useCanvasEditing({
   setPendingSelect,
   selectedMember,
   hostRef,
+  moveTo,
+  centreOn,
 }: {
   id: string;
   graph: CanvasGraph;
@@ -135,7 +134,7 @@ export function useCanvasEditing({
   setPendingSelect: Dispatch<SetStateAction<string | null>>;
   selectedMember: CanvasGraph["members"][number] | null;
   hostRef: RefObject<HTMLDivElement | null>;
-}) {
+} & Pick<ReturnType<typeof useCanvasView>, "moveTo" | "centreOn">) {
   // The canvas lock: this page's way of looking.
   const lock = useCanvasLock();
   const stale = useSyncExternalStore(rawEdits.document!.subscribe, rawEdits.document!.snapshot, rawEdits.document!.snapshot);
@@ -314,9 +313,9 @@ export function useCanvasEditing({
       // Pan by the offset between the free area's centre and the node's.
       const dx = (centre.x - (position.x + NODE_W / 2)) * zoom;
       const dy = (centre.y - (position.y + NODE_H / 2)) * zoom;
-      void flow.setViewport({ x: current.x + dx, y: current.y + dy, zoom }, { duration: 220 });
+      moveTo({ x: current.x + dx, y: current.y + dy, zoom });
     },
-    [flow, freeRect],
+    [flow, freeRect, moveTo],
   );
   const isOverCanvas = useCallback(
     (x: number, y: number) => {
@@ -454,9 +453,9 @@ export function useCanvasEditing({
     (id: string) => {
       setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
       const target = nodesRef.current.find((n) => n.id === id);
-      if (target) void flow.setCenter(target.position.x + NODE_W / 2, target.position.y + NODE_H / 2, { zoom: flow.getZoom(), duration: 240 });
+      if (target) centreOn(target.position.x + NODE_W / 2, target.position.y + NODE_H / 2);
     },
-    [flow, nodesRef, setNodes],
+    [centreOn, nodesRef, setNodes],
   );
   const removeSource = useCallback(
     (m: SourceMember) => {

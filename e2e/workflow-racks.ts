@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { browserApi, readThenWriteBrowserSetup } from "./edit-basis";
-import { FIXTURES_DIR, seedCsv, seedFile } from "./support";
+import { FIXTURES_DIR, canvasAtRest, seedCsv, seedFile } from "./support";
 
 /**
  * One workflow for the canvas's landing and line cases, authored over the
@@ -96,6 +96,7 @@ export const isCurve = (d: string) => /^M[-\d. ]+C[-\d. ,]+$/.test(d);
  * The library counts from the first movement it sees, so a small one comes
  * first. The caller lets go. */
 export async function pickUp(page: Page, id: string, dx: number, dy: number) {
+  await canvasAtRest(page);
   const box = (await tile(page, id).boundingBox())!;
   const zoom = await page.locator(".react-flow__viewport").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
   const [x, y] = [box.x + box.width / 2 + 2, box.y + box.height / 2 + 2];

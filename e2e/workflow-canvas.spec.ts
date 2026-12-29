@@ -3,7 +3,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { seedCsv, trackConsole } from "./support";
+import { canvasAtRest, seedCsv, trackConsole } from "./support";
 import { failSave } from "./save-faults";
 
 /**
@@ -77,6 +77,7 @@ const viewportTransform = (page: Page) =>
   page.locator(".react-flow__viewport").evaluate((el) => (el as HTMLElement).style.transform);
 
 async function dragBy(page: Page, target: ReturnType<typeof member>, dx: number, dy: number) {
+  await canvasAtRest(page);
   const box = await target.locator("[data-v='badge']").boundingBox();
   if (!box) throw new Error("no tile to drag");
   const x = box.x + box.width / 2;

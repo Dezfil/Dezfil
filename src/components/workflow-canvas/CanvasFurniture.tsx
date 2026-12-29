@@ -26,10 +26,19 @@ import { WorkflowAssistantPane, type WorkflowAssistant } from "./WorkflowAssista
 
 /** The gutter the shell keeps around its cards (the kit's token, as a number). */
 export const GUTTER_PX = 14;
+/** What stays free between the column of buttons and what stands beside it. */
+const BESIDE_BUTTONS_PX = 8;
 
 /** What the band's column keeps at the screen's foot in full view. */
 export function bandReserve(view: "full" | "framed", bandHeight: number): number {
   return view === "full" ? bandHeight + GUTTER_PX : 0;
+}
+
+/** Where an element's left edge comes to rest: its box without the slide it
+ * enters with, so a panel measured as it opens is measured where it will be. */
+function restingLeft(el: HTMLElement): number {
+  const parent = el.offsetParent;
+  return el.offsetLeft + (parent ? parent.getBoundingClientRect().left + parent.clientLeft : 0);
 }
 
 /** The screen rect of the canvas the pane, a panel, the band and an open
@@ -43,15 +52,24 @@ export function freeRectOf(hostEl: HTMLElement) {
   const area = hostEl.querySelector("[data-flow-area]")?.getBoundingClientRect() ?? hostEl.getBoundingClientRect();
   const pane = hostEl.querySelector("[data-canvas-pane]")?.getBoundingClientRect();
   const panelEl = hostEl.querySelector<HTMLElement>("[data-node-panel], [data-source-panel]");
-  const panel = panelEl && !panelEl.hidden ? panelEl.getBoundingClientRect() : undefined;
+  const panelUp = !!panelEl && !panelEl.hidden && panelEl.getBoundingClientRect().width > 0;
   const band = hostEl.querySelector("[data-results-band]")?.getBoundingClientRect();
-  const assistant = document.querySelector('[data-assistant-pane][data-open="true"]')?.getBoundingClientRect();
+  const assistantEl = document.querySelector<HTMLElement>('[data-assistant-pane][data-open="true"]');
+  const assistant = assistantEl?.getBoundingClientRect();
   const left = pane ? Math.max(area.left, pane.right + GUTTER_PX) : area.left;
-  let right = panel && panel.width > 0 ? Math.min(area.right, panel.left - GUTTER_PX) : area.right;
-  if (assistant && assistant.left < area.right && assistant.top < area.bottom) right = Math.min(right, assistant.left - GUTTER_PX);
+  let right = panelUp ? Math.min(area.right, restingLeft(panelEl) - GUTTER_PX) : area.right;
+  if (assistant && assistant.left < area.right && assistant.top < area.bottom) right = Math.min(right, restingLeft(assistantEl!) - GUTTER_PX);
   const top = Math.max(area.top, 62);
   const bottom = band && band.top < area.bottom ? band.top : area.bottom;
   return { left, top, right, bottom };
+}
+
+/** The same rect without the column of buttons at its left: where a tile or a
+ * hint stands with nothing over it. */
+export function clearRectOf(hostEl: HTMLElement) {
+  const free = freeRectOf(hostEl);
+  const buttons = hostEl.querySelector("[data-canvas-stage]")?.getBoundingClientRect();
+  return { ...free, left: buttons ? Math.max(free.left, buttons.right + BESIDE_BUTTONS_PX) : free.left };
 }
 
 export function CanvasFurniture({ selected, graph, operations, tables, layout, lockReason, onClose, onRemove, onSelect, onRemoveSource, assistant, recipe, runner }: {
