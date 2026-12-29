@@ -310,7 +310,7 @@ it("sends a group shown again as the server stores it, and confirms a lost answe
   expect(thrown).toEqual([]);
 });
 
-it("takes a refused pasted style off the screen: the map shows what the server stores, the failure line stays", async () => {
+it("keeps a refused pasted style drawn until it is taken back, and says why it is not stored", async () => {
   const { w, flush, thrown, builder, button, paste, credit, failure } = await mount();
   expect(credit()).toBe(builtIn);
   await paste("Harbour lights", { verdict: "valid", name: "Harbour", layerCount: 3, sourceCount: 1, attribution: CREDIT });
@@ -319,9 +319,12 @@ it("takes a refused pasted style off the screen: the map shows what the server s
   // Single-map styles were switched off for this instance meanwhile.
   await flush(() => w.pending("PATCH", "/api/maps/m")[0].refuse(403, "basemap_not_offered", SINGLE_MAP_STYLES_OFF));
   expect(builder.editor.sequence.revision).toBe("first");
+  expect(builder.map!.customBasemap).toEqual({ url: URL_PASTED, name: "Harbour lights", attribution: CREDIT });
+  expect(credit()).toBe("© Fixture Tiles");
+  expect(failure()).toContain(SINGLE_MAP_STYLES_OFF);
+  await flush(() => builder.editor.dismissKept("map"));
   expect(builder.map!.customBasemap).toBeNull();
   expect(credit()).toBe(builtIn);
-  expect(failure()).toContain(SINGLE_MAP_STYLES_OFF);
   // Nothing of the refused style waits to be drawn again.
   expect(builder.editor.drafts.apply(initial).customBasemap).toBeNull();
   expect(thrown).toEqual([]);

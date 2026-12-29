@@ -235,7 +235,6 @@ const MENUS: Record<string, Record<string, State>> = {
   "Role in Share": {
     "an editor": { draw: () => share, trigger: "Bo Lindqvist, Editor" },
     "a viewer": { draw: () => share, trigger: "Vic Lund, Viewer" },
-    "the owner": { draw: () => share, trigger: "Ada Okafor, Owner" },
   },
   "Assistant's model": {
     "a model with levels": { draw: () => modelPicker("gpt-6-astra", "xhigh") },

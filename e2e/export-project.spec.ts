@@ -237,7 +237,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
-        "Opens on any Dezfil. Datasets as GeoParquet, maps and workflows as JSON.",
+        "One .zip file. The datasets, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.",
       ),
     ).toBeVisible();
     // Everything selected on open; the exact footer form (5 datasets:
@@ -252,7 +252,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
       dialog.getByText(`also in ${PB}, ${PC}, included as a copy`),
     ).toBeVisible();
     await expect(
-      dialog.getByText("a result; its workflow makes it again"),
+      dialog.getByText("Made by a workflow", { exact: true }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -533,10 +533,10 @@ test("the review lists every file in a scrolling frame, and one dataset format f
   await test.step("the format choice: GeoParquet by default with the stored size; GeoJSON changes the subtitle and every extension, the non-spatial one to .csv, and claims no size", async () => {
     const format = d.getByLabel("Dataset format");
     await expect(format).toHaveValue("geoparquet");
-    await expect(d.getByText(/Datasets as GeoParquet/)).toBeVisible();
+    await expect(d.getByText(/The datasets, as GeoParquet, can be uploaded/)).toBeVisible();
     await expect(d.getByRole("button", { name: /^Download \S/ })).toBeVisible();
     await format.selectOption("geojson");
-    await expect(d.getByText(/Datasets as GeoJSON/)).toBeVisible();
+    await expect(d.getByText(/The datasets, as GeoJSON/)).toBeVisible();
     await expect(d.getByText(`${names.point}.geojson`)).toBeAttached();
     await expect(d.getByText(`${names.none}.csv`)).toBeAttached();
     await expect(d.getByText(`${names.point}.parquet`)).toHaveCount(0);

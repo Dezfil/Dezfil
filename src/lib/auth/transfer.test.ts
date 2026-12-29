@@ -183,13 +183,13 @@ describe("transferring a map or a workflow", () => {
     it(`refuses an unfiled ${noun} with the one reason, file it first`, async () => {
       const before = snapshot();
       expect(await call(route, "ada", unfiled, to("ed"), undefined, undefined, readEditRevision({ kind: route, id: unfiled }, db)?.editRevision)).toEqual(
-        refusal(`File the ${noun} in a project first: only someone who already reaches it can receive it.`));
+        refusal(`File the ${noun} in a project first: only someone who can already open it can receive it.`));
       expect(snapshot()).toEqual(before);
     });
 
     it("refuses a recipient who is deactivated, invited, outside its project, unknown or its owner, alike", async () => {
       const before = snapshot();
-      const unreachable = refusal(`Transfer a ${noun} only to another active person who already reaches it.`);
+      const unreachable = refusal(`Transfer a ${noun} only to another active person who can already open it.`);
       for (const account of ["dee", "ivy", "bo", "out", "ada"]) {
         expect(await call(route, "ada", filed, to(account), undefined, undefined, readEditRevision({ kind: route, id: filed }, db)?.editRevision), account).toEqual(unreachable);
       }

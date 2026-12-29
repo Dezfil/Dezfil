@@ -47,6 +47,23 @@ describe("a host with no project", () => {
   });
 });
 
+describe("the reader's own work alone", () => {
+  const mine = { owner: { name: "Bo", sqlName: "bo" } };
+  const hers = { owner: { name: "Ada", sqlName: "ada" }, updatedAt: "2026-09-06T00:00:00Z" };
+  const input = {
+    maps: [map("m1", hers), map("m2", hers), map("m3", mine)],
+    workflows: [wf("w1", hers), wf("w2", mine)],
+    tables: [table("t1", { owner: hers.owner, importedAt: hers.updatedAt }), table("t2", mine)],
+    names: new Map(),
+    limit: 3,
+  };
+
+  it("leaves someone else's out before the list is cut to its limit", () => {
+    expect(ids(recentItems({ ...input, me: "bo" }))).toEqual(["m1", "m2", "w1"]);
+    expect(ids(recentItems({ ...input, me: "bo", ownOnly: true }))).toEqual(["m3", "w2", "t2"]);
+  });
+});
+
 describe("a total order on equal times", () => {
   const permutations = <T,>(xs: T[]): T[][] =>
     xs.length <= 1 ? [xs] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));

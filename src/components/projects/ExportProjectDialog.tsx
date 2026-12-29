@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { readApiError, type MapOverview, type TableListing } from "../api";
+import { readApiError, readRecipes, type MapOverview, type TableListing } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import {
   GeometryIcon,
@@ -17,10 +17,12 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { Spinner } from "../Spinner";
-import { type WorkflowListing } from "../workflow-model";
+import { useSignedInSqlName } from "../sharing/signed-in";
 import { archiveBaseName } from "@/lib/export/project-archive";
 import {
   datasetSub,
+  exportLine,
+  exportRows,
   footerStatus,
   groupSmall,
   mapRowMeta,
@@ -81,6 +83,7 @@ export function ExportProjectDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const me = useSignedInSqlName();
   const [attempt, setAttempt] = useState(1);
   const [answered, setAnswered] = useState<{
     attempt: number;
@@ -110,15 +113,14 @@ export function ExportProjectDialog({
     const mark = attempt;
     void (async () => {
       try {
-        const [maps, workflows, tables, projects] = await Promise.all([
+        const [maps, recipes, tables, projects] = await Promise.all([
           readJson<MapOverview[]>(
             `/api/maps?project=${encodeURIComponent(projectId)}`,
             "load the maps",
           ),
-          readJson<{ recipes: WorkflowListing[] }>(
-            `/api/recipes?origin=workflow&project=${encodeURIComponent(projectId)}`,
-            "load the workflows",
-          ).then((b) => b.recipes),
+          // All of them, tools included: a dataset here can be the result of
+          // a workflow that is filed elsewhere.
+          readRecipes(),
           readJson<TableListing[]>(
             `/api/tables?project=${encodeURIComponent(projectId)}`,
             "load the datasets",
@@ -130,26 +132,7 @@ export function ExportProjectDialog({
         ]);
         if (cancelled) return;
         const reads: Reads = {
-          maps: maps.map((m) => ({
-            id: m.id,
-            name: m.name,
-            layerCount: m.layerCount,
-            published: m.publishedAt !== null,
-          })),
-          workflows: workflows.map((w) => ({
-            id: w.id,
-            name: w.name,
-            nodeCount: w.steps.length,
-          })),
-          datasets: tables.map((t) => ({
-            id: t.id,
-            name: t.name,
-            sizeBytes: t.sizeBytes,
-            source: t.source,
-            projectIds: t.projectIds,
-            geometryColumn: t.geometryColumn,
-            geometryType: t.geometryType,
-          })),
+          ...exportRows({ projectId, maps, recipes, tables, me }),
           names: new Map(projects.map((p) => [p.id, p.name])),
           error: null,
         };
@@ -182,7 +165,7 @@ export function ExportProjectDialog({
     return () => {
       cancelled = true;
     };
-  }, [projectId, attempt]);
+  }, [projectId, attempt, me]);
 
   const ready =
     answered.attempt === attempt && answered.reads?.error === null
@@ -308,7 +291,8 @@ export function ExportProjectDialog({
       id: string;
       name: string;
       meta: string;
-      sub?: string;
+      /** The second line; somebody else's dataset says whose first. */
+      sub?: { owner: string | null; text: string };
       /** A dataset's row: its name at the dataset's size and weight. */
       dataset?: boolean;
       /** A row's own tile (a dataset's geometry kind); the group's
@@ -351,11 +335,16 @@ export function ExportProjectDialog({
             <span className={styles.typeTile} data-kind={r.kind}>
               {r.tile ?? tile}
             </span>
-            <span className={r.dataset ? styles.datasetName : styles.name}>
+            <span className={r.dataset ? styles.datasetName : styles.name} title={r.name}>
               {r.name}
             </span>
             <span className={styles.meta}>{r.meta}</span>
-            {r.sub ? <span className={styles.sub}>{r.sub}</span> : null}
+            {r.sub && (r.sub.owner !== null || r.sub.text !== "") ? (
+              <span className={styles.sub} data-export-sub>
+                {r.sub.owner !== null && <b>{r.sub.owner}</b>}
+                {r.sub.text}
+              </span>
+            ) : null}
           </label>
         ))}
         {rows.length === 0 && <p className={styles.emptyGroup}>None</p>}
@@ -512,10 +501,7 @@ export function ExportProjectDialog({
       <header className={styles.head}>
         <div className={styles.title}>
           <h2>Export {projectName}</h2>
-          <p>
-            Opens on any Dezfil. Datasets as{" "}
-            {DATASET_FORMAT_LABEL[datasetFormat]}, maps and workflows as JSON.
-          </p>
+          <p>{exportLine(datasetFormat)}</p>
         </div>
         <div className={styles.steps}>
           <button

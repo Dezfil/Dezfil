@@ -1,13 +1,16 @@
-import { formatBytes } from "../api";
+import { formatBytes, type MapOverview, type TableListing } from "../api";
+import { ownedByOther } from "../sharing/people";
+import type { WorkflowListing } from "../workflow-model";
 import {
-  datasetFileName,
+  DATASET_FORMAT_LABEL,
+  DEFAULT_DATASET_FORMAT,
   type DatasetFormat,
 } from "@/lib/export/dataset-format";
-import { archiveBaseName, memberFileNames } from "@/lib/export/project-archive";
+import { archiveBaseName, archiveFiles } from "@/lib/export/project-archive";
 
 /**
- * The 16-C export dialog's pure model: the picker rows' facts and
- * sub-line precedence, the group smalls, the exact footer and download
+ * The 16-C export dialog's pure model: the project's members as the
+ * listings answer them, the picker rows' facts and sub-line precedence, the group smalls, the exact footer and download
  * forms, the partial-size qualification, the omitted line, and the
  * review tree with its display-only truncation. The dialog only
  * presents.
@@ -29,12 +32,79 @@ export interface ExportWorkflowRow {
 export interface ExportDatasetRow {
   id: string;
   name: string;
+  /** The name its reader types, which its file in the archive carries. */
+  qualifiedName: string;
+  /** Its owner's name when it is somebody else's. */
+  owner: string | null;
   sizeBytes: number | null;
   source: string;
+  /** What calculated it, where the reader can open that; null otherwise. */
+  madeBy: "workflow" | "tool" | null;
   projectIds: string[];
   /** The dataset's spatial identity, for the tile. */
   geometryColumn: string | null;
   geometryType: string | null;
+}
+
+/** What made each calculated dataset, by the results the readable workflows
+ * and the builder's tools name as theirs: every runner's, since each run of a
+ * shared workflow leaves its runner a dataset of their own. */
+function makers(recipes: readonly WorkflowListing[]): Map<string, "workflow" | "tool"> {
+  const made = new Map<string, "workflow" | "tool">();
+  for (const recipe of recipes) {
+    const maker = recipe.origin === "workflow" ? "workflow" : "tool";
+    for (const step of recipe.steps) {
+      for (const output of [step.output, ...(step.otherOutputs ?? [])]) {
+        if (output && made.get(output.id) !== "workflow") made.set(output.id, maker);
+      }
+    }
+  }
+  return made;
+}
+
+/** The project's members as the dialog offers them, each kind in its
+ * listing's order, which is the order the archive names its files in. */
+export function exportRows(input: {
+  projectId: string;
+  /** The listings of the project's maps and datasets. */
+  maps: readonly MapOverview[];
+  tables: readonly TableListing[];
+  /** Everything the reader can open that calculates datasets, wherever it is
+   * filed: the project's workflows are among them. */
+  recipes: readonly WorkflowListing[];
+  me: string | null;
+}): { maps: ExportMapRow[]; workflows: ExportWorkflowRow[]; datasets: ExportDatasetRow[] } {
+  const made = makers(input.recipes);
+  return {
+    maps: input.maps.map((m) => ({
+      id: m.id,
+      name: m.name,
+      layerCount: m.layerCount,
+      published: m.publishedAt !== null,
+    })),
+    workflows: input.recipes
+      .filter((w) => w.origin === "workflow" && w.projectId === input.projectId)
+      .map((w) => ({ id: w.id, name: w.name, nodeCount: w.steps.length })),
+    datasets: input.tables.map((t) => ({
+      id: t.id,
+      name: t.name,
+      qualifiedName: t.qualifiedName,
+      owner: ownedByOther(t.owner, input.me) ? t.owner.name : null,
+      sizeBytes: t.sizeBytes,
+      source: t.source,
+      madeBy: made.get(t.id) ?? null,
+      projectIds: t.projectIds,
+      geometryColumn: t.geometryColumn,
+      geometryType: t.geometryType,
+    })),
+  };
+}
+
+/** The dialog's first line, under the picked format. GeoJSON cannot hold a
+ * table without geometry, which goes as CSV. */
+export function exportLine(format: DatasetFormat): string {
+  const as = format === "geojson" ? `${DATASET_FORMAT_LABEL.geojson} or ${DATASET_FORMAT_LABEL.csv}` : DATASET_FORMAT_LABEL[format];
+  return `One .zip file. The datasets, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -47,11 +117,26 @@ export function workflowRowMeta(row: ExportWorkflowRow): string {
   return plural(row.nodeCount, "node");
 }
 
-/** The dataset sub-line: the shared-copy line wins over the result
- * line when both apply (the reference's rule); other memberships in the
- * shipped stable order (alphabetical, the rule — for several this
- * deviates from the reference's first-name-only line, recorded). */
+const MADE = {
+  workflow: "Made by a workflow",
+  tool: "Made with a tool",
+  unknown: "A calculated result",
+} as const;
+
+/** The dataset sub-line: whose it is when it is somebody else's, in front of
+ * the rest. The shared-copy line wins over the result line when both apply;
+ * other memberships in the stable order (alphabetical). */
 export function datasetSub(
+  row: ExportDatasetRow,
+  scopeProjectId: string,
+  names: ReadonlyMap<string, string>,
+): { owner: string | null; text: string } {
+  const text = ownSub(row, scopeProjectId, names);
+  if (row.owner === null) return { owner: null, text };
+  return { owner: row.owner, text: text ? `’s · ${text}` : "’s dataset" };
+}
+
+function ownSub(
   row: ExportDatasetRow,
   scopeProjectId: string,
   names: ReadonlyMap<string, string>,
@@ -64,10 +149,7 @@ export function datasetSub(
   if (others.length > 0) {
     return `also in ${others.join(", ")}, included as a copy`;
   }
-  if (row.source === "operation") {
-    return "a result; its workflow makes it again";
-  }
-  return "";
+  return row.source === "operation" ? MADE[row.madeBy ?? "unknown"] : "";
 }
 
 /** The selected datasets' artifact-size total under the rule: sum
@@ -135,9 +217,8 @@ export interface TreeRow {
 /** The review tree (complete):
  * the root by the effective name, the manifest's note, a folder per
  * non-empty chosen group, and EVERY chosen file named — the frame
- * scrolls, the list never summarizes. Dataset names carry the effective
- * extension under the chosen format. File names
- * ride the same shared rules the server applies. */
+ * scrolls, the list never summarizes. The file names are the archive's
+ * own: the server names its members by the same rule. */
 export function treeRows(opts: {
   file: string;
   maps: ExportMapRow[];
@@ -157,36 +238,32 @@ export function treeRows(opts: {
       kind: "file",
     },
   ];
-  const folder = (label: string, note: string, files: string[]) => {
+  const files = archiveFiles(opts, opts.datasetFormat ?? DEFAULT_DATASET_FORMAT);
+  const folder = (label: string, note: string, paths: string[]) => {
     rows.push({ depth: 1, label, note, kind: "dir" });
-    for (const f of files) rows.push({ depth: 2, label: f, kind: "file" });
+    for (const path of paths) rows.push({ depth: 2, label: path.slice(label.length), kind: "file" });
   };
   if (opts.maps.length) {
     folder(
       "maps/",
       plural(opts.maps.length, "map"),
-      memberFileNames(opts.maps.map((m) => m.name)).map((f) => `${f}.json`),
+      files.maps,
     );
   }
   if (opts.workflows.length) {
     folder(
       "workflows/",
       plural(opts.workflows.length, "workflow"),
-      memberFileNames(opts.workflows.map((w) => w.name)).map(
-        (f) => `${f}.json`,
-      ),
+      files.workflows,
     );
   }
   if (opts.datasets.length) {
-    const format = opts.datasetFormat ?? "geoparquet";
     folder(
       "datasets/",
       opts.datasetSize === null
         ? plural(opts.datasets.length, "dataset")
         : `${plural(opts.datasets.length, "dataset")} · ${opts.datasetSize}`,
-      opts.datasets.map((d) =>
-        datasetFileName(d.name, format, d.geometryColumn !== null),
-      ),
+      files.datasets,
     );
   }
   return rows;

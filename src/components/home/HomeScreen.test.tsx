@@ -1041,8 +1041,8 @@ describe("Recent", () => {
     await press(head.querySelectorAll("button").find((b) => b.textContent === "Try again")!);
     expect(container.querySelector("[data-recent-projects-failure]")).toBeNull();
     expect(metaOf("Map m4")!.querySelector("[data-recent-where]")?.textContent).toBe("in Project p1");
-    // A project the person no longer reaches is said without a name.
-    expect(metaOf("table_t5")!.querySelector("[data-recent-where]")?.textContent).toBe("in Project p1, a project you no longer reach");
+    // A project the person is not in is said without a name.
+    expect(metaOf("table_t5")!.querySelector("[data-recent-where]")?.textContent).toBe("in Project p1, a project you’re not in");
   });
 
   it("says a kind that failed beside the kinds that answered, with Try again, announced where the lead does not already say it", async () => {

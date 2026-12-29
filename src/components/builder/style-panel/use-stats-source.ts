@@ -23,10 +23,11 @@ const sourceOf = (layer: Layer) => distributionSource(layer.sql, layer.filters, 
  */
 export function useStatsSource(layer: Layer): { source: string; settled: boolean } {
   const editor = useContext(DocumentEditorContext);
-  const source = sourceOf(layer);
   // The accepted layer is unavailable while the layer has edits in flight;
   // the source it last held stands until it is available again.
   const accepted = editor?.settledLayer ? editor.settledLayer(layer.id) : layer;
+  // A refused edit never comes to be held: the values are the stored layer's.
+  const source = sourceOf(accepted && editor?.keepsLayer?.(layer.id) ? accepted : layer);
   const acceptedSource = accepted ? sourceOf(accepted) : null;
   const [held, setHeld] = useState(acceptedSource);
   if (acceptedSource !== null && acceptedSource !== held) setHeld(acceptedSource);

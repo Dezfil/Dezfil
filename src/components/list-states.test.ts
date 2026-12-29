@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listShown, openingShown, type ListAt, type ListPage } from "./list-states";
+import { listShown, openingShown, scopeAt, type ListAt, type ListPage } from "./list-states";
 import type { FailureFacts } from "./read-failure";
 import type { ProjectScope } from "./scope/model";
 import type { NothingShown } from "./ui/ListArea";
@@ -100,7 +100,7 @@ describe("empty", () => {
 describe("empty because of the project filter", () => {
   const lab: ProjectScope = { kind: "project", id: "p" };
   const scope = (picked: ProjectScope, over: Partial<NonNullable<ListAt["scope"]>> = {}) =>
-    ({ held: 0, left: 0, scope: { picked, name: "Berlin Mobility Lab", viewOnly: false, elsewhere: true, ...over } });
+    ({ held: 0, left: 0, scope: { picked, name: "Berlin Mobility Lab", viewOnly: false, frozenBy: null, elsewhere: true, ...over } });
   const VIEW = "You can view this project, but you cannot add to it.";
 
   it.each([
@@ -110,6 +110,19 @@ describe("empty because of the project filter", () => {
   ] as const)("%s in a project one can add to, and in one to view", (page, heading, goes, add) => {
     expect(read(page, scope(lab))).toEqual([heading, goes, add]);
     expect(read(page, scope(lab, { viewOnly: true }))).toEqual([heading, VIEW, null]);
+  });
+
+  it("offers nothing to add where the project's owner is deactivated, and says so to an Editor and a Viewer alike", () => {
+    const frozen = (page: "maps" | "data" | "workflows", role: "editor" | "viewer") => {
+      const project = { id: "p", name: "Kiezblocks", role, owner: { name: "Ilse Brandt", sqlName: "ilse" }, ownerDeactivated: true };
+      return read(page, { held: 0, left: 0, scope: scopeAt(lab, { projects: [project], all: [] }) });
+    };
+    const NOBODY = "Ilse’s account is deactivated, so nobody can add to this project.";
+    for (const role of ["editor", "viewer"] as const) {
+      expect(frozen("maps", role)).toEqual(["No maps in Kiezblocks yet", NOBODY, null]);
+      expect(frozen("data", role)).toEqual(["No data in Kiezblocks yet", NOBODY, null]);
+      expect(frozen("workflows", role)).toEqual(["No workflows in Kiezblocks yet", NOBODY, null]);
+    }
   });
 
   it.each([

@@ -9,13 +9,21 @@
   flex-direction: column;
 }
 
+/* The steps stand beside the title and, on a phone, under it. */
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
   padding: 16px 18px 12px;
   border-bottom: 1px solid var(--border);
+}
+
+.title {
+  flex: 1 1 280px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .title h2 {
@@ -232,6 +240,12 @@
   grid-column: 3 / span 2;
   font-size: var(--text-meta);
   color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.sub b {
+  font-weight: 600;
+  color: var(--fg);
 }
 
 .emptyGroup {
@@ -282,7 +296,10 @@
   font-weight: 600;
 }
 
+/* A file's name is read whole: a long one wraps. */
 .treeFile {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--fg);
 }
 

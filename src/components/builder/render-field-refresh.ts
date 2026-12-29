@@ -7,6 +7,7 @@ import {
   type PrivateFieldNeeds,
   type PrivateMapContext,
 } from "@/lib/field-dependencies";
+import { isAggregated } from "@/lib/viz";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "./render-data";
 
@@ -58,6 +59,16 @@ export function layerEditNeedsRender(
     privateFieldNeeds(before, context),
     privateFieldNeeds(after, context),
   );
+}
+
+/** What a layer's features are, apart from the fields they carry: its kind,
+ * and of cells their size and what they count. */
+const shape = ({ viz }: Layer): string => JSON.stringify(isAggregated(viz) ? [viz.type, viz.cellKm, viz.aggregate, viz.elevation?.aggregate] : viz.type);
+
+/** Whether a layer can be drawn as edited only from a new render: it draws
+ * other features, or reads a field the ones it has were sent without. */
+export function drawnOnlyAnew(before: Layer, after: Layer, map: PrivateMapContext): boolean {
+  return shape(before) !== shape(after) || widensPrivateFields(privateFieldNeeds(before, map), privateFieldNeeds(after, map));
 }
 
 /**

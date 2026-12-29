@@ -1104,8 +1104,8 @@ test("the published view gains no chip and keeps its stack and legend", async ({
 /** The visual reference's own numbers for the chosen home: a 30 px
  * glass pill with 12 px of side padding
  * and the pill radius, wearing the shipped status voice — 11 px of the UI
- * face at 500, in the warning ink and as its words are written, and the
- * danger tone in its own — entering on the entrance
+ * face at 500, in the quiet ink of what passes by itself and as its words
+ * are written, the danger tone in its own — entering on the entrance
  * beat rather than the shipped spans' delayed micro fade. */
 const faceOfTheChip = (page: Page, kind: string) =>
   page.evaluate((k) => {
@@ -1115,9 +1115,9 @@ const faceOfTheChip = (page: Page, kind: string) =>
     const line = document.querySelector(`[data-save-status="${k}"]`) as HTMLElement;
     if (!chip || !line) throw new Error("no chip or no line");
     const probe = document.createElement("span");
-    probe.style.color = "var(--warn)";
+    probe.style.color = "var(--fg-muted)";
     document.body.appendChild(probe);
-    const warn = getComputedStyle(probe).color;
+    const quiet = getComputedStyle(probe).color;
     probe.style.color = "var(--danger)";
     const danger = getComputedStyle(probe).color;
     probe.style.background = "color-mix(in srgb, var(--bg-panel) 93%, transparent)";
@@ -1149,7 +1149,7 @@ const faceOfTheChip = (page: Page, kind: string) =>
       transform: l.textTransform,
       color: l.color,
       lineHeight: l.height,
-      warn,
+      quiet,
       danger,
       entrance: s.transitionDuration,
       lineEntrance: l.transitionDuration,
@@ -1220,8 +1220,8 @@ test("the chip wears the reference's face on both surfaces", async ({
     const face = await faceOfTheChip(page, "saving");
     wearsIt("the builder's chip", face);
     expect
-      .soft(face.color, "the builder's chip keeps the warning ink")
-      .toBe(face.warn);
+      .soft(face.color, "the builder's chip is quiet: nothing is wrong while it saves")
+      .toBe(face.quiet);
     expect
       .soft(face.transform, "and its words as they are written")
       .toBe("none");
@@ -1242,7 +1242,7 @@ test("the chip wears the reference's face on both surfaces", async ({
     await expectChipOn(page, "whisper", "Saved");
     const plain = await faceOfTheChip(page, "whisper");
     wearsIt("the canvas's chip", plain);
-    expect.soft(plain.color, "the plain tone keeps the warning ink").toBe(plain.warn);
+    expect.soft(plain.color, "the plain tone is the quiet one").toBe(plain.quiet);
     expect.soft(plain.transform, "and its words as they are written").toBe("none");
 
     await page.route(`**/api/recipes/${recipeId}`, (route) =>

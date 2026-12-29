@@ -34,8 +34,11 @@ import { readPictureListing } from "./picture-poll";
 import { useLimitMark } from "./use-instance-rules";
 import { PicturePoll } from "./PicturePoll";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
-import { LeaveProjectDialog, ownsFiledWork } from "./projects/LeaveProjectDialog";
+import { LeaveProjectDialog } from "./projects/LeaveProjectDialog";
+import { ownPages, type ProjectNote } from "./projects/leaving";
+import { ProjectNotice } from "./projects/ProjectNotice";
 import { useDepartureNotice } from "./projects/departure-notice";
+import { deleteQuestion } from "./projects/project-words";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
   filterProjects,
@@ -53,15 +56,15 @@ import { useProjectsWorld, type ProjectsWorld } from "./projects/read";
 import { PeopleChip } from "./sharing/PeopleMarks";
 import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
-import { useProjectPeople } from "./sharing/use-project-people";
+import { peopleRead, useProjectPeople, useProjectPeopleNow } from "./sharing/use-project-people";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
 import styles from "./ProjectsScreen.module.css";
 
 /* The Projects list: cards or rows over the composed reads, the picture
    by count, the counts that drop zeros, name-only creation, in-place
-   rename, dissolution with its consequence stated, and the unfiled
-   summary. View and sort persist through the workspace settings like
+   rename, deletion with its consequence stated, and the line on what is
+   in no project. View and sort persist through the workspace settings like
    the sibling lists. */
 
 const NAME_MAX = 120;
@@ -103,7 +106,8 @@ export function ProjectsScreen({
   const limit = useLimitMark("projects", world ? `${world.projects.length} ${nameProblem?.words}` : null);
   const [creating, setCreating] = useState(false);
   const [exporting, setExporting] = useState<{ id: string; name: string } | null>(null);
-  const [exportNote, setExportNote] = useState<string | null>(departureNotice);
+  // How the last act on a project went: left, exported or handed over.
+  const [note, setNote] = useState<ProjectNote | null>(departureNotice);
   useEffect(() => clearDeparture(), [clearDeparture]);
   const [leaving, setLeaving] = useState<ProjectOverview | null>(null);
   // The share dialog, the owner's, opened from a card's Share action.
@@ -170,6 +174,9 @@ export function ProjectsScreen({
     [world],
   );
   const people = useProjectPeople(ownedIds);
+  // Who loses access is asked when the question of a deletion opens.
+  const [asking, setAsking] = useState<string | null>(null);
+  const losing = useProjectPeopleNow(useMemo(() => (asking ? [asking] : []), [asking]));
   const markOf = (p: ProjectOverview) => (
     <PeopleChip mark={peopleMark(p, people.get(p.id))} />
   );
@@ -286,8 +293,8 @@ export function ProjectsScreen({
           method: "DELETE",
         });
         if (!response.ok) throw new Error(await readApiError(response));
-        // Dissolution: the project goes; maps and workflows unfile; a
-        // shared dataset keeps its other memberships — the quiet refresh
+        // The project goes; its maps and workflows are in none; a dataset
+        // stays in its other projects. The quiet refresh
         // below reads the server truth the client cannot derive.
         mutate((w: ProjectsWorld) => ({
           ...w,
@@ -349,6 +356,7 @@ export function ProjectsScreen({
   const acts = (p: ProjectOverview, rowStyle: string) => {
     // Members export what they can read or end their own grant.
     const owned = !p.role || p.role === "owner";
+    const asks = deleteQuestion(p.name, peopleRead(losing.get(p.id)));
     return (
       <span className={rowStyle}>
         {owned && (
@@ -403,10 +411,11 @@ export function ProjectsScreen({
         {owned && (
           <CardDelete
             label={`Delete ${p.name}`}
-            armedLabel={`Really delete ${p.name}? Its maps, workflows and data stay, unfiled`}
+            armedLabel={asks.label}
             hint="Delete project"
-            question="Delete? Its maps and data stay"
+            question={asks.question}
             disabled={deletingId === p.id}
+            onArmed={(armed) => setAsking((now) => (armed ? p.id : now === p.id ? null : now))}
             onConfirm={() => deleteProject(p.id)}
           />
         )}
@@ -428,7 +437,7 @@ export function ProjectsScreen({
         <PlusIcon />
       </span>
       <b>New project</b>
-      <small>A name, nothing else</small>
+      <small className={styles.tileLine}>Keep maps and data together, and share them</small>
     </button>
   );
 
@@ -514,6 +523,8 @@ export function ProjectsScreen({
         </div>
       </div>
 
+      {note && <ProjectNotice note={note} landing={titleRef} onDismiss={() => setNote(null)} />}
+
       <div className={gallery.scroller}>
         <ListArea
           shown={place}
@@ -572,7 +583,7 @@ export function ProjectsScreen({
                   <span>
                     <b>Not in a project:</b> {count(unfiled.maps, "map")} ·{" "}
                     {count(unfiled.workflows, "workflow")} ·{" "}
-                    {count(unfiled.datasets, "dataset")}. They work the same.
+                    {count(unfiled.datasets, "dataset")}
                   </span>
                 </div>
               )}
@@ -582,11 +593,6 @@ export function ProjectsScreen({
       </div>
       {world && settled && <PictureRendererNotice shown={rendererNotice} />}
 
-      {exportNote && (
-        <p className={styles.exportNote} role="status">
-          {exportNote}
-        </p>
-      )}
       {exporting && (
         <ExportProjectDialog
           projectId={exporting.id}
@@ -594,7 +600,7 @@ export function ProjectsScreen({
           onClose={() => setExporting(null)}
           onDone={(message) => {
             setExporting(null);
-            setExportNote(message);
+            setNote({ text: message });
           }}
         />
       )}
@@ -602,12 +608,13 @@ export function ProjectsScreen({
         <LeaveProjectDialog
           projectId={leaving.id}
           projectName={leaving.name}
-          ownsWork={ownsFiledWork(world, leaving.id, me)}
+          own={ownPages(world, leaving.id, me)}
+          tables={world.tables}
           onClose={() => setLeaving(null)}
-          onDone={(notice) => {
+          onDone={(left) => {
             mutate((current) => ({ ...current, projects: current.projects.filter(p => p.id !== leaving.id) }));
             setLeaving(null);
-            setExportNote(notice);
+            setNote(left);
             setDepartures((n) => n + 1);
             refresh().catch(() => retry());
           }}
@@ -630,7 +637,7 @@ export function ProjectsScreen({
             // Handed over: the card re-reads as its new Editor's.
             setSharing(null);
             invalidateProjects();
-            setExportNote(sentence);
+            setNote({ text: sentence });
             refresh().catch(() => {
               /* A failed re-read keeps what is shown; the next load
                  reads the truth */
@@ -649,7 +656,7 @@ export function ProjectsScreen({
         >
           <div className={styles.dialogHead}>
             <strong>New project</strong>
-            <small>A name, nothing else.</small>
+            <small>A project keeps maps, workflows and data together. It is also what you share with people.</small>
           </div>
           <NameField
             label="Name"

@@ -43,7 +43,11 @@ async function readPeople(id: string): Promise<ProjectPersonWire[] | null> {
 
 function resolve(id: string): Promise<ProjectPersonWire[] | null> {
   const known = cache.get(id);
-  if (known) return Promise.resolve(known);
+  return known ? Promise.resolve(known) : ask(id);
+}
+
+/** Asks the server, sharing a read of the same project already on its way. */
+function ask(id: string): Promise<ProjectPersonWire[] | null> {
   const pending = inflight.get(id);
   if (pending) return pending;
   const started = generation;
@@ -94,4 +98,52 @@ export function useProjectPeople(ids: readonly string[]): Map<string, ProjectPer
     };
   }, [key]);
   return known;
+}
+
+/** How the read of a project's people stands. */
+export type PeopleRead =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; people: readonly ProjectPersonWire[] };
+const LOADING: PeopleRead = { status: "loading" };
+/** The people, once they are known. */
+export const peopleRead = (read: PeopleRead | undefined) => (read?.status === "ready" ? read.people : undefined);
+
+/** The people of each project asked for, asked of the server again whenever
+ * this mounts and whenever they change: for a page that says who is about to
+ * see something, where an hour-old answer would be a wrong one. Until the new
+ * answer lands they are loading, whatever the page held before. */
+export function useProjectPeopleNow(ids: readonly string[]): ReadonlyMap<string, PeopleRead> {
+  const key = useMemo(() => [...new Set(ids)].sort().join("\n"), [ids]);
+  const [answers, setAnswers] = useState<ReadonlyMap<string, PeopleRead>>(new Map());
+  useEffect(() => {
+    const wanted = key ? key.split("\n") : [];
+    if (wanted.length === 0) return;
+    let round = 0;
+    const settle = (mine: number, id: string, answer: PeopleRead) => {
+      if (mine === round) setAnswers((current) => new Map(current).set(id, answer));
+    };
+    const read = () => {
+      const mine = ++round;
+      for (const id of wanted) {
+        void ask(id).then((people) => settle(mine, id, people ? { status: "ready", people } : { status: "failed" }));
+      }
+    };
+    const again = () => {
+      setAnswers(new Map());
+      read();
+    };
+    read();
+    window.addEventListener(PEOPLE_CHANGED_EVENT, again);
+    return () => {
+      round = -1;
+      window.removeEventListener(PEOPLE_CHANGED_EVENT, again);
+      // Asked for again later, they are asked of the server again.
+      setAnswers(new Map());
+    };
+  }, [key]);
+  return useMemo(
+    () => new Map((key ? key.split("\n") : []).map((id) => [id, answers.get(id) ?? LOADING])),
+    [key, answers],
+  );
 }

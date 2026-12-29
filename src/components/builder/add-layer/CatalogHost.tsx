@@ -2,13 +2,14 @@
 
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { PersonLabel } from "../../sharing/people";
-import type { FailureKey } from "../use-mutation-lane";
+import type { KeptChanges } from "../builder-drafts";
+import { whyRefused } from "../unsaved/refused-save";
 import type { useLayerSourceCoordinator } from "../use-layer-source-coordinator";
 import { AddLayerCatalogPortal } from "./AddLayerCatalogPortal";
 
 /**
  * The builder's catalog mount (the decomposition rule): the
- * coordinator's handoffs, the edit lane's mirrored failure, the map's
+ * coordinator's handoffs, why a new SQL was refused, the map's
  * project — the import context and the filter's default scope — and the
  * map's SQL home and owner, by which the catalogue names datasets as the
  * map's SQL types them, assembled here so MapBuilder only states what it
@@ -16,12 +17,13 @@ import { AddLayerCatalogPortal } from "./AddLayerCatalogPortal";
  */
 export function CatalogHost({
   sources,
-  failures,
+  kept,
   map,
   projectId,
 }: {
   sources: ReturnType<typeof useLayerSourceCoordinator>;
-  failures: Partial<Record<FailureKey, string>>;
+  /** What was refused and stands on the page, a new SQL among it. */
+  kept: KeptChanges | null;
   map: MapWithLayers;
   projectId: string | null;
 }) {
@@ -29,6 +31,7 @@ export function CatalogHost({
   const presence = map as { home?: string; owner?: PersonLabel };
   const { catalogRequest } = sources;
   if (catalogRequest === null) return null;
+  const refused = catalogRequest.kind === "edit" ? kept?.lanes.find((lane) => lane.layerId === catalogRequest.layerId) : undefined;
   return (
     <AddLayerCatalogPortal
       portalRoot={document.body}
@@ -37,11 +40,7 @@ export function CatalogHost({
       onDismissedOutcome={sources.showNotice}
       createLayer={sources.createLayerInline}
       updateLayer={sources.updateCatalogLayerSql}
-      updateFailure={
-        catalogRequest.kind === "edit"
-          ? (failures[`layer:${catalogRequest.layerId}`] ?? null)
-          : null
-      }
+      updateFailure={refused ? whyRefused(refused.reason) : null}
       onTableImported={sources.onCatalogTableImported}
       onPostgisTableImported={sources.onPostgisTableImported}
       setPendingSkips={sources.setPendingSkips}

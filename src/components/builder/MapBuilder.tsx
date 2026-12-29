@@ -354,7 +354,7 @@ function BuilderEditor({
                 separateHistoryStep: true,
               });
         if (mutations.sequence.stale) return false;
-        const authoritative = updated ?? authoritativeLayersRef.current[layerId];
+        const authoritative = updated ?? heldLayer(layerId);
         if (heatmapPreviewVersionRef.current[layerId] === version) {
           delete heatmapDraftVizRef.current[layerId];
           delete heatmapFieldVersionRef.current[layerId];
@@ -384,7 +384,7 @@ function BuilderEditor({
       })();
       return result;
     },
-    [heldLayer, authoritativeLayersRef, patchLayer, mutations.sequence],
+    [heldLayer, patchLayer, mutations.sequence],
   );
 
   const previewAggregationViz = useCallback(
@@ -635,7 +635,7 @@ function BuilderEditor({
   // camera and its fitting) lives in use-map-presentation.ts and draws
   // through MapPresentation; authoring's drafts arrive as its inputs.
   const presentation = useMapPresentation({
-    map,
+    map: states.drawn,
     renders,
     rendersRef,
     mapRef: serverMapRef,
@@ -1007,7 +1007,7 @@ function BuilderEditor({
       )}
 
       <CatalogHost
-        sources={layerSources} failures={failures}
+        sources={layerSources} kept={mutations.kept}
         map={map}
         projectId={mapProjectId}
       />

@@ -100,6 +100,8 @@ const noop = () => {};
 const cases: [string, ReactNode][] = [
   ["a map's chips", <MapCard key="m" map={map} owner={null} />],
   ["a workflow's chips", <WorkflowCard key="w" workflow={flow} lastRun={null} groupOf={() => null} owner={null} />],
+  ["a map's chips on a project's page", <MapCard key="mp" map={map} owner={null} onProject />],
+  ["a workflow's chips on a project's page", <WorkflowCard key="wp" workflow={flow} lastRun={null} groupOf={() => null} owner={null} onProject />],
   ["a dataset's chips", <TableCard key="t" table={table} index={0}
     actions={{ table, onOpen: noop, onQuery: noop, onAddToMap: noop, onFile: noop, onDelete: noop }} />],
   ["a project's counts", projectCard(project({ mapCount: 2, tableCount: 1, sizeBytes: 4096 }))],
@@ -108,7 +110,7 @@ const cases: [string, ReactNode][] = [
 
 it.each(cases)("sets %s the same distance under the card's name", async (_name, card) => {
   await act(async () => root.render(<SignedIn account={ada}>{card}</SignedIn>));
-  const top = container.querySelectorAll("div").find((d) => /_cardTop_/.test(d.className))!;
+  const top = container.querySelectorAll("div").find((d) => /_(cardTop|nameAlone)_/.test(d.className))!;
   const lines = top.parentElement!.children;
   const info = lines[lines.indexOf(top) + 1];
   expect(info, "a line under the name").toBeTruthy();

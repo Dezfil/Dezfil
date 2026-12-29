@@ -10,8 +10,8 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 /**
  * The empty project's recent list as Bo reads it. Ada's map sits in Berlin,
  * a project Bo only views; Bo's own map sits in Atlas. Ada and Bo each own a
- * `roads` of one row. Bo may move or add only his own work: Ada's rows offer
- * neither and carry her owner pill, so the two `roads` never look the same.
+ * `roads` of one row. Bo may move or add only his own work, so Ada's is not
+ * listed: no row is one he cannot add.
  */
 
 vi.mock("../MapStrip", () => ({ MapStrip: () => null }));
@@ -56,7 +56,7 @@ const mount = () => act(async () => {
   root.render(
     <SignedIn account={bo}>
       <EmptyHome pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
-        projectId="home" projectName="Home" instanceName={null} catalogue={catalogue} exclude={none} names={names}
+        projectId="home" projectName="Home" catalogue={catalogue} exclude={none} names={names}
         groupOf={() => null} busyId={null} creatingMap={false} onAdd={vi.fn()} onNewMap={vi.fn()}
         onNewWorkflow={vi.fn()} onAddData={vi.fn()} onRetryCatalogue={vi.fn()}
       />
@@ -64,23 +64,17 @@ const mount = () => act(async () => {
   );
   await new Promise((r) => setTimeout(r, 0));
 });
-/** The rows newest first: Ada's map, Bo's map, Ada's roads, Bo's roads. */
-const ORDER = ["m-ada", "m-bo", "t-ada", "t-bo"];
+/** The rows newest first: Bo's map, Bo's roads. */
+const ORDER = ["m-bo", "t-bo"];
 const row = (id: string) => container.querySelectorAll("[data-recent-row]")[ORDER.indexOf(id)] ?? null;
 const action = (id: string) => row(id)?.querySelector("[data-recent-action]")?.getAttribute("data-recent-action") ?? null;
-const pill = (id: string) => row(id)?.querySelector("[data-owner-pill]")?.getAttribute("data-owner-pill") ?? null;
 
 describe("the empty project's recent list for a member", () => {
-  it("offers Move and Add on the reader's own work alone", async () => {
+  it("lists the reader's own work alone, with Move or Add on every row", async () => {
     await mount();
-    expect(container.querySelectorAll("[data-recent-name]").map((name) => name.textContent)).toEqual(["Survey", "Depot", "roads", "roads"]);
-    expect(["m-ada", "m-bo", "t-ada", "t-bo"].map(action)).toEqual([null, "move", null, "add"]);
-  });
-
-  it("marks someone else's work with its owner's pill, so two people's roads differ", async () => {
-    await mount();
-    expect(["m-ada", "m-bo", "t-ada", "t-bo"].map(pill)).toEqual(["ada", null, "ada", null]);
-    expect(row("t-ada")?.querySelector("[data-recent-name]")?.textContent).toBe("roads");
+    expect(container.querySelectorAll("[data-recent-name]").map((name) => name.textContent)).toEqual(["Depot", "roads"]);
+    expect(ORDER.map(action)).toEqual(["move", "add"]);
+    expect(container.querySelectorAll("[data-owner-pill]")).toHaveLength(0);
   });
 
   it("counts one row as a row", async () => {

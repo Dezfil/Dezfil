@@ -587,9 +587,9 @@
   {
     "file": "src/components/projects/AddToProjectDialog.module.css",
     "rule": "cursor",
-    "value": ".pRow[data-current]",
+    "value": ".pRow[data-off]",
     "count": 1,
-    "exception": "census: correct - a label around a radio that is disabled when current"
+    "exception": "census: correct - a label around a radio that is disabled while the project cannot be picked"
   },
   {
     "file": "src/components/settings/LookPictures.module.css",

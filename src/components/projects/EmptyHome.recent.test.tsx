@@ -10,13 +10,13 @@ import { EmptyHome } from "./EmptyHome";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
- * The empty project's recent card as Bo reads it at 15:00: Ada's map Survey
- * in Berlin changed by her at 14:00, his unfiled workflow Flow at 13:00, his
- * dataset roads in Atlas and in a project he no longer reaches at 12:00,
- * and his map Depot in Atlas at 11:00, changed by no account the record
- * names. Each row says its kind, its name, someone else's owner, where it
- * lives, one fact and who changed it when (the time alone for a dataset),
- * and offers Add or Move on Bo's own work alone.
+ * The empty project's recent card as Bo reads it at 15:00: his unfiled
+ * workflow Flow changed at 13:00, his dataset roads in Atlas and in a
+ * project he is not in at 12:00, and his map Depot in Atlas at 11:00,
+ * changed by no account the record names. Ada's map Survey, the newest of
+ * all, is not his to add and is not listed. Each row says its kind, its
+ * name, where it lives, one fact and who changed it when (the time alone
+ * for a dataset), and offers Add or Move.
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -70,12 +70,12 @@ afterEach(() => {
 const props = {
   onAdd: vi.fn(), onNewMap: vi.fn(), onNewWorkflow: vi.fn(), onAddData: vi.fn(), onRetryCatalogue: vi.fn(),
 };
-const mount = (catalogue: CatalogueState, over: { busyId?: string | null; instanceName?: string | null } = {}) =>
+const mount = (catalogue: CatalogueState, over: { busyId?: string | null } = {}) =>
   act(async () => {
     root.render(
       <SignedIn account={bo}>
         <EmptyHome pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
-          projectId="home" projectName="Home" instanceName={over.instanceName === undefined ? "Stadtwerke" : over.instanceName}
+          projectId="home" projectName="Home"
           catalogue={catalogue} exclude={none} names={names} groupOf={() => null} busyId={over.busyId ?? null}
           creatingMap={false} {...props}
         />
@@ -87,29 +87,26 @@ const text = (el: HostElement | null | undefined) => el?.textContent ?? null;
 const button = (label: string) => container.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === label);
 
 describe("the empty project's recent rows", () => {
-  it("say the kind, the name, someone else's owner, where it lives, one fact and who changed it when", async () => {
+  it("say the kind, the name, where it lives, one fact and who changed it when", async () => {
     await mount(WORLD);
-    expect(rows().map((r) => r.getAttribute("data-recent-row"))).toEqual(["map", "workflow", "dataset", "map"]);
-    expect(rows().map((r) => text(r.querySelector("[data-recent-kind]")))).toEqual(["Map", "Workflow", "Dataset", "Map"]);
-    expect(rows().map((r) => text(r.querySelector("[data-recent-name]")))).toEqual(["Survey", "Flow", "roads", "Depot"]);
-    expect(rows().map((r) => r.querySelector("[data-owner-pill]")?.getAttribute("data-owner-pill") ?? null)).toEqual(["ada", null, null, null]);
-    expect(rows()[0].querySelector("[data-owner-pill]")?.getAttribute("data-placement")).toBe("inline");
+    expect(rows().map((r) => r.getAttribute("data-recent-row"))).toEqual(["workflow", "dataset", "map"]);
+    expect(rows().map((r) => text(r.querySelector("[data-recent-kind]")))).toEqual(["Workflow", "Dataset", "Map"]);
+    expect(rows().map((r) => text(r.querySelector("[data-recent-name]")))).toEqual(["Flow", "roads", "Depot"]);
     expect(rows().map((r) => text(r.querySelector("[data-recent-where]")))).toEqual([
-      "in Berlin", "not in a project", "in Atlas, a project you no longer reach", "in Atlas",
+      "not in a project", "in Atlas, a project you’re not in", "in Atlas",
     ]);
     expect(rows().map((r) => text(r.querySelector("[data-recent-meta]")))).toEqual([
-      "in Berlin·2 layers·Ada · 1 h ago",
       "not in a project·3 nodes·2 h ago",
-      "in Atlas, a project you no longer reach·1,860 rows · Points·3 h ago",
+      "in Atlas, a project you’re not in·1,860 rows · Points·3 h ago",
       "in Atlas·1 layer·Unknown · 4 h ago",
     ]);
-    expect(rows().map((r) => r.querySelector("[data-last-changed]") !== null)).toEqual([true, true, false, true]);
+    expect(rows().map((r) => r.querySelector("[data-last-changed]") !== null)).toEqual([true, false, true]);
   });
 
-  it("offer Add on one's own unfiled or dataset row, Move on one's own filed map or workflow, nothing on someone else's", async () => {
+  it("offer Add on an unfiled or a dataset row, Move on a filed map or workflow", async () => {
     await mount(WORLD);
-    expect(rows().map((r) => r.querySelector("[data-recent-action]")?.getAttribute("data-recent-action") ?? null)).toEqual([null, "add", "add", "move"]);
-    expect(rows().map((r) => r.querySelector("button")?.getAttribute("aria-label") ?? null)).toEqual([null, "Add Flow", "Add roads", "Move Depot"]);
+    expect(rows().map((r) => r.querySelector("[data-recent-action]")?.getAttribute("data-recent-action") ?? null)).toEqual(["add", "add", "move"]);
+    expect(rows().map((r) => r.querySelector("button")?.getAttribute("aria-label") ?? null)).toEqual(["Add Flow", "Add roads", "Move Depot"]);
     await act(async () => button("Add Flow")!.click());
     expect(props.onAdd).toHaveBeenCalledTimes(1);
     expect(props.onAdd.mock.calls[0][0]).toMatchObject({ kind: "workflow", id: "w-bo", name: "Flow" });
@@ -130,28 +127,26 @@ describe("the empty project's recent rows", () => {
 });
 
 describe("the empty project's recent card", () => {
-  it("heads by the instance and says none of the rows is in the project", async () => {
+  it("heads what can be added by the project", async () => {
     await mount(WORLD);
-    expect(text(container.querySelector("[data-recent-heading]"))).toBe("Recent in Stadtwerke");
-    expect(text(container.querySelector("[data-recent-hint]"))).toBe("none of these is in Home");
+    expect(text(container.querySelector("[data-recent-heading]"))).toBe("Recent work you can add to Home");
   });
 
-  it("heads plainly for an unnamed instance and says when nothing is recent, without the hint", async () => {
-    await mount(ready({ maps: [], workflows: [], tables: [] }), { instanceName: null });
-    expect(text(container.querySelector("[data-recent-heading]"))).toBe("Recent");
-    expect(text(container.querySelector("[data-recent-none]"))).toBe("Nothing recent yet.");
-    expect(container.querySelector("[data-recent-hint]")).toBeNull();
+  it("says when there is nothing of one's own to add, whatever others made", async () => {
+    await mount(ready({ maps: [map("m-ada", "Survey", ada, "berlin", "2026-10-02T14:00:00Z", ada)], workflows: [], tables: [] }));
+    expect(text(container.querySelector("[data-recent-none]"))).toBe("You have no work outside this project yet.");
+    expect(rows()).toHaveLength(0);
   });
 
   it("says it is loading, then a failure with Try again, and nothing before the read starts", async () => {
     await mount({ status: "pending" });
-    expect(text(container.querySelector("[data-recent]"))).toBe("Recent in StadtwerkeLoading recent items…");
+    expect(text(container.querySelector("[data-recent]"))).toBe("Recent work you can add to HomeLoading recent items…");
     await mount({ status: "failed", error: "The workspace couldn't be read." });
     expect(text(container.querySelector('[role="alert"]'))).toContain("The workspace couldn't be read.");
     await act(async () => container.querySelectorAll("button").find((b) => b.textContent === "Try again")!.click());
     expect(props.onRetryCatalogue).toHaveBeenCalledTimes(1);
     await mount({ status: "idle" });
-    expect(text(container.querySelector("[data-recent]"))).toBe("Recent in Stadtwerke");
+    expect(text(container.querySelector("[data-recent]"))).toBe("Recent work you can add to Home");
     expect(rows()).toHaveLength(0);
   });
 });

@@ -13,7 +13,7 @@ import {
   IconList,
 } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
-import { contributePath, releasePath, useInstanceName } from "../shell/path-model";
+import { contributePath, releasePath } from "../shell/path-model";
 import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
@@ -24,15 +24,17 @@ import { useUnsavedNote } from "../unsaved-note";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
-import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Spinner } from "../Spinner";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
 import { AttentionArea } from "./AttentionArea";
+import { DeleteProjectDialog } from "./DeleteProjectDialog";
 import { EmptyHome } from "./EmptyHome";
+import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
+import { ReadOnlyNote } from "./ReadOnlyNote";
 import { HomeSections, type HomeView } from "./HomeSections";
 import { KindIcon } from "./ProjectPicture";
 import { ProjectCrumbTail } from "../shell/ProjectCrumbTail";
@@ -44,7 +46,9 @@ import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
 import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { useSignedInSqlName } from "../sharing/signed-in";
-import { LeaveProjectDialog, ownsFiledWork } from "./LeaveProjectDialog";
+import { LeaveProjectDialog } from "./LeaveProjectDialog";
+import { ownPages } from "./leaving";
+import { ProjectNotice } from "./ProjectNotice";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
 import {
@@ -100,7 +104,7 @@ export function ProjectHomeScreen({ id, files, pictureBasemaps, rendererNotice }
   return <ProjectHomeVisit key={id} id={id} home={home} files={files} pictureBasemaps={pictureBasemaps} rendererNotice={rendererNotice} />;
 }
 
-function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: {
+function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, rendererNotice }: {
   id: string;
   home: ReturnType<typeof useProjectHome>;
   files: boolean;
@@ -138,7 +142,6 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   const [stale, setStale] = useState(false);
   // The project-first picker (behaviors 11 and 12, page 23).
   const [picking, setPicking] = useState(false);
-  const instanceName = useInstanceName();
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -153,11 +156,16 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   useUnsavedNote(nameDraft !== null || noteDraft !== null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   // After a successful delete the route is dead: nothing repaints while
   // the navigation lands.
   const [left, setLeft] = useState(false);
 
   const world = state.status === "ready" ? state.value : null;
+  // The page was served before the project was read: an owner deactivated
+  // since then takes the offers away as well.
+  const frozen = world?.record.ownerDeactivated === true;
+  const files = filesAsServed && !frozen;
   // Dialog callbacks belong to the render that opened them. A late result
   // must not post its notice in a different project or a later visit.
   const renderedAction = beginAction();
@@ -414,7 +422,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
   const hasContent = maps.length + workflows.length + tables.length > 0;
   // How the reader stands to the project, as its read says: its owner
   // keeps the whole head; its people get the role line, and renaming, the
-  // note stay the owner's; a member's menu holds Leave. Add to project, the picker and the
+  // note stay the owner's; a member's menu holds Leave. Add items, the picker and the
   // empty home's offers follow whether the reader may file here now.
   const role = record.role ?? "owner";
   const owns = role === "owner";
@@ -450,7 +458,7 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
               }}
             />
           ) : (
-            <h1>{record.name}</h1>
+            <h1 ref={titleRef} title={record.name}>{record.name}</h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
@@ -510,11 +518,12 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
               ))}
             </div>
           )}
+          {frozen && <ReadOnlyNote owner={record.owner} role={role} />}
         </div>
         <div className={styles.headActs} data-head-acts>
           {files && (
             <Button size="chrome" onClick={() => setPicking(true)}>
-              <IconFolderPlus /> Add to project
+              <IconFolderPlus /> Add items
             </Button>
           )}
           {hasContent && (
@@ -565,9 +574,11 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
         />
       )}
       {!exportNote ? null : typeof exportNote === "string" || exportNote.tone === "ok" ? (
-        <p className={styles.exportNote} role="status">
-          {typeof exportNote === "string" ? exportNote : exportNote.text}
-        </p>
+        <ProjectNotice
+          note={typeof exportNote === "string" ? { text: exportNote } : exportNote}
+          landing={titleRef}
+          onDismiss={() => setExportNote(null)}
+        />
       ) : (
         <ErrorNote tone={exportNote.tone} message={exportNote.text} onDismiss={() => setExportNote(null)} />
       )}
@@ -656,12 +667,11 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
             pictureBasemaps={pictureBasemaps}
           />
         ) : !files ? (
-          <p className={gallery.empty}>This project is empty.</p>
+          <EmptyProject owner={record.owner} ownerDeactivated={frozen} />
         ) : (
           <EmptyHome
             projectId={id}
             projectName={record.name}
-            instanceName={instanceName}
             catalogue={catalogue.state}
             exclude={exclude}
             names={names}
@@ -730,49 +740,25 @@ function ProjectHomeVisit({ id, home, files, pictureBasemaps, rendererNotice }: 
         <LeaveProjectDialog
           projectId={id}
           projectName={record.name}
-          ownsWork={ownsFiledWork(state.value, id, me)}
+          own={ownPages(state.value, id, me)}
+          tables={tables}
           onClose={() => setLeaving(false)}
-          onDone={(notice) => {
+          onDone={(note) => {
             if (!ownsAction(renderedAction)) return;
-            departure.remember(notice);
+            departure.remember(note);
             setLeft(true);
             router.push("/projects");
           }}
         />
       )}
       {confirmingDelete && (
-        <Dialog
-          label="Delete project"
-          onClose={() => {
-            if (!deleting) setConfirmingDelete(false);
-          }}
-          className={styles.dialog}
-        >
-          <div className={styles.dialogHead}>
-            <strong>Delete {record.name}?</strong>
-            <small>
-              The project dissolves: its maps and workflows stay, unfiled; a
-              dataset shared with another project keeps that membership.
-              Nothing is deleted but the project itself.
-            </small>
-          </div>
-          <div className={styles.dialogFoot}>
-            <Button
-              variant="quiet"
-              onClick={() => setConfirmingDelete(false)}
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void dissolve()}
-              busy={deleting}
-            >
-              Delete project
-            </Button>
-          </div>
-        </Dialog>
+        <DeleteProjectDialog
+          projectId={id}
+          projectName={record.name}
+          deleting={deleting}
+          onClose={() => setConfirmingDelete(false)}
+          onDelete={() => void dissolve()}
+        />
       )}
     </div>
   );

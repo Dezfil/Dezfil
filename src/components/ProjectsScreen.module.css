@@ -1,6 +1,6 @@
 /* The Projects list: the screen shell in
    the sibling lists' metric, the four-tile mosaic strip, the counts
-   row, the unfiled summary and the New-project dialog. */
+   row, the line on what is in no project and the New-project dialog. */
 
 .screen {
   display: flex;
@@ -149,7 +149,13 @@
   color: var(--fg);
 }
 
-/* The unfiled summary (spec; the link lands) ---- */
+/* The new-project tile's line, clear of the tile's dashed edge where it wraps. */
+.tileLine {
+  padding: 0 16px;
+  line-height: 1.5;
+}
+
+/* ---- what is in no project ---- */
 
 .unfiled {
   display: flex;
@@ -192,6 +198,7 @@
 .dialogHead small {
   color: var(--fg-muted);
   font-size: 12px;
+  line-height: 1.5;
 }
 
 .foot {
@@ -199,17 +206,4 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 18px 16px;
-}
-
-/* The export outcome: the host owns the notice the
-   closing dialog cannot keep. */
-.exportNote {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
-  font-size: var(--text-body);
-  color: var(--fg-muted);
-  font-variant-numeric: tabular-nums;
 }

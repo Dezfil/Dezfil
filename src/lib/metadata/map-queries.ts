@@ -30,13 +30,14 @@ type StandingRow = { owner_id: string; home_account_id: string | null; project_i
 const standingOf = (row: StandingRow): MapStanding =>
   ({ ownerId: row.owner_id, homeId: row.home_account_id, projectId: row.project_id });
 
-/** The maps an account reaches, most recent first: its own, and every map
- * filed in a project it owns or belongs to. The rows are selected through
- * the reach rule before anything is decoded. */
+/** The maps an account reaches: its own, and every map filed in a project it
+ * owns or belongs to. Most recent first, and by identity where two are as
+ * recent: a project's archive numbers maps of one name in the same order. The
+ * rows are selected through the reach rule before anything is decoded. */
 export function listReachableMaps(scope: AccountScope, db: Database = metadataDb()): (MapStanding & { map: MapRecord })[] {
   const me = requireAccountScope(scope, db);
   const rows = db.prepare(`SELECT * FROM maps WHERE (owner_id = @me OR project_id IN (${REACHED_PROJECTS})) AND owner_id IN (SELECT id FROM accounts WHERE status NOT IN ('deleting', 'deleted'))
-    ORDER BY created_at DESC`).all({ me }) as (MapRow & StandingRow)[];
+    ORDER BY created_at DESC, id DESC`).all({ me }) as (MapRow & StandingRow)[];
   return rows.map(row => ({ map: mapFromRow(row), ...standingOf(row) }));
 }
 

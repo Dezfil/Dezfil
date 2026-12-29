@@ -531,7 +531,7 @@ export function TablesScreen({
           onWithdrawn={({ projectIds, refusal }) => {
             const tableId = filing.id;
             setFiling(null);
-            // Out of the projects one no longer reaches: the dataset keeps
+            // Out of the projects one is not in: the dataset keeps
             // its other memberships, before the reconciling read answers.
             const out = (t: TableListing) =>
               t.id === tableId

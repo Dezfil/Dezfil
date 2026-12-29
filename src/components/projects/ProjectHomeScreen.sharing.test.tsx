@@ -9,9 +9,10 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 /**
  * A shared project's home, as its people see it: one quiet line under the
  * name (the owner's initials, one's role, whose project it is); an Editor
- * keeps Add to project and Export, a Viewer has Export; both can Leave. Neither gets
+ * keeps Add items and Export, a Viewer has Export; both can Leave. Neither gets
  * renaming (in the head or the header path), the note's edit or the
- * owner's menu items. The owner's home is unchanged.
+ * owner's menu items. While the owner is deactivated the page says why
+ * nobody can add to it. The owner's home is unchanged.
  */
 
 const home = vi.hoisted(() => ({ record: null as unknown, crumb: "", people: null as unknown, empty: false }));
@@ -48,14 +49,14 @@ vi.mock("./home-read", async (original) => ({
 }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
-const record = (role: "owner" | "editor" | "viewer"): ProjectRecordWire => ({
+const record = (role: "owner" | "editor" | "viewer", ownerDeactivated: boolean): ProjectRecordWire => ({
   id: "berlin", name: "Berlin housing study", note: "Where rent pressure meets the tram.",
-  createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-02T00:00:00Z", role, owner: ada,
+  createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-02T00:00:00Z", role, owner: ada, ownerDeactivated,
 });
 /** `files`: whether the reader may file into the project now, as the page
  * asks the server: an owner or an Editor of a project whose owner is active. */
-const render = (role: "owner" | "editor" | "viewer", files = role !== "viewer") => {
-  home.record = record(role);
+const render = (role: "owner" | "editor" | "viewer", files = role !== "viewer", ownerDeactivated = false) => {
+  home.record = record(role, ownerDeactivated);
   home.crumb = "";
   return renderToStaticMarkup(
     <SignedIn account={{ name: "Bo Lindqvist", sqlName: "bo" }}>
@@ -65,11 +66,11 @@ const render = (role: "owner" | "editor" | "viewer", files = role !== "viewer") 
 };
 
 describe("a shared project's home", () => {
-  it("gives an Editor the role line, Add to project and Export, and nothing of the owner's", () => {
+  it("gives an Editor the role line, Add items and Export, and nothing of the owner's", () => {
     const html = render("editor");
     expect(html).toContain('data-role-line="editor"');
     expect(html).toContain("Ada Okafor’s project");
-    expect(html).toContain("Add to project");
+    expect(html).toContain("Add items");
     expect(html).toContain("Export project");
     expect(html).toContain('aria-label="More"');
     expect(html).not.toContain(">Edit<");
@@ -88,31 +89,56 @@ describe("a shared project's home", () => {
     expect(html).toContain('data-role-line="viewer"');
     expect(html).toContain("<b>Viewer</b>");
     expect(html).toContain("Export project");
-    expect(html).not.toContain("Add to project");
+    expect(html).not.toContain("Add items");
     expect(html).toContain('aria-label="More"');
     expect(html).not.toContain(">Edit<");
     expect(home.crumb).toBe("plain:Berlin housing study");
   });
 
-  it("offers an Editor no Add to project while the project's owner is deactivated", () => {
-    const html = render("editor", false);
-    expect(html).toContain('data-role-line="editor"');
-    expect(html).toContain("Export project");
-    expect(html).not.toContain("Add to project");
+  it("offers an Editor no Add items while the project's owner is deactivated", () => {
+    // Whether the page was served before that or after.
+    for (const files of [false, true]) {
+      const html = render("editor", files, true);
+      expect(html).toContain('data-role-line="editor"');
+      expect(html).toContain("Export project");
+      expect(html).not.toContain("Add items");
+    }
+  });
+
+  it("says under the facts why nobody can add to a project whose owner is deactivated, and what the reader still can", () => {
+    const note = (html: string) => /data-project-read-only[^>]*>(.*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, "");
+    const nobody = "Read-only for now. Ada Okafor’s account is deactivated, so nobody can change their maps and workflows or add to this project.";
+    expect(note(render("editor", false, true))).toBe(`${nobody} You can still open the maps and run the workflows.`);
+    expect(note(render("viewer", false, true))).toBe(`${nobody} You can still open the maps.`);
+    for (const role of ["owner", "editor", "viewer"] as const) expect(note(render(role))).toBeUndefined();
+    const html = render("viewer", false, true);
+    expect(html.indexOf("data-facts")).toBeLessThan(html.indexOf("data-project-read-only"));
   });
 
   it("offers nothing to add to an empty project while its owner is deactivated", () => {
     home.empty = true;
     const open = render("editor");
-    const frozen = render("editor", false);
+    const frozen = render("editor", false, true);
     home.empty = false;
     expect(open).toContain("data-recent");
     expect(frozen).not.toContain("data-recent");
-    expect(frozen).not.toContain("data-empty-plate");
-    expect(frozen).toContain("This project is empty.");
+    expect(frozen).toContain("This project is empty");
+    // The note above says why; nobody adds anything now.
+    expect(frozen).not.toContain("show up here");
   });
 
-  it("gives the owner the Share action beside Add to project and Export project", () => {
+  it("tells a Viewer of an empty project who fills it, and offers nothing", () => {
+    home.empty = true;
+    const html = render("viewer");
+    home.empty = false;
+    const plate = html.slice(html.indexOf("data-empty-plate"));
+    expect(plate).toContain("This project is empty");
+    expect(plate).toContain("Maps, workflows and data show up here when Ada Okafor or an Editor adds them.");
+    expect(plate).not.toContain("<button");
+    expect(html).not.toContain("data-recent");
+  });
+
+  it("gives the owner the Share action beside Add items and Export project", () => {
     const html = render("owner");
     expect(html).toContain("data-share-action");
     expect(html.indexOf("Export project")).toBeLessThan(html.indexOf("data-share-action"));
@@ -150,7 +176,7 @@ describe("a shared project's home", () => {
   it("leaves the owner's home as it was", () => {
     const html = render("owner");
     expect(html).not.toContain("data-role-line");
-    expect(html).toContain("Add to project");
+    expect(html).toContain("Add items");
     expect(html).toContain(">Edit<");
     expect(html).toContain('aria-label="More"');
     expect(home.crumb).toBe("renaming");

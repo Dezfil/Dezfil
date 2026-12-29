@@ -18,7 +18,7 @@ it("names token reach and the limit of the browser connection check", () => {
   expect(html).toContain("API contract and edit revisions");
 });
 it("keeps ownership and discard surprises on the surfaces where they occur", () => {
-  expect(readFileSync("src/components/sharing/ShareDialog.tsx", "utf8")).toContain("Items keep their owners.");
+  expect(readFileSync("src/components/sharing/share-model.ts", "utf8")).toContain("Every item keeps its owner.");
   expect(readFileSync("src/components/document-states/StaleDocumentCard.tsx", "utf8")).toContain("Reload and drop your changes?");
   expect(readFileSync("src/components/projects/EmptyHome.tsx", "utf8")).not.toContain("Reading the workspace");
 });

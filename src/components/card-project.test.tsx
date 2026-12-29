@@ -200,11 +200,11 @@ describe.each(screens.map((s) => [s.page, s] as const))("the %s page's card foot
     expect(face.querySelectorAll("path").some((p) => p.getAttribute("d") === FOLDER)).toBe(false);
   });
 
-  it("keeps the glyph for a project the reader no longer reaches, said without its name", async () => {
+  it("keeps the glyph for a project the reader is not in, said without its name", async () => {
     await open(render());
     const { rest: [tag] } = parts(cardOf(gone).footer);
-    expect(tag.getAttribute("aria-label")).toBe("Project: a project you no longer reach");
-    expect(tag.textContent).toBe("a project you no longer reach");
+    expect(tag.getAttribute("aria-label")).toBe("Project: a project you’re not in");
+    expect(tag.textContent).toBe("a project you’re not in");
     expect(tag.querySelector("path")?.getAttribute("d")).toBe(FOLDER);
   });
 

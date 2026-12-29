@@ -167,7 +167,7 @@ export function ProjectCard({
           </div>
           <CountsRow project={p} workflowCount={workflowCount} />
           {p.note && (
-            <div className={styles.note} data-note>
+            <div className={styles.note} title={p.note} data-note>
               {p.note}
             </div>
           )}

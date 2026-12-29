@@ -1,0 +1,50 @@
+/* The note about a project: a quiet panel, the page it leads to and a
+   cross. */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.text {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.open {
+  flex: none;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.open:hover {
+  color: var(--accent-bright);
+}
+
+.dismiss {
+  margin: -1px 0 0 auto;
+}
+
+/* On a phone the link has a line of its own under the words. */
+@media (max-width: 700px) {
+  .notice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .open {
+    grid-row: 2;
+    justify-self: start;
+  }
+}

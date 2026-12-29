@@ -11,6 +11,24 @@ article.itemCard:focus-within [class*="cardWhen"] {
   opacity: 1;
 }
 
+/* On a project's page the name has its line to itself, and who changed the
+   item and when stands on the line under it. */
+.nameAlone {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
 .pubAct {
   display: inline-flex;
   align-items: center;

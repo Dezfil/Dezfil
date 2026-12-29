@@ -14,16 +14,41 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   ones you can reach (`otherOutputs`).
 - A map in the API, read or listed, says whether its owner's account is deactivated
   (`ownerDeactivated`).
+- A project in the API, read or listed, says whether its owner's account is deactivated
+  (`ownerDeactivated`).
 - Each step in a map's history answer names the layer or map it changed (`name`), a
   removed layer by the name it had.
 
 ### Changed
 
+- The **Share** dialog says what the picked role allows, and that the people are loading.
+  A change that did not go through says first what did not happen, such as "Ilse Brandt
+  wasn’t added.", then why.
+- Handing a project over has one name, **Make owner…**, in the new owner's role menu. It
+  says what they can do then, and that only they can make you the owner again.
+- A project whose owner's account is deactivated says that it is read-only for now, and
+  what you can still do in it. Its empty lists give the same reason and offer nothing to
+  add.
+- An empty project says who fills it, for whoever cannot add to it.
+- The question before a shared project is deleted names who loses access to it. On
+  **Projects**, the second press says how many people do.
+- The **Projects** page and its **New project** dialog say what a project is for.
+- On a project's page a card's name has its line to itself, and who changed the item and
+  when stands under it. A workflow that never ran says so once.
+- The faces beside "Shared with" on a project's page no longer overlap.
+- The question before you leave a project names which of your own maps and workflows lose
+  data by it. A leaving that failed says so in the dialog, and only when that is certain.
+- After you left a project, the note on **Projects** stands above the list and says where
+  you still find your own work from it. The notes about projects can be dismissed.
+- The button on a project's page that opens the picker is named **Add items**.
 - When somebody saved a map before you, the map names them and what of yours is not saved.
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
   your changes one by one, with your texts to copy.
-- A save on a map that failed says so in a card over the map, with the reason and what
-  went back. It was a note at the foot of a panel.
+- A save on a map that failed keeps your change on the page, marked **unsaved**. A card over
+  the map says why it failed, and **Try again** sends exactly this change once more, on top
+  of what you saved since. **Dismiss** takes it back. It was a note at the foot of a panel,
+  and the change was gone.
+- **Saving…** is quiet grey. Amber is left for what is not saved.
 - Whoever may only view a map reads **View only** on it, with **Make a copy**. While its
   owner's account is deactivated, the map says that, and who can turn the account back on.
 - A layer whose dataset is not shared with you is no longer shown as an error. The panel,
@@ -72,9 +97,31 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the whole window was empty but for one line.
 - The sign of **Tools** is a wrench. It looked like a second search field.
 - On a map without a layer, **Add layer** is the green button and **Publish** a plain one.
+- **Add to a project** and **Move to another project** say who is in each project, and
+  under the list who will see what you put in and who will no longer see it. They counted
+  the maps, workflows and datasets of a project.
+- Under a dataset that a map draws and that does not go along, the same dialog says that
+  only people who can already open it will see its layer. A ticked workflow says which
+  project it leaves.
+- A project whose owner's account is deactivated can no longer be picked there.
+- The last button of the dialog reads **Move to** and the project's name when a map or
+  workflow is in a project already. It read **Add 4 items to**.
+- The window that puts work into a project says that it lists only your own, and an empty
+  tab says that other people add their own.
+- An empty project lists recent work of yours that you can add. It also listed other
+  people's, which you cannot.
+- A project you are not in is called that wherever your work is still in one: "a project
+  you’re not in".
+- The export of a project says whose each dataset is and whether a workflow or a tool made
+  it, and lists every file by the name it has in the zip.
 
 ### Fixed
 
+- When the server breaks over a change in the **Share** dialog, or its answer gets lost,
+  the dialog looks up what is stored before it says how the change went.
+- Of several people added at once, the ones that could not be added stay in the field.
+- **Viewer** and **Editor** in the **Share** dialog keep their height when the picked
+  people need a second line.
 - After a refused save on a map, a second change to the same layer put your earlier unsaved
   change back. Both now stay on the page.
 - A save the server broke over is looked up before the page says that it failed. If it was

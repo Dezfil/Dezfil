@@ -5,19 +5,33 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readApiError, readRecipes } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
-import { unreachedProjects } from "../scope/model";
+import type { PersonLabel } from "../sharing/people";
+import { useProjectPeopleNow } from "../sharing/use-project-people";
 import { invalidateProjects } from "../shell/use-project-name";
 import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
+import { PeopleIcon, WarnIcon } from "../ui/icons";
 import { Spinner } from "../Spinner";
+import {
+  CURRENT_WORD,
+  READ_ONLY_WORD,
+  accessLine,
+  missingLayerLine,
+  movesOutLine,
+  placeWords,
+  type Phrase,
+  type Place,
+} from "./access-model";
 import {
   addable,
   dialogTitle,
   dialogTitleParts,
   footer,
   initialSelection,
+  movesOnFiling,
+  notInNote,
   producersOf,
   resolveEnter,
   searchRows,
@@ -28,19 +42,20 @@ import {
   type FilingSubject,
 } from "./add-model";
 import { KindIcon } from "./ProjectPicture";
-import { EMPTY_WORD, contentsWords, workflowCounts } from "./model";
 import styles from "./AddToProjectDialog.module.css";
 
 /* The 14-A dialog: the picker
    over the checklist over the live footer. No destination is picked on
    open — it asks, it does not guess — and only the projects one may file
-   into are offered. The checklist offers one's own datasets and, apart
-   from them, the workflows of one's own that make them, each a box of its
-   own; another person's dependency is listed as not one's to add.
-   Submission is single-flight over the two shipped membership roads.
-   One's own subject still filed in a project one no longer reaches (one
-   was removed from it) says so, and takes it out of there in one press:
-   a withdrawal is always its owner's. */
+   into are offered, each with who is in it; one whose owner is deactivated
+   is shown and cannot be picked. A line under them says who will see what
+   is put in, and who will no longer. The checklist offers one's own
+   datasets and, apart from them, the workflows of one's own that make them,
+   each a box of its own; another person's dependency is listed as not one's
+   to add. Submission is single-flight over the two shipped membership roads.
+   One's own subject still filed in a project one is not in (one left it or
+   was removed from it) says so, and takes it out of there in one press: a
+   withdrawal is always its owner's. */
 
 const NAME_MAX = 120;
 
@@ -59,15 +74,17 @@ const SOURCE_WORDS: Record<string, string> = {
 interface ProjectRowWire {
   id: string;
   name: string;
-  mapCount: number;
-  tableCount: number;
   /** The reader's role: an owner or an Editor may file there. */
   role?: "owner" | "editor" | "viewer";
+  owner?: PersonLabel;
+  /** Nothing can be filed there while its owner's account is deactivated. */
+  ownerDeactivated?: boolean;
 }
 
+const isOwn = (p: ProjectRowWire) => p.role === undefined || p.role === "owner";
 /** A project one may file one's own work into: one's own, or one where one
  * is an Editor. */
-const mayFile = (p: ProjectRowWire) => p.role === undefined || p.role === "owner" || p.role === "editor";
+const mayFile = (p: ProjectRowWire) => isOwn(p) || p.role === "editor";
 
 const NOTHING: FilingSelection = { datasets: new Set(), workflows: new Set() };
 
@@ -89,10 +106,10 @@ type Reads =
       status: "ready";
       deps: DependencyWire[];
       projects: ProjectRowWire[];
-      /** Every project the reader reaches, filing rights or not. */
-      reached: Set<string>;
-      /** Each project's workflows, from the workflow-origin listing. */
-      workflows: Map<string, number>;
+      /** Every project the reader is in, filing rights or not. */
+      reached: Map<string, ProjectRowWire>;
+      /** The project each workflow is in, for those that may go along. */
+      workflowProjects: Map<string, string | null>;
     };
 
 export function AddToProjectDialog({
@@ -104,7 +121,7 @@ export function AddToProjectDialog({
   /** A map or, a workflow or a dataset. */
   subject: FilingSubject;
   onClose: () => void;
-  /** The subject was taken out of projects the reader no longer reaches:
+  /** The subject was taken out of projects the reader is not in:
    * their identities, for the caller's own truth-keeping, and the refusal
    * that stopped the rest, if one did after some were taken out. */
   onWithdrawn: (outcome: { projectIds: string[]; refusal?: string }) => void;
@@ -139,7 +156,8 @@ export function AddToProjectDialog({
     const mine = attempt;
     void (async () => {
       try {
-        // A dataset has no checklist: it needs no dependencies read.
+        // A dataset has no checklist: it needs neither its dependencies
+        // nor the workflows.
         const depsRead: Promise<DependencyWire[]> =
           subject.kind === "map"
             ? readJson<{ datasets: DependencyWire[] }>(
@@ -155,7 +173,7 @@ export function AddToProjectDialog({
         const [deps, listed, workflows] = await Promise.all([
           depsRead,
           readJson<ProjectRowWire[]>("/api/projects", "load the projects"),
-          readRecipes("workflow"),
+          subject.kind === "dataset" ? Promise.resolve([]) : readRecipes("workflow"),
         ]);
         if (cancelled) return;
         setAnswered({
@@ -164,8 +182,8 @@ export function AddToProjectDialog({
             status: "ready",
             deps,
             projects: listed.filter(mayFile),
-            reached: new Set(listed.map((p) => p.id)),
-            workflows: workflowCounts(workflows),
+            reached: new Map(listed.map((p) => [p.id, p])),
+            workflowProjects: new Map(workflows.map((w) => [w.id, w.projectId])),
           },
         });
         // One's own datasets start selected, and for a map the workflows of
@@ -218,8 +236,23 @@ export function AddToProjectDialog({
     [ready],
   );
   const selectable = useCallback(
-    (id: string) => !currentIds.has(id),
-    [currentIds],
+    (id: string) => !currentIds.has(id) && !ready?.reached.get(id)?.ownerDeactivated,
+    [currentIds, ready],
+  );
+  // Who is in one's own projects, and in no one else's: those say their
+  // owner, and nothing is asked about them.
+  const people = useProjectPeopleNow(
+    useMemo(() => [...(ready?.reached.values() ?? [])].filter(isOwn).map((p) => p.id), [ready]),
+  );
+  const placeOf = useCallback(
+    (id: string): Place => {
+      const project = ready?.reached.get(id);
+      if (!project) return { kind: "not-in" };
+      return isOwn(project)
+        ? { kind: "own", name: project.name, people: people.get(id) ?? { status: "loading" } }
+        : { kind: "theirs", name: project.name, owner: project.owner ?? null };
+    },
+    [ready, people],
   );
   const { shown, hits } = searchRows(
     ready?.projects ?? [],
@@ -232,13 +265,38 @@ export function AddToProjectDialog({
     destination,
     (id) => names.get(id) ?? null,
     subject.kind,
+    movesOnFiling(subject),
   );
   const canConfirm = ready !== null && foot.enabled && !submitting;
-  // Filed where the reader no longer reaches: the directory does not list it.
+  const picked: { id: string | null; place: Place } | null =
+    destination?.kind === "existing"
+      ? { id: destination.id, place: placeOf(destination.id) }
+      : destination?.kind === "new"
+        ? { id: null, place: { kind: "new" } }
+        : null;
+  /** The project a workflow that may go along is in. */
+  const workflowPlace = (id: string) => {
+    const projectId = ready?.workflowProjects.get(id) ?? null;
+    return projectId === null ? null : { id: projectId, place: placeOf(projectId) };
+  };
+  const seen = accessLine({
+    noun: subject.kind,
+    from: [...currentIds].map(placeOf),
+    to: picked?.place ?? null,
+    data: (ready?.deps ?? [])
+      .filter((d) => addable(d) && checked.datasets.has(d.id))
+      .map((d) => d.projectIds.map(placeOf)),
+    workflows: producers
+      .filter((p) => p.owned && checked.workflows.has(p.id))
+      .map((p) => [workflowPlace(p.id)?.place].filter((place) => place !== undefined)),
+  });
+  // Filed where the reader is not: the directory does not list it.
   const unreached = useMemo(
     () => (ready ? [...currentIds].filter((id) => !ready.reached.has(id)) : []),
     [ready, currentIds],
   );
+
+  const notIn = notInNote(subject.kind, unreached.length);
 
   const withdraw = useCallback(async () => {
     if (inFlight.current || unreached.length === 0) return;
@@ -377,8 +435,7 @@ export function AddToProjectDialog({
           {unreached.length > 0 && (
             <div className={styles.unreached} data-unreached-project>
               <span>
-                <b>In {unreachedProjects(unreached.length)}.</b> Its people
-                still see it.
+                <b>{notIn.where}</b> {notIn.rest}
               </span>
               <Button
                 variant="quiet"
@@ -411,30 +468,34 @@ export function AddToProjectDialog({
           <div className={styles.pickList}>
             <div className={styles.pickRows}>
               {shown.map((p) => {
-                const current = currentIds.has(p.id);
                 const on =
                   destination?.kind === "existing" && destination.id === p.id;
+                const who = currentIds.has(p.id)
+                  ? CURRENT_WORD
+                  : p.ownerDeactivated
+                    ? READ_ONLY_WORD
+                    : placeWords(placeOf(p.id));
                 return (
                   <label
                     key={p.id}
                     className={styles.pRow}
                     data-on={on || undefined}
-                    data-current={current || undefined}
+                    data-off={!selectable(p.id) || undefined}
                   >
                     <input
                       type="radio"
                       name="add-destination"
                       checked={on}
-                      disabled={current}
+                      disabled={!selectable(p.id)}
                       onChange={() =>
                         setDestination({ kind: "existing", id: p.id })
                       }
                     />
-                    <span className={styles.pName}>{p.name}</span>
-                    <span className={styles.pMeta}>
-                      {current
-                        ? "current project"
-                        : contentsWords(p, ready?.workflows.get(p.id) ?? 0).join(" · ") || EMPTY_WORD}
+                    <span className={styles.pName} title={p.name}>
+                      {p.name}
+                    </span>
+                    <span className={styles.pMeta} title={who || undefined} data-project-people>
+                      {who}
                     </span>
                   </label>
                 );
@@ -480,8 +541,15 @@ export function AddToProjectDialog({
                 ) : (
                   <span className={styles.pNameMuted}>New project</span>
                 )}
+                <span className={styles.pMeta} data-project-people>
+                  {placeWords({ kind: "new" })}
+                </span>
               </label>
             </div>
+          </div>
+          {/* Always there, so what appears in it is read aloud. */}
+          <div className={styles.access} role="status" data-access>
+            {seen.length > 0 && <AccessLine phrases={seen} />}
           </div>
 
           {copy.checklist !== null && (
@@ -515,6 +583,13 @@ export function AddToProjectDialog({
                   .filter((x): x is string => typeof x === "string")
                   .sort((a, b) => a.localeCompare(b));
                 const mine = addable(d);
+                const missing =
+                  subject.kind === "map"
+                    ? missingLayerLine(picked?.place ?? null, {
+                        goesAlong: mine && checked.datasets.has(d.id),
+                        isThere: picked?.id != null && d.projectIds.includes(picked.id),
+                      })
+                    : null;
                 return (
                   <label
                     key={d.id}
@@ -542,7 +617,7 @@ export function AddToProjectDialog({
                     </span>
                     {/* The plain name; someone else's names its owner on
                         the line under it. */}
-                    <span className={styles.dsName}>{d.name}</span>
+                    <span className={styles.dsName} title={d.name}>{d.name}</span>
                     <span className={styles.dsMeta}>
                       {SOURCE_WORDS[d.source] ?? d.source} ·{" "}
                       {d.rowCount.toLocaleString("en-US")} row
@@ -569,6 +644,12 @@ export function AddToProjectDialog({
                         also in <b>{others.join(", ")}</b>, stays shared
                       </span>
                     )}
+                    {missing && (
+                      <span className={`${styles.dsSub} ${styles.missing}`} data-missing-layer>
+                        <WarnIcon />
+                        <span>{missing}</span>
+                      </span>
+                    )}
                   </label>
                 );
               })}
@@ -586,33 +667,38 @@ export function AddToProjectDialog({
                 Workflows that make them <small>{producers.length}</small>
               </div>
               <div className={styles.checkRows} data-producers>
-                {producers.map((p) => (
-                  <label
-                    key={p.id}
-                    className={styles.checkRow}
-                    data-not-addable={p.owned ? undefined : ""}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={p.owned && checked.workflows.has(p.id)}
-                      disabled={!p.owned}
-                      onChange={(e) => {
-                        const next = new Set(checked.workflows);
-                        if (e.target.checked) next.add(p.id);
-                        else next.delete(p.id);
-                        setChecked({ ...checked, workflows: next });
-                      }}
-                    />
-                    <span className={styles.typeTile} data-kind="workflow">
-                      <KindIcon kind="workflow" />
-                    </span>
-                    <span className={styles.dsName} data-producer-name>
-                      {p.name}
-                    </span>
-                    <span className={styles.dsMeta}>Workflow</span>
-                    {!p.owned && <span className={styles.dsSub}>not yours to add</span>}
-                  </label>
-                ))}
+                {producers.map((p) => {
+                  const ticked = p.owned && checked.workflows.has(p.id);
+                  const leaves = ticked ? movesOutLine(workflowPlace(p.id), picked) : null;
+                  return (
+                    <label
+                      key={p.id}
+                      className={styles.checkRow}
+                      data-not-addable={p.owned ? undefined : ""}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={ticked}
+                        disabled={!p.owned}
+                        onChange={(e) => {
+                          const next = new Set(checked.workflows);
+                          if (e.target.checked) next.add(p.id);
+                          else next.delete(p.id);
+                          setChecked({ ...checked, workflows: next });
+                        }}
+                      />
+                      <span className={styles.typeTile} data-kind="workflow">
+                        <KindIcon kind="workflow" />
+                      </span>
+                      <span className={styles.dsName} data-producer-name>
+                        {p.name}
+                      </span>
+                      <span className={styles.dsMeta}>Workflow</span>
+                      {!p.owned && <span className={styles.dsSub}>not yours to add</span>}
+                      {leaves && <span className={styles.dsSub} data-moves-out>{leaves}</span>}
+                    </label>
+                  );
+                })}
               </div>
             </>
           )}
@@ -632,6 +718,7 @@ export function AddToProjectDialog({
         </Button>
         <Button
           variant="primary"
+          className={styles.go}
           onClick={() => void confirm()}
           disabled={!canConfirm}
           busy={submitting}
@@ -642,5 +729,17 @@ export function AddToProjectDialog({
         </Button>
       </div>
     </Dialog>
+  );
+}
+
+/** Who will see it, and who no longer will, with the names in bold. */
+function AccessLine({ phrases }: { phrases: Phrase[] }) {
+  return (
+    <p>
+      <PeopleIcon />
+      <span>
+        {phrases.map((phrase, i) => (phrase.strong ? <b key={i}>{phrase.text}</b> : phrase.text))}
+      </span>
+    </p>
   );
 }
