@@ -14,7 +14,7 @@ import { MAX_ZOOM, MIN_ZOOM, fitOptions } from "./view";
 import { readRailShift } from "../rail-mode";
 import { useCanvasRecovery } from "./WorkflowRecovery";
 import { useLineWays } from "./use-line-ways";
-import { markUnsavedNodes, withOpeningPositions } from "./unsaved-layout";
+import { markUnsavedNodes, withLandings, withOpeningPositions } from "./unsaved-layout";
 import { SavedPositionGhosts } from "./SavedPositionGhosts";
 import { useUnsavedChanges } from "./use-unsaved-changes";
 import { useWorkflowStates } from "./workflow-states";
@@ -60,12 +60,13 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
   // marks) or failed (the card names the change).
   const failed = useWorkflowStates().failedSave !== null;
   const accepted = recovery.stale || failed ? recovery.document?.layout ?? null : null;
-  const saved = useMemo(() => (accepted ? withOpeningPositions(accepted, opening) : null), [accepted, opening]);
-  const shown = flowProps.nodes ?? NO_NODES;
-  const changes = useUnsavedChanges(shown, saved, recovery.stale || failed);
+  const shown = flowProps.nodes ?? NO_NODES, lines = flowProps.edges ?? NO_EDGES;
+  const saved = useMemo(() => (accepted ? withOpeningPositions(accepted, opening, lines) : null), [accepted, lines, opening]);
+  const reloaded = useMemo(() => (saved ? withLandings(saved, shown, lines) : null), [lines, saved, shown]);
+  const changes = useUnsavedChanges(shown, reloaded, recovery.stale || failed);
   const marked = recovery.stale ? saved : null;
   const nodes = markUnsavedNodes(shown, marked, changes);
-  const edges = useLineWays(nodes, flowProps.edges ?? NO_EDGES);
+  const edges = useLineWays(nodes, lines);
   return <>
     {/* The controls come first in the page's order, which is the order Tab
         walks: from the last of them, the lock, the next press reaches a

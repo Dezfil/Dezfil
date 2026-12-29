@@ -13,7 +13,7 @@ import { CanvasRecoveryContext } from "./WorkflowRecovery";
  * start whose answer was lost, a run that can no longer be read. */
 
 let host: ReturnType<typeof installDomHost>, container: HostElement, root: ReturnType<typeof createRoot>;
-const dismiss = vi.fn(), look = vi.fn(async () => {});
+const dismiss = vi.fn(), look = vi.fn(async () => true);
 beforeEach(() => {
   host = installDomHost(); container = host.document.createElement("div"); host.document.body.appendChild(container);
   root = createRoot(container as unknown as Element); dismiss.mockClear(); look.mockClear();
@@ -63,6 +63,19 @@ it("never says of a lost answer that nothing ran, and looks instead of starting"
   expect(look).toHaveBeenCalledOnce();
   expect(cards()).toEqual(["Couldn’t confirm that the run started | No run is going right now. The steps show their last results."]);
   expect(button("Look again")).toBeDefined();
+});
+
+it("says of a look that read nothing that the run may still be going, until one has read the runs", async () => {
+  await show({ refusal: { code: "unconfirmed_start" }, failure: { of: "list" } });
+  const unread = ["Couldn’t confirm that the run started | The runs could not be read, so it may still be running. Look again before you start another."];
+  look.mockResolvedValueOnce(false);
+  await press("Look again");
+  expect(cards()).toEqual(unread);
+  look.mockRejectedValueOnce(new Error("cut"));
+  await press("Look again");
+  expect(cards()).toEqual(unread);
+  await press("Look again");
+  expect(cards()).toEqual(["Couldn’t confirm that the run started | No run is going right now. The steps show their last results."]);
 });
 
 it.each([

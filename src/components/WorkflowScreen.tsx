@@ -385,7 +385,7 @@ function WorkflowEditor({
   );
 
   const stale = useSyncExternalStore(editorDocument.subscribe, editorDocument.snapshot, editorDocument.snapshot);
-  const { later, askLater } = useLaterVersion(editorDocument, stale);
+  const { later, known, askLater } = useLaterVersion(editorDocument, stale);
   const facts = useMemo<WorkflowFacts>(() => ({
     id, name, reader, later, askLater,
     owner: template ? null : page?.recipe.owner ?? null,
@@ -399,7 +399,7 @@ function WorkflowEditor({
     whisper: words.whisper, failedSave: words.failed, failedRename,
     run: {
       refusal, dismiss: dismissRefusal, failure: readFailure,
-      look: () => Promise.all([runner.observe(), refreshRecipe(), refreshTables()]),
+      look: async () => (await Promise.all([runner.observe(), refreshRecipe(), refreshTables()]))[0],
     },
   }), [dismissRefusal, failedRename, refreshRecipe, refreshTables, refusal, readFailure, runner, words.failed, words.whisper]);
 
@@ -419,7 +419,7 @@ function WorkflowEditor({
       {!template && crumbSlot &&
         page &&
         createPortal(
-          <CrumbName name={name} owner={page.recipe.owner} facts={later ?? page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
+          <CrumbName name={name} owner={page.recipe.owner} facts={known ?? page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
           crumbSlot,
         )}
       {!template && historySlot &&

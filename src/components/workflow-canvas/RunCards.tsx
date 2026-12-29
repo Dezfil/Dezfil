@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "../ui/Button";
 import { StateCard, StateNews } from "../ui/StateCard";
+import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
 import type { RunRefusal } from "./use-run-confirm";
 import type { RunReadFailure } from "./use-workflow-run";
 import { useWorkflowStates } from "./workflow-states";
@@ -25,24 +25,14 @@ function refusedText(refusal: RunRefusal, halted: "stale" | "ended" | null): str
   return refusal.code === "internal" ? `${refusal.message} The results are as they were.` : refusal.message;
 }
 
-/** The answer to a start was lost. Nothing here claims that nothing ran, and
- * nothing here starts a run: a look is the way to find out. */
-function UnconfirmedStart({ look, onClose }: { look: () => Promise<unknown>; onClose: () => void }) {
-  const [looks, setLooks] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const title = "Couldn’t confirm that the run started";
-  const text = looks === 0
-    ? "It may be running. Look again before you start another."
-    : "No run is going right now. The steps show their last results.";
+/** The answer to a start was lost. */
+function UnconfirmedStart({ look, onClose }: { look: () => Promise<boolean>; onClose: () => void }) {
+  const { looks, busy, text, again } = useLookAgain(look);
   return (
     <>
-      <StateNews of={`unconfirmed ${looks}`} urgent words={looks === 0 ? `${title}. ${text}` : text} />
-      <StateCard tone="red" data-run-refusal="unconfirmed" title={title} text={text} onClose={onClose}
-        actions={<Button busy={busy} keepsFocus onClick={() => {
-          if (busy) return;
-          setBusy(true);
-          void look().finally(() => { setBusy(false); setLooks((n) => n + 1); });
-        }}>Look again</Button>} />
+      <StateNews of={`unconfirmed ${looks}`} urgent words={looks === 0 ? `${UNCONFIRMED_TITLE}. ${text}` : text} />
+      <StateCard tone="red" data-run-refusal="unconfirmed" title={UNCONFIRMED_TITLE} text={text} onClose={onClose}
+        actions={<Button busy={busy} keepsFocus onClick={again}>Look again</Button>} />
     </>
   );
 }
@@ -52,7 +42,7 @@ function UnconfirmedStart({ look, onClose }: { look: () => Promise<unknown>; onC
 export function RunCards() {
   const { run: { refusal, dismiss, look, failure } } = useWorkflowStates();
   const { stale, document } = useCanvasRecovery();
-  const unconfirmed = refusal?.code === "unconfirmed_start";
+  const unconfirmed = refusal?.code === UNCONFIRMED;
   const halted = stale && (refusal?.code === "stale_revision" || refusal?.code === "save_failed")
     ? document?.accessLost ? "ended" : "stale" : null;
   const refused = refusal && !unconfirmed ? refusedText(refusal, halted) : null;

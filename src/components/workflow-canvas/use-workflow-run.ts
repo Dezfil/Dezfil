@@ -82,8 +82,8 @@ export interface WorkflowRunner {
   setDraft: (read: (() => PanelDraft | null) | null) => void;
   panelDraft: () => PanelDraft | null;
   /** Re-read the runs and adopt one in flight: a run something else
-   * started (an assistant action resolved here). */
-  observe: () => Promise<WorkflowRun | null>;
+   * started (an assistant action resolved here). Whether they were read. */
+  observe: () => Promise<boolean>;
 }
 
 /** What the panel shows for editing: its values, or why they cannot be saved as they stand. */
@@ -213,7 +213,7 @@ class Runner implements WorkflowRunner {
     this.draft = read;
   };
   panelDraft = (): PanelDraft | null => (this.draft ? this.draft() : null);
-  observe = () => this.load();
+  observe = async () => (await this.load()) !== undefined;
   unsettled = (stepId: string) => {
     const run = this.state.active;
     if (!run || terminal(run) || !this.state.overlaid) return false;
@@ -223,15 +223,16 @@ class Runner implements WorkflowRunner {
 
   /** The runs list, and the run in flight found in it. Only the effect's
    * setup opens the runner: a read asked for after a real unmount reads
-   * nothing and leaves it closed, so no later start goes through. */
-  load = async () => {
-    if (this.disposed) return null;
+   * nothing and leaves it closed, so no later start goes through. Undefined
+   * is a list nobody read. */
+  load = async (): Promise<WorkflowRun | null | undefined> => {
+    if (this.disposed) return undefined;
     const gen = this.beginObservation();
     const result = await call(`/api/recipes/${this.id}/runs`, { method: "GET", signal: this.observation?.signal }, "read the workflow's runs");
-    if (gen !== this.generation) return null;
+    if (gen !== this.generation) return undefined;
     if (!result.ok) {
       this.set({ readFailure: readFailureOf("list", result, () => { if (gen === this.generation) void this.load(); }) });
-      return null;
+      return undefined;
     }
     const runs = (result.body as { runs: WorkflowRun[] }).runs;
     const active = runs.find((r) => !terminal(r)) ?? null;

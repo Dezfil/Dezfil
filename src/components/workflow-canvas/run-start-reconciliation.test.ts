@@ -92,3 +92,11 @@ it("found on the way: a start waiting for the barrier cannot send after cleanup 
   release(); await c.w.settle();
   expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(0); expect(outcome.value).toMatchObject({ kind: "refused" });
 });
+
+it("a look says whether the runs were read, and not only whether one is going", async () => {
+  const c = await setup();
+  const failed = observe(c.h.value.observe()); await c.w.settle(); c.w.pending("GET", list)[0].refuse(503, "unavailable", "Down."); await c.w.settle();
+  expect(failed.value).toBe(false);
+  const read = observe(c.h.value.observe()); await c.w.settle(); c.w.pending("GET", list)[0].ok({ runs: [] }); await c.w.settle();
+  expect(read.value).toBe(true);
+});

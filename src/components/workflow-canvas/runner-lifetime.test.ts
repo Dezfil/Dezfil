@@ -68,7 +68,7 @@ describe("observation lifetime", () => {
     const outcome = outcomeOf(c.h.value.start({})); await setImmediate(); await setImmediate();
     expect(c.w.calls.filter((x) => x.method === "POST")).toHaveLength(0);
     expect(outcome.value).toMatchObject({ kind: "refused", code: "screen_closed" });
-    expect(observed.value).toBeNull(); expect(c.observation()).toEqual(before);
+    expect(observed.value).toBe(false); expect(c.observation()).toEqual(before);
   });
 
   it("quick setup cleanup setup ignores the first late list and keeps one observer", async () => {

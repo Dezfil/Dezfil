@@ -34,15 +34,16 @@ export interface WorkflowStates {
   run: {
     refusal: RunRefusal | null;
     dismiss: () => void;
-    /** Reads the runs and what stands after them; starts nothing. */
-    look: () => Promise<unknown>;
+    /** Reads the runs and what stands after them, and says whether the runs
+     * were read; starts nothing. */
+    look: () => Promise<boolean>;
     failure: RunReadFailure | null;
   };
 }
 
 const QUIET: WorkflowStates = {
   whisper: null, failedSave: null, failedRename: null,
-  run: { refusal: null, dismiss: () => {}, look: async () => {}, failure: null },
+  run: { refusal: null, dismiss: () => {}, look: async () => false, failure: null },
 };
 const WorkflowStatesContext = createContext<WorkflowStates>(QUIET);
 
