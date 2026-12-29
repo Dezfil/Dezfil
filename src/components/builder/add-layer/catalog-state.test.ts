@@ -37,7 +37,7 @@ describe("filterTables", () => {
 
 describe("followName", () => {
   it("fills a blank field from the pick", () => {
-    expect(followName("", null, "wind_farms")).toBe("wind_farms");
+    expect(followName("", null, "Wind farms")).toBe("Wind farms");
   });
 
   it("re-follows while still the previous automatic value", () => {

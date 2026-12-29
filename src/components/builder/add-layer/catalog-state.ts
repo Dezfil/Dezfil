@@ -15,16 +15,16 @@ export function filterTables(
   return tables.filter((t) => t.name.toLowerCase().includes(q));
 }
 
-/** The name-follow rule (spec decision 3, the panel's behavior kept):
- * the automatic name tracks the picked table only while the field is
- * blank or still equal to the previous automatic value — a name the
- * user edited survives every later pick. */
+/** The name-follow rule: the automatic name tracks the picked table only
+ * while the field is blank or still equal to the previous automatic value —
+ * a name the user edited survives every later pick. Both are the readable
+ * names that `layerNameFor` gives, never the tables' own. */
 export function followName(
   current: string,
   previousAuto: string | null,
-  pickedTable: string,
+  auto: string,
 ): string {
-  return current === "" || current === previousAuto ? pickedTable : current;
+  return current === "" || current === previousAuto ? auto : current;
 }
 
 /**

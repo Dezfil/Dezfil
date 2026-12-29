@@ -97,14 +97,14 @@ You should see the map builder with an empty map named **Untitled map**. To rena
 
 Dezfil uploads the file and stores it as a table. It reads the `latitude` and `longitude` columns as each row's position, so every city becomes a point. Then it adds the table to your map as a layer, closes the dialog and zooms to the cities.
 
-You should see 48 points on the map, a layer card named **world_cities** with **48 features**, and for a few seconds the notice **Added world_cities to this map**.
+You should see 48 points on the map, a layer card named **World cities** with **48 features**, and for a few seconds the notice **Added World cities to this map**. The dataset itself is named `world_cities`.
 
 > [!NOTE]
 > The column names Dezfil reads as coordinates are listed under [CSV columns](../use/import-data.md#csv-columns). If your own file's columns are not read, see [Troubleshooting](#troubleshooting).
 
 ## 5. Color the cities by population
 
-The new layer's style panel is open under its card. If it is closed, click **world_cities**.
+The new layer's style panel is open under its card. If it is closed, click **World cities**.
 
 1. Find the **Fill** section.
 2. Set **Color by** to **population**.

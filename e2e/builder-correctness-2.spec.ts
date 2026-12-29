@@ -13,12 +13,15 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 const runId = Date.now().toString(36);
 const tableName = `bcorr2_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 
 // Two categories, a numeric field, and a timestamp spread — enough for a
 // categorical legend with entries, a histogram brush, and the timeline.
@@ -201,7 +204,7 @@ test("builder correctness II — the browser regressions", async ({
       .getByRole("button", { name: "Add layer", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: tableName }).first(),
+      page.getByRole("button", { name: layerName }).first(),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -576,7 +579,7 @@ test("builder correctness II — the browser regressions", async ({
     };
     page.on("request", count);
     const row = page
-      .locator("li", { hasText: new RegExp(tableName) })
+      .locator("li", { hasText: new RegExp(layerName) })
       .first();
     await row.getByRole("button", { name: "Layer menu", exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit source" }).click();

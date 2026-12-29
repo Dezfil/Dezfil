@@ -6,6 +6,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { failSave, MAP_SAVE_FAILED, sendAgain, STILL_HERE, takeBack } from "./save-faults";
 import { listAnswered } from "./support";
 
@@ -16,6 +17,8 @@ const saveSettled = (page: Page) =>
 
 const runId = Date.now().toString(36);
 const tableName = `mjourney_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 
 const fixtureCsv = [
   "name,lon,lat,riders",
@@ -144,7 +147,7 @@ test("mutations order, recover, and tell the truth", async ({
       .getByRole("button", { name: "Add layer", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: new RegExp(`^${tableName}`) }),
+      page.getByRole("button", { name: new RegExp(`^${layerName}`) }),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -184,7 +187,7 @@ test("mutations order, recover, and tell the truth", async ({
     // Hold one open, queue a layer edit, then release: the ordered layer
     // write must land afterwards and survive in the next commit's base.
     await page.getByRole("tab", { name: "Layers" }).click();
-    const opacity = await ensureLayerSelected(page, tableName);
+    const opacity = await ensureLayerSelected(page, layerName);
     await opacity.scrollIntoViewIfNeeded();
 
     let held: (() => void) | null = null;
@@ -362,7 +365,7 @@ test("mutations order, recover, and tell the truth", async ({
     // was the defect.
 
     await page.getByRole("tab", { name: "Layers" }).click();
-    const opacity = await ensureLayerSelected(page, tableName);
+    const opacity = await ensureLayerSelected(page, layerName);
     await opacity.fill("0.8");
     await opacity.blur();
     await saveSettled(page);
@@ -435,7 +438,7 @@ test("mutations order, recover, and tell the truth", async ({
     // first layer sits at 0.8 from the ownership step, the failed one
     // at the 0.6 that is not stored.)
     await page
-      .getByRole("button", { name: new RegExp(`^${tableName}`) })
+      .getByRole("button", { name: new RegExp(`^${layerName}`) })
       .click();
     await expect(opacity).toHaveValue("0.8");
     await opacity.fill("0.75");

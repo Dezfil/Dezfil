@@ -34,6 +34,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A layer made from a table gets a readable name: `collision_hotspots` becomes "Collision
+  hotspots". So it is in **Add layer**, after an import, in **Add to a map** and in the name
+  of a tool's result. A name you type stays, and the API takes the name it is given.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their

@@ -27,6 +27,7 @@ import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
 import { followName, followSeed, homeLine, impliedQuery, typedInHome } from "./catalog-state";
+import { layerNameFor } from "../../layer-name";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
 import { scopeOfRow, type ProjectScope } from "../../scope/model";
@@ -292,8 +293,9 @@ export function AddLayerCatalog({
     // reading the ref inside it would compare against the NEW pick and
     // freeze the auto-name on the first table.
     const previousAuto = prevAutoRef.current;
-    setName((n) => followName(n, previousAuto, t.name));
-    prevAutoRef.current = t.name;
+    const auto = layerNameFor(t.name);
+    setName((n) => followName(n, previousAuto, auto));
+    prevAutoRef.current = auto;
     setPickedName(t.qualifiedName);
   }, []);
 
@@ -349,7 +351,7 @@ export function AddLayerCatalog({
     // The pick names the dataset as the console does, and that is where
     // the server carries it from: another person's map gets its identity.
     const outcome = await createLayer(
-      name.trim() || picked.name,
+      name.trim() || layerNameFor(picked.name),
       impliedQuery(picked.qualifiedName),
       { kind: "console" },
     );

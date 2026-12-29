@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createMap, routeHouse, seedFile, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 
 const runId = Date.now().toString(36);
 
@@ -61,7 +62,7 @@ test("an empty spatial upload is unknown geometry across Data, SQL, Add layer, a
   await expect(dialog.getByRole("button", { name: "Add layer", exact: true })).toBeEnabled();
   await dialog.getByRole("button", { name: "Add layer", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('li[data-selected="true"]')).toContainText(seeded.name);
+  await expect(page.locator('li[data-selected="true"]')).toContainText(layerNameFor(seeded.name));
 
   const recipeId = await page.evaluate(async (name) => {
     const r = await fetch("/api/recipes", {

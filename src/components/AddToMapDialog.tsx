@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { UNTITLED_MAP } from "@/lib/map-name";
 import type { MapOverview } from "./api";
 import { readApiError } from "./api";
+import { layerNameFor } from "./layer-name";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -35,14 +36,14 @@ export interface LayerSubject {
 
 /** The table cards' subject: the dataset as its reader types it (its
  * `qualifiedName`, a keyword part quoted), so another person's same-named
- * dataset is never the one that lands. The layer and the label take the
- * dataset's own name. */
+ * dataset is never the one that lands. The label takes the dataset's own
+ * name, the layer the readable one. */
 export function tableSubject(reference: string | null): LayerSubject | null {
   if (reference === null) return null;
   const name = reference.slice(reference.lastIndexOf(".") + 1);
   return {
     sql: `SELECT * FROM ${tableReference(reference)}`,
-    name,
+    name: layerNameFor(name),
     label: name,
   };
 }

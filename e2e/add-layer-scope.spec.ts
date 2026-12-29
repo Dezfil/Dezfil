@@ -1,5 +1,6 @@
 import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
+import { layerNameFor } from "../src/components/layer-name";
 // The scoped add-layer catalog: the filter row above the shared browser's search
 // in the Tables view and the SQL workbench, the ruled defaults per filing state,
 // scoped rows in the shipped grouping with no membership tag on any row, pick
@@ -503,7 +504,7 @@ test("the scoped catalog end to end", async ({ page, context }) => {
   await test.step("the layer-source edit catalog carries the same default filter", async () => {
     await page.goto(`/maps/${mapId}`);
     const layerRow = page
-      .locator("li", { hasText: new RegExp(`als_up_${runId}`) })
+      .locator("li", { hasText: new RegExp(layerNameFor(`als_up_${runId}`)) })
       .first();
     await layerRow
       .getByRole("button", { name: "Layer menu", exact: true })
