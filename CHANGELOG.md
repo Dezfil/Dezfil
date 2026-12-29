@@ -141,6 +141,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it, and lists every file by the name it has in the zip.
 - Inside a tool, **Tools** has an arrow before it that says it is the way back. The
   **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
+- While a tool runs, its button names it, such as "Running Buffer…", with a ring you can
+  see, and a screen reader says so once.
 
 ### Fixed
 

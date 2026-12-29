@@ -57,13 +57,16 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export interface AuthorStepPort {
-  busy: boolean;
+  /** The tool that runs now, by its label; null while none does. */
+  running: string | null;
   error: string | null;
   clearError: () => void;
   author: (args: {
     recipeId: string | null;
     recipe?: RecipeSummary;
     recipeName: string;
+    /** The label of the tool, for what is said about its run. */
+    tool: string;
     step: AuthoredStep;
     /**
      * Called the moment a recipe exists, before the step is added or run.
@@ -85,7 +88,7 @@ export function useAuthorStep({
   /** Called once the workspace may have moved — a new table, a new layer. */
   onSettled: () => void;
 }): AuthorStepPort {
-  const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useEditorRequest();
   const acceptedBases = useRef(new Map<string, string>());
@@ -95,16 +98,18 @@ export function useAuthorStep({
       recipeId,
       recipe,
       recipeName,
+      tool,
       step,
       onRecipe,
     }: {
       recipeId: string | null;
       recipe?: RecipeSummary;
       recipeName: string;
+      tool: string;
       step: AuthoredStep;
       onRecipe: (recipeId: string) => void;
     }): Promise<AuthorOutcome | null> => {
-      setBusy(true);
+      setRunning(tool);
       setError(null);
       try {
         // 1. The recipe, if this is the first run of a draft.
@@ -276,12 +281,12 @@ export function useAuthorStep({
         setError(e instanceof Error ? e.message : "The step did not run.");
         return null;
       } finally {
-        setBusy(false);
+        setRunning(null);
         onSettled();
       }
     },
     [mapId, onSettled, request],
   );
 
-  return { busy, error, clearError: useCallback(() => setError(null), []), author };
+  return { running, error, clearError: useCallback(() => setError(null), []), author };
 }

@@ -1071,14 +1071,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/builder/drawer/ParameterForm.module.css :: .run:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <button.run> \"Run\""
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled",
     "kind": "disabled",
     "elements": [
@@ -1088,6 +1080,17 @@
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> \"features\" {formatCount(table.rowCount)}",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableName> {table.name}",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span> {refusalFor(accepts, table)}"
+    ]
+  },
+  {
+    "layer": "opacity",
+    "id": "src/components/builder/drawer/RunFoot.module.css :: .run[data-form-run][aria-busy=\"true\"]:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <Button.btn.run>"
+    ],
+    "inside": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}"
     ]
   },
   {
@@ -1534,6 +1537,7 @@
       "src/components/auth/EntryScreen.tsx :: EntryScreen <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
       "src/components/auth/StartSignIn.tsx :: StartSignIn <Button.btn.submit> {label}",
       "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <Button.btn.primaryBtn> {busy ? \"Adding…\" : \"Add layer\"}",
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <Button.btn.run>",
       "src/components/builder/publish/PublishPopover.tsx :: EmbedView <Button.btn.copyBtn> {copied ? \"Code copied\" : \"Copy code\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.copyBtn> {copied ? \"Link copied\" : \"Copy link\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.publishBtn> {copied ? \"Link copied\" : \"Publish map\"}",
@@ -1553,6 +1557,7 @@
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
     ],
     "inside": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}",
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.goLabel> {foot.label}",
       "src/components/sharing/HandOver.tsx :: HandOver <span> {words.button}"
     ]

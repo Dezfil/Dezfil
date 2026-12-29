@@ -3,9 +3,7 @@
 import { useMemo, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
-import { ErrorNote } from "../../ui/ErrorNote";
 import { FieldLabel } from "../../ui/Field";
-import { Spinner } from "../../Spinner";
 import { acceptsTable, geometryClass } from "./derived-tables";
 import {
   defaultOutputName,
@@ -20,10 +18,10 @@ import {
   registeredName,
   tablesNamedIn,
 } from "./operation-form";
-import { resultKindWord } from "../../geometry-class";
 import type { RecipeSummary } from "./recipe-model";
 import { OutputName } from "./OutputName";
 import { ParameterRow } from "./parameter-controls";
+import { RunFoot } from "./RunFoot";
 import { TablePicker } from "./TablePicker";
 import { useDryRun, type DryRunGate, type DryRunPreview } from "./use-dry-run";
 import { filteredSql } from "@/lib/query/compile";
@@ -71,7 +69,7 @@ export function ParameterForm({
   recipes,
   mapId,
   originLayer,
-  busy,
+  running,
   error,
   onRun,
   onDirtyChange,
@@ -83,7 +81,8 @@ export function ParameterForm({
   mapId?: string | null;
   /** The layer the door arrived through, when it did. */
   originLayer: { id: string; name: string; sql: string; filters?: unknown[] } | null;
-  busy: boolean;
+  /** The tool that runs now, by its label; null while none does. */
+  running: string | null;
   error: string | null;
   onRun: (step: AuthoredStep) => void;
   /** Whether the form holds edits, so a dismissal can be tested against the
@@ -218,7 +217,6 @@ export function ParameterForm({
       : null,
   );
   const preview = gate.state === "ready" ? gate.preview : null;
-  const ready = complete && preview !== null;
   /**
    * The steady display (field round): a slider drag fires one re-check per
    * debounce, and a display tied to the gate flashed the row count and the
@@ -368,60 +366,22 @@ export function ParameterForm({
         </p>
       </section>
 
-      {waitingFor && (
-        <p className={styles.waiting} data-form-waiting role="status">
-          {waitingFor}
-        </p>
-      )}
-
-      {/* The gate's answer, where the eye already is before Run. */}
-      {complete && gate.state === "checking" && !shown && (
-        <p className={styles.waiting} data-dry-checking role="status">
-          Checking what this will produce…
-        </p>
-      )}
-      {shown && (
-        <p className={styles.dryline} data-dry-run role="status">
-          Dry run: <strong>{shown.rowCount.toLocaleString()} rows</strong>
-          {" · "}
-          {resultKindWord(shown.geometry, shown.geometryType, { preview: true })}
-        </p>
-      )}
-      {shown?.warnings.map((warning) => (
-        <p key={warning} className={styles.warning} data-dry-warning role="status">
-          {warning}
-        </p>
-      ))}
-      {gate.state === "refused" && (
-        <p className={styles.problem} data-dry-refusal role="alert">
-          {gate.message}
-        </p>
-      )}
-
-      {/* **A refusal renders where the user is looking** — beside
-          the action that was refused, with every entered value preserved and
-          the same form retryable. */}
-      {error && <ErrorNote message={error} data-form-error />}
-
-      <div className={styles.actions}>
-        <button
-          className={styles.run}
-          data-form-run
-          disabled={!ready || busy}
-          onClick={() =>
-            onRun({
-              operation: operation.id,
-              parameters: { ...sent, name },
-              ...(layerSql && originLayer ? { fromLayerId: originLayer.id } : {}),
-              displayName,
-            })
-          }
-        >
-          {busy ? <Spinner /> : null} Run
-        </button>
-      </div>
+      <RunFoot
+        waitingFor={waitingFor}
+        complete={complete}
+        gate={gate}
+        shown={shown}
+        running={running}
+        error={error}
+        onRun={() =>
+          onRun({
+            operation: operation.id,
+            parameters: { ...sent, name },
+            ...(layerSql && originLayer ? { fromLayerId: originLayer.id } : {}),
+            displayName,
+          })
+        }
+      />
     </div>
   );
 }
-
-/** One labelled row of the grid, rendered from what the catalog declares. */

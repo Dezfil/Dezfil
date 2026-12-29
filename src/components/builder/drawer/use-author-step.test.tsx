@@ -21,7 +21,7 @@ it.each([["output", "output"], ["order", '"order"']])("lands %s through the buil
   function Probe() { port = useAuthorStep({ mapId: "map", onSettled() {} }); return null; }
   try {
     renderToStaticMarkup(<DocumentEditorContext.Provider value={{ sequence: new DocumentSequence("map"), request, turn: work => work() }}><Probe /></DocumentEditorContext.Provider>);
-    const result = await port.author({ recipeId: null, recipeName: "Work", step: { operation: "sql_step", parameters: { sql: "SELECT 1" }, displayName: "Output" }, onRecipe() {} });
+    const result = await port.author({ recipeId: null, recipeName: "Work", tool: "SQL step", step: { operation: "sql_step", parameters: { sql: "SELECT 1" }, displayName: "Output" }, onRecipe() {} });
     expect(calls.find(c => c.path === "/api/recipes/r/steps")?.headers.get("X-Edit-Revision")).toBe("created");
     expect(calls.find(c => c.path.endsWith("/s/run"))?.headers.get("X-Edit-Revision")).toBe("step-added");
     expect(request).toHaveBeenCalledWith("/api/maps/map/layers", expect.objectContaining({ method: "POST" }));
@@ -40,7 +40,7 @@ it("does not attach a cleanup read's newer token to the already composed retry",
   try {
     renderToStaticMarkup(<Probe />);
     const result = await port.author({ recipeId: "r", recipe: { id: "r", editRevision: "shown" } as RecipeSummary,
-      recipeName: "Work", step: { operation: "sql_step", parameters: { sql: "SELECT 1" }, displayName: "Output" }, onRecipe() {} });
+      recipeName: "Work", tool: "SQL step", step: { operation: "sql_step", parameters: { sql: "SELECT 1" }, displayName: "Output" }, onRecipe() {} });
     expect(result).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(new Headers(fetcher.mock.calls[1][1]?.headers).get("X-Edit-Revision")).toBe("shown");

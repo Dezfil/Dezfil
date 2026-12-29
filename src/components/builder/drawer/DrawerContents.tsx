@@ -113,6 +113,7 @@ export function DrawerContents({
         recipeId: recipe?.id ?? target,
         recipe,
         recipeName: originLayer ? `Analysis of ${originLayer.name}` : "Recipe",
+        tool: toolLabel,
         step,
         // Bound as soon as it exists, so a failure and a retry join the same
         // recipe instead of leaving an orphan behind.
@@ -187,7 +188,7 @@ export function DrawerContents({
               }
             : null
         }
-            busy={authoring.busy}
+            running={authoring.running}
             error={authoring.error}
             onRun={run}
           />

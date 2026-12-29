@@ -28,7 +28,7 @@ const tables = [
   ...Array.from({ length: 10 }, (_, i) => ({ id: `n${i}`, name: `near${"x".repeat(i)}`, rowCount: 1, geometryColumn: null, geometryType: null, importedAt: "2026-10-01T10:00:00Z" })),
 ] as unknown as TableListing[];
 const open = (id = "buffer") =>
-  form.render(<ParameterForm operation={tool(id)} tables={tables} recipes={[]} originLayer={null} busy={false} error={null} onRun={() => {}} />);
+  form.render(<ParameterForm operation={tool(id)} tables={tables} recipes={[]} originLayer={null} running={null} error={null} onRun={() => {}} />);
 /** A setting that keeps what is typed, as the forms do. */
 function Kept({ id, name, start, refusal }: { id: string; name: string; start?: unknown; refusal?: string }) {
   const [value, setValue] = useState<unknown>(start);
