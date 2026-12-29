@@ -709,6 +709,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       "at 900 the card is aligned before a run",
     ).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Run all" }).click();
+    await page.locator("[data-confirm-run]").click();
     await expect(page.locator("[data-run-dock]")).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
     await expect
       .poll(async () => (await card(page).boundingBox())!.width, {
