@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { trackConsole } from "./support";
-import { addStep, layoutOf, placesOf, racks, read, select, settled, stepsOf, tile, write, type Places } from "./workflow-racks";
+import { addStep, atRest, layoutOf, placesOf, racks, read, select, settled, stepsOf, tile, write, type Places } from "./workflow-racks";
 
 /**
  * Where a new tile lands: in the column after what it reads, in the next
@@ -157,6 +157,7 @@ test("the place a step was pasted at is free again once the step has moved", asy
   expect(at.x).toBeLessThan(288 + 144);
   expect(at.y).toBeLessThan(328);
   // The join covers its middle; the lower right corner is free.
+  await atRest(page);
   const box = (await tile(page, pasted).boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.9);
   for (let i = 0; i < 48; i++) await page.keyboard.press("ArrowDown");

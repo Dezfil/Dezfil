@@ -47,6 +47,17 @@ export async function settled(page: Page) {
   await expect(page.locator("[data-workflow-canvas]")).toBeVisible();
   await page.waitForTimeout(400);
 }
+/** Opening a step's panel moves the canvas sideways until the step stands
+ * beside it. A press at a place read before that would miss. */
+export async function atRest(page: Page) {
+  const view = page.locator(".react-flow__viewport");
+  let last = "";
+  await expect.poll(async () => {
+    const before = last;
+    last = (await view.getAttribute("style")) ?? "";
+    return last === before;
+  }, { intervals: [120] }).toBe(true);
+}
 /** The panel closes and the view fits first: a tile can sit under either. */
 export async function select(page: Page, id: string) {
   await page.keyboard.press("Escape");

@@ -1,10 +1,11 @@
 import { readThenWriteRequestSetup } from "./edit-basis";
 // An Editor's own dataset on the owner's workflow: Ada's workflow reads her
 // `roads` by its plain name; Bo, an Editor of the project, owns a `roads` of
-// his own. On her canvas the pane lists both apart, marks only hers as on
-// the canvas, and adding his writes it in her home as his, qualified with
-// his SQL name, so it never becomes a second reference to hers. Run against
-// a fresh scratch instance.
+// his own. On her canvas the pane lists both apart, each as SQL in her
+// workflow writes it: hers plain, his with his SQL name in front, under the
+// group it belongs to for him. It marks only hers as on the canvas, and
+// adding his writes it in her home as his, so it never becomes a second
+// reference to hers. Run against a fresh scratch instance.
 import { test, expect } from "@playwright/test";
 import { routeHouse } from "./support";
 import { closeAll, createProject, invitePerson, runTag, share, uploadSentinel, type Person } from "./sharing-support";
@@ -35,18 +36,18 @@ test("an Editor's own same-named dataset lands on the owner's workflow as theirs
     const pane = page.locator("[data-canvas-pane]");
     await expect(pane).toBeVisible({ timeout: 30_000 });
 
-    await test.step("his own is offered to add, by the name he types, with its own count", async () => {
-      const his = pane.getByRole("button", { name: `Add ${roads} to the canvas`, exact: true });
+    await test.step("his own is offered to add among his tables, as her workflow writes it, with its own count", async () => {
+      const his = pane.locator('[data-source-group="tables"]').getByRole("button", { name: `Add bo_${tag}.${roads} to the canvas`, exact: true });
       await expect(his).toBeVisible();
       await expect(his).toContainText("2");
     });
 
-    await test.step("hers is the one on the canvas, typed as he types it", async () => {
-      await expect(pane.getByRole("button", { name: `ada_${tag}.${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
+    await test.step("hers is the one on the canvas, shared with him and plain as her step reads it", async () => {
+      await expect(pane.locator('[data-source-group="shared"]').getByRole("button", { name: `${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
     });
 
     await test.step("adding his writes it in her home as his, never as hers", async () => {
-      await pane.getByRole("button", { name: `Add ${roads} to the canvas`, exact: true }).click();
+      await pane.getByRole("button", { name: `Add bo_${tag}.${roads} to the canvas`, exact: true }).click();
       // As she reads it: no layout is written until the first placement lands.
       const sources = async () => {
         const read = (await (await ada.api.get(`/api/recipes/${recipe}/layout`)).json()) as { layout?: { sources?: Record<string, unknown> } };
@@ -61,7 +62,7 @@ test("an Editor's own same-named dataset lands on the owner's workflow as theirs
       await expect(canvas.getByRole("group", { name: `bo_${tag}.${roads}, source table`, exact: true })).toContainText("2 rows");
       await expect(canvas.getByRole("group", { name: `${roads}, source table`, exact: true })).toContainText("1 rows");
       await expect(pane.getByRole("button", { name: `${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
-      await expect(pane.getByRole("button", { name: `ada_${tag}.${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
+      await expect(pane.getByRole("button", { name: `bo_${tag}.${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
     });
     await page.close();
   } finally {
