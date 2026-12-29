@@ -9,6 +9,7 @@ import { RunActionsProvider } from "./RunActionsProvider";
 import { RunContext } from "./run-context";
 import type { StartOutcome, WorkflowRunner } from "./use-workflow-run";
 import { ViewOnly } from "./view-only";
+import { WorkflowStatesProvider, type WorkflowStates } from "./workflow-states";
 
 /**
  * The node panel's parts and its foot, on a workflow of four steps: `a` is
@@ -34,17 +35,21 @@ let form: ReturnType<typeof mountForm>;
 beforeEach(() => { form = mountForm(); });
 afterEach(() => form.unmount());
 
-async function open(id: string, over: { state?: object; answer?: StartOutcome; output?: boolean; runs?: boolean } = {}) {
+async function open(id: string, over: { state?: object; answer?: StartOutcome; output?: boolean; runs?: boolean; run?: Partial<WorkflowStates["run"]> } = {}) {
   const steps = WRITTEN.map((w, i) => stepOf(w, i, over.output ? { output: { id: `t_${w.id}`, name: w.id } } : {}));
   const graph = canvasGraph({ steps, layout: { steps: {}, sources: {} }, tables: [], operations: OPERATIONS });
   const runNode = vi.fn(async () => over.answer ?? ({ kind: "nothing_to_run" } as StartOutcome));
   const runner = { state: { ...IDLE, ...over.state }, runNode } as unknown as WorkflowRunner;
   const onRunFrom = vi.fn();
+  const states: WorkflowStates = { whisper: null, failedSave: null, failedRename: null,
+    run: { refusal: null, dismiss: () => {}, look: async () => true, failure: null, ...over.run } };
   const host = (children: ReactNode) => (
     <ViewOnly value={false} runs={over.runs ?? true}>
-      <RunContext.Provider value={runner}>
-        <RunActionsProvider runner={runner} onRunFrom={onRunFrom}>{children}</RunActionsProvider>
-      </RunContext.Provider>
+      <WorkflowStatesProvider value={states}>
+        <RunContext.Provider value={runner}>
+          <RunActionsProvider runner={runner} onRunFrom={onRunFrom}>{children}</RunActionsProvider>
+        </RunContext.Provider>
+      </WorkflowStatesProvider>
     </ViewOnly>
   );
   await form.render(host(
@@ -54,6 +59,7 @@ async function open(id: string, over: { state?: object; answer?: StartOutcome; o
   return { runNode, onRunFrom };
 }
 const foot = () => form.one("[data-run-section]");
+const alerts = () => foot().querySelectorAll('[role="alert"]').map((a) => a.textContent);
 const footButtons = () => foot().querySelectorAll("button").map((b) => b.textContent.trim());
 
 describe("the node panel's parts", () => {
@@ -115,11 +121,45 @@ describe("the node panel's foot", () => {
   it("keeps the refusal of a run started here until it is dismissed", async () => {
     const { runNode } = await open("a", { answer: { kind: "refused", code: "operation_queue_full", message: "Too many operations are already queued.", retryable: true } });
     await form.press(form.one("[data-run-node]"));
-    expect(foot().querySelectorAll('[role="alert"]').map((a) => a.textContent)).toEqual(["Too many operations are already queued. RetryDismiss"]);
-    await form.press(form.button("Retry"));
+    expect(alerts()).toEqual(["Too many operations are already queued."]);
+    await form.press(form.button("Try again"));
     expect(runNode).toHaveBeenCalledTimes(2);
     await form.press(form.button("Dismiss"));
-    expect(foot().querySelectorAll('[role="alert"]')).toHaveLength(0);
+    expect(alerts()).toEqual([]);
+  });
+
+  it("looks for a run whose start got no answer, and never starts it a second time", async () => {
+    const look = vi.fn(async () => true);
+    const { runNode } = await open("a", { run: { look }, answer: { kind: "refused", code: "unconfirmed_start", message: "unused", retryable: false } });
+    await form.press(form.one("[data-run-node]"));
+    expect(alerts()).toEqual(["Couldn’t confirm that the run started. It may be running. Look again before you start another."]);
+    expect(footButtons()).toEqual(["Look again", "Dismiss", "Run this node", "Run from here"]);
+    await form.press(form.button("Look again"));
+    expect(look).toHaveBeenCalledTimes(1);
+    expect(runNode).toHaveBeenCalledTimes(1);
+    expect(alerts()).toEqual(["No run is going right now. The steps show their last results."]);
+  });
+
+  it("says why Run from here did not start, on the node it was pressed on and no other", async () => {
+    const dismiss = vi.fn(), retry = vi.fn();
+    const refusal = { code: "internal", message: "An unexpected server error occurred.", retry, from: "b" };
+    await open("a", { run: { refusal, dismiss } });
+    expect(alerts()).toEqual([]);
+    await open("b", { run: { refusal, dismiss } });
+    expect(alerts()).toEqual(["An unexpected server error occurred."]);
+    await form.press(form.button("Try again"));
+    expect(retry).toHaveBeenCalledTimes(1);
+    await form.press(form.button("Dismiss"));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the refusal when a run is under way", async () => {
+    const answer: StartOutcome = { kind: "refused", code: "operation_queue_full", message: "Too many operations are already queued.", retryable: true };
+    await open("a", { answer });
+    await form.press(form.one("[data-run-node]"));
+    expect(alerts()).toHaveLength(1);
+    await open("a", { answer, state: { active: { id: "r", outcome: null, members: [] }, phase: "running" } });
+    expect(alerts()).toEqual([]);
   });
 
   it("is not there for whoever runs nothing", async () => {

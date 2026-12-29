@@ -6,7 +6,10 @@ import { nodeWord } from "../workflow-model";
 import type { CanvasGraph, NodeMember } from "./graph";
 import { downstreamOf } from "./node-panel-model";
 import { useRunActions, useRunner } from "./run-context";
+import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
+import type { RunRefusal } from "./use-run-confirm";
 import { useRunsOffered } from "./view-only";
+import { useWorkflowStates } from "./workflow-states";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
@@ -15,8 +18,8 @@ import styles from "./WorkflowCanvas.module.css";
  * as its own run, asking nothing; Run from here, offered when other nodes
  * depend on it, says on hover how many come after it and asks first when it
  * carries more than the node. Neither is the page's first action, which is
- * Run all, so both are secondary. Why they are held, and a refusal in the
- * API's words with Retry where a retry can succeed, stand over them.
+ * Run all, so both are secondary. Why they are held, and why a run asked
+ * for here did not start, stand over them.
  */
 export function RunSection({ member, graph }: { member: NodeMember; graph: CanvasGraph }) {
   // A Viewer runs nothing: the foot is not drawn.
@@ -33,19 +36,7 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
   return (
     <section className={styles.inspFoot} aria-label="Run" data-run-section>
       {inFlight ? <p className={styles.help}>A run is in flight. Cancel it, or wait for it, to run again.</p> : null}
-      {refusal ? (
-        <p className={styles.problem} role="alert" data-run-refusal>
-          {refusal.message}{" "}
-          {refusal.retry ? (
-            <Button variant="quiet" size="compact" onClick={refusal.retry}>
-              Retry
-            </Button>
-          ) : null}
-          <Button variant="quiet" size="compact" onClick={() => dismissRefusal(member.id)} aria-label="Dismiss">
-            Dismiss
-          </Button>
-        </p>
-      ) : null}
+      {refusal ? <Refused key={refusal.code} refusal={refusal} onDismiss={() => dismissRefusal(member.id)} /> : null}
       <div className={styles.btnRow}>
         <Button variant="secondary" size="compact" disabled={inFlight || busy} onClick={() => runNode(member)} data-run-node>
           <PlayIcon /> {member.step.output ? "Run again" : "Run this node"}
@@ -64,5 +55,23 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** The refusal in the API's words, with Try again where that can help. A
+ * start whose answer was lost offers a look instead: it may be running. */
+function Refused({ refusal, onDismiss }: { refusal: RunRefusal; onDismiss: () => void }) {
+  const { run } = useWorkflowStates();
+  const { looks, busy, text, again } = useLookAgain(run.look);
+  const lost = refusal.code === UNCONFIRMED;
+  return (
+    <div data-run-refusal={refusal.code}>
+      <p className={styles.problem} role="alert">{!lost ? refusal.message : looks === 0 ? `${UNCONFIRMED_TITLE}. ${text}` : text}</p>
+      <div className={styles.btnRow}>
+        {lost ? <Button size="compact" busy={busy} keepsFocus onClick={again}>Look again</Button>
+          : refusal.retry ? <Button size="compact" onClick={refusal.retry}>Try again</Button> : null}
+        <Button variant="quiet" size="compact" onClick={onDismiss}>Dismiss</Button>
+      </div>
+    </div>
   );
 }

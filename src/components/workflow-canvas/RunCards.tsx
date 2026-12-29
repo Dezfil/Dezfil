@@ -38,9 +38,10 @@ function UnconfirmedStart({ look, onClose }: { look: () => Promise<boolean>; onC
 }
 
 /** What went wrong with a run: it did not start, or it cannot be followed. A
- * run started in a node's panel is refused there. */
+ * run asked for in a node's panel is refused there. */
 export function RunCards() {
-  const { run: { refusal, dismiss, look, failure } } = useWorkflowStates();
+  const { run: { refusal: last, dismiss, look, failure } } = useWorkflowStates();
+  const refusal = last?.from ? null : last;
   const { stale, document } = useCanvasRecovery();
   const unconfirmed = refusal?.code === UNCONFIRMED;
   const halted = stale && (refusal?.code === "stale_revision" || refusal?.code === "save_failed")
