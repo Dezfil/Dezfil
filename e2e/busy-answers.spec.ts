@@ -381,7 +381,8 @@ test("a form, a query and an upload say in the app's own words that the server i
     await page.keyboard.type("SELECT 1 AS one");
     refuse("/api/query");
     await page.keyboard.press("ControlOrMeta+Enter");
-    await expect(busy).toBeVisible();
+    // The foot of the results says it too.
+    await expect(busy.last()).toBeVisible();
     await page.waitForTimeout(3_000);
     expect(posts("/api/query")).toBe(1);
   });
