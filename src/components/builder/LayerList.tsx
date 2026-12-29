@@ -45,6 +45,7 @@ import { isAggregated } from "@/lib/viz";
 import { ExceptionStrip } from "./ExceptionStrip";
 import { offerLayer, usePickMode } from "./drawer/pick-mode";
 import type { LayerRenderData } from "./render-data";
+import { Spinner } from "../Spinner";
 import { TextInput } from "../ui/Field";
 import {
   TargetIcon,
@@ -153,7 +154,7 @@ function LayerMeta({
           isAggregated(layer.viz) ? "cells" : "features"
         }${render.mode === "tiled" ? " · tiled" : ""}`
       ) : (
-        "…"
+        <span className={styles.loading}><Spinner size={11} /> Loading…</span>
       )}
     </span>
   );

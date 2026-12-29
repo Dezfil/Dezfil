@@ -1,4 +1,5 @@
 import { act, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Layer } from "@/lib/metadata/maps";
 import { aLayer } from "../testing/a-map";
@@ -9,8 +10,8 @@ import { measureFromRow } from "./layer-row/row-at-top";
 import type { LayerRenderData } from "./render-data";
 
 /**
- * The layer list: an open layer's row, which stays at the top of the panel
- * while its settings are scrolled.
+ * The layer list: what a row says of its layer, and an open layer's row, which
+ * stays at the top of the panel while its settings are scrolled.
  */
 const nothing = () => {};
 const list = (layers: Layer[], renders: Record<string, LayerRenderData>, selectedId: string | null, onSelect: (id: string | null) => void = nothing) => (
@@ -18,6 +19,30 @@ const list = (layers: Layer[], renders: Record<string, LayerRenderData>, selecte
     onRename={nothing} onFit={nothing} onEditSource={nothing} onReorder={nothing} stylePanel={() => <p>settings</p>}
     layerDataDownloads={{ start: () => true, active: () => false }} />
 );
+const ready = (over: object = {}) => ({ layerId: "roads", ok: true, mode: "inline", featureCount: 1234, ...over }) as unknown as LayerRenderData;
+
+describe("what a row says of its layer", () => {
+  const row = (render: LayerRenderData | undefined, over: Partial<Layer> = {}) => {
+    const html = renderToStaticMarkup(list([aLayer({ id: "roads", name: "Roads", ...over })], render ? { roads: render } : {}, null));
+    return /<span class="[^"]*meta[^"]*">(.*?)<\/span><\/button>/.exec(html)![1];
+  };
+  const words = (html: string) => html.replace(/<[^>]*>/g, "").trim();
+  it.each<[string, LayerRenderData | undefined, string]>([
+    ["no answer yet", undefined, "Loading…"],
+    ["its count", ready(), "1,234 features"],
+    ["its count from tiles", ready({ mode: "tiled" }), "1,234 features · tiled"],
+    ["tiles being made", ready({ mode: "tiled", tiles: { state: "building" } }), "preparing tiles…"],
+    ["a failure", ready({ ok: false, error: { code: "query_failed", message: "No such column." } }), "error"],
+  ])("is right with %s", (_what, render, wanted) => {
+    expect(words(row(render))).toBe(wanted);
+  });
+
+  it("turns the app's sign beside Loading, and beside nothing else", () => {
+    expect(row(undefined)).toContain('aria-hidden="true"');
+    expect(row(undefined)).toMatch(/<span class="[^"]*spin/);
+    for (const render of [ready(), ready({ mode: "tiled", tiles: { state: "building" } }), ready({ ok: false })]) expect(row(render)).not.toMatch(/spin/);
+  });
+});
 
 /** Rows 50 high in a panel that starts at 100, 14 of air over them and 6
  * between; an open layer's settings are 900 high. */

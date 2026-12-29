@@ -1,5 +1,6 @@
 // The layer panel's own ground: an open layer's row stays at the top of the
-// panel while its settings are scrolled.
+// panel while its settings are scrolled, and a layer still being read says so
+// in its row.
 //
 // - The row at the top, for the first, the middle and the last layer of the
 //   list: at its place at rest, under the tabs in the middle and at the end
@@ -195,6 +196,22 @@ test("on a phone the row stands at the top of the card, and closes there", async
       await expect(page.getByRole("button", { name: "Pop-up", exact: true })).toHaveCount(0);
       await expect(label(page, id)).toBeInViewport({ ratio: 1 });
     }
+  } finally {
+    await closeAll([person]);
+  }
+});
+
+test("a layer still being read says Loading in its row, then its count", async ({ browser, request, baseURL }) => {
+  const { person, page, mapId, layers } = await world(browser, request, baseURL!);
+  try {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/layers/*/render", async (route) => { await held; await route.continue(); });
+    await page.goto(`/maps/${mapId}`);
+    for (const id of layers) await expect(label(page, id)).toContainText("Loading…", { timeout: 30_000 });
+    release();
+    for (const id of layers) await expect(label(page, id)).toContainText("12 features", { timeout: 30_000 });
+    await expect(panel(page).getByText("Loading…")).toHaveCount(0);
   } finally {
     await closeAll([person]);
   }

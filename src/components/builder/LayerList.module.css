@@ -170,6 +170,12 @@
   height: 11px;
 }
 
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .tileBadge {
   color: var(--accent);
   letter-spacing: 0.04em;
