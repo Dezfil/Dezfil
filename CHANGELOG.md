@@ -273,6 +273,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   again when your sign-in has ended, and is built anew by **Try again** when it broke. When
   public access is paused while a map is open, its page reads **Map unavailable** the next
   time it asks for the map.
+- The page of a dead link says what to do next: ask whoever sent it to you for a new link.
 
 ### Fixed
 

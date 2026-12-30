@@ -221,7 +221,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     await page.goto(firstUrl);
     await expect(page.getByText("Map not found")).toBeVisible();
     await expect(
-      page.getByText("This link is no longer available."),
+      page.getByText("The link may be old, or the map is no longer shared. Ask whoever sent it to you for a new link."),
     ).toBeVisible();
     // The API answers 404 under the old token.
     const status = await page.evaluate(async (url) => {
@@ -245,7 +245,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     await page.goto(`/v/${neverIssued}`);
     await expect(page.getByText("Map not found")).toBeVisible();
     await expect(
-      page.getByText("This link is no longer available."),
+      page.getByText("The link may be old, or the map is no longer shared. Ask whoever sent it to you for a new link."),
     ).toBeVisible();
     const status = await page.evaluate(
       async (token) => (await fetch(`/api/published/${token}`)).status,

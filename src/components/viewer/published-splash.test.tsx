@@ -122,7 +122,7 @@ describe("a map that did not load", () => {
 
   it.each([
     ["paused", 503, "public_access_paused", "Map unavailable", "Try again later."],
-    ["gone", 404, "not_found", "Map not found", ""],
+    ["gone", 404, "not_found", "Map not found", "The link may be old, or the map is no longer shared. Ask whoever sent it to you for a new link."],
   ])("is the page a new visitor sees when a read says that it is %s, a map there or not", async (_, status, code, title, line) => {
     for (const opened of [false, true]) {
       const { page, read, reads, step, button } = await open();

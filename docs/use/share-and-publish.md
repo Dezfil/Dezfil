@@ -120,7 +120,7 @@ What readers see instead of the map:
 
 | When | Readers see |
 |---|---|
-| The map is unpublished | **Map not found** |
+| The map is unpublished | **Map not found**, and to ask whoever sent the link for a new one |
 | A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
 | Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **This map didn’t load**, with the reason and **Try again** |
 | The map cannot be read for another reason | **This map didn’t load**, what happened, and **Try again** |
