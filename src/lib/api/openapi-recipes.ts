@@ -160,8 +160,9 @@ export const RECIPE_PATHS = {
       summary: "Duplicate a recipe",
       description:
         "A copy named \"<name> copy\", a workflow, that has never run: " +
-        "the same steps in the same order under fresh ids, each from its " +
-        "active definition (a pending edit is not carried) with its " +
+        "the same steps in the same order under fresh ids, each from the " +
+        "definition that is active at that moment (a pending edit is not " +
+        "carried, and one that a run has just made active is) with its " +
         "layer provenance; every output renamed to a free name; every " +
         "read of an original output redirected to the copy's, in named " +
         "inputs and in SQL table references alike, with literals and " +
@@ -645,6 +646,10 @@ export const RECIPE_PATHS = {
         "A recipe run is **not** an operation run: it answers **202** " +
         "with its own resource, which has its own outcome and contains " +
         "the members' ordinary runs.\n\n" +
+        "**A run is not a change of the workflow.** A member that succeeds " +
+        "makes the pending edit it ran the active definition; editRevision, " +
+        "lastChangedAt and lastChangedBy stay as they are, so the revision " +
+        "you read before the run still serves your next change.\n\n" +
         "**What a caller may rely on.** A recipe runs one " +
         "run at a time: a start while one is in flight — this operation's " +
         "or a single step's — answers **409 `run_in_flight`** naming the " +

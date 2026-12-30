@@ -123,6 +123,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
 | `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |
+| `no_step_can_run` | 409 | Every step of the run has something wrong, or needs one that has. Nothing started. | Correct the step the message names, then start again. With `plan: true` the answer says what stops each step. |
 | `refresh_in_flight` | 409 | A refresh of this dataset is already running. | Retry when it finishes. |
 | `request_body_too_large` | 413 | The body is over the operation's byte limit. | Send a smaller body. The [operation reference](https://dezfil.io/docs/api/reference/) gives each operation's limit. |
 | `upload_too_large` | 413 | The file is over the instance's largest upload, or a picture is over its fixed 10 MB. | Send a smaller file, or ask an admin to raise the limit. A picture's limit is fixed. See [Limits](limits.md). |
