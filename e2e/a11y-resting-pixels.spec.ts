@@ -106,7 +106,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("textbox", { name: "Fill class boundary 1" }),
     ).toBeVisible();
-    await expect(page.locator('ul[class*="LayerList"]')).toHaveScreenshot(
+    await expect(page.getByRole("tabpanel", { name: "Layers" }).getByRole("list").first()).toHaveScreenshot(
       `layer-list-${theme}.png`,
       { animations: "disabled" },
     );
