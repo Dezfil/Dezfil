@@ -45,3 +45,12 @@ export function locateNamed(sql: string, message: string): SqlPosition | null {
     column: at - (before.lastIndexOf("\n") + 1) + 1,
   };
 }
+
+/** A place in the text that ran, as a place in the editor's text, where that
+ * text begins at `start`. */
+export function documentPosition(doc: string, start: number, at: SqlPosition): SqlPosition {
+  const before = doc.slice(0, start);
+  const line = before.split("\n").length;
+  const column = start - (before.lastIndexOf("\n") + 1);
+  return { line: line + at.line - 1, column: at.line === 1 ? column + at.column : at.column };
+}

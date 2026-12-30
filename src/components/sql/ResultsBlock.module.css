@@ -1,0 +1,72 @@
+/* The one block that stands in the results area when there is no result to
+   show in it: a sign, a heading, a sentence. It has the measures of the block
+   that the list pages show in the place of an empty list. */
+.block {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 16px 16px;
+  text-align: center;
+  font-family: var(--font-ui);
+}
+/* In the middle, as the sentence that it takes the place of. */
+.block[data-running] {
+  justify-content: center;
+  padding: 16px;
+}
+
+.block > * {
+  flex: none;
+  max-width: 440px;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-lg);
+}
+.sign[data-tone="warn"] {
+  /* Drawn by forced colours alone. */
+  border: 1px solid transparent;
+  background: var(--warn-dim);
+  color: var(--warn);
+}
+.sign[data-tone="warn"] svg {
+  width: 20px;
+  height: 20px;
+}
+
+.heading {
+  margin: 0 0 10px;
+  font-size: var(--text-heading);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg);
+}
+
+.sentence {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.controls {
+  margin-top: 16px;
+}
+
+.detail {
+  width: 100%;
+  margin-top: 10px;
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+}
+.detail > div {
+  text-align: left;
+}

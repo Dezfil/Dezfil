@@ -9,9 +9,9 @@ import { useCallback, useLayoutEffect, useState, type RefObject } from "react";
  * at its 160px minimum. The panel is fixed at the trigger's rectangle and
  * portalled to the body by its owner, because a card that blurs what lies
  * behind it becomes the containing block of its fixed descendants and
- * would place and clip the panel against itself; it opens below,
- * right-aligned to the trigger, and flips above when the viewport has no
- * room below.
+ * would place and clip the panel against itself; it opens below, or above
+ * where its owner says so, right-aligned to the trigger, and on the other
+ * side when the viewport has no room there.
  * Re-placed when the panel's own size changes (the stored-as hint, an
  * error) and on resize — the kit Menu's rule.
  */
@@ -19,7 +19,7 @@ export function useAnchored(
   open: boolean,
   triggerRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,
-  gap = 6,
+  { gap = 6, side = "below" }: { gap?: number; /** Where it opens while there is room. */ side?: "below" | "above" } = {},
 ): { top: number; left: number } | null {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
@@ -29,11 +29,12 @@ export function useAnchored(
     if (!rect || !panel) return;
     const { width, height } = panel.getBoundingClientRect();
     const below = rect.bottom + gap;
-    const fitsBelow = below + height <= window.innerHeight - 8;
-    const top = fitsBelow ? below : Math.max(8, rect.top - gap - height);
+    const above = rect.top - gap - height;
+    const opensBelow = side === "above" ? above < 8 : below + height <= window.innerHeight - 8;
+    const top = opensBelow ? below : Math.max(8, above);
     const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
     setPos({ top, left });
-  }, [triggerRef, panelRef, gap]);
+  }, [triggerRef, panelRef, gap, side]);
 
   // A stale position from the last opening is never painted: the layout
   // effect places the panel before the browser paints the new opening.

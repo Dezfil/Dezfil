@@ -10,6 +10,8 @@ import { identifierFor } from "./sql-draft";
 export interface Snippet {
   id: string;
   name: string;
+  /** The icon of the tool that does the same without SQL. */
+  symbol: "filter_location" | "overlay" | "summarize" | "buffer" | "centroid";
   description: string;
   /** Template: {table} and {geom} are filled; <…> stays a placeholder. */
   template: string;
@@ -19,7 +21,8 @@ export const SNIPPETS: readonly Snippet[] = [
   {
     id: "within",
     name: "Within a distance",
-    description: "rows of {table} near a point",
+    symbol: "filter_location",
+    description: "Rows of {table} near a point",
     template:
       "-- 0.005 degrees is about 500 m at Berlin's latitude; change the point and the distance\n" +
       "SELECT *\nFROM {table}\nWHERE ST_DWithin({geom}, ST_Point(13.405, 52.520), 0.005);",
@@ -27,21 +30,24 @@ export const SNIPPETS: readonly Snippet[] = [
   {
     id: "points-in-polygons",
     name: "Points in polygons",
-    description: "spatial join of {table} onto an areas table",
+    symbol: "overlay",
+    description: "The area each row of {table} is in",
     template:
       "SELECT p.*, a.name AS area\nFROM {table} p\nJOIN <areas_table> a ON ST_Within(p.{geom}, a.<areas_geometry>);",
   },
   {
     id: "count-by-area",
     name: "Count by area",
-    description: "how many of {table} per area",
+    symbol: "summarize",
+    description: "How many rows of {table} per area",
     template:
       "SELECT a.name, count(*) AS n\nFROM <areas_table> a\nJOIN {table} p ON ST_Within(p.{geom}, a.<areas_geometry>)\nGROUP BY a.name\nORDER BY n DESC;",
   },
   {
     id: "buffer",
     name: "Buffer",
-    description: "a ring around every row of {table}",
+    symbol: "buffer",
+    description: "A ring around every row of {table}",
     template:
       "-- 0.002 degrees is about 200 m at Berlin's latitude\n" +
       "SELECT * EXCLUDE ({geom}), ST_Buffer({geom}, 0.002) AS {geom}\nFROM {table};",
@@ -49,7 +55,8 @@ export const SNIPPETS: readonly Snippet[] = [
   {
     id: "centroids",
     name: "Centroids",
-    description: "one point per shape of {table}",
+    symbol: "centroid",
+    description: "One point per shape of {table}",
     template:
       "SELECT * EXCLUDE ({geom}), ST_Centroid({geom}) AS {geom}\nFROM {table};",
   },

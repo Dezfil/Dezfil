@@ -31,8 +31,8 @@ afterEach(() => {
 });
 
 const show = (runId: number) => act(() => root.render(
-  <ResultsPane busy={false} tab="table" onTab={nothing} draft="SELECT 1" onOpenAsSql={nothing} onRetrySchema={nothing}
-    onBackToResult={nothing} onDismissError={nothing} onAddToMap={nothing} onSaved={nothing}
+  <ResultsPane running={null} tab="table" onTab={nothing} draft="SELECT 1" onOpenAsSql={nothing} onRetrySchema={nothing}
+    onBackToResult={nothing} onDismissError={nothing} onAddToMap={nothing} proposeName={() => "query_result"} onSaved={nothing}
     onDownload={() => new Promise<void>((done, fail) => { asked.push({ done, fail: (words) => fail(new Error(words)) }); })}
     shown={{ kind: "result", run: { sql: "SELECT 1", runId, rowCount: 0, preview: [], previewTruncated: false, runtimeMs: 3, columns: [{ name: "geom", type: "GEOMETRY" }] } }} />,
 ));

@@ -41,6 +41,13 @@
   font-family: var(--font-mono);
 }
 
+/* Who sees the new dataset. */
+.who {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+
 .acts {
   display: flex;
   justify-content: flex-end;

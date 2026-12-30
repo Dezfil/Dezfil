@@ -153,24 +153,6 @@
   padding: 12px 10px 6px 6px;
 }
 
-.editorBar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px 8px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--bg-raised);
-  flex: none;
-  flex-wrap: wrap;
-}
-
-.kbd {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--fg-muted);
-}
-
 .status {
   font-size: var(--text-meta);
   color: var(--fg-muted);
@@ -181,14 +163,6 @@
 
 .spacer {
   flex: 1;
-}
-
-.edited {
-  font-size: 10.5px;
-  color: var(--warn);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-weight: 600;
 }
 
 .hsplit {
@@ -214,33 +188,6 @@
 }
 
 /* ---- buttons ----------------------------------------------------- */
-.runBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 104px;
-  height: var(--control-compact);
-  padding: 0 18px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--on-accent);
-  background: var(--accent);
-  transition: background var(--dur-micro) ease, transform var(--dur-micro) ease;
-}
-.runBtn:hover:not(:disabled) {
-  background: var(--accent-bright);
-}
-.runBtn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-.runBtn[data-cancel] {
-  color: var(--danger);
-  background: var(--danger-dim);
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-}
-
 .ghostBtn {
   display: inline-flex;
   align-items: center;
@@ -339,19 +286,20 @@
   color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
 }
 
-/* The row keeps one height whatever the pointer does:
-   the meta and the actions share the last cell, so revealing the actions
-   moves nothing below. */
+/* A name is never cut: a long one goes on in the next line and the row
+   grows. The row keeps its height whatever the pointer does: the actions lie
+   over its end, so revealing them moves nothing. */
 .row {
+  position: relative;
   cursor: pointer;
   user-select: none;
   display: grid;
-  grid-template-columns: 18px 1fr auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 30px;
-  padding: 0 4px 0 8px;
+  min-height: 30px;
+  padding: 6px 8px;
   border-radius: var(--radius-row);
   text-align: left;
   transition: background var(--dur-micro);
@@ -389,13 +337,9 @@
 .rowName {
   font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 18px;
   color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.row[data-nonspatial] .rowName {
-  color: var(--fg-muted);
+  overflow-wrap: anywhere;
 }
 .colHit {
   margin-left: 6px;
@@ -406,35 +350,36 @@
 .rowEnd {
   display: grid;
   align-items: center;
-  justify-items: end;
-  height: 24px;
-}
-.rowEnd > * {
-  grid-area: 1 / 1;
+  height: 18px;
 }
 .rowMeta {
   font-size: 10.5px;
   color: var(--fg-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  padding-right: 4px;
 }
+/* On the row's own ground, since a long name goes on under them. */
 .rowActs {
+  position: absolute;
+  top: 50%;
+  right: 4px;
   display: inline-flex;
   gap: 2px;
+  padding-left: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-hover);
+  transform: translateY(-50%);
   visibility: hidden;
 }
+.row[data-selected] .rowActs {
+  background: linear-gradient(var(--accent-dim), var(--accent-dim)) var(--bg-panel);
+}
 .row:hover .rowActs,
-.row[data-selected] .rowActs,
 .row:focus-within .rowActs {
   visibility: visible;
 }
-.row:hover .rowMeta,
-.row[data-selected] .rowMeta,
-.row:focus-within .rowMeta,
-.row:hover .rowWho,
-.row[data-selected] .rowWho,
-.row:focus-within .rowWho {
+.row:hover .rowEnd,
+.row:focus-within .rowEnd {
   visibility: hidden;
 }
 
@@ -460,7 +405,6 @@
 .rowWho {
   display: inline-flex;
   align-items: center;
-  padding-right: 4px;
 }
 .rowIni {
   width: 18px;
@@ -503,10 +447,15 @@
   backdrop-filter: var(--surface-page-card-blur);
   box-shadow: var(--surface-page-card-shadow);
 }
-.resultsCard[data-busy] .resBody {
+.resultsCard[data-busy]:not([data-waiting]) .resBody {
   opacity: 0.45;
   pointer-events: none;
   transition: opacity var(--dur-micro);
+}
+/* What stood here waits out of sight behind the sign, for a cancelled query
+   brings it back. */
+.resultsCard[data-waiting] .resBody > :not([data-running]) {
+  visibility: hidden;
 }
 
 /* One row: the actions sit at the bar's end whatever is
@@ -692,6 +641,11 @@
   background: color-mix(in srgb, var(--danger) 22%, transparent);
 }
 
+/* A table's name in a sentence, as one types it. */
+.sqlName {
+  font-family: var(--font-mono);
+}
+
 /* ---- the result table ------------------------------------------ */
 .tableHost {
   position: absolute;
@@ -727,9 +681,8 @@
 }
 .thType {
   display: block;
-  font-size: 9.5px;
+  font-size: var(--text-meta);
   color: var(--fg-muted);
-  letter-spacing: 0.04em;
   font-weight: 400;
 }
 .thKind {
@@ -754,9 +707,24 @@
 .grid td.rn {
   cursor: default;
 }
-.grid td[data-kind="number"] {
+/* A column of numbers, with its heading and its empty cells: every digit has
+   one width, so the numbers of one size stand one below the other. */
+.grid th[data-number],
+.grid td[data-number] {
   text-align: right;
+}
+.grid td[data-number] {
   font-variant-numeric: tabular-nums;
+}
+/* Under the headings, and in view however far the table is wide. */
+.noRows {
+  position: sticky;
+  left: 0;
+  margin: 0;
+  padding: 34px 24px;
+  font-size: var(--text-label);
+  text-align: center;
+  color: var(--fg-muted);
 }
 .grid td[data-kind="geometry"] {
   color: var(--fg-muted);
@@ -1029,7 +997,7 @@
 }
 /* The words of a snippet fold in a narrow column over the editor. */
 .snippets {
-  width: 260px;
+  width: 280px;
 }
 .formats {
   min-width: 260px;

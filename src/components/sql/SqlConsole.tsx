@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { LayerExportFormat } from "@/lib/export/layer-export";
 import { readApiFailure, type ApiErrorBody, type TableListing } from "../api";
+import { useSignedInSqlName } from "../sharing/signed-in";
 import { AddDataDialog } from "../AddDataDialog";
 import { AddToMapDialog } from "../AddToMapDialog";
 import { Spinner } from "../Spinner";
@@ -21,10 +22,14 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
 import { ConsoleTableBrowser } from "./ConsoleTableBrowser";
+import { EditorBar } from "./EditorBar";
+import type { RunFailure } from "./FailureNote";
 import { HistoryList } from "./HistoryList";
 import { ResultsPane, type QueryRun, type ResultsTab, type Shown } from "./ResultsPane";
-import { SnippetsMenu } from "./SnippetsMenu";
-import { locateNamed } from "./error-locate";
+import { documentPosition, locateNamed } from "./error-locate";
+import { failureReason } from "./failure-reason";
+import { missingTable, nameToUse, placeOf, withTableName } from "./missing-table";
+import { resultName } from "./result-name";
 import { downloadResult } from "./sql-download";
 import {
   applyAutomatic,
@@ -62,7 +67,9 @@ type View =
   | { kind: "empty" }
   | { kind: "preview" }
   | { kind: "result" }
-  | { kind: "error"; code: string; message: string };
+  | { kind: "error"; failure: RunFailure };
+
+const NAME_CHANGED = "Name changed. Run the query again.";
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -87,7 +94,14 @@ export function SqlConsole() {
   const mounted = useMounted();
   const listing = useTableListing();
   const tables = listing.state.status === "ready" ? listing.state.value : null;
+  const refreshSources = listing.refresh;
   const inventory = useSchemaInventory(tables);
+  const me = useSignedInSqlName();
+  // What a run that ends is compared with: the list as it is by then.
+  const sources = useRef({ tables, me });
+  useEffect(() => {
+    sources.current = { tables, me };
+  }, [tables, me]);
 
   /* The assistant, and the remembered sizes under it ---- */
   const assistant = useSqlAssistant();
@@ -148,13 +162,17 @@ export function SqlConsole() {
   const [resultsTab, setResultsTab] = useState<ResultsTab>("table");
   const [errorAt, setErrorAt] = useState<SqlPosition | null>(null);
   const [status, setStatus] = useState<string>("");
-  const [running, setRunning] = useState(false);
+  /** The query that is running, by its number. */
+  const [running, setRunning] = useState<number | null>(null);
   const runId = useRef(0);
   const controller = useRef<AbortController | null>(null);
 
   /* ---- history ---- */
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [paneTab, setPaneTab] = useState<PaneTab>("tables");
+
+  /** The names saved from here, for the list may not have them yet. */
+  const savedNames = useRef<string[]>([]);
 
   /* ---- dialogs ---- */
   const [mapSubject, setMapSubject] = useState<{ sql: string; name: string; label: string } | null>(null);
@@ -236,30 +254,9 @@ export function SqlConsole() {
     c.abort();
     controller.current = null;
     runId.current += 1;
-    setRunning(false);
+    setRunning(null);
     setStatus("Cancelled.");
   }, []);
-
-  /** A 1-based line/column inside `fragment` (the text that was sent,
-   * already trimmed) translated into the document's coordinates, given the
-   * document and the offset at which the untrimmed fragment began. */
-  const toDocumentPosition = useCallback(
-    (
-      doc: string,
-      fragmentStart: number,
-      leadingTrim: number,
-      at: SqlPosition,
-    ): SqlPosition => {
-      const start = Math.min(doc.length, fragmentStart + leadingTrim);
-      const before = doc.slice(0, start);
-      const baseLine = before.split("\n").length;
-      const baseColumn = start - (before.lastIndexOf("\n") + 1) + 1;
-      return at.line === 1
-        ? { line: baseLine, column: baseColumn + at.column - 1 }
-        : { line: baseLine + at.line - 1, column: at.column };
-    },
-    [],
-  );
 
   const execute = useCallback(
     async (
@@ -268,17 +265,29 @@ export function SqlConsole() {
     ) => {
       const trimmed = sql.trim();
       if (!trimmed) return;
-      // Where the sent text sits in the document, for error positions.
-      const fragmentStart = meta?.from ?? 0;
-      const leadingTrim = sql.length - sql.trimStart().length;
+      // Where the sent text begins in the editor.
+      const from = (meta?.from ?? 0) + sql.length - sql.trimStart().length;
       if (controller.current) cancel();
       const id = ++runId.current;
       const c = new AbortController();
       controller.current = c;
-      setRunning(true);
+      setRunning(id);
       setErrorAt(null);
       setStatus("");
       const at = new Date().toISOString();
+      const failed = (err: ApiErrorBody["error"]) => {
+        const missing = missingTable(trimmed, err, sources.current.tables, sources.current.me);
+        setView({ kind: "error", failure: { code: err.code, message: err.message, sql: trimmed, from, selection: meta?.selection ?? false, runId: id, missing } });
+        // The assistant hears every failure, paired with the SQL that met it:
+        // the snapshot never keeps an earlier success under a newer failure.
+        setLastExecution(failedSnapshot(trimmed, err.code, err.message));
+        const inRun = missing?.at ?? err.position ?? locateNamed(trimmed, err.message);
+        const place = placeOf(draftRef.current, trimmed, from);
+        setErrorAt(inRun && place !== null ? documentPosition(draftRef.current, place, inRun) : null);
+        // The list says the table is there and the server could not read it:
+        // the list may be the older of the two.
+        if (missing?.is === "unread") refreshSources();
+      };
       try {
         const response = await fetch("/api/query", {
           method: "POST",
@@ -291,16 +300,11 @@ export function SqlConsole() {
         const tables = referencedTables(trimmed, Object.keys(inventory.completion.tables));
         if (!response.ok) {
           const err = body as ApiErrorBody["error"];
-          setView({ kind: "error", code: err.code, message: err.message });
-          setLastExecution(failedSnapshot(trimmed, err.code, err.message));
-          const inFragment = err.position ?? locateNamed(trimmed, err.message);
-          setErrorAt(
-            inFragment
-              ? toDocumentPosition(draftRef.current, fragmentStart, leadingTrim, inFragment)
-              : null,
-          );
+          failed(err);
+          // Without this mark the table is there and its file is not readable.
+          const why = err.queryAtFault ? failureReason(err.code, err.message) : null;
           setHistory((h) =>
-            addRun(h, { id: newId(), sql: trimmed, at, ok: false, rows: 0, ms: 0, code: err.code, tables }),
+            addRun(h, { id: newId(), sql: trimmed, at, ok: false, rows: 0, ms: 0, code: err.code, ...(why && { why }), tables }),
           );
         } else {
           const run = { ...(body as QueryRun), sql: trimmed, runId: id };
@@ -314,20 +318,15 @@ export function SqlConsole() {
         }
       } catch {
         if (c.signal.aborted || id !== runId.current) return;
-        const message = "Could not reach the server.";
-        setView({ kind: "error", code: "internal", message });
-        // The assistant hears this failure too, paired with the SQL that
-        // met it: the snapshot never keeps
-        // an earlier success under a newer failure.
-        setLastExecution(failedSnapshot(trimmed, "internal", message));
+        failed({ code: "internal", message: "Could not reach the server." });
       } finally {
         if (id === runId.current) {
-          setRunning(false);
+          setRunning(null);
           controller.current = null;
         }
       }
     },
-    [cancel, inventory.completion.tables, toDocumentPosition],
+    [cancel, inventory.completion.tables, refreshSources],
   );
 
   /* ---- the snippets' writes, under the ownership rule (Open as SQL
@@ -338,7 +337,9 @@ export function SqlConsole() {
       // for the editor's mount: the user's later action wins.
       pendingReplace.current = null;
       const w = applyAutomatic(draft, lastSeed, statement);
-      setDraft(w.text);
+      // Through the editor, so that it can be undone.
+      if (editorRef.current) editorRef.current.replaceAll(w.text);
+      else setDraft(w.text);
       draftRef.current = w.text;
       if (w.replaced) anotherText();
       setLastSeed(w.replaced ? statement : lastSeed);
@@ -363,6 +364,35 @@ export function SqlConsole() {
     setLastSeed(seed);
     setRestored(false);
   }, [anotherText]);
+
+  const clearDraft = useCallback(() => {
+    replaceDraft("", null);
+    setErrorAt(null);
+    setStatus("");
+    writeStored(SQL_KEYS.draft, null);
+  }, [replaceDraft]);
+
+  /* Use that name: the likely one goes into the query that ran, where that
+     still stands in the editor, as one step that can be undone. Nothing
+     runs. */
+  const failure = view.kind === "error" ? view.failure : null;
+  const place = failure?.missing && nameToUse(failure.missing) !== null ? placeOf(draft, failure.sql, failure.from) : null;
+  const useThatName = () => {
+    const name = failure?.missing ? nameToUse(failure.missing) : null;
+    if (!failure?.missing || name === null || place === null || !editorRef.current) return;
+    const mended = withTableName(failure.sql, failure.missing.key, name);
+    if (!mended) return;
+    const text = draft.slice(0, place) + mended.text + draft.slice(place + failure.sql.length);
+    const changed = { from: place + mended.from, to: place + mended.to };
+    // A selection that ran alone is selected again, so that it runs alone
+    // again. Otherwise the caret stands behind the name.
+    const select = failure.selection ? { from: place, to: place + mended.text.length } : { from: changed.to, to: changed.to };
+    editorRef.current.replaceAllMarking(text, changed, select);
+    draftRef.current = text;
+    setErrorAt(null);
+    setView(lastRun ? { kind: "result" } : { kind: "empty" });
+    setStatus(NAME_CHANGED);
+  };
 
   /* Open as SQL: afterwards the editor holds exactly the statement that
      ran, and nothing else. */
@@ -452,7 +482,7 @@ export function SqlConsole() {
       return { kind: "preview", table: selectedTable, schema: inventory.get(selectedTable.qualifiedName), hasResult: lastRun !== null };
     }
     if (view.kind === "result" && lastRun) return { kind: "result", run: lastRun };
-    if (view.kind === "error") return { kind: "error", code: view.code, message: view.message };
+    if (view.kind === "error") return { kind: "error", failure: view.failure, hasResult: lastRun !== null };
     return { kind: "empty" };
   }, [view, selectedTable, inventory, lastRun]);
 
@@ -618,6 +648,7 @@ export function SqlConsole() {
               onChange={(text) => {
                 setDraft(text);
                 setRestored(false);
+                setStatus((said) => (said === NAME_CHANGED ? "" : said));
               }}
               onRun={(text, meta) =>
                 void execute(text, { selection: meta?.selection, from: meta?.from ?? 0 })
@@ -630,81 +661,28 @@ export function SqlConsole() {
               wrap={opening["sqlConsole.lineWrap"]}
             />
           </div>
-          <div className={styles.editorBar}>
-            <SnippetsMenu
-              context={{ table: selected, geometryColumn: selectedGeometry }}
-              onPick={(sql) => {
-                writeAutomatic(sql);
-                setLastSeed(sql);
-                setStatus("");
-              }}
-            />
-            <span className={styles.kbd}>
-              ⌘/Ctrl + Enter runs · a selection runs alone · ⌘K tables · ⌘/ comment · Ctrl + Space completes
-            </span>
-            <span className={styles.status} role="status">
-              {running && <Spinner />}
-              {running ? "Running…" : status}
-              {!running && restored && (
-                <>
-                  Restored your last draft.{" "}
-                  <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => {
-                      pendingReplace.current = null;
-                      setDraft("");
-                      draftRef.current = "";
-                      anotherText();
-                      setLastSeed(null);
-                      setRestored(false);
-                      writeStored(SQL_KEYS.draft, null);
-                    }}
-                  >
-                    Clear
-                  </button>
-                </>
-              )}
-            </span>
-            <span className={styles.spacer} />
-            {edited && <span className={styles.edited}>edited</span>}
-            <button
-              type="button"
-              className={styles.ghostBtn}
-              title="Clear the editor"
-              onClick={() => {
-                pendingReplace.current = null;
-                setDraft("");
-                anotherText();
-                setLastSeed(null);
-                setRestored(false);
-                setErrorAt(null);
-                setStatus("");
-                writeStored(SQL_KEYS.draft, null);
-              }}
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              className={styles.runBtn}
-              data-cancel={running || undefined}
-              onClick={() => {
-                if (running) {
-                  cancel();
-                  return;
-                }
-                const range = editorRef.current?.getSelectionRange() ?? null;
-                const sel = range ? draft.slice(range.from, range.to) : "";
-                void execute(sel.trim() ? sel : draft, {
-                  selection: !!sel.trim(),
-                  from: sel.trim() && range ? range.from : 0,
-                });
-              }}
-            >
-              {running ? "Cancel" : selection.trim() ? "Run selection" : "Run query"}
-            </button>
-          </div>
+          <EditorBar
+            snippets={{ table: selected, geometryColumn: selectedGeometry }}
+            onSnippet={(sql) => {
+              writeAutomatic(sql);
+              setLastSeed(sql);
+              setStatus("");
+            }}
+            onClear={clearDraft}
+            says={[status, restored ? "Restored your last draft." : ""].filter(Boolean).join(" ")}
+            edited={edited}
+            running={running !== null}
+            selecting={selection.trim() !== ""}
+            onCancel={cancel}
+            onRun={() => {
+              const range = editorRef.current?.getSelectionRange() ?? null;
+              const sel = range ? draft.slice(range.from, range.to) : "";
+              void execute(sel.trim() ? sel : draft, {
+                selection: !!sel.trim(),
+                from: sel.trim() && range ? range.from : 0,
+              });
+            }}
+          />
         </section>
 
         <div
@@ -718,7 +696,7 @@ export function SqlConsole() {
 
         <ResultsPane
           shown={shown}
-          busy={running}
+          running={running}
           tab={resultsTab}
           onTab={setResultsTab}
           draft={draft}
@@ -726,8 +704,11 @@ export function SqlConsole() {
           onRetrySchema={inventory.invalidate}
           onBackToResult={() => setView({ kind: "result" })}
           onDismissError={() => setView(lastRun ? { kind: "result" } : { kind: "empty" })}
+          onUseName={place === null ? undefined : useThatName}
           onAddToMap={setMapSubject}
+          proposeName={(sql) => resultName(sql, tables ?? [], me, savedNames.current)}
           onSaved={(name) => {
+            savedNames.current.push(name);
             listing.refresh();
             inventory.invalidate(name);
           }}

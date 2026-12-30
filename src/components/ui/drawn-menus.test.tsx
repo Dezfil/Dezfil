@@ -152,8 +152,8 @@ const modelPicker = (model: string, effort: string) => {
   return <ModelPicker models={models} instanceModel="gpt-5.6-terra" disabled={false} />;
 };
 const results = (mappable: boolean) => (
-  <ResultsPane busy={false} tab="table" onTab={nothing} draft="SELECT 1" onOpenAsSql={nothing} onRetrySchema={nothing}
-    onBackToResult={nothing} onDismissError={nothing} onAddToMap={nothing} onSaved={nothing} onDownload={async () => {}}
+  <ResultsPane running={null} tab="table" onTab={nothing} draft="SELECT 1" onOpenAsSql={nothing} onRetrySchema={nothing}
+    onBackToResult={nothing} onDismissError={nothing} onAddToMap={nothing} proposeName={() => "query_result"} onSaved={nothing} onDownload={async () => {}}
     shown={{
       kind: "result",
       run: {

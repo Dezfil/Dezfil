@@ -136,6 +136,9 @@ describe("stored history is validated", () => {
     expect(validateHistory({ sql: "x" })).toEqual([]);
     const good = { id: "a", sql: "SELECT 1", at: "2026-08-23T10:00:00Z", ok: true, rows: 1, ms: 2, code: null, tables: ["t"] };
     expect(validateHistory([good, { id: "b", sql: "SELECT 2" }, 3, null])).toEqual([good]);
+    // The reason of a failed run, kept with it since; an unknown one is none.
+    const failed = { ...good, ok: false, code: "sql_error" };
+    expect(validateHistory([{ ...failed, why: "column" }, { ...failed, why: "toString" }, { ...failed, why: 3 }])).toEqual([{ ...failed, why: "column" }, failed, failed]);
   });
   it("snippets quote a geometry column or table that needs it", async () => {
     const { SNIPPETS, renderSnippet } = await import("./sql-snippets");

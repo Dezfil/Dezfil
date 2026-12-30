@@ -564,7 +564,7 @@
     "rule": "duration",
     "value": "0.12s",
     "count": 3,
-    "exception": "Motion exception 1 of 3 \u2014 the compass needle's continuous linear tracking of the view bearing (.compassBtn svg); the other occurrences in this file are ordinary chrome transitions"
+    "exception": "Motion exception 1 of 3 — the compass needle's continuous linear tracking of the view bearing (.compassBtn svg); the other occurrences in this file are ordinary chrome transitions"
   },
   {
     "file": "src/components/map/TimelineBar.module.css",
@@ -593,6 +593,13 @@
     "exception": "Surface exception: the side rail opened over the page, drawn in miniature in the Side menu picture of the Appearance tab"
   },
   {
+    "file": "src/components/sql/EditorBar.module.css",
+    "rule": "outline",
+    "value": "none",
+    "count": 1,
+    "exception": "Outline exception: the list of keys takes the focus as a whole, to be read out; there is nothing in it to walk to"
+  },
+  {
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "color",
     "value": "#fff",
@@ -609,7 +616,7 @@
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "font-size",
     "value": "10.5px",
-    "count": 7
+    "count": 6
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",
@@ -622,12 +629,6 @@
     "rule": "font-size",
     "value": "11.5px",
     "count": 2
-  },
-  {
-    "file": "src/components/sql/SqlConsole.module.css",
-    "rule": "font-size",
-    "value": "9.5px",
-    "count": 1
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",
@@ -671,14 +672,14 @@
     "rule": "duration",
     "value": "1.1s",
     "count": 1,
-    "exception": "Motion exception 2 of 3 \u2014 the indefinite tile-preparation pulse (status-sweep), which has no end to settle on"
+    "exception": "Motion exception 2 of 3 — the indefinite tile-preparation pulse (status-sweep), which has no end to settle on"
   },
   {
     "file": "src/components/ui/Status.module.css",
     "rule": "easing",
     "value": "ease-in-out",
     "count": 1,
-    "exception": "Motion exception 2 of 3 \u2014 the same indefinite pulse's curve"
+    "exception": "Motion exception 2 of 3 — the same indefinite pulse's curve"
   },
   {
     "file": "src/components/ui/Tabs.module.css",
@@ -733,14 +734,14 @@
     "rule": "duration",
     "value": "250ms",
     "count": 1,
-    "exception": "Motion exception 3 of 3 \u2014 the drag settle-and-reveal on its bespoke beat"
+    "exception": "Motion exception 3 of 3 — the drag settle-and-reveal on its bespoke beat"
   },
   {
     "file": "src/components/widgets/SortableCards.module.css",
     "rule": "easing",
     "value": "cubic-bezier(0.25, 1, 0.5, 1)",
     "count": 1,
-    "exception": "Motion exception 3 of 3 \u2014 the drag settle-and-reveal's bespoke curve"
+    "exception": "Motion exception 3 of 3 — the drag settle-and-reveal's bespoke curve"
   },
   {
     "file": "src/components/widgets/Widgets.module.css",

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { TableListing } from "../api";
 import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
+import { BreakableName } from "../HeadName";
 import { FieldBox } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { PlayIcon, SearchIcon } from "../ui/icons";
@@ -27,7 +28,9 @@ import styles from "./SqlConsole.module.css";
  * columns are read in the preview, never unfolded here — and Open as
  * SQL and insert are the row actions, each the kit's icon button so its
  * name is its hint (the name without the table — the row it sits in is
- * the table's name).
+ * the table's name). A name is shown whole: a long one goes on in the next
+ * line, and the actions lie over the row's end only while the pointer or the
+ * focus is on it.
  */
 export interface BrowserProps {
   tables: readonly TableListing[];
@@ -173,13 +176,11 @@ export function ConsoleTableBrowser({
                     <GeometryIcon kind={geometryKind(t.geometryType, t.geometryColumn)} />
                   </span>
                   <span className={styles.rowName}>
-                    {qualifier && <i className={styles.rowQualifier}>{qualifier}.</i>}
-                    {t.name}
+                    {qualifier && <><i className={styles.rowQualifier}><BreakableName name={`${qualifier}.`} /></i><wbr /></>}
+                    <BreakableName name={t.name} />
                     {hit && <span className={styles.colHit}>· {hit}</span>}
                   </span>
-                  {/* The meta and the actions share one cell, so revealing
-                      the actions moves nothing. By project the meta is
-                      whose dataset it is. */}
+                  {/* By project the row ends with whose dataset it is. */}
                   <span className={styles.rowEnd}>
                     {grouping === "project" && owner ? (
                       <span className={styles.rowWho} data-hint={owner.name} data-row-owner={owner.sqlName}>
@@ -189,26 +190,26 @@ export function ConsoleTableBrowser({
                     ) : (
                       <span className={styles.rowMeta}>{formatCount(t.rowCount)}</span>
                     )}
-                    <span className={styles.rowActs}>
-                      <IconButton
-                        className={styles.rowAct}
-                        action="Open as SQL"
-                        icon={<PlayIcon />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenAsSql(t);
-                        }}
-                      />
-                      <IconButton
-                        className={styles.rowAct}
-                        action="Insert at the cursor"
-                        icon={<InsertIcon />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onInsertTable(t);
-                        }}
-                      />
-                    </span>
+                  </span>
+                  <span className={styles.rowActs}>
+                    <IconButton
+                      className={styles.rowAct}
+                      action="Open as SQL"
+                      icon={<PlayIcon />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenAsSql(t);
+                      }}
+                    />
+                    <IconButton
+                      className={styles.rowAct}
+                      action="Insert at the cursor"
+                      icon={<InsertIcon />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onInsertTable(t);
+                      }}
+                    />
                   </span>
                 </div>
               );
