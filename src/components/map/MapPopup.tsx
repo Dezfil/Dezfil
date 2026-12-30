@@ -35,6 +35,7 @@ export function MapTooltip({ hover }: { hover: HoverInfo | null }) {
   return (
     <div
       className={styles.tooltip}
+      data-map-tooltip
       style={{ left: hover.x + 14, top: hover.y + 14 }}
     >
       <Rows rows={hover.entries} />

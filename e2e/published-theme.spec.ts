@@ -313,6 +313,7 @@ test("the published stack is one cluster the author gates", async ({
       "Zoom out",
       "Point north",
       "Fit to data",
+      "Hide tooltips",
       "Basemap",
     ]) {
       await expect(reader.getByRole("button", { name })).toBeVisible();
