@@ -33,7 +33,7 @@ Click **world_cities** in **Sources**.
 
 You should see **Preview** with the dataset's first rows, its row and column counts and its size. Click **Map** to see its features and **Table** to go back.
 
-Hover a row in **Sources**, or click it, for its two buttons:
+Hover a row in **Sources** for its two buttons:
 
 - **Open as SQL** replaces the editor's text with a query for the dataset's first 100 rows, and runs it.
 - **Insert at the cursor** types the dataset's name, in quotes, where your cursor is.
@@ -76,7 +76,7 @@ You should see the 15 cities as points on a basemap, with 15 features and the co
 
 A large result shows only its first rows, in the table and on the map, and the footer says how many of how many. An admin sets how many rows under **Rows shown in results** in **Settings** › **Limits**. [Limits](../api/limits.md#limits-an-operator-changes) lists each limit with its default.
 
-Numbers stand on the right, with up to six decimals. Click a cell to read its whole value. **Copy** puts it on the clipboard.
+Numbers show up to six decimals. Click a cell to read its whole value, and **Copy** it.
 
 ## 5. Keep the result
 
@@ -201,7 +201,7 @@ To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Err
 
 **The result shows `sql_error` and the editor marks a line.** The message names the problem, such as a column the engine cannot find. Fix the marked place and run again.
 
-**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that is missing in **Sources** may be deleted, or its owner stopped sharing it.
+**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
 
 **The result shows `query_timeout`.** The query ran past your instance's time limit. Narrow it with `WHERE` or `LIMIT`, or ask an admin to raise **Query time limit** in **Settings** › **Limits**.
 
