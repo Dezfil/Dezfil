@@ -5,6 +5,7 @@ import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import { insertAccount } from "@/lib/metadata/accounts";
 import { insertLink, insertSession } from "@/lib/metadata/auth-credentials";
 import * as metadata from "@/lib/metadata/db";
+import { askAboutLink } from "./entry";
 import { signInLinkWorks } from "./link-check";
 import { isLinkSecret, issueLink, newSecret, secretHash } from "./link-issuance.mjs";
 import { redeemSignInLink } from "./links";
@@ -77,6 +78,19 @@ describe("a sign-in link's question", () => {
     }
     expect([...answers.values()]).toEqual([DEAD.map(([kind]) => kind)]);
     expect([...answers.keys()]).toEqual([JSON.stringify([200, [["cache-control", "private, no-store"], ["content-type", "application/json"]], '{"usable":false}'])]);
+  });
+
+  it("does the same work for every link that was issued, whatever ended it", async () => {
+    const work = new Map<string, string[]>(), issued = DEAD.slice(0, 6);
+    for (const [kind, secretOf] of issued) {
+      const secret = await secretOf(), reads = vi.spyOn(db, "prepare");
+      expect(signInLinkWorks(secret, db)).toBe(false);
+      const done = JSON.stringify(reads.mock.calls);
+      reads.mockRestore();
+      work.set(done, [...work.get(done) ?? [], kind]);
+    }
+    expect([...work.values()]).toEqual([issued.map(([kind]) => kind)]);
+    expect(JSON.parse([...work.keys()][0])).toHaveLength(2);
   });
 
   it.each(DEAD)("agrees with redeeming about a link that is %s", async (_kind, secretOf) => {
@@ -179,6 +193,13 @@ describe("who may ask, and with what", () => {
     const response = await POST(request);
     expect(response.status).toBe(403);
     expect((await response.json()).error.code).toBe("forbidden");
+    expect(body).not.toHaveBeenCalled();
+  });
+
+  it("looks where a call comes from itself too, before the body, should the gate before it ever let one through", async () => {
+    const request = new Request(`${ORIGIN}/api/auth/link`, { method: "POST", headers: { origin: "https://elsewhere.test", "content-type": "application/json" }, body: "{}" });
+    const body = vi.spyOn(request, "body", "get");
+    expect((await askAboutLink(socketRequest(request))).status).toBe(403);
     expect(body).not.toHaveBeenCalled();
   });
 
