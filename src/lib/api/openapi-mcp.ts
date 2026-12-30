@@ -38,6 +38,13 @@ export const historyStepParam = {
     "409 history_changed, with no changes. Read the history again.",
 };
 
+/** What undo and redo say of a drawn shape, whose step is not a row of the
+ * map's but a change of the drawn table. */
+const SHAPE_REPLAY =
+  "Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. " +
+  "Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. " +
+  "It rewrites the drawn table and leaves the map's editRevision as it is. At or below 512 MB free on the data volume it answers 409 storage_full. ";
+
 export const HISTORY_PATHS = {
       "/api/maps/{id}/history": {
         get: op(mapChildren(mapAccess({
@@ -46,8 +53,14 @@ export const HISTORY_PATHS = {
             "Whether the map currently has anything to undo or redo. Every " +
             "qualifying change (style, viz, filters, names, visibility, " +
             "layer add/delete, basemap, note, legend, layer order, timeline " +
-            "dock) lands on one per-map history, whoever made it; viewport " +
-            "moves, publish state, and a playing timeline do not.",
+            "dock, and each shape drawn, moved or deleted by somebody who may " +
+            "change the map) lands on one per-map history, whoever made it; viewport " +
+            "moves, publish state, and a playing timeline do not. Every other " +
+            "step gives the map a new editRevision; a shape does not, so the " +
+            "same editRevision can stand beside another undoTarget. Deleting a " +
+            "drawn layer or its dataset takes its shapes' steps out of the " +
+            "history. The images of shapes a map keeps for undo hold 8 MiB in all: " +
+            "past that its oldest steps go.",
           tag: "Maps",
           tool: "get_history", mcp: LOCAL_READ,
           display: {"verb": "Read the undo state of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -68,7 +81,8 @@ export const HISTORY_PATHS = {
             "stored before the change. Returns the refreshed map with fresh " +
             "availability and a fresh editRevision; 409 invalid_request when there is nothing to undo, " +
             "or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo " +
-            "re-applies the stored change. A replay that would change a " +
+            "re-applies the stored change. " + SHAPE_REPLAY +
+            "Undoing a drawing's first shape leaves its empty layer. A replay that would change a " +
             "publication setting (the widget publication toggle or a " +
             "layer's published fields) is the map owner's alone: anyone " +
             "else is refused whole with forbidden, and nothing is restored.",
@@ -89,6 +103,7 @@ export const HISTORY_PATHS = {
             "One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo " +
             "discards the redo branch. Returns a fresh editRevision, never an older token even when values match. " +
             "409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. " +
+            SHAPE_REPLAY +
             "A replay that would change a publication setting (the widget " +
             "publication toggle or a layer's published fields) is the map " +
             "owner's alone: anyone else is refused whole with forbidden, " +
@@ -147,7 +162,7 @@ export const HISTORY_SCHEMAS = {
         HistoryTarget: {
           type: ["object", "null"],
           properties: {
-            eligible: { type: "boolean", description: "Whether the caller may replay the entire target under current edit, SQL and publication rules." },
+            eligible: { type: "boolean", description: "Whether the caller may replay the entire target under current edit, SQL and publication rules, and for a drawn shape, whether the caller drew it." },
             reason: { type: ["string", "null"], description: "The refusal reason, or null when eligible." },
             steps: { type: "array", items: { type: "object", properties: {
               id: { type: "string" }, scope: { type: "string", enum: ["map", "layer", "shape"] },

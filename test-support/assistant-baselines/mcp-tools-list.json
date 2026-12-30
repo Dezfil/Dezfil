@@ -1,6 +1,6 @@
 {
   "count": 168,
-  "overall": "b182d3d43fd281506d45d59cac1b0539e6323007a43be4e03393bc1d0d35561b",
+  "overall": "416851663b090fe36b1ce516ae63d4e0ad9ea3a3094d83024e7fb0104cda355c",
   "tools": {
     "sign_everyone_out": "7db70a18e4ace6ac263fc0ff09448e2ebd66c180cc3db145c4bbbe15a60f132a",
     "get_account": "bdb509f7c0b7dd82b52b9cdd2aa6604f0c178f38eb22d8277fbab536ce86eb52",
@@ -135,9 +135,9 @@
     "search_map": "30cd90625cc7be886a2e757e4cd6ae18aef0ec59ca74f7f8fdab909b687cb980",
     "get_map_dependencies": "59609f8d6a64a89f2ab3805e2591ba792583fd709335100716060e49e005d29a",
     "duplicate_map": "d0f7700d3d043720bb8e1f02f5521d5d95fe39a13ecf2e6ab68aeee82c635935",
-    "get_history": "70e78846810f6453ba3445d68d00569e5bbe17ef30d7eb4be5e8ee716672a30b",
-    "undo_change": "74af21d66b52e8bf9350b134ff73b19765dddbe3f86e92c63a6a837db9654f9c",
-    "redo_change": "5bb181514b0e612e7cd28e1b4c64d51edd44177c430a34f98e04a02fafb4e161",
+    "get_history": "164b53d10320ef9a49b2f6231410609b763ecd0de037374d786fc89b35196fec",
+    "undo_change": "ef274f36c68acf40d473caf7e62dd96e1922ffe3794e91faace4b966dc6d05df",
+    "redo_change": "caf0a4c6b25a7bf875e0ae34b32b47614d6a44cfd0eab708b3c36e9c959d3b0e",
     "list_map_sketches": "574fbc76992205cca50d7ff9fd4714a6ddc92b26154ffcf038a82e696f48470b",
     "create_sketch": "86fed3f56fd5d2214f8c53f750423ad6ab4a154f8fd03c4bc925befb5f37663e",
     "get_sketch_features": "781f37e8fcc38e7de683f90ade29624a6bdfd1e7e25c8dc82c35e6fde4829060",

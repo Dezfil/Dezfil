@@ -7,7 +7,33 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Undo** and **Redo** work on drawn shapes. Every shape you draw, move or delete is a step of
+  the map's history, taken back by the button as by ⌘Z (Ctrl+Z), while the drawing tools are
+  open, after **Done**, and when you open the map again. The same shape comes back, in the same
+  layer. While a line or polygon is unfinished, **Undo** takes back its last point.
+- On a map that several people edit, only the person who drew a shape can take it back. For
+  everybody else **Undo** says whose it is.
+- In the API, a map's history lists drawn shapes (`scope: "shape"`, with `featureId`), and the
+  answer to each change of a drawing names its step (`historyStep`). An undo or redo says which
+  step it means in the header `X-History-Step`, over MCP as `step`. For a drawn shape it has to;
+  other steps work without it. When another step comes next by then, the answer is 409
+  `history_changed` and nothing changes.
+
+### Changed
+
+- ⌘Z (Ctrl+Z) with the drawing tools open takes back the newest change of the map, as the
+  button does. It deleted the last shape of the session for good, and two quick presses could
+  count as one.
+- The images of drawn shapes that a map keeps for **Undo** hold 8 MB in all. Past that, the
+  oldest steps go.
+- Deleting a drawn layer, its dataset or the account of the person who drew takes those shapes
+  out of every map's history.
+
 ### Fixed
+
+- The map stays where it is when the first shape of a drawing is saved. It jumped to the shape.
 
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
