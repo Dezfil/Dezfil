@@ -1,14 +1,14 @@
-/** Today's kelp, the ink before anything has computed. */
-const KELP = { light: "#0d7d5c", dark: "#45c58f" } as const;
+/** The colour of data, before anything has computed: `--data-1`. */
+export const DATA_INK = "#12939a";
 
 /**
- * The one ink a feature preview draws in: the interface's accent, read
- * from the tokens where the preview stands, so the person's Color reaches
- * it as it reaches every other accent. The map takes a concrete colour, so
- * the token is read when the features land; before anything has computed
- * it is today's kelp for the theme.
+ * The one ink a feature preview draws in: the colour of data, which is no
+ * colour of the interface. The person's Color does not set it, nor the
+ * palette an admin chose for new layers: a kept picture could follow neither.
+ * The map takes a concrete colour, so the token is read where the preview
+ * stands when the features land.
  */
-export function previewInk(host: Element | null, theme: "dark" | "light"): string {
-  if (!host || typeof window === "undefined" || typeof window.getComputedStyle !== "function") return KELP[theme];
-  return window.getComputedStyle(host).getPropertyValue("--accent").trim() || KELP[theme];
+export function previewInk(host: Element | null): string {
+  if (!host || typeof window === "undefined" || typeof window.getComputedStyle !== "function") return DATA_INK;
+  return window.getComputedStyle(host).getPropertyValue("--data-1").trim() || DATA_INK;
 }

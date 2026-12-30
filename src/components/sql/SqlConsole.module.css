@@ -732,6 +732,10 @@
   letter-spacing: 0.04em;
   font-weight: 400;
 }
+.thKind {
+  display: block;
+  max-width: 220px;
+}
 .grid th[data-geom] .thType {
   color: var(--accent-bright);
 }

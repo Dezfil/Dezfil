@@ -265,12 +265,6 @@
     "count": 1
   },
   {
-    "file": "src/components/TablePreviewGrid.module.css",
-    "rule": "font-size",
-    "value": "9.5px",
-    "count": 1
-  },
-  {
     "file": "src/components/TablePreviewMap.module.css",
     "rule": "font-size",
     "value": "10.5px",
@@ -720,7 +714,7 @@
     "file": "src/components/viewer/PublishedView.module.css",
     "rule": "font-size",
     "value": "10px",
-    "count": 3
+    "count": 2
   },
   {
     "file": "src/components/viewer/PublishedView.module.css",
@@ -732,12 +726,6 @@
     "file": "src/components/viewer/PublishedView.module.css",
     "rule": "font-size",
     "value": "20px",
-    "count": 1
-  },
-  {
-    "file": "src/components/viewer/PublishedView.module.css",
-    "rule": "radius",
-    "value": "99px",
     "count": 1
   },
   {

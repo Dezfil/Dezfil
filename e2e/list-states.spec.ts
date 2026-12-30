@@ -153,7 +153,7 @@ test("each kind of failure says what happened, keeps the server's words closed, 
     ["the server is busy", { status: 503, code: "at_capacity", words: "Too many requests are running." }, "The server is busy. Try again in a moment.", "Too many requests are running."],
     ["too long", { status: 504, html: "<h1>Gateway</h1>" }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
     ["anything else", { status: 500, words: "The disk is not there." }, "Something went wrong on the server. Try again in a moment.", "The disk is not there."],
-    ["no answer", "drop", "The server can't be reached. Check your connection, then try again.", null],
+    ["no answer", "drop", "The server can’t be reached. Check your connection, then try again.", null],
   ] as const;
   for (const p of pages) {
     const heading = p === LISTS.users || p === LISTS.templates ? `The ${p.title.toLowerCase()} didn't load` : `Your ${p.title.toLowerCase()} didn't load`;
@@ -198,7 +198,7 @@ test("the empty list holds the page's one button, and a project one can only vie
     const what = p === LISTS.data ? "data" : p.title.toLowerCase();
     for (const [project, sentence, buttons] of [
       [OWN, /goes into this project\.$/, [p.action!.name]],
-      [VIEWED, /You can view this project, but you cannot add to it\.$/, []],
+      [VIEWED, /^You are a Viewer here\. Editors can add to it\.$/, []],
     ] as const) {
       answers.reset();
       answers.say(inProject(p, project), { items: [] });

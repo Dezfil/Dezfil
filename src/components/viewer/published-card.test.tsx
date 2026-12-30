@@ -33,7 +33,7 @@ const view = (unavailableLayers?: string[]) => ({
     id, name, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, render, liveFilters: [],
   })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   ...(unavailableLayers && { unavailableLayers }),
 } as unknown as ViewData);
 
@@ -64,7 +64,7 @@ async function open(props: Partial<ComponentProps<typeof PublishedView>> = {}, s
 }
 const card = (seen: ViewData | null) => <p data-card>{seen ? `sees ${seen.name}` : "sees nothing yet"}</p>;
 const said = (page: HostElement) => page.querySelector("[data-card]")?.textContent;
-const failed = (page: HostElement) => page.querySelectorAll("[data-layer-failed]").map((el) => el.getAttribute("data-layer-failed"));
+const failed = (page: HostElement) => page.querySelectorAll("[data-layer-failed]").flatMap((el) => el.getAttribute("data-layer-failed")!.split(" "));
 
 describe("the card of a preview", () => {
   it("stands beside the name on a wide page, and is told of the map", async () => {
@@ -91,7 +91,7 @@ describe("the card of a preview", () => {
     cleanups.splice(0).forEach((cleanup) => cleanup());
     const broken = await open({ card });
     await broken.refuse(500);
-    expect(broken.page.textContent).toBe("The map could not load." + "sees nothing yet");
+    expect(broken.page.textContent).toBe("This map didn’t load" + "Something went wrong on the server. Try again in a moment." + "Try again" + "sees nothing yet");
   });
 });
 

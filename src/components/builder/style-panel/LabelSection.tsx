@@ -252,7 +252,7 @@ export function LabelSection({
 
           {/* Thinning (automatic mode) — tiled is exempt. */}
           {tiled ? (
-            <p className={own.note}>Labels are not thinned on tiled layers.</p>
+            <p className={own.note}>This layer is too large to choose how many labels are shown.</p>
           ) : (
             <>
               <SliderRow
@@ -323,7 +323,7 @@ export function LabelSection({
               {count && (
                 <p className={own.note} data-count>
                   {count.approximate
-                    ? `Showing up to ${count.shown.toLocaleString()} of ${count.total.toLocaleString()} labels · collisions thinned to fit`
+                    ? `Showing up to ${count.shown.toLocaleString()} of ${count.total.toLocaleString()} labels. Labels that would overlap are hidden.`
                     : `Showing ${count.shown.toLocaleString()} of ${count.total.toLocaleString()} labels`}
                 </p>
               )}

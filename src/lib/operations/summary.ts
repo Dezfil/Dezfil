@@ -48,6 +48,27 @@ function say(value: unknown, unit?: string): string {
   return text;
 }
 
+/** Which features of the second dataset a joined one takes its values from. */
+const JOINED: Record<string, string> = {
+  intersects: "that touch or overlap them",
+  contains: "inside them",
+  within: "that contain them",
+  touches: "that share only an edge or a point with them",
+  crosses: "that cross them",
+  overlaps: "that partly overlap them",
+};
+
+/** Which features a filter by location keeps, and which it keeps negated. */
+const KEPT: Record<string, [string, string]> = {
+  intersects: ["that touch or overlap", "that do not touch or overlap"],
+  within: ["inside", "not inside"],
+  contains: ["that contain", "that do not contain"],
+};
+
+/** The words a table has for a choice; one it does not know stays as sent. */
+const wordsOf = <T>(table: Record<string, T>, choice: string, unknown: T): T =>
+  Object.hasOwn(table, choice) ? table[choice] : unknown;
+
 /**
  * Compose the sentence.
  *
@@ -85,12 +106,10 @@ export function parameterSummary(
     case "spatial_join": {
       const predicate = named.find((n) => n.parameter.name === "predicate");
       const carry = named.find((n) => n.parameter.name === "carry");
-      const relation = predicate ? predicate.said : "intersects";
+      const relation = predicate?.said ?? "intersects";
       const left = inputs[0] ?? "an input";
       const right = inputs[1] ?? "another input";
-      return carry
-        ? `${left} ${relation} ${right}, carrying ${carry.said}`
-        : `${left} ${relation} ${right}`;
+      return `${left} with ${carry?.said ?? "values"} from ${right} ${wordsOf(JOINED, relation, relation)}`;
     }
     case "measure_columns": {
       const measures = named.find((n) => n.parameter.name === "measures");
@@ -154,7 +173,7 @@ export function parameterSummary(
       const rightKey = named.find((n) => n.parameter.name === "right_key");
       return `${inputs[0] ?? "an input"} joined to ${
         inputs[1] ?? "another"
-      } on ${leftKey?.said ?? "a key"} = ${rightKey?.said ?? "a key"}`;
+      } on ${leftKey?.said ?? "a column"} = ${rightKey?.said ?? "a column"}`;
     }
     case "nearest_join": {
       const max = named.find((n) => n.parameter.name === "max_distance");
@@ -165,10 +184,13 @@ export function parameterSummary(
     case "filter_by_location": {
       const relation = named.find((n) => n.parameter.name === "relation");
       const distance = named.find((n) => n.parameter.name === "distance");
-      const said = (relation?.said ?? "intersects").replace(/_/g, " ");
-      return `${inputs[0] ?? "an input"} ${said}${
-        distance ? ` ${distance.said} of` : ""
-      } ${inputs[1] ?? "a mask"}`;
+      const negated = parameters.negate === true;
+      const said = relation?.said ?? "intersects";
+      const kept =
+        said === "within_distance"
+          ? `${negated ? "not " : ""}within ${distance?.said ?? "a distance"} of`
+          : wordsOf(KEPT, said, [said, `not ${said}`])[negated ? 1 : 0];
+      return `${inputs[0] ?? "an input"} ${kept} ${inputs[1] ?? "a mask"}`;
     }
     case "sql_step": {
       const sql = parameters.sql;

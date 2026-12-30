@@ -15,6 +15,7 @@ import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
 import { DeleteTableDialog, type DeletableTable } from "./DeleteTableDialog";
 import { BackLink } from "./BackLink";
 import { ExportMenu } from "./ExportMenu";
+import { HeadName } from "./HeadName";
 import { datasetQueryHref } from "./dataset-doors";
 import { datasetSqlName } from "./dataset-sql-name";
 import { TablePreviewMap } from "./TablePreviewMap";
@@ -274,7 +275,7 @@ function TableDetail({
       <div className={styles.head}>
         <BackLink href="/data" label="Back to Data" />
         <div className={styles.title}>
-          <h1>{table.name}</h1>
+          <h1><HeadName name={table.name} /></h1>
           <div className={gallery.cardChips}>
             <SourceChip table={table} />
             <GeometryChip table={table} />

@@ -67,6 +67,7 @@
   --grp-geometry: #8b6fd4;
   --grp-aggregation: #c2812f;
   --grp-statistics: #c26588;
+  --data-1: #12939a;
   --source-operation: #7a5cc4;
   --source-dot-upload: #777b85;
   --source-dot-overture: #b5610c;
@@ -115,8 +116,6 @@
   --swatch-border: rgba(36, 50, 48, 0.18);
   --shadow: rgba(36, 50, 48, 0.16);
   --on-accent: #ffffff;
-  --verb-get: #1e7a52;
-  --verb-post: #2f66cc;
   --font-display: var(--font-gabarito), "Avenir Next", sans-serif;
   --font-ui: var(--font-inter), -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-dm-mono), "SF Mono", "Cascadia Mono", monospace;
@@ -209,8 +208,6 @@
   --swatch-border: rgba(255, 255, 255, 0.12);
   --shadow: rgba(0, 0, 0, 0.4);
   --on-accent: #06231a;
-  --verb-get: #6cc08b;
-  --verb-post: #74a6ff;
   --code-keyword: #5fe3ab;
   --code-function: #b39df1;
   --code-string: #e0b34c;
@@ -265,8 +262,6 @@
     --swatch-border: rgba(255, 255, 255, 0.12);
     --shadow: rgba(0, 0, 0, 0.4);
     --on-accent: #06231a;
-    --verb-get: #6cc08b;
-    --verb-post: #74a6ff;
     --code-keyword: #5fe3ab;
     --code-function: #b39df1;
     --code-string: #e0b34c;
@@ -995,6 +990,34 @@ code, .mono { font-family: var(--font-mono); }
 /* In the map builder on a phone. */
 :global(body[data-builder-phone]) .kit-button-btn[data-size] {
   height: 40px;
+}
+
+/* --- ColumnKind.module.css (fed verbatim, namespaced) --- */
+/* A plain fact: grey, in the face the app reads in. */
+
+@layer base, kit;
+
+@layer kit {
+  .kit-columnkind-kind {
+    position: relative;
+    font-family: var(--font-ui);
+    font-size: var(--text-meta);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--fg-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Heard, never drawn. */
+  .kit-columnkind-spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* --- CornerPicker.module.css (fed verbatim, namespaced) --- */
@@ -2694,6 +2717,15 @@ textarea.kit-field-field {
 
 .kit-status-dot[data-held]::before {
   background: var(--warn);
+}
+
+/* What went wrong reads in its color too, the words with the mark. */
+.kit-status-dot[data-danger] {
+  color: var(--danger);
+}
+
+.kit-status-dot[data-danger]::before {
+  background: var(--danger);
 }
 
 @layer kit {

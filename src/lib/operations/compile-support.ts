@@ -36,10 +36,14 @@ export function required_(operationLabel: string, parameter: string): never {
   return required(operationLabel, parameter);
 }
 
-export function required(operationLabel: string, parameter: string): never {
+/** `words` say what is missing for a person, where the parameter's own name
+ * says little to one; the name stays beside them for a program. */
+export function required(operationLabel: string, parameter: string, words?: string): never {
   throw new ApiError(
     "invalid_request",
-    `The ${operationLabel} needs a "${parameter}" parameter.`,
+    words
+      ? `The ${operationLabel} needs ${words} ("${parameter}").`
+      : `The ${operationLabel} needs a "${parameter}" parameter.`,
     400,
   );
 }
@@ -90,7 +94,7 @@ export async function columnsOf(scope: DatasetScope, table: DataTable): Promise<
 }
 
 /**
- * Read the carried-field list without flattening it.
+ * Read the list of calculations without flattening it.
  *
  * A malformed entry is refused here rather than reaching the validator as
  * `undefined`, because the validator's messages are about *choices a user
@@ -100,7 +104,7 @@ export function carriedFields(value: unknown): CarriedField[] {
   if (!Array.isArray(value)) {
     throw new ApiError(
       "invalid_request",
-      `"carry" must be a list of values to bring across from the right input.`,
+      `What to bring over ("carry") must be a list of values from the right input.`,
       400,
     );
   }
@@ -108,7 +112,7 @@ export function carriedFields(value: unknown): CarriedField[] {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
       throw new ApiError(
         "invalid_request",
-        `Carried value ${i + 1} must be an object with an "aggregate", and a ` +
+        `Value ${i + 1} to bring over must be an object with an "aggregate", and a ` +
           `"field" for every aggregate except count.`,
         400,
       );

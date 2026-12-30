@@ -121,7 +121,7 @@ describe("admission refuses what it can know", () => {
     await expect(compile(good)).rejects.toMatchObject({
       code: "isochrone_unconfigured",
       // What an admin can change now: the setting, while no variable locks it.
-      message: expect.stringContaining('An admin can change "Travel-time endpoint".'),
+      message: expect.stringContaining("An admin can set “Travel time”."),
     });
   });
 });

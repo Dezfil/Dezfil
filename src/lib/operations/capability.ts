@@ -1,6 +1,6 @@
 import { geocoderConfigured } from "@/lib/geocode/endpoint";
 import { isochroneConfigured } from "@/lib/isochrone/endpoint";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { notSetUp } from "@/lib/settings/remedy";
 import type { Availability, Capability, OperationDef } from "./catalog";
 
 /**
@@ -27,11 +27,11 @@ const CAPABILITIES: Record<
 > = {
   geocoder: {
     present: geocoderConfigured,
-    missing: () => `Needs a geocoding endpoint. ${settingRemedy("geocoderUrl")}`,
+    missing: () => notSetUp("geocoderUrl"),
   },
   isochrone: {
     present: isochroneConfigured,
-    missing: () => `Needs a routing endpoint. ${settingRemedy("isochroneUrl")}`,
+    missing: () => notSetUp("isochroneUrl"),
   },
 };
 

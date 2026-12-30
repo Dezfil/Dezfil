@@ -62,6 +62,15 @@
   background: var(--warn);
 }
 
+/* What went wrong reads in its color too, the words with the mark. */
+.dot[data-danger] {
+  color: var(--danger);
+}
+
+.dot[data-danger]::before {
+  background: var(--danger);
+}
+
 @layer kit {
   .dotText {
     white-space: nowrap;

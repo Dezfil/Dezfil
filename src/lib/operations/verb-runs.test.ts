@@ -674,6 +674,18 @@ describe("what a verb refuses, it refuses at admission", () => {
     expect(error?.message).toContain("kind");
   });
 
+  it("says in words which column of a match is missing, unknown or already there", async () => {
+    const join = { left: "points", right: "keys", left_key: "kind", right_key: "kind", name: "x" };
+    const said = async (operation: string, params: Record<string, unknown>) => (await refusal(operation, params))?.message;
+    expect(await said("join_by_key", { ...join, left_key: "" })).toBe('The Join by key needs a column of the first dataset ("left_key").');
+    expect(await said("join_by_key", { ...join, right_key: "" })).toBe('The Join by key needs a column of the second dataset ("right_key").');
+    expect(await said("join_by_key", { ...join, right_key: "colour" })).toBe('"keys" has no column called "colour" to match. Its columns are: kind, label.');
+    expect(await said("join_by_key", { ...join, carry: ["colour"] })).toBe('"keys" has no column called "colour" to bring over. Its columns are: kind, label.');
+    expect(await said("join_by_key", { ...join, carry: [7] })).toBe("Each column to bring over must be the name of a column.");
+    expect(await said("nearest_join", { left: "points", right: "squares", carry: ["name"], name: "x" }))
+      .toBe('"name" is already a column of "points", so bringing it over would produce two columns of that name. Rename it on the way in, or leave it out.');
+  });
+
   it("refuses a distance that is not a positive number", async () => {
     for (const tolerance of [0, -5, "500", null]) {
       const error = await refusal("simplify", {

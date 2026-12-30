@@ -756,7 +756,14 @@
   white-space: nowrap;
 }
 
+/* What a table is made of: a plain fact, so the chip's own grey. */
 .chipGeo {
+  composes: chip;
+  padding-left: 7px;
+}
+
+/* A chip that says what a press does: in the accent, as links are. */
+.chipSee {
   composes: chip;
   background: var(--accent-dim);
   border-color: transparent;
@@ -764,7 +771,8 @@
   padding-left: 7px;
 }
 
-.chipGeo svg {
+.chipGeo svg,
+.chipSee svg {
   width: 12px;
   height: 12px;
 }
@@ -1381,6 +1389,22 @@
   /* Drawn over what stands below the chip (the preview tabs): a click
      there must land on what it covers. */
   pointer-events: none;
+}
+
+/* On a phone it starts where the row of chips starts and is no wider than the
+   row: even unseen it would widen the page. */
+@media (max-width: 700px) {
+  .cardChips:has(> .chipDoorWrap) {
+    position: relative;
+  }
+
+  .chipDoorWrap {
+    position: static;
+  }
+
+  .tip {
+    max-width: min(260px, 100%);
+  }
 }
 
 .tip small {

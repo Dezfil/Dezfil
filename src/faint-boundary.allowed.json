@@ -321,7 +321,7 @@
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <FieldBox.box.search>",
       "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <FieldBox.box.search>",
       "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <FieldBox.box.search>",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <FieldBox.box.search>"
+      "src/components/users/UsersScreen.tsx :: UsersOpen <FieldBox.box.search>"
     ]
   },
   {
@@ -714,8 +714,8 @@
       "src/components/ui/icons.tsx :: SearchIcon <circle>",
       "src/components/ui/icons.tsx :: SearchIcon <path>",
       "src/components/ui/icons.tsx :: Svg <svg> {children}",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\"",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <kbd> \"/\"",
+      "src/components/users/UsersScreen.tsx :: UsersOpen <input> placeholder \"Search users…\"",
+      "src/components/users/UsersScreen.tsx :: UsersOpen <kbd> \"/\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
     ]
   },
@@ -805,7 +805,7 @@
     "elements": [
       "src/components/AddDataDialog.tsx :: AddDataDialogBody <IconButton.close.hint.iconBtn>",
       "src/components/UserBadge.tsx :: UserBadge <IconButton.accountOut.hint.iconBtn>",
-      "src/components/auth/EntryScreen.tsx :: EntryScreen <IconButton.eye.hint.iconBtn>",
+      "src/components/auth/EntryForm.tsx :: EntryForm <IconButton.eye.hint.iconBtn>",
       "src/components/builder/BasemapPanel.tsx :: BasemapPanel <IconButton.groupEye.hint.iconBtn>",
       "src/components/builder/BasemapPanel.tsx :: BasemapPanel <IconButton.groupEye.hint.iconBtn> #2",
       "src/components/builder/BuilderStageControls.tsx :: BuilderStageControls <StageButton.fullscreenBtn.hint.iconBtn.stageBtn>",
@@ -1312,7 +1312,8 @@
       "src/components/ListHeading.tsx :: ListHeading <Link.primary> {action.label}",
       "src/components/ListHeading.tsx :: ListHeading <button.primary> {action.label}",
       "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Add to a map\"",
-      "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Set geometry\""
+      "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Set geometry\"",
+      "src/components/users/UsersScreen.tsx :: AdminsOnly <Link.primary> \"Go to Home\""
     ]
   },
   {
@@ -1465,6 +1466,7 @@
       "src/components/sql/ResultMap.tsx :: ResultMap <span.readoutColumn> {geometryColumn}",
       "src/components/sql/ResultMap.tsx :: ResultMap <span> \"features\" {formatCount(drawn)} {rowCoun",
       "src/components/sql/ResultTable.tsx :: ResultTable <Button> {copied ? \"Copied\" : \"Copy\"}",
+      "src/components/sql/ResultTable.tsx :: ResultTable <ColumnKind.kind.thKind> {type} {words}",
       "src/components/sql/ResultTable.tsx :: ResultTable <div.gridFoot> {footer}",
       "src/components/sql/ResultTable.tsx :: ResultTable <div.resEmptyBig> {emptyText}",
       "src/components/sql/ResultTable.tsx :: ResultTable <pre.peekValue> {peek.value}",
@@ -1481,6 +1483,7 @@
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {featureCountReadout(features.state.valu",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {geometryKindWord(features.state.value.g",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
+      "src/components/ui/ColumnKind.tsx :: ColumnKind <span.spoken> \",\" {type}",
       "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <Button> {retryLabel}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
@@ -1522,7 +1525,7 @@
     "elements": [
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Sign out\"",
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Stay signed in\"",
-      "src/components/auth/EntryScreen.tsx :: EntryScreen <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
+      "src/components/auth/EntryForm.tsx :: EntryForm <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
       "src/components/auth/StartSignIn.tsx :: StartSignIn <Button.btn.submit> {label}",
       "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <Button.btn.primaryBtn> {busy ? \"Adding…\" : \"Add layer\"}",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <Button.btn.dockDone> \"Done\"",
@@ -1537,10 +1540,13 @@
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <Button.btn.go>",
       "src/components/projects/RecentList.tsx :: FilingRow <Button.add.btn> {moves ? \"Move\" : \"Add\"}",
       "src/components/set-geometry/ProposalStrip.tsx :: ProposalStrip <Button.btn.door> \"Set geometry\"",
+      "src/components/settings/CodeBox.tsx :: CodeBox <Button.btn.copy> {told === 'copied' ? 'Copied' : 'Copy'}",
       "src/components/sharing/HandOver.tsx :: HandOver <Button.btn.handOverBtn>",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
+      "src/components/viewer/FailedLayers.tsx :: TryAgain <Button.btn.tryAgain> {trying ? \"Trying again…\" : \"Try again\"}",
+      "src/components/viewer/PublishedFailed.tsx :: PublishedFailed <Button.btn.noticeButton> \"Try again\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <Button.btn.removeBtn> \"Remove node\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Cancel\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
@@ -1652,7 +1658,7 @@
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <NumberInput.field.number> placeholder \"—\"",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberListControl <div.numberList> {Array.from({ length: slots }, (_, index",
       "src/components/builder/drawer/parameter-controls.tsx :: NumberProblem <FieldMessage> {own ?? refusal}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter.name)} {mark}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldLabel> {parameterTitle(parameter)} {mark}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <FieldMessage> {refusal}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <TextInput.field.text>",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <Textarea.field.textarea>",
@@ -1660,7 +1666,7 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <input> #2",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> \"Choose a column…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {column.name}",
-      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {option}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {optionTitle(parameter, option)}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> \"Choose an input first.\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {helpLine(parameter.description)}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",

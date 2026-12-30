@@ -43,6 +43,7 @@ import {
 } from "./proximity-verbs";
 import type { OperationDef } from "./catalog";
 import { geometryClassOf } from "./geometry-class";
+import { formsOf } from "./parameter-words";
 import {
   type ColumnType,
 } from "./spatial-join";
@@ -354,11 +355,14 @@ async function compileCatalogVerb(
     case "join_by_key": {
       const left = inputFor("left");
       const right = inputFor("right");
-      const [leftKey] = await fields(scope, left, str(params, "left_key"), "left key");
-      const [rightKey] = await fields(scope, right, str(params, "right_key"), "right key");
-      if (!leftKey) required(label, "left_key");
-      if (!rightKey) required(label, "right_key");
-      const carry = await fields(scope, right, params.carry, "carried column");
+      const matched = async (table: DataTable, key: "left_key" | "right_key") => {
+        // Asked before the columns are read: no table has a column with no name.
+        if (!str(params, key)) required(label, key, formsOf(operation.id, key)?.choose);
+        return (await fields(scope, table, str(params, key), "column to match"))[0];
+      };
+      const leftKey = await matched(left, "left_key");
+      const rightKey = await matched(right, "right_key");
+      const carry = await fields(scope, right, params.carry, "column to bring over");
       await refuseCarryCollisions(scope, left, carry, ["join_match_count"]);
       return {
         sql: joinByKeySql(left, right, leftKey, rightKey, carry),
@@ -388,7 +392,7 @@ async function compileCatalogVerb(
     case "nearest_join": {
       const left = inputFor("left");
       const right = inputFor("right");
-      const carry = await fields(scope, right, params.carry, "carried column");
+      const carry = await fields(scope, right, params.carry, "column to bring over");
       // **A collision is refused, not silently renamed.** A left table with
       // its own `name` column and a carried `name` produced two columns of
       // that name, and the engine handed back the carried one as `name_1` —
@@ -525,7 +529,7 @@ async function parseAggregates(
 }
 
 /**
- * A carried column may not collide with one the left input already has, nor
+ * A column brought over may not collide with one the left input has, nor
  * with a column the verb itself writes.
  *
  * **Refused rather than renamed.** Two columns of one name in a `SELECT` come
@@ -548,8 +552,8 @@ async function refuseCarryCollisions(
   if (collides.length > 0) {
     throw new ApiError(
       "invalid_request",
-      `"${collides[0]}" is already a column of "${left.name}", so carrying it ` +
-        `across would produce two columns of that name. Rename it on the way ` +
+      `"${collides[0]}" is already a column of "${left.name}", so bringing it ` +
+        `over would produce two columns of that name. Rename it on the way ` +
         `in, or leave it out.`,
       400,
     );

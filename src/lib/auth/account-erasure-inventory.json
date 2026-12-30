@@ -4018,6 +4018,11 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/operations/parameter-words.ts#FORMS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/operations/recipe-api.ts#AS_STORED": {
       "stores": [
         "memory:immutable-configuration"
@@ -5938,7 +5943,7 @@
         "artifact-inputs/thumbnails/*.json"
       ]
     },
-    "location:src/lib/auth/account-deletion-journal.ts#deletionJournals:folder": {
+    "location:src/lib/auth/account-deletion-journal.ts#deletionRecords:folder": {
       "stores": [
         "file:account-deletion-journals"
       ],
@@ -6018,7 +6023,7 @@
         "account-deletions/*.json"
       ]
     },
-    "location:src/lib/auth/account-deletion-journal.ts#readDeletionJournal.file:journalPath": {
+    "location:src/lib/auth/account-deletion-journal.ts#readRecord.file:journalPath": {
       "stores": [
         "file:account-deletion-journals"
       ],
@@ -6076,7 +6081,22 @@
         "memory:account-deletion-continuations"
       ]
     },
-    "memory:src/lib/auth/account-deletion.ts#holder.running": {
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand.running": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand.starting": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#holdDeletionStart.start": {
       "stores": [
         "memory:account-deletion-continuations"
       ]
@@ -6679,6 +6699,11 @@
       ]
     },
     "memory:src/lib/api/openapi-templates.ts#TEMPLATES_SCHEMAS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/api/openapi-viewer-controls.ts#VIEWER_CONTROLS_SCHEMAS": {
       "stores": [
         "memory:immutable-configuration"
       ]

@@ -18,6 +18,7 @@ import { WidgetRowMenu } from "../builder/widget-row/WidgetRowMenu";
 import { ConnectionMenu } from "../connections/ConnectionMenu";
 import { ExportMenu } from "../ExportMenu";
 import type { ProjectRecordWire } from "../projects/home-read";
+import { ProjectHeadActs } from "../projects/ProjectHeadActs";
 import { ProjectHomeScreen } from "../projects/ProjectHomeScreen";
 import { scopeRows, type ProjectScope } from "../scope/model";
 import { ScopeFilter } from "../scope/ScopeFilter";
@@ -28,6 +29,7 @@ import { SnippetsMenu } from "../sql/SnippetsMenu";
 import { cssRulesOf, isRead, mayReach, moduleClass, type CssRule } from "../testing/css-rules";
 import { HostElement, HostNode, installDomHost } from "../testing/dom-host";
 import { dressProblems, isRow, KIT, rowPainters, rulesOutsideTheKit, TICK, type DressExceptions } from "../testing/menu-dress";
+import { NARROW_WINDOW } from "../use-narrow-window";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { InputPicker } from "../workflow-canvas/InputPicker";
 import type { PickerOption } from "../workflow-canvas/node-panel-model";
@@ -122,6 +124,10 @@ const projectHome = (role: "owner" | "editor") => {
     </SignedIn>
   );
 };
+const headActs = (owns: boolean) => (
+  <ProjectHeadActs owns={owns} files exports onAdd={nothing} onExport={nothing} onShare={nothing} onRename={nothing}
+    onDelete={nothing} onLeave={nothing} />
+);
 const projects = [
   { id: "berlin", name: "Berlin housing study", role: "editor" as const, owner: ada },
   { id: "port", name: "Port traffic", role: "owner" as const, owner: bo },
@@ -206,6 +212,8 @@ const MENUS: Record<string, Record<string, State>> = {
   Project: {
     "one's own": { draw: () => projectHome("owner"), trigger: "More" },
     "shared with one": { draw: () => projectHome("editor"), trigger: "More" },
+    "one's own, on a phone": { draw: () => headActs(true), trigger: "More", phone: true },
+    "shared with one, on a phone": { draw: () => headActs(false), trigger: "More", phone: true },
   },
   Connection: {
     "in the list": { draw: () => connectionMenu(0) },
@@ -311,7 +319,10 @@ const sheet = (): HostElement | null => {
 };
 
 async function open(state: State): Promise<HostElement> {
-  if (state.phone) Object.assign(host.document.documentElement, { clientWidth: 390, clientHeight: 844 });
+  if (state.phone) {
+    Object.assign(host.document.documentElement, { clientWidth: 390, clientHeight: 844 });
+    Object.assign(host.window, { matchMedia: (query: string) => ({ matches: query === NARROW_WINDOW, addEventListener: nothing, removeEventListener: nothing }) });
+  }
   await act(async () => root.render(state.draw()));
   await settle();
   const triggers = all("button").filter((b) => b.hasAttribute("aria-haspopup") || b.getAttribute("role") === "combobox");
@@ -538,7 +549,7 @@ describe("one sheet and one row", () => {
 const OPENERS: Record<string, { opens: number; menu: string }> = {
   "ExportMenu.tsx": { opens: 1, menu: "Dataset Export" },
   "builder/export/ExportControl.tsx": { opens: 1, menu: "Builder Export" },
-  "projects/ProjectHomeScreen.tsx": { opens: 1, menu: "Project" },
+  "projects/ProjectHeadActs.tsx": { opens: 1, menu: "Project" },
   "connections/ConnectionMenu.tsx": { opens: 1, menu: "Connection" },
   "builder/layer-row/LayerRowMenu.tsx": { opens: 1, menu: "Layer" },
   "widgets/WidgetRail.tsx": { opens: 1, menu: "Widget" },

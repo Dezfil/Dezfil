@@ -5,7 +5,7 @@ import { addLayer, createMap, patchMap, publishMap, routeHouse } from "./support
  * What a reader of a published map sees while the server has too much to do:
  * a layer it had no memory for, and a map whose turn to be drawn did not come
  * in time. The page asks again by itself, each time later, and no more often
- * than it is told. The answers that say so are put in the server's place here,
+ * than it is told, and calls a layer missing only after that. The answers that say so are put in the server's place here,
  * in its own words; every other answer is the server's.
  */
 
@@ -44,6 +44,7 @@ async function open(page: Page, name: string, plan: Turn[]) {
   return { asked, waits: () => asked.slice(1).map((at, i) => (at - asked[i]) / 1000) };
 }
 const refused = (page: Page) => page.locator("[data-layer-failed]");
+const onItsWay = (page: Page) => page.getByText("Loading layers…", { exact: true });
 const loading = (page: Page) => page.getByText("Loading map…");
 /** The map alone, basemap and layers, without all that lies on it. */
 const picture = (page: Page) => page.screenshot({ style: "body * { visibility: hidden !important; } canvas { visibility: visible !important; }" });
@@ -60,11 +61,13 @@ test.beforeEach(async ({ context }) => { await routeHouse(context, { basemapStyl
 
 test("a layer that the server had no memory for comes by itself, without a reload", async ({ page }) => {
   const map = await open(page, "Pressed", ["has no memory for the layer", "answers"]);
-  await expect(refused(page)).toContainText("Berths");
+  await expect(onItsWay(page)).toBeVisible();
+  await expect(refused(page)).toHaveCount(0);
   const without = await picture(page);
   await page.evaluate(() => { document.documentElement.dataset.same = "yes"; });
 
-  await expect(refused(page)).toHaveCount(0, { timeout: 15_000 });
+  await expect(onItsWay(page)).toHaveCount(0, { timeout: 15_000 });
+  await expect(refused(page)).toHaveCount(0);
   await expectDrawn(page, without);
   expect(map.waits()[0]).toBeGreaterThanOrEqual(3.9);
   // The map is whole: nobody asks any more.
@@ -75,7 +78,8 @@ test("a layer that the server had no memory for comes by itself, without a reloa
 
 test("a layer that is refused each time is asked for three times more, and then by its reader", async ({ page }) => {
   const map = await open(page, "Too large", ["has no memory for the layer"]);
-  await expect(refused(page)).toContainText("Berths");
+  await expect(onItsWay(page)).toBeVisible();
+  await expect(refused(page)).toHaveCount(0);
   await expect.poll(() => map.asked.length, { timeout: 60_000 }).toBe(4);
   const [first, second, third] = map.waits();
   expect(first).toBeGreaterThanOrEqual(3.9);
@@ -84,11 +88,14 @@ test("a layer that is refused each time is asked for three times more, and then 
   // Another try would come 32 to 42 seconds after the last.
   await page.waitForTimeout(44_000);
   expect(map.asked).toHaveLength(4);
-  await expect(refused(page)).toContainText("Berths");
+  await expect(refused(page)).toContainText("Berths didn’t load");
+  await expect(refused(page)).toContainText("Something went wrong on the server. Try again in a moment.");
+  await expect(onItsWay(page)).toHaveCount(0);
   const answered = page.waitForResponse((response) => response.url().includes("/api/published/"));
   await page.locator("[data-layer-retry]").click();
   await answered;
   expect(map.asked).toHaveLength(5);
+  await expect(refused(page)).toContainText("Berths didn’t load");
 });
 
 test("a map whose turn did not come in time goes on loading, and opens when the server has the time", async ({ page }) => {
@@ -112,13 +119,14 @@ test("a map whose turn did not come in time goes on loading, and opens when the 
 
 test("a map that is open stays on the screen while the server is busy, and its missing layer comes after", async ({ page }) => {
   const map = await open(page, "Both", ["has no memory for the layer", "is busy", "answers"]);
-  await expect(refused(page)).toContainText("Berths");
+  await expect(onItsWay(page)).toBeVisible();
   const without = await picture(page);
   await expect.poll(() => map.asked.length, { timeout: 15_000 }).toBe(2);
   await page.waitForTimeout(2_000);
   await expect(loading(page)).toHaveCount(0);
-  await expect(refused(page)).toContainText("Berths");
-  await expect(refused(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(onItsWay(page)).toBeVisible();
+  await expect(onItsWay(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(refused(page)).toHaveCount(0);
   await expectDrawn(page, without);
   expect(map.asked).toHaveLength(3);
 });

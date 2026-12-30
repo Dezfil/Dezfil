@@ -1,4 +1,5 @@
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -19,7 +20,7 @@ import * as maps from "@/lib/pictures/start";
 import * as passes from "./pass";
 import * as sample from "./sample";
 import { TablePictures, WANTED_MS } from "./service";
-import { TABLE_PICTURE_WIDTHS, tablePictureHeight, type TablePictureTheme } from "./shape";
+import { TABLE_PICTURE_WIDTHS, tablePictureHeight, tablePictureName, type TablePictureTheme } from "./shape";
 import { TABLE_PICTURE_FOLDER } from "./store";
 
 const OWNER = "test-account", ORIGIN = "http://fixture.test";
@@ -60,6 +61,20 @@ it("makes the picture that is asked for, one for each theme, and keeps it", asyn
   }
   // Its pass is gone with it.
   expect(passes.tablePassesForTests()).toEqual([]);
+});
+
+it("no longer shows a picture that was made while the shapes were green, and makes a new one", async () => {
+  const { driver, drawn } = browser(), service = serviceWith(driver), table = await point();
+  // As the recipe before this one named it.
+  const ground = createHash("sha256").update(JSON.stringify([3, previewBasemaps().light])).digest("hex").slice(0, 12);
+  const at = path.join(process.env.DEZFIL_DATA_DIR!, TABLE_PICTURE_FOLDER);
+  mkdirSync(at, { recursive: true });
+  for (const width of TABLE_PICTURE_WIDTHS) writeFileSync(path.join(at, tablePictureName(table, "light", ground, width)), "green");
+  expect(await ask(service, table)).toBe("making");
+  expect(await settled(service, table)).toBe("picture");
+  expect(drawn).toHaveLength(1);
+  expect(new Uint8Array((await service.kept(table, "light", TABLE_PICTURE_WIDTHS[0]))!))
+    .toEqual(webp(TABLE_PICTURE_WIDTHS[0], tablePictureHeight(TABLE_PICTURE_WIDTHS[0])));
 });
 
 it("runs nothing while nobody asks", async () => {

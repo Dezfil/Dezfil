@@ -499,6 +499,22 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/settings/CodeBox.module.css :: .configuration",
+    "kind": "code",
+    "elements": [
+      "src/components/settings/CodeBox.tsx :: CodeBox <pre.configuration>"
+    ]
+  },
+  {
+    "layer": "mono",
+    "id": "src/components/settings/CodeBox.module.css :: .configuration code",
+    "kind": "code",
+    "elements": [
+      "src/components/settings/CodeBox.tsx :: CodeBox <code> {code ?? '/api/mcp'}"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/settings/DataTab.module.css :: .addressField",
     "kind": "address",
     "elements": [
@@ -508,28 +524,10 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .configuration",
-    "kind": "code",
-    "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <pre.configuration>",
-      "src/components/settings/McpCard.tsx :: McpCard <pre.configuration> #2"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .configuration code",
-    "kind": "code",
-    "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <code> {endpoint ? guide.code : '/api/mcp'}",
-      "src/components/settings/McpCard.tsx :: McpCard <code> {guide.alternate}"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .endpoint",
+    "id": "src/components/settings/McpCard.module.css :: .lead code",
     "kind": "address",
     "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <code.endpoint> {endpoint || '/api/mcp'}"
+      "src/components/settings/McpCard.tsx :: McpCard <code> {endpoint || '/api/mcp'}"
     ]
   },
   {
@@ -554,9 +552,12 @@
     "id": "src/components/settings/SettingRows.module.css :: .lockedNote code",
     "kind": "identifier",
     "elements": [
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable}",
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable} #2",
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable} #3"
+      "src/components/settings/SettingRows.tsx :: Sentence <code>",
+      "src/components/settings/SettingRows.tsx :: Sentence <code> #2",
+      "src/components/settings/SettingRows.tsx :: Sentence <code> #3"
+    ],
+    "inherits": [
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ]
   },
   {
@@ -569,11 +570,11 @@
     ],
     "inherits": [
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ],
     "split": {
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}": "identifier",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}": "identifier"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}": "identifier"
     }
   },
   {
@@ -749,7 +750,6 @@
     ],
     "inherits": [
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.colName> {c.name}",
-      "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.colType> {c.type}",
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.nullCell> \"∅\"",
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <td> {value === null || value === undefined ?"
     ]
@@ -920,14 +920,6 @@
     "kind": "structure",
     "elements": [
       "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <span.colName> {c.name}"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .colType",
-    "kind": "structure",
-    "elements": [
-      "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <span.colType> {c.type.toLowerCase()}"
     ]
   },
   {
@@ -1359,7 +1351,7 @@
       "src/components/PublishChip.tsx :: PublishChip <span.chip> \"Draft\"",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {live}",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {paused}",
-      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipGeo.see> {open ? \"Close\" : `See ${folder.outputs.",
+      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipSee.see> {open ? \"Close\" : `See ${folder.outputs.",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.chip> \"Workflow\"",
       "src/components/WorkflowStatusChip.tsx :: WorkflowStatusChip <span.chip.stateChip> {chip.label}",
       "src/components/home/HomeLead.tsx :: TemplateLead <span.chip> {tag}",
@@ -1780,7 +1772,7 @@
     "inherits": [
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}",
       "src/components/settings/SystemTab.tsx :: ExternalSignInCard <span.fact> {row.value}",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ]
   },
   {

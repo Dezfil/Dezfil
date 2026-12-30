@@ -40,13 +40,12 @@ afterEach(async () => { await instance?.close(); instance = undefined; });
 describe("Connect an AI agent", () => {
   it("shows each client the configuration the MCP server card copies for the same address", () => {
     const endpoint = `${ADDRESS}/api/mcp`;
-    expect(tabBlocks("Claude Code").map((block) => block.code)).toEqual([clientGuide("Claude Code", endpoint).code]);
-    const codex = clientGuide("Codex", endpoint);
-    expect(tabBlocks("Codex").map((block) => block.code)).toEqual([codex.code, codex.alternate]);
-    expect(tabBlocks("Cursor").map((block) => block.code)).toEqual([clientGuide("Cursor", endpoint).code]);
+    for (const client of ["Claude Code", "Codex", "Cursor"] as const) {
+      expect(tabBlocks(client).map((block) => block.code), client).toEqual(clientGuide(client, endpoint).boxes.map((box) => box.code));
+    }
     // Every client reads the token from the one variable the reader sets.
     expect(blocks.find((block) => block.title === "~/.zshrc or ~/.bashrc")?.code).toBe('export DEZFIL_API_TOKEN="<YOUR_TOKEN>"');
-    expect(clientGuide("Claude Desktop", endpoint).supported).toBe(false);
+    expect(clientGuide("Claude Desktop", endpoint).boxes).toEqual([]);
   });
 
   it("names only tools the server offers, and only codes the description has", () => {

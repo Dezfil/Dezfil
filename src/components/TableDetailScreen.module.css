@@ -100,7 +100,8 @@
   color: var(--fg-muted);
 }
 
-/* On a phone the actions have a row of their own, under the name. */
+/* On a phone the name breaks into lines, and the actions have a row of their
+   own under it. */
 @media (max-width: 700px) {
   .head {
     flex-wrap: wrap;
@@ -110,14 +111,46 @@
     flex: 1 1 0;
   }
 
+  .title h1 {
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
   .side {
     margin-left: 0;
     flex: 1 1 100%;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
   .actions {
     justify-content: flex-start;
+  }
+
+  /* The green one takes the room that the others leave, and its words two
+     lines where that is little. */
+  .actions > :is([data-add-to-map], [data-set-geometry-door]) {
+    flex: 1 1 72px;
+    min-width: 0;
+    justify-content: center;
+    padding: 4px 8px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Beside a turning ring the icon would take the words' room. */
+  .actions > [aria-busy] > svg {
+    display: none;
+  }
+}
+
+/* The smallest phones leave the row 240px. */
+@media (max-width: 380px) {
+  .actions > :is([data-add-to-map], [data-set-geometry-door]) {
+    padding: 4px 6px;
+  }
+
+  .actions > :is([data-add-to-map], [data-set-geometry-door]) > svg {
+    display: none;
   }
 }
 
@@ -154,6 +187,25 @@
   height: 15px;
 }
 
+/* With Refresh there are five, still in one row on a phone. */
+@media (max-width: 420px) {
+  .actions:has([data-refresh-table]) {
+    gap: 6px;
+  }
+
+  .actions:has([data-refresh-table]) .aux {
+    width: 34px;
+  }
+
+  .actions:has([data-refresh-table]) > :is([data-add-to-map], [data-set-geometry-door]) {
+    padding: 4px 6px;
+  }
+
+  .actions:has([data-refresh-table]) > :is([data-add-to-map], [data-set-geometry-door]) > svg {
+    display: none;
+  }
+}
+
 /* The re-run wait rotates its own symbol; the global
  * reduced-motion rule stills it. */
 .aux[data-busy] svg {
@@ -184,12 +236,44 @@
   gap: 14px;
 }
 
+/* On a phone a long head pushes the preview down and never squeezes it away,
+   and the panel stands over it, as high as it is. */
+@media (max-width: 700px) {
+  .paneCol {
+    min-height: 430px;
+  }
+
+  .bodyRow:has(> [data-set-geometry-panel]) {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .bodyRow > [data-set-geometry-panel] {
+    width: 100%;
+  }
+
+  .bodyRow > [data-set-geometry-panel] + .paneCol {
+    flex: none;
+    height: 430px;
+  }
+}
+
 .tabsRow {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
   flex: none;
+}
+
+@media (max-width: 420px) {
+  .tabsRow {
+    flex-wrap: wrap;
+  }
+
+  .tabs [role="tab"] {
+    padding: 0 6px;
+  }
 }
 
 .liveTag {

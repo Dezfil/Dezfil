@@ -1446,6 +1446,10 @@ button.tableRow {
   font-weight: 600;
 }
 
+.changeRow [data-plain] {
+  font-family: var(--font-ui);
+}
+
 .calloutActions {
   display: flex;
   gap: 6px;
@@ -1589,10 +1593,9 @@ span.chip {
 }
 
 .colType {
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
   flex: none;
+  max-width: 55%;
+  white-space: nowrap;
 }
 
 .btnRow {

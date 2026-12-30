@@ -114,7 +114,7 @@ import {
   colour, fmt, layers, maxStep, oklabToRgb, paintersAcross, range, rgbToOklab, rowLuma, sameColour, STRIPES_STYLE, stripesGeoJson,
   type Layer, type RGBA,
 } from "./surface-reads";
-import { addLayer, consumeExpected, FIXTURES_DIR, patchLayer, patchMap, publishMap, routeHouse, seedCsv, seedFile, trackConsole, type ConsoleError } from "./support";
+import { addLayer, consumeExpected, FIXTURES_DIR, patchLayer, patchMap, pickBasemap, publishMap, routeHouse, seedCsv, seedFile, trackConsole, type ConsoleError } from "./support";
 
 // ---- the expected values, written out ----
 
@@ -1655,7 +1655,9 @@ for (const theme of THEMES) {
           const entry = page.locator("main").first();
           await expect(entry).toBeVisible();
           expect(await rootLook(page), `${name}: an entry screen carries no look`).toEqual({});
-          const entryCard = await page.locator("main form, main section").first().evaluate((el) => {
+          // Opened without a link: the page that says so, which holds no form.
+          await expect(page.getByRole("heading", { name: "This sign-in link doesn’t work" })).toBeVisible();
+          const entryCard = await page.locator("main [role=status]").first().evaluate((el) => {
             const cs = getComputedStyle(el.closest("[class]") ?? el);
             return [cs.backgroundColor, cs.getPropertyValue("backdrop-filter"), cs.boxShadow, cs.borderTopColor].join(" | ");
           });
@@ -1724,7 +1726,7 @@ for (const [name, under] of [["Liquid", LIQUID], ["Liquid at Firm", { panels: "l
           await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 30_000 });
           await expect(page.locator("[data-map-legend]").first()).toBeVisible({ timeout: 30_000 });
           const view = page.locator("[data-published-view]");
-          if ((await view.getAttribute("data-view-theme")) !== mode) await page.getByRole("button", { name: `Switch to ${mode} theme`, exact: true }).click();
+          if ((await view.getAttribute("data-view-theme")) !== mode) await pickBasemap(page, mode === "dark" ? "Dark" : "Light");
           await expect(view).toHaveAttribute("data-view-theme", mode);
           await page.waitForTimeout(1_000);
           expect(await rootLook(page), "a published page's root carries no look").toEqual({});

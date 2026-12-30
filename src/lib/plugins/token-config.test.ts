@@ -7,11 +7,11 @@ import { preparePackage, resolvePackage } from '../../../scripts/dezfil-package.
 const directories: string[] = [];
 afterEach(async () => { for (const dir of directories.splice(0)) await rm(dir, { recursive: true, force: true }); });
 it.each(['Claude Code', 'Codex', 'Cursor'] as const)('%s configuration keeps a client-native token reference', client => {
-  const guide = clientGuide(client, 'http://127.0.0.1:3398/api/mcp');
-  expect(guide.code).toContain('DEZFIL_API_TOKEN');
-  if (client === 'Claude Code') expect(guide.code).toContain('Bearer ${DEZFIL_API_TOKEN}');
-  if (client === 'Codex') { expect(guide.code).toContain('--bearer-token-env-var DEZFIL_API_TOKEN'); expect(guide.alternate).toContain('bearer_token_env_var = "DEZFIL_API_TOKEN"'); }
-  if (client === 'Cursor') expect(JSON.parse(guide.code).mcpServers.dezfil.headers.Authorization).toBe('Bearer ${env:DEZFIL_API_TOKEN}');
+  const [first, second] = clientGuide(client, 'http://127.0.0.1:3398/api/mcp').boxes.map(box => box.code);
+  expect(first).toContain('DEZFIL_API_TOKEN');
+  if (client === 'Claude Code') expect(first).toContain('Bearer ${DEZFIL_API_TOKEN}');
+  if (client === 'Codex') { expect(first).toContain('--bearer-token-env-var DEZFIL_API_TOKEN'); expect(second).toContain('bearer_token_env_var = "DEZFIL_API_TOKEN"'); }
+  if (client === 'Cursor') expect(JSON.parse(first).mcpServers.dezfil.headers.Authorization).toBe('Bearer ${env:DEZFIL_API_TOKEN}');
 });
 it('identifies the remote desktop connector as unsupported for account tokens', () => {
   expect(clientGuide('Claude Desktop', 'https://maps.example/api/mcp').limitation).toMatch(/unsupported.*token/i);

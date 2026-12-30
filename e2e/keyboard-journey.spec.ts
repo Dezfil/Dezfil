@@ -224,29 +224,22 @@ test("the core flow is keyboard-operable and announces itself", async ({
       .toBeGreaterThan(1);
     await expect(published.getByText("made with Dezfil")).toBeVisible();
 
-    // The reader theme toggle is a keyboard stop with an accessible
-    // name, visible focus, exposed state — and it works.
-    const themeToggle = published.getByRole("button", {
-      name: /Switch to (light|dark) theme/,
-    });
-    await tabTo(published, themeToggle, "the reader theme toggle");
-    await expectFocusedStop(themeToggle, "the reader theme toggle");
-    expect(await themeToggle.getAttribute("aria-pressed")).toMatch(
-      /^(true|false)$/,
-    );
-    const themeBefore = await published
-      .locator("[data-published-view]")
-      .getAttribute("data-view-theme");
+    // The basemap switcher is a keyboard stop with an accessible name and
+    // visible focus, and so is each card in it — and a pick takes the page
+    // to light or dark.
+    const switcher = published.getByRole("button", { name: "Basemap", exact: true });
+    await tabTo(published, switcher, "the reader's basemap switcher");
+    await expectFocusedStop(switcher, "the reader's basemap switcher");
+    const view = published.locator("[data-published-view]");
+    const other = (await view.getAttribute("data-view-theme")) === "dark" ? "Light" : "Dark";
     await published.keyboard.press("Enter");
-    await expect
-      .poll(() =>
-        published
-          .locator("[data-published-view]")
-          .getAttribute("data-view-theme"),
-      )
-      .toBe(themeBefore === "dark" ? "light" : "dark");
-    // Restore, so later steps read the authored default.
+    const card = published.getByRole("button", { name: other, exact: true });
+    await tabTo(published, card, `the ${other} card`);
+    await expectFocusedStop(card, `the ${other} card`);
+    expect(await card.getAttribute("aria-pressed")).toMatch(/^(true|false)$/);
     await published.keyboard.press("Enter");
+    await expect(view).toHaveAttribute("data-view-theme", other.toLowerCase());
+    await expect(switcher).toBeFocused();
 
     expect(
       publishedErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),

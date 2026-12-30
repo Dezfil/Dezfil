@@ -23,7 +23,7 @@ import {
   isochroneUrl,
 } from "./endpoint";
 import { takeIsochroneSlot } from "./limiter";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { notSetUp } from "@/lib/settings/remedy";
 
 /**
  * One origin, answered.
@@ -82,8 +82,7 @@ export interface AskIsochroneOptions {
 export function isochroneUnconfiguredError(): ApiError {
   return new ApiError(
     "isochrone_unconfigured",
-    "No routing endpoint is configured on this instance, so travel-time " +
-      `areas cannot be asked for. ${settingRemedy("isochroneUrl")}`,
+    `Travel-time areas cannot be asked for. ${notSetUp("isochroneUrl")}`,
     400,
   );
 }

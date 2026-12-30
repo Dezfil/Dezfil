@@ -103,14 +103,14 @@ describe("the projection of numbers that are not degrees", () => {
 });
 
 describe("the column fields", () => {
-  it("show the name alone, with the type over it in the open list, and a long name whole in a hint", () => {
+  it("show the name alone, with the kind over it in the open list, and a long name whole in a hint", () => {
     const long = "coordinate_longitude_wgs84";
     const h = draw({
-      inspection: { ...inspection, columns: [...inspection.columns, { name: long, type: "DOUBLE" }, { name: "note", type: "VARCHAR" }] },
+      inspection: { ...inspection, columns: [...inspection.columns, { name: long, type: "FLOAT" }, { name: "note", type: "VARCHAR" }] },
       choice: { format: "pair", columns: [long, "b"], projection: { kind: "implicit", code: null, text: "" } },
     });
-    expect(h).toContain(`<optgroup label="DOUBLE"><option value="a">a</option><option value="b">b</option><option value="${long}" selected="">${long}</option></optgroup>`);
-    expect(h).toContain('<optgroup label="VARCHAR"><option value="note">note</option></optgroup>');
+    expect(h).toContain(`<optgroup label="Decimal"><option value="a" title="DOUBLE">a</option><option value="b" title="DOUBLE">b</option><option value="${long}" title="FLOAT" selected="">${long}</option></optgroup>`);
+    expect(h).toContain('<optgroup label="Text"><option value="note" title="VARCHAR">note</option></optgroup>');
     expect(h.match(/data-hint="[^"]*"/g)?.filter((hint) => hint.includes("coordinate"))).toEqual([`data-hint="${long}"`]);
   });
 });

@@ -84,7 +84,7 @@ it.each(["session", "token"])("carries pending, retry, list recovery and complet
   expect(await (await lookup()).json()).toEqual({ id: accepted.id, state: "needs-retry" });
   const listed = await (await users(request("/api/users", "GET", undefined, headers))).json();
   expect(listed.users.map((u: { id: string }) => u.id)).not.toContain("target");
-  expect(listed.deletions).toEqual([{ id: accepted.id, state: "needs-retry", account: { id: "target", name: "target", email: "target@example.test", isAdmin: false } }]);
+  expect(listed.deletions).toEqual([{ id: accepted.id, state: "needs-retry", invited: false, account: { id: "target", name: "target", email: "target@example.test", isAdmin: false } }]);
   expect(() => inviteAccount(admin, { name: "Reuse", email: "target@example.test" })).toThrow(expect.objectContaining({ code: "email_taken", extra: {} }));
   fail.mockRestore();
   const finished = await finish(request(`/api/users/deletions/${accepted.id}/finish`, "POST", undefined, headers), params(accepted.id));

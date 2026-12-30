@@ -145,7 +145,7 @@ describe("a setting of several fields", () => {
     expect(labelOf("Bands (min)").getAttribute("for")).toBe(boxes[0].getAttribute("id"));
   });
 
-  it.each([["spatial_join", "carry", "Carry"], ["group_summarize", "aggregates", "Aggregates"], ["group_summarize", "group_by", "Group by"]])(
+  it.each([["spatial_join", "carry", "Bring over"], ["group_summarize", "aggregates", "Aggregates"], ["group_summarize", "group_by", "Group by"]])(
     "reads the boxes of %s's %s as one group under its name", async (id, name, title) => {
       await form.render(<Kept id={id} name={name} start={[]} refusal="Choose at least one." />);
       const group = form.one('[role="group"]');

@@ -11,21 +11,23 @@ import type { NoticeAction, NoticeTone } from "./use-transient-notice";
  * page's quiet notice, a warning or a failure as the application's failure
  * note, dismissable, since it stays until it is dismissed or replaced. One
  * that offers an action stays as long, so a success with one is dismissable
- * too. */
+ * too, and so is one its page keeps up (`stays`). */
 export function TransientNotice({
   notice,
   tone,
   action = null,
+  stays = false,
   onDismiss,
 }: {
   notice: string | null;
   tone: NoticeTone;
   action?: NoticeAction | null;
+  stays?: boolean;
   onDismiss: () => void;
 }) {
   if (notice === null) return null;
   const act = action && <Button onClick={action.onAct}>{action.label}</Button>;
-  if (tone === "ok" && act) {
+  if (tone === "ok" && (act || stays)) {
     return (
       <div className={gallery.notice} data-offers>
         <span role="status">{notice}</span>

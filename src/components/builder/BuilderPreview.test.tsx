@@ -50,7 +50,7 @@ const view = (unavailableLayers: string[] = []) => ({
     id, name, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, liveFilters: [], render: unavailableLayers.includes(id) ? refused : drawn,
   })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   unavailableLayers,
 } as unknown as ViewData);
 const NOTE = { id: "n", type: "note", title: "Half", body: "", visible: true } as unknown as MapWidget;
@@ -211,7 +211,7 @@ describe("the preview over the builder", () => {
     expect(b.over()!.querySelector("[data-published-view]")!.getAttribute("data-view-theme")).toBe("dark");
     await b.answer({ ...view(), theme: "dark", viewerControls: { ...view().viewerControls, tilt: false } });
     const offered = b.over()!.querySelectorAll("button").map((el) => el.getAttribute("aria-label"));
-    expect(offered).toContain("Switch to light theme");
+    expect(offered).toContain("Basemap");
     expect(offered.filter((name) => /3D|tilt/i.test(name ?? ""))).toEqual([]);
     // The page behind it chose nothing for itself.
     expect(b.host.document.documentElement.hasAttribute("data-theme")).toBe(false);
@@ -259,7 +259,18 @@ describe("the preview over the builder", () => {
     canvas.breaks = true;
     await b.press();
     await b.answer(view());
-    expect(b.over()!.textContent).toContain("The map could not load.");
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Preview stopped working");
+    expect(b.over()!.textContent).not.toContain("server");
+    // It breaks again, then no more: the preview is built anew each time.
+    await b.click("Try again");
+    await b.answer(view());
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Preview stopped working");
+    canvas.breaks = false;
+    await b.click("Try again");
+    expect(b.host.document.activeElement?.textContent).toBe("Back to editing");
+    await b.answer(view());
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Harbour");
+    expect(b.asked()).toHaveLength(3);
     await b.click("Back to editing");
     expect(b.over()).toBeNull();
     expect(b.page.textContent).toBe(before);
@@ -276,13 +287,14 @@ describe("the preview over the builder", () => {
     expect(b.over()).toBeNull();
   });
 
-  it("has its own light and dark, which the workspace does not follow", async () => {
+  it("goes dark with the basemap picked in it, which the workspace does not follow", async () => {
     const b = await builder();
     await b.press();
     await b.answer(view());
     const page = () => b.over()!.querySelector("[data-published-view]")!.getAttribute("data-view-theme");
     expect(page()).toBe("light");
-    await b.click("Switch to dark theme");
+    await b.click("Basemap");
+    await b.step(() => b.over()!.querySelectorAll("button").find((el) => el.textContent === "Dark" && el.getAttribute("aria-pressed") !== null)!.click());
     expect(page()).toBe("dark");
     expect(b.host.document.documentElement.hasAttribute("data-theme")).toBe(false);
   });

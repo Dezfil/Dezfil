@@ -1,9 +1,12 @@
 /* A Settings card and its parts: the shipped card's plain panel, the
    label-above field, the quiet Saved, the red line, the Save line that
    shows only while typed text waits, the password field with its eye,
-   the Change password disclosure, the token list and the leave dialog. */
+   the Change password disclosure, the token list and the leave dialog.
+   What stands in a card is laid out by the card's own width: beside an open
+   side menu it is as narrow as on a phone. */
 
 .card {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -32,6 +35,13 @@
   font-size: var(--text-heading);
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* Too narrow for the title and its actions: the actions go under it. */
+@container (max-width: 420px) {
+  .head {
+    flex-wrap: wrap;
+  }
 }
 
 /* what the card's rows add up to, quiet beside its title */
@@ -111,6 +121,7 @@
 .note code {
   font-family: var(--font-mono);
   font-size: inherit;
+  overflow-wrap: anywhere;
 }
 
 /* a way to the row that decides something shown here */
@@ -159,8 +170,10 @@
 }
 
 .sqlName code {
+  min-width: 0;
   font-family: var(--font-mono);
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 
 /* the password field and its eye */
@@ -218,6 +231,13 @@
 
 .listMain strong {
   font-weight: 600;
+}
+
+/* A name too long to share the line keeps it, and its actions go under it. */
+@container (max-width: 320px) {
+  .listRow {
+    flex-wrap: wrap;
+  }
 }
 
 /* a confirmation: the shipped dialog at a question's width */

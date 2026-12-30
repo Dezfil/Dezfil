@@ -25,6 +25,7 @@ Admins manage every account on the **Users** page, in the side menu; members do 
 | Take away someone's picture | Open their row and click **Remove picture** |
 | Close an account and keep its work | Open their row and click **Deactivate** |
 | Delete an account and its work | Deactivate it, then click **Delete account** |
+| Take back an invitation nobody used | Open their row and click **Delete invitation**: its sign-in link stops working |
 | Get in when no admin can sign in | Follow [recovery for your sign-in mode](#recover-the-admin-account) on the server |
 
 ## Add a person
@@ -36,8 +37,8 @@ Admins manage every account on the **Users** page, in the side menu; members do 
 | [External sign-in](configuration/external-sign-in.md) | Invite by verified email. The account gets no link or credential: its row says **They sign in at the sign-in service with ana@example.org. There is no link to send.** Its first ticket activates it and makes it available in the sharing directory. Rows offer no **Reset password**, **New sign-in link** or **Change password**. Password changes, links and local recovery are refused with `external_sign_in_only`. |
 
 1. On **Users**, click **Invite**. A row opens at the top of the list, with **Name** and **Email** fields.
-2. Type the person's name and email address. To make them an admin from the start, tick **Admin**.
-3. Click **Create account**. You should see **Account created for Ana Diaz**, and the row opens on the **Sign-in link**.
+2. Type the person's name and email address. For an admin, tick **Admin**.
+3. Click **Create account**. You should see **Ana Diaz is invited. Give them the link below.**, and their row opens on the **Sign-in link**.
 4. Click **Copy link**. You should see **Copied** on the button.
 5. Send the link to the person yourself, by chat or email, then click **Done**.
 
@@ -53,9 +54,9 @@ The line under the field names the shortest password, and very common passwords 
 ## Make someone an admin
 
 1. Click the person's row to open it.
-2. Click **Make admin**. You should see **Ana Diaz: admin access granted**, and **Admin** in the **Role** column.
+2. Click **Make admin**. You should see **Ana Diaz is now an admin.**, and **Admin** in the **Role** column.
 
-**Remove admin** returns the account to **Member**.
+**Undo**, or **Remove admin** later, returns the account to **Member**.
 
 | An admin | A member |
 |---|---|
@@ -83,7 +84,7 @@ To change your own password, see [Your settings](../use/settings.md#change-your-
 
 ## Remove someone's picture
 
-1. Open the person's row and click **Remove picture**. You should see **Ana Diaz: picture removed**, and their initials.
+1. Open the person's row and click **Remove picture**. You should see **Ana Diaz’s picture is removed.**, and their initials.
 
 The button shows while the person has a picture, active or deactivated. Only they can set a new one, in [Your settings](../use/settings.md#set-your-picture).
 
@@ -92,19 +93,33 @@ The button shows while the person has a picture, active or deactivated. Only the
 To close an account and keep its work:
 
 1. Open the person's row and click **Deactivate**. You should see **Browser sessions will end and API tokens will lose access. Their work stays here.**
-2. Click **Deactivate** again. You should see **Ana Diaz: deactivated**, and the row under **Deactivated · 1**.
+2. Click **Deactivate** again. You should see **Ana Diaz is deactivated. Their work stays, read-only.**, and the row under **Deactivated · 1**.
 
 The person cannot sign in. Their maps, workflows, datasets and projects stay where they are: people who reach them can open them and copy a map or workflow, but nobody can change them. Their published maps stay public.
 
-To undo it, open the row and click **Reactivate**. Everything returns to the same person, their own AI key included.
-
 To take one offline and keep the account, an admin revokes its link through the API: `DELETE /api/publications/<PUBLISH_TOKEN>` with an admin's token, where `<PUBLISH_TOKEN>` ends the map's link, after `/v/`. The link stops working at once. An active owner's link answers 404 and stays.
+
+To reopen the account, click **Undo**, or later **Reactivate** in the row. Everything returns to the same person, their own AI key included:
+
+| After Undo or Reactivate | |
+|---|---|
+| Browser sessions that ended | Stay ended: the person signs in again |
+| API tokens | Work again, unless they expired or were revoked |
+| Sign-in links | None is made, and none lasts longer than before |
 
 To delete an account with everything it owns:
 
-1. Deactivate the account first. An invitation nobody used can be deleted at once.
-2. Open the row and click **Delete account**. The dialog counts what goes with it: maps, datasets, workflows, projects, connections and published links, and the people who lose access.
-3. Type the account's email in the box, where the dialog asks for it, and click **Delete account**. You should see **Ana Diaz: deleted**. An account that owns much may first show **Deleting**, then leave the list.
+1. Deactivate the account first.
+2. Open the row and click **Delete account**. The window counts what goes with it, and who loses access to shared work, you included.
+3. Type the account's email in the box, where the window asks for it, and click **Delete account**. You should see **Ana Diaz’s account is deleted.**
+
+The page follows it under **Being deleted**, also when you come back:
+
+| The row says | It means |
+|---|---|
+| **Deleting** | It runs. |
+| **Deleting · waiting for 2 running jobs** | Work that began before still reads the person's data, such as a query, an import or a workflow run. The deletion goes on when it ends. |
+| **Deletion unfinished** | It stopped. [Finish it](#a-row-says-deletion-unfinished). |
 
 > [!WARNING]
 > Deleting cannot be undone. It removes everything the account owns, wherever it is filed, and takes its published maps offline. To keep someone's work for the team, leave the account deactivated.
@@ -188,9 +203,9 @@ The command works with the server running or stopped, and a second run replaces 
 
 ## Troubleshooting
 
-### The person sees "This sign-in link is unavailable."
+### The person sees "This sign-in link doesn’t work"
 
-The link expired, was used, or was replaced by a newer one, or the account is deactivated. Open their row, click **New sign-in link** or **Reset password**, and send the new link. A deactivated account needs **Reactivate** first.
+The link expired, was used, replaced by a newer one or cut off, or the account is deactivated. Open their row, click **New sign-in link** or **Reset password**, and send the new link. A deactivated account needs **Reactivate** first.
 
 ### Creating an account says "This account is deactivated. Reactivate it in Users."
 
@@ -202,7 +217,7 @@ The person has an account already. Type their email in **Search users…** to fi
 
 ### A row says "Deletion unfinished"
 
-Dezfil could not delete everything yet, for example for want of disk space. The account stays closed: nobody can sign in to it or open its work. Free the space, then open the row and click **Finish deleting**. It is safe to repeat, also after a restart, so never edit the database or remove its files by hand.
+Dezfil could not delete everything yet, for example for want of disk space or after a restart. Nobody can sign in to the account or open its work. Free the space, then click **Finish deleting** in the red note. It is safe to repeat, so never edit the database or remove its files by hand.
 
 A program outside Dezfil that keeps the database open, such as a replication tool, also stops a deletion from finishing. Stop it first.
 

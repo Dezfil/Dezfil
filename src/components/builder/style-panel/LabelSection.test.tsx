@@ -49,6 +49,27 @@ it("an earlier label's halo, read as the pixels it drew, shows two places and ke
   expect(row?.[1]).toBe("0.14");
 });
 
+describe("how many labels are shown", () => {
+  const said = (over: { tiled?: boolean; count?: { shown: number; total: number; approximate: boolean } | null }) => renderToStaticMarkup(
+    <LabelSection label={{ attribute: "name", size: 12, textPaint: "own", color: { r: 0, g: 0, b: 0, a: 1 }, haloPaint: "own", haloWidth: 1, haloColor: { r: 0, g: 0, b: 0, a: 1 } }}
+      aggregated={false} tiled={false} stylingFields={[{ name: "name" }]} numericFields={[]} count={null}
+      setCellLabels={() => {}} setLabelAttribute={() => {}} patch={() => {}} {...over} />);
+
+  it("says that labels hide where they would overlap", () => {
+    expect(said({ count: { shown: 12, total: 40, approximate: true } })).toContain(">Showing up to 12 of 40 labels. Labels that would overlap are hidden.</p>");
+  });
+
+  it("counts them alone where none can overlap", () => {
+    expect(said({ count: { shown: 0, total: 40, approximate: false } })).toContain(">Showing 0 of 40 labels</p>");
+  });
+
+  it("says why a very large layer has no choice, and offers none", () => {
+    const html = said({ tiled: true, count: { shown: 12, total: 40, approximate: true } });
+    expect(html).toContain(">This layer is too large to choose how many labels are shown.</p>");
+    expect(html).not.toMatch(/tiled layer|Label density|Showing/);
+  });
+});
+
 // The two recipes and the colours below are written out here, not read
 // from the code under test.
 const LIGHT_TEXT = { r: 36, g: 50, b: 48, a: 1 }; // #243230

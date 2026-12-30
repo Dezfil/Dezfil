@@ -1,0 +1,26 @@
+/* A plain fact: grey, in the face the app reads in. */
+
+@layer base, kit;
+
+@layer kit {
+  .kind {
+    position: relative;
+    font-family: var(--font-ui);
+    font-size: var(--text-meta);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--fg-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Heard, never drawn. */
+  .spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

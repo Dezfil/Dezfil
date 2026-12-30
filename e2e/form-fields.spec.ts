@@ -129,7 +129,7 @@ const DROPDOWNS: Record<string, Record<string, number>> = {
   "settings tokens": { "MCP client": 340 }, "settings general": { "Landing page": 340 },
   palette: { Steps: 49, "Fill color attribute": 208, "Fill classification method": 208 }, "label section": { "Label text": 208 }, "Overture import": { Country: 273 },
   "widget editor": { "Group by": 288 }, "export a project": { "Dataset format": 200 }, "set geometry": { "Longitude column": 132, Projection: 306 },
-  "tool calculation": { Predicate: 318 }, "step calculation": { Predicate: 290 },
+  "tool calculation": { "Match when": 318 }, "step calculation": { "Match when": 290 },
 };
 
 for (const [place, widths] of Object.entries(DROPDOWNS)) {

@@ -81,7 +81,7 @@ Each reader's selections are their own and are never saved. While a widget holds
 
 On a map with a timeline, a reader can choose a part of the time. The widgets that read the timeline's layer then count that part, as soon as the timeline stands still. The same goes for a map shared with you as a viewer, and for a template's map.
 
-On a phone, one card holds the timeline, the legend and the widgets. It stands at the foot of the screen, or at the right when the phone is on its side. Readers pull its handle up, or tap it, to see more of it. The map opens on the area that your view covers on a wide screen.
+On a phone, one card holds the timeline, the legend and the widgets. It stands at the foot of the screen, or at the right when the phone is on its side. Readers pull its handle up, or tap it, to see more of it. The map opens on the area that your view covers on a wide screen. A small [embed](share-and-publish.md#embed-a-map-in-a-web-page) has the same card.
 
 **Show widgets on published view**, at the foot of the **Widgets** tab, decides whether the widgets go out with the map. It is on for a new map.
 
@@ -151,7 +151,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 | Overlay | **Union** | The shared and the separate areas of two inputs as polygons, each with a `source` column saying where it came from | **First input** and **Second input**: polygons |
 | Proximity | **Buffer** | A polygon around each feature, at a distance | **Features to buffer** |
 | Proximity | **Nearest join** | One row per feature of the first input, with columns of its nearest feature in the second and the distance | **Features to enrich** and **Features to find** |
-| Proximity | **Filter by location** | The features of the first input that intersect, lie within, contain or lie within a distance of any feature of the second, or that do not | **Features to filter** and **Features to test against** |
+| Proximity | **Filter by location** | The features of the first input that touch or overlap any feature of the second, are inside it, contain it or are within a distance of it, or that do not | **Features to filter** and **Features to test against** |
 | Geometry | **Measure columns** | The input with columns added for area, length, x or y | **Features to measure** |
 | Geometry | **Centroid** | One point per feature, at its center | **Features to reduce** |
 | Geometry | **Convex hull** | The smallest convex shape around the features, one overall or one per group, with a count | **Features to wrap** |
@@ -168,7 +168,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **The bar at the top has no Tools button.** On a window narrower than 1,440 pixels, **Tools** shows its icon alone. It is the wrench right after **Assistant**.
 
-**A tool is grayed out and says "Needs a geocoding endpoint." or "Needs a routing endpoint."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
+**A tool is grayed out and says "Not set up on this server."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
 
 **Run stays grayed out under a sentence such as "Choose a field and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
 
@@ -180,7 +180,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **A click on a widget changes nothing, and a notice says the layer carries the maximum live constraints or that a selection was dropped.** A layer takes only as many as [the limits](#add-a-widget) allow, shared by widget selections, its range and time filters, and the timeline. Clear a selection or remove a filter first.
 
-**The widgets say "Widgets couldn't update", or the map says "Selection not applied".** The values or the filtered layer could not be computed. Click **Try again**.
+**The widgets say "Widgets couldn't update", or the map says "Selection not applied".** The values or the filtered layer could not be computed. Click **Try again**. A published map shows it only where it can help.
 
 **A layer card says "… failed · re-run".** The last run of the tool that made the layer failed. Click **Re-run** to run it again.
 
