@@ -21,6 +21,7 @@ import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
 import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
+import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
@@ -145,6 +146,7 @@ export function MapPresentation({
   // The strip stands over the status pill, or where that is hidden at the
   // foot: a fit measures it.
   const timelineDock = useRef<HTMLDivElement | null>(null);
+  const [tooltips] = useTooltipChoice();
   const holdTimelineDock = useCallback((el: HTMLDivElement | null) => {
     timelineDock.current = el;
     setTimelineDockEl(el);
@@ -158,42 +160,44 @@ export function MapPresentation({
           persistent view padding; fullscreen keeps them on purpose, so
           entering it moves not a single map pixel. */}
       <div className={styles.mapLayer} data-map-layer data-stage-edge={`${stageEdges.left}:${stageEdges.right}`}>
-        <MapCanvas
-          basemapUrl={basemap.url}
-          basemapLayers={map.basemapLayers}
-          basemapKind={basemap.kind}
-          layers={stage.stagedLayers}
-          onFeaturePick={canvas?.onFeaturePick}
-          initialViewport={openingView(map.viewport, phone)}
-          onViewportChange={canvas?.onViewportChange}
-          fitBounds={fitBounds}
-          flyTo={stage.flyTo}
-          searchMarker={stage.searchMarker}
-          onSearchMarkerDismiss={stage.dismissSearchMarker}
-          onStatus={stage.statusChannel.emit}
-          onInitialWebGLFailure={stage.onCanvasFailed}
-          onLabelCounts={canvas?.onLabelCounts}
-          onBasemapGroups={canvas?.onBasemapGroups}
-          customBasemap={basemap.custom}
-          fallbackColor={BASEMAP_FALLBACKS[theme]}
-          liveFilters={stage.canvasDims}
-          onLiveRangeSetter={stage.live.onLiveRangeSetter}
-          onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
-          timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
-          timelineDock={timelineDock}
-          onZoomHandle={(handle) => {
-            stage.onCameraHandle(handle);
-            canvas?.onCameraHandle?.(handle);
-          }}
-          onBearingChange={stage.setBearing}
-          onPitchChange={stage.setPitch}
-          // The workspace's labels draw in its own face, Inter, and follow
-          // the basemap's tone, the theme's where its tone is not known.
-          labels={{ face: "inter", tone: basemap.labelTone, theme }}
-          onLabelTone={canvas?.onLabelTone}
-          fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
-          padding={stageCovers(phone, stageEdges)}
-        />
+        <TooltipsShown value={tooltips}>
+          <MapCanvas
+            basemapUrl={basemap.url}
+            basemapLayers={map.basemapLayers}
+            basemapKind={basemap.kind}
+            layers={stage.stagedLayers}
+            onFeaturePick={canvas?.onFeaturePick}
+            initialViewport={openingView(map.viewport, phone)}
+            onViewportChange={canvas?.onViewportChange}
+            fitBounds={fitBounds}
+            flyTo={stage.flyTo}
+            searchMarker={stage.searchMarker}
+            onSearchMarkerDismiss={stage.dismissSearchMarker}
+            onStatus={stage.statusChannel.emit}
+            onInitialWebGLFailure={stage.onCanvasFailed}
+            onLabelCounts={canvas?.onLabelCounts}
+            onBasemapGroups={canvas?.onBasemapGroups}
+            customBasemap={basemap.custom}
+            fallbackColor={BASEMAP_FALLBACKS[theme]}
+            liveFilters={stage.canvasDims}
+            onLiveRangeSetter={stage.live.onLiveRangeSetter}
+            onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
+            timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
+            timelineDock={timelineDock}
+            onZoomHandle={(handle) => {
+              stage.onCameraHandle(handle);
+              canvas?.onCameraHandle?.(handle);
+            }}
+            onBearingChange={stage.setBearing}
+            onPitchChange={stage.setPitch}
+            // The workspace's labels draw in its own face, Inter, and follow
+            // the basemap's tone, the theme's where its tone is not known.
+            labels={{ face: "inter", tone: basemap.labelTone, theme }}
+            onLabelTone={canvas?.onLabelTone}
+            fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
+            padding={stageCovers(phone, stageEdges)}
+          />
+        </TooltipsShown>
       </div>
 
       <div

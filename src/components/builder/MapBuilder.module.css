@@ -357,7 +357,7 @@
 /* In a low window the column would end on the docked timeline and lie over its
    Play button. It breaks into as many columns as end above the timeline, as it
    does on a phone, and what stands beside it in the corner moves over. */
-@media (max-height: 571px) {
+@media (max-height: 615px) {
   :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
     --stage-rows: 4;
     --stage-stack-left: 90px;

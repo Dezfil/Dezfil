@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PopupCard } from "./popup-card";
 import { MapPopup, MapTooltip } from "./MapPopup";
+import { TooltipsShown } from "./tooltips";
 import styles from "./MapCanvas.module.css";
 
 /** The card and the hint, as they reach the page: who they are about first,
@@ -47,8 +48,14 @@ describe("the card a click opens", () => {
 });
 
 describe("the hint under the pointer", () => {
+  const hint = <MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Name", "Mitte"], ["population", "Population", "385,748"]] }} />;
+
   it("lists its fields without a title", () => {
-    const html = renderToStaticMarkup(<MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Name", "Mitte"], ["population", "Population", "385,748"]] }} />);
-    expect(words(html)).toEqual(["Name", "Mitte", "Population", "385,748"]);
+    expect(words(renderToStaticMarkup(hint))).toEqual(["Name", "Mitte", "Population", "385,748"]);
+  });
+
+  it("is not there while the page hides the tooltips, and the card of a click is", () => {
+    const card = <MapPopup pinned={{ x: 0, y: 0, card: { layer: null, title: "Trees", rows: [] } }} onClose={() => {}} />;
+    expect(words(renderToStaticMarkup(<TooltipsShown value={false}>{hint}{card}</TooltipsShown>))).toEqual(["Trees"]);
   });
 });

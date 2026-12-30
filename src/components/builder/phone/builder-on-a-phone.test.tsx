@@ -27,6 +27,7 @@ const size = (width: number, height: number) => Object.assign(host.document.docu
 beforeEach(() => {
   host = installDomHost();
   size(390, 844);
+  Object.assign(host.window, { matchMedia: () => ({ matches: true }) });
   page = host.document.createElement("div");
   host.document.body.appendChild(page);
   root = createRoot(page as unknown as Element);
@@ -154,11 +155,11 @@ describe("what stands over the map on a phone", () => {
     );
     await show(parts);
     expect(named("Fit to data")).not.toBeNull();
-    expect([named("Draw"), named("Fullscreen map")]).toEqual([null, null]);
+    expect([named("Draw"), named("Fullscreen map"), named("Hide tooltips")]).toEqual([null, null, null]);
     const said = "Adding a layer, editing its SQL, drawing, search and export need a wider window.";
     expect(page.textContent).toContain(said);
     await resized(1280, 800);
-    expect([named("Draw"), named("Fullscreen map")]).not.toContain(null);
+    expect([named("Draw"), named("Fullscreen map"), named("Hide tooltips")]).not.toContain(null);
     expect(page.textContent).not.toContain(said);
     expect(page.textContent).toContain("Add layer");
   });

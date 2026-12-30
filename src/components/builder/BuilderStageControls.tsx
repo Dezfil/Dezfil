@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useLingering } from "../ui/use-lingering";
 import { StageButton, StageStack } from "../map/StageStack";
+import { TooltipButton, useTooltipChoice } from "../map/tooltips";
 import { DrawDock } from "./draw/DrawDock";
 import { DrawPill } from "./draw/DrawPill";
 import { DrawOverlay } from "./draw/DrawOverlay";
@@ -85,6 +86,7 @@ export function BuilderStageControls({
   // "Saving…".
   const { waiting, line } = useSaveLine(saves);
   const phone = useBuilderPhone() !== null;
+  const [tooltips, showTooltips] = useTooltipChoice();
   const saving = writing && !waiting;
   // The exit the header span had for free, because it kept its literal
   // mounted: the line is marked off the moment the counter settles, and
@@ -119,6 +121,7 @@ export function BuilderStageControls({
             icon={<FitIcon />}
             onClick={onFitAll}
           />
+          {!phone && <TooltipButton shown={tooltips} onChange={showTooltips} />}
           {!phone && <StageButton
             className={styles.fullscreenBtn}
             action={mapFull ? "Exit fullscreen map" : "Fullscreen map"}
