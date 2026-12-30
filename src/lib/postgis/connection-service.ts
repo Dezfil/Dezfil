@@ -6,7 +6,7 @@ import { requireRule } from "@/lib/auth/instance-rules";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireOwnedResource, resourceAbsent } from "@/lib/auth/owned-resource";
 import { metadataDb } from "@/lib/metadata/db";
-import { connectionPassword, getConnection, insertConnection, renameConnection, updateConnection, deleteConnection, type PgConnection } from "@/lib/metadata/connections";
+import { connectionNameTaken, connectionPassword, getConnection, insertConnection, renameConnection, updateConnection, deleteConnection, type PgConnection } from "@/lib/metadata/connections";
 import { listPostgisSnapshots } from "@/lib/metadata/tables";
 import { reachedTableProjectIds } from "@/lib/metadata/owned-tables";
 import { testConnection, browseRemoteTables, type ConnectionHealth } from "./access";
@@ -67,6 +67,14 @@ async function testRequested(target: Parameters<typeof testConnection>[0], leftO
 function pointsElsewhere(stored: ConnectionEndpoint & { database: string }, next: ConnectionEndpoint & { database: string }): boolean {
   return !connectionEndpointsEqual(stored, next) || stored.database !== next.database;
 }
+/** A person's connections have different names. Asked before the test, which
+ * can take a while and signs in to the database, and again inside the write:
+ * another window may have taken the name in between. */
+function requireFreeName(scope: AccountScope, name: string, id: string | null, db = metadataDb()): void {
+  if (connectionNameTaken(scope, name, id, db)) {
+    throw new ApiError("name_taken", `You already have a connection named “${name}”. Choose another name.`, 409);
+  }
+}
 /** Who may add connections is refused before the test reaches the typed
  * source, and decided again inside the write, so a rule saved while the test
  * ran is the one that holds. */
@@ -78,10 +86,12 @@ export async function createConnection(scope: AccountScope, input: unknown, sign
     const values = resolveInput(() => resolveCreateConnectionInput(body));
     const leftOut = connectionLeftOut(body);
     const candidate = { id: randomUUID(), ...values };
+    requireFreeName(scope, candidate.name, null);
     const health = await testRequested(candidate, leftOut);
     const db = metadataDb();
     const connection = db.transaction(() => {
       requireRule(scope.accountId, "connections.create", db);
+      requireFreeName(scope, candidate.name, null, db);
       operation.assertCanCommit();
       return insertConnection(scope, candidate, db);
     }).immediate();
@@ -98,8 +108,12 @@ export async function editConnection(scope: AccountScope, id: string, input: unk
     const leftOut = connectionLeftOut(body);
     if (pointsElsewhere(current, values)) requireRule(scope.accountId, "connections.create");
     if (passwordReentryRequired) throw new ApiError("connection_password_required", ERROR_CATALOGUE.connection_password_required, 400);
+    if (values.name !== current.name) requireFreeName(scope, values.name, id);
     if (!connectivityChanged) {
-      if (values.name !== current.name) renameConnection(scope, id, values.name);
+      if (values.name !== current.name) {
+        const db = metadataDb();
+        db.transaction(() => { requireFreeName(scope, values.name, id, db); renameConnection(scope, id, values.name, db); }).immediate();
+      }
       return answering(requireConnection(scope, id), leftOut);
     }
     if (values.password === UNREADABLE) throw new ApiError("connection_password_required", "The instance's encryption key cannot read the saved password. Enter the password again.", 400);
@@ -112,8 +126,10 @@ export async function editConnection(scope: AccountScope, id: string, input: unk
       // a newer change it would put that back, its protection too.
       if (connectivityDiffers(before, { ...stored, password: savedPassword(scope, id, db) })) throw new ApiError("input_changed", CHANGED_MEANWHILE, 409);
       if (pointsElsewhere(stored, values)) requireRule(scope.accountId, "connections.create", db);
+      const name = "name" in body ? values.name : stored.name;
+      requireFreeName(scope, name, id, db);
       operation.assertCanCommit();
-      const updated = updateConnection(scope, id, { ...values, name: "name" in body ? values.name : stored.name }, db);
+      const updated = updateConnection(scope, id, { ...values, name }, db);
       if (!updated) throw resourceAbsent();
       return updated;
     }).immediate();
