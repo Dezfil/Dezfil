@@ -109,6 +109,15 @@ describe.each<Way>(["undo", "redo"])("%s of a drawn shape", (way) => {
     expect(after.steps).toEqual([expect.objectContaining({ scope: "layer", op: "delete", target: drawn.layerId })]);
   });
 
+  it("asks for the layer and the table itself at the end, too", async () => {
+    // Whatever takes a layer away moves the map's revision, which is refused
+    // first. This is the second guard: here only the layer's row goes.
+    const drawn = await drawing(way);
+    const before = await refused(drawn, () => metadataDb().prepare("DELETE FROM layers WHERE id = ?").run(drawn.layerId),
+      { status: 404, code: "not_found" });
+    expect(await state(drawn)).toEqual(before);
+  });
+
   it("brings nothing back when the drawing is deleted meanwhile", async () => {
     const drawn = await drawing(way);
     // Deleting a drawing waits for its turn, so take the row away underneath.

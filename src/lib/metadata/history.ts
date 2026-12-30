@@ -432,6 +432,23 @@ export function purgeShapeSteps(
 }
 
 /**
+ * Remove the steps of one drawn shape, from whatever map's history holds
+ * them: the shape was changed without one, so the forms they hold are not the
+ * ones before and after it any more, and putting one back would overwrite
+ * that change for good. The steps of other shapes stay.
+ */
+export function purgeShape(
+  tableId: string,
+  featureId: string,
+  db: Database = metadataDb(),
+): void {
+  db.prepare(
+    `DELETE FROM map_history
+     WHERE table_id = ? AND json_extract(COALESCE(after, before), '$.id') = ?`,
+  ).run(tableId, featureId);
+}
+
+/**
  * Remove every step whose recorded images reference an id (review): a
  * map-scoped widget image that still names a cascaded owner would, on
  * redo, resurrect an orphan bound to destroyed state. The id is a UUID,

@@ -6,13 +6,13 @@ import { permissionRefused } from "@/lib/auth/reach";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { accountLabels, inactiveAccounts } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
-import type { HistoryStep } from "@/lib/metadata/history";
+import { purgeShape, type HistoryStep } from "@/lib/metadata/history";
 import { getLayer } from "@/lib/metadata/map-queries";
 import { tableFromRow, type DataTable, type TableRow } from "@/lib/metadata/tables";
 import { frozenWords, ownerWords } from "@/lib/refusal-words";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { ownerOf } from "./read";
-import { shapeIdOf, withShape } from "./shape-steps";
+import { holdsShape, shapeIdOf, withShape } from "./shape-steps";
 import { rewriteSketch, serializeSketchMutation } from "./store";
 
 /**
@@ -58,6 +58,11 @@ export function historyChanged(): ApiError {
  * may still be replayed, and refuses otherwise; it is asked at once, before
  * the file is written, and again in the transaction that decides. `settle`
  * runs there after the swap, and writes what stands or falls with it.
+ *
+ * The shape must be as the step left it. Where it is not, the table was
+ * changed by something the history does not know of, and the step would
+ * overwrite that: nothing changes, the shape's steps leave the history, and
+ * the caller reads it again.
  */
 export function replayShape<T>(
   scope: AccountScope,
@@ -65,18 +70,29 @@ export function replayShape<T>(
   direction: "undo" | "redo",
   { admit, settle }: { admit: () => void; settle: () => T },
 ): Promise<T> {
-  const image = direction === "undo" ? step.before : step.after;
+  const [left, image] = direction === "undo" ? [step.after, step.before] : [step.before, step.after];
+  const shape = shapeIdOf(step);
   return withTrustedMutation({ kind: "sketch-change", name: "Sketch change" }, async (operation) => {
     admit();
     const { id } = requireShapeReplay(scope, step);
     return serializeSketchMutation(id, async () => {
       // The turn may have come after another change of the same table.
       admit();
+      const table = requireShapeReplay(scope, step);
       return rewriteSketch(
         scope,
-        requireShapeReplay(scope, step),
+        table,
         operation,
-        (features) => withShape(features, shapeIdOf(step), image),
+        (features) => {
+          if (holdsShape(features, shape, left)) return withShape(features, shape, image);
+          metadataDb().transaction(() => {
+            operation.assertCanCommit();
+            admit();
+            // What was read must still be the table's, or it says nothing of it.
+            if (requireShapeReplay(scope, step).file === table.file) purgeShape(table.id, shape);
+          })();
+          throw historyChanged();
+        },
         (swap, _was, _next, db) => {
           admit();
           requireShapeReplay(scope, step, db);
