@@ -1,5 +1,5 @@
-// The three pages that stood out of a phone's window to the right: a
-// project, a dataset and every tab of Settings. Each is measured at 390 and
+// The pages that stood out of a phone's window to the right: a project, a
+// dataset, every tab of Settings and the API reference. Each is measured at 390 and
 // at 360 px, light and dark, for everybody who sees another set of buttons,
 // with a long name that has places to break and with one that has none. The
 // menu of a project is walked by keyboard on a phone and on a computer.
@@ -308,4 +308,15 @@ test("every tab of Settings fits on a phone, for an admin and for somebody who i
       expect(await rowsOf(admin, "limits")).toEqual(["beside"]);
     });
   } finally { await closeAll([member]); }
+});
+
+test("the API reference fits on a phone, with its longest addresses", async ({ page }) => {
+  await routeHouse(page.context());
+  await page.setViewportSize({ width: PHONES[0], height: 844 });
+  await page.goto("/developer");
+  await expect(page.getByText("/api/imports/overture/divisions/countries", { exact: true })).toBeVisible();
+  for (const width of PHONES) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await past(page), `at ${width}`).toEqual([]);
+  }
 });
