@@ -112,7 +112,7 @@ const cases: Case[] = [
   { field: "theme", path: "publish", load: route.publish, method: "POST", url: id => `/api/maps/${id}/publish`, id: "M",
     body: { theme: "light" }, owned: { theme: "light" } },
   { field: "reader controls", path: "publish", load: route.publish, method: "POST", url: id => `/api/maps/${id}/publish`, id: "M",
-    body: { viewerControls: { tilt: true } }, owned: { controls: '{"tilt":true,"fit":true,"basemap":true,"coords":true}' } },
+    body: { viewerControls: { tilt: true } }, owned: { controls: '{"tilt":true,"fit":true,"tooltips":true,"tooltipButton":true,"basemap":true,"coords":true}' } },
   { field: "widget publication", path: "map write", ...mapPatch({ widgetsPublished: false }), owned: { widgets: 0 } },
   { field: "widget publication", path: "widget write", ...mapPatch({ widgets: [{ ...widget, title: "Total" }], widgetsPublished: false }),
     owned: { widgets: 0 } },

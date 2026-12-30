@@ -208,7 +208,7 @@ describe("the preview of a draft", () => {
   it.each([
     ["the retired control with a value that is neither on nor off", "viewerControls[theme]=dark", 'The "viewerControls.theme" field accepts true or false.'],
     ["a control there is not", "viewerControls[zoom]=false", 'The "viewerControls" field accepts tilt, fit, tooltips, tooltipButton, basemap, coords; not zoom.'],
-    ["a name every object has", "viewerControls[__proto__]=false", 'The "viewerControls" field accepts tilt, fit, basemap, coords; not __proto__.'],
+    ["a name every object has", "viewerControls[__proto__]=false", 'The "viewerControls" field accepts tilt, fit, tooltips, tooltipButton, basemap, coords; not __proto__.'],
     ["a value that is neither on nor off", "viewerControls[tilt]=no", 'The "viewerControls.tilt" field accepts true or false.'],
     ["a set written in one parameter", 'viewerControls={"tilt":false}', 'The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.'],
     ["a control written with a dot", "viewerControls.tilt=false", 'The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.'],

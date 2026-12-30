@@ -121,7 +121,7 @@ export function BuilderStageControls({
             icon={<FitIcon />}
             onClick={onFitAll}
           />
-          {!phone && <TooltipButton shown={tooltips} onChange={showTooltips} />}
+          <TooltipButton shown={tooltips} onChange={showTooltips} />
           {!phone && <StageButton
             className={styles.fullscreenBtn}
             action={mapFull ? "Exit fullscreen map" : "Fullscreen map"}

@@ -14,8 +14,9 @@ import { StageButton } from "./StageStack";
  */
 export const TooltipsShown = createContext(true);
 
-/** Unset means shown: only somebody who hid them has something stored. */
-const hiddenStore = createPreferenceStore("dezfil-map-tooltips-hidden");
+/** Unset means shown: only somebody who hid them has something stored. The
+ * key is one that goes at sign-out, so nobody else at this browser gets it. */
+const hiddenStore = createPreferenceStore("dezfil:map-tooltips-hidden");
 const keepShown = (shown: boolean) => hiddenStore.write(!shown);
 
 /** The choice for the maps of the app: one person's, in this browser, for

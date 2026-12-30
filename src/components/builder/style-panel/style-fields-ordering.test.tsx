@@ -197,3 +197,26 @@ it("comes on with the automatic fields where the tooltip was off before the pane
   await turn(panel, 0, true);
   expect(panel.onTooltip).toHaveBeenLastCalledWith(null);
 });
+
+it("brings back only fields the layer still has", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(["name"], "points");
+  const read = (...there: string[]) => flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields(...there))));
+  await panel.mount(); await read("name", "year");
+  await panel.accept({ ...panel.layer, tooltip: [] }); await read("name", "year");
+  // Drawn as cells, the layer has none of its points' fields.
+  await panel.accept({ ...panel.layer, viz: defaultViz("hexbin"), tooltip: [] }); await read("value", "count");
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(null);
+});
+
+it("brings back what the layer had last, not what an undo took away", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(["name"], "points");
+  const read = () => flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields("name", "year"))));
+  await panel.mount(); await read();
+  // Off, on, a field more, off, then undone step by step to the first off.
+  for (const tooltip of [[], ["name"], ["name", "year"], [], ["name", "year"], ["name"], []]) { await panel.accept({ ...panel.layer, tooltip }); await read(); }
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(["name"]);
+});

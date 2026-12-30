@@ -7,6 +7,7 @@ import { FINE_POINTER_QUERY } from "@/lib/pointer";
 import type { PublishedView as ViewData } from "@/lib/publish/publish-service";
 import { defaultStyle } from "@/lib/style/defaults";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
+import { closePrivateState, openPrivateState } from "../auth/private-state";
 import { BuilderStageControls } from "../builder/BuilderStageControls";
 import { SaveWatch } from "../save-again";
 import { HostElement, installDomHost } from "../testing/dom-host";
@@ -28,7 +29,7 @@ vi.mock("next/dynamic", () => ({ default: () => function Canvas() {
   return <MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Name", "Mitte"]] }} />;
 } }));
 
-const HIDDEN = "dezfil-map-tooltips-hidden";
+const HIDDEN = "dezfil:map-tooltips-hidden";
 let host: ReturnType<typeof installDomHost>;
 let page: HostElement;
 let root: ReturnType<typeof createRoot>;
@@ -54,6 +55,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  closePrivateState();
+  openPrivateState("");
   for (const name of ["getBoundingClientRect", "offsetHeight", "clientWidth", "clientHeight"]) Reflect.deleteProperty(HostElement.prototype, name);
   host.uninstall();
   vi.unstubAllGlobals();
@@ -98,6 +101,15 @@ describe("in the builder", () => {
     expect([...stored]).toEqual([[HIDDEN, "true"]]);
     await show(<Builder key="another map" />);
     expect([tooltip(), named("Show tooltips") !== null]).toEqual([false, true]);
+  });
+
+  it("works while the page is open where the browser stores nothing", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("The quota has been exceeded."); } });
+    await show(<Builder />);
+    await press("Hide tooltips");
+    expect([tooltip(), named("Show tooltips") !== null]).toEqual([false, true]);
+    await press("Show tooltips");
+    expect([tooltip(), named("Hide tooltips") !== null]).toEqual([true, true]);
   });
 
   it("is not there without a pointer that can rest on something", async () => {

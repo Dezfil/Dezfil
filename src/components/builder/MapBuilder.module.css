@@ -374,6 +374,17 @@
     --stage-rows: 3;
     --stage-stack-left: 134px;
   }
+
+  /* Here the column is longer than the map also where no timeline stands. */
+  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol:not([data-docked]) {
+    --stage-rows: 4;
+    --stage-stack-left: 90px;
+  }
+
+  :global(body:not([data-builder-phone])) .canvasCol:not([data-docked]) .stageAnchor > * {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--stage-rows), 38px);
+  }
 }
 
 /* The fullscreen button's icon swap — builder-only, like the button.
@@ -766,6 +777,11 @@
   --stage-rows: 5;
   top: 68px;
   left: 12px;
+}
+
+/* A narrow window with a mouse has the tooltip button too. */
+:global(body[data-builder-phone]) .stageAnchor:has(button:nth-child(6)) {
+  --stage-rows: 6;
 }
 
 @media (max-height: 699px) {

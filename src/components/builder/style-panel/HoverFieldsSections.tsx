@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useState } from "react";
 import type { Layer } from "@/lib/metadata/maps";
 import { CollapsibleSection } from "../CollapsibleSection";
 import { SwitchRow } from "../../ui/Switch";
@@ -13,7 +13,8 @@ import styles from "../StylePanel.module.css";
  * pick-many checkbox list of fields: the ruled split exactly. Automatic
  * means null; explicit lists keep the layer's field order, not click order.
  * The tooltip has a switch of its own over them: a layer whose list is empty
- * shows none, so off is that empty list, and on is what stood before it.
+ * shows none, so off is that empty list, and on is what the layer had last,
+ * as far as it still has those fields.
  */
 
 const AUTO_FIELDS = 8;
@@ -43,10 +44,12 @@ function FieldsSection({
 }) {
   const auto = stored === null;
   const off = offSwitch !== undefined && stored?.length === 0;
-  const before = useRef<string[] | null>(null);
-  const change = (next: string[] | null) => {
-    if (next?.length === 0) before.current = stored;
-    onChange(next);
+  // Read off the layer rather than off the clicks, so an undo counts too.
+  const [last, setLast] = useState(off ? null : stored);
+  if (!off && last !== stored) setLast(stored);
+  const switchOn = () => {
+    const there = last?.filter((name) => fields.some((f) => f.name === name)) ?? [];
+    onChange(there.length === 0 ? null : there);
   };
   const toggle = (fieldName: string) => {
     if (stored === null) return;
@@ -54,7 +57,7 @@ function FieldsSection({
     if (current.has(fieldName)) current.delete(fieldName);
     else current.add(fieldName);
     // Preserve the layer's field order, not click order.
-    change(fields.map((f) => f.name).filter((n) => current.has(n)));
+    onChange(fields.map((f) => f.name).filter((n) => current.has(n)));
   };
   return (
     <CollapsibleSection layerId={layerId} name={name} label={label} owns={[name]} set={fieldWords(stored, fields)}>
@@ -63,7 +66,7 @@ function FieldsSection({
           className={styles.checkRow}
           checked={!off}
           disabled={fields.length === 0}
-          onChange={(e) => change(e.target.checked ? before.current : [])}
+          onChange={(e) => (e.target.checked ? switchOn() : onChange([]))}
           label={offSwitch}
         />
       )}
@@ -72,7 +75,7 @@ function FieldsSection({
         checked={auto}
         disabled={fields.length === 0}
         onChange={(e) =>
-          change(
+          onChange(
             e.target.checked
               ? null
               : fields.slice(0, AUTO_FIELDS).map((f) => f.name),
