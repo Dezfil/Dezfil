@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { useRef } from "react";
 import { useScrollByKeyboard } from "../map/scroll-by-keyboard";
 import { Button } from "../ui/Button";
 import { StateBlock } from "../ui/StateCard";
+import { useGoneWithFocus, useMoveFocusOn } from "./gone-with-focus";
 import type { LayerTrouble } from "./layer-trouble";
 import styles from "./PublishedView.module.css";
 
@@ -20,14 +21,7 @@ interface Props {
 /** The published viewer's card on the layers that it cannot draw. It stays
  * while the reader tries again, and goes when the layers come. */
 export function FailedLayers({ trouble, onLeft, ...rest }: Props) {
-  const dropped = useRef(false);
-  const onGone = useCallback(() => { dropped.current = true; }, []);
-  // After the commit: React puts the focus back where it was before it.
-  useLayoutEffect(() => {
-    if (!dropped.current) return;
-    dropped.current = false;
-    onLeft();
-  });
+  const onGone = useMoveFocusOn(onLeft);
   return trouble && <Card trouble={trouble} onGone={onGone} {...rest} />;
 }
 
@@ -53,13 +47,4 @@ function TryAgain({ trying, onTry, onGone }: { onGone: () => void } & Pick<Props
       {trying ? "Trying again…" : "Try again"}
     </Button>
   );
-}
-
-/** Tells when an element goes with the focus in it, while the browser still
- * knows. */
-function useGoneWithFocus(ref: RefObject<HTMLElement | null>, onGone: () => void) {
-  useLayoutEffect(() => {
-    const held = ref.current;
-    return () => { if (held?.contains(document.activeElement)) onGone(); };
-  }, [ref, onGone]);
 }

@@ -584,7 +584,7 @@ export async function tiltDiagnostic(
         : tiltFamily.length === 0
           ? "ok-state but no tilt-family control rendered"
           : `control present, named ${JSON.stringify(tiltFamily)}`,
-    couldNotLoad: await page.getByText("The map could not load.").count(),
+    couldNotLoad: await page.getByText("This map didn’t load").count(),
     failedLayerRetries: await page.locator("[data-layer-retry]").count(),
     payload: await page
       .evaluate(async (t) => {

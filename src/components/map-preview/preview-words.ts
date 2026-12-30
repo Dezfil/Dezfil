@@ -22,3 +22,7 @@ export function previewWords({ unsaved, missing }: PreviewFacts): string {
 /** What stands where the map is out of reach by now, as for any map that a
  * person cannot open. */
 export const PREVIEW_GONE = { title: "Map not found", line: "It was deleted, or it is no longer shared with you." };
+
+/** What stands in place of a preview that broke, over a button that builds it
+ * anew. It is no fault of the map's readers' page, nor of the server. */
+export const PREVIEW_BROKEN = "Preview stopped working";

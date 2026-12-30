@@ -122,7 +122,9 @@ What readers see instead of the map:
 |---|---|
 | The map is unpublished | **Map not found** |
 | A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
-| Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **The map could not load.** until it is reloaded |
+| Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **This map didn’t load**, with the reason and **Try again** |
+| The map cannot be read for another reason | **This map didn’t load**, what happened, and **Try again** |
+| A layer cannot be drawn | The map without it. A card under the name says which layer is missing and why, with **Try again** where that can help |
 
 On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share link** copies a published map's link.
 

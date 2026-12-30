@@ -259,7 +259,18 @@ describe("the preview over the builder", () => {
     canvas.breaks = true;
     await b.press();
     await b.answer(view());
-    expect(b.over()!.textContent).toContain("The map could not load.");
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Preview stopped working");
+    expect(b.over()!.textContent).not.toContain("server");
+    // It breaks again, then no more: the preview is built anew each time.
+    await b.click("Try again");
+    await b.answer(view());
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Preview stopped working");
+    canvas.breaks = false;
+    await b.click("Try again");
+    expect(b.host.document.activeElement?.textContent).toBe("Back to editing");
+    await b.answer(view());
+    expect(b.over()!.querySelector("h1")?.textContent).toBe("Harbour");
+    expect(b.asked()).toHaveLength(3);
     await b.click("Back to editing");
     expect(b.over()).toBeNull();
     expect(b.page.textContent).toBe(before);

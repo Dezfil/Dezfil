@@ -18,6 +18,7 @@ import { LIVE_FILTER_SLOTS, type LiveDim } from "@/lib/live-filters";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { readAgain } from "../read-again";
+import { failureFacts, readJson } from "../read-failure";
 import {
   useWidgetDashboard,
   type DashboardLayer,
@@ -58,6 +59,8 @@ import { FailedLayers } from "./FailedLayers";
 import { chartWords, selectionWords } from "./failure-words";
 import { layerTrouble } from "./layer-trouble";
 import { focusMap } from "./focus-map";
+import { useMoveFocusOn } from "./gone-with-focus";
+import { OPEN, READING, afterFailedRead, type MapRead } from "./map-read";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
@@ -73,7 +76,6 @@ const MapCanvas = dynamic(
   { ssr: false },
 );
 
-type Status = "loading" | "ok" | "notfound" | "error";
 /** The page's own answer, or a preview of it, which also names the layers that
  * the person who looks cannot see. */
 export type ViewData = PublicView & Partial<Pick<MapPreview, "unavailableLayers">>;
@@ -149,7 +151,7 @@ export function PublishedView({
   /** What stands where there is no such map. */
   gone?: ReactNode;
 }) {
-  const [status, setStatus] = useState<Status>("loading");
+  const [read, setRead] = useState<MapRead>(READING);
   const [view, setView] = useState<ViewData | null>(null);
   const [fitBounds, setFitBounds] = useState<Bounds | null>(null);
   // Live view status for the cursor readout — the builder's channel
@@ -173,7 +175,7 @@ export function PublishedView({
 
   // Bumped to refetch while tiles are preparing.
   const [pollTick, setPollTick] = useState(0);
-  // A refetch that fails leaves the view and the status as they were, so
+  // A refetch that fails leaves the view and the page as they were, so
   // the reads that ended are counted: the poll waits on every one of them,
   // failed or not.
   const [reads, setReads] = useState(0);
@@ -223,30 +225,13 @@ export function PublishedView({
 
   useEffect(() => {
     let cancelled = false;
-    const failedRead = () => {
-      setStatus((s) => (s === "ok" ? s : "error"));
-      setReads((n) => n + 1);
-    };
     (async () => {
       try {
-        const response = await readAgain(addresses.view);
-        if (response.status === 404) {
-          if (!cancelled) setStatus("notfound");
-          return;
-        }
-        if (!response.ok) {
-          // A refetch that fails must not replace a usable page with the
-          // page-level splash: one layer's failure never takes the view
-          // down. Once the page reads ok it stays ok — only a load with
-          // nothing on screen errors.
-          if (!cancelled) failedRead();
-          return;
-        }
-        const data = (await response.json()) as ViewData;
+        const data = await readJson<ViewData>("open the map", addresses.view, undefined, readAgain);
         if (cancelled) return;
         setView(data);
         setReads((n) => n + 1);
-        setStatus("ok");
+        setRead(OPEN);
         if (!timeSeeded.current && data.timeline) {
           timeSeeded.current = true;
           setTimeState({
@@ -301,14 +286,18 @@ export function PublishedView({
             setFitBounds(local.bounds);
           }
         }
-      } catch {
-        if (!cancelled) failedRead();
+      } catch (cause) {
+        if (cancelled) return;
+        // A refetch that fails must not replace a usable page with the
+        // page-level splash: one layer's failure never takes the view down.
+        setRead((before) => afterFailedRead(before, failureFacts(cause), addresses.preview === true));
+        setReads((n) => n + 1);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [addresses.view, pollTick, framing]);
+  }, [addresses.view, addresses.preview, pollTick, framing]);
 
   // Tiles still preparing when the page loaded: poll (within the published
   // freshness bound) until they settle, then draw.
@@ -320,20 +309,21 @@ export function PublishedView({
     [view],
   );
   useEffect(() => {
-    if (status !== "ok" || preparing.length === 0) return;
+    if (read.is !== "ok" || preparing.length === 0) return;
     const timer = setTimeout(() => setPollTick((t) => t + 1), 5000);
     return () => clearTimeout(timer);
-  }, [status, preparing, reads]);
+  }, [read, preparing, reads]);
 
   // Failed layers are a visible state, never silent absence — every
   // envelope class, inline and tiled alike. A preview says in its card
   // which ones the person who looks cannot see, and the page's own tries
   // for a busy server come before a layer is called missing.
   const readAnew = useCallback(() => setPollTick((t) => t + 1), []);
-  const askingAgain = useAskAgain(view, reads, readAnew);
+  const askingAgain = useAskAgain(read.is === "ok" ? view : null, reads, readAnew);
   const { trying, answered, tryAgain } = useTryAgain(reads, readAnew);
   const trouble = useMemo(() => view && layerTrouble(view, askingAgain), [view, askingAgain]);
   const toMap = useCallback(() => focusMap(viewerRootRef.current), [viewerRootRef]);
+  const onSplashGone = useMoveFocusOn(toMap);
 
   const renderedLayers: RenderedLayer[] = useMemo(
     () =>
@@ -459,8 +449,9 @@ export function PublishedView({
     [renderedLayers, dash.settleRenders],
   );
 
-  if (status !== "ok" || !view) {
-    return <WithoutMap status={status === "ok" ? "error" : status} gone={gone} card={card?.(null)} />;
+  if (read.is !== "ok" || !view) {
+    const openAnew = () => { setRead(READING); readAnew(); };
+    return <WithoutMap read={read.is === "ok" ? READING : read} gone={gone} card={card?.(null)} onAgain={openAnew} onGone={onSplashGone} />;
   }
 
   const timeline = view.timeline;

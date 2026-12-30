@@ -268,6 +268,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A widget on a published map that cannot be shown keeps its title and says why in the same
   words, and so does the line about a selection that could not be applied. A selection that
   no longer fits the map says to clear it.
+- A published map that did not load says what happened, as your lists do, and has **Try
+  again**. It was one line on an empty page. **Preview** does the same, asks you to sign in
+  again when your sign-in has ended, and is built anew by **Try again** when it broke. When
+  public access is paused while a map is open, its page reads **Map unavailable** the next
+  time it asks for the map.
 
 ### Fixed
 

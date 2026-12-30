@@ -91,7 +91,7 @@ describe("the card of a preview", () => {
     cleanups.splice(0).forEach((cleanup) => cleanup());
     const broken = await open({ card });
     await broken.refuse(500);
-    expect(broken.page.textContent).toBe("The map could not load." + "sees nothing yet");
+    expect(broken.page.textContent).toBe("This map didn’t load" + "Something went wrong on the server. Try again in a moment." + "Try again" + "sees nothing yet");
   });
 });
 

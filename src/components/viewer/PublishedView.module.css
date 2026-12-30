@@ -276,7 +276,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   gap: 14px;
   /* A line that wraps in a small frame stays centred, clear of its edges. */
   padding: 0 16px;
@@ -284,6 +285,42 @@
   text-wrap: balance;
   color: var(--fg-muted);
   background: var(--bg);
+}
+
+/* Clear of a preview's card in a low frame, and in the middle of the others. */
+.underCard .splash {
+  padding-block: 72px;
+}
+
+/* The sign, the words and the button of the app's lists that did not load. */
+.failedSign {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
+.failedSign svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+.failedWords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (pointer: coarse) {
+  .noticeButton {
+    min-height: 44px;
+  }
 }
 
 .splashText {
@@ -300,6 +337,7 @@
 }
 
 .notfoundText {
+  max-width: 440px;
   font-size: 13.5px;
   color: var(--fg-muted);
 }
