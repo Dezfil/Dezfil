@@ -3,6 +3,7 @@ import type { Account } from "@/lib/metadata/accounts";
 /** What an admin changes about a person in one press. */
 export type AccessChange = { isAdmin?: boolean; status?: "active" | "deactivated" };
 type Person = Pick<Account, "name" | "lastSignInAt">;
+type Standing = Pick<Account, "status" | "isAdmin" | "lastSignInAt">;
 
 /** An account whose person never signed in, whatever its status is. */
 export const isInvitation = (person: Pick<Account, "lastSignInAt">): boolean => person.lastSignInAt === null;
@@ -13,6 +14,14 @@ export function changeWords(person: Person, change: AccessChange): string {
   if (change.status === "deactivated") return invitation ? `${name} is deactivated.` : `${name} is deactivated. Their work stays, read-only.`;
   if (change.status === "active") return invitation ? `${name}’s invitation is open again. They have not signed in yet.` : `${name} is active again.`;
   return change.isAdmin ? `${name} is now an admin.` : `${name} is no longer an admin.`;
+}
+
+/** Whether a person still stands as a change left them, so that its sentence
+ * and its Undo hold. Somebody else may have changed them since, or an answer
+ * of the admin's own that got lost. */
+export function stillSo(now: Standing, then: Standing, change: AccessChange): boolean {
+  if (change.status === undefined) return now.isAdmin === change.isAdmin;
+  return (now.status === "deactivated") === (change.status === "deactivated") && isInvitation(now) === isInvitation(then);
 }
 
 /** What Undo does about a change; null where the row's own buttons are the

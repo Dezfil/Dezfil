@@ -21,10 +21,10 @@ import { InviteUserRow } from "./InviteUserRow";
 import { UserRow } from "./UserRow";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { DeletingUserRow } from "./DeletingUserRow";
-import { changeWords, invitedWords, isInvitation, pictureWords, undoOf, type AccessChange } from "./act-words";
+import { changeWords, invitedWords, isInvitation, pictureWords, stillSo, undoOf, type AccessChange } from "./act-words";
 import { deletionUnknown, finishDeletion, type DeletionStatus } from "./deletion-client";
-import { doneLine, neverBeganNote, runningLine, stuckNote } from "./deletion-words";
-import { useUsersList } from "./use-users-list";
+import { doneLine, neverBeganNote, runningLine, stuckNote, type Leaving } from "./deletion-words";
+import { isOver, peopleIn, useUsersList } from "./use-users-list";
 import type { HandOver } from "./SignInHandOver";
 import styles from "./UsersScreen.module.css";
 
@@ -58,38 +58,49 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   // The person an invitation just brought into the list.
   const [arrived, setArrived] = useState<string | null>(null);
   const onArrived = useCallback(() => setArrived(null), []);
-  // The deletions that ended since the line about them was closed, or since
+  // Whose deletion ended since the line about them was closed, or since
   // another act of the admin's was said.
-  const [done, setDone] = useState<ReadablePendingDeletion[]>([]);
+  const [done, setDone] = useState<Leaving[]>([]);
+  const { notice, action, show } = useTransientNotice();
+  // Whom the notice is about, and whether what it says of them still holds.
+  const about = useRef<{ id: string; holds: (now: Account) => boolean } | null>(null);
+  const focusSearch = useRef(false), finishing = useRef(false);
   const { data, unread, forgetUnread, pending, waiting, again, write, showDeleting } = useUsersList({
     onClosed,
-    onEnded: ended => {
-      if (ended.done.length > 0) setDone(current => [...current, ...ended.done]);
+    onList: (list, ended) => {
+      const person = (id: string) => peopleIn(list).find(one => one.id === id), over = ended.done.map(leaving);
+      if (about.current) {
+        const now = person(about.current.id);
+        if (!now || !about.current.holds(now)) { about.current = null; show(null); }
+      }
+      // The deletion the window asks about has begun, or is over: its answer
+      // got lost, or another admin was first. The lines above the list tell.
+      if (deleting && !person(deleting.id)) {
+        if (isOver(deleting.id, list) && !ended.done.some(one => one.account.id === deleting.id)) over.push({ name: deleting.name, invited: isInvitation(deleting) });
+        putAway();
+      }
+      if (over.length > 0) setDone(current => [...current, ...over]);
       if (ended.neverBegan.length > 0) setError(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));
     },
   });
-  const focusSearch = useRef(false), finishing = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null); useSearchShortcut(search);
-  const { notice, action, show } = useTransientNotice();
-  // Whom the notice is about: it goes when they do.
-  const about = useRef<string | null>(null);
   const [refusedInvitations, setRefusedInvitations] = useState(0);
   const limit = useLimitMark("people", data ? `${data.users.length} ${data.deletions.length} ${refusedInvitations}` : null);
   useEffect(() => {
     // Dialog cleanup has released inertness and its opener may now be gone.
     if (focusSearch.current && !deleting) { focusSearch.current = false; search.current?.focus(); }
   });
-  function say(id: string, words: string, offers: NoticeAction | null = null) {
-    about.current = id; setDone([]); show(words, "ok", offers);
+  function putAway() { setDeleting(null); setHandOver(null); setOpen(null); focusSearch.current = true; }
+  function say(id: string, words: string, holds: (now: Account) => boolean, offers: NoticeAction | null = null) {
+    about.current = { id, holds }; setDone([]); show(words, "ok", offers);
   }
   /** What the server refused may be old news to this page. */
   function refused(cause: unknown) { setError(failureMessage(cause)); void again(true); }
   async function takenInHand(one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
     setDone([]);
-    if (about.current === one.account.id) show(null);
     await showDeleting(one, status);
-    setDeleting(null); setHandOver(null); setOpen(null); focusSearch.current = true;
+    putAway();
   }
   async function finish(value: ReadablePendingDeletion) {
     if (finishing.current) return;
@@ -105,7 +116,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}`, "PATCH", patch);
       const back = undoes ? null : undoOf(patch);
       write(account);
-      say(id, changeWords(account, patch), back && { label: "Undo", onAct: () => { show(null); focusSearch.current = true; void change(id, back, true); } });
+      say(id, changeWords(account, patch), now => stillSo(now, account, patch), back && { label: "Undo", onAct: () => { show(null); focusSearch.current = true; void change(id, back, true); } });
       return true;
     } catch (cause) { refused(cause); return false; }
     finally { setBusy(false); }
@@ -114,7 +125,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     setBusy(true); setError(null);
     try {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}/picture`, "DELETE");
-      write(account); say(id, pictureWords(account));
+      write(account); say(id, pictureWords(account), now => now.pictureVersion === undefined);
     } catch (cause) { refused(cause); }
     finally { setBusy(false); }
   }
@@ -129,7 +140,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   function invited(id: string) { setInviting(false); setQuery(""); setOpen(id); setArrived(id); }
   const matches = (user: { name: string; email: string }) => `${user.name} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase());
   const unreadable = data?.deletions.filter(value => value.state === "unreadable") ?? [];
-  const people = data?.users.filter(user => !pending.some(value => value.account.id === user.id)) ?? [];
+  const people = data ? peopleIn(data) : [];
   const shown = people.filter(matches), shownPending = pending.filter(value => matches(value.account));
   const active = shown.filter(user => user.status !== "deactivated"), deactivated = shown.filter(user => user.status === "deactivated");
   const place = listShown("users", {
@@ -157,7 +168,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     {unreadable.map(value => <ErrorNote key={value.id} message={`Deletion ${value.id} cannot be read.`} />)}
     {/* It follows from the list, so it stands after a reload too. */}
     {running && <div className={gallery.notice} role="status" data-deletions-running>{running}</div>}
-    <TransientNotice notice={doneLine(done.map(leaving))} tone="ok" stays onDismiss={() => setDone([])} />
+    <TransientNotice notice={doneLine(done)} tone="ok" stays onDismiss={() => setDone([])} />
     <TransientNotice notice={notice} tone="ok" action={action} onDismiss={() => show(null)} />
     <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
       placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
@@ -167,7 +178,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>
       {inviting && <InviteUserRow external={data?.external} onCancel={() => setInviting(false)}
         onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
-        onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined)); }}
+        onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined), now => now.status === "invited"); }}
         onReactivate={async id => { if (await change(id, { status: "active" })) invited(id); }} />}
       {active.map(row)}
       {deactivated.length > 0 && <div className={styles.group}>Deactivated · {deactivated.length}</div>}
@@ -176,7 +187,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       {shownPending.map(value => <DeletingUserRow key={value.id} value={value} waiting={waiting.get(value.id) ?? 0} />)}
     </div>
     </ListArea>
-    {deleting && <DeleteAccountDialog account={deleting} external={data?.external} onClose={() => setDeleting(null)} onRefused={() => void again(true)}
+    {deleting && <DeleteAccountDialog account={deleting} external={data?.external} onClose={() => setDeleting(null)} onRefused={() => again(true)}
       onDone={status => takenInHand({ account: deleting, invited: isInvitation(deleting) }, status)} />}
   </div>;
 }

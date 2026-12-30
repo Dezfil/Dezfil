@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { FieldLabel, TextInput } from "../ui/Field";
+import { failureFacts } from "../read-failure";
 import { failureMessage } from "../settings/api";
 import { isInvitation } from "./act-words";
 import { deleteAccount, readDeletionPreview, type DeletionPreview, type DeletionStatus } from "./deletion-client";
@@ -14,6 +15,14 @@ import { DeletionTotals } from "./DeletionTotals";
 import home from "../projects/ProjectHome.module.css";
 import styles from "./DeleteAccountDialog.module.css";
 
+/** Has the page look how the person stands. A plain refusal is shown at once;
+ * where the server did not say no, the deletion may run all the same, and
+ * nothing is offered before the page has looked. */
+async function looked(cause: unknown, look?: () => void | Promise<void>): Promise<void> {
+  const looking = look?.(), status = failureFacts(cause)?.status ?? 0;
+  if (status < 400 || status >= 500) await looking;
+}
+
 export function DeleteAccountDialog({ account, external = false, onClose, onDone, onRefused }: {
   account: Pick<Account, "id" | "name" | "status" | "lastSignInAt">;
   /** People sign in through a sign-in service: an invitation has no link. */
@@ -21,8 +30,10 @@ export function DeleteAccountDialog({ account, external = false, onClose, onDone
   onClose: () => void;
   /** The server has the deletion. The window stays busy until this is done. */
   onDone: (status: DeletionStatus) => void | Promise<void>;
-  /** The server refused to say what goes, or to delete it. */
-  onRefused?: () => void;
+  /** The server refused to say what goes, or to delete it, or did not answer.
+   * Done once the page knows how the person stands; it closes the window when
+   * their deletion runs or is over. */
+  onRefused?: () => void | Promise<void>;
 }) {
   const [preview, setPreview] = useState<DeletionPreview | null>(null), [attempt, setAttempt] = useState(0);
   const [email, setEmail] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
@@ -34,7 +45,7 @@ export function DeleteAccountDialog({ account, external = false, onClose, onDone
     readDeletionPreview(account.id).then(value => {
       if (cancelled) return;
       if ("state" in value) void done.current(value); else setPreview(value);
-    }).catch(cause => { if (!cancelled) { setError(failureMessage(cause)); refused.current?.(); } });
+    }).catch(async cause => { if (!cancelled) { await looked(cause, refused.current); if (!cancelled) setError(failureMessage(cause)); } });
     return () => { cancelled = true; };
   }, [account.id, attempt]);
   const armed = !!preview && (preview.invited || email === preview.account.email);
@@ -47,9 +58,11 @@ export function DeleteAccountDialog({ account, external = false, onClose, onDone
     inFlight.current = true; setBusy(true); setError(null);
     try { await onDone(await deleteAccount(preview, email)); }
     catch (cause) {
-      // A lost response may already have accepted deletion. A fresh preview
-      // resolves that state without blindly resubmitting a destructive act.
-      setPreview(null); setEmail(""); setError(failureMessage(cause)); onRefused?.();
+      // A lost response may already have accepted deletion. The page's list
+      // and a fresh preview resolve that state without blindly resubmitting a
+      // destructive act.
+      await looked(cause, onRefused);
+      setPreview(null); setEmail(""); setError(failureMessage(cause));
     } finally { inFlight.current = false; setBusy(false); }
   }
   return <Dialog label={act} describedBy={question} className={home.dialog} onClose={() => { if (!inFlight.current) onClose(); }}>

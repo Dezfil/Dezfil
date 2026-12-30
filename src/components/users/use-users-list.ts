@@ -12,10 +12,22 @@ import { deletionUnknown, readDeletionStatus, type DeletionStatus } from "./dele
 export const DELETION_WATCH_MS = 3000;
 
 export interface UsersList { users: Account[]; deletions: PendingDeletion[] }
-interface Held extends UsersList { own: string; external: boolean }
+interface Held extends UsersList { own: string; admin: boolean; external: boolean }
 
 const unfinishedIn = (list: UsersList | null): ReadablePendingDeletion[] =>
   list?.deletions.filter((value): value is ReadablePendingDeletion => value.state !== "unreadable") ?? [];
+
+/** The people an admin can still do something about: who is being deleted
+ * stands on the list as a deletion alone. */
+export function peopleIn(list: UsersList): Account[] {
+  const leaving = new Set(unfinishedIn(list).map(value => value.account.id));
+  return list.users.filter(user => !leaving.has(user.id));
+}
+
+/** Whether a person whom the page knew is deleted, as far as a list says: they
+ * and their deletion are gone. A deletion that cannot be read may be theirs. */
+export const isOver = (accountId: string, { users, deletions }: UsersList): boolean =>
+  !users.some(user => user.id === accountId) && !deletions.some(value => value.state === "unreadable" || value.account.id === accountId);
 
 /** What became of the deletions a page knew, by a list read after it learned
  * of them. One that is not on the list is over once the person is gone from it
@@ -45,7 +57,9 @@ const saysNoAdmin = (cause: unknown): boolean => {
 export function useUsersList(on: {
   /** The reader is no longer an admin. */
   onClosed: () => void;
-  onEnded: (ended: ReturnType<typeof endedDeletions>) => void;
+  /** The page shows this list from now on, and these of the deletions it
+   * knew before are over or never began. */
+  onList: (list: UsersList, ended: ReturnType<typeof endedDeletions>) => void;
 }) {
   const [data, setData] = useState<Held | null>(null);
   const [unread, setUnread] = useState<Extract<Async<never>, { status: "failed" }> | null>(null);
@@ -59,21 +73,26 @@ export function useUsersList(on: {
   const tell = useRef(on);
   useEffect(() => { tell.current = on; });
 
+  /** Every list the page shows, a read one and one it changed itself. */
+  const show = useCallback((list: Held, ended: ReturnType<typeof endedDeletions> = { done: [], neverBegan: [] }) => {
+    held.current = list; setData(list); tell.current.onList(list, ended);
+  }, []);
+
   const read = useCallback(async () => {
     for (;;) {
       const turn = ++asked.current, before = changes.current;
       const list = accountRequest<unknown>("/api/users").then(body => ({ users: listIn<Account>(body, "users"), deletions: listIn<PendingDeletion>(body, "deletions") }));
-      const [fresh, { own, external }] = await Promise.all([asRequest("users", list), held.current ?? readAbout()]);
+      const [fresh, { own, admin, external }] = await Promise.all([asRequest("users", list), held.current ?? readAbout()]);
       if (left.current || turn < taken.current) return;
       if (before !== changes.current) continue;
       taken.current = turn;
-      const ended = endedDeletions(unfinishedIn(held.current), fresh);
-      held.current = { ...fresh, own, external };
-      setData(held.current); setUnread(null);
-      if (ended.done.length + ended.neverBegan.length > 0) tell.current.onEnded(ended);
+      // The list may have been answered just before the reader's access went.
+      if (!admin) { tell.current.onClosed(); return; }
+      setUnread(null);
+      show({ ...fresh, own, admin, external }, endedDeletions(unfinishedIn(held.current), fresh));
       return;
     }
-  }, []);
+  }, [show]);
 
   const missed = useCallback((cause: unknown, quietly: boolean) => {
     if (left.current) return;
@@ -94,10 +113,9 @@ export function useUsersList(on: {
     if (!held.current) return;
     const { users } = held.current;
     changes.current++;
-    held.current = { ...held.current, users: users.some(user => user.id === account.id)
-      ? users.map(user => user.id === account.id ? account : user) : [...users, account] };
-    setData(held.current);
-  }, []);
+    show({ ...held.current, users: users.some(user => user.id === account.id)
+      ? users.map(user => user.id === account.id ? account : user) : [...users, account] });
+  }, [show]);
 
   /** The server took a deletion in hand, or is through with it already. */
   const showDeleting = useCallback(async (one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) => {
@@ -110,8 +128,8 @@ export function useUsersList(on: {
     // One that is over is not shown as running first. Should the list not
     // come, it is, and the next turn asks again.
     if (status.state === "completed") await again(true);
-    if (!left.current && held.current === now) setData(now);
-  }, [again]);
+    if (!left.current && held.current === now) show(now);
+  }, [again, show]);
 
   const watched = unfinishedIn(data).map(value => value.id).join("\0");
   useEffect(() => {
@@ -149,7 +167,7 @@ export function useUsersList(on: {
 
 /** Who reads, and whether people sign in at a service: neither changes while
  * the page is open. */
-async function readAbout(): Promise<Pick<Held, "own" | "external">> {
+async function readAbout(): Promise<Pick<Held, "own" | "admin" | "external">> {
   const [{ account }, external] = await Promise.all([asRequest("account", accountRequest<{ account: Account }>("/api/account")), readExternalMode()]);
-  return { own: account.id, external };
+  return { own: account.id, admin: account.isAdmin, external };
 }
