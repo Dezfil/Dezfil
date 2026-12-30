@@ -102,6 +102,13 @@ export function useBuilderMutations({
   const savedMap = useSyncExternalStore(sequence.subscribe, () => sequence.stale ? serverMapRef.current : null, () => null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  // The layers of drawings begun on this page. The shape that brings one is
+  // drawn where the person looks: the load that shows it leaves the map there.
+  const drawnHereRef = useRef(new Set<string>());
+  const reloadDrawn = useCallback((layerId: string) => {
+    drawnHereRef.current.add(layerId);
+    reload();
+  }, [reload]);
 
   // In-progress Legend-tab text, mirrored to the canvas legend on every
   // keystroke; a layer's entry clears when its save echoes back, at which
@@ -267,7 +274,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
@@ -293,7 +300,7 @@ export function useBuilderReload({
   const {
     sequence, drafts, goesOn, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
     layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef,
-    serverMapRef, clearFailure, setHistory, known, fail,
+    serverMapRef, clearFailure, setHistory, known, fail, drawnHereRef,
   } = mutations;
   const initialSeed = useRef(recoverySeed);
   const opening = useOpensFramed();
@@ -375,7 +382,8 @@ export function useBuilderReload({
         // (load-framing.ts). Done here in the load handler, not a reactive
         // effect. During an import's focus window the camera belongs to the
         // newly added layers — no global reframe.
-        if (loadFrames(previous, loaded, framedOpening) && !importFocusRef.current.active) {
+        const elsewhere = loaded.filter((id) => !drawnHereRef.current.has(id));
+        if (loadFrames(previous, elsewhere, framedOpening) && !importFocusRef.current.active) {
           const b = renderBounds(Object.values(answers));
           if (b) setFitBounds([...b] as Bounds);
           // Tiles still being made do not say where they lie: framed once they
@@ -391,6 +399,6 @@ export function useBuilderReload({
     return () => {
       cancelled = true;
     };
-  }, [sequence, known, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
+  }, [sequence, known, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, drawnHereRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

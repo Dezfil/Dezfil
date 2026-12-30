@@ -730,7 +730,7 @@ function BuilderEditor({
     mapId,
     request: mutations.drawRequest, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
     reloadKey,
-    reload,
+    reloadDrawn: mutations.reloadDrawn,
     selectLayer: setSelectedId,
     refreshLayer: rereadRows,
     layers: map?.layers ?? [],

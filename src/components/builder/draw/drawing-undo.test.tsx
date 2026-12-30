@@ -232,3 +232,19 @@ it("counts what is left when the bar closes on an undo", async () => {
   await page.do(() => { page.press.key("undo"); closeDraw(); });
   expect(page.said.at(-1)).toMatch(/^Sketch saved · 2 shapes · /);
 });
+
+it("leaves the view where it is when the first shape brings its layer, and still frames one that arrives otherwise", async () => {
+  await points([10, 10]);
+  expect(page.shown.map!.layers).toHaveLength(1);
+  expect(page.shown.selectedId).toBe(page.shown.map!.layers[0].id);
+  expect(page.fits).toEqual([]);
+  await points([20, 20]);
+  await page.do(() => { page.press.key("undo"); page.press.key("undo"); });
+  await page.do(() => page.press.key("redo"));
+  expect(page.fits).toEqual([]);
+  // A drawing that a program makes comes into view, as any new layer does.
+  await on.draw("ada", point(50));
+  await page.do(() => page.shown.mutations.reload());
+  expect(page.shown.map!.layers).toHaveLength(2);
+  expect(page.fits).toHaveLength(1);
+});

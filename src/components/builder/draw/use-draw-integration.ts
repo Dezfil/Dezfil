@@ -85,8 +85,9 @@ export function useDrawIntegration(opts: {
   known: { readonly round: number };
   mapId: string;
   reloadKey: number;
-  /** Reload the map; the minted layer id arrives selected. */
-  reload: () => void;
+  /** Loads the map with the layer of a new drawing, which arrives selected
+   * and leaves the view where it is. */
+  reloadDrawn: (layerId: string) => void;
   selectLayer: (layerId: string) => void;
   refreshLayer: (layerId: string) => Promise<void> | void;
   /** The map's layers, for refreshing every reader of a mutated table. */
@@ -98,7 +99,7 @@ export function useDrawIntegration(opts: {
   const {
     mapId,
     reloadKey,
-    reload,
+    reloadDrawn,
     selectLayer,
     refreshLayer,
     layers,
@@ -174,7 +175,7 @@ export function useDrawIntegration(opts: {
     sending,
     mapId,
     onLayerMinted: (layerId) => {
-      reload();
+      reloadDrawn(layerId);
       selectLayer(layerId);
     },
     refreshTable,

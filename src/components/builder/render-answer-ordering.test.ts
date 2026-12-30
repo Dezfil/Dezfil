@@ -55,7 +55,7 @@ function mountBuilder() {
       replaceRenders: renders.replaceRenders, setFitBounds: noop, whenPlaced: renders.whenPlaced, cameraRef,
     });
     const draw = useDrawIntegration({
-      mapId: "m", request: mutations.drawRequest, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known, reloadKey: mutations.reloadKey, reload: mutations.reload,
+      mapId: "m", request: mutations.drawRequest, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known, reloadKey: mutations.reloadKey, reloadDrawn: mutations.reloadDrawn,
       selectLayer: noop, refreshLayer: renders.refreshLayer, layers: map?.layers ?? NO_LAYERS,
       announce: noop, offerPickedLayer: () => false,
     });

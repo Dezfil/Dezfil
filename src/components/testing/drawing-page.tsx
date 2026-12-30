@@ -87,7 +87,7 @@ export async function drawingPage(account: string, mapId: string) {
     const draw = useDrawIntegration({
       mapId,
       request: mutations.drawRequest, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
-      reloadKey: mutations.reloadKey, reload: mutations.reload, selectLayer: setSelectedId, refreshLayer: rereadRows,
+      reloadKey: mutations.reloadKey, reloadDrawn: mutations.reloadDrawn, selectLayer: setSelectedId, refreshLayer: rereadRows,
       layers: map?.layers ?? NO_LAYERS, announce, offerPickedLayer: () => false,
     });
     const drawing = useDrawing(mutations.shapes);
