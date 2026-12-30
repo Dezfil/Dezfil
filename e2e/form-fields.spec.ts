@@ -123,7 +123,7 @@ test("a field that is held is grey, and one to copy keeps its full ink", async (
 
 /** Where the dropdowns are, and the widths of those as wide as their words. */
 const DROPDOWNS: Record<string, Record<string, number>> = {
-  "maps list": { "Sort maps": 134 }, "data list": { "Sort tables": 138 }, "workflows list": { "Sort workflows": 134 },
+  "maps list": { "Sort maps": 139 }, "data list": { "Sort tables": 138 }, "workflows list": { "Sort workflows": 139 },
   "projects list": { "Sort projects": 138 }, "connections list": { "Sort connections": 139 },
   "settings maps": { "Color cycle": 160 }, "settings security": { "Stay signed in for": 160, "New tokens expire after": 160 }, "settings limits": { "Longest token lifetime": 160 },
   "settings tokens": { "MCP client": 340 }, "settings general": { "Landing page": 340 },

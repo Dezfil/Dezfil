@@ -22,6 +22,8 @@ export async function mintShapefileZip(options: {
     } catch {
       await conn.run("INSTALL spatial; LOAD spatial");
     }
+    // The points below are written longitude first; the writer asks to be told.
+    await conn.run("SET geometry_always_xy = true");
     await conn.run(`
       COPY (
         SELECT i AS id, 'p' || i AS name,

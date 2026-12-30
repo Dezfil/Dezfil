@@ -111,15 +111,22 @@ const json = (route: Route, body: unknown, status = 200) =>
   });
 
 /** The page of a table is served only for one the server has, so the made-up
- * snapshot stands on a real one of its name. `page.request` passes the
- * fixture's routes by. */
-async function realTable(page: Page, name: string) {
-  if ((await page.request.get(`/api/tables/${name}`)).ok()) return;
-  const made = await page.request.post("/api/tables", {
-    multipart: { file: { name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,name\n1,Ring road\n") } },
-  });
-  expect(made.ok(), await made.text()).toBe(true);
+ * snapshots stand on real ones of their names, which go with their case.
+ * `page.request` passes the fixture's routes by. */
+const made: string[] = [];
+async function realTables(page: Page, ...names: string[]) {
+  for (const name of names) {
+    if ((await page.request.get(`/api/tables/${name}`)).ok()) continue;
+    const answer = await page.request.post("/api/tables", {
+      multipart: { file: { name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,name\n1,Ring road\n") } },
+    });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    made.push(name);
+  }
 }
+test.afterEach(async ({ page }) => {
+  for (const name of made.splice(0)) expect((await page.request.delete(`/api/tables/${name}`)).ok()).toBe(true);
+});
 
 async function installFixture(
   context: BrowserContext,
@@ -426,7 +433,7 @@ test("connections add, edit, import, provenance and keyboard flows", async ({
   context,
 }) => {
   const errors = trackConsole(page);
-  await realTable(page, "roads_snapshot");
+  await realTables(page, "roads_snapshot", "roads", "roads_2");
   const fixture = await installFixture(context);
 
   await test.step("the ledger opens by keyboard and Test stays on its row", async () => {
@@ -563,7 +570,7 @@ test("repointing requires the password again", async ({
   context,
 }) => {
   const errors = trackConsole(page);
-  await realTable(page, "roads_snapshot");
+  await realTables(page, "roads_snapshot");
   const fixture = await installFixture(context);
   const RULE =
     "Enter the password again when changing the host or port, or turning off SSL or the certificate check.";
@@ -665,7 +672,7 @@ test("refresh waits show live status and cancel stops the run", async ({
   context,
 }) => {
   const errors = trackConsole(page);
-  await realTable(page, "roads_snapshot");
+  await realTables(page, "roads_snapshot", "cafes_snapshot");
   const fixture = await installFixture(context, { secondSnapshot: true });
   await page.goto("/connections/c-berlin");
   await expect(page.getByText("2 tables in your workspace")).toBeVisible();
