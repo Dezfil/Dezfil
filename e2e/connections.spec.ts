@@ -3,7 +3,7 @@
 // on a live source. The disposable-PostGIS suite separately owns the live
 // password-rotation, import, and repoint road.
 import { test, expect } from "@playwright/test";
-import type { BrowserContext, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { routeHouse, trackConsole } from "./support";
 import { exerciseRefusedConnectionPaste, refusedConnectionStrings } from "./connection-paste";
@@ -109,6 +109,17 @@ const json = (route: Route, body: unknown, status = 200) =>
     contentType: "application/json",
     body: JSON.stringify(body),
   });
+
+/** The page of a table is served only for one the server has, so the made-up
+ * snapshot stands on a real one of its name. `page.request` passes the
+ * fixture's routes by. */
+async function realTable(page: Page, name: string) {
+  if ((await page.request.get(`/api/tables/${name}`)).ok()) return;
+  const made = await page.request.post("/api/tables", {
+    multipart: { file: { name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,name\n1,Ring road\n") } },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+}
 
 async function installFixture(
   context: BrowserContext,
@@ -415,6 +426,7 @@ test("connections add, edit, import, provenance and keyboard flows", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTable(page, "roads_snapshot");
   const fixture = await installFixture(context);
 
   await test.step("the ledger opens by keyboard and Test stays on its row", async () => {
@@ -551,6 +563,7 @@ test("repointing requires the password again", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTable(page, "roads_snapshot");
   const fixture = await installFixture(context);
   const RULE =
     "Enter the password again when changing the host or port, or turning off SSL or the certificate check.";
@@ -652,6 +665,7 @@ test("refresh waits show live status and cancel stops the run", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTable(page, "roads_snapshot");
   const fixture = await installFixture(context, { secondSnapshot: true });
   await page.goto("/connections/c-berlin");
   await expect(page.getByText("2 tables in your workspace")).toBeVisible();
