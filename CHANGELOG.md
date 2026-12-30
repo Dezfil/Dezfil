@@ -77,6 +77,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Export** says what each file is for, the same way on a table and on a layer of a map:
   GeoJSON opens in QGIS and most web maps, CSV is for spreadsheets. A table without geometry
   no longer promises geometry in its CSV.
+- An embedded map in a frame narrower than 900 pixels opens in the form it has on a phone:
+  one card with the timeline, the legend and the widgets, at the right in a frame wider than
+  high, otherwise at the foot. The map opens clear of it, so most open further out than
+  before. Embeds that stand on other sites already change with the update. To keep the
+  layout of a wide screen, make the frame at least 900 wide and 480 high. The link itself
+  opens as before.
+- Where a reader has a mouse, the card of a published map in that form has a thin scroll bar
+  while it holds more than it shows.
+- A published map has one way to go dark: the basemaps. Its cards take the tone of the
+  basemap a reader picks, so **Dark** is all dark, and **Light** and **Streets** are light.
+  The button with the sun or the moon is gone, and so is **Light / dark** under **Readers
+  can** in the Publish panel. A map opens as before, in the mode its author chose. Where the
+  author has taken the basemap picker away, readers keep that mode.
+- In the API, the reader control `theme` is retired with that button. Publishing a map and
+  previewing a draft still take `viewerControls.theme` as true or false and ignore it, and a
+  set that states nothing else counts as no set. The answers of a publication, a published
+  map and a preview no longer name it. The `theme` beside `viewerControls`, the mode a map
+  opens in, stays.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer
@@ -266,6 +284,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- A published map says in plain words which layer is missing and why, in a card under its
+  name: "Racks isn’t shown. Its data may have been changed or removed." **Try again** is
+  there only where it can help, and says that it is at work. While the page asks a busy
+  server again by itself it says "Loading layers…", and calls the layer missing only when
+  those tries are over. What readers see no longer holds the server’s own words, such as the
+  name of a setting.
+- A widget on a published map that cannot be shown keeps its title and says why in the same
+  words, and so does the line about a selection that could not be applied. A selection that
+  no longer fits the map says to clear it.
+- A published map that did not load says what happened, as your lists do, and has **Try
+  again**. It was one line on an empty page. **Preview** does the same, asks you to sign in
+  again when your sign-in has ended, and is built anew by **Try again** when it broke. When
+  public access is paused while a map is open, its page reads **Map unavailable** the next
+  time it asks for the map.
+- The page of a dead link says what to do next: ask whoever sent it to you for a new link.
 
 ### Fixed
 
@@ -332,6 +365,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When the connection breaks over **Publish map**, the Publish panel looks up whether the
   map is public and says so. While it is not known, the panel says that and asks again.
   Before, it said nothing.
+- A field ticked or cleared under **Fields readers can see** that could not be saved says so
+  under its tick. When the server did not answer, nothing said it. When it refused, the
+  reason stood at the top of the list.
 - A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
   layer and be exported. A result with only the kind, or with a list of shapes, is no
   longer offered as a layer or as GeoJSON.

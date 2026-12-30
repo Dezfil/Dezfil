@@ -335,7 +335,7 @@ test("dashboard answers are current, updating, or visibly failed — never silen
     );
   });
 
-  await test.step("a reader sees catalogue prose on a failed settle, never engine text", async () => {
+  await test.step("a reader is told in plain words of a failed settle, never in engine text", async () => {
     await dashboardQuiet(page);
     fault = "settle-engine-text";
     await page
@@ -343,9 +343,8 @@ test("dashboard answers are current, updating, or visibly failed — never silen
       .click();
     const failed = page.locator("[data-settle-failed]");
     await expect(failed).toBeVisible();
-    await expect(failed).toContainText(
-      "The query exceeded the configured timeout.",
-    );
+    await expect(failed).toContainText("Selection not applied to");
+    await expect(failed).toContainText("It took too long. Try again in a moment.");
     await expect(page.locator("body")).not.toContainText(
       "engine_secret_detail",
     );
@@ -355,7 +354,7 @@ test("dashboard answers are current, updating, or visibly failed — never silen
     await expect(page.locator("[data-settle-failed]")).toHaveCount(0);
   });
 
-  await test.step("a coded refusal on reader values shows catalogue prose; retry recovers", async () => {
+  await test.step("a coded refusal on reader values is said in plain words; retry recovers", async () => {
     await dashboardQuiet(page);
     fault = "values-rate-limited";
     await page
@@ -363,9 +362,12 @@ test("dashboard answers are current, updating, or visibly failed — never silen
       .click();
     const railError = page.locator("[data-rail-error]");
     await expect(railError).toBeVisible();
-    await expect(railError).toContainText(
-      "Too many requests. Retry after the indicated delay.",
-    );
+    await expect(railError).toContainText("The server is busy. Try again in a moment.");
+    // Its card says it too, in place of its numbers, and leaves the try to
+    // the one button.
+    const failedCard = page.locator("[data-card-failed]");
+    await expect(failedCard).toContainText("The server is busy. Try again in a moment.");
+    await expect(failedCard.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await consumeExpected(consoleErrors, /widget-values/);
 
     fault = "none";
@@ -379,12 +381,17 @@ test("dashboard answers are current, updating, or visibly failed — never silen
 
     const failed = page.locator("[data-layer-failed]");
     await expect(failed).toBeVisible();
-    await expect(failed).toContainText("unavailable");
-    await expect(failed).toContainText("The SQL failed to parse or execute.");
+    await expect(failed).toContainText(`${layerName} isn’t shown`);
+    await expect(failed).toContainText("Its data may have been changed or removed.");
+    // The map still has its cards.
+    await expect(failed).not.toContainText("Nothing else is on this map.");
+    await expect(page.locator("[data-layer-retry]")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("secret_col");
-    // The legend does not advertise the failed layer: its name appears
-    // exactly once on the page — in the failed state itself.
-    await expect(page.getByText(layerName)).toHaveCount(1);
+    await expect(page.locator("[data-published-view]")).not.toContainText("SQL");
+    // The legend does not advertise the failed layer: its name appears once
+    // for the eye, in the failed state itself, and once for a screen reader.
+    await expect(page.getByText(layerName)).toHaveCount(2);
+    await expect(page.locator("[data-state-news]").getByText(layerName)).toHaveCount(1);
     fault = "none";
   });
 

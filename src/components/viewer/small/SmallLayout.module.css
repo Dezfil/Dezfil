@@ -1,6 +1,7 @@
-/* A published page on a phone, and in any frame as small. Where each part
-   stands is said here; how a part itself changes for a finger or a narrow
-   card is said beside that part, under the page's `data-viewer-small`. */
+/* A published page on a phone, in any frame as small, and in an embed that is
+   not wide. Where each part stands is said here; how a part itself changes for
+   a finger or a narrow card is said beside that part, under the page's
+   `data-viewer-small`. */
 
 /* The name, and under it the map's buttons with the notes beside them. */
 .top {
@@ -151,6 +152,16 @@
   padding-inline: 16px;
 }
 
+/* In a frame so narrow, or with so many buttons in a row, that no word fits
+   beside them: under them, in the room down to the credit. */
+.under[data-notes-under] {
+  flex-wrap: wrap;
+}
+
+.under[data-notes-under] .notes {
+  flex-basis: 100%;
+}
+
 .preparing {
   padding: 5px 12px;
   border-radius: 999px;
@@ -254,6 +265,15 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+/* A mouse has no finger to try with: the bar says that there is more. It does
+   not wait for the pointer, as the app's other bars do. */
+@media (hover: hover) and (pointer: fine) {
+  .list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 .strip + .list > div {

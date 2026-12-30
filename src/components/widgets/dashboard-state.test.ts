@@ -4,6 +4,7 @@ import {
   NETWORK_FAILURE,
   beginAnswer,
   failureProse,
+  failureWords,
   resolveAnswer,
   settleVerdict,
 } from "./dashboard-state";
@@ -24,6 +25,17 @@ describe("failureProse", () => {
     const failure = { code: "rate_limited", message: ERROR_CATALOGUE.rate_limited };
     expect(failureProse(failure, "reader")).toBe("Too many requests. Retry after the indicated delay.");
     expect(failureProse(failure, "author")).toBe("Too many requests or sign-in attempts; retry after the indicated delay.");
+  });
+});
+
+describe("failureWords", () => {
+  it("keeps the prose on the app's own pages, and a try for every failure", () => {
+    for (const audience of ["author", "reader"] as const) {
+      for (const failure of [null, NETWORK_FAILURE, { code: "sql_error", message: "LINE 1: SELECT kindd" }]) {
+        expect(failureWords(audience)(failure)).toEqual({ says: failureProse(failure, audience), again: true });
+      }
+    }
+    expect(failureWords("author")({ code: "sql_error", message: "LINE 1: SELECT kindd" }).says).toBe("LINE 1: SELECT kindd");
   });
 });
 

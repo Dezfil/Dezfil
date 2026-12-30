@@ -139,9 +139,9 @@ Sign-in pauses after too many failures within 15 minutes, for one account or fro
 
 Wait until the time shown, and trust the proxy. To allow more failures, raise the **per address** or **per account** number of **Failed sign-ins before a pause** in **Settings** > **Security**.
 
-### Published maps say "Too many requests"
+### Published maps say "The server is busy."
 
-A layer of a published map reads "unavailable: Too many requests. Retry after the indicated delay." Each visitor's address has its own budget, and behind an untrusted proxy all visitors share one.
+A published map, a widget or a selection reads it once a visitor's budget of requests is used up. Behind an untrusted proxy all visitors share one budget.
 
 Trust the proxy, or raise **Requests per visitor** and **Tile requests per visitor** in **Settings** > **Limits**.
 

@@ -58799,7 +58799,7 @@
                     "description": "The authored default theme for readers."
                   },
                   "viewerControls": {
-                    "$ref": "#/components/schemas/ViewerControls"
+                    "$ref": "#/components/schemas/ViewerControlsInput"
                   }
                 }
               }
@@ -59742,7 +59742,7 @@
             "style": "deepObject",
             "explode": true,
             "schema": {
-              "$ref": "#/components/schemas/ViewerControls"
+              "$ref": "#/components/schemas/ViewerControlsInput"
             },
             "description": "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown with its stored ones whatever this says. An unknown control, or a value other than true or false, is refused."
           }
@@ -59878,7 +59878,7 @@
             "style": "deepObject",
             "explode": true,
             "schema": {
-              "$ref": "#/components/schemas/ViewerControls"
+              "$ref": "#/components/schemas/ViewerControlsInput"
             },
             "description": "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown with its stored ones whatever this says. An unknown control, or a value other than true or false, is refused."
           }
@@ -94185,7 +94185,7 @@
       },
       "ViewerControls": {
         "type": "object",
-        "description": "Which optional reader controls a publication exposes. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+        "description": "Which optional reader controls a publication exposes, each of them stated. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove.",
         "properties": {
           "tilt": {
             "type": "boolean",
@@ -94195,17 +94195,40 @@
             "type": "boolean",
             "description": "The fit-to-data button."
           },
-          "theme": {
-            "type": "boolean",
-            "description": "The reader's light/dark toggle."
-          },
           "basemap": {
             "type": "boolean",
-            "description": "The basemap picker."
+            "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
           },
           "coords": {
             "type": "boolean",
             "description": "The cursor coordinate readout in the attribution strip."
+          }
+        }
+      },
+      "ViewerControlsInput": {
+        "type": "object",
+        "description": "Which optional reader controls a publication is to expose. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+        "properties": {
+          "tilt": {
+            "type": "boolean",
+            "description": "The 3D tilt toggle."
+          },
+          "fit": {
+            "type": "boolean",
+            "description": "The fit-to-data button."
+          },
+          "basemap": {
+            "type": "boolean",
+            "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
+          },
+          "coords": {
+            "type": "boolean",
+            "description": "The cursor coordinate readout in the attribution strip."
+          },
+          "theme": {
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
           }
         }
       },
@@ -94297,7 +94320,7 @@
               "light",
               "dark"
             ],
-            "description": "The authored default theme: the mode the publisher stated or was composing in when the map was published. Publications made before this field existed read dark until published anew. A reader may switch locally for the current page load only (the remembered per-link override was retired); the switch never changes this value, and the next load starts from it again."
+            "description": "The authored default theme: the mode the publisher stated or was composing in when the map was published. Publications made before this field existed read dark until published anew. The page opens in it. A basemap that a reader picks takes the page's cards to its own tone for that page load only: the pick never changes this value, and the next load starts from it again."
           },
           "basemapUrl": {
             "type": [
@@ -94311,7 +94334,7 @@
               "object",
               "null"
             ],
-            "description": "Non-null when the basemap follows the effective theme (a genuine Auto with no deployment override): the style URL for each mode (`light`, `dark`), so a reader theme switch swaps styles without another round trip. Null for an explicit basemap or an overridden Auto. In the builder every explicit basemap stays fixed in both themes; on the published viewer the Dark and Light styles are excepted, and the reader's theme control moves them as a pair — they are the two modes. Streets and Satellite stay fixed there too. Where the built-in styles have no address on this instance it stays a pair, and `light` and `dark` are both null."
+            "description": "Non-null when the basemap follows the mode the map opens in (a genuine Auto with no deployment override): the style URL for each mode (`light`, `dark`), of which the page draws the one that `theme` names. Null for an explicit basemap, which is the same in both modes, or an overridden Auto. Where the built-in styles have no address on this instance it stays a pair, and `light` and `dark` are both null."
           },
           "basemapKey": {
             "type": [
@@ -94325,7 +94348,7 @@
               "satellite",
               null
             ],
-            "description": "The authored basemap choice; null = Auto. The reader's picker marks its card from this and resolves a return to Auto — the resolved URL alone cannot say whether Auto or an explicit style sharing that URL was authored. Note the published Dark/Light exception described on `basemapForTheme`: a reader's theme control moves those two as a pair."
+            "description": "The authored basemap choice; null = Auto. The reader's picker marks its card from this and resolves a return to Auto — the resolved URL alone cannot say whether Auto or an explicit style sharing that URL was authored."
           },
           "customBasemap": {
             "$ref": "#/components/schemas/CustomBasemap",
@@ -94333,7 +94356,7 @@
           },
           "basemapPinned": {
             "type": "boolean",
-            "description": "Whether this deployment pins Auto in both themes. A reader's theme switch leaves a pinned Auto alone; an explicit reader pick still applies for that page load."
+            "description": "Whether this deployment pins Auto in both themes. An explicit reader pick still applies for that page load."
           },
           "basemapKind": {
             "type": "string",

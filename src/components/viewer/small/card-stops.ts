@@ -8,6 +8,9 @@ import type { SmallShape } from "../small-screen";
 
 /** The card's own distance from the screen's edge. */
 export const CARD_MARGIN = 8;
+/** The distance of the name, the buttons and the notes from it, and from a
+ * card at the side. */
+export const EDGE = 12;
 /** The handle's height, and the air a card without one has in its place. */
 const HANDLE = 28;
 const NO_HANDLE = 12;
@@ -59,6 +62,19 @@ export interface CardPlan {
   over: boolean;
   /** The rows the map's buttons stand in. */
   rows: number;
+}
+
+/** Less width than this beside the buttons, and a note there is a column of
+ * single words. */
+const NOTE_WIDTH = 200;
+/** A line of a note with its air. */
+const NOTE_LINE = 36;
+
+/** The height of the notes when they stand under the buttons, over the whole
+ * width; null where they stay beside them, or no line of them would fit. */
+export function notesUnder({ beside, under }: { beside: number; under: number }): number | null {
+  const room = Math.floor(under - 2 * AIR);
+  return beside - AIR < NOTE_WIDTH && room >= NOTE_LINE ? room : null;
 }
 
 function rowsIn(room: number, buttons: number): number {

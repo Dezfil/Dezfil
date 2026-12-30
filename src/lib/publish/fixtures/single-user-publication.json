@@ -289,7 +289,6 @@
       "viewerControls": {
         "tilt": true,
         "fit": true,
-        "theme": true,
         "basemap": true,
         "coords": true
       }

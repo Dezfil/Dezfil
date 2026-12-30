@@ -9,6 +9,10 @@ describe("what a draft would be published with", () => {
     expect(CONTROL_ROWS.map(({ key }) => key).sort()).toEqual(Object.keys(ALL_VIEWER_CONTROLS).sort());
   });
 
+  it("asks nothing about light and dark but how the map opens", () => {
+    expect(CONTROL_ROWS.map(({ label }) => label)).toEqual(["3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]);
+  });
+
   it.each<[string, Picked, "light" | "dark", object]>([
     ["nothing picked, by day", NOTHING_PICKED, "light", { theme: "light", viewerControls: ALL_VIEWER_CONTROLS }],
     ["nothing picked, by night", NOTHING_PICKED, "dark", { theme: "dark", viewerControls: ALL_VIEWER_CONTROLS }],

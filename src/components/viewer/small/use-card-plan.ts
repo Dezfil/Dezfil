@@ -4,15 +4,17 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { FitPadding } from "@/lib/fit-camera";
 import type { SmallShape } from "../small-screen";
 import { pageOf } from "./page-of";
-import { CARD_MARGIN, CREDIT_FOOT, CREDIT_GAP, cardPlan } from "./card-stops";
+import { CARD_MARGIN, CREDIT_FOOT, CREDIT_GAP, EDGE, cardPlan, notesUnder } from "./card-stops";
 
 /** The stops, the one a visit begins at, whether the highest lies over the
- * buttons, and whether they stand so wide that the credit meets them there. */
+ * buttons, whether they stand so wide that the credit meets them there, and
+ * the height of the notes where they go under the buttons. */
 interface Rests {
   stops: number[];
   first: number;
   over: boolean;
   meets: boolean;
+  notes: number | null;
 }
 
 interface Parts {
@@ -47,18 +49,20 @@ function layOut(root: HTMLElement, parts: Parts, shape: SmallShape, buttons: num
   // A wide screen has room to keep the data clear of the buttons too. On a
   // tall one they lie over it, or a sixth of its width would go.
   const side = shape === "side";
-  const buttonsEnd = parts.controls.getBoundingClientRect().right;
+  const { right: buttonsEnd, bottom: buttonsFoot } = parts.controls.getBoundingClientRect();
+  const cardLeft = side && parts.card ? parts.card.getBoundingClientRect().left : null;
   const foot = side || stops.length === 0 ? CREDIT_FOOT : CARD_MARGIN + stops[first] + CREDIT_GAP;
   return {
     stops,
     first,
     over,
     meets: buttonsEnd > parts.credit.getBoundingClientRect().left,
+    notes: notesUnder({ beside: (cardLeft ?? frame.right) - EDGE - buttonsEnd, under: frame.bottom - foot - credit - buttonsFoot }),
     covered: {
       top: nameBottom,
       bottom: foot + credit,
       left: side ? buttonsEnd - frame.left : 0,
-      right: side && parts.card ? frame.right - parts.card.getBoundingClientRect().left : 0,
+      right: cardLeft === null ? 0 : frame.right - cardLeft,
     },
   };
 }
@@ -86,7 +90,7 @@ export function useCardPlan({
   const stripRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const creditRef = useRef<HTMLDivElement>(null);
-  const [rests, setRests] = useState<Rests>({ stops: [], first: 0, over: false, meets: false });
+  const [rests, setRests] = useState<Rests>({ stops: [], first: 0, over: false, meets: false, notes: null });
 
   useLayoutEffect(() => {
     const root = pageOf(nameRef.current);
