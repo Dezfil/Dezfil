@@ -143,7 +143,7 @@ describe("the sign-in page", () => {
 });
 
 describe("the page asked for before signing in", () => {
-  const carry = (search: string) => { Object.assign(window.location, { search }); };
+  const carry = (search: string, hash = "") => { Object.assign(window.location, { search, hash }); };
   async function enter(mode: "setup" | "sign-in" | "redeem") {
     replaced = [];
     act(() => root.unmount());
@@ -158,6 +158,24 @@ describe("the page asked for before signing in", () => {
     for (const page of ["/data", "/maps/5f0c?layer=a%20b&layer=c", "/settings/tokens"]) {
       carry(`?next=${encodeURIComponent(page)}`);
       expect(await enter("sign-in")).toEqual([`https://dezfil.example${page}`]);
+    }
+  });
+
+  it("opens at the place behind the #, which the browser keeps on the way to the sign-in page", async () => {
+    carry(`?next=${encodeURIComponent("/settings/system")}`, "#sys-renderer");
+    expect(await enter("sign-in")).toEqual(["https://dezfil.example/settings/system#sys-renderer"]);
+    // It belongs to the page asked for: the landing page has no such place.
+    carry("", "#sys-renderer");
+    expect(await enter("sign-in")).toEqual(["https://dezfil.example/projects"]);
+  });
+
+  it("stays on the page that was asked for, whatever stands behind the #", async () => {
+    for (const hash of ["#", "##", "#//elsewhere.example", "#/\\elsewhere.example", "#https://elsewhere.example/", "#@elsewhere.example", "#javascript:alert(1)", "#/../../api/maps", "#?next=//elsewhere.example", "#\r\nSet-Cookie: a=b", "#\t//elsewhere.example", "#%2F%2Felsewhere.example", "#%0d%0a", "#<script>alert(1)</script>", `#${"a".repeat(5_000)}`]) {
+      carry("?next=/maps/5f0c%3Flayer%3Da", hash);
+      const [address, ...more] = await enter("sign-in"), read = new URL(address);
+      expect(more).toEqual([]);
+      expect([read.origin, read.username, read.pathname, read.search], hash).toEqual(["https://dezfil.example", "", "/maps/5f0c", "?layer=a"]);
+      expect(address.split("#")[0]).toBe("https://dezfil.example/maps/5f0c?layer=a");
     }
   });
 
@@ -176,7 +194,7 @@ describe("the page asked for before signing in", () => {
   });
 
   it("is the sign-in page's alone: the first account and an invitation land where the settings say", async () => {
-    carry("?next=%2Fdata");
+    carry("?next=%2Fdata", "#secret=once");
     entry = { ...entry, setupRequired: true };
     expect(await enter("setup")).toEqual(["https://dezfil.example/projects"]);
     entry = { ...entry, setupRequired: false };

@@ -56,9 +56,13 @@ export function EntryForm({ mode, entry, unread, secret, onDeadLink }: {
         throw new Error(tooManyAttempts(response.headers, error) ?? error.message);
       }
       accountChanged();
-      const { origin, search } = window.location;
+      const { origin, search, hash } = window.location;
       const asked = mode === "sign-in" ? askedPage(search, origin) : null;
-      window.location.replace(new URL(asked ?? landingRoute(entry?.landingPage), origin).href);
+      const target = new URL(asked ?? landingRoute(entry?.landingPage), origin);
+      // The browser keeps what stood behind the page's "#" on the way here. Set
+      // as the fragment, it can change nothing else of the address.
+      if (asked !== null) target.hash = hash;
+      window.location.replace(target.href);
     } catch (error) { setFailure(error instanceof Error ? error.message : "This instance could not be reached. Try again."); }
     finally { setBusy(false); }
   }

@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRIVATE_PAGES } from "../../../scripts/page-addresses.mjs";
 import { HOSTILE_ADDRESSES } from "../../../test-support/hostile-addresses";
+import { proxy } from "@/proxy";
 import { socketRequest } from "@/lib/assistant/testing/socket-request";
 import * as metadata from "@/lib/metadata/db";
 import { createFirstAccount } from "./accounts";
@@ -47,6 +48,20 @@ describe("the page a sign-in address carries", () => {
       expect(askedPage(`?next=/data&next=${encodeURIComponent(other)}`, ORIGIN)).toBeNull();
       expect(askedPage(`?next=${encodeURIComponent(other)}&next=/data`, ORIGIN)).toBeNull();
     }
+  });
+
+  it("is short enough, encoded, for the room a proxy leaves an answer's headers", () => {
+    // A blank is one character to a person, three in an address and five in one that carries it.
+    const page = (blanks: number, rest = "") => `/data?q=${"%20".repeat(blanks)}${rest}`, whole = (asked: string) => ORIGIN + signInAddress(asked, ORIGIN);
+    let blanks = 1;
+    while (signInAddress(page(blanks + 1), ORIGIN) !== "/sign-in") blanks += 1;
+    expect(blanks).toBeGreaterThan(300);
+    let fill = "";
+    while (signInAddress(page(blanks, `${fill}a`), ORIGIN) !== "/sign-in") fill += "a";
+    expect(whole(page(blanks, fill))).toHaveLength(1_999);
+    expect(carried(page(blanks, fill))).toBe(page(blanks, fill));
+    // Read by the same measure as written, so no longer one gets in by hand.
+    expect(carried(page(blanks, `${fill}a`))).toBeNull();
   });
 
   it("is nothing when none was asked for", () => {
@@ -95,6 +110,7 @@ describe("the front check", () => {
   it.each(ASKED)("takes %s along to the sign-in page", page => {
     expect(goes(page)).toBe(`/sign-in?next=${encodeURIComponent(page)}`);
     expect(goes(page, { cookie: `${SESSION_COOKIE}=ended` })).toBe(`/sign-in?next=${encodeURIComponent(page)}`);
+    expect(goes(page, {}, "HEAD")).toBe(`/sign-in?next=${encodeURIComponent(page)}`);
   });
 
   it("takes nothing along from Home, from what is no page of the workspace, and from what is no visit", () => {
@@ -102,9 +118,19 @@ describe("the front check", () => {
     expect(goes("/maps", {}, "POST")).toBe("/sign-in");
   });
 
-  it("says the same of a page that is there and of one that is not", () => {
-    const shape = (id: string) => goes(`/maps/${id}`).replace(id, "");
-    expect(shape("there")).toBe(shape("nowhere"));
+  it("says the same of a private map that is there and of one that is not", async () => {
+    const owner = db.prepare("SELECT id FROM accounts").get() as { id: string }, at = "2026-01-01T00:00:00.000Z";
+    db.prepare("INSERT INTO maps (id, name, created_at, updated_at, owner_id) VALUES ('there', 'Private plans', ?, ?, ?)").run(at, at, owner.id);
+    // The whole front of the app, which tells the two apart for the map's owner.
+    const front = (id: string, headers: Record<string, string> = {}) => proxy(new NextRequest(socketRequest(new Request(`${origin}/maps/${id}?layer=a`, { headers }))));
+    const whole = async (id: string, headers?: Record<string, string>) => {
+      const answer = await front(id, headers);
+      return JSON.stringify({ status: answer.status, headers: [...answer.headers].filter(([name]) => name !== "set-cookie"), body: await answer.text() }).replaceAll(id, "this-one");
+    };
+    expect(await whole("there", { cookie })).not.toBe(await whole("nowhere", { cookie }));
+    expect(await whole("there")).toBe(await whole("nowhere"));
+    expect(await whole("there")).toContain("/sign-in?next=%2Fmaps%2Fthis-one%3Flayer%3Da");
+    expect(await whole("there", { cookie: `${SESSION_COOKIE}=ended` })).toBe(await whole("nowhere", { cookie: `${SESSION_COOKIE}=ended` }));
   });
 
   it("leads somebody who is signed in by now to the page, and Home without one", () => {

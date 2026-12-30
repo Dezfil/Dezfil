@@ -14,7 +14,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   legend. None of them was stored before, and nothing said so.
 - **Sign out** is visible on a phone and a tablet. It showed only under a mouse pointer.
 - After signing in with a password, the page you asked for opens, with everything in its
-  address. The landing page of the settings opens for people who asked for no page.
+  address, also what stands behind a `#`. The landing page of the settings opens for people who asked for no page.
 - A page with a `#` in its address, such as a row of the settings, goes to the sign-in page
   when its session ends, where it stayed blank. Back to such a page shows it again, where
   the page before it stayed on screen.
