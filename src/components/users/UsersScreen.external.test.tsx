@@ -78,7 +78,7 @@ describe("in the mode", () => {
 
   it("offers an invited person no New sign-in link, and says how they sign in", async () => {
     await mount(); await expand("Bo Quill");
-    expect(offered("Bo Quill")).toEqual(["Make admin", "Deactivate", "Delete account"]);
+    expect(offered("Bo Quill")).toEqual(["Make admin", "Deactivate", "Delete invitation"]);
     expect(row("Bo Quill").textContent).toContain(LINE("bo@example.test"));
   });
 
@@ -100,7 +100,7 @@ describe("in the mode", () => {
     expect(offered("Cy Marsh")).toEqual(["Done"]);
     expect(container.textContent).toContain("Account created for Cy Marsh");
     await press("Done");
-    expect(offered("Cy Marsh")).toEqual(["Make admin", "Deactivate", "Delete account"]);
+    expect(offered("Cy Marsh")).toEqual(["Make admin", "Deactivate", "Delete invitation"]);
     expect(row("Cy Marsh").textContent).toContain(LINE("cy@example.test"));
   });
 });
@@ -115,7 +115,7 @@ describe("with the mode off", () => {
     await mount(); await expand("Ada Okafor");
     expect(offered("Ada Okafor")).toEqual(["Reset password", "Make admin", "Deactivate"]);
     await expand("Bo Quill");
-    expect(offered("Bo Quill")).toEqual(["New sign-in link", "Make admin", "Deactivate", "Delete account"]);
+    expect(offered("Bo Quill")).toEqual(["New sign-in link", "Make admin", "Deactivate", "Delete invitation"]);
     expect(container.textContent).not.toContain("sign-in service");
     await expand("Me Self");
     expect(row("Me Self").textContent).toContain("Change password");

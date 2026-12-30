@@ -20,6 +20,7 @@ import { accountRequest, failureMessage } from "@/components/settings/api";
 import gallery from "@/components/gallery.module.css";
 import { InviteUserRow } from "./InviteUserRow";
 import { UserRow } from "./UserRow";
+import { isInvitation } from "./act-words";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { DeletingUserRow } from "./DeletingUserRow";
 import { finishDeletion, type DeletionStatus } from "./deletion-client";
@@ -154,6 +155,7 @@ export function UsersScreen() {
         onToggle={() => setOpen(open === value.id ? null : value.id)} onFinish={() => void finish(value)} />)}
     </div>
     </ListArea>
-    {deleting && <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} onDone={status => deleted({ account: deleting, invited: deleting.lastSignInAt === null }, status)} />}
+    {deleting && <DeleteAccountDialog account={deleting} external={data?.external} onClose={() => setDeleting(null)} onRefused={() => setAttempt(value => value + 1)}
+      onDone={status => deleted({ account: deleting, invited: isInvitation(deleting) }, status)} />}
   </div>;
 }

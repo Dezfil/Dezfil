@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/Status";
 import { ChevronIcon } from "@/components/ui/icons";
 import { Face } from "@/components/people/Face";
+import { isInvitation } from "./act-words";
 import { SignInHandOver, signsInAtTheService, type HandOver } from "./SignInHandOver";
 import { formatDay } from "../when";
 import styles from "./UsersScreen.module.css";
@@ -27,6 +28,8 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
     const success = confirm === "reset" ? await onReset() : await onAccess({ status: "deactivated" });
     if (success) setConfirm(null);
   }
+  // The person never signed in, so only an invitation goes.
+  const remove = <Button variant="danger" disabled={busy} onClick={onDelete}>{isInvitation(account) ? "Delete invitation" : "Delete account"}</Button>;
   return <div className={styles.row} data-open={open || undefined} data-off={account.status === "deactivated" || undefined}>
     <button className={styles.rowLine} type="button" aria-expanded={open} aria-controls={id} disabled={busy}
       onClick={() => { setConfirm(null); onToggle(); }}>
@@ -52,7 +55,7 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
         <Button busy={busy} onClick={() => void onAccess({ status: "active" })}>Reactivate</Button>
         {removePicture}
         <span className={styles.grow} />
-        <span className={styles.dangerZone}><Button variant="danger" disabled={busy} onClick={onDelete}>Delete account</Button></span>
+        <span className={styles.dangerZone}>{remove}</span>
       </div> : <div className={styles.actions}>
         {!external && <Button disabled={busy} onClick={() => setConfirm("reset")}>{resetLabel}</Button>}
         <Button disabled={busy} onClick={() => void onAccess({ isAdmin: !account.isAdmin })}>{account.isAdmin ? "Remove admin" : "Make admin"}</Button>
@@ -60,7 +63,7 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
         <span className={styles.grow} />
         <span className={styles.dangerZone}>
           <Button variant="danger" disabled={busy} onClick={() => setConfirm("deactivate")}>Deactivate</Button>
-          {account.status === "invited" && <Button variant="danger" disabled={busy} onClick={onDelete}>Delete account</Button>}
+          {account.status === "invited" && remove}
         </span>
       </div>}
     </div>}

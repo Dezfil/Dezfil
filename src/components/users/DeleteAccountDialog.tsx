@@ -1,66 +1,81 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { Account } from "@/lib/metadata/accounts";
+import { firstName } from "@/lib/first-name";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { FieldLabel, TextInput } from "../ui/Field";
 import { failureMessage } from "../settings/api";
+import { isInvitation } from "./act-words";
 import { deleteAccount, readDeletionPreview, type DeletionPreview, type DeletionStatus } from "./deletion-client";
+import { keepWords, linksThatEnd, ownsNothing, speaksOfInvitation, whatGoes, whoLosesAccess } from "./delete-window-words";
 import { DeletionTotals } from "./DeletionTotals";
 import home from "../projects/ProjectHome.module.css";
 import styles from "./DeleteAccountDialog.module.css";
 
-export function DeleteAccountDialog({ account, onClose, onDone }: {
-  account: DeletionPreview["account"]; onClose: () => void; onDone: (status: DeletionStatus) => void;
+export function DeleteAccountDialog({ account, external = false, onClose, onDone, onRefused }: {
+  account: Pick<Account, "id" | "name" | "status" | "lastSignInAt">;
+  /** People sign in through a sign-in service: an invitation has no link. */
+  external?: boolean;
+  onClose: () => void;
+  /** The server has the deletion. The window stays busy until this is done. */
+  onDone: (status: DeletionStatus) => void | Promise<void>;
+  /** The server refused to say what goes, or to delete it. */
+  onRefused?: () => void;
 }) {
   const [preview, setPreview] = useState<DeletionPreview | null>(null), [attempt, setAttempt] = useState(0);
   const [email, setEmail] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const inFlight = useRef(false), done = useRef(onDone);
-  useEffect(() => { done.current = onDone; }, [onDone]);
+  const inFlight = useRef(false), done = useRef(onDone), refused = useRef(onRefused);
+  const question = useId(), facts = useId();
+  useEffect(() => { done.current = onDone; refused.current = onRefused; }, [onDone, onRefused]);
   useEffect(() => {
     let cancelled = false;
     readDeletionPreview(account.id).then(value => {
       if (cancelled) return;
-      if ("state" in value) done.current(value); else setPreview(value);
-    }).catch(cause => { if (!cancelled) setError(failureMessage(cause)); });
+      if ("state" in value) void done.current(value); else setPreview(value);
+    }).catch(cause => { if (!cancelled) { setError(failureMessage(cause)); refused.current?.(); } });
     return () => { cancelled = true; };
   }, [account.id, attempt]);
   const armed = !!preview && (preview.invited || email === preview.account.email);
-  const ownsWork = preview && Object.values(preview.totals).some(count => count > 0);
+  const invitation = speaksOfInvitation(isInvitation(account), preview), deactivated = account.status === "deactivated";
+  const losing = preview && !ownsNothing(preview) ? preview : null;
+  const who = losing && whoLosesAccess(losing), links = losing && linksThatEnd(losing.totals);
+  const act = invitation ? "Delete invitation" : "Delete account";
   async function submit() {
     if (!armed || !preview || inFlight.current) return;
     inFlight.current = true; setBusy(true); setError(null);
-    try { onDone(await deleteAccount(preview, email)); }
+    try { await onDone(await deleteAccount(preview, email)); }
     catch (cause) {
       // A lost response may already have accepted deletion. A fresh preview
       // resolves that state without blindly resubmitting a destructive act.
-      setPreview(null); setEmail(""); setError(failureMessage(cause));
+      setPreview(null); setEmail(""); setError(failureMessage(cause)); onRefused?.();
     } finally { inFlight.current = false; setBusy(false); }
   }
-  return <Dialog label="Delete account" className={home.dialog} onClose={() => { if (!inFlight.current) onClose(); }}>
+  return <Dialog label={act} describedBy={question} className={home.dialog} onClose={() => { if (!inFlight.current) onClose(); }}>
     <div className={home.dialogHead}>
-      <strong>Delete {account.name}’s account?</strong>
-      {preview && <small>{preview.invited ? `${preview.account.name} never signed in, so only the invitation is removed.`
-        : ownsWork ? "Everything the account owns is deleted with it. Shared work and published links become unavailable."
-          : "The account owns nothing, so only the account itself goes. This cannot be undone."}</small>}
+      <strong id={question}>Delete {account.name}’s {invitation ? "invitation" : "account"}?</strong>
+      <small aria-live="polite">{preview ? whatGoes(preview, external) : error ? null : `Checking what ${firstName(account.name)} owns…`}</small>
     </div>
     <div className={styles.body}>
-      {!preview && !error && <p role="status">Loading deletion preview…</p>}
-      {preview && !preview.invited && <>
-        {ownsWork && <><DeletionTotals totals={preview.totals} />
-          <p><b>{preview.people} other {preview.people === 1 ? "person loses" : "people lose"} access</b> to shared work. This cannot be undone.</p>
-          <p>To keep this person&apos;s work for the team, leave the account deactivated.</p></>}
-        <label className={styles.field}><FieldLabel><span>Type <b>{preview.account.email}</b> to confirm</span></FieldLabel>
-          <TextInput aria-label="The account's email" autoComplete="off" spellCheck={false} value={email}
-            disabled={busy} onChange={event => setEmail(event.target.value)} /></label>
-      </>}
+      <div id={facts} className={styles.facts} aria-live="polite">
+        {losing && <>
+          <DeletionTotals totals={losing.totals} />
+          {who && <p><b>{who.who}</b>{who.rest}</p>}
+          {links && <p>{links}</p>}
+          <p>{keepWords(deactivated)}</p>
+        </>}
+      </div>
+      {preview && !preview.invited && <label className={styles.field}><FieldLabel><span>Type <b>{preview.account.email}</b> to confirm</span></FieldLabel>
+        <TextInput aria-label="The account's email" aria-describedby={facts} autoComplete="off" spellCheck={false} value={email}
+          disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
       {error && <ErrorNote message={error} retryLabel="Review again" onRetry={() => {
         setPreview(null); setEmail(""); setError(null); setAttempt(value => value + 1);
       }} />}
     </div>
     <div className={home.dialogFoot}>
-      <Button variant="quiet" disabled={busy} onClick={onClose}>Cancel</Button>
-      <Button variant="danger" disabled={!armed} busy={busy} onClick={() => void submit()}>Delete account</Button>
+      <Button variant="quiet" disabled={busy} onClick={onClose}>{invitation || !deactivated ? "Cancel" : "Keep deactivated"}</Button>
+      <Button variant="danger" disabled={!armed} busy={busy} onClick={() => void submit()}>{act}</Button>
     </div>
   </Dialog>;
 }

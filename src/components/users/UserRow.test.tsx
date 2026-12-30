@@ -55,9 +55,9 @@ it("keeps the SQL name out of the person cell and states it with the added date 
   expect(facts?.textContent).toContain(`Added ${formatDay(person.createdAt)}`);
 });
 
-it("sets Deactivate and Delete account apart in the danger look, and only those", () => {
+it("sets Deactivate and Delete apart in the danger look, and only those", () => {
   const invited = draw(person);
-  for (const name of ["Deactivate", "Delete account"]) {
+  for (const name of ["Deactivate", "Delete invitation"]) {
     expect(invited.named(name)?.getAttribute("data-variant"), name).toBe("danger");
     expect(invited.apart(invited.named(name)), name).toBe(true);
   }
@@ -66,10 +66,22 @@ it("sets Deactivate and Delete account apart in the danger look, and only those"
     expect(invited.apart(invited.named(name)), name).toBe(false);
   }
 
-  const off = draw({ ...person, status: "deactivated" });
+  const off = draw({ ...person, status: "deactivated", lastSignInAt: "2026-10-21T09:00:00Z" });
   expect(off.named("Delete account")?.getAttribute("data-variant")).toBe("danger");
   expect(off.apart(off.named("Delete account"))).toBe(true);
   expect(off.apart(off.named("Reactivate"))).toBe(false);
+});
+
+it.each([
+  ["invited", null, "Delete invitation"],
+  ["deactivated", null, "Delete invitation"],
+  ["deactivated", "2026-10-21T09:00:00Z", "Delete account"],
+  ["active", "2026-10-21T09:00:00Z", undefined],
+] as const)("offers an %s person who last signed in at %s: %s", (status, lastSignInAt, label) => {
+  for (const isAdmin of [false, true]) {
+    draw({ ...person, status, lastSignInAt, isAdmin });
+    expect(container.querySelectorAll("button").map(b => b.textContent).filter(text => text?.startsWith("Delete"))).toEqual(label ? [label] : []);
+  }
 });
 
 it("states the facts on the person's own row, which offers no Deactivate", () => {
@@ -128,7 +140,7 @@ describe("Remove picture", () => {
   });
 
   it("stands beside Reactivate on a deactivated person's row, apart from Delete account", () => {
-    const row = draw({ ...pictured, status: "deactivated" });
+    const row = draw({ ...pictured, status: "deactivated", lastSignInAt: "2026-10-21T09:00:00Z" });
     expect(row.named("Reactivate")).toBeTruthy();
     expect(row.named("Remove picture")?.getAttribute("data-variant")).toBe("secondary");
     expect(row.apart(row.named("Remove picture"))).toBe(false);

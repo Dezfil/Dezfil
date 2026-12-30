@@ -25,6 +25,7 @@ Admins manage every account on the **Users** page, in the side menu; members do 
 | Take away someone's picture | Open their row and click **Remove picture** |
 | Close an account and keep its work | Open their row and click **Deactivate** |
 | Delete an account and its work | Deactivate it, then click **Delete account** |
+| Take back an invitation nobody used | Open their row and click **Delete invitation**: its sign-in link stops working |
 | Get in when no admin can sign in | Follow [recovery for your sign-in mode](#recover-the-admin-account) on the server |
 
 ## Add a person
@@ -102,9 +103,9 @@ To take one offline and keep the account, an admin revokes its link through the 
 
 To delete an account with everything it owns:
 
-1. Deactivate the account first. An invitation nobody used can be deleted at once.
-2. Open the row and click **Delete account**. The dialog counts what goes with it: maps, datasets, workflows, projects, connections and published links, and the people who lose access.
-3. Type the account's email in the box, where the dialog asks for it, and click **Delete account**. You should see **Ana Diaz: deleted**. An account that owns much may first show **Deleting**, then leave the list.
+1. Deactivate the account first.
+2. Open the row and click **Delete account**. The window counts what goes with it, and who loses access to shared work, you included.
+3. Type the account's email in the box, where the window asks for it, and click **Delete account**. You should see **Ana Diaz: deleted**. An account that owns much may first show **Deleting**, then leave the list.
 
 > [!WARNING]
 > Deleting cannot be undone. It removes everything the account owns, wherever it is filed, and takes its published maps offline. To keep someone's work for the team, leave the account deactivated.

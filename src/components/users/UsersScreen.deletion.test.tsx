@@ -42,18 +42,18 @@ const click = (text: string) => act(async () => { button(text).click(); });
 const mount = () => act(async () => root.render(<UsersScreen />));
 async function openDelete() {
   await mount(); await act(async () => q('button[aria-expanded="false"]')!.click());
-  button("Delete account").focus(); await click("Delete account");
+  button("Delete invitation").focus(); await click("Delete invitation");
 }
 it("focuses search after the closing dialog releases the page and removes its opener", async () => {
   await openDelete(); const search = q('input[aria-label="Search users"]')!, observations: boolean[] = [], connected: boolean[] = [];
   const focus = search.focus.bind(search); search.focus = () => { observations.push(search.closest("[inert]") !== null); connected.push(search.isConnected); focus(); };
   expect(search.closest("[inert]")).not.toBeNull();
-  await act(async () => { button("Delete account").click(); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0)); });
+  await act(async () => { button("Delete invitation").click(); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0)); });
   expect(q('[role="dialog"]') === null).toBe(true);
   expect(observations).toEqual([false]); expect(connected).toEqual([true]); expect(host.document.activeElement === search).toBe(true); expect(q('[role="status"]')!.textContent).toBe("Cy Marsh: deleted");
 });
 it.each(["pending", "needs-retry"] as const)("never claims completion for %s and recovers Finish deleting after remount", async state => {
-  result = state; await openDelete(); await click("Delete account");
+  result = state; await openDelete(); await click("Delete invitation");
   expect(host.document.body.textContent).not.toContain("Cy Marsh: deleted");
   expect(host.document.body.textContent).not.toContain("Reactivate");
   await act(async () => root.render(<div />)); await mount();

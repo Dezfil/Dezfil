@@ -262,6 +262,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- The window for deleting an account says how many people lose access to shared work and
+  whether you are one of them, and how to keep the person’s work instead.
+- An invitation nobody used is deleted as one: **Delete invitation** says that the sign-in
+  link stops working and that nothing else is lost.
 
 ### Fixed
 
