@@ -259,6 +259,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- Projects, Maps, Workflows, Data, Connections, Templates, Users, Settings and the API
+  reference say their name once, as the title in the page. The bar at the top no longer
+  repeats it. On the page of one thing, such as a dataset or a project, it still leads back
+  to the list.
+- The side menu tells a screen reader which page is open.
 
 ### Fixed
 

@@ -123,6 +123,12 @@
   min-width: 0;
 }
 
+/* The page's own title says where one is. The display above would win over
+   the attribute. */
+.crumbs[hidden] {
+  display: none;
+}
+
 .crumbLink {
   padding: 4px 8px;
   border-radius: var(--radius-row);

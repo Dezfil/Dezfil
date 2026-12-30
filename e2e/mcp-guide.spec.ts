@@ -74,7 +74,8 @@ test('the API reference page has no MCP card, its own name, the old docs address
   await expect(page).toHaveURL(/\/developer$/);
   await expect(page.getByRole('heading', { level: 1, name: 'API reference' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'MCP server' })).toHaveCount(0);
-  // No rail entry for it: the only way back in the shell is its own breadcrumb.
+  // No rail entry for it, and no path in the bar: its title names it.
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Developer', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Set up an MCP client', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/tokens#mcp-heading$/);
