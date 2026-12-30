@@ -103,10 +103,12 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
   const [placed, setPlaced] = useState(false);
   /** The person moved the map or chose on it: it stays where they have it. */
   const touched = useRef(false);
-  /** How often the map's place has changed its size so far, and at which of
-   * those the rectangle was placed. */
+  /** How often the map's place has changed its size so far, at which of those
+   * the rectangle was placed, and within which limit: placed again it is the
+   * same area, whatever theme is chosen by then. */
   const [sizes, setSizes] = useState(0);
   const placedAt = useRef(-1);
+  const placedIn = useRef<number | null>(null);
   /** The view a map of one's own opened on. */
   const opened = useRef<Camera | null>(null);
   /** Where the map was before it went to a boundary. */
@@ -123,17 +125,26 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
   useEffect(() => {
     const map = mapRef.current, container = containerRef.current;
     if (!map || !container || !ready || !start || mode === "idle" || placedAt.current === sizes) return;
-    const place = (next: RectFractions | null) => {
+    const limit = placedAt.current < 0 ? limitKm2 : placedIn.current;
+    /** One that is placed and touched is the person's, whatever comes later. */
+    const theirs = () => touched.current && placedAt.current >= 0;
+    const place = (next: () => RectFractions | null) => {
+      if (!theirs()) {
+        setRect(next());
+        setPlaced(true);
+      }
       placedAt.current = sizes;
-      setRect(next);
-      setPlaced(true);
+      placedIn.current = limit;
     };
     const around = (box: Bbox | null) => {
-      const area = box && !touched.current ? startArea(box, limitKm2) : null;
-      return area && frame(map, container, area);
+      const area = box && !touched.current ? startArea(box, limit) : null;
+      if (!area) return null;
+      // The map goes to the data now, not back to where it was.
+      left.current = null;
+      return frame(map, container, area);
     };
     if (start.kind !== "view") {
-      place(start.kind === "data" ? around(start.box) : null);
+      place(() => (start.kind === "data" ? around(start.box) : null));
       return;
     }
     if (!touched.current) {
@@ -141,14 +152,14 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
       left.current = null;
       map.jumpTo(opened.current);
     }
-    const own = inView(map, container, limitKm2);
+    const own = inView(map, container, limit);
     if (own || touched.current) {
-      place(own);
+      place(() => own);
       return;
     }
     let live = true;
     void start.otherwise().then((box) => {
-      if (live) place(around(box) ?? inView(map, container, limitKm2));
+      if (live) place(() => around(box) ?? inView(map, container, limit));
     });
     return () => { live = false; };
   }, [mapRef, containerRef, ready, mode, start, limitKm2, sizes]);

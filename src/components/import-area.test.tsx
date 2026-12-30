@@ -207,6 +207,12 @@ describe("a window that is still growing", () => {
     // What the real one tells, in its order.
     for (const type of ["movestart", "move", "resize", "moveend"]) map()?.tell(type);
   });
+  /** The person takes hold of a corner. */
+  const hold = async (name: string) => {
+    const corner = page.one(`[data-corner="${name}"]`);
+    Object.assign(corner, { setPointerCapture() {}, releasePointerCapture() {} });
+    await act(async () => page.props(corner).onPointerDown!({ preventDefault() {}, stopPropagation() {}, currentTarget: corner, pointerId: 1 }));
+  };
   beforeEach(() => { Object.assign(PLACE, { width: FULL.width / 2, height: FULL.height / 2 }); });
   afterEach(() => { Object.assign(PLACE, FULL); });
 
@@ -236,6 +242,32 @@ describe("a window that is still growing", () => {
     expect(off()).toEqual([false, false]);
   });
 
+  it("leaves a rectangle taken hold of while the data was still being asked for", async () => {
+    let arrive = () => {};
+    answers["/api/imports/start-area"] = () => new Promise<Response>((resolve) => { arrive = () => resolve(Response.json({ area: BERLIN })); });
+    await open("overture", { initialViewport: { lng: 2.35, lat: 48.85, zoom: 5.1 } });
+    await size(1);
+    expect(asked.some(({ path }) => path.startsWith("/api/imports/start-area")), "the harness: it is being asked").toBe(true);
+    await hold("nw");
+    const before = { view: view(), line: line() };
+    arrive();
+    await page.settle();
+    expect({ rectangle: rectangle(), view: view(), line: line() }).toEqual({ rectangle: true, ...before });
+  });
+
+  it("comes back to the same area after a boundary, during which the window grew", async () => {
+    answers["/api/imports/start-area"] = { area: FRANCE };
+    await open("overture");
+    const first = await bboxAsked();
+    await press("Boundaries");
+    await act(async () => page.props(page.one("[id=\"ovt-country\"]")).onChange!({ target: { value: "FR" } }));
+    await page.settle();
+    await size(1);
+    await press("BBox");
+    await page.settle();
+    near(await bboxAsked(), first);
+  });
+
   it("leaves a map the person moved, and a rectangle they took hold of", async () => {
     await open("overture");
     await move(9, { lng: 100, lat: 14 });
@@ -249,9 +281,7 @@ describe("a window that is still growing", () => {
     await size(0.5);
     await open("overture");
     const before = view();
-    const corner = page.one('[data-corner="nw"]');
-    Object.assign(corner, { setPointerCapture() {}, releasePointerCapture() {} });
-    await act(async () => page.props(corner).onPointerDown!({ preventDefault() {}, stopPropagation() {}, currentTarget: corner, pointerId: 1 }));
+    await hold("nw");
     await size(1);
     expect(view()).toEqual(before);
   });
