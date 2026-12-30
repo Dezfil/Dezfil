@@ -9,6 +9,8 @@ import { usePinnedPopup } from "./use-pinned-popup";
 import * as maplibregl from "@/lib/maplibre";
 import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { attachCanvasOverlay } from "./canvas-overlay";
+import { HOVER_WASH } from "./hover-wash";
+import { usePlaceMark } from "./use-place-mark";
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import {
   ArcLayer,
@@ -85,6 +87,8 @@ import { BasemapOfflineNotice } from "./BasemapOfflineNotice";
 
 export interface RenderedLayer {
   id: string;
+  /** What the legend calls it, which is what its pop-ups say. */
+  name: string;
   /** Ready to draw — an aggregated layer's fill is already its cell fill. */
   style: LayerStyle;
   visible: boolean;
@@ -530,6 +534,10 @@ export function MapCanvas({
     onLabelCounts,
   );
 
+  // The only way layers reach deck: with the clicked place's mark over them.
+  const { draw, onTiles } = usePlaceMark({
+    overlayRef: overlay, deckLayersRef, layersRef, liveFiltersRef, liveRangesRef, pinned, pinnedRef, markScaleRef, tone });
+
   const buildDeckLayers = useCallback(
     (rendered: RenderedLayer[]) => {
       // Reset counts: hidden or re-vized layers must not retain an old count.
@@ -552,7 +560,7 @@ export function MapCanvas({
           // on update triggers.
           const suffix = windowing ? ":windowed" : "";
           if (l.tiles?.url) {
-            return createTiledLayer(l, { interactive, markScale, windowing, labelFont, labelTone: tone });
+            return createTiledLayer(l, { interactive, markScale, windowing, labelFont, labelTone: tone, onTiles });
           }
           if (l.viz?.type === "heatmap") {
             // Density surface over the layer's points. Not pickable — a
@@ -687,8 +695,7 @@ export function MapCanvas({
               id: `${l.id}:cluster`,
               data: bubbles,
               pickable: interactive,
-              autoHighlight: interactive,
-              highlightColor: [95, 227, 171, 90],
+              ...HOVER_WASH,
               getPosition: (b: ClusterBubble) => b.position,
               getRadius: (b: ClusterBubble) =>
                 b.clusterId === null
@@ -738,8 +745,7 @@ export function MapCanvas({
               id: `${l.id}:icon${suffix}`,
               data: iconBasesRef.current[l.id].points,
               pickable: interactive,
-              autoHighlight: interactive,
-              highlightColor: [95, 227, 171, 90],
+              ...HOVER_WASH,
               getPosition: (d: IconPoint) => d.position,
               getIcon: () => source,
               getSize: sizeBy
@@ -774,8 +780,7 @@ export function MapCanvas({
               id: `${l.id}:od${suffix}`,
               data: odBasesRef.current[l.id].segments,
               pickable: interactive,
-              autoHighlight: interactive,
-              highlightColor: [95, 227, 171, 90],
+              ...HOVER_WASH,
               getSourcePosition: (d: OdSegment) => d.source,
               getTargetPosition: (d: OdSegment) => d.target,
               ...odLayerProps(l.style, odViz, markScale),
@@ -795,8 +800,7 @@ export function MapCanvas({
             id: `${l.id}${suffix}`,
             data: l.geojson as never,
             pickable: interactive,
-            autoHighlight: interactive,
-            highlightColor: [95, 227, 171, 90],
+            ...HOVER_WASH,
             ...deckLayerProps(l.style, markScale),
             ...(extrusion ? extrusionProps(extrusion) : null),
             ...(windowing?.props ?? {}),
@@ -811,7 +815,7 @@ export function MapCanvas({
       labelStore.sweep();
       return built;
     },
-    [interactive, prepareLabels, resetLabelCounts, labelStore, liveWindowing, markScale, labelFont, countFont, tone],
+    [interactive, prepareLabels, resetLabelCounts, labelStore, liveWindowing, markScale, labelFont, countFont, tone, onTiles],
   );
 
   const initialPaddingRef = useRef(padding);
@@ -920,11 +924,9 @@ export function MapCanvas({
         if (!ids.has(id)) delete cache.current[id];
       }
     }
-    const built = buildDeckLayers(layers);
-    deckLayersRef.current = built;
-    overlay.current?.setProps({ layers: built });
+    draw(buildDeckLayers(layers));
     flushLabelCounts();
-  }, [layers, buildDeckLayers, flushLabelCounts]);
+  }, [layers, buildDeckLayers, draw, flushLabelCounts]);
 
   // Integer-zoom crossings re-form cluster bubbles; other layers are
   // untouched (their instances rebuild cheaply from cached data).
@@ -935,11 +937,9 @@ export function MapCanvas({
       )
     )
       return;
-    const built = buildDeckLayers(layersRef.current);
-    deckLayersRef.current = built;
-    overlay.current?.setProps({ layers: built });
+    draw(buildDeckLayers(layersRef.current));
     flushLabelCounts();
-  }, [clusterZoom, buildDeckLayers, flushLabelCounts]);
+  }, [clusterZoom, buildDeckLayers, draw, flushLabelCounts]);
 
   // Settled-dimension changes — a filter added, removed, or committed —
   // rebuild the affected layers' windowing. Keyed by value, not object
@@ -954,9 +954,7 @@ export function MapCanvas({
       ranges[id] = layerDims.map((d) => d.range);
     }
     liveRangesRef.current = ranges;
-    const built = buildDeckLayers(layersRef.current);
-    deckLayersRef.current = built;
-    overlay.current?.setProps({ layers: built });
+    draw(buildDeckLayers(layersRef.current));
     flushLabelCounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveKey, buildDeckLayers]);
@@ -992,7 +990,7 @@ export function MapCanvas({
     const ranges = liveRangesRef.current[layerId];
     if (!ranges || !overlay.current) return;
     let changed = false;
-    deckLayersRef.current = deckLayersRef.current.map((ly) => {
+    const next = deckLayersRef.current.map((ly) => {
       if (!isHeatmapLayerId(String(ly.id), layerId)) return ly;
       changed = true;
       // Same data, same accessor — the trigger alone recomputes the
@@ -1001,8 +999,8 @@ export function MapCanvas({
         updateTriggers: { getWeight: JSON.stringify(ranges) },
       } as never);
     });
-    if (changed) overlay.current.setProps({ layers: deckLayersRef.current });
-  }, []);
+    if (changed) draw(next);
+  }, [draw]);
 
   const cancelHeatStep = useCallback((layerId: string) => {
     const step = heatStepRef.current[layerId];
@@ -1047,7 +1045,7 @@ export function MapCanvas({
 
       const previewing = sources.size > 0;
       let changed = false;
-      deckLayersRef.current = deckLayersRef.current.map((layer) => {
+      const next = deckLayersRef.current.map((layer) => {
         if (!isHeatmapLayerId(String(layer.id), layerId)) return layer;
         changed = true;
         const viz = options.viz;
@@ -1059,9 +1057,9 @@ export function MapCanvas({
           weightsTextureSize: heatmapTextureSize(previewing),
         } as never);
       });
-      if (changed) overlay.current?.setProps({ layers: deckLayersRef.current });
+      if (changed) draw(next);
     },
-    [applyHeatStep, cancelHeatStep],
+    [applyHeatStep, cancelHeatStep, draw],
   );
 
   const setLiveRange = useCallback(
@@ -1076,7 +1074,7 @@ export function MapCanvas({
       liveRangesRef.current[layerId] = ranges;
       let changed = false;
       let heat = false;
-      deckLayersRef.current = deckLayersRef.current.map((ly) => {
+      const next = deckLayersRef.current.map((ly) => {
         const id = String(ly.id);
         if (id !== layerId && !id.startsWith(`${layerId}:`)) return ly;
         if (isHeatmapLayerId(id, layerId)) {
@@ -1086,9 +1084,7 @@ export function MapCanvas({
         changed = true;
         return ly.clone({ filterRange: dimRanges(ranges) } as never);
       });
-      if (changed) {
-        overlay.current.setProps({ layers: deckLayersRef.current });
-      }
+      if (changed) draw(next);
       if (heat) {
         const step = (heatStepRef.current[layerId] ??= {
           last: 0,
@@ -1121,7 +1117,7 @@ export function MapCanvas({
         }
       }
     },
-    [applyHeatStep],
+    [applyHeatStep, draw],
   );
 
   useEffect(() => {

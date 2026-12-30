@@ -16,7 +16,7 @@ import { awaitsFirstDrawing, SAID_AFTER_MS, useDrawnTiles, useLayersLoading } fr
  */
 
 const layer = (over: Partial<RenderedLayer> = {}): RenderedLayer => ({
-  id: "quakes", style: defaultStyle(null), visible: true, geojson: null, tiles: null, ...over,
+  id: "quakes", name: "Quakes", style: defaultStyle(null), visible: true, geojson: null, tiles: null, ...over,
 });
 const collection = { type: "FeatureCollection", features: [] };
 const answer = (over: Partial<LayerRenderData>): LayerRenderData => ({ layerId: "quakes", ok: true, ...over });

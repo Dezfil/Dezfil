@@ -2,41 +2,40 @@
 
 import { useRef } from "react";
 import { XIcon } from "../ui/icons";
+import type { HoverInfo, PinnedPopup } from "./canvas-pointer";
+import type { FieldRow } from "./popup-card";
 import { usePopupInFrame } from "./popup-in-frame";
+import { useScrollByKeyboard } from "./scroll-by-keyboard";
 import styles from "./MapCanvas.module.css";
 
 /** The canvas's feature read-outs, out of the map monolith
  * (the at-touch decomposition slice): the follow-the-pointer tooltip
- * and the pinned pop-up share one row presentation; the pop-up adds a
- * drawn close — the glyph class is banned in chrome. */
+ * and the pinned pop-up share one row presentation; the pop-up says first
+ * whose fields they are, and adds a drawn close — the glyph class is banned
+ * in chrome. */
 
-interface FeatureReadout {
-  x: number;
-  y: number;
-  entries: [string, unknown][];
-}
-
-function Rows({ entries }: { entries: [string, unknown][] }) {
+/** A row stays on one line; a value cut there is whole in its title. */
+function Rows({ rows }: { rows: FieldRow[] }) {
   return (
     <>
-      {entries.map(([k, v]) => (
-        <div key={k} className={styles.tipRow}>
-          <span className={styles.tipKey}>{k}</span>
-          <span className={styles.tipVal}>{String(v)}</span>
+      {rows.map(([field, text]) => (
+        <div key={field} className={styles.tipRow}>
+          <span className={styles.tipKey}>{field}</span>
+          <span className={styles.tipVal} title={text}>{text}</span>
         </div>
       ))}
     </>
   );
 }
 
-export function MapTooltip({ hover }: { hover: FeatureReadout | null }) {
+export function MapTooltip({ hover }: { hover: HoverInfo | null }) {
   if (!hover) return null;
   return (
     <div
       className={styles.tooltip}
       style={{ left: hover.x + 14, top: hover.y + 14 }}
     >
-      <Rows entries={hover.entries} />
+      <Rows rows={hover.entries} />
     </div>
   );
 }
@@ -45,14 +44,28 @@ export function MapPopup({
   pinned,
   onClose,
 }: {
-  pinned: FeatureReadout | null;
+  pinned: Pick<PinnedPopup, "x" | "y" | "card"> | null;
   onClose: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   usePopupInFrame(card, pinned);
+  useScrollByKeyboard(body, pinned?.card);
   if (!pinned) return null;
+  const { layer, title, rows } = pinned.card;
   return (
-    <div ref={card} className={styles.popup} style={{ left: pinned.x, top: pinned.y }}>
+    <div ref={card} className={styles.popup} role="group" aria-label={title} style={{ left: pinned.x, top: pinned.y }}>
+      <div ref={body} className={styles.popupBody}>
+        <div className={styles.popupHead}>
+          {layer !== null && <p className={styles.popupLayer}>{layer}</p>}
+          <p className={styles.popupTitle}>{title}</p>
+        </div>
+        {rows.length > 0 && (
+          <div className={styles.popupRows}>
+            <Rows rows={rows} />
+          </div>
+        )}
+      </div>
       <button
         className={styles.popupClose}
         onClick={onClose}
@@ -60,7 +73,6 @@ export function MapPopup({
       >
         <XIcon />
       </button>
-      <Rows entries={pinned.entries} />
     </div>
   );
 }

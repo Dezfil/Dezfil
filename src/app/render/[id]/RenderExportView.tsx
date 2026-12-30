@@ -356,6 +356,7 @@ export function RenderExportView({
           : r.geojson;
       layers.push({
         id: l.id,
+        name: l.name,
         style: effectiveStyle(l.style, l.viz),
         visible: true,
         tooltip: [],
