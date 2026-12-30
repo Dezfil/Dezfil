@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: Params) {
       body.position,
       request.signal,
     );
-    return NextResponse.json({ rowCount: result.rowCount });
+    return NextResponse.json({ rowCount: result.rowCount, historyStep: result.historyStep });
   } catch (error) {
     return errorResponse(error);
   }
@@ -48,7 +48,7 @@ export async function DELETE(_request: Request, { params }: Params) {
     const scope = requireRequestScope(_request);
     const { name, featureId } = await params;
     const result = await deleteFeature(scope, name, featureId, _request.signal);
-    return NextResponse.json({ rowCount: result.rowCount });
+    return NextResponse.json({ rowCount: result.rowCount, historyStep: result.historyStep });
   } catch (error) {
     return errorResponse(error);
   }

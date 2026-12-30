@@ -51070,7 +51070,7 @@
       },
       "post": {
         "summary": "Start a sketch with its first feature",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. First commit of a draw session: mints the sketch dataset — named from the map's name plus _sketch, advancing a visible numeric suffix on collision — and its owning layer together, provenance recorded, no history step. The feature passes the same structural gate as every later commit: kind one of point, line, polygon, rectangle, circle, freehand; geometry the kind's GeoJSON family (polygon kinds are one closed ring, no holes); at most 10,000 vertices. Anyone who may change the map's content draws on it: the dataset is the drawer's own, filed into the map's project where the drawer may file, and the layer names it in the map's SQL home, qualified with the drawer's SQL name when that home is someone else's.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. First commit of a draw session: mints the sketch dataset — named from the map's name plus _sketch, advancing a visible numeric suffix on collision — and its owning layer together, provenance recorded. The shape is a step of the map's history: undoing it takes the shape and leaves the empty layer. The feature passes the same structural gate as every later commit: kind one of point, line, polygon, rectangle, circle, freehand; geometry the kind's GeoJSON family (polygon kinds are one closed ring, no holes); at most 10,000 vertices. Anyone who may change the map's content draws on it: the dataset is the drawer's own, filed into the map's project where the drawer may file, and the layer names it in the map's SQL home, qualified with the drawer's SQL name when that home is someone else's.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -51212,12 +51212,32 @@
                     },
                     "featureId": {
                       "type": "string"
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
                     }
                   },
                   "required": [
                     "table",
                     "layerId",
-                    "featureId"
+                    "featureId",
+                    "historyStep"
                   ]
                 }
               }
@@ -51686,7 +51706,7 @@
       },
       "post": {
         "summary": "Append one drawn feature",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Commits one more shape into the session's dataset, under the same structural gate and vertex ceiling as the first. The dataset's id and name never change; the artifact is rewritten and every dependent layer's render refreshes. A sketch's features change only by its drawer, whatever the map's role grants; anyone else who reaches it is refused with forbidden.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Commits one more shape into the session's dataset, under the same structural gate and vertex ceiling as the first. The dataset's id and name never change; the artifact is rewritten and every dependent layer's render refreshes. Each shape is a history step of its own, also within one turn, and leaves the map's editRevision as it is. A sketch's features change only by its drawer, whatever the map's role grants; anyone else who reaches it is refused with forbidden.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -51750,7 +51770,7 @@
         },
         "responses": {
           "201": {
-            "description": "The appended feature's id and the new count.",
+            "description": "The appended feature's id, the new count and its history step.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51761,11 +51781,31 @@
                     },
                     "rowCount": {
                       "type": "integer"
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
                     }
                   },
                   "required": [
                     "featureId",
-                    "rowCount"
+                    "rowCount",
+                    "historyStep"
                   ]
                 }
               }
@@ -52078,7 +52118,7 @@
     "/api/sketches/{name}/features/{featureId}": {
       "patch": {
         "summary": "Move one vertex of a drawn polygon",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. The one permitted edit: move exactly one vertex of a polygon or freehand feature. Kind and vertex count are preserved; points, lines, rectangles and circles refuse; the moved ring passes the same structural gate as a fresh commit. Only the sketch's drawer moves a vertex.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. The one permitted edit: move exactly one vertex of a polygon or freehand feature. Kind and vertex count are preserved; points, lines, rectangles and circles refuse; the moved ring passes the same structural gate as a fresh commit. The move is a step of the map's history. Only the sketch's drawer moves a vertex.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -52157,7 +52197,7 @@
         },
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change.",
+            "description": "The remaining row count after the feature change, and its history step.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52166,10 +52206,30 @@
                     "rowCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
                     }
                   },
                   "required": [
-                    "rowCount"
+                    "rowCount",
+                    "historyStep"
                   ]
                 }
               }
@@ -52282,7 +52342,7 @@
       },
       "delete": {
         "summary": "Delete one drawn feature",
-        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Removes exactly that row. The dataset keeps its id and name; deleting the last row leaves the empty dataset and its layer in place. Only the sketch's drawer deletes a feature.",
+        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Removes exactly that row, as a step of the map's history: undoing it gives the same shape back. The dataset keeps its id and name; deleting the last row leaves the empty dataset and its layer in place. Only the sketch's drawer deletes a feature.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -52335,7 +52395,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change.",
+            "description": "The remaining row count after the feature change, and its history step.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52344,10 +52404,30 @@
                     "rowCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
                     }
                   },
                   "required": [
-                    "rowCount"
+                    "rowCount",
+                    "historyStep"
                   ]
                 }
               }

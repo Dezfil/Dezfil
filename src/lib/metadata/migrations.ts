@@ -569,4 +569,9 @@ export const MIGRATIONS: string[] = [
   // Whether a connection checks the server's certificate and name. One saved
   // before keeps connecting as it did, without the check.
   `ALTER TABLE pg_connections ADD COLUMN ssl_verify INTEGER NOT NULL DEFAULT 0;`,
+  // The drawn table a shape's history step belongs to; null on every other
+  // step. The steps go with that table, however it is deleted and whoever
+  // owns the map that holds them.
+  `ALTER TABLE map_history ADD COLUMN table_id TEXT REFERENCES data_tables(id) ON DELETE CASCADE;
+   CREATE INDEX idx_map_history_table ON map_history(table_id);`,
 ];
