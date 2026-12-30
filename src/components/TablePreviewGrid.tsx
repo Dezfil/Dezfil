@@ -1,5 +1,6 @@
 "use client";
 
+import { cellText } from "@/lib/interval-text";
 import { ColumnKind } from "./ui/ColumnKind";
 import styles from "./TablePreviewGrid.module.css";
 
@@ -57,14 +58,14 @@ export function TablePreviewGrid({
                 return (
                   <td
                     key={c.name}
-                    title={String(value ?? "")}
+                    title={cellText(value ?? "")}
                     data-pick={tagOf(c.name) !== undefined || undefined}
                     data-bad={(marks?.[i] && tagOf(c.name) !== undefined) || undefined}
                   >
                     {value === null || value === undefined ? (
                       <span className={styles.nullCell}>∅</span>
                     ) : (
-                      String(value)
+                      cellText(value)
                     )}
                   </td>
                 );

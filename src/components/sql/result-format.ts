@@ -1,3 +1,5 @@
+import { intervalWords, jsonText } from "@/lib/interval-text";
+
 /**
  * Cell formatting for the console's result table. The query operation
  * answers geometry as GeoJSON objects (so the map can draw them); a grid
@@ -66,19 +68,24 @@ export function formatCell(value: unknown): {
         : "text",
     };
   }
+  const interval = intervalWords(value);
+  if (interval !== null) return { text: interval, kind: "text" };
   try {
-    return { text: JSON.stringify(value), kind: "text" };
+    return { text: jsonText(value), kind: "text" };
   } catch {
     return { text: String(value), kind: "text" };
   }
 }
 
-/** The whole value for the cell peek: geometry objects as pretty JSON. */
+/** The whole value for the cell peek: a time difference in words, geometry
+ * and other objects as pretty JSON. */
 export function fullValue(value: unknown): string {
   if (value === null || value === undefined) return "NULL";
   if (typeof value === "object") {
+    const interval = intervalWords(value);
+    if (interval !== null) return interval;
     try {
-      return JSON.stringify(value, null, 2);
+      return jsonText(value, 2);
     } catch {
       return String(value);
     }

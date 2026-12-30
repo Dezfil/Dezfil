@@ -19,3 +19,10 @@ it("a column named __proto__ or constructor shows the row's own value, and a row
   expect(missing).not.toContain("[object Object]");
   expect(missing).not.toContain("function Object");
 });
+
+it("reads a time difference in words, in the cell and in its title", () => {
+  const waited = { ...result([{ waited: { months: 0, days: 1, micros: "7200000000" } }]), columns: [{ name: "waited", type: "INTERVAL" }] };
+  const html = renderToStaticMarkup(<ResultGrid result={waited} />);
+  expect(html).toContain('title="1 day 2 hours"');
+  expect(html).toContain(">1 day 2 hours<");
+});

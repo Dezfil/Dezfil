@@ -21,6 +21,22 @@ const layer = (over: Partial<RenderedLayer> & { label?: string } = {}): Rendered
 };
 const mitte = { id: 1001, name: "Mitte", also: "Zentrum", population: 397000, per_100k: 243.8, __anchor: [13.4, 52.5] };
 
+describe("a time difference on a place", () => {
+  const place = { waited: "1 day 02:00:00", opens: "02:00:00", since: "-01:30:00", note: "3 days", empty: null };
+  const timed = (over: Partial<RenderedLayer> = {}) => layer({ intervals: ["waited", "since", "empty"], ...over });
+  const rows = [["waited", "Waited", "1 day 2 hours"], ["opens", "Opens", "02:00:00"], ["since", "Since", "-1 hour -30 minutes"], ["note", "Note", "3 days"], ["empty", "Empty", "—"]];
+
+  it.each([["drawn from the answer", false], ["drawn from tiles", true]])("reads in words in the hint and the card, %s, and a time of day stays one", (_how, tiled) => {
+    expect(hintRows(timed(), place, tiled)).toEqual(rows);
+    expect(popupCard(timed({ popup: ["waited", "since"] }), place, tiled)).toEqual({ layer: null, title: "Districts", rows: [rows[0], rows[2]] });
+  });
+
+  it("names the place only where the layer's labels show it, in words too", () => {
+    expect(popupCard(timed({ popup: ["waited", "note"] }), place, false)).toMatchObject({ title: "3 days", rows: [rows[0]] });
+    expect(popupCard(timed({ popup: ["waited"], label: "waited" } as never), place, false)).toMatchObject({ title: "1 day 2 hours", rows: [] });
+  });
+});
+
 describe("the title of a pop-up", () => {
   it("is what the layer's labels show, which is not repeated below", () => {
     expect(popupCard(layer({ label: "also" }), mitte, false)).toEqual({

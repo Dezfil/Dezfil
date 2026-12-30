@@ -107,6 +107,23 @@ it("carries the fields its map's widgets and docked timeline read, and never the
   expect(keysOf(docked)).toEqual(["riders", "opened"]);
 });
 
+it("names the fields that are time differences, and leaves their values as they were", async () => {
+  const layer = await wide("SELECT name, to_hours(riders) AS waited, INTERVAL 1 DAY AS open_for, opened::TIMESTAMP::TIME AS opens, ST_Point(lon, lat) AS geom FROM w");
+  const all = await render(layer);
+  expect(all.intervalFields).toEqual(["waited", "open_for"]);
+  expect(featuresOf(all)[0].properties).toEqual({ name: "a", waited: "10:00:00", open_for: "1 day", opens: "00:00:00" });
+  // Only a field the answer carries is named.
+  expect((await render(await edit(layer, { tooltip: ["waited"], popup: [] }))).intervalFields).toEqual(["waited"]);
+  expect(await render(await edit(layer, { tooltip: ["name"], popup: [] }))).not.toHaveProperty("intervalFields");
+});
+
+it("names on a published map only what the map shows", async () => {
+  const layer = await edit(await wide("SELECT name, to_hours(riders) AS waited, INTERVAL 1 DAY AS open_for, ST_Point(lon, lat) AS geom FROM w"), { tooltip: ["name", "waited"], popup: [], publishedFields: ["name", "waited"] });
+  const answer = await renderLayer(testAccountScope(), layer, undefined, { published: { widgetsPublished: false, timeline: null, widgets: [] }, tileAccess: privateTileAccess(testAccountScope(), layer.id) });
+  expect(answer).toMatchObject({ publishedFields: ["name", "waited"], intervalFields: ["waited"] });
+  expect(JSON.stringify(answer)).not.toContain("open_for");
+});
+
 it("narrows the builder's settle preview by the same policy", async () => {
   const layer = await edit(await wide(), {
     tooltip: ["name"],

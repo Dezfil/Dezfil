@@ -26,6 +26,13 @@ describe("the dataset page's Data preview grid", () => {
     expect(escaped).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(escaped).not.toContain("<b>x</b>");
   });
+  it("reads a time difference in words, in the cell and in its title", () => {
+    const html = renderToStaticMarkup(
+      <TablePreviewGrid columns={[{ name: "waited", type: "INTERVAL" }]} rows={[{ waited: { months: 0, days: 1, micros: "7200000000" } }]} />,
+    );
+    expect(html).toContain('title="1 day 2 hours"');
+    expect(html).toContain(">1 day 2 hours<");
+  });
   it("renders a null or missing value as the empty glyph, never as the word null", () => {
     const html = renderToStaticMarkup(<TablePreviewGrid columns={columns} rows={[{ name: null }]} />);
     expect(html.match(/∅/g)).toHaveLength(2);

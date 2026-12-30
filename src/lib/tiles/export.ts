@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { namedSql } from "@/lib/query/named-sql";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
+import { geojsonColumns } from "@/lib/export/geojson-columns";
 import type { LayerFilter } from "@/lib/viz";
 import { serverAdvice } from "@/lib/settings/remedy";
 
@@ -64,8 +65,9 @@ export async function exportGeoJsonSeq(
       const geom = ident(input.geometryColumn);
       const target = outFile.replace(/'/g, "''");
       const number = numberColumn([...input.columns, input.geometryColumn]);
-      const selectList = [`row_number() OVER () AS ${ident(number)}`, ...input.columns.map(ident), geom].join(", ");
       try {
+        const properties = await geojsonColumns(conn, `(${source}) AS q`, [...input.columns, input.geometryColumn]);
+        const selectList = `row_number() OVER () AS ${ident(number)}, ${properties}`;
         const reader = await conn.runAndReadAll(
           `COPY (SELECT ${selectList} FROM (${source}) AS q WHERE ${geom} IS NOT NULL)
            TO '${target}' WITH (FORMAT gdal, DRIVER 'GeoJSONSeq', LAYER_CREATION_OPTIONS ('ID_FIELD=${number}'))`,

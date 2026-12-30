@@ -1,3 +1,4 @@
+import { intervalWords, jsonText } from "@/lib/interval-text";
 import type { PostgisPreviewData } from "./use-postgis-preview";
 import styles from "./PostgisPane.module.css";
 
@@ -11,7 +12,7 @@ export function previewCell(value: unknown): string {
     text = String(value);
   } else {
     try {
-      text = JSON.stringify(value);
+      text = intervalWords(value) ?? jsonText(value);
     } catch {
       text = String(value);
     }

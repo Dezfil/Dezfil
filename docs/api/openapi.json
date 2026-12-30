@@ -93970,6 +93970,13 @@
             "type": "boolean",
             "description": "True when the data ships without the layer's live filters (range/time filters on non-aggregated layers) — the builder canvas enforces them client-side, so slider and playback moves never refetch. Absent when every filter is already applied in the SQL."
           },
+          "intervalFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when any feature property is a time difference (INTERVAL): their names. Their values are text such as `1 day 02:00:00`, inline and in tiles; a short one, `02:00:00`, reads like a time of day."
+          },
           "error": {
             "type": "object",
             "description": "Present when ok is false: why the layer cannot render right now. code is one of the documented error codes (query_timeout, sql_error, render_cap_exceeded, render_bytes_exceeded, tiler_unavailable, tile_build_failed, …) and is what truth surfaces present; message carries the detail. Both builder and published viewer show an errored layer as a visible failed state, never as silent absence.",

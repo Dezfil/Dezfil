@@ -1,3 +1,4 @@
+import { cellText } from "@/lib/interval-text";
 import { formatCount } from "./api";
 import type { QueryResult } from "./query-types";
 import styles from "./ResultGrid.module.css";
@@ -61,11 +62,11 @@ export function ResultGrid({
                   {result.columns.map((c) => {
                     const value = cellOf(row, c.name);
                     return (
-                      <td key={c.name} title={String(value ?? "")}>
+                      <td key={c.name} title={cellText(value ?? "")}>
                         {value === null || value === undefined ? (
                           <span className={styles.nullCell}>∅</span>
                         ) : (
-                          String(value)
+                          cellText(value)
                         )}
                       </td>
                     );
