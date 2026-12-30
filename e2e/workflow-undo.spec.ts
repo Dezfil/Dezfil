@@ -1368,16 +1368,14 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await clickRetry(page);
     await expect.poll(() => liveSqlOf(other)).toBe(`SELECT name FROM ${points}`);
     expect(stepById(await readRecipe(page, id), other)?.proposedParameters).toBeNull();
-    // A removal's undo answered but its answer lost. The node is one that
-    // never produced: a dataset the removal kept holds the name, and the
-    // add would then be refused by the name rule,
-    // never resumed.
+    // A removal's undo answered but its answer lost: Retry finds the node
+    // that came back and brings no second.
     const count = (await readRecipe(page, id)).steps.length;
     await selectTile(page, `${points}_after`);
     await panel(page).getByRole("button", { name: "Remove node" }).click();
     await page.locator("[data-removal-dialog]").getByRole("button", { name: "Remove" }).click();
     await expect.poll(async () => (await readRecipe(page, id)).steps.length).toBe(count - 1);
-    await page.route(`**/api/recipes/${id}/steps`, async (route) => {
+    await page.route(`**/api/recipes/${id}/steps/*/restore`, async (route) => {
       if (route.request().method() !== "POST") return route.continue();
       // The server answers; the browser never hears it.
       await route.fetch();
@@ -1386,7 +1384,7 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await undo(page);
     await expect(failedCard(page)).toContainText("Couldn’t save your last change");
     await expect(retryBtn(page)).toBeVisible();
-    await page.unroute(`**/api/recipes/${id}/steps`);
+    await page.unroute(`**/api/recipes/${id}/steps/*/restore`);
     await clickRetry(page);
     await expect.poll(async () => (await readRecipe(page, id)).steps.length).toBe(count);
     expect((await readRecipe(page, id)).steps.filter((s) => s.parameters.name === `${points}_after`)).toHaveLength(1);
