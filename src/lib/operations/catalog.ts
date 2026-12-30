@@ -353,7 +353,7 @@ export const OPERATIONS: OperationDef[] = [
         options: ["count", "sum", "mean", "min", "max", "any"],
         aliasable: true,
         description:
-          "The values the result gets as well, each worked out over the " +
+          "Columns that the result gets as well, each worked out over the " +
           "matched features: count, sum, mean, min, max or any value. Numeric " +
           "aggregates are refused on non-numeric columns rather than " +
           "answering nothing.",

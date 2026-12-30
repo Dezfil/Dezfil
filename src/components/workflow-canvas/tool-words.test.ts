@@ -136,6 +136,16 @@ describe("every relationship one can choose", () => {
       expect(helpLine(findOperation(id).parameters[0].description)).toBe("“It” is a feature of the first dataset, “the other” one of the second.");
   });
 
+  it.each([
+    ["join_by_key", "left_key", "In the rows to enrich."],
+    ["join_by_key", "right_key", "In the rows to take values from."],
+    ["join_by_key", "carry", "Columns that the result gets as well."],
+    ["nearest_join", "carry", "Columns that the result gets as well, from the nearest feature."],
+    ["spatial_join", "carry", "Columns that the result gets as well, each worked out over the matched features: count, sum, mean, min, max or any value."],
+  ])("says under a field which rows it reads, or what comes out: %s, %s", (id, name, line) => {
+    expect(helpLine(findOperation(id).parameters.find((parameter) => parameter.name === name)!.description)).toBe(line);
+  });
+
   it("leaves a choice without words as it is sent", () => {
     expect(optionTitle(findOperation("filter_rows").parameters[1], "not_equals")).toBe("not_equals");
     expect(optionTitle(findOperation("spatial_join").parameters[0], "constructor")).toBe("constructor");
