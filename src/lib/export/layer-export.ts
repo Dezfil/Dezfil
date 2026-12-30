@@ -1,3 +1,4 @@
+import { geojsonColumn } from "./geojson-columns";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { copyFileWork } from "@/lib/auth/account-deletion-work";
@@ -165,7 +166,7 @@ async function exportLayerResultWork(
           .map((c) =>
             asWkt.has(c.name)
               ? `ST_AsText(${ident(c.name)}) AS ${ident(c.name)}`
-              : ident(c.name),
+              : format === "geojson" ? geojsonColumn(c) : ident(c.name),
           )
           .join(", ");
 
@@ -255,7 +256,7 @@ async function exportQueryResultWork(
           .map((c) =>
             asWkt.has(c.name)
               ? `ST_AsText(${ident(c.name)}) AS ${ident(c.name)}`
-              : ident(c.name),
+              : format === "geojson" ? geojsonColumn(c) : ident(c.name),
           )
           .join(", ");
         const target = outFile.replace(/'/g, "''");

@@ -38,7 +38,7 @@ export function ResultMap({
         const v = row[c.name];
         properties[c.name] =
           v === null || v === undefined || typeof v === "object"
-            ? formatCell(v).text
+            ? formatCell(v, c.type).text
             : (v as string | number | boolean);
         shown += 1;
       }

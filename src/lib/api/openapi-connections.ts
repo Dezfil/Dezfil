@@ -71,6 +71,7 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. It is " +
                     "interpreted once and never stored or returned. " +
+                    "No port means 5432. " +
                     "SSL mode verify-full requires SSL and checks the " +
                     "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
@@ -108,6 +109,7 @@ export const CONNECTION_PATHS = {
           "#/components/schemas/PgConnection",
           "Created and tested.",
         ),
+        "409": { ...ERROR_RESPONSE, description: "name_taken: Another of the account's connections has this name. Nothing was saved, and the database was not contacted unless the name was taken while it was being tested." },
       },
     })),
   },
@@ -152,6 +154,7 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. An " +
                     "individually supplied field wins over its valid URL part. " +
+                    "No port means 5432, not the saved one. " +
                     "SSL mode verify-full requires SSL and checks the " +
                     "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
@@ -193,7 +196,7 @@ export const CONNECTION_PATHS = {
       },
       responses: {
         "200": jsonOk("#/components/schemas/PgConnection"),
-        "409": { ...ERROR_RESPONSE, description: "input_changed: Another change was saved while this one was being tested. Nothing was saved." },
+        "409": { ...ERROR_RESPONSE, description: "input_changed: Another change was saved while this one was being tested. name_taken: Another of the account's connections has this name. Nothing was saved." },
       },
     })),
     delete: op(connectionAccess({

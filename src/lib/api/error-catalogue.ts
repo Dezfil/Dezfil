@@ -62,7 +62,8 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "The selected area exceeds the import budget for the chosen theme.",
   name_taken:
     "A table of that name already exists. Operations never replace or rename " +
-    "around an existing table. Choose another name.",
+    "around an existing table. The same answer refuses a PostGIS connection " +
+    "named like another of the account's connections. Choose another name.",
   not_refreshable:
     "The table has no re-runnable remote source, so it cannot be refreshed.",
   dependencies_unresolved:

@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import type { ReadablePendingDeletion } from "@/lib/auth/account-deletion-status";
@@ -17,6 +16,7 @@ import { useTransientNotice, type NoticeAction } from "@/components/use-transien
 import { useLimitMark } from "@/components/use-instance-rules";
 import { accountRequest, failureMessage } from "@/components/settings/api";
 import gallery from "@/components/gallery.module.css";
+import { AdminsOnly } from "./AdminsOnly";
 import { InviteUserRow } from "./InviteUserRow";
 import { UserRow } from "./UserRow";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
@@ -33,19 +33,7 @@ import styles from "./UsersScreen.module.css";
 export function UsersScreen() {
   const [closed, setClosed] = useState(false);
   const close = useCallback(() => setClosed(true), []);
-  return closed ? <AdminsOnly /> : <UsersOpen onClosed={close} />;
-}
-
-function AdminsOnly() {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { title.current?.focus(); }, []);
-  return <div className={gallery.heading}>
-    <div>
-      <h1 ref={title} tabIndex={-1}>Users</h1>
-      <p className={styles.note} role="alert">Only admins can see this page.</p>
-    </div>
-    <Link className={gallery.primary} href="/">Go to Home</Link>
-  </div>;
+  return closed ? <AdminsOnly takesFocus /> : <UsersOpen onClosed={close} />;
 }
 
 const leaving = ({ account, invited }: Pick<ReadablePendingDeletion, "account" | "invited">) => ({ name: account.name, invited });

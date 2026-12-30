@@ -234,6 +234,7 @@ export function connectionLeftOut(input: Input): string[] {
   return parsedUrl(input).leftOut ?? [];
 }
 
+const USUAL_PORT = 5432;
 function portValue(input: Input, fromUrl: ParsedConnectionUrl, fallback: number): number {
   const raw = has(input, "port") ? input.port : (fromUrl.port ?? fallback);
   const port = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
@@ -312,7 +313,7 @@ export function resolveCreateConnectionInput(input: Input): ConnectionValues {
   return requireValues({
     name: stringField(input, "name") ?? "",
     host: stringField(input, "host") ?? fromUrl.host?.trim() ?? "",
-    port: portValue(input, fromUrl, 5432),
+    port: portValue(input, fromUrl, USUAL_PORT),
     database: stringField(input, "database") ?? fromUrl.database?.trim() ?? "",
     username: stringField(input, "username") ?? fromUrl.username?.trim() ?? "",
     password: has(input, "password")
@@ -372,7 +373,9 @@ export function resolveUpdateConnectionInput(
   const values = requireValues({
     name: stringField(input, "name") ?? current.name,
     host: stringField(input, "host") ?? fromUrl.host?.trim() ?? current.host,
-    port: portValue(input, fromUrl, current.port),
+    // A string is a whole address: one without a port means the usual one,
+    // on this server as on another.
+    port: portValue(input, fromUrl, has(input, "url") ? USUAL_PORT : current.port),
     database:
       stringField(input, "database") ?? fromUrl.database?.trim() ?? current.database,
     username:

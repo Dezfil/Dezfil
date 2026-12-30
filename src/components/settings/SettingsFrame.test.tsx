@@ -618,6 +618,20 @@ describe("leaving a tab with unsaved text", () => {
     } finally { withdraw(); }
   });
 
+  it.each([["/maps", "replace"], ["/settings/system#sys-renderer", "reload"]] as const)("loads the document at %s itself on Discard where no workspace watches", async (address, how) => {
+    const calls: string[] = [];
+    Object.defineProperties(window.location, {
+      replace: { configurable: true, value: (to: string) => { calls.push(`replace ${to}`); } }, reload: { configurable: true, value: () => { calls.push("reload"); } },
+    });
+    await open("/settings/account");
+    await type("Display name", "Ada Lovelace");
+    shownAt = address;
+    await act(async () => { host.window.dispatchEvent({ type: "popstate", stopImmediatePropagation: vi.fn() } as unknown as Event); });
+    await settle();
+    await answer("Discard changes");
+    expect(calls).toEqual([how === "reload" ? "reload" : `replace https://dezfil.example${address}`]);
+  });
+
   it("takes the extra entry away unseen once the text is put back", async () => {
     await open("/settings/account");
     await type("Display name", "Ada Lovelace");

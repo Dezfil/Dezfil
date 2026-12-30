@@ -29,6 +29,7 @@ import { SearchField, SearchResults } from "./SettingsSearch";
 import { useSettingsSearch } from "./use-settings-search";
 import { LeaveGuard, type GuardMessage } from "./leave-guard";
 import { watchLeaving, type LeaveWatch } from "./leave-watch";
+import { loadAnew } from "@/components/auth/load-anew";
 import { keepTraversals, letTraversalGo, takeTraversals } from "@/components/auth/kept-traversals";
 import { noteUnsaved } from "@/components/unsaved-note";
 import { GuardContext, LeaveDialog } from "./settings-guard";
@@ -131,7 +132,7 @@ export function SettingsFrame() {
       }),
       open: address => openAddress(address),
       // A step past the tab, let go: the private workspace ends the document there, or the page reloads.
-      end: () => { if (!letTraversalGo()) window.location.replace(window.location.href); },
+      end: () => { if (!letTraversalGo()) loadAnew(); },
     });
     leaving.current = watch;
     const letKeep = keepTraversals(watch.keeps), letTake = takeTraversals(watch.takes, watch.take);

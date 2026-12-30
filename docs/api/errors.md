@@ -121,7 +121,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `stale_revision` | 409 | Someone changed the item after you read it. Your change was not applied. | Read the item again, then redo your change on what you find. |
 | `input_changed` | 409 | A dataset or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
-| `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already. | Choose another name. |
+| `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already, or you have a connection of that name. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |
 | `no_step_can_run` | 409 | Every step of the run has something wrong, or needs one that has. Nothing started. | Correct the step the message names, then start again. With `plan: true` the answer says what stops each step. |
 | `refresh_in_flight` | 409 | A refresh of this dataset is already running. | Retry when it finishes. |

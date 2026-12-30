@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRAVERSAL_GRACE_MS, watchPrivateWorkspace } from "./private-workspace";
 import { keepTraversals, letTraversalGo, takeTraversals } from "./kept-traversals";
 import { ACCOUNT_STORAGE_KEY, accountChanged, openPrivateState, privateStateOpen } from "./private-state";
@@ -283,6 +283,40 @@ it("ends the document on a step a page took and lets go, and offers that only wh
   dispose(); dispose = undefined;
   expect(letTraversalGo()).toBe(false);
   expect(win.location.replace).toHaveBeenCalledOnce();
+});
+/** A location as a browser has it: going to an address with a "#" on the page
+ * it already shows only moves within that page, and loads nothing. */
+function browserLocation(href: string) {
+  const loads: string[] = [], page = (url: string) => url.split("#")[0];
+  return { loads, origin: new URL(href).origin, href, reload: vi.fn(() => { loads.push(href); }),
+    replace: vi.fn((to: string) => { if (!to.includes("#") || page(to) !== page(href)) loads.push(to); }) };
+}
+describe.each(["/settings/system", "/settings/system#sys-renderer", "/settings/system#", "/maps/m?layer=a#b"])("a document at %s", address => {
+  const href = `http://instance.test${address}`;
+  let loads: string[];
+  beforeEach(async () => {
+    const location = browserLocation(href);
+    loads = location.loads; Object.assign(win, { location });
+    dispose = watchPrivateWorkspace("alice", vi.fn()); await flush();
+  });
+  it("is loaded anew when its session ended", () => {
+    accountChanged();
+    expect(loads).toEqual([href]);
+  });
+  it("is loaded anew after a wait when that happened a moment ago", async () => {
+    vi.useFakeTimers();
+    try {
+      sessionStorage.setItem("dezfil-reloads", JSON.stringify({ count: 1, at: Date.now() }));
+      accountChanged();
+      expect(loads).toEqual([]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(loads).toEqual([href]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("is loaded anew when a Back or Forward led there", () => {
+    win.dispatchEvent(new Event("popstate"));
+    expect(loads).toEqual([href]);
+  });
 });
 it("reloads a Back or Forward once the page that claimed it has gone", async () => {
   const ready = vi.fn(); dispose = watchPrivateWorkspace("alice", ready); await flush();

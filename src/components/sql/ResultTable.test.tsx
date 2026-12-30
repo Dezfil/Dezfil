@@ -43,3 +43,9 @@ it("keeps its headings without rows, with a sentence under them", () => {
   expect(html).toContain("The query ran and returned zero rows.</p>");
   expect(draw([], { emptyText: "This table has no rows." })).toContain("This table has no rows.</p>");
 });
+
+it("reads a cell by its column's type: a time difference in words, a row that only looks like one as it is", () => {
+  const three = { months: 0, days: 1, micros: "7200000000" };
+  const html = draw([{ waited: three, looks: three }], { columns: [{ name: "waited", type: "INTERVAL" }, { name: "looks", type: "STRUCT(months INTEGER, days INTEGER, micros VARCHAR)" }] });
+  expect(cells(html, "td").slice(1).map((c) => c.text.replaceAll("&quot;", '"'))).toEqual(["1 day 2 hours", JSON.stringify(three)]);
+});
