@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { buildOpenApiDocument } from "@/lib/api/openapi";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { REFERENCE_EXCEPTIONS, REFERENCE_LEAD } from "@/lib/api/reference-intro";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import { HTTP_API_GUIDE_URL } from "@/lib/docs-site";
+import { PermissionTable } from "./PermissionTable";
 import { ExternalIcon } from "./ui/icons";
 import styles from "./DocsScreen.module.css";
 
@@ -37,7 +39,9 @@ export function DocsScreen() {
     <div className={styles.screen}>
       <div className={styles.heading}>
         <h1>API reference</h1>
-        <p>{doc.info.description}</p>
+        <p>{REFERENCE_LEAD}</p>
+        <PermissionTable />
+        <p>{REFERENCE_EXCEPTIONS}</p>
         <div className={styles.links}>
           <a href="/api/openapi.json" className={styles.specLink}>
             OpenAPI description (JSON) <ExternalIcon />
@@ -62,7 +66,7 @@ export function DocsScreen() {
               {ops.map(({ path, method, op }) => (
                 <div key={`${method} ${path}`} className={styles.op}>
                   <div className={styles.opHead}>
-                    <span className={`${styles.method} ${styles.verb}`} data-method={method}>
+                    <span className={`${styles.method} ${styles.verb}`}>
                       {method.toUpperCase()}
                     </span>
                     <code className={styles.path}>{path}</code>
@@ -109,7 +113,7 @@ export function DocsScreen() {
           {OPERATIONS.map((operation) => (
             <div key={operation.id} className={styles.op}>
               <div className={styles.opHead}>
-                <span className={styles.method} data-method="post">
+                <span className={styles.method}>
                   {operation.group}
                 </span>
                 <code className={styles.path}>{operation.id}</code>

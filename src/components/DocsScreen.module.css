@@ -17,6 +17,10 @@
   line-height: 1.6;
 }
 
+.heading table + p {
+  margin-top: 12px;
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -84,14 +88,15 @@
 }
 
 /* The pill: an HTTP method, or in the operations list an operation's
-   category, a word in the reading face. */
+   category, a word in the reading face. Like the address beside it a plain
+   fact, so both are quiet and the accent is left for what can be pressed. */
 .method {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.05em;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  color: var(--fg);
+  color: var(--fg-muted);
   background: var(--bg-raised);
   border: 1px solid var(--border-strong);
   min-width: 54px;
@@ -103,30 +108,10 @@
   font-family: var(--font-mono);
 }
 
-.method[data-method="get"] {
-  color: var(--verb-get);
-  border-color: color-mix(in srgb, var(--verb-get) 40%, transparent);
-}
-
-.method[data-method="post"] {
-  color: var(--verb-post);
-  border-color: color-mix(in srgb, var(--verb-post) 40%, transparent);
-}
-
-.method[data-method="patch"] {
-  color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
-}
-
-.method[data-method="delete"] {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-}
-
 .path {
   font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--fg);
+  color: var(--fg-muted);
 }
 
 .opSummary {
@@ -175,5 +160,4 @@
 .errorTable code {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--accent);
 }

@@ -263,6 +263,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   to your client, check that the server answers. Each command or configuration has **Copy** in
   its own box, also the second one of Codex. A check that failed says whether your browser
   could not reach the server, or the server answered with an error or not in time.
+- The **API reference** page starts with two sentences and a table of who may do what, in
+  place of a long paragraph, which stays in the API description. It lists the calls for
+  PostGIS connections and for the extent of a published layer too, which were missing.
 
 ### Fixed
 

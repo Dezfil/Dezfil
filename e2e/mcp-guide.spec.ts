@@ -97,3 +97,22 @@ test('the API reference page has no MCP card, its own name, the old docs address
   await expect(page).toHaveURL(/\/settings\/tokens#mcp-heading$/);
   await expect(page.getByRole('region', { name: 'MCP server' })).toBeInViewport();
 });
+
+test('the API reference starts with who may do what, whole on a phone too, and lists every call', async ({ page, request }) => {
+  const description = await (await request.get('/api/openapi.json')).json();
+  const calls = Object.values(description.paths).flatMap(item => Object.keys(item as object)).filter(method => /^(get|post|put|patch|delete)$/.test(method)).length;
+  for (const width of [1440, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/developer');
+    const table = page.getByRole('table').first();
+    await expect(table.getByRole('row').first()).toHaveText('Who may do whatViewerEditorOwner');
+    await expect(table.getByRole('row', { name: 'Publish or delete' }).getByRole('cell')).toHaveText(['No', 'No', 'Yes']);
+    const fits = await table.evaluate(element => {
+      const edge = document.documentElement.clientWidth;
+      return [element, ...element.querySelectorAll('th, td')].every(part => part.getBoundingClientRect().right <= edge && part.scrollWidth <= part.clientWidth + 1);
+    });
+    expect(fits, `the table at ${width}`).toBe(true);
+  }
+  await expect(page.locator('code', { hasText: /^\/api\// })).toHaveCount(calls);
+  await expect(page.getByRole('heading', { level: 2, name: 'Connections', exact: true })).toBeVisible();
+});
