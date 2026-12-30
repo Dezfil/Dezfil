@@ -9,6 +9,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **Hide tooltips**, a button under **Fit to data**, hides what a map shows of the place
+  under the pointer, for all layers, and **Show tooltips** brings it back. A click still
+  opens the pop-up. In the app your browser keeps the choice for every map, and the map
+  itself does not change.
+- Readers of a published or embedded map have that button too. In the Publish panel you
+  choose whether the page opens with **Tooltips** on or off and whether readers have the
+  **Tooltip button**. Both are on until you change them, also on maps you published before.
+  In the API they are `tooltips` and `tooltipButton` in `viewerControls`.
+- **Show tooltip**, a switch in a layer's **Tooltip** section, turns the tooltip of that
+  layer off for everybody. It took unticking every field.
 - On the **SQL** page, a query on a table that is not there names it, and says which name in
   your **Sources** you may have meant, or who has one of that name and how to write it. **Use
   that name** puts it into the query, and an undo takes it out again.

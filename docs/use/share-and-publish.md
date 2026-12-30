@@ -47,7 +47,7 @@ Only the project's owner shares it.
 
 You should see a line such as **Added Ana Diaz as Viewer.** and the person under **People with access**.
 
-The project appears on their **Projects** page, and its card shows your first name and their role. Dezfil sends no notice.
+The project appears on their **Projects** page, with your first name and their role. Dezfil sends no notice.
 
 You can add only people with an active account. An admin invites others on [Users](../self-host/users.md).
 
@@ -57,7 +57,7 @@ A role covers everything filed in the project, whoever owns it.
 
 | Action | Viewer | Editor |
 |---|---|---|
-| Open the project's maps, workflows and datasets | Yes. Maps open read-only, with zoom, north and fit | Yes. Maps open in the builder |
+| Open the project's maps, workflows and datasets | Yes. Maps open read-only | Yes. Maps open in the builder |
 | Query the project's datasets in **SQL**, download data, export the project | Yes | Yes |
 | Duplicate a map or workflow | Yes. The copy is yours, in no project | Yes. The copy is yours, filed in the project |
 | Change maps and workflows: layers, styles, legend, widgets, steps | No | Yes |
@@ -92,9 +92,9 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 ## Publish a map
 
-1. Open the map in the builder and click **Publish** at the top right.
+1. In the map builder, click **Publish** at the top right.
 2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
-3. Under **Opens in** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
+3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
 4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
@@ -107,12 +107,13 @@ A layer drawn as cells, such as hex bins, shares only the cells' computed values
 
 **Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get), with your choices.
 
-![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
+![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, Tooltips with On chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Tooltip button, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
-To change what readers get later, click **Published** at the top right. The link stays:
+To change what readers get later, click **Published**. The link stays:
 
 - **Opens in**: **Light** or **Dark**. It starts as the mode the app is in. A published map follows when you switch the app's theme in its builder.
-- **Readers can**: untick **3D tilt**, **Fit to data**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
+- **Tooltips**: **On** or **Off** when the page opens. Readers switch them with the **Tooltip button**.
+- **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
 
 To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, and the choices start anew.
 
@@ -141,8 +142,8 @@ On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share
 <iframe src="https://<YOUR_DEZFIL_ADDRESS>/v/<LINK_ID>?embed=1" width="100%" height="480" style="border:0" title="World cities" loading="lazy" allowfullscreen></iframe>
 ```
 
-- `?embed=1` shows the embedded view: the map with zoom, north and, while ticked, **Fit to data**, without 3D tilt, the basemap picker or the coordinates.
-- `width="100%"` fills the column. Change `height="480"` to suit your page.
+- `?embed=1` shows the embedded view: the map with zoom, north and, while ticked, **Fit to data** and the tooltip button, without 3D tilt, the basemap picker or the coordinates.
+- Change `height="480"` to suit your page.
 - A frame narrower than 900 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
 - Your edits reach the embed, and **Unpublish** takes it down too.
 
@@ -191,7 +192,7 @@ The zip holds the maps and workflows as JSON, without published links. Its datas
 
 **The person you want to add is not found: "No account with that name." or "No account with that email."** An invited person is found once they use their sign-in link.
 
-**The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**, such as `https://intranet.example.com`.
+**The embedded map does not show on your site.** Embedding is **Off**, or your site is not listed. Ask an admin for **Any site**, or to add your site's address under **Listed sites**.
 
 **Image is grayed out in the Export menu.** The view is too close to frame at the map's width. Zoom out, widen the map or use fullscreen.
 
