@@ -112,12 +112,12 @@ export async function drawnIn(map: Locator, colour: readonly number[]): Promise<
 export const expectGround = (map: Locator, ground: readonly number[]) =>
   expect.poll(async () => (await drawnIn(map, ground)).share, { message: `the map stands on rgb(${ground.join(", ")})` }).toBeGreaterThan(0.2);
 
-/** Waits until a preview shows its points: the interface's accent, let
+/** Waits until a preview shows its points: the colour of data, let
  * through by as much as the preview lets its ground through. */
 export async function expectPoints(map: Locator, ground: readonly number[]): Promise<void> {
-  const accent = await map.evaluate((element) => getComputedStyle(element).getPropertyValue("--accent").trim());
-  const ink = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(accent);
-  if (!ink) throw new Error(`The accent reads ${accent}.`);
+  const token = await map.evaluate((element) => getComputedStyle(element).getPropertyValue("--data-1").trim());
+  const ink = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(token);
+  if (!ink) throw new Error(`The colour of data reads ${token}.`);
   const point = ink.slice(1).map((channel, i) => Number.parseInt(channel, 16) * 0.85 + ground[i] * 0.15);
   await expect.poll(async () => (await drawnIn(map, point)).pixels, { message: "the data is drawn" }).toBeGreaterThan(20);
 }

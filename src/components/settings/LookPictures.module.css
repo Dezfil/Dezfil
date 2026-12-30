@@ -888,15 +888,15 @@
 }
 
 .dcArea {
-  fill: var(--accent);
+  fill: var(--data-1);
   fill-opacity: 0.28;
-  stroke: var(--accent);
+  stroke: var(--data-1);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 .dcPoint {
-  fill: var(--accent);
+  fill: var(--data-1);
 }
 
 .dcName {

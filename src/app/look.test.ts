@@ -61,7 +61,7 @@ const COLOR_TOKENS = ["--accent", "--accent-bright", "--accent-dim", "--accent-w
 /** What More contrast strengthens, in both themes. */
 const CONTRAST_TOKENS = ["--border", "--border-strong", "--divider", "--fg-faint", "--fg-muted"];
 /** Status and data colours: no pick ever sets one. */
-const NEVER = /^--(on-health|health|warn|danger|grp-|source-|note-|code-|verb-|graticule|entry-)/;
+const NEVER = /^--(on-health|health|data-|warn|danger|grp-|source-|note-|code-|verb-|graticule|entry-)/;
 
 const globalBlock = (selector: string) => GLOBALS.find(rule => rule.selector === selector)!;
 const GLOBAL_LIGHT = globalBlock(":root"), GLOBAL_DARK = globalBlock(':root[data-theme="dark"]');

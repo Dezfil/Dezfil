@@ -270,6 +270,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of, such as **Points**, on cards, on its page and in **Add layer**, and **Up to date** on a
   workflow, which has a tick. The interface's color is left for what you can press, where
   you are and what is running or live.
+- The shapes of your data have a color of their own, the teal that is the first of
+  Dezfil's colors for data, by day and by night: on a table's page, in SQL, in a workflow,
+  in **Set geometry** and on the cards. They had the interface's color, and changed with
+  the one you picked in **Appearance**. **Small maps on data cards** are drawn again, each
+  when its card is on the screen.
 
 ### Fixed
 

@@ -279,7 +279,7 @@ export function GeometryIcon({ kind }: { kind: GeometryKind }) {
 }
 
 /** Drawn geometry motif for a data card's preview strip — static art per
- * geometry family, in the accent ink (not a data render). A mixed table
+ * geometry family, in the colour of data (not a data render). A mixed table
  * draws exactly the families it holds, without labeling them. */
 export function DataMotif({ kinds }: { kinds: GeometryKind[] }) {
   const kind = kinds.length === 1 ? kinds[0] : null;
@@ -289,7 +289,7 @@ export function DataMotif({ kinds }: { kinds: GeometryKind[] }) {
       viewBox="0 0 280 92"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
-      style={{ color: "var(--accent)" }}
+      style={{ color: "var(--data-1)" }}
     >
       {/* Art stays in the strip's upper band (y ≤ 60 of 92, per the M2
           study) so the count reading below it is never obscured. */}
