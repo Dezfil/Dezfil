@@ -73,6 +73,9 @@ export function listCascades(scope: AccountScope, recipeId?: string, db: Databas
 export function activeCascade(scope: AccountScope, recipeId: string, db: Database = metadataDb()) {
   requireReachable(scope, "workflow", recipeId, db); return cascades.activeCascade(recipeId, db);
 }
+export function newestCascadeId(scope: AccountScope, recipeId: string, db: Database = metadataDb()) {
+  requireReachable(scope, "workflow", recipeId, db); return cascades.newestCascadeId(recipeId, db);
+}
 export function setMember(scope: AccountScope, id: string, stepId: string, update: Parameters<typeof cascades.setMember>[2], db: Database = metadataDb()) {
   db.transaction(() => {
     requireCascadeMember(scope, id, stepId, db);

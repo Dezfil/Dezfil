@@ -20,6 +20,7 @@ import {
   type CascadeRun,
   activeCascade,
   deleteCascade,
+  newestCascadeId,
   type MemberIdentity,
   readReachedCascade,
 } from "@/lib/metadata/owned-cascades";
@@ -242,6 +243,12 @@ function readStartedRun(scope: AccountScope, started: StartedRun): StartedRun {
   return { ...current, editRevision: started.editRevision };
 }
 
+function refuseWhileRunning(scope: AccountScope, recipeId: string, db = metadataDb()): void {
+  const active = activeCascade(scope, recipeId, db);
+  if (!active) return;
+  throw new ApiError("run_in_flight", `${publishedMessage("run_in_flight")} The run in flight is ${active.id}.`, 409);
+}
+
 export function recordUnderLock(scope: AccountScope, recipeId: string, kind: CascadeKind, members: MemberIdentity[], expectedRevision: unknown,
   stops: ReadonlyMap<string, Stop> = new Map()): StartedRun {
   assertStorageWritersOpen(); admitStorageWrite();
@@ -249,14 +256,7 @@ export function recordUnderLock(scope: AccountScope, recipeId: string, kind: Cas
   return db.transaction(() => {
     authorizedSteps(scope, { recipeId, members: members.map(member => member.stepId) });
     requireDocumentRevision(scope, { kind: "workflow", id: recipeId, action: "run", expectedRevision }, db);
-    const active = activeCascade(scope, recipeId, db);
-    if (active) {
-      throw new ApiError(
-        "run_in_flight",
-        `${publishedMessage("run_in_flight")} The run in flight is ${active.id}.`,
-        409,
-      );
-    }
+    refuseWhileRunning(scope, recipeId, db);
     const created = createCascade(scope, recipeId, kind, members, db);
     // What cannot run says so from the start. What only needs its result waits
     // and is told by the driver, like the followers of a member that failed.
@@ -270,9 +270,11 @@ export function recordUnderLock(scope: AccountScope, recipeId: string, kind: Cas
 export async function startCascade(scope: AccountScope, request: CascadeRequest): Promise<StartedRun> {
   // The caller's read is the sole start basis. Planning may await the parser,
   // but a changed document refuses rather than recomposing that intent.
-  metadataDb().transaction(() => {
+  const before = metadataDb().transaction(() => {
     authorizedSteps(scope, request);
     requireDocumentRevision(scope, { kind: "workflow", id: request.recipeId, action: "run", expectedRevision: request.expectedRevision });
+    refuseWhileRunning(scope, request.recipeId);
+    return newestCascadeId(scope, request.recipeId);
   })();
   const plan = await planCascade(scope, request);
   const cascade = metadataDb().transaction(() => {
@@ -281,6 +283,14 @@ export async function startCascade(scope: AccountScope, request: CascadeRequest)
     const planned = plan.members.map(member => member.stepId);
     if (request.members && (planned.length !== request.members.length || planned.some((id, i) => id !== request.members![i]))) {
       throw new ApiError("plan_changed", publishedMessage("plan_changed"), 409);
+    }
+    // The steps were checked one by one before this. A run that started in the
+    // meantime is the one of the two that counts, also when it has ended: its
+    // results are not what the steps were checked against.
+    refuseWhileRunning(scope, request.recipeId);
+    const newest = newestCascadeId(scope, request.recipeId);
+    if (newest !== null && newest !== before) {
+      throw new ApiError("run_in_flight", `Another run of this workflow started while this one was being prepared, so this one did not start. That run is ${newest}. Run again if you still need to.`, 409);
     }
     if (plan.refusal) throw plan.refusal;
     return recordUnderLock(scope, request.recipeId, plan.kind, plan.members, request.expectedRevision, plan.stops);

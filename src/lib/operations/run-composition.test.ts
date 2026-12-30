@@ -12,7 +12,7 @@ import { listCascades, type CascadeRun } from "@/lib/metadata/cascades";
 import { deleteTable, getTableByName } from "@/lib/metadata/tables";
 import { listJobs } from "@/lib/metadata/jobs";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
-import { cascadeSettled, planCascade, readCascade, startCascade } from "./cascade";
+import { cascadeSettled, planCascade, readCascade, startCascade, startSingleRun } from "./cascade";
 import * as admission from "./run-admission";
 import { resetLane } from "./lane";
 
@@ -170,4 +170,40 @@ describe("a step held back by whoever asks", () => {
     for (const [heldBack, status] of [[["nobody"], 404], ["only", 400], [[1], 400]] as const) expect((await post({ heldBack })).status).toBe(status);
     expect(listCascades(id)).toEqual([]);
   }, 120_000);
+});
+
+describe("two starts that race", () => {
+  it("yield one run and one refusal, also when the first run ends while the second is still being checked", async () => {
+    sql("SELECT name FROM stations", "names");
+    const admit = admission.admitOwned;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const checks = vi.spyOn(admission, "admitOwned").mockImplementationOnce(async (...asked) => { await held; return admit(...asked); });
+    const second = startCascade(testAccountScope(), basis());
+    const answer = expect(second).rejects.toMatchObject({ code: "run_in_flight", status: 409 });
+    await vi.waitFor(() => expect(checks).toHaveBeenCalled());
+    const first = await run();
+    expect(first.outcome).toBe("completed");
+    release();
+    await answer;
+    expect(listCascades(id).map((one) => one.id)).toEqual([first.id]);
+    // Asked again, it runs.
+    expect((await run()).outcome).toBe("completed");
+  });
+
+  it("do not hold back a run for one that was refused before it began", async () => {
+    const step = sql("SELECT name FROM stations", "names");
+    const wrong = buffer("stations", "wrong", -5);
+    const admit = admission.admitOwned;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const checks = vi.spyOn(admission, "admitOwned").mockImplementationOnce(async (...asked) => { await held; return admit(...asked); });
+    const second = startCascade(testAccountScope(), { ...basis(), fromStepId: step });
+    await vi.waitFor(() => expect(checks).toHaveBeenCalled());
+    await expect(startSingleRun(testAccountScope(), id, wrong, basis())).rejects.toBeInstanceOf(ApiError);
+    release();
+    const started = await second;
+    await cascadeSettled(started.id);
+    expect(readCascade(testAccountScope(), started.id).outcome).toBe("completed");
+  });
 });
