@@ -58,7 +58,7 @@ beforeEach(() => {
     }
     if (url === "/api/maps/m/publish") {
       return Response.json({ token: "token-owner", publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-        viewerControls: { tilt: true, fit: true, theme: true, basemap: true, coords: false } });
+        viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));

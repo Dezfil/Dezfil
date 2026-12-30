@@ -12,9 +12,10 @@ import { isLinkSecret, secretHash } from "./link-issuance.mjs";
  */
 export function workingLink(secret: string, db: Database, at: number): LinkRecord | null {
   const link = linkByHash(secretHash(secret), db);
-  if (!link || link.revoked_at !== null || link.consumed_at !== null || link.expires_at <= at) return null;
-  const account = getAccount(link.account_id, db);
-  return account && account.status !== "deactivated" ? link : null;
+  // Read for a dead link too, so that a closed account takes no other work, and no other time, than a used link.
+  const account = link && getAccount(link.account_id, db);
+  if (!link || !account || link.revoked_at !== null || link.consumed_at !== null || link.expires_at <= at) return null;
+  return account.status === "deactivated" ? null : link;
 }
 
 /** Whether somebody could redeem this link now. It reserves nothing. A text

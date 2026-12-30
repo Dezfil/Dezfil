@@ -1,5 +1,6 @@
 import { readApiFailure } from "../api";
 import { readAgain } from "../read-again";
+import { failureKind } from "../read-failure";
 import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state";
 import type { DashboardEndpoints } from "../widgets/use-widget-dashboard";
 import { asksAs, layerAddress, type ViewAddresses } from "./view-addresses";
@@ -17,7 +18,11 @@ export function publishedEndpoints(
   const answered = async <T>(asked: Promise<Response>): Promise<EndpointResult<T>> => {
     try {
       const r = await asked;
-      if (!r.ok) return { ok: false, error: await readApiFailure(r) };
+      if (!r.ok) {
+        const failure = await readApiFailure(r);
+        // Without the app's own words there is the status: busy, too slow, or neither.
+        return { ok: false, error: failure.unread ? { ...failure, code: failureKind({ status: r.status, code: null, words: null }) } : failure };
+      }
       return { ok: true, data: (await r.json()) as T };
     } catch {
       return { ok: false, error: NETWORK_FAILURE };

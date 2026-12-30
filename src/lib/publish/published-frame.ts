@@ -33,7 +33,7 @@ export function publishedFrame(
 ): PublishedFrame {
   // The authored default: earlier publications read dark. A
   // theme-following Auto basemap resolves by that default for the first
-  // render and ships both outcomes for the reader toggle; explicit choices
+  // render and ships both outcomes; explicit choices
   // and overridden Auto stay fixed. Kind and attribution need no per-theme
   // variants — Auto only moves between the bundled OpenFreeMap vector
   // styles, which share both.

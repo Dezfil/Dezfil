@@ -1543,6 +1543,8 @@
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
+      "src/components/viewer/FailedLayers.tsx :: TryAgain <Button.btn.tryAgain> {trying ? \"Trying again…\" : \"Try again\"}",
+      "src/components/viewer/PublishedFailed.tsx :: PublishedFailed <Button.btn.noticeButton> \"Try again\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <Button.btn.removeBtn> \"Remove node\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Cancel\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""

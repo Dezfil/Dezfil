@@ -8,11 +8,11 @@ export interface ReaderChoices {
 }
 
 /** The optional controls in the order they appear on the page: down the map's
- * own column, then the coordinates in the strip below. */
+ * own column, then the coordinates in the strip below. None is for light and
+ * dark: the page goes with the basemap a reader picks. */
 export const CONTROL_ROWS: readonly { key: keyof ViewerControls; label: string }[] = [
   { key: "tilt", label: "3D tilt" },
   { key: "fit", label: "Fit to data" },
-  { key: "theme", label: "Light / dark" },
   { key: "basemap", label: "Basemap picker" },
   { key: "coords", label: "Cursor coordinates" },
 ];

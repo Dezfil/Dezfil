@@ -8489,7 +8489,7 @@
               },
               "viewerControls": {
                 "type": "object",
-                "description": "Which optional reader controls a publication exposes. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+                "description": "Which optional reader controls a publication is to expose. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
                 "properties": {
                   "tilt": {
                     "type": "boolean",
@@ -8499,17 +8499,18 @@
                     "type": "boolean",
                     "description": "The fit-to-data button."
                   },
-                  "theme": {
-                    "type": "boolean",
-                    "description": "The reader's light/dark toggle."
-                  },
                   "basemap": {
                     "type": "boolean",
-                    "description": "The basemap picker."
+                    "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
                   },
                   "coords": {
                     "type": "boolean",
                     "description": "The cursor coordinate readout in the attribution strip."
+                  },
+                  "theme": {
+                    "type": "boolean",
+                    "deprecated": true,
+                    "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
                   }
                 }
               },
@@ -8533,7 +8534,7 @@
           },
           "viewerControls": {
             "type": "object",
-            "description": "Which optional reader controls a publication exposes. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+            "description": "Which optional reader controls a publication is to expose. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
             "properties": {
               "tilt": {
                 "type": "boolean",
@@ -8543,17 +8544,18 @@
                 "type": "boolean",
                 "description": "The fit-to-data button."
               },
-              "theme": {
-                "type": "boolean",
-                "description": "The reader's light/dark toggle."
-              },
               "basemap": {
                 "type": "boolean",
-                "description": "The basemap picker."
+                "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
               },
               "coords": {
                 "type": "boolean",
                 "description": "The cursor coordinate readout in the attribution strip."
+              },
+              "theme": {
+                "type": "boolean",
+                "deprecated": true,
+                "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
               }
             }
           }
@@ -8631,17 +8633,18 @@
                 "type": "boolean",
                 "description": "The fit-to-data button."
               },
-              "theme": {
-                "type": "boolean",
-                "description": "The reader's light/dark toggle."
-              },
               "basemap": {
                 "type": "boolean",
-                "description": "The basemap picker."
+                "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
               },
               "coords": {
                 "type": "boolean",
                 "description": "The cursor coordinate readout in the attribution strip."
+              },
+              "theme": {
+                "type": "boolean",
+                "deprecated": true,
+                "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
               }
             }
           }

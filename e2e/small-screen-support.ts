@@ -139,7 +139,7 @@ export function partsOf(page: Page): Promise<Part[]> {
     each("[data-layer-retry]", () => "retry");
     each("[data-viewer-card]", () => "the card");
     // A button that belongs to a part is that part's, not the map's.
-    return found.filter((p) => !(p.group === "buttons" && !/^button (Zoom|Point north|Tilt|Back to flat|Fit|Switch to|Basemap)/.test(p.name)));
+    return found.filter((p) => !(p.group === "buttons" && !/^button (Zoom|Point north|Tilt|Back to flat|Fit|Basemap)/.test(p.name)));
   });
 }
 

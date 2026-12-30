@@ -54,7 +54,7 @@ export const MAP_PREVIEW_PATHS = {
           required: false,
           style: "deepObject",
           explode: true,
-          schema: { $ref: "#/components/schemas/ViewerControls" },
+          schema: { $ref: "#/components/schemas/ViewerControlsInput" },
           description:
             "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In " +
             "the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown " +

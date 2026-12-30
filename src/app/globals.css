@@ -400,6 +400,15 @@ button:disabled {
   background-color: var(--border-strong);
 }
 
+/* Where nothing but the bar says that there is more, it is always there. */
+[data-bar-stays] {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+[data-bar-stays]::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+}
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }

@@ -140,7 +140,7 @@ function viewOn(key: BasemapKey | null, theme: "light" | "dark" = "dark", opts: 
     basemapKind: key === "satellite" && !custom ? "imagery" : "vector",
     basemapAttribution: key === "satellite" ? SATELLITE.attribution : BUILT_IN_ATTRIBUTION,
     basemapLayers: null, note: null, legendCorner: null, legendOrder: null, timeline: null, layers: [], widgets: [],
-    viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+    viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   } as unknown as ViewData;
 }
 
@@ -165,7 +165,6 @@ async function published(view: ViewData, opts: { embedded?: boolean; basemaps?: 
   return {
     canvas: () => canvas.props!,
     labels: () => canvas.props!.labels as Labels,
-    toggleTheme: () => flush(() => button((b) => /^Switch to (light|dark) theme$/.test(b.getAttribute("aria-label") ?? "")).click()),
     pick: async (label: string) => {
       await flush(() => button((b) => b.getAttribute("aria-label") === "Basemap").click());
       await flush(() => button((b) => b.textContent === label).click());
@@ -236,7 +235,7 @@ describe("the tone an image hands its labels", () => {
 });
 
 describe("the tone a published map hands its labels", () => {
-  it("is the basemap's own: dark on Satellite imagery under the reader's light theme", async () => {
+  it("is the basemap's own: dark on Satellite imagery on a page published in Light", async () => {
     const reader = await published(viewOn("satellite", "light"));
     expect(reader.labels()).toEqual({ face: "archivo", tone: "dark", theme: "light" });
   });
@@ -245,22 +244,24 @@ describe("the tone a published map hands its labels", () => {
     const reader = await published(viewOn("dark", "dark"));
     expect(reader.labels().tone).toBe("dark");
     await reader.pick("Streets");
-    expect(reader.labels()).toEqual({ face: "archivo", tone: "light", theme: "dark" });
-  });
-
-  it("follows the reader's theme switch on Auto, at once", async () => {
-    const reader = await published(viewOn(null, "dark"));
-    expect(reader.labels()).toEqual({ face: "archivo", tone: "dark", theme: "dark" });
-    await reader.toggleTheme();
     expect(reader.labels()).toEqual({ face: "archivo", tone: "light", theme: "light" });
   });
 
-  it("takes the reader's theme on the map's own custom style", async () => {
+  it("is the author's on Auto, and again once the reader picks Auto", async () => {
+    const reader = await published(viewOn(null, "dark"));
+    expect(reader.labels()).toEqual({ face: "archivo", tone: "dark", theme: "dark" });
+    await reader.pick("Light");
+    expect(reader.labels()).toEqual({ face: "archivo", tone: "light", theme: "light" });
+    await reader.pick("Auto");
+    expect(reader.labels()).toEqual({ face: "archivo", tone: "dark", theme: "dark" });
+  });
+
+  it("takes the page's on the map's own custom style", async () => {
     const reader = await published(viewOn("dark", "light", { custom: true }));
     expect(reader.labels().tone).toBe("light");
   });
 
-  it("takes the reader's theme on the deployment's own style pinning Auto", async () => {
+  it("takes the page's on the deployment's own style pinning Auto", async () => {
     const reader = await published(viewOn(null, "light", { pinned: true }));
     expect(reader.labels().tone).toBe("light");
   });

@@ -1,9 +1,10 @@
 import { firstName } from "@/lib/first-name";
-import { failureKind, saysNotFound, type FailureFacts, type FailureKind } from "./read-failure";
+import { failureKind, saysNotFound, type FailureFacts } from "./read-failure";
 import { pickedProject, SCOPE_READS, unreachedProjects, type ProjectScope } from "./scope/model";
 import type { KnownScopes } from "./scope/use-scope-world";
 import type { Async } from "./ui/AsyncState";
 import type { ListShown } from "./ui/ListArea";
+import { HAPPENED } from "./what-happened";
 
 /**
  * What a list page says in place of its list, page by page, and which of its
@@ -127,13 +128,6 @@ const WORDS = {
 } satisfies Record<string, PageWords>;
 
 export type ListPage = keyof typeof WORDS;
-
-const HAPPENED: Record<FailureKind, string> = {
-  silent: "The server can't be reached. Check your connection, then try again.",
-  busy: "The server is busy. Try again in a moment.",
-  slow: "The server did not answer in time. Try again in a moment.",
-  other: "Something went wrong on the server. Try again in a moment.",
-};
 
 /** Where a list page stands. */
 export interface ListAt {

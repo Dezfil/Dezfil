@@ -59,7 +59,7 @@ describe("loading and failed, page by page", () => {
 
 describe("what happened", () => {
   it.each([
-    ["no answer at all", { status: null, code: null, words: null }, "The server can't be reached. Check your connection, then try again.", null],
+    ["no answer at all", { status: null, code: null, words: null }, "The server can’t be reached. Check your connection, then try again.", null],
     ["busy, with words", { status: 503, code: "ingress_unavailable", words: "Not yet." }, "The server is busy. Try again in a moment.", "Not yet."],
     ["busy, without a word", { status: 503, code: null, words: null }, "The server is busy. Try again in a moment.", "Request failed (503)"],
     ["too long", { status: 504, code: null, words: null }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
@@ -198,7 +198,7 @@ describe("a map that is opened", () => {
   });
 
   it.each([
-    ["no answer at all", { status: null, code: null, words: null }, "The server can't be reached. Check your connection, then try again.", null],
+    ["no answer at all", { status: null, code: null, words: null }, "The server can’t be reached. Check your connection, then try again.", null],
     ["busy", { status: 503, code: null, words: "Not yet." }, "The server is busy. Try again in a moment.", "Not yet."],
     ["too long", { status: 504, code: null, words: null }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
     ["anything else", {}, "Something went wrong on the server. Try again in a moment.", "The store is closed."],
