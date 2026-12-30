@@ -34,6 +34,8 @@ export interface RunPlan {
   steps?: PlannedStep[];
   /** The steps this page held back when it asked. */
   heldBack?: string[];
+  /** The version this page's own changes stood on when it asked. */
+  basis?: string;
 }
 
 /** One member of a plan, as the server composed it. */
@@ -47,9 +49,9 @@ export interface PlannedStep {
   stoppedReason: string | null;
 }
 
-/** What a run is asked for. `heldBack` names the steps the plan it was
- * confirmed on held back, where there was one. */
-export interface RunAsk { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean; heldBack?: string[] }
+/** What a run is asked for. `heldBack` and `basis` are those of the plan it
+ * was confirmed on, where there was one. */
+export interface RunAsk { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean; heldBack?: string[]; basis?: string }
 
 /** Why a plan could not be made. Planning starts nothing. */
 export interface PlanRefusal { refused: string; code: string; retryable: boolean }
@@ -353,7 +355,7 @@ class Runner implements WorkflowRunner {
     if (wrong) return { refused: `Couldn't save the change, so nothing started. ${wrong}`, code: "save_failed", retryable: false };
     const readPlan = async (): Promise<RunPlan | PlanRefusal> => {
       if (this.document.stale) return { refused: this.document.haltMessage, code: "stale_revision", retryable: false };
-      const heldBack = [...this.heldBack().keys()];
+      const heldBack = [...this.heldBack().keys()], basis = this.document.revision;
       const result = await call(`/api/recipes/${this.id}/runs`,
         { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run");
       if (!result.ok) {
@@ -363,7 +365,7 @@ class Runner implements WorkflowRunner {
       const body = result.body as { plan: RunPlan & { refusal?: { code: string; message: string } | null }; editRevision?: string };
       const { refusal, ...plan } = body.plan;
       if (refusal) return { refused: refusal.message, code: refusal.code, retryable: false };
-      return { ...plan, heldBack, ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
+      return { ...plan, heldBack, ...(basis ? { basis } : {}), ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
@@ -430,14 +432,14 @@ class Runner implements WorkflowRunner {
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (blocked) return blocked;
-    const { editRevision, preview, heldBack: planned, ...input } = request;
+    const { editRevision, preview, heldBack: planned, basis = beforeSaving, ...input } = request;
     const held = this.heldBack(), wrong = input.fromStepId && held.get(input.fromStepId);
     if (wrong) return { kind: "save_failed", message: wrong };
     // A plan can already include somebody else's change while the page's own
-    // edits keep the version they were made on. Only a save during this
-    // barrier can invalidate that preview locally; the server checks the
-    // version it was planned on.
-    const savedMeanwhile = preview && editRevision && this.document.revision !== beforeSaving && editRevision !== this.document.revision;
+    // edits keep the version they were made on. Only a save of this page's
+    // own, since it asked or during this barrier, can invalidate that preview
+    // locally; the server checks the version it was planned on.
+    const savedMeanwhile = preview && editRevision && this.document.revision !== basis && editRevision !== this.document.revision;
     // So can a value that turned out wrong: the question said its step runs.
     if (savedMeanwhile || (planned && (planned.length !== held.size || planned.some((id) => !held.has(id))))) {
       return { kind: "refused", code: "plan_changed", message: "The workflow changed while saving. Check the run again.", retryable: false };

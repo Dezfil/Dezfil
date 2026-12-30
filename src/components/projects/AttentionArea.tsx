@@ -10,11 +10,12 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { PlayIcon } from "../ui/icons";
 import {
   RunConfirmDialog,
+  planRows,
   type PlanRow,
 } from "../workflow-canvas/RunConfirmDialog";
 import { useRunConfirm } from "../workflow-canvas/use-run-confirm";
 import { useWorkflowRun } from "../workflow-canvas/use-workflow-run";
-import { makesFirstCopy, otherOwner, writtenDataset, type Whose } from "../workflow-canvas/whose-results";
+import { makesFirstCopy, otherOwner, type Whose } from "../workflow-canvas/whose-results";
 import { nodeWord, type WorkflowListing } from "../workflow-model";
 import type { AttentionRow } from "./home-model";
 import styles from "./ProjectHome.module.css";
@@ -121,15 +122,7 @@ function AttentionRun({
   const rows: PlanRow[] = useMemo(() => {
     if (!confirm) return [];
     const steps = new Map((workflow?.steps ?? []).map((s) => [s.id, s]));
-    return confirm.plan.members.map((id) => {
-      const step = steps.get(id);
-      return {
-        id,
-        label: step ? opLabel(step.operation) : id,
-        dataset: step ? writtenDataset(step, whose) : "",
-        current: step?.conditions.includes("current") ?? false,
-      };
-    });
+    return planRows(confirm.plan, (id) => steps.get(id), (step) => opLabel(step.operation), whose);
   }, [confirm, workflow, opLabel, whose]);
 
   if (hidden && !failure) return null;

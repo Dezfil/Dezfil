@@ -479,6 +479,67 @@ test("a slow statement: waiting and running across the tiles, the unsettled memb
   expect(unexpected).toEqual([]);
 });
 
+test("one wrong step: the question says so, Run all runs the rest, and a wrong value only typed stops no other node", async ({ page }) => {
+  const consoleErrors = trackConsole(page);
+  await seed(page);
+  const id = await newRecipe(page, `One wrong ${runId}`);
+  const near = `${stations}_near`, needs = `${stations}_needs`, free = `${stations}_free`;
+  const wrong = ((await readThenWriteBrowserSetup(page, `/api/recipes/${id}`, () => ({ method: "POST", path: `/api/recipes/${id}/steps`, body: { operation: "buffer", parameters: { input: stations, distance: 100, name: near } } })).then(result => result.json)).step as { id: string }).id;
+  const reader = await addSql(page, id, `SELECT name FROM ${near}`, needs);
+  const other = await addSql(page, id, `SELECT name FROM ${stations}`, free);
+  await page.goto(`/workflows/${id}`);
+  await settled(page);
+  const rows = confirmDialog(page).locator("[data-plan-list] li");
+  const words = confirmDialog(page).locator("small").first();
+  const tables = async () => (await api(page, "GET", "/api/tables")).json as unknown as { name: string }[];
+  const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
+  await test.step("typed and not saved: another node runs, Run all leaves the node and its reader out, the value stays", async () => {
+    await selectTile(page, near);
+    await distance.fill("-5");
+    await expect(panel(page).locator("[data-bounds-problem='distance']")).toBeVisible();
+    await panel(page).locator("[data-run-node]").click();
+    await expect(panel(page).locator("[data-run-refusal]")).toContainText("Fix the distance first");
+    await selectTile(page, free);
+    await panel(page).locator("[data-run-node]").click();
+    await expect(dock(page)).toHaveText("Completed · 1 node", { timeout: 60_000 });
+    await runAll(page).click();
+    await expect(words).toHaveText("1 node runs. SQL step is up to date and runs again. Buffer, SQL step cannot run.");
+    await expect(rows.nth(0)).toContainText("A value typed for this step is wrong and is not saved.");
+    await expect(rows.nth(1)).toContainText(`It needs ${near}, which does not run.`);
+    await confirmDialog(page).getByRole("button", { name: "Run 1 node" }).click();
+    await expect(dock(page)).toHaveText("Partly completed · 1 of 3 succeeded", { timeout: 60_000 });
+    const run = (await listRuns(page, id))[0];
+    expect(run.members.map((m) => [m.stepId, m.state, m.stoppedBy])).toEqual([[wrong, "not_run", "held_back"], [reader, "not_run", wrong], [other, "succeeded", null]]);
+    expect((await tables()).some((t) => t.name === near || t.name === needs)).toBe(false);
+    await selectTile(page, near);
+    await expect(distance).toHaveValue("-5");
+  });
+  await test.step("corrected, everything runs, the waiting change with it", async () => {
+    await distance.fill("150");
+    await expect.poll(async () => ((await readRecipe(page, id)).steps[0].parameters as Json).distance).toBe(150);
+    await runAll(page).click();
+    await confirmDialog(page).getByRole("button", { name: "Run 3 nodes" }).click();
+    await expect(dock(page)).toHaveText("Completed · 3 nodes", { timeout: 60_000 });
+    await distance.fill("200");
+    await expect(member(page, near)).toHaveAttribute("data-state", "edited");
+    await runAll(page).click();
+    await expect(words).toContainText("Buffer was changed and runs with the change.");
+    await expect(rows.nth(0)).toHaveAttribute("data-changed", "true");
+    await confirmDialog(page).locator("[data-cancel-run]").click();
+  });
+  await test.step("a table that is gone: the question names the node and the table; with nothing left to run, nothing starts", async () => {
+    await ok(page, "DELETE", `/api/tables/${stations}`);
+    const before = (await listRuns(page, id)).length;
+    await page.reload();
+    await settled(page);
+    await runAll(page).click();
+    await expect(page.locator("[data-save-status-corner] [data-run-refusal]")).toContainText(`No step can run, so nothing started. The first is "${near}" (Buffer)`);
+    await expect(confirmDialog(page)).toHaveCount(0);
+    expect(await listRuns(page, id)).toHaveLength(before);
+  });
+  expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
+});
+
 // written for the supervising session's browser subagent. These journey
 // steps are run by that subagent; verification names the red baseline and
 // the required green/output evidence separately.

@@ -4,7 +4,7 @@ import { HookHarness } from "./hook-harness";
 import { useRunConfirm } from "./use-run-confirm";
 import { useWorkflowRun } from "./use-workflow-run";
 import { WorkflowDocument } from "./workflow-document";
-import { RecipeEditor } from "./use-recipe-edits";
+import { RecipeEditor, savesForRun } from "./use-recipe-edits";
 import { LayoutSaveCoordinator } from "./layout-save-coordinator";
 import { wire } from "./fetch-wire";
 
@@ -103,4 +103,28 @@ it("asks again when an accepted pending save changes a confirmation preview", as
   expect(await starting).toMatchObject({ kind: "refused", code: "plan_changed" });
   expect(document.stale).toBe(false);
   expect(w.pending("POST", "/api/recipes/w/runs")).toHaveLength(0);
+});
+
+it("asks again when the page's own change was saved between the question and the confirmation", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const document = new WorkflowDocument("w"); document.accept({ editRevision: "before" });
+  const editor = new RecipeEditor("w", { onAccepted() {}, onState() {} }, { lockReason: () => null, say() {} }, document);
+  const h = new HookHarness(() => useWorkflowRun("w", { ...savesForRun(editor), onRecipeChanged: async () => true, onTablesChanged: async () => true, onRunSeen() {} }, document));
+  const flow = new HookHarness(() => useRunConfirm({ runner: h.value }));
+  cleanups.push(() => { flow.unmount(); h.unmount(); });
+  w.pending("GET", "/api/recipes/w/runs")[0].ok({ runs: [] });
+  // Asked while the last typed value still waits for its moment to be sent.
+  const asking = flow.value.askRun(null); await w.settle();
+  w.pending("POST", "/api/recipes/w/runs")[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"] }, editRevision: "before" });
+  await asking; flow.render();
+  const edit = editor.edit("a", { sql: "SELECT 99" });
+  w.pending("PATCH", "/api/recipes/w/steps/a")[0].ok({ step: { id: "a", parameters: { sql: "SELECT 99" } }, editRevision: "after" });
+  await edit;
+  const confirming = flow.value.confirmRun(); await w.settle();
+  const again = w.pending("POST", "/api/recipes/w/runs");
+  expect(again.map((call) => call.body)).toEqual([{ plan: true }]);
+  again[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"] }, editRevision: "after" });
+  await confirming; flow.render();
+  expect(flow.value.confirm).toMatchObject({ plan: { editRevision: "after" }, notice: "The workflow changed while saving. Check the run again." });
+  expect(document.stale).toBe(false);
 });

@@ -78,6 +78,7 @@ export function useRunConfirm(opts: {
         fromStepId: from?.id,
         members: plan.members,
         preview: plan.preview,
+        basis: plan.basis,
         ...(plan.editRevision ? { editRevision: plan.editRevision } : {}),
       });
       if (outcome.kind === "refused")
@@ -102,6 +103,7 @@ export function useRunConfirm(opts: {
       members: confirm.plan.members,
       preview: confirm.plan.preview,
       heldBack: confirm.plan.heldBack,
+      basis: confirm.plan.basis,
       ...(confirm.plan.editRevision ? { editRevision: confirm.plan.editRevision } : {}),
     });
     setConfirming(false);
