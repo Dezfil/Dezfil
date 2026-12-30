@@ -164,6 +164,17 @@ describe("one bounded run of the tiler", () => {
     expect(statSync(output).size).toBeGreaterThan(0);
   });
 
+  it("puts its temporary files beside its output, and says which process it is", async () => {
+    const { input, output } = points(), told = path.join(dir, "told"), program = path.join(dir, "telling");
+    writeFileSync(program, `#!/bin/sh\necho "$$ $@" > '${told}'\n`, { mode: 0o755 });
+    process.env.DEZFIL_TIPPECANOE = program;
+    const started: number[] = [];
+    expect(await runTiler(input, output, 30_000, undefined, (pid) => started.push(pid))).toEqual({ ok: true });
+    const [pid, ...given] = readFileSync(told, "utf8").trim().split(" ");
+    expect(started).toEqual([Number(pid)]);
+    expect(given[given.indexOf("-t") + 1]).toBe(path.dirname(output));
+  });
+
   it("ends a program that ignores the stop once its time is up, and returns only once it is gone", async () => {
     const { input, output } = points();
     const program = stubborn();

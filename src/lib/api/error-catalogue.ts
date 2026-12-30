@@ -103,6 +103,8 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
   tile_build_timeout:
     "A tile-build stage exceeded the configured tile-build timeout.",
+  tile_build_too_large:
+    "Preparing the layer's tiles took more disk space than this instance allows for one layer.",
   render_cap_exceeded:
     "The layer's result exceeds the inline render cap; tiled rendering is unavailable for this geometry or configuration.",
   tiler_unavailable:

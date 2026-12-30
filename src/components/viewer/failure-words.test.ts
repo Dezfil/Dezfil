@@ -28,6 +28,7 @@ describe("why a layer is not on the map", () => {
     ["render_cap_exceeded", "grey", TOO_LARGE, false],
     ["render_bytes_exceeded", "grey", TOO_LARGE, false],
     ["tiler_unavailable", "grey", TOO_LARGE, false],
+    ["tile_build_too_large", "grey", TOO_LARGE, false],
     ["tile_build_failed", "red", NOT_PREPARED, true],
     ["query_timeout", "red", TOO_LONG, true],
     ["query_memory_exceeded", "red", FAULT, true],

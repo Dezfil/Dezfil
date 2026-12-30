@@ -37,6 +37,7 @@ import {
   untrackBuildInputs,
 } from "./evidence";
 import { exportGeoJsonSeq } from "./export";
+import { TileBuildTooLarge, watchSize, type SizeWatch } from "./size-watch";
 import { runTiler } from "./tiler";
 import {
   ensureTileDirs,
@@ -89,7 +90,7 @@ export interface TileStatus {
   builtAt?: string;
   /** Present when failed. */
   error?: string;
-  errorCode?: "storage_full" | "storage_exhausted";
+  errorCode?: "storage_full" | "storage_exhausted" | "tile_build_too_large";
 }
 
 /** The fingerprint covers the effective query AND the dataset identities
@@ -172,7 +173,15 @@ const pending = pendingHost[pendingKey] ??= new Map<string, { access: TileAccess
  * that does end the engine is not built at every look; where it had no call
  * under way, not at all. */
 const failuresKey = Symbol.for("dezfil.tile-failures");
-interface BuildFailure { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted"; until?: number }
+interface BuildFailure { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted" | "tile_build_too_large"; until?: number;
+  /** The disk space it was held to: with more, it may succeed. */
+  limitBytes?: number }
+/** Whether what failed the attempt still stands in the way of another. */
+function stillStands(failure: BuildFailure): boolean {
+  if (failure.until !== undefined) return Date.now() < failure.until;
+  if (failure.limitBytes !== undefined) return limits.tileBuildMaxBytes <= failure.limitBytes;
+  return !failure.errorCode || readStorageState().full;
+}
 const failuresHost = globalThis as typeof globalThis & { [failuresKey]?: Map<string, BuildFailure> };
 const failures = failuresHost[failuresKey] ??= new Map<string, BuildFailure>();
 /** How long a build is held to a failure it may not have caused: the engine
@@ -218,8 +227,8 @@ export async function tileBuildsSettled(): Promise<void> {
 
 /** The layer's tiler run, under the tile-build timeout, said as the
  * layer's own build message when it fails. */
-async function runTippecanoe(input: string, output: string, signal: AbortSignal): Promise<void> {
-  const run = await runTiler(input, output, limits.tileBuildTimeoutMs, signal);
+async function runTippecanoe(input: string, output: string, signal: AbortSignal, size: SizeWatch): Promise<void> {
+  const run = await runTiler(input, output, limits.tileBuildTimeoutMs, signal, size.program).finally(() => size.program(undefined));
   if (signal.aborted) throw signal.reason;
   if (run.ok) return;
   if (/no space left on device/i.test(run.detail ?? "")) throw storageExhausted();
@@ -266,6 +275,7 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
   );
   const exportFile = path.join(scratchBase, "layer.geojsonl");
   const archiveFile = path.join(scratchBase, "layer.pmtiles");
+  const size = watchSize(scratchBase, (reason) => attempt.stop.abort(reason));
   try {
     ensureTileDirs();
     // A queued attempt may have been deleted before its turn reached the
@@ -286,9 +296,13 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
     ));
     bindDeletionDatasets(inputs.datasets.map(input => input.id));
     trackBuildInputs(attempt.id, input.layerId, inputs);
+    await size.check();
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
-    await runTippecanoe(exportFile, archiveFile, attempt.signal);
+    await runTippecanoe(exportFile, archiveFile, attempt.signal, size);
+    // Both files stand complete here, and nothing is waited for between this
+    // look and the archive's move into place.
+    await size.check();
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
     // The record names the data the archive actually holds.
@@ -318,6 +332,7 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
         generation: attempt.generation,
         error: failure instanceof Error ? failure.message : "The build failed.",
         ...(isStorageExhausted(failure) ? { errorCode: "storage_exhausted" as const } : {}),
+        ...(failure instanceof TileBuildTooLarge ? { errorCode: "tile_build_too_large" as const, limitBytes: failure.limitBytes } : {}),
         ...(part === "among" ? { until: Date.now() + DOUBTED_FAILURE_MS } : {}),
       });
       try {
@@ -329,6 +344,7 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
       }
     }
   } finally {
+    size.close();
     untrackBuildInputs(attempt.id);
     // Both programs are gone by now. What cannot be removed goes at the next
     // start, with the rest of the scratch.
@@ -448,7 +464,7 @@ export function ensureTiles(access: TileAccess, input: TileBuildInput): TileStat
 
   const failure = failures.get(key);
   if (failure && failure.fingerprint === fingerprint && failure.generation === generation(input.layerId)) {
-    if (failure.until === undefined ? !failure.errorCode || readStorageState().full : Date.now() < failure.until) return { state: "failed", error: failure.error, ...(failure.errorCode ? { errorCode: failure.errorCode } : {}) };
+    if (stillStands(failure)) return { state: "failed", error: failure.error, ...(failure.errorCode ? { errorCode: failure.errorCode } : {}) };
     failures.delete(key);
   }
 

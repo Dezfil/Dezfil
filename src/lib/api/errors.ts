@@ -80,6 +80,7 @@ export type ErrorCode =
   | "query_engine_ended"
   | "query_result_too_large"
   | "tile_build_timeout"
+  | "tile_build_too_large"
   | "render_cap_exceeded"
   | "tiler_unavailable"
   | "tile_build_failed"

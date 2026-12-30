@@ -461,6 +461,15 @@
             "maximum": 100000,
             "description": "Rows shown in results. Row cap for result previews. Null clears the stored value."
           },
+          "tileBuildMaxMb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1024000,
+            "description": "Disk space to prepare a layer. The most disk space the server may take while it prepares one large layer for the map; above it the layer is not drawn and says why. Null clears the stored value."
+          },
           "exportRenderTimeoutS": {
             "type": [
               "integer",

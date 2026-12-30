@@ -8546,6 +8546,21 @@
       "roots": [
         "tiles/scratch/*.*"
       ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.closed": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.pid": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.timer": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
     }
   },
   "files": {
