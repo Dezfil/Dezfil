@@ -24,7 +24,8 @@ function words({ months, days, micros }: Interval): string {
   return parts.filter(([count]) => Number(count) !== 0).map(([count, unit]) => amount(count, unit)).join(" ") || "0 seconds";
 }
 
-/** A row's time difference in words; null for every other value. */
+/** The words for a value with a time difference's three parts; null for every
+ * other value. */
 export function intervalWords(value: unknown): string | null {
   if (typeof value !== "object" || value === null || Object.keys(value).length !== 3) return null;
   const { months, days, micros } = value as Record<string, unknown>;
@@ -44,9 +45,54 @@ export function readsIntervals(text: string): string {
   return words({ months: Number(years) * 12 + Number(months), days: Number(days), micros: sign ? -clock : clock });
 }
 
-/** A cell's text: a time difference in words, anything else as it spells itself. */
-export const cellText = (value: unknown): string => intervalWords(value) ?? String(value);
+/** Names and values in quotes, in the engine's text of a type. */
+const QUOTED = /"(?:[^"]|"")*"|'(?:[^']|'')*'/g;
+const holdsIntervals = (type: string) => /\bINTERVAL\b/.test(type.replace(QUOTED, ""));
 
-/** A list or a row as JSON, the time differences within it in words. */
-export const jsonText = (value: unknown, indent?: number): string =>
-  JSON.stringify(value, (_key, inner: unknown) => intervalWords(inner) ?? inner, indent);
+/** What stands between a type's brackets, cut at its own commas. */
+function parts(within: string): string[] {
+  const found = [""];
+  let depth = 0;
+  for (const [piece] of within.matchAll(new RegExp(`${QUOTED.source}|[^]`, "g"))) {
+    depth += piece === "(" ? 1 : piece === ")" ? -1 : 0;
+    if (piece === "," && depth === 0) found.push(""); else found[found.length - 1] += piece;
+  }
+  return found.map((part) => part.trim());
+}
+
+/** The type of each field of a row, by the field's name. */
+const fieldTypes = (within: string) => new Map(parts(within).flatMap((part): [string, string][] => {
+  const field = /^(?:"((?:[^"]|"")*)"|(\S+))\s+(.+)$/s.exec(part);
+  return field ? [[field[1]?.replaceAll('""', '"') ?? field[2], field[3]]] : [];
+}));
+
+/**
+ * A value with each time difference in it as words, a list, a row and a map
+ * in their own shape. Where they are is for the column's type to say: a row
+ * of somebody's own can have the same three parts. Only a value whose type
+ * nobody names is read by its parts.
+ */
+function inWords(value: unknown, type?: string): unknown {
+  if (typeof value !== "object" || value === null || (type !== undefined && !holdsIntervals(type))) return value;
+  const list = type === undefined ? null : /^(.*)\[\d*\]$/s.exec(type);
+  if (type === undefined || type === "INTERVAL") {
+    const words = intervalWords(value);
+    if (words !== null) return words;
+  }
+  const [, kind, within = ""] = (!list && type && /^(STRUCT|MAP|UNION)\((.*)\)$/s.exec(type)) || [];
+  if (Array.isArray(value)) {
+    const [key, held] = kind === "MAP" ? parts(within) : [];
+    const each = held === undefined ? list?.[1] : `STRUCT(key ${key}, value ${held})`;
+    return value.map((item) => inWords(item, each));
+  }
+  const fields = kind === undefined ? new Map<string, string>() : fieldTypes(within);
+  const typeOf = (name: string) => fields.get(kind === "UNION" && name === "value" ? String((value as { tag?: unknown }).tag) : name);
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, inWords(item, typeOf(name))]));
+}
+
+/** A cell's text by its column's type: a time difference in words, a list, a
+ * row or a map as JSON, anything else as it spells itself. */
+export function cellText(value: unknown, type?: string, indent?: number): string {
+  const said = inWords(value, type?.trim());
+  return typeof said === "object" && said !== null ? JSON.stringify(said, null, indent) : String(said);
+}

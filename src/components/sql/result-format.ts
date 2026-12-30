@@ -1,4 +1,4 @@
-import { intervalWords, jsonText } from "@/lib/interval-text";
+import { cellText } from "@/lib/interval-text";
 
 /**
  * Cell formatting for the console's result table. The query operation
@@ -48,8 +48,8 @@ export function geometryLabel(g: GeoJsonGeometry): string {
 
 /** The text a cell shows, and whether it is null / numeric / geometry. The
  * digits are plain: a column that is known to hold numbers has its own way
- * to show them (number-column.ts). */
-export function formatCell(value: unknown): {
+ * to show them (number-column.ts). `type` is the column's. */
+export function formatCell(value: unknown, type?: string): {
   text: string;
   kind: "null" | "number" | "geometry" | "text";
 } {
@@ -68,10 +68,8 @@ export function formatCell(value: unknown): {
         : "text",
     };
   }
-  const interval = intervalWords(value);
-  if (interval !== null) return { text: interval, kind: "text" };
   try {
-    return { text: jsonText(value), kind: "text" };
+    return { text: cellText(value, type), kind: "text" };
   } catch {
     return { text: String(value), kind: "text" };
   }
@@ -79,13 +77,11 @@ export function formatCell(value: unknown): {
 
 /** The whole value for the cell peek: a time difference in words, geometry
  * and other objects as pretty JSON. */
-export function fullValue(value: unknown): string {
+export function fullValue(value: unknown, type?: string): string {
   if (value === null || value === undefined) return "NULL";
   if (typeof value === "object") {
-    const interval = intervalWords(value);
-    if (interval !== null) return interval;
     try {
-      return jsonText(value, 2);
+      return cellText(value, type, 2);
     } catch {
       return String(value);
     }

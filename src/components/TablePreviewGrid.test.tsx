@@ -80,3 +80,16 @@ describe("the grid while the set-geometry panel is open", () => {
     expect(tagged).toContain(">geometry</span>");
   });
 });
+
+it("goes by the column's type, and shows a list, a row and a map as what they hold", () => {
+  const waited = { months: 0, days: 1, micros: "7200000000" }, looks = { months: 1, days: 2, micros: "3" };
+  const columns = [{ name: "list", type: "INTERVAL[]" }, { name: "looks", type: "STRUCT(months INTEGER, days INTEGER, micros VARCHAR)" }, { name: "map", type: "MAP(VARCHAR, INTEGER)" }, { name: "names", type: "VARCHAR[]" }];
+  const row = { list: [waited], looks, map: [{ key: "a", value: 1 }], names: ["a", "b"] };
+  const html = renderToStaticMarkup(<TablePreviewGrid columns={columns} rows={[row]} />);
+  expect(html).not.toContain("[object Object]");
+  for (const text of ['["1 day 2 hours"]', '{"months":1,"days":2,"micros":"3"}', '[{"key":"a","value":1}]', '["a","b"]']) {
+    const written = text.replaceAll('"', "&quot;");
+    expect(html).toContain(`title="${written}"`);
+    expect(html).toContain(`>${written}<`);
+  }
+});

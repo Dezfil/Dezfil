@@ -62,11 +62,11 @@ export function ResultGrid({
                   {result.columns.map((c) => {
                     const value = cellOf(row, c.name);
                     return (
-                      <td key={c.name} title={cellText(value ?? "")}>
+                      <td key={c.name} title={cellText(value ?? "", c.type)}>
                         {value === null || value === undefined ? (
                           <span className={styles.nullCell}>∅</span>
                         ) : (
-                          cellText(value)
+                          cellText(value, c.type)
                         )}
                       </td>
                     );

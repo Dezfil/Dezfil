@@ -58,14 +58,14 @@ export function TablePreviewGrid({
                 return (
                   <td
                     key={c.name}
-                    title={cellText(value ?? "")}
+                    title={cellText(value ?? "", c.type)}
                     data-pick={tagOf(c.name) !== undefined || undefined}
                     data-bad={(marks?.[i] && tagOf(c.name) !== undefined) || undefined}
                   >
                     {value === null || value === undefined ? (
                       <span className={styles.nullCell}>∅</span>
                     ) : (
-                      cellText(value)
+                      cellText(value, c.type)
                     )}
                   </td>
                 );

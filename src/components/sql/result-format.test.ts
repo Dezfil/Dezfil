@@ -23,6 +23,12 @@ describe("result cell formatting", () => {
     expect(formatCell([waited, null])).toEqual({ text: '["1 day 2 hours",null]', kind: "text" });
     expect(formatCell({ waited, n: 1 })).toEqual({ text: '{"waited":"1 day 2 hours","n":1}', kind: "text" });
     expect(JSON.parse(fullValue({ waited }))).toEqual({ waited: "1 day 2 hours" });
+    // The column's type decides, in the grid and in the value one copies.
+    const looks = { months: 1, days: 2, micros: "3" }, type = "STRUCT(months INTEGER, days INTEGER, micros VARCHAR)";
+    expect(formatCell(looks, type)).toEqual({ text: JSON.stringify(looks), kind: "text" });
+    expect(JSON.parse(fullValue(looks, type))).toEqual(looks);
+    expect(formatCell(waited, "INTERVAL").text).toBe("1 day 2 hours");
+    expect(fullValue(waited, "INTERVAL")).toBe("1 day 2 hours");
   });
   it("gives the peek the whole value", () => {
     expect(fullValue({ type: "Point", coordinates: [1, 2] })).toContain('"type": "Point"');

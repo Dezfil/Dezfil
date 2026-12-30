@@ -27,6 +27,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A time difference reads **1 day 2 hours** in results, tables, tooltips and pop-ups, also on
   published maps. It was `[object Object]` or a row of raw numbers. The API's values are as
   they were, and the answer that draws a layer names such fields in `intervalFields`.
+- A list, a row and a map in a cell of a dataset's **Data preview** and of a query's rows in
+  the map builder show what they hold, as on the **SQL** page. They were `[object Object]`.
 - A GeoJSON file can hold time differences, as text like a CSV. The download failed before,
   and so did a large layer with such a column, which draws from tiles.
 - The coordinates in the status bar can be copied with the mouse: the last ones stay when

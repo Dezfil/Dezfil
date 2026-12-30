@@ -54,6 +54,35 @@ describe("a time difference in words", () => {
 });
 
 describe("a cell's text", () => {
+  const waited = interval(0, 1, 2 * HOUR), looks = interval(1, 2, 3), LOOKS = 'STRUCT("months" INTEGER, "days" INTEGER, micros VARCHAR)';
+
+  it("goes by the column's type: a row that only looks like a time difference stays a row", () => {
+    expect(cellText(waited, "INTERVAL")).toBe("1 day 2 hours");
+    expect(cellText(looks, LOOKS)).toBe('{"months":1,"days":2,"micros":"3"}');
+    expect(cellText([looks], `${LOOKS}[]`)).toBe('[{"months":1,"days":2,"micros":"3"}]');
+    // Nothing says what such a value is, so its three parts do.
+    expect(cellText(waited)).toBe("1 day 2 hours");
+    expect(cellText([waited])).toBe('["1 day 2 hours"]');
+  });
+
+  /** Types as the engine writes them, with the values its answers hold. */
+  it.each<[type: string, value: unknown, text: unknown]>([
+    ["INTERVAL[]", [waited, null], ["1 day 2 hours", null]],
+    ["INTERVAL[2][]", [[waited, null]], [["1 day 2 hours", null]]],
+    ["VARCHAR[]", ["a", "b"], ["a", "b"]],
+    ["STRUCT(waited INTERVAL, n INTEGER)", { waited, n: 1 }, { waited: "1 day 2 hours", n: 1 }],
+    ["MAP(VARCHAR, INTERVAL)", [{ key: "first", value: waited }], [{ key: "first", value: "1 day 2 hours" }]],
+    ["MAP(INTERVAL, DECIMAL(4,1))", [{ key: waited, value: "1.5" }], [{ key: "1 day 2 hours", value: "1.5" }]],
+    ['UNION("num" INTEGER, span INTERVAL)', { tag: "span", value: waited }, { tag: "span", value: "1 day 2 hours" }],
+    [`STRUCT("in" INTERVAL[], look ${LOOKS})[]`, [{ in: [waited], look: looks }], [{ in: ["1 day 2 hours"], look: looks }]],
+    // Names and values that hold the word, a bracket, a comma or a quote.
+    [`STRUCT("a ""b"" , INTERVAL" INTERVAL, k ENUM('INTERVAL', 'x''', 'a)b'), "INTERVAL" ${LOOKS})`, { 'a "b" , INTERVAL': waited, k: "a)b", INTERVAL: looks }, { 'a "b" , INTERVAL': "1 day 2 hours", k: "a)b", INTERVAL: looks }],
+    [`STRUCT("INTERVAL" ${LOOKS})`, { INTERVAL: looks }, { INTERVAL: looks }],
+  ])("reads what is within %s", (type, value, text) => {
+    expect(JSON.parse(cellText(value, type))).toEqual(text);
+    expect(JSON.parse(cellText(value, type, 2))).toEqual(text);
+  });
+
   it("is every other value as it was", () => {
     expect(cellText("Mitte")).toBe("Mitte");
     expect(cellText(4.25)).toBe("4.25");

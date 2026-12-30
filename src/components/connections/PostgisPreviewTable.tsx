@@ -1,9 +1,11 @@
-import { intervalWords, jsonText } from "@/lib/interval-text";
+import { cellText } from "@/lib/interval-text";
 import type { PostgisPreviewData } from "./use-postgis-preview";
 import styles from "./PostgisPane.module.css";
 
 const PREVIEW_CELL_MAX_LENGTH = 120;
 
+/** The columns carry the source database's own type names, which say nothing
+ * of what a row of somebody's own type holds, so a value is read by itself. */
 export function previewCell(value: unknown): string {
   let text: string;
   if (value === null || value === undefined) text = "NULL";
@@ -12,7 +14,7 @@ export function previewCell(value: unknown): string {
     text = String(value);
   } else {
     try {
-      text = intervalWords(value) ?? jsonText(value);
+      text = cellText(value);
     } catch {
       text = String(value);
     }
