@@ -564,7 +564,7 @@
     "rule": "duration",
     "value": "0.12s",
     "count": 3,
-    "exception": "Motion exception 1 of 3 — the compass needle's continuous linear tracking of the view bearing (.compassBtn svg); the other occurrences in this file are ordinary chrome transitions"
+    "exception": "Motion exception 1 of 3 \u2014 the compass needle's continuous linear tracking of the view bearing (.compassBtn svg); the other occurrences in this file are ordinary chrome transitions"
   },
   {
     "file": "src/components/map/TimelineBar.module.css",
@@ -672,14 +672,14 @@
     "rule": "duration",
     "value": "1.1s",
     "count": 1,
-    "exception": "Motion exception 2 of 3 — the indefinite tile-preparation pulse (status-sweep), which has no end to settle on"
+    "exception": "Motion exception 2 of 3 \u2014 the indefinite tile-preparation pulse (status-sweep), which has no end to settle on"
   },
   {
     "file": "src/components/ui/Status.module.css",
     "rule": "easing",
     "value": "ease-in-out",
     "count": 1,
-    "exception": "Motion exception 2 of 3 — the same indefinite pulse's curve"
+    "exception": "Motion exception 2 of 3 \u2014 the same indefinite pulse's curve"
   },
   {
     "file": "src/components/ui/Tabs.module.css",
@@ -734,14 +734,14 @@
     "rule": "duration",
     "value": "250ms",
     "count": 1,
-    "exception": "Motion exception 3 of 3 — the drag settle-and-reveal on its bespoke beat"
+    "exception": "Motion exception 3 of 3 \u2014 the drag settle-and-reveal on its bespoke beat"
   },
   {
     "file": "src/components/widgets/SortableCards.module.css",
     "rule": "easing",
     "value": "cubic-bezier(0.25, 1, 0.5, 1)",
     "count": 1,
-    "exception": "Motion exception 3 of 3 — the drag settle-and-reveal's bespoke curve"
+    "exception": "Motion exception 3 of 3 \u2014 the drag settle-and-reveal's bespoke curve"
   },
   {
     "file": "src/components/widgets/Widgets.module.css",
