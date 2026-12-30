@@ -58,6 +58,7 @@ describe("the small layout", () => {
     const css = text("src/components/viewer/small/SmallLayout.module.css");
     const fine = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.list \{([^}]*)\}/)?.[1];
     expect(fine).toContain("scrollbar-width: thin");
-    expect(fine).toMatch(/scrollbar-color: var\(--border-strong\) transparent/);
+    expect(text("src/components/viewer/small/SmallCard.tsx")).toMatch(/data-viewer-list data-bar-stays/);
+    expect(text("src/app/globals.css")).toMatch(/\[data-bar-stays\] \{\s*scrollbar-color: var\(--border-strong\) transparent/);
   });
 });

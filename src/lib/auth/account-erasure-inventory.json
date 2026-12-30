@@ -6683,6 +6683,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-viewer-controls.ts#VIEWER_CONTROLS_SCHEMAS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/templates/catalogue.ts#catalogueNow.error": {
       "stores": [
         "memory:request-closures"

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+import { closeAll, invitePerson, runTag } from "./sharing-support";
 import { addLayer, createMap, publishMap, routeHouse } from "./support";
 
 /**
@@ -68,12 +69,21 @@ test("a map whose public access is paused while it is open is the page that a ne
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
-test("a preview after the sign-in has ended leads to the sign-in page", async ({ page }) => {
-  const mapId = await drafted(page, "Previewed");
-  await page.goto(`/maps/${mapId}`);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await page.context().clearCookies();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/sign-in");
-  await expect(page.locator("[data-map-preview]")).toHaveCount(0);
+test("a preview after the sign-in has ended leads to the sign-in page", async ({ browser, page, baseURL }) => {
+  // A person of the test's own: ending this sign-in ends nobody else's.
+  const guest = await invitePerson(browser, page.request, baseURL!, "Harbor", runTag());
+  try {
+    await routeHouse(guest.context, { basemapStyleStub: true });
+    const theirs = await guest.context.newPage();
+    const mapId = await drafted(theirs, "Previewed");
+    await theirs.goto(`/maps/${mapId}`);
+    await theirs.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(theirs.getByRole("button", { name: "Preview", exact: true })).toBeEnabled();
+    expect((await guest.api.post("/api/auth/sign-out")).status()).toBe(200);
+    await theirs.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect(theirs).toHaveURL((url) => url.pathname === "/sign-in");
+    await expect(theirs.locator("[data-map-preview]")).toHaveCount(0);
+  } finally {
+    await closeAll([guest]);
+  }
 });
