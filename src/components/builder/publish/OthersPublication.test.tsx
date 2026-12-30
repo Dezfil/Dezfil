@@ -126,7 +126,7 @@ for (const [who, me] of OTHERS) {
       }
     });
 
-    for (const [published, heading] of [[false, "Fields this will share"], [true, "Shared fields"]] as const) {
+    for (const [published, heading] of [[false, "Fields readers will see"], [true, "Fields readers can see"]] as const) {
       it(`shows the fields under “${heading}” and offers to edit none`, async () => {
         await open(published, me);
         await showFields(heading);

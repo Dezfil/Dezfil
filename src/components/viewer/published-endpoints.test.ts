@@ -46,7 +46,16 @@ it("asks no more for them once nobody waits for the answer", async () => {
 });
 
 /** A preview asks the operations of somebody signed in, and says so each time. */
-const preview = previewAddresses("m 1", "light");
+const ON = { tilt: true, fit: true, theme: true, basemap: true, coords: true };
+const preview = previewAddresses("m 1", "light", ON);
+
+it.each([
+  ["every control on", "light" as const, ON, { theme: "light" }],
+  ["some of them off", "dark" as const, { ...ON, tilt: false, coords: false }, { theme: "dark", "viewerControls[tilt]": "false", "viewerControls[coords]": "false" }],
+])("asks for a draft as publishing it now would make it, with %s", (_, theme, controls, asked) => {
+  const [path, query] = previewAddresses("m 1", theme, controls).view.split("?");
+  expect([path, Object.fromEntries(new URLSearchParams(query))]).toEqual(["/api/maps/m%201/preview", asked]);
+});
 
 it.each([
   ["as the map opens", [], undefined, { preview: true }],

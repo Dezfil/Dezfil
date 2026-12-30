@@ -8,17 +8,19 @@ import { ingestFile } from "@/lib/ingest/ingest";
 import { createLayer, updateLayer, type LayerRenderData } from "@/lib/layer-service";
 import { createMap, updateMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
-import type { Layer, MapRecord } from "@/lib/metadata/maps";
+import type { Layer, MapRecord, ViewerControls } from "@/lib/metadata/maps";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { observePictureChanges, observePictureDataChanges } from "@/lib/pictures/hooks";
 import { publicationNamespacesForTests } from "@/lib/query/publication-namespace";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { toolRequest } from "@/lib/tools/request";
+import { buildTools } from "@/lib/tools/tools";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { defaultViz } from "@/lib/viz";
 import type { MapWidget } from "@/lib/widgets";
 import type { MapPreview } from "./map-preview";
 import { publicationViewsForTests } from "./publication-resolution";
-import { publishMap, resetPublishCache, type PublishSettings } from "./publish-service";
+import { publishMap, resetPublishCache, unpublishMap, type PublishSettings } from "./publish-service";
 import { resetRateLimits } from "./rate-limit";
 import type { ReaderWindow } from "./reader-window";
 
@@ -165,6 +167,49 @@ describe("the preview of a draft", () => {
     expect(unavailableLayers).toEqual([]);
   });
 
+  /** The controls of a publication, as the preview's address writes them. */
+  const asked = (controls: object) => Object.entries(controls).map(([name, on]) => `viewerControls[${name}]=${on}`).join("&");
+  const ALL: ViewerControls = { tilt: true, fit: true, theme: true, basemap: true, coords: true };
+
+  it.each<[string, Partial<ViewerControls>]>([
+    ...Object.keys(ALL).map((name): [string, Partial<ViewerControls>] => [`without ${name}`, { [name]: false }]),
+    ["with every control stated on", ALL],
+    ["with every control off", { tilt: false, fit: false, theme: false, basemap: false, coords: false }],
+  ])("is the public answer that publishing it %s would give, field for field", async (_, viewerControls) => {
+    await tilesReady();
+    for (const theme of ["light", "dark"] as const) {
+      const { seen, link } = await bothViews({ theme, viewerControls }, `?theme=${theme}&${asked(viewerControls)}`);
+      expect(seen).toMatchObject({ theme, viewerControls: { ...ALL, ...viewerControls } });
+      expect({ ...seen, basemapUrl: null }).toEqual({ ...link, basemapUrl: null });
+      unpublishMap(ada, map.id, revision());
+    }
+  });
+
+  it("stores nothing of what it was asked with", async () => {
+    await preview(`?theme=light&${asked({ tilt: false })}`);
+    expect((await preview("?theme=light")).body).toMatchObject({ theme: "light", viewerControls: ALL });
+    expect(withoutAddresses((await opened(publish())).body)).toMatchObject({ theme: "dark", viewerControls: ALL });
+  });
+
+  it("takes from a connected tool the set that publishing takes", async () => {
+    const controls = { basemap: false, coords: false };
+    const { url } = toolRequest(buildTools().find((tool) => tool.name === "preview_map")!, { id: map.id, theme: "light", viewerControls: controls }, "http://instance.test");
+    expect((await preview(new URL(url).search)).body).toMatchObject({ theme: "light", viewerControls: { ...ALL, ...controls } });
+  });
+
+  it.each([
+    ["a control there is not", "viewerControls[zoom]=false", 'The "viewerControls" field accepts tilt, fit, theme, basemap, coords; not zoom.'],
+    ["a name every object has", "viewerControls[__proto__]=false", 'The "viewerControls" field accepts tilt, fit, theme, basemap, coords; not __proto__.'],
+    ["a value that is neither on nor off", "viewerControls[tilt]=no", 'The "viewerControls.tilt" field accepts true or false.'],
+    ["a set written in one parameter", 'viewerControls={"tilt":false}', 'The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.'],
+    ["a control written with a dot", "viewerControls.tilt=false", 'The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.'],
+  ])("refuses %s, for a live map as for a draft", async (_, query, message) => {
+    for (const live of [false, true]) {
+      if (live) publish();
+      expect(await preview(`?${query}`)).toMatchObject({ status: 400, caching: "private, no-store", body: { error: { code: "invalid_request", message } } });
+    }
+  });
+
   it("is dark where no mode is given, as publishing is", async () => {
     await tilesReady();
     const { seen, link } = await bothViews({});
@@ -210,10 +255,10 @@ describe("the preview of a draft", () => {
 });
 
 describe("the preview of a published map", () => {
-  it("has the stored settings, whatever mode is asked for", async () => {
+  it("has the stored settings, whatever is asked for", async () => {
     await tilesReady();
     const token = publish({ theme: "light", viewerControls: { tilt: false, coords: false } });
-    const { unavailableLayers, ...seen } = withoutAddresses((await preview("?theme=dark")).body);
+    const { unavailableLayers, ...seen } = withoutAddresses((await preview("?theme=dark&viewerControls[tilt]=true&viewerControls[fit]=false")).body);
     expect(seen).toMatchObject({ theme: "light", viewerControls: { tilt: false, fit: true, theme: true, basemap: true, coords: false } });
     expect({ ...seen, basemapUrl: null }).toEqual({ ...withoutAddresses((await opened(token)).body), basemapUrl: null });
     expect(unavailableLayers).toEqual([]);
@@ -341,7 +386,7 @@ describe("a preview leaves no trace", () => {
     const before = stored();
     expect(before.maps).toHaveLength(1);
     expect(Object.keys(before)).toEqual(expect.arrayContaining(["maps", "layers", "map_history", "map_pictures", "layer_tiles"]));
-    for (const read of [await preview("?theme=light"), await preview(), await lanes.numbers.preview({}), await lanes.drawing.preview({}), await lanes.extent.preview({})]) {
+    for (const read of [await preview("?theme=light&viewerControls[tilt]=false"), await preview(), await lanes.numbers.preview({}), await lanes.drawing.preview({}), await lanes.extent.preview({})]) {
       expect(read).toMatchObject({ status: 200, caching: "private, no-store", tag: null });
     }
     await tileBuildsSettled();

@@ -175,7 +175,7 @@ describe("[Preview] in the Publish panel", () => {
     paused.now = pause;
     const b = await builder({ me, shown });
     expect(b.button() !== null).toBe(offered);
-    expect(b.page.textContent.includes("Open")).toBe(!offered);
+    expect(b.page.querySelectorAll("a").some((el) => el.textContent.trim() === "Open")).toBe(!offered);
   });
 });
 
@@ -194,6 +194,27 @@ describe("the preview over the builder", () => {
     // The card stands in another place now, and the focus stayed with it.
     expect(b.host.document.activeElement?.isConnected).toBe(true);
     expect(b.host.document.activeElement?.textContent).toBe("Back to editing");
+  });
+
+  it("shows a draft with what is chosen for its readers, also when the panel is closed and opened again", async () => {
+    const b = await builder();
+    const trigger = () => b.page.querySelector('[aria-controls="publish-popover"]')!;
+    const choose = (label: string) => b.step(() => b.page.querySelectorAll("button").find((el) => el.textContent === label)!.click());
+    await choose("Dark");
+    const tilt = b.page.querySelectorAll("label").find((el) => el.textContent === "3D tilt")!.querySelector("input")!;
+    const props = Object.entries(tilt).find(([name]) => name.startsWith("__reactProps$"))![1] as { onChange: (event: unknown) => void };
+    await b.step(() => props.onChange({ currentTarget: { checked: false } }));
+    await b.step(() => trigger().click());
+    await b.step(() => trigger().click());
+    await b.press();
+    expect(b.asked().map(decodeURIComponent)).toEqual(["GET /api/maps/m/preview?theme=dark&viewerControls[tilt]=false"]);
+    expect(b.over()!.querySelector("[data-published-view]")!.getAttribute("data-view-theme")).toBe("dark");
+    await b.answer({ ...view(), theme: "dark", viewerControls: { ...view().viewerControls, tilt: false } });
+    const offered = b.over()!.querySelectorAll("button").map((el) => el.getAttribute("aria-label"));
+    expect(offered).toContain("Switch to light theme");
+    expect(offered.filter((name) => /3D|tilt/i.test(name ?? ""))).toEqual([]);
+    // The page behind it chose nothing for itself.
+    expect(b.host.document.documentElement.hasAttribute("data-theme")).toBe(false);
   });
 
   it.each([

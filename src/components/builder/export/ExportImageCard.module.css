@@ -175,6 +175,13 @@
   margin: 0 0 8px;
 }
 
+/* What a row of sizes is for, before it. */
+.sizeName {
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin: 0 0 6px;
+}
+
 .seg {
   display: flex;
   width: 100%;

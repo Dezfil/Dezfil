@@ -1108,8 +1108,8 @@
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <div.subControl> #3"
     ],
     "inside": [
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <ChoiceGroup.seg.segItem> {choice.label} #2",
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <ChoiceGroup.seg.segItem> {choice.label} #3",
+      "src/components/builder/export/SizeRow.tsx :: SizeRow <ChoiceGroup.seg.segItem> {choice.label}",
+      "src/components/builder/export/SizeRow.tsx :: SizeRow <p.sizeName> {name}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
     ]

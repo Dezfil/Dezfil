@@ -17,9 +17,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
   as you left it. The page says when changes of yours are not in it, and names a layer that
   is not available to you. Nothing becomes public by it.
+- The Publish panel of a draft has **Opens in** and **Readers can** too, so you choose them
+  before the map is public. **Publish map** takes them along, and **Preview** shows the page
+  with them.
 - The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
   `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
-  layer's extent answer as the published page's do.
+  layer's extent answer as the published page's do. For a draft it takes the mode and the
+  reader controls that publishing takes (`theme`, `viewerControls`).
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).
@@ -45,6 +49,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The Publish panel says whose eyes a map's fields are for: **Fields readers can see**, and
+  **Fields readers will see** before it is published. It said "Shared fields".
+- In **Export image**, each row of XS, S, M and L has its name before it, such as
+  **Legend size**.
 - A layer made from a table gets a readable name: `collision_hotspots` becomes "Collision
   hotspots". So it is in **Add layer**, after an import, in **Add to a map** and in the name
   of a tool's result. A name you type stays, and the API takes the name it is given.
@@ -194,6 +202,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- When the connection breaks over **Publish map**, the Publish panel looks up whether the
+  map is public and says so. While it is not known, the panel says that and asks again.
+  Before, it said nothing.
 - A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
   layer and be exported. A result with only the kind, or with a list of shapes, is no
   longer offered as a layer or as GeoJSON.
