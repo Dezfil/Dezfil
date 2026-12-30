@@ -380,6 +380,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The pages of a project and of a dataset fit on a phone. A long name breaks into lines
   instead of being cut, after "_", "-" or "." where it can, and the buttons stand in one
   row under it. **Export project** is in the **⋯** menu there.
+- Every tab of **Settings** fits on a phone. Where a card is too narrow for a label and its
+  field side by side, also beside an open side menu, the field stands under its label. The
+  name of a server variable breaks at its underscores instead of standing out of the card.
 
 ## [0.12.0]
 
