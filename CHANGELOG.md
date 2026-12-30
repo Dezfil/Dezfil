@@ -72,6 +72,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   place search say "Not set up on this server. An admin can set “Address finder”." (or
   “Travel time”), by the name it has in **Settings**, where they asked for an endpoint. The
   codes `geocoder_unconfigured` and `isochrone_unconfigured` stay.
+- A layer's labels say "Showing up to 12 of 40 labels. Labels that would overlap are hidden.",
+  and a very large layer that it "is too large to choose how many labels are shown."
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap
