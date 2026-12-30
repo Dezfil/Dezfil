@@ -369,9 +369,10 @@
   transition: 0.14s;
 }
 
+/* Grey under the pointer: the accent's ground says which page one is on. */
 .railLink:hover {
   color: var(--fg);
-  background: var(--accent-dim);
+  background: var(--bg-hover);
 }
 
 .railLink[data-active] {

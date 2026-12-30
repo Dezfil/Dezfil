@@ -70,6 +70,24 @@ function sheets(dir: string): string[] {
   });
 }
 
+describe("the row under the pointer", () => {
+  it.each([
+    [LAYOUT, ".railLink:hover", ".railLink[data-active]"],
+    ["src/components/settings/SettingsFrame.module.css", ".item:hover", '.item[aria-current="page"]'],
+  ])("%s: is grey, and the one of the open page keeps the accent under it", (file, hover, open) => {
+    const sheet = read(file);
+    const ground = (selector: string) => {
+      const at = sheet.findIndex(rule => rule.selector === selector);
+      expect(at, selector).toBeGreaterThanOrEqual(0);
+      return { at, value: declaration(sheet[at].body, "background") };
+    };
+    expect(ground(hover).value).toBe("var(--bg-hover)");
+    expect(ground(open).value).toBe("var(--accent-dim)");
+    // Of the same weight, so the later one wins while the pointer rests on it.
+    expect(ground(open).at).toBeGreaterThan(ground(hover).at);
+  });
+});
+
 describe("the Side menu pick in the stylesheets", () => {
   it("shifts by the open rail's width less the collapsed one, zero by default", () => {
     const layout = read(LAYOUT);

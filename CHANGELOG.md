@@ -264,6 +264,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   repeats it. On the page of one thing, such as a dataset or a project, it still leads back
   to the list.
 - The side menu tells a screen reader which page is open.
+- Pointing at an entry of the side menu, or at a tab in the column of Settings, no longer
+  looks like choosing it: the entry under the pointer is grey, the open one keeps its colour.
 
 ### Fixed
 

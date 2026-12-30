@@ -94,7 +94,7 @@
 
 .item:hover {
   color: var(--fg);
-  background: var(--accent-dim);
+  background: var(--bg-hover);
 }
 
 .item:hover svg {
