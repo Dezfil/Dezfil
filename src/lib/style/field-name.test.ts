@@ -118,6 +118,7 @@ describe("names that stand in one list", () => {
     ["three too", ["occurred_at", "occurredAt", "occurred-at"], ["occurred_at", "occurredAt", "occurred-at"]],
     ["one that the rule leaves alone counts", ["median_income", "Median income"], ["median_income", "Median income"]],
     ["a capital in front is not enough to tell them apart", ["depth", "Depth"], ["depth", "Depth"]],
+    ["a letter and its mark, together or apart, read the same", ["cafe\u0301Total", "caf\u00e9_total"], ["cafe\u0301Total", "caf\u00e9_total"]],
     ["one column twice is one column", ["depth_class", "depth_class"], ["Depth class", "Depth class"]],
   ])("%s", (_case, names, words) => expect(together(names)).toEqual(words));
 

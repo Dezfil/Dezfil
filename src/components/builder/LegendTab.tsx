@@ -300,6 +300,11 @@ function LegendEditor({
   const attrsValue = (
     state: Record<string, string | null>,
   ): LegendAttrs | null => {
+    // A name typed for a channel that the map leaves out for now, as clusters
+    // do a layer's colors, has no field here and goes along as it is.
+    const away = (
+      Object.entries(layer.legendAttrs ?? {}) as [LegendChannelKey, string | null][]
+    ).filter(([key]) => !channels.some((c) => c.key === key));
     const entries = channels
       .map((c) => {
         const v = state[c.key];
@@ -308,7 +313,8 @@ function LegendEditor({
         return t === "" ? null : ([c.key, t] as const);
       })
       .filter((e): e is [LegendChannelKey, string | null] => e !== null);
-    return entries.length ? Object.fromEntries(entries) : null;
+    const all = [...away, ...entries];
+    return all.length ? Object.fromEntries(all) : null;
   };
   const committedJson = JSON.stringify([
     layer.legendTitle ?? null,
@@ -461,7 +467,7 @@ function LegendEditor({
 
   const commitAttrs = (state: Record<string, string | null> = attrs) => {
     const value = attrsValue(state);
-    if (JSON.stringify(value) !== JSON.stringify(layer.legendAttrs)) {
+    if (canonAttrs(value) !== canonAttrs(layer.legendAttrs)) {
       sentAttrs.current.push(canonAttrs(value));
       onAttrs(layer.id, value);
     }

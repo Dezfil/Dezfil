@@ -87,8 +87,10 @@ function alike(pairs: readonly (readonly [name: string, words: string])[]): Set<
   const readers = new Map<string, string>();
   const found = new Set<string>();
   for (const [name, words] of pairs) {
-    const other = readers.get(words);
-    if (other === undefined) readers.set(words, name);
+    // "é" is one sign or a letter with a mark, and looks the same.
+    const seen = words.normalize("NFC");
+    const other = readers.get(seen);
+    if (other === undefined) readers.set(seen, name);
     else if (other !== name) found.add(name).add(other);
   }
   return found;
