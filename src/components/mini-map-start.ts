@@ -15,12 +15,14 @@ export interface RectFractions {
 /**
  * How the rectangle comes to its first place.
  *
- * - `view`: the map opened on a view of its own, and the rectangle in it.
+ * - `view`: the map opened on a view of its own, and the rectangle in it;
+ *   `otherwise` answers the box of the person's data, for a view that shows
+ *   too much for a rectangle.
  * - `data`: around the box of the person's data.
  * - `zoom`: nothing to start from; there is no rectangle until the map
  *   shows little enough for one.
  */
-export type RectStart = { kind: "view" } | { kind: "data"; box: Bbox } | { kind: "zoom" };
+export type RectStart = { kind: "view"; otherwise: () => Promise<Bbox | null> } | { kind: "data"; box: Bbox } | { kind: "zoom" };
 
 export const DEFAULT_RECT: RectFractions = { x0: 0.18, y0: 0.16, x1: 0.82, y1: 0.84 };
 export const MIN_SIZE = 0.08;
@@ -61,22 +63,30 @@ function frame(map: maplibregl.Map, container: Element, box: Bbox): RectFraction
  * dragged further in. */
 const ROOM = 2 * MIN_SIZE;
 
-/** The rectangle in the map's own view, cut to the limit. Where that would
- * leave too little of it to take hold of, the map comes closer instead, or
- * there is none yet when the map is to stay. */
-function inView(map: maplibregl.Map, container: Element, limitKm2: number | null, stays: boolean): RectFractions | null {
+/** The rectangle in the map's own view, cut to the limit; none where that
+ * would leave too little of it to take hold of. */
+function inView(map: maplibregl.Map, container: Element, limitKm2: number | null): RectFractions | null {
   const box = rectBox(map, container, DEFAULT_RECT);
   const cut = cutToLimit(box, limitKm2);
   if (cut === box) return DEFAULT_RECT;
   const rect = rectAround(map, container, cut);
-  if (rect.x1 - rect.x0 >= ROOM && rect.y1 - rect.y0 >= ROOM) return rect;
-  return stays ? null : frame(map, container, cut);
+  return rect.x1 - rect.x0 >= ROOM && rect.y1 - rect.y0 >= ROOM ? rect : null;
 }
+
+interface Camera { center: maplibregl.LngLat; zoom: number }
+const cameraOf = (map: maplibregl.Map): Camera => ({ center: map.getCenter(), zoom: map.getZoom() });
 
 /**
  * The rectangle of the import dialog's map, from where it starts. It is
- * placed once. After that it is the person's: a theme with a smaller limit
- * leaves it, and looking at a boundary moves the map only until they are back.
+ * placed once, and again when the map's place changes its size before the
+ * person did anything: the window is still growing while it opens, and the
+ * same shares of a larger place are a larger area. After that it is the
+ * person's: a theme with a smaller limit leaves it, and looking at a boundary
+ * moves the map only until they are back.
+ *
+ * A map that shows the world is never brought closer to its middle: that is a
+ * place nobody chose, and often open sea. It starts around the person's data,
+ * or asks to come closer first.
  */
 export function useRectStart({ map: mapRef, container: containerRef, ready, mode, start, limitKm2 }: {
   map: RefObject<maplibregl.Map | null>;
@@ -91,18 +101,57 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
 }) {
   const [rect, setRect] = useState<RectFractions | null>(null);
   const [placed, setPlaced] = useState(false);
-  /** The person moved the map or chose on it before the start was known: the
-   * map stays where they have it. */
+  /** The person moved the map or chose on it: it stays where they have it. */
   const touched = useRef(false);
+  /** How often the map's place has changed its size so far, and at which of
+   * those the rectangle was placed. */
+  const [sizes, setSizes] = useState(0);
+  const placedAt = useRef(-1);
+  /** The view a map of one's own opened on. */
+  const opened = useRef<Camera | null>(null);
+  /** Where the map was before it went to a boundary. */
+  const left = useRef<Camera | null>(null);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const resized = () => { if (!touched.current) setSizes((count) => count + 1); };
+    map.on("resize", resized);
+    return () => { map.off("resize", resized); };
+  }, [mapRef, ready]);
 
   useEffect(() => {
     const map = mapRef.current, container = containerRef.current;
-    if (!map || !container || !ready || !start || placed || mode === "idle") return;
-    const area = start.kind === "data" && !touched.current ? startArea(start.box, limitKm2) : null;
-    if (start.kind === "view") setRect(inView(map, container, limitKm2, touched.current));
-    else if (area) setRect(frame(map, container, area));
-    setPlaced(true);
-  }, [mapRef, containerRef, ready, mode, start, limitKm2, placed]);
+    if (!map || !container || !ready || !start || mode === "idle" || placedAt.current === sizes) return;
+    const place = (next: RectFractions | null) => {
+      placedAt.current = sizes;
+      setRect(next);
+      setPlaced(true);
+    };
+    const around = (box: Bbox | null) => {
+      const area = box && !touched.current ? startArea(box, limitKm2) : null;
+      return area && frame(map, container, area);
+    };
+    if (start.kind !== "view") {
+      place(start.kind === "data" ? around(start.box) : null);
+      return;
+    }
+    if (!touched.current) {
+      opened.current ??= left.current ?? cameraOf(map);
+      left.current = null;
+      map.jumpTo(opened.current);
+    }
+    const own = inView(map, container, limitKm2);
+    if (own || touched.current) {
+      place(own);
+      return;
+    }
+    let live = true;
+    void start.otherwise().then((box) => {
+      if (live) place(around(box) ?? inView(map, container, limitKm2));
+    });
+    return () => { live = false; };
+  }, [mapRef, containerRef, ready, mode, start, limitKm2, sizes]);
 
   // Without a start the rectangle comes as soon as the view is small enough.
   const zoomFirst = placed && rect === null;
@@ -117,11 +166,9 @@ export function useRectStart({ map: mapRef, container: containerRef, ready, mode
     return () => { map.off("moveend", look); };
   }, [mapRef, containerRef, zoomFirst, mode, limitKm2]);
 
-  /** Where the map was before it went to a boundary. */
-  const left = useRef<{ center: maplibregl.LngLat; zoom: number } | null>(null);
   const leave = useCallback(() => {
     const map = mapRef.current;
-    if (map && !left.current) left.current = { center: map.getCenter(), zoom: map.getZoom() };
+    if (map && !left.current) left.current = cameraOf(map);
   }, [mapRef]);
   useEffect(() => {
     if (mode === "idle" || !left.current) return;
