@@ -35,6 +35,19 @@ const read = async (file: { path: string; cleanup: () => Promise<void> }) => {
   try { return (JSON.parse(await readFile(file.path, "utf8")) as Collection).features; } finally { await file.cleanup(); }
 };
 
+/** A GeoParquet file's columns by their types, and its row as the engine reads it. */
+const TYPED = { types: { name: "VARCHAR", waited: "INTERVAL", missing: "INTERVAL", opens: "TIME", n: "INTEGER" },
+  row: { name: "Mitte", waited: { months: 1, days: 0, micros: "93600000000" }, missing: null, opens: "02:00:00", n: 7 } };
+const typed = async (file: { path: string; cleanup: () => Promise<void> }) => {
+  try {
+    return await withConnection(async (conn) => {
+      const read = await conn.runAndReadAll(`SELECT name, waited, missing, opens, n FROM read_parquet('${file.path}')`);
+      const types = read.columnTypes().map(String);
+      return { types: Object.fromEntries(read.columnNames().map((column, at) => [column, types[at]])), row: read.getRowObjectsJson()[0] };
+    });
+  } finally { await file.cleanup(); }
+};
+
 it("a query's GeoJSON holds a time difference as text", async () => {
   const [feature] = await read(await exportQueryResult(testAccountScope(), SQL, "geojson"));
   expect(feature).toMatchObject({ geometry: { type: "Point" }, properties: TEXT });
@@ -62,6 +75,12 @@ it("a table's GeoJSON holds it as text, and its CSV and GeoParquet are as they w
   expect(feature).toMatchObject({ geometry: { type: "Point", coordinates: [13.4, 52.5] }, properties: TEXT });
   const csv = await exportTable(testAccountScope(), name, "csv");
   try { expect(await readFile(csv.path, "utf8")).toContain("Mitte,1 month 26:00:00,,02:00:00,7,"); } finally { await csv.cleanup(); }
+  expect(await typed(await exportTable(testAccountScope(), name, "geoparquet"))).toEqual(TYPED);
+});
+
+it("the GeoParquet of a query and of a layer keeps it a time difference", async () => {
+  expect(await typed(await exportQueryResult(testAccountScope(), SQL, "geoparquet"))).toEqual(TYPED);
+  expect(await typed(await exportLayerResult(testAccountScope(), { name: "Waiting", sql: SQL, filters: [], viz: POINTS_VIZ }, "geoparquet"))).toEqual(TYPED);
 });
 
 it("the features a layer's tiles are cut from hold it as text", async () => {
