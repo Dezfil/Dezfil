@@ -160,15 +160,22 @@ describe("the certificate check in the form", () => {
     f.end();
   });
 
-  it("keeps on what an earlier string turned on when the next one says nothing of SSL", () => {
+  it.each<[string, [string, boolean][], boolean]>([
+    ["goes with that string where the person chose nothing", [], false],
+    ["stays where the person had chosen it too", [[CHECK, true]], true],
+  ])("a check an earlier string turned on, when the next one says nothing of SSL, %s", async (_what, own, checked) => {
+    const send = vi.fn().mockResolvedValue(Response.json({ error: { message: "Source rejected" } }, { status: 502 }));
+    vi.stubGlobal("fetch", send);
     const f = form(saved);
     openUrl(f);
+    for (const [label, on] of own) f.set(label, on);
     f.paste(`${SILENT}?sslmode=verify-full`);
-    f.paste(SILENT);
     expect([f.ssl(), f.check()]).toEqual([true, true]);
-    f.set(CHECK, false);
-    f.paste(`${SILENT}?application_name=x`);
-    expect([f.ssl(), f.check()]).toEqual([true, false]);
+    f.paste(SILENT.replace("secret", "rotated"));
+    expect([f.ssl(), f.check()]).toEqual([true, checked]);
+    (f.all().find((n) => n.props.children === "Test & save changes")!.props.onClick as () => void)();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ password: "rotated", ssl: true, sslVerify: checked });
     f.end();
   });
 
