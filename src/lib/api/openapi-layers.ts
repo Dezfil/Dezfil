@@ -608,7 +608,7 @@ export const LAYER_SCHEMAS = {
         type: ["object", "null"],
         description:
           "Per-channel legend attribute-name overrides, keyed by " +
-          "channel (fill, stroke, radius, width). Three states per " +
+          "channel (fill, stroke, radius, width, height). Three states per " +
           "channel: a missing key (and null itself) keeps the " +
           "automatic attribute name, a string overrides it, and a " +
           "null value hides that channel's attribute line" +
@@ -697,7 +697,7 @@ export const LAYER_SCHEMAS = {
         type: ["object", "null"],
         description:
           "Per-channel legend attribute-name overrides (fill, " +
-          "stroke, radius, width → short string, or null to hide " +
+          "stroke, radius, width, height → short string, or null to hide " +
           "that channel's attribute line); null = all automatic.",
       },
     },

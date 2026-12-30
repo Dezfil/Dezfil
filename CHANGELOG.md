@@ -337,6 +337,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the two ends of a line stays when something else about the layer changes. It went at any
   change of the layer. One typed for what a cell counts goes once the cells count
   something else.
+- The API says that a name in the legend can be typed for the height too (`legendAttrs`).
 - When the connection breaks over **Publish map**, the Publish panel looks up whether the
   map is public and says so. While it is not known, the panel says that and asks again.
   Before, it said nothing.

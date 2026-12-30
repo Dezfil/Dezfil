@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
+import { layerFieldsFromBody } from "@/lib/layer-document-rules";
 import { createLayer, updateLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb } from "@/lib/metadata/db";
@@ -10,7 +11,7 @@ import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { defaultStyle } from "@/lib/style/defaults";
 import type { FillPaint, LayerStyle, SizeScale } from "@/lib/style/style";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import type { CellElevation, LayerViz, LegendAttrs } from "@/lib/viz";
+import { LEGEND_CHANNELS, type CellElevation, type LayerViz, type LegendAttrs } from "@/lib/viz";
 
 /**
  * A name typed in the legend stays through every change but that of the field
@@ -102,5 +103,9 @@ describe("a name typed in the legend", () => {
     // The size is the cluster's now.
     expect(await layer.change({ viz: cluster })).toEqual({ fill: "Sort" });
     expect(await layer.change({ viz: POINTS })).toEqual({ fill: "Sort" });
+  });
+
+  it("is refused with every place it can stand when it is typed for another", () => {
+    expect(() => layerFieldsFromBody({ legendAttrs: { depth: "Deep" } })).toThrow(LEGEND_CHANNELS.join(", "));
   });
 });
