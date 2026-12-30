@@ -15,7 +15,7 @@ const PACIFIC = { lng: -166.3, lat: -9.3, zoom: 0.86, pitch: 0, bearing: 0 };
 const FRANCE = [-5.1, 41.3, 9.6, 51.1];
 
 const line = (page: Page) => page.locator("[data-area-line]");
-const corners = (page: Page) => page.locator("[data-corner]");
+const corners = (page: Page) => page.getByRole("dialog", { name: "Add layer" }).locator("[data-corner]");
 
 async function openSource(page: Page, map: string, source: string) {
   await page.goto(`/maps/${map}`);
@@ -36,6 +36,7 @@ test("a map of the world starts on the data, or asks to come closer, and never s
       handler: async (route) => {
         const { pathname } = new URL(route.request().url());
         if (pathname === "/api/imports/start-area") { await route.fulfill({ json: { area } }); return true; }
+        if (pathname === "/api/imports/overture/divisions/countries") { await route.fulfill({ json: { countries: [] } }); return true; }
         if (pathname === "/api/imports/overture/releases") { await route.fulfill({ json: { releases: ["2026-08.0"], latest: "2026-08.0" } }); return true; }
         return false;
       },
@@ -50,7 +51,7 @@ test("a map of the world starts on the data, or asks to come closer, and never s
       await test.step(`${source}: without data it asks to come closer`, async () => {
         area = null;
         await openSource(page, id, source);
-        await expect(line(page)).toHaveText("Zoom in to choose an area");
+        await expect(line(page).locator("b")).toHaveText("Zoom in to choose an area");
         await expect(corners(page)).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Import as table", exact: true })).toBeDisabled();
       });
@@ -62,8 +63,9 @@ test("a map of the world starts on the data, or asks to come closer, and never s
         let width = 0;
         await expect.poll(async () => { const before = width; width = (await dialog.boundingBox())!.width; return before === width; }, { intervals: [250] }).toBe(true);
         const [limit, most] = source === "OpenStreetMap" ? [10_000, "10,000"] : [25_000, "25,000"];
-        await expect(line(page)).toHaveText(new RegExp(`^Selected area[\\d,]+ of up to ${most} km²$`));
-        const chosen = Number((await line(page).textContent())!.replace(/^Selected area([\d,]+).*$/, "$1").replaceAll(",", ""));
+        const said = line(page).locator("b");
+        await expect(said).toHaveText(new RegExp(`^[\\d,]+ of up to ${most} km²$`));
+        const chosen = Number((await said.textContent())!.split(" ")[0].replaceAll(",", ""));
         expect(chosen).toBeGreaterThan(limit * 0.95);
       });
     }
