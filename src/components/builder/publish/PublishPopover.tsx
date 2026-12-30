@@ -125,10 +125,10 @@ export function SharedFields({
         const edits = isOpen && !layer.hidden && !layer.error;
         // A change that was not saved says so under its own tick; under the
         // layer where that tick is not on the screen, or was a button.
-        const note = unsaved?.layerId === layer.layerId && (
-          <ErrorNote message={unsaved.message} onDismiss={dismiss} />
-        );
-        const atField = edits && unsaved !== null && (layer.available ?? []).includes(unsaved.field ?? "");
+        const notes = unsaved.filter((one) => one.layerId === layer.layerId);
+        const ticks = edits ? (layer.available ?? []) : [];
+        const said = (here: typeof notes) =>
+          here.map((one) => <ErrorNote key={one.field ?? ""} message={one.message} onDismiss={() => dismiss(one)} />);
         return (
           <div key={layer.layerId} className={styles.fieldsLayer}>
             <div className={styles.layerLine}>
@@ -182,7 +182,7 @@ export function SharedFields({
                             </>
                           }
                         />
-                        {atField && unsaved?.field === name && note}
+                        {said(notes.filter((one) => one.field === name))}
                       </Fragment>
                     );
                   })
@@ -199,7 +199,7 @@ export function SharedFields({
                 )}
               </div>
             )}
-            {!atField && note}
+            {said(notes.filter((one) => one.field === null || !ticks.includes(one.field)))}
           </div>
         );
       })}

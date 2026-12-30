@@ -22,12 +22,14 @@ const refuse = () => Response.json({ error: { code: "forbidden", message: "Only 
 let list: string[] | null, sent: unknown[], changed: number;
 /** What becomes of the next save, and whether it is stored before that. */
 let answer: (() => Response) | null, arrives: boolean, unread: boolean;
+/** The server answers, but could not read this layer's fields. */
+let blind: boolean;
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(async () => {
-  list = ["name"]; sent = []; changed = 0; answer = null; arrives = false; unread = false;
+  list = ["name"]; sent = []; changed = 0; answer = null; arrives = false; unread = false; blind = false;
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     if (input === "/api/layers/l1" && init?.method === "PATCH") {
       const { publishedFields } = JSON.parse(String(init.body)) as { publishedFields: string[] | null };
@@ -37,6 +39,7 @@ beforeEach(async () => {
     }
     if (input === "/api/maps/m/published-fields") {
       if (unread) cut();
+      if (blind) return Response.json({ layers: [{ layerId: "l1", name: "Stations", error: "The fields could not be read." }] });
       return Response.json({ layers: [{ layerId: "l1", name: "Stations", mode: list ? "list" : "derived", list,
         fields: (list ?? ["name"]).map((name) => ({ name, required: false })), available: ["name", "kind", "opened"] }] });
     }
@@ -122,6 +125,21 @@ describe("a tick for a field readers get", () => {
     expect(alerts()).toEqual([]);
   });
 
+  it("keeps saying what was not saved at one tick while another is saved, and each goes on its own", async () => {
+    answer = refuse;
+    await tick("name", false);
+    await tick("opened", true);
+    expect(alerts()).toEqual(["Only Lena can change this.", "Only Lena can change this."]);
+    answer = null;
+    await tick("kind", true);
+    expect([ticked(), alerts().length]).toEqual([["name", "kind"], 2]);
+    await tick("opened", true);
+    expect(alerts()).toEqual(["Only Lena can change this."]);
+    expect(under("name", "kind", "Only Lena can change this.")).toBe("");
+    await press("Reset to automatic");
+    expect(alerts()).toEqual([]);
+  });
+
   it("still says it under the layer when its fields are closed", async () => {
     answer = refuse;
     await tick("kind", true);
@@ -134,4 +152,10 @@ it("says under the layer that the way back to the automatic set was not saved", 
   answer = cut;
   await press("Reset to automatic");
   expect([sent, ticked(), alerts()]).toEqual([[null], ["name"], [NOT_SAVED]]);
+});
+
+it("does not take a layer whose fields could not be read for one on the automatic set", async () => {
+  answer = cut; blind = true;
+  await press("Reset to automatic");
+  expect(alerts()).toContain(NOT_KNOWN);
 });

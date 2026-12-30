@@ -41,7 +41,7 @@ export interface UnsavedFields {
   message: string;
 }
 
-const same = (a: string[] | null | undefined, b: string[] | null): boolean =>
+const same = (a: string[] | null, b: string[] | null): boolean =>
   JSON.stringify(a ? [...a].sort() : null) === JSON.stringify(b ? [...b].sort() : null);
 
 /**
@@ -53,7 +53,7 @@ const same = (a: string[] | null | undefined, b: string[] | null): boolean =>
 export function useFieldsSave(mapId: string, published: boolean, onStored: () => void) {
   const request = useEditorRequest();
   const [busy, setBusy] = useState(false);
-  const [unsaved, setUnsaved] = useState<UnsavedFields | null>(null);
+  const [unsaved, setUnsaved] = useState<UnsavedFields[]>([]);
 
   /** Why it was not stored; null once it is. */
   const send = async (layerId: string, publishedFields: string[] | null): Promise<string | null> => {
@@ -70,7 +70,10 @@ export function useFieldsSave(mapId: string, published: boolean, onStored: () =>
       const now = await readSharedFields(mapId, published).catch(() => null);
       const stored = now?.find((layer) => layer.layerId === layerId);
       onStored();
-      return !now ? FIELDS_NOT_KNOWN : stored && same(stored.list, publishedFields) ? null : FIELDS_NOT_SAVED;
+      // A layer that could not be read says nothing of its list, which is not
+      // the same as having none.
+      if (!stored || stored.error !== undefined || stored.list === undefined) return FIELDS_NOT_KNOWN;
+      return same(stored.list, publishedFields) ? null : FIELDS_NOT_SAVED;
     }
     onStored();
     return null;
@@ -79,13 +82,15 @@ export function useFieldsSave(mapId: string, published: boolean, onStored: () =>
   return {
     busy,
     unsaved,
-    dismiss: () => setUnsaved(null),
+    dismiss: (note: UnsavedFields) => setUnsaved((notes) => notes.filter((one) => one !== note)),
     save: async (layerId: string, field: string | null, publishedFields: string[] | null) => {
       setBusy(true);
-      setUnsaved(null);
+      // What failed at another tick is still not saved. The way back to the
+      // automatic set is about all ticks of its layer.
+      setUnsaved((notes) => notes.filter((one) => one.layerId !== layerId || (field !== null && one.field !== field)));
       try {
         const message = await send(layerId, publishedFields);
-        if (message !== null) setUnsaved({ layerId, field, message });
+        if (message !== null) setUnsaved((notes) => [...notes, { layerId, field, message }]);
       } finally {
         setBusy(false);
       }
