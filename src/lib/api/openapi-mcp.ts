@@ -33,8 +33,8 @@ export const historyStepParam = {
   schema: { type: "string", format: "uuid" },
   description:
     "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, " +
-    "or the historyStep a drawing answered with. Required when that step is a drawn shape, because a shape does not " +
-    "change the map's editRevision; without it 400 invalid_request. When another step comes next by now: " +
+    "or the historyStep a drawing answered with. Required when that step is a drawn shape, because the map's " +
+    "editRevision does not tell one shape from the next; without it 400 invalid_request. When another step comes next by now: " +
     "409 history_changed, with no changes. Read the history again.",
 };
 
@@ -43,7 +43,7 @@ export const historyStepParam = {
 const SHAPE_REPLAY =
   "Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. " +
   "Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. " +
-  "It rewrites the drawn table and leaves the map's editRevision as it is. At or below 512 MB free on the data volume it answers 409 storage_full. ";
+  "It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. ";
 
 export const HISTORY_PATHS = {
       "/api/maps/{id}/history": {
@@ -56,8 +56,12 @@ export const HISTORY_PATHS = {
             "dock, and each shape drawn, moved or deleted by somebody who may " +
             "change the map) lands on one per-map history, whoever made it; viewport " +
             "moves, publish state, and a playing timeline do not. Every other " +
-            "step gives the map a new editRevision; a shape does not, so the " +
-            "same editRevision can stand beside another undoTarget. Deleting a " +
+            "step gives the map a new editRevision, and so does the first shape " +
+            "of a drawing, which makes its layer. Further shapes, moves and " +
+            "deletions leave it, as does undo or redo of a shape, so the " +
+            "same editRevision can stand beside another undoTarget. A shape " +
+            "changed by a drawer who may not change the map makes no step and " +
+            "takes that shape's earlier steps out of the history. Deleting a " +
             "drawn layer or its dataset takes its shapes' steps out of the " +
             "history. The images of shapes a map keeps for undo hold 8 MiB in all: " +
             "past that its oldest steps go.",
@@ -79,7 +83,7 @@ export const HISTORY_PATHS = {
             "group between them starts a new one, so one turn's edits can " +
             "span several steps. Grouping never crosses actors. Restores are verbatim: exactly the values " +
             "stored before the change. Returns the refreshed map with fresh " +
-            "availability and a fresh editRevision; 409 invalid_request when there is nothing to undo, " +
+            "availability and a fresh editRevision, but for a drawn shape; 409 invalid_request when there is nothing to undo, " +
             "or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo " +
             "re-applies the stored change. " + SHAPE_REPLAY +
             "Undoing a drawing's first shape leaves its empty layer. A replay that would change a " +
@@ -101,7 +105,7 @@ export const HISTORY_PATHS = {
             "Re-applies the most recently undone step exactly as it was stored. " +
             "Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one. " +
             "One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo " +
-            "discards the redo branch. Returns a fresh editRevision, never an older token even when values match. " +
+            "discards the redo branch. Returns a fresh editRevision, but for a drawn shape, never an older token even when values match. " +
             "409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. " +
             SHAPE_REPLAY +
             "A replay that would change a publication setting (the widget " +

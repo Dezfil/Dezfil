@@ -81,6 +81,17 @@ describe("a change of a drawn shape", () => {
     expect(on.revision()).toBe(before);
   });
 
+  it("gives the map a new version with the layer of the first shape only, and never on the way back", async () => {
+    const bare = on.revision(), drawn = (await on.draw("ada", square(13.4))).body, made = on.revision();
+    expect(made).not.toBe(bare);
+    const { featureId } = (await on.add("ada", drawn.table, point(13))).body;
+    await on.erase("ada", drawn.table, featureId);
+    for (const way of ["undo", "undo", "undo", "redo", "redo", "redo"] as const) {
+      expect((await on.replay("ada", way)).status).toBe(200);
+      expect(on.revision()).toBe(made);
+    }
+  });
+
   it("takes the steps that could still be redone, as any change does", async () => {
     await on.rename("ada", "Second name");
     expect((await on.replay("ada", "undo")).status).toBe(200);

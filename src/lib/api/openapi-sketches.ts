@@ -54,7 +54,8 @@ export const SKETCH_PATHS = {
         "First commit of a draw session: mints the sketch " +
         "dataset — named from the map's name plus _sketch, advancing " +
         "a visible numeric suffix on collision — and its owning layer " +
-        "together, provenance recorded. The shape is a step of the " +
+        "together, provenance recorded. The new layer gives the map a " +
+        "new editRevision. The shape is a step of the " +
         "map's history: undoing it takes the shape and leaves the " +
         "empty layer. The feature " +
         "passes the same structural gate as every later commit: kind " +

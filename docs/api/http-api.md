@@ -218,7 +218,10 @@ A shape's undo names its step:
 
 | Part | What it says |
 |---|---|
-| A step | Each shape drawn, moved or deleted is one of its own, and leaves the map's `editRevision` as it is. |
+| A step | Each shape drawn, moved or deleted is one of its own. One changed by somebody who may not change the map makes none, and takes that shape's earlier steps out of the history. |
+| `editRevision`, first shape | New: the first shape of a drawing also makes its layer. |
+| `editRevision`, further shapes | As it was, and so for a shape moved or deleted. |
+| `editRevision`, undo and redo of a shape | As it was, for a drawing's first shape too: its layer stays. |
 | `historyStep` | The step a drawing made, in that change's answer. Send its `id`. |
 | `undoTarget`, `redoTarget` | What comes next, in `GET /api/maps/<MAP_ID>/history`. Send the `id` of its first step. For anyone but the person who drew the shape, `eligible` is `false` and `reason` says who can. |
 | `X-History-Step` | The header that carries the id, on `POST /api/maps/<MAP_ID>/undo` and `/redo`. A shape's undo without it answers `400 invalid_request`. Other steps work without it. |

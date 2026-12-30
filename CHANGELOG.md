@@ -14,7 +14,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   open, after **Done**, and when you open the map again. The same shape comes back, in the same
   layer. While a line or polygon is unfinished, **Undo** takes back its last point.
 - On a map that several people edit, only the person who drew a shape can take it back. For
-  everybody else **Undo** says whose it is.
+  everybody else **Undo** says whose it is. A shape that its drawer changes while they may
+  not change the map leaves the history.
 - In the API, a map's history lists drawn shapes (`scope: "shape"`, with `featureId`), and the
   answer to each change of a drawing names its step (`historyStep`). An undo or redo says which
   step it means in the header `X-History-Step`, over MCP as `step`. For a drawn shape it has to;

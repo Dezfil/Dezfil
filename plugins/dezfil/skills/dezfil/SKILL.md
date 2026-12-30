@@ -49,9 +49,10 @@ Map edits can carry a change group. The returned history association identifies
 the map and supplied group, including for a no-op. It does not assert a new
 history step. Consecutive edits in a group form a step; undo and redo address
 the latest step on a map, with availability from the history read. Each drawn,
-moved or deleted shape is a step of its own and leaves the map's edit revision
-as it was: its association carries the step's id, which undo and redo take as
-`step`. Publication has its own lifecycle outside map-edit history.
+moved or deleted shape is a step of its own: its association carries the step's
+id, which undo and redo take as `step`. The first shape of a drawing makes a
+layer and so changes the map's edit revision; further shapes, moves, deletions,
+and undo or redo of a shape leave it. Publication has its own lifecycle outside map-edit history.
 
 The listing's confirmation metadata describes a policy, target, consequence, the
 word for the button that agrees and the documented read that resolves the
