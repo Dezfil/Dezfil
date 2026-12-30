@@ -109,8 +109,8 @@ describe("the column fields", () => {
       inspection: { ...inspection, columns: [...inspection.columns, { name: long, type: "FLOAT" }, { name: "note", type: "VARCHAR" }] },
       choice: { format: "pair", columns: [long, "b"], projection: { kind: "implicit", code: null, text: "" } },
     });
-    expect(h).toContain(`<optgroup label="Decimal" title="DOUBLE, FLOAT"><option value="a">a</option><option value="b">b</option><option value="${long}" selected="">${long}</option></optgroup>`);
-    expect(h).toContain('<optgroup label="Text" title="VARCHAR"><option value="note">note</option></optgroup>');
+    expect(h).toContain(`<optgroup label="Decimal"><option value="a" title="DOUBLE">a</option><option value="b" title="DOUBLE">b</option><option value="${long}" title="FLOAT" selected="">${long}</option></optgroup>`);
+    expect(h).toContain('<optgroup label="Text"><option value="note" title="VARCHAR">note</option></optgroup>');
     expect(h.match(/data-hint="[^"]*"/g)?.filter((hint) => hint.includes("coordinate"))).toEqual([`data-hint="${long}"`]);
   });
 });
