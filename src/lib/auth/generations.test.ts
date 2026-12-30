@@ -39,7 +39,7 @@ it.each([true, false])("invalidates both parents in both raise orderings (sign-o
     for (const token of tokens) expect(() => authenticateToken(token.secret, db)).toThrow(expect.objectContaining({ code: "token_outdated" }));
     for (const c of tokenContexts) expect(() => requireCurrentActor(c, db)).toThrow(expect.objectContaining({ code: "token_outdated" }));
     const gated = gateRequest(socketRequest(new Request("https://instance.test/maps", { headers: { cookie: `${SESSION_COOKIE}=${sessions[0].secret}` } })));
-    expect(gated.headers.get("location")).toBe("https://instance.test/sign-in");
+    expect(gated.headers.get("location")).toBe("https://instance.test/sign-in?next=%2Fmaps");
     expect(db.prepare("SELECT * FROM project_people").all()).toEqual(memberships);
     for (const c of contexts) expect(() => requireCurrentActor(c, db)).toThrow(expect.objectContaining({ code: "authentication_required" }));
     for (const delegation of delegations) expect((await read(delegation)).status).toBe(401);

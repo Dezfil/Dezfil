@@ -7,6 +7,7 @@ import { ErrorNote } from "@/components/ui/ErrorNote";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 import { readApiFailure, type ApiErrorBody } from "../api";
 import styles from "./EntryScreen.module.css";
+import { askedPage } from "@/lib/auth/asked-page";
 import { accountChanged } from "./private-state";
 import { landingRoute } from "./entry-settings";
 import { LostPassword } from "./LostPassword";
@@ -17,7 +18,8 @@ export const NOT_CREATED = "The account wasn't created. Try again. If it fails a
 export interface Entry {
   instanceName: string | null; setupRequired: boolean; prefillName?: string;
   /** What an admin set for this screen: a message on the sign-in page, who
-   * to ask about a lost password, and where people land once signed in. */
+   * to ask about a lost password, and where people land once signed in who
+   * asked for no page before. */
   signInMessage?: string | null; lostPasswordContact?: string | null; landingPage?: string | null;
   /** The fewest characters a password chosen here needs. */
   passwordMin?: number;
@@ -54,7 +56,9 @@ export function EntryForm({ mode, entry, unread, secret, onDeadLink }: {
         throw new Error(tooManyAttempts(response.headers, error) ?? error.message);
       }
       accountChanged();
-      window.location.replace(new URL(landingRoute(entry?.landingPage), window.location.origin).href);
+      const { origin, search } = window.location;
+      const asked = mode === "sign-in" ? askedPage(search, origin) : null;
+      window.location.replace(new URL(asked ?? landingRoute(entry?.landingPage), origin).href);
     } catch (error) { setFailure(error instanceof Error ? error.message : "This instance could not be reached. Try again."); }
     finally { setBusy(false); }
   }

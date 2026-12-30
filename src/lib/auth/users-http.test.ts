@@ -78,7 +78,7 @@ it.each(operations.flatMap(operation => ["anonymous", "invalid", "revoked-sessio
 });
 it("redirects anonymous Users visits and refuses non-admin pages before dispatch", async () => {
   const response = gateRequest(request("/users", "GET", undefined, {}));
-  expect(response.status).toBe(307); expect(response.headers.get("location")).toBe(origin + "/sign-in");
+  expect(response.status).toBe(307); expect(response.headers.get("location")).toBe(origin + "/sign-in?next=%2Fusers");
   await refusal(gateRequest(request("/users", "GET", undefined, cookie(member.secret))), 403, "forbidden", state());
   const allowed = gateRequest(request("/users"));
   expect(allowed.headers.get("x-middleware-next")).toBe("1"); expect(allowed.headers.get("cache-control")).toBe("private, no-store");

@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOSTILE_ADDRESSES } from "../../../test-support/hostile-addresses";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { NOT_CREATED } from "./EntryForm";
 import { EntryScreen } from "./EntryScreen";
@@ -138,6 +139,48 @@ describe("the sign-in page", () => {
     await type("Password", "paper cranes at sunrise");
     await submit();
     expect(replaced).toEqual(["https://dezfil.example/"]);
+  });
+});
+
+describe("the page asked for before signing in", () => {
+  const carry = (search: string) => { Object.assign(window.location, { search }); };
+  async function enter(mode: "setup" | "sign-in" | "redeem") {
+    replaced = [];
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    await open(mode);
+    await submit();
+    return replaced;
+  }
+  beforeEach(() => { entry.landingPage = "projects"; });
+
+  it("opens with its parameters, and not the landing page", async () => {
+    for (const page of ["/data", "/maps/5f0c?layer=a%20b&layer=c", "/settings/tokens"]) {
+      carry(`?next=${encodeURIComponent(page)}`);
+      expect(await enter("sign-in")).toEqual([`https://dezfil.example${page}`]);
+    }
+  });
+
+  it("gives way to the landing page where the address names none", async () => {
+    for (const search of ["", "?next=", "?next=/data&next=/maps", "?other=/data"]) {
+      carry(search);
+      expect(await enter("sign-in"), search).toEqual(["https://dezfil.example/projects"]);
+    }
+  });
+
+  it("gives way to the landing page for every address that leads elsewhere", async () => {
+    for (const address of HOSTILE_ADDRESSES) {
+      carry(`?next=${encodeURIComponent(address)}`);
+      expect(await enter("sign-in"), address).toEqual(["https://dezfil.example/projects"]);
+    }
+  });
+
+  it("is the sign-in page's alone: the first account and an invitation land where the settings say", async () => {
+    carry("?next=%2Fdata");
+    entry = { ...entry, setupRequired: true };
+    expect(await enter("setup")).toEqual(["https://dezfil.example/projects"]);
+    entry = { ...entry, setupRequired: false };
+    expect(await enter("redeem")).toEqual(["https://dezfil.example/projects"]);
   });
 });
 
