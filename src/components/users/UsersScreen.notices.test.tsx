@@ -2,6 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
+import type { PendingDeletion } from "@/lib/auth/account-deletion-status";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { UsersScreen } from "./UsersScreen";
 
@@ -15,7 +16,7 @@ vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; chil
 Object.assign(HostElement.prototype, { scrollIntoView() {} });
 
 const base = { isAdmin: false, isOriginal: false, createdAt: "2026-01-01", updatedAt: "2026-01-01", lastSignInAt: "2026-01-02" };
-let users: Account[], admin: boolean, refuse: Record<string, () => Response>, calls: string[];
+let users: Account[], deletions: PendingDeletion[], admin: boolean, refuse: Record<string, () => Response>, calls: string[];
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>;
 const refusal = (status: number, code: string, message: string) => () => Response.json({ error: { code, message } }, { status });
 
@@ -28,14 +29,14 @@ beforeEach(() => {
     { ...base, id: "mara", name: "Mara Klein", email: "mara@example.test", sqlName: "mara", status: "active", pictureVersion: "p1" },
     { ...base, id: "aylin", name: "Aylin Demir", email: "aylin@example.test", sqlName: "aylin", status: "invited", lastSignInAt: null },
   ];
-  admin = true; refuse = {}; calls = [];
+  deletions = []; admin = true; refuse = {}; calls = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const call = `${init?.method ?? "GET"} ${url}`; calls.push(call);
     if (refuse[call]) return refuse[call]();
     if (url === "/api/config") return Response.json({ externalSignIn: { enabled: false } });
     if (url === "/api/account") return Response.json({ account: users[0] });
     if (!admin) return refusal(403, "forbidden", "An admin account is required.")();
-    if (call === "GET /api/users") return Response.json({ users, deletions: [] });
+    if (call === "GET /api/users") return Response.json({ users, deletions });
     const id = url.split("/")[3], patch = init?.body ? JSON.parse(init.body as string) as Partial<Account> : {};
     users = users.map(user => user.id !== id ? user : { ...user, ...patch, ...(url.endsWith("/picture") ? { pictureVersion: undefined } : {}),
       ...(patch.status === "active" && user.lastSignInAt === null ? { status: "invited" } : {}) });
@@ -99,6 +100,29 @@ it("shows the server's reason for a refused Undo, and reads the list again", asy
   expect(host.document.body.textContent).toContain("Deactivated · 1");
 });
 
+it("takes the line and its Undo away when a lost answer had changed the person back after all", async () => {
+  await mount(); await open("Mara Klein"); await press("Deactivate", "Deactivate");
+  expect(button("Undo")).toBeDefined();
+  refuse["PATCH /api/users/mara"] = () => { users[1] = { ...users[1], status: "active" }; throw new TypeError("fetch failed"); };
+  await press("Reactivate");
+  expect(host.document.body.textContent).not.toContain("Deactivated · 1");
+  expect(said()).toEqual([]); expect(button("Undo")).toBeUndefined();
+});
+
+it.each([
+  ["changes them", () => { users[1] = { ...users[1], isAdmin: false }; }, []],
+  ["deletes them", () => { deletions = [{ id: "d", state: "pending", invited: false, account: { id: "mara", name: "Mara Klein", email: "mara@example.test", isAdmin: true } }]; },
+    ["Mara Klein’s account is being deleted. You can leave this page."]],
+  ["does nothing to them", () => {}, ["Mara Klein is now an admin."]],
+] as const)("keeps the line and its Undo only as long as the list agrees: another admin %s", async (_what, meanwhile, says) => {
+  await mount(); await open("Mara Klein"); await press("Make admin");
+  meanwhile();
+  // Any refused change has the page read the list again.
+  refuse["PATCH /api/users/aylin"] = refusal(409, "last_admin", "Keep at least one active admin.");
+  await open("Aylin Demir"); await press("Make admin");
+  expect(said()).toEqual(says); expect(button("Undo") !== undefined).toBe(says[0] === "Mara Klein is now an admin.");
+});
+
 it("offers no Undo any more for a person who is being deleted", async () => {
   users.push({ ...base, id: "ilse", name: "Ilse Brandt", email: "ilse@example.test", sqlName: "ilse", status: "active" });
   await mount(); await open("Aylin Demir"); await press("Deactivate", "Deactivate");
@@ -145,6 +169,11 @@ describe("a reader who is no longer an admin", () => {
     await mount(); expect(said()).toEqual(["Sven’s account is being deleted. You can leave this page."]);
     admin = false; refuse = {}; await wait(3000); gone();
     await act(async () => root.render(<div />)); await mount(); gone();
+  });
+
+  it("sees none when the page opens with a list from before, and their own account says it", async () => {
+    refuse["GET /api/account"] = () => Response.json({ account: { ...users[0], isAdmin: false } });
+    await mount(); gone();
   });
 
   it("keeps the page when a change is refused for another reason that reads the same", async () => {

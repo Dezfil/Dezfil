@@ -39,7 +39,7 @@ beforeEach(() => {
     const call = `${init?.method ?? "GET"} ${url}`; calls.push(call);
     if (instead[call]) return instead[call]();
     if (url === "/api/config") return Response.json({ externalSignIn: { enabled: false } });
-    if (url === "/api/account") return Response.json({ account: { ...ada, id: "me" } });
+    if (url === "/api/account") return Response.json({ account: { ...ada, id: "me", isAdmin: true } });
     if (call === "GET /api/users") return Response.json({ users: listed, deletions: known });
     if (url.endsWith("/deletion-preview")) {
       const person = listed.find(user => url === `/api/users/${user.id}/deletion-preview`)!;
@@ -206,6 +206,44 @@ it("keeps the running line, and claims nothing, while the server answers nobody"
   expect(statuses()).toEqual([RUNS]); expect(alerts()).toEqual([]);
   known = []; instead = {}; await wait(3000);
   expect(statuses()).toEqual([OVER]);
+});
+
+describe("a deletion whose answer got lost", () => {
+  /** The server does what was asked, or not, and the answer never comes. */
+  const lose = (happens: () => void) => { instead["DELETE /api/users/cy"] = () => { happens(); throw new TypeError("fetch failed"); }; };
+  const list = () => { const slow = Promise.withResolvers<Response>(); instead["GET /api/users"] = () => slow.promise;
+    return async () => { delete instead["GET /api/users"]; await act(async () => slow.resolve(Response.json({ users: listed, deletions: known }))); await wait(0); }; };
+  const onSearch = () => host.document.activeElement === q('input[aria-label="Search users"]');
+
+  it.each([
+    ["runs", () => { listed = [ada]; known = [entry(cy)]; }, [RUNS], []],
+    ["got stuck", () => { listed = [ada]; known = [entry(cy, "needs-retry")]; }, [], [STUCK]],
+    ["is over", () => { listed = [ada]; }, [OVER], []],
+    ["cannot be read", () => { listed = [ada]; known = [{ id: "cy-deletion", state: "unreadable" }]; }, [], ["Deletion cy-deletion cannot be read."]],
+  ] as const)("closes the window once the list says that it %s, and never offers to review it again", async (_how, happens, says, warns) => {
+    await mount(); await deletePerson(cy); lose(happens); const comes = list();
+    await click("Delete account");
+    expect(buttons("Review again")).toEqual([]);
+    await comes();
+    expect(q('[role="dialog"]')).toBeNull(); expect(statuses()).toEqual(says); expect(alerts()).toEqual(warns); expect(onSearch()).toBe(true);
+  });
+
+  it("offers to review it again where it never began", async () => {
+    await mount(); await deletePerson(cy); lose(() => {}); await click("Delete account");
+    expect(buttons("Review again")).toHaveLength(1); expect(statuses()).toEqual([]);
+    // It arrives after all, and the fresh preview says so.
+    listed = [ada]; known = [entry(cy)]; instead["GET /api/users/cy/deletion-preview"] = () => Response.json({ id: "cy-deletion", state: "pending" });
+    await click("Review again");
+    expect(q('[role="dialog"]')).toBeNull(); expect(statuses()).toEqual([RUNS]);
+  });
+
+  it("closes the window over a person whom another admin deleted meanwhile", async () => {
+    await mount(); listed = [ada];
+    instead["GET /api/users/cy/deletion-preview"] = () => refusal(404, "not_found", "Account not found.");
+    await act(async () => { all("button[aria-expanded]").find(button => button.textContent.includes("Cy Marsh"))!.click(); });
+    await click("Delete account");
+    expect(q('[role="dialog"]')).toBeNull(); expect(statuses()).toEqual([OVER]);
+  });
 });
 
 it("takes no list that was asked for before the deletion began", async () => {

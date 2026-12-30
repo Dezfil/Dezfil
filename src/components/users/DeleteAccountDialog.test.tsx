@@ -103,6 +103,16 @@ it("stays busy until the page has taken the deletion in", async () => {
   await act(async () => taken());
   expect(button("Keep deactivated").disabled).toBe(false);
 });
+it("shows a failure that may hide an accepted deletion only once the page has looked", async () => {
+  let looked!: () => void;
+  refused.mockImplementation(() => new Promise<void>(resolve => { looked = resolve; }));
+  await open(); await type(value.account.email);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "internal", message: "Something broke." } }, { status: 500 })));
+  await click("Delete account");
+  expect(refused).toHaveBeenCalledOnce(); expect(q('[role="alert"]')).toBeNull(); expect(button("Keep deactivated").disabled).toBe(true);
+  await act(async () => looked());
+  expect(q('[role="alert"]')!.textContent).toContain("Something broke."); expect(button("Keep deactivated").disabled).toBe(false);
+});
 it("requires a fresh preview and new typing after a stale refusal", async () => {
   refusal = "deletion_changed"; await open(); await type(value.account.email); await click("Delete account");
   expect(done).not.toHaveBeenCalled(); expect(refused).toHaveBeenCalledOnce(); expect(button("Delete account").disabled).toBe(true);

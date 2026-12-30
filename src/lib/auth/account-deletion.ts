@@ -14,7 +14,7 @@ import { eraseAccountQueryState } from "@/lib/query/account-erasure-query";
 import { eraseAccountDerivatives } from "./account-erasure-derivatives";
 import { eraseProviderCaches } from "./account-erasure-provider-caches";
 import { drainAccountWork } from "./account-deletion-admission";
-import { discardPreparedJournal, journalForAccount, readDeletionJournal, removeDeletionJournal, writeDeletionJournal, type DeletionJournal } from "./account-deletion-journal";
+import { discardPreparedJournal, journalForAccount, readDeletionJournal, recordedDeletionId, removeDeletionJournal, writeDeletionJournal, type DeletionJournal } from "./account-deletion-journal";
 import { requireAdmin } from "./admin";
 import type { AuthContext } from "./credentials";
 import { deletionEligibility } from "./account-deletion-eligibility";
@@ -30,7 +30,7 @@ const host = process as typeof process & { [key]?: { prepared: Map<string, Promi
 const holder = host[key] ??= { prepared: new Map<string, Promise<void>>() };
 const status = (journal: DeletionJournal, db: Database): DeletionStatus => ({ id: journal.id, state: deletionState(journal, db) });
 export function pendingAccountDeletion(accountId: string, db: Database = metadataDb()): DeletionStatus | null {
-  const journal = journalForAccount(accountId); return journal ? status(journal, db) : null;
+  const journal = journalForAccount(accountId, db); return journal ? status(journal, db) : null;
 }
 function captureCopies(id: string, db: Database): Promise<void> {
   const key = inHandKey(id, db), existing = holder.prepared.get(key);
@@ -50,7 +50,7 @@ export function acceptAccountDeletion(context: AuthContext, accountId: string, c
       if (!account) throw new Error("Deletion eligibility requires an account.");
       confirm();
       db.prepare("UPDATE accounts SET status='deleting' WHERE id=?").run(accountId);
-      const journal: DeletionJournal = { version: 1, id: randomUUID(), accountId, actorId: actor.id,
+      const journal: DeletionJournal = { version: 1, id: recordedDeletionId(accountId) ?? randomUUID(), accountId, actorId: actor.id,
         invited: account.lastSignInAt === null,
         identity: { name: account.name, email: account.email, isAdmin: !!account.isAdmin },
         content: captureAccountContent(accountId, db), files: ownedFileRecords().filter(f => f.accountId === accountId), next: 0, state: "pending" };
@@ -59,7 +59,12 @@ export function acceptAccountDeletion(context: AuthContext, accountId: string, c
     accepted = true;
     if (!journal.invited) captureCopies(journal.id, db);
     return status(journal, db);
-  } catch (error) { if (prepared && !accepted) discardPreparedJournal(prepared); throw error; }
+  } catch (error) {
+    // One that cannot be cleared away is no deletion to anybody, and the
+    // refusal is what the caller has to hear.
+    if (prepared && !accepted) try { discardPreparedJournal(prepared); } catch {}
+    throw error;
+  }
 }
 async function continueDeletion(journal: DeletionJournal, db: Database): Promise<DeletionStatus> {
   const { accountId, content } = journal;
@@ -109,7 +114,7 @@ async function continueDeletion(journal: DeletionJournal, db: Database): Promise
 export function finishAccountDeletion(context: AuthContext, id: string, db: Database = metadataDb()): Promise<DeletionStatus> {
   requireAdmin(context, db, Date.now());
   const { running } = deletionsInHand;
-  const journal = readDeletionJournal(id), key = inHandKey(id, db), existing = running.get(key);
+  const journal = readDeletionJournal(id, db), key = inHandKey(id, db), existing = running.get(key);
   if (existing) return existing as Promise<DeletionStatus>;
   const result = continueDeletion(journal, db).finally(() => running.delete(key));
   running.set(key, result); return result;

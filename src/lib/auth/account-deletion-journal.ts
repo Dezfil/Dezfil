@@ -63,7 +63,7 @@ function readable(value: unknown, id: string): value is DeletionJournal {
   return Array.isArray(value.files) && value.files.every(item => object(item) &&
     typeof item.accountId === "string" && typeof item.file === "string" && typeof item.directory === "boolean");
 }
-export function readDeletionJournal(id: string): DeletionJournal {
+function readRecord(id: string): DeletionJournal {
   const file = journalPath(id);
   try {
     const value: unknown = JSON.parse(readFileSync(file, "utf8"));
@@ -73,13 +73,35 @@ export function readDeletionJournal(id: string): DeletionJournal {
   }
   throw new AuthError("deletion_unreadable", ERROR_CATALOGUE.deletion_unreadable, 409);
 }
-export function deletionJournals(): (DeletionJournal | UnreadableDeletionJournal)[] {
+/** Whether the store knows the deletion that a record speaks of. The record is
+ * durable first, so one whose acceptance was rolled back can be left behind;
+ * the account is then neither being deleted nor gone. An erased invitation
+ * leaves no account, only a record that had come that far. */
+function accepted(journal: DeletionJournal, db: Database): boolean {
+  const account = db.prepare("SELECT status FROM accounts WHERE id = ?").get(journal.accountId) as { status: string } | undefined;
+  return account ? account.status === "deleting" || account.status === "deleted" : journal.invited && journal.next >= 9;
+}
+/** What is left of an acceptance that was rolled back is no deletion to
+ * anybody. Whoever meets it tries again to clear it away, and goes on as if it
+ * were gone. A record and its acceptance are written in one step that nothing
+ * else in this process can come between, so none is met halfway. */
+function isDeletion(journal: DeletionJournal, db: Database): boolean {
+  if (accepted(journal, db)) return true;
+  try { discardPreparedJournal(journal.id); } catch { /* The next one to meet it tries again. */ }
+  return false;
+}
+export function readDeletionJournal(id: string, db: Database = metadataDb()): DeletionJournal {
+  const journal = readRecord(id);
+  if (!isDeletion(journal, db)) throw new AuthError("not_found", "Deletion not found.", 404);
+  return journal;
+}
+function deletionRecords(): (DeletionJournal | UnreadableDeletionJournal)[] {
   let names: string[];
   try { names = readdirSync(folder()); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; throw error; }
   return names.filter(name => name.endsWith(".json")).flatMap((name): (DeletionJournal | UnreadableDeletionJournal)[] => {
     const id = name.slice(0, -5);
     if (!validId(id)) return [];
-    try { return [readDeletionJournal(id)]; }
+    try { return [readRecord(id)]; }
     catch (error) {
       if (error instanceof AuthError && error.code === "not_found") return [];
       if (error instanceof AuthError && error.code === "deletion_unreadable") return [{ id, state: "unreadable" }];
@@ -87,14 +109,23 @@ export function deletionJournals(): (DeletionJournal | UnreadableDeletionJournal
     }
   });
 }
-export function journalForAccount(id: string): DeletionJournal | null {
-  return deletionJournals().find((journal): journal is DeletionJournal => journal.state !== "unreadable" && journal.accountId === id) ?? null;
+export function deletionJournals(db: Database = metadataDb()): (DeletionJournal | UnreadableDeletionJournal)[] {
+  return deletionRecords().filter(journal => journal.state === "unreadable" || isDeletion(journal, db));
 }
-export function deletionReservesEmail(email: string): boolean {
-  return deletionJournals().some(journal => journal.state !== "unreadable" && normalizeEmail(journal.identity.email) === normalizeEmail(email));
+/** The identifier an account's record has, a left-behind one's too. A new
+ * acceptance takes that one's place: with two records of one account, the
+ * store could not tell which of them it accepted. */
+export function recordedDeletionId(accountId: string): string | null {
+  return deletionRecords().find(journal => journal.state !== "unreadable" && journal.accountId === accountId)?.id ?? null;
+}
+export function journalForAccount(id: string, db: Database = metadataDb()): DeletionJournal | null {
+  return deletionJournals(db).find((journal): journal is DeletionJournal => journal.state !== "unreadable" && journal.accountId === id) ?? null;
+}
+export function deletionReservesEmail(email: string, db: Database = metadataDb()): boolean {
+  return deletionJournals(db).some(journal => journal.state !== "unreadable" && normalizeEmail(journal.identity.email) === normalizeEmail(email));
 }
 export function removeDeletionJournal(id: string): void {
-  const journal = readDeletionJournal(id);
+  const journal = readRecord(id);
   try { unlinkSync(journalPath(id)); syncDirectory(folder()); emptyFolder(); }
   catch (error) { writeDeletionJournal(journal); throw error; }
 }
@@ -107,12 +138,10 @@ export function discardPreparedJournal(id: string): void {
  * for continuation; readable rolled-back preparations disappear. Unreadable
  * records remain for repair; interrupted temporary writes are discarded. */
 export function discoverAccountDeletions(db: Database = metadataDb()): void {
-  for (const journal of deletionJournals()) {
+  for (const journal of deletionRecords()) {
     if (journal.state === "unreadable") continue;
-    const account = db.prepare("SELECT status FROM accounts WHERE id = ?").get(journal.accountId) as { status: string } | undefined;
-    if (account?.status === "deleting" || account?.status === "deleted" || !account && journal.invited && journal.next >= 9) {
-      writeDeletionJournal({ ...journal, state: "needs-retry" });
-    } else removeDeletionJournal(journal.id);
+    if (accepted(journal, db)) writeDeletionJournal({ ...journal, state: "needs-retry" });
+    else removeDeletionJournal(journal.id);
   }
   let names: string[];
   try { names = readdirSync(folder()); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return; throw error; }

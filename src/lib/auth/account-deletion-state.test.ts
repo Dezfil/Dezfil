@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as remove } from "@/app/api/users/[id]/route";
 import { GET as preview } from "@/app/api/users/[id]/deletion-preview/route";
 import { GET as status } from "@/app/api/users/deletions/[id]/route";
@@ -8,12 +8,16 @@ import { POST as finish } from "@/app/api/users/deletions/[id]/finish/route";
 import { GET as users } from "@/app/api/users/route";
 import * as compaction from "@/lib/metadata/account-compaction.mjs";
 import { getAccount } from "@/lib/metadata/accounts";
+import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { instanceCounts } from "@/lib/instance-limits";
+import { changeAccountAccess } from "./admin";
 import { acceptAccountDeletion, finishAccountDeletion, pendingAccountDeletion, startAccountDeletion } from "./account-deletion";
 import { admitAccountWork, type AccountWorkLease } from "./account-deletion-admission";
 import * as journals from "./account-deletion-journal";
+import { deletionReservesEmail } from "./account-deletion-journal";
 import { authenticateSession, issueSession, type AuthContext } from "./credentials";
 
 /**
@@ -140,4 +144,64 @@ it.each([[null, true], ["time", false]] as const)("lists whether an invitation i
   const { id } = accept();
   expect((await (await users(request("/api/users"))).json()).deletions).toEqual([{ id, state: "needs-retry", invited,
     account: { id: "target", name: "target", email: "target@example.test", isAdmin: false } }]);
+});
+
+describe("an acceptance that was rolled back while its record could not be cleared away", () => {
+  const folder = () => path.join(directory, "account-deletions");
+  const stand = () => metadataDb().prepare("SELECT status FROM accounts WHERE id='target'").get();
+  /** The record is written, then the volume takes no change and the store rolls back. */
+  async function rolledBack(): Promise<journals.DeletionJournal> {
+    const write = journals.writeDeletionJournal;
+    let left: journals.DeletionJournal | undefined;
+    vi.spyOn(journals, "writeDeletionJournal").mockImplementationOnce(journal => {
+      write(journal); left = journal; chmodSync(folder(), 0o500); throw new Error("the store took no write");
+    });
+    // The caller hears why it was refused, not that the clearing failed too.
+    await expect(start()).rejects.toThrow("the store took no write");
+    expect(readdirSync(folder())).toEqual([`${left!.id}.json`]);
+    return left!;
+  }
+  afterEach(() => { if (existsSync(folder())) chmodSync(folder(), 0o700); });
+
+  it("is no deletion to anybody, erases nothing and does not stand in the person's way", async () => {
+    metadataDb().exec("UPDATE accounts SET status='active' WHERE id='target'"); createMap(testAccountScope(undefined, "target"), "Kept");
+    metadataDb().exec("UPDATE accounts SET status='deactivated' WHERE id='target'");
+    const { id } = await rolledBack();
+    expect(stand()).toEqual({ status: "deactivated" });
+    const listed = await (await users(request("/api/users"))).json();
+    expect(listed.deletions).toEqual([]); expect(listed.users.map((user: { id: string }) => user.id)).toContain("target");
+    for (const answer of [await status(request(`/api/users/deletions/${id}`), at(id)), await finish(request(`/api/users/deletions/${id}/finish`, "POST"), at(id))]) {
+      expect(answer.status).toBe(404); expect((await answer.json()).error.code).toBe("not_found");
+    }
+    expect(pendingAccountDeletion("target")).toBeNull();
+    expect(await (await preview(request("/api/users/target/deletion-preview"), at("target"))).json()).toMatchObject({ totals: { maps: 1 }, confirmation: expect.any(String) });
+    expect(deletionReservesEmail("target@example.test")).toBe(false); expect(instanceCounts().people).toBe(2);
+    expect(changeAccountAccess(admin, "target", { status: "active" }).status).toBe("active");
+    expect(metadataDb().prepare("SELECT count(*) AS n FROM maps WHERE owner_id='target'").get()).toEqual({ n: 1 });
+  });
+
+  it("is cleared away by whoever meets it once the volume takes changes again", async () => {
+    await rolledBack();
+    await users(request("/api/users")); expect(existsSync(folder())).toBe(true);
+    chmodSync(folder(), 0o700);
+    await users(request("/api/users")); expect(existsSync(folder())).toBe(false);
+  });
+
+  it("gives its place to a deletion that is accepted after it, which runs once and leaves nothing", async () => {
+    const left = await rolledBack(); chmodSync(folder(), 0o700);
+    // It is still there when the acceptance is written.
+    const { id, work } = await startAccountDeletion(admin, "target", () => acceptAccountDeletion(admin, "target", () => { journals.writeDeletionJournal(left); }));
+    expect(id).toBe(left.id); expect(journals.deletionJournals()).toHaveLength(1);
+    expect(await work).toEqual({ id, state: "completed" });
+    expect(stand()).toEqual({ status: "deleted" }); expect(existsSync(folder())).toBe(false);
+    expect((await (await users(request("/api/users"))).json()).deletions).toEqual([]);
+  });
+
+  it("does not take a deletion that was accepted for one", async () => {
+    const { id } = accept(); chmodSync(folder(), 0o500);
+    expect(await told(id)).toEqual(everywhere("needs-retry"));
+    expect(() => changeAccountAccess(admin, "target", { status: "active" })).toThrow(expect.objectContaining({ code: "deletion_in_progress" }));
+    chmodSync(folder(), 0o700);
+    expect(await finishAccountDeletion(admin, id)).toEqual({ id, state: "completed" });
+  });
 });
