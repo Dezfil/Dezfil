@@ -100,12 +100,12 @@ test.describe("choosing, and what each model offers", () => {
     await expect(menu(page).locator('[data-effort="xhigh"]')).toBeVisible();
     await expect(menu(page).locator('[data-effort="minimal"]')).toHaveCount(0);
     await menu(page).locator('[data-effort="xhigh"]').click();
-    expect(await words(chip(page))).toBe("Astra · XHigh");
+    expect(await words(chip(page))).toBe("Astra · XHigh · instance key");
 
     // An identity the table knows nothing of: itself, and no effort row.
     await chip(page).click();
     await menu(page).locator('[data-model="gpt-7-unheard"]').click();
-    expect(await words(chip(page))).toBe("gpt-7-unheard");
+    expect(await words(chip(page))).toBe("gpt-7-unheard · instance key");
     await chip(page).click();
     await expect(menu(page).locator('[aria-label="Effort"]')).toHaveCount(0);
   });
