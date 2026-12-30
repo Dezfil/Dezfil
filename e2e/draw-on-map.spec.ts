@@ -293,6 +293,74 @@ test.describe("draw on the map", () => {
     ).toEqual([]);
   });
 
+  test("Undo takes shapes back one by one, while drawing, after it and on another visit, and the view stays", async ({
+    page,
+    context,
+  }) => {
+    const consoleErrors = trackConsole(page);
+    await routeHouse(context);
+    await page.goto("/");
+    const mapId = await createMap(page, `Draw undo ${runId}`);
+    await patchMap(page, mapId, {
+      viewport: { lng: 13.4, lat: 52.52, zoom: 12 },
+    });
+    await page.goto(`/maps/${mapId}`);
+    await basemapSettled(page);
+    const zoom = page.locator("[data-status-zoom]");
+    const opened = await zoom.textContent();
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    const bar = drawBar(page);
+    const count = () =>
+      expect.poll(async () => (await mapSketches(page, mapId))[0]?.rowCount, { timeout: 20_000 });
+    const undo = page.getByRole("button", { name: /^(Undo|Nothing to undo)/ });
+    const redo = page.getByRole("button", { name: /^(Redo|Nothing to redo)/ });
+
+    await bar.getByRole("button", { name: "Draw points" }).click();
+    await page.mouse.click(700, 340);
+    await expect(page.getByText("1 point", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.mouse.click(800, 400);
+    await page.mouse.click(900, 340);
+    await count().toBe(3);
+    await expect(undo).toHaveAccessibleName("Undo drawing a shape in Sketch");
+    expect(await zoom.textContent()).toBe(opened);
+
+    // Two presses at once are two shapes, and the map and the bar say so.
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+z");
+    await count().toBe(1);
+    await expect(page.getByText("1 point", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(bar.getByText("Sketch · 1 shape")).toHaveCount(0);
+
+    // An unfinished line gives back its points first, and Redo leaves it.
+    await bar.getByRole("button", { name: "Draw a line" }).click();
+    await page.mouse.click(720, 460);
+    await page.mouse.click(880, 460);
+    await expect(undo).toHaveAccessibleName("Undo the last point");
+    await expect(redo).toBeDisabled();
+    await undo.click();
+    await undo.click();
+    await expect(undo).toHaveAccessibleName("Undo drawing a shape in Sketch");
+    await count().toBe(1);
+
+    // After Done and after a new visit the same history goes on.
+    await bar.getByRole("button", { name: "Done", exact: true }).click();
+    await undo.click();
+    await count().toBe(0);
+    await expect(undo).toHaveAccessibleName("Nothing to undo");
+    await page.reload();
+    await expect(redo).toHaveAccessibleName("Redo drawing a shape in Sketch", { timeout: 30_000 });
+    for (const shapes of [1, 2, 3]) {
+      await redo.click();
+      await count().toBe(shapes);
+      await expect(page.getByText(shapes === 1 ? "1 point" : `${shapes} points`, { exact: true })).toBeVisible({ timeout: 20_000 });
+    }
+    await expect(redo).toHaveAccessibleName("Nothing to redo");
+
+    expect(
+      consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),
+    ).toEqual([]);
+  });
+
   test("the bar stands in the middle and clear of the map's buttons at every width", async ({
     page,
     context,
@@ -675,24 +743,6 @@ async function selectAt(page: Page, [x, y]: [number, number], name: string) {
     .toBe(true);
 }
 
-/** The builder re-frames the data when a minted layer reloads it: wait
- * for the zoom readout to leave its starting value and hold still. */
-async function cameraSettled(page: Page, startZoom: number) {
-  const readout = page.locator("[data-status-zoom]");
-  let prev = NaN;
-  await expect
-    .poll(
-      async () => {
-        const z = parseFloat((await readout.textContent()) ?? "");
-        const held = Number.isFinite(z) && z !== startZoom && z === prev;
-        prev = z;
-        return held;
-      },
-      { timeout: 20_000, intervals: [500] },
-    )
-    .toBe(true);
-}
-
 /** Third-party hosts are blocked, so the builder falls back to its offline
  * basemap. That style swap rebuilds the map, and a shape drawn across it
  * can be lost; the fallback's notice says it has happened. */
@@ -751,23 +801,11 @@ for (const kind of Object.keys(KIND_NAME) as SketchKind[]) {
         { timeout: 20_000 },
       );
 
-    // The first commit mints the layer, and the builder re-frames the
-    // data on that reload (the load handler's fit-to-bounds); appends
-    // and deletes do not reload. So an anchor polygon goes first, the
-    // camera settles on it, the anchor leaves through Delete, and only
-    // then are the measured shapes drawn: from here the screen positions
-    // hold. The stage's middle is inside the framed anchor.
-    await placement("polygon", 800, 320).draw(page, dock);
-    await rows().toBe(1);
-    const [sketch] = await mapSketches(page, mapId);
-    await cameraSettled(page, 12);
-    await dock.getByRole("button", { name: "Select a drawn shape" }).click();
-    await selectAt(page, [858, 390], "Polygon");
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
-    await rows().toBe(0);
-
+    // The first shape leaves the view where it is, so the screen positions
+    // of the measured shapes hold from the start.
     await under.draw(page, dock);
     await rows().toBe(1);
+    const [sketch] = await mapSketches(page, mapId);
     await other.draw(page, dock);
     await rows().toBe(2);
     await dock.getByRole("button", { name: "Select a drawn shape" }).click();
