@@ -164,15 +164,41 @@
   flex-shrink: 0;
 }
 
-/* On a phone the actions have a row of their own under the head. */
+/* On a phone the name and what stands under it break into lines, and the
+   actions have a row of their own under them. */
 @media (max-width: 700px) {
   .heading {
     flex-wrap: wrap;
   }
 
+  .heading h1 {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .noteLine > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* A dot between two facts would stand at the start of a line. */
+  .stats i {
+    display: none;
+  }
+
+  .factWrap {
+    min-width: 0;
+    white-space: normal;
+  }
+
   .headActs {
     flex: 1 1 100%;
     flex-wrap: wrap;
+  }
+
+  .headActs > button[data-size="chrome"] {
+    padding: 0 10px;
   }
 }
 
@@ -184,6 +210,13 @@
   flex-direction: column;
   gap: 26px;
   padding-bottom: 12px;
+}
+
+/* A head of many lines pushes the content down and never squeezes it away. */
+@media (max-width: 700px) {
+  .scroller {
+    min-height: 320px;
+  }
 }
 
 /* ---- the attention area (reference page 13's warn callout) ---- */

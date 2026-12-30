@@ -377,6 +377,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   free map. They stood at its height, where its cards could cover them.
 - The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
   one of them put a point on the map behind it.
+- The pages of a project and of a dataset fit on a phone. A long name breaks into lines
+  instead of being cut, after "_", "-" or "." where it can, and the buttons stand in one
+  row under it. **Export project** is in the **⋯** menu there.
 
 ## [0.12.0]
 

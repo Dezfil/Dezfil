@@ -1391,6 +1391,22 @@
   pointer-events: none;
 }
 
+/* On a phone it starts where the row of chips starts and is no wider than the
+   row: even unseen it would widen the page. */
+@media (max-width: 700px) {
+  .cardChips:has(> .chipDoorWrap) {
+    position: relative;
+  }
+
+  .chipDoorWrap {
+    position: static;
+  }
+
+  .tip {
+    max-width: min(260px, 100%);
+  }
+}
+
 .tip small {
   display: block;
   color: var(--fg-muted);

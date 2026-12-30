@@ -43,6 +43,15 @@
     ],
     "shared with one": [
       "row: Leave project"
+    ],
+    "one's own, on a phone": [
+      "row: Rename",
+      "row: Export project",
+      "row: Delete project"
+    ],
+    "shared with one, on a phone": [
+      "row: Export project",
+      "row: Leave project"
     ]
   },
   "Connection": {
