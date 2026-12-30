@@ -27,9 +27,14 @@ describe("the feature preview's ink", () => {
     expect(previewInk(null, "dark")).toBe("#45c58f");
   });
 
-  it("is the only ink the preview map writes", () => {
-    const source = readFileSync("src/components/map/FeaturePreviewMap.tsx", "utf8");
-    expect(source).toMatch(/previewInk\(/);
-    expect(source).not.toMatch(/#0d7d5c|#45c58f/i);
+  it("is the only ink the preview map and a table's small picture write", () => {
+    const drawing = readFileSync("src/components/map/preview-shapes.ts", "utf8");
+    expect(drawing).toMatch(/previewInk\(/);
+    expect(drawing).not.toMatch(/#0d7d5c|#45c58f/i);
+    for (const page of ["src/components/map/FeaturePreviewMap.tsx", "src/app/render/table/[id]/TablePictureView.tsx"]) {
+      const source = readFileSync(page, "utf8");
+      expect(source).toMatch(/addPreviewShapes\(/);
+      expect(source).not.toMatch(/-color"|#0d7d5c|#45c58f/i);
+    }
   });
 });

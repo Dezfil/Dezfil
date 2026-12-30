@@ -2,11 +2,12 @@
 
 import { IconDownload } from "./gallery-icons";
 import { Menu, MenuItem } from "./ui/Menu";
+import { tableExportFormats } from "./builder/export/formats";
 import { datasetExportHref, type Addressed } from "./dataset-doors";
 import styles from "./ExportMenu.module.css";
 
 /** One export control for every surface: a download trigger
- * opening the three-format menu. The menu behaviour is the kit's — this
+ * opening the menu of its files. The menu behaviour is the kit's — this
  * component was where that contract was written, and it is now a consumer
  * of it like every other menu. */
 export function ExportMenu({
@@ -23,16 +24,6 @@ export function ExportMenu({
   spatial: boolean;
   triggerClassName?: string;
 }) {
-  const item = (format: string, label: string, hint: string) => (
-    <MenuItem
-      key={format}
-      href={datasetExportHref(dataset, format)}
-      description={hint}
-    >
-      {label}
-    </MenuItem>
-  );
-
   return (
     <Menu
       className={styles.wrap}
@@ -42,9 +33,11 @@ export function ExportMenu({
       trigger={<IconDownload />}
       menuClassName={styles.menu}
     >
-      {item("geoparquet", "GeoParquet", "as stored")}
-      {spatial && item("geojson", "GeoJSON", "interchange")}
-      {item("csv", "CSV", "geometry as WKT")}
+      {tableExportFormats(spatial).map(({ format, label, hint }) => (
+        <MenuItem key={format} href={datasetExportHref(dataset, format)} description={hint}>
+          {label}
+        </MenuItem>
+      ))}
     </Menu>
   );
 }

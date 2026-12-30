@@ -68,6 +68,10 @@ async function start() {
       // or an abandoned retirement — are permanent without this.
       const { sweepTableArtifacts } = await import("@/lib/ingest/sweep");
       await sweepTableArtifacts();
+      // A picture of a table is live only while the table has the file it was
+      // drawn from.
+      const { sweepTablePictures } = await import("@/lib/table-pictures/store");
+      await sweepTablePictures();
       // A profile picture file is live only while its account's row names its
       // version; a replaced one whose removal failed, a partial write and a
       // file whose commit never happened go here.

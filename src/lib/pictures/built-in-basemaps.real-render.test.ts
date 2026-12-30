@@ -7,10 +7,12 @@ import { colourIn, decodePicture } from "../../../test-support/picture-pixels";
 import { UNUSABLE_BUILT_IN_HOSTS } from "../test-support/basemaps";
 
 const browser = process.env.DEZFIL_BASEMAP_HOST_RENDER;
+/** What a preview draws a table's shapes in, on a dark ground. */
+const TABLE_COLOUR = [69, 197, 143];
 /**
  * Which host the server's own pictures are drawn from: a map's card picture,
- * an image export through the API and the look at a map the assistant takes,
- * each made by the server's real renderer for a map on Dark. The renderer is
+ * the small map on a table's card, an image export through the API and the
+ * look at a map the assistant takes, each made by the server's real renderer for a map on Dark. The renderer is
  * a browser no test can watch, so the watch is on the hosts: a stub stands
  * in for the operator's, and the default host's name leads to a second one
  * on this machine. Each has a Dark of its own colour and lists what was
@@ -52,6 +54,22 @@ describe.skipIf(!browser)("the host the server's pictures are drawn from", () =>
     expect(colourIn(image, ground).count / (image.width * image.height), `${what} stands on rgb(${ground.join(", ")})`).toBeGreaterThan(0.5);
     expect(colourIn(image, LAYER_COLOUR).count, `${what} shows the data`).toBeGreaterThan(40);
   }
+  /** A small map of a table for a card in the dark, asked for as a card asks. */
+  async function expectTableDrawn(api: Api, table: string, ground: readonly number[]) {
+    const deadline = Date.now() + 120_000;
+    for (;;) {
+      const answer = await api("GET", `/api/tables/${table}/picture?theme=dark&width=544`, { raw: true }) as unknown as Response;
+      if (answer.status === 200) {
+        expect(answer.headers.get("content-type"), "the table has a picture").toBe("image/webp");
+        const image = await decodePicture(new Uint8Array(await answer.arrayBuffer()));
+        expect(colourIn(image, ground).count / (image.width * image.height), `the table's picture stands on rgb(${ground.join(", ")})`).toBeGreaterThan(0.5);
+        expect(colourIn(image, TABLE_COLOUR).count, "the table's picture shows its points").toBeGreaterThan(20);
+        return;
+      }
+      if (answer.status !== 202 || Date.now() > deadline) throw new Error(`The table's picture answered ${answer.status}.`);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+  }
   /** The two pictures a person asks for: the image export and the look. */
   async function expectAskedFor(api: Api, map: string, ground: readonly number[]) {
     const definition = { viewport: { lng: 0.5, lat: 0.5, zoom: 6, pitch: 0, bearing: 0 }, size: { width: 640, height: 400 }, legend: { visible: false, corner: "bottom-left", size: "s" }, mapScale: 1, widgets: [], title: null, appearance: "light" };
@@ -87,6 +105,10 @@ describe.skipIf(!browser)("the host the server's pictures are drawn from", () =>
     await expectDrawn(old, STAND_IN_DARK, "the card");
     expect(before.thumbnailBasemap?.url).toBe(`https://${DEFAULT_HOST}/styles/dark`);
     await expectAskedFor(people.api, map, STAND_IN_DARK);
+    const form = new FormData();
+    form.append("file", new File(["name,lon,lat\nnorth,0,1\nsouth,1,0\nwest,0,0\neast,1,1\n"], "harbours.csv", { type: "text/csv" }));
+    const table = (expectAnswer(await people.api("POST", "/api/tables", { form }), 201, "upload a table") as unknown as { id: string }).id;
+    await expectTableDrawn(people.api, table, STAND_IN_DARK);
     expect(styles(standIn).length, "the renderer is seen at the default host").toBeGreaterThanOrEqual(3);
     expect(new Set(styles(standIn))).toEqual(new Set(["/styles/dark"]));
     await unset.stop();
@@ -111,6 +133,7 @@ describe.skipIf(!browser)("the host the server's pictures are drawn from", () =>
     expect(after.thumbnailBasemap?.url).toBe(`${stub.origin}/styles/dark`);
     await expectDrawn(await cardPicture(api, map), BUILT_IN_GROUNDS.dark, "the card, drawn again");
     await expectAskedFor(api, map, BUILT_IN_GROUNDS.dark);
+    await expectTableDrawn(api, table, BUILT_IN_GROUNDS.dark);
     expect(styles(stub).length).toBeGreaterThanOrEqual(3);
     expect(new Set(styles(stub))).toEqual(new Set(["/styles/dark"]));
     expect(standIn.requests().slice(seen), "nothing asked the default host").toEqual([]);
@@ -124,6 +147,7 @@ describe.skipIf(!browser)("the host the server's pictures are drawn from", () =>
     const unusable = await serve({ DEZFIL_BUILT_IN_BASEMAPS_URL: UNUSABLE_BUILT_IN_HOSTS[0][1] });
     const again = await signIn(unusable.base, OWNER);
     await expectAskedFor(again.api, map, [233, 236, 239]);
+    expect(expectAnswer(await again.api("GET", `/api/tables/${table}/picture?theme=dark&width=544`), 200, "ask for the table's picture")).toEqual({ state: "none" });
     const basis = captureBasis(expectAnswer(await again.api("GET", `/api/maps/${map}`), 200, "read the map"));
     expectAnswer(await again.api("PATCH", `/api/maps/${map}`, { basis, body: { viewport: { lng: 0.5, lat: 0.5, zoom: 6 } } }), 200, "edit the map");
     await new Promise((resolve) => setTimeout(resolve, 20_000));

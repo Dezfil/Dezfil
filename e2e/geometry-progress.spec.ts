@@ -74,10 +74,10 @@ for (const theme of ["light", "dark"] as const) {
     const dock = page.locator("[data-set-geometry-panel]");
     await door.click();
     await expect(page.getByRole("tab", {name:"Data preview"})).toHaveAttribute("aria-selected", "true");
-    await expect(dock.getByRole("status")).toHaveText("Reading geometry choices…");
+    await expect(dock.getByText("Reading geometry choices…", { exact: true })).toHaveAttribute("role", "status");
     await busyIcon(door);
     opened.release();
-    await expect(dock.getByRole("status")).toHaveText("Checking the rows…");
+    await expect(dock.getByText("Checking the rows…", { exact: true })).toHaveAttribute("role", "status");
     const waiting = dock.getByRole("button", { name:"Apply: checking…" });
     await expect(waiting).toBeDisabled();
     const fits = await waiting.evaluate(el => el.getBoundingClientRect().right <= el.closest("aside")!.getBoundingClientRect().right);
@@ -85,7 +85,7 @@ for (const theme of ["light", "dark"] as const) {
     checked.release();
     await expect(dock.getByRole("button", {name:"Apply", exact:true})).toBeEnabled();
     await dock.getByRole("button", {name:"Apply", exact:true}).click();
-    await expect(dock.getByRole("status")).toHaveText("Writing geometry for all rows…");
+    await expect(dock.getByText("Writing geometry for all rows…", { exact: true })).toHaveAttribute("role", "status");
     await busyIcon(dock.getByRole("button", {name:"Applying…"}));
     applied.release();
     await expect(dock.getByRole("alert")).toContainText("The synthetic write failed.");

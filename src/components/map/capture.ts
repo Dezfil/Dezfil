@@ -89,6 +89,20 @@ export function wireCaptureHandles(opts: {
   );
   if (!opts.onReadiness) return () => {};
   const loaded = layersLoadedProbe(opts.deckLayers);
+  return wireMapReadiness(
+    opts.instance,
+    () => opts.deckLayers().length >= (opts.expectedLayerCount?.() ?? 0) && loaded(),
+    opts.onReadiness,
+  );
+}
+
+/** The readiness signal by itself, for a map with or without data layers of
+ * deck: `drawn` says whether what is laid over the basemap is all there. */
+export function wireMapReadiness(
+  instance: maplibregl.Map,
+  drawn: () => boolean,
+  onReadiness: (ready: boolean) => void,
+): () => void {
   let last: boolean | null = null;
   let settling = false;
   let painted = false;
@@ -96,28 +110,25 @@ export function wireCaptureHandles(opts: {
   const evaluate = () => {
     if (!settling && renderTilesSettled()) {
       settling = true;
-      opts.instance.once("render", onSettledPaint);
-      opts.instance.triggerRepaint();
+      instance.once("render", onSettledPaint);
+      instance.triggerRepaint();
     }
-    const committed =
-      opts.deckLayers().length >= (opts.expectedLayerCount?.() ?? 0);
     const ready =
-      (settling ? painted : opts.instance.loaded() && opts.instance.areTilesLoaded()) &&
-      !opts.instance.isMoving() &&
-      committed &&
-      loaded();
+      (settling ? painted : instance.loaded() && instance.areTilesLoaded()) &&
+      !instance.isMoving() &&
+      drawn();
     if (ready !== last) {
       last = ready;
-      opts.onReadiness?.(ready);
+      onReadiness(ready);
     }
   };
   const timer = setInterval(evaluate, READINESS_POLL_MS);
-  opts.instance.on("idle", evaluate);
+  instance.on("idle", evaluate);
   evaluate();
   return () => {
     clearInterval(timer);
-    opts.instance.off("idle", evaluate);
-    opts.instance.off("render", onSettledPaint);
+    instance.off("idle", evaluate);
+    instance.off("render", onSettledPaint);
   };
 }
 

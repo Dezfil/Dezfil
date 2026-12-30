@@ -29,10 +29,11 @@ const cases = [
   ["look.background", "atlantic", "hex"], ["look.corners", "rounded", "soft"], ["look.rail", "hover", "icons"],
   ["look.panels", "glass", "liquid"], ["look.transparency", "clear", "firm"],
   ["look.layerPanel", "full", "short"],
+  ["look.dataCards", "drawing", "map"],
 ];
 const TODAY = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear", layerPanel: "full",
+  transparency: "clear", layerPanel: "full", dataCards: "drawing",
 };
 it.each(cases)("uses the %s definition for validation and both schema positions", async (key, rejected, accepted) => {
   const original = catalogue.settingDefinition;
@@ -57,7 +58,7 @@ it.each(cases)("uses the %s definition for validation and both schema positions"
   }
 });
 
-it("names the nine picks in both schema positions and refuses a kind of surface Liquid once reached before any write", async () => {
+it("names the ten picks in both schema positions and refuses a kind of surface Liquid once reached before any write", async () => {
   const contract = settingsContract();
   const bodySchema = contract.paths["/api/settings"].patch.requestBody as {
     content: { "application/json": { schema: { properties: typeof contract.schemas.WorkspaceSettings.properties } } };

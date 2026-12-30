@@ -7,7 +7,7 @@ export const PRIVATE_PAGES = [
   '/workflows', '/workflows/fixture', '/connections', '/connections/new', '/connections/fixture',
   '/templates', '/templates/fixture', '/users', '/settings', '/settings/fixture', '/developer',
   // What the server draws its images from: its own browser comes with a credential.
-  '/render', '/render/check', '/render/fixture', '/render/fixture/fixture',
+  '/render', '/render/check', '/render/fixture', '/render/fixture/fixture', '/render/table/fixture',
 ];
 
 /** The ways in, and a published map as its reader opens it. */

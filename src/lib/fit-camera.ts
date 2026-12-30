@@ -46,8 +46,10 @@ export function paddingAround(covered: FitPadding, size: { width: number; height
   return { top, right, bottom, left };
 }
 
-const TILE_SIZE = 512;
-const MAX_LATITUDE = 85.051129;
+/** The world's width and height at zoom 0, and how far north and south a
+ * map in Web Mercator goes. */
+export const TILE_SIZE = 512;
+export const MAX_LATITUDE = 85.051129;
 
 /** A coordinate in Web Mercator pixels at zoom 0 (a 512 pixel world). */
 export function project(lng: number, lat: number): [number, number] {
@@ -58,7 +60,7 @@ export function project(lng: number, lat: number): [number, number] {
   ];
 }
 
-function unproject(x: number, y: number): [number, number] {
+export function unproject(x: number, y: number): [number, number] {
   return [
     (x / TILE_SIZE) * 360 - 180,
     (360 / Math.PI) * Math.atan(Math.exp(((180 - (y / TILE_SIZE) * 360) * Math.PI) / 180)) - 90,

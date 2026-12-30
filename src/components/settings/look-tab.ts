@@ -41,7 +41,7 @@ export interface SegmentRow {
 /** The picks the tab draws as switches: today's way of working, off, or
  * another one, on. A pick is one of these when it offers two values, today's
  * first. */
-export const SWITCH_PICKS = ["layerPanel"] as const satisfies readonly LookKey[];
+export const SWITCH_PICKS = ["layerPanel", "dataCards"] as const satisfies readonly LookKey[];
 export type SwitchPick = (typeof SWITCH_PICKS)[number];
 
 /** A pick drawn as a switch, with what turning it on does under its label. */
@@ -100,6 +100,9 @@ export const LOOK_CARDS: readonly LookCard[] = [
     { key: "layerPanel", label: "Short layer settings", id: "set-layer-panel",
       about: "Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.",
       keys: "map builder style panel compact simple fewer types visualization sections collapsed closed folded" },
+    { key: "dataCards", label: "Small maps on data cards", id: "set-data-cards",
+      about: "Shows where a table’s data lies. The name comes first, the number of rows gets smaller.",
+      keys: "table tables card thumbnail preview location place extent shapes" },
   ] },
 ];
 
@@ -113,6 +116,7 @@ const CHOICE_LABELS: Readonly<Record<LookKey, Readonly<Record<string, string>>>>
   panels: { glass: "Glass", liquid: "Liquid", paper: "Paper" },
   transparency: { clear: "Clear", medium: "Medium", firm: "Firm" },
   layerPanel: { full: "Off", short: "On" },
+  dataCards: { drawing: "Off", map: "On" },
 };
 
 /** A choice as the tab names it. */

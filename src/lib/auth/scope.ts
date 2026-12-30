@@ -39,8 +39,11 @@ export function pictureWorkScope(secret: string, db: Database = metadataDb(), no
 
 /** Internal background admission uses the stored owner, never a caller's
  * supplied account. HTTP reads still require the attempt credential. */
-export function mapOwnerWorkScope(mapId: string, db: Database = metadataDb()): AccountScope {
-  const row = db.prepare("SELECT owner_id FROM maps WHERE id = ?").get(mapId) as { owner_id: string } | undefined;
+export const mapOwnerWorkScope = (mapId: string, db: Database = metadataDb()): AccountScope => ownerWorkScope("maps", mapId, db);
+/** The same for a table, whose small picture is its owner's work. */
+export const tableOwnerWorkScope = (tableId: string, db: Database = metadataDb()): AccountScope => ownerWorkScope("data_tables", tableId, db);
+function ownerWorkScope(table: "maps" | "data_tables", id: string, db: Database): AccountScope {
+  const row = db.prepare(`SELECT owner_id FROM ${table} WHERE id = ?`).get(id) as { owner_id: string } | undefined;
   if (!row || getAccount(row.owner_id, db)?.status !== "active") throw new AuthError("authentication_required", "Sign in to continue.", 401);
   return Object.freeze({ accountId: row.owner_id, [accountScopeBrand]: true as const });
 }

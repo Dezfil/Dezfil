@@ -112,6 +112,7 @@ The credit follows the basemap a map is on, in these places:
 | A published or embedded map | The credit in the lower right corner, with **made with Dezfil** and, where the instance names its operator's page, **Contact and privacy** |
 | An image you export | The credit drawn into the image, with **Made with Dezfil**. |
 | Pictures of your maps on **Home**, **Maps** and a project's page | **Map previews:** and the credits of the basemaps they were drawn on, at the foot of the page or list |
+| Small maps on the cards of **Data** | **Map previews:** and the credit of the basemap they were drawn on, at the foot of the page |
 | Template pictures on **Templates** | **Map previews:** and the built-in credit, at the foot of the page |
 | The basemap pickers | **Previews:** and the built-in credit, under the style thumbnails |
 | Smaller maps, such as a dataset's map or a SQL result's map | The style's own credit in the map's corner. It folds behind the ⓘ button once you move the map. |

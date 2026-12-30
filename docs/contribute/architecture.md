@@ -38,7 +38,7 @@ Dezfil is one Node.js server in one container. It keeps everything it stores in 
 +-----|-------------|-----------------------------|-------------+
       v             v                             v
  metadata.sqlite  tables/ (GeoParquet)          tiles/ (PMTiles)
- profile-pictures/ (WebP)                       thumbnails/
+ profile-pictures/ (WebP)                       thumbnails/, table-pictures/
  (all in the data folder)
 ```
 

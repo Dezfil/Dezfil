@@ -117,3 +117,11 @@ it.each(cases)("sets %s the same distance under the card's name", async (_name, 
   expect(resolvedMarginTop(info)).toBe(marginTop("cardInfo", "src/components/gallery.module.css"));
   expect(resolvedMarginTop(info)).toBe("8px");
 });
+
+it("sets the rows and size of a dataset card with a small map at that distance, and its chips under them", async () => {
+  host.document.documentElement.setAttribute("data-look-datacards", "map");
+  await act(async () => root.render(<SignedIn account={ada}>{cases.find(([name]) => name === "a dataset's chips")![1]}</SignedIn>));
+  const [, count, chips] = container.querySelectorAll("div").find((d) => /_cardTop_/.test(d.className))!.parentElement!.children;
+  expect(count.textContent).toBe("12 rows · 2 KB");
+  expect([resolvedMarginTop(count), resolvedMarginTop(chips)]).toEqual(["8px", "8px"]);
+});

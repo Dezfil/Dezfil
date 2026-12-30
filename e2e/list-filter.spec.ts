@@ -463,7 +463,7 @@ test("the list filter across Maps, Workflows and Data", async ({
     await expect(row).toContainText(`also in ${PB}`);
     // The run output followed its workflow into PA with its own source,
     // so the scope holds two source kinds; Results is pickable.
-    await page.getByRole("button", { name: /Results/ }).click();
+    await page.getByRole("button", { name: /^Result\b/ }).click();
     // The output folds under its producer; unfold to reach it.
     await page
       .getByRole("button", { name: new RegExp(`${W1}, workflow`) })
@@ -492,7 +492,7 @@ test("the list filter across Maps, Workflows and Data", async ({
         source: string;
       }[]
     ).some((t) => t.source === "operation");
-    await expect(page.getByRole("button", { name: /Results/ })).toHaveCount(
+    await expect(page.getByRole("button", { name: /^Result\b/ })).toHaveCount(
       unfiledResults ? 1 : 0,
     );
     await expect(page.locator(`[data-table-row="${OUT}"]`)).toHaveCount(0);

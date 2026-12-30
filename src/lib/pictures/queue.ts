@@ -81,6 +81,14 @@ export class PictureQueue {
       this.running.set(state.mapId, work);
     }
   }
+  /** Whether a picture could be begun now, if only there were a place for it:
+   * whatever goes after the maps' pictures waits meanwhile. */
+  get due(): boolean {
+    const o = this.options, now = o.now();
+    return o.available() && listPictureStates(o.db).some(({ mapId, state, nextAttemptAt }) =>
+      state !== "current" && state !== "unsupported" && !this.running.has(mapId) && nextAttemptAt <= now && !o.building(mapId) && !o.held(mapId) &&
+      !!o.db.prepare("SELECT 1 FROM maps m JOIN accounts a ON a.id = m.owner_id WHERE m.id = ? AND a.status = 'active'").get(mapId));
+  }
   async drain(): Promise<void> { await Promise.all([...this.running.values()]); }
   get busy(): boolean { return this.running.size > 0; }
   /** Independent populated-store observation for the erasure proof. */

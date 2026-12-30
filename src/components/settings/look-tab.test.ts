@@ -25,10 +25,10 @@ function fakeServer(initial: Partial<Look> = {}) {
 }
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const HARBOR: Look = { ...defaultLook(), color: "harbor", rail: "icons" };
-/** The nine picks at Dezfil's default: what a reset returns. */
+/** The ten picks at Dezfil's default: what a reset returns. */
 const PICKS_DEFAULT = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear", layerPanel: "full",
+  transparency: "clear", layerPanel: "full", dataCards: "drawing",
 };
 const LIQUID: Look = { ...HARBOR, panels: "liquid" };
 const rowKeys = (row: LookRow) => [row.key];
@@ -37,13 +37,13 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the cards and their rows", () => {
-  it("are the five cards in order with the nine picks, Color first, Panels leading the second, Transparency under it, the switches last", () => {
+  it("are the five cards in order with the ten picks, Color first, Panels leading the second, Transparency under it, the switches last", () => {
     expect(LOOK_CARDS.map(card => [card.title, card.rows.map(row => row.label)])).toEqual([
       ["Color and contrast", ["Color", "Contrast"]],
       ["Panels and background", ["Panels", "Transparency", "Background"]],
       ["Text", ["Typeface"]],
       ["Layout", ["Corners", "Side menu"]],
-      ["Extras", ["Short layer settings"]],
+      ["Extras", ["Short layer settings", "Small maps on data cards"]],
     ]);
     // The second card keeps its address.
     expect(LOOK_CARDS[1].id).toBe("appearance-background");
@@ -55,7 +55,7 @@ describe("the cards and their rows", () => {
     expect([...SEGMENT_PICKS]).toEqual(["transparency"]);
     expect(rows.filter(row => "about" in row).map(row => row.key)).toEqual([...SWITCH_PICKS]);
     expect(rows.flatMap(rowKeys).sort()).toEqual([...LOOK_KEYS].sort());
-    expect(new Set(LOOK_CARDS.flatMap(card => [card.id, ...card.rows.map(row => row.id)])).size).toBe(5 + 9);
+    expect(new Set(LOOK_CARDS.flatMap(card => [card.id, ...card.rows.map(row => row.id)])).size).toBe(5 + 10);
     expect(rows.map(row => row.id)).not.toContain("set-liquid-panels");
   });
 
@@ -70,19 +70,21 @@ describe("the cards and their rows", () => {
 
 describe("the switches", () => {
   it("are picks of two values, today's while off and the other while on", () => {
-    expect([...SWITCH_PICKS]).toEqual(["layerPanel"]);
+    expect([...SWITCH_PICKS]).toEqual(["layerPanel", "dataCards"]);
     for (const key of SWITCH_PICKS) {
       expect(lookChoices(key), key).toHaveLength(2);
       expect(switchValue(key, false), key).toBe(defaultLook()[key]);
       expect([choiceLabel(key, switchValue(key, false)), choiceLabel(key, switchValue(key, true))], key).toEqual(["Off", "On"]);
     }
     expect(switchValue("layerPanel", true)).toBe("short");
+    expect(switchValue("dataCards", true)).toBe("map");
   });
 
   it("say under their label what turning them on does", () => {
     const extras = LOOK_CARDS.at(-1)!;
     expect(extras.rows.map(row => "about" in row ? row.about : "")).toEqual([
       "Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.",
+      "Shows where a table’s data lies. The name comes first, the number of rows gets smaller.",
     ]);
   });
 });

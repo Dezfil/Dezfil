@@ -1,6 +1,6 @@
 {
   "count": 165,
-  "overall": "994007ecaf551042ae1b6a0bc4a7b8319c52c86fbe9c3db372e6f3ac240e3913",
+  "overall": "b6b78e60b93ad99882676134c0f774d776200b893a5d9e9ff498b238e732f806",
   "tools": {
     "sign_everyone_out": "853678677242a39c4dffbd1ebad2fe8a7c00712d95146ffff3579094e6ec90ad",
     "get_account": "bd37f5c2eb19d2ede33cb10152a53d49e4029a871d9950f51d3671001efdfb66",
@@ -21,7 +21,7 @@
     "update_instance_settings": "634dcec070807622f5561cccf2658afcb35a116d3a150a25d081fad4db1b6c14",
     "clear_service_caches": "100f64b4161dcbe3947ee4f08d80d4a97f7a5eabd2b7d1c71e8302c195149058",
     "test_service": "26d78cb2989476bef29316eab798afde0836fc5b1c3a4c3edcdd763b20cd8ea3",
-    "read_storage": "961d88a07bed568986e019c4144a3ef52db6ed2acded3e11a9185d028383a758",
+    "read_storage": "9f26956c95ad2548eb7d1d520443b395337aa2d7e03ca269f28847f2dce86ab3",
     "test_part": "82b97fe3f245a99a03e4eb380cdd23ba0df476a3f5cf5f5ed0ef49b4b11b4935",
     "add_basemap_style": "c3003c9ebad0d64337e5cc2003142b584b8004589ce8e870da4b6d61b4cc94d1",
     "set_basemap_style_offered": "b346da4a12ee0030fc720ce2e0220caf31a17773c6a6d79cefb6fd3d112a7b12",
@@ -42,8 +42,8 @@
     "list_palettes": "bdb201e29724dcbeb61221b575a22f2c352617ecda86bf461658ec5032bd2282",
     "create_palette": "4b89fd44be901427d23dcabc09b068f794172a638f85b6f4c8c7108ebca071aa",
     "delete_palette": "23f98c710298e44c8bb070b3c5b611575be08f7b70318a6c4d0d9c1940d44ced",
-    "get_settings": "8fe4ea6be8facc90d49920e947807c8759ac525a52b33980c3dc6993602ee512",
-    "update_settings": "d223e3e6f1282ad58b1c8270d872a259e665b6960e7515614f19c60ba54957c2",
+    "get_settings": "bf54fcd752c6b36dd1ff84b9a41a244b82382a9f924d928cf779577416498057",
+    "update_settings": "4df020848023f22b85301104fa342c41a096613694ca1626ba14a365f6bde7a5",
     "get_api_description": "76c7f149ac2deac951f7897629b43221ed9bcb16babb5787da58aae78db9334c",
     "list_tables": "e3125dd12375f3d87744f40c3545ebc7d6170be9b8959b0660b2c9a5ab10f582",
     "upload_table": "7cffb94fcb8f82f59cb22e539103da3aa4fcba69f6f25421fa34d104fb6582d6",

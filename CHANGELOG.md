@@ -67,6 +67,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   PostGIS, URL, Result, Drawn and Template. The filter on **Data** named them otherwise than
   the chips did, and several colours were hard to tell apart, more so in the dark.
 - The page of a table that belongs to somebody else says who can change or delete it.
+- **Export** says what each file is for, the same way on a table and on a layer of a map:
+  GeoJSON opens in QGIS and most web maps, CSV is for spreadsheets. A table without geometry
+  no longer promises geometry in its CSV.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer
@@ -80,6 +83,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
   a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
   `short`.
+- The second switch in **Extras** is **Small maps on data cards**, off at first: a table's
+  card on the **Data** page then shows where its data lies, its own shapes on a light or a
+  dark map, with the name first and the number of rows in small under it. The server makes a
+  map when somebody has the card on the screen, after the pictures of maps and image
+  exports. In the API the switch is `look.dataCards`, `drawing` or `map`, and the picture is
+  `GET /api/tables/{name}/picture`.
 - A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
   a closed **Filters** section says how many filters are in it, as in "Filters · 1".
 

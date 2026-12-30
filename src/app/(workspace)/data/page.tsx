@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { TablePicturesShown } from "@/components/table-pictures-shown";
 import { TablesScreen } from "@/components/TablesScreen";
+import { previewCredit } from "@/lib/basemap-offer";
 
 export default async function DataPage({
   searchParams,
@@ -16,7 +18,9 @@ export default async function DataPage({
   // server-parsed exactly as before.
   return (
     <Suspense>
-      <TablesScreen initialPostgisConnectionId={connection} />
+      <TablePicturesShown credit={previewCredit()}>
+        <TablesScreen initialPostgisConnectionId={connection} />
+      </TablePicturesShown>
     </Suspense>
   );
 }

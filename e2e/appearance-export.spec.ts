@@ -56,7 +56,7 @@ import { startLoopbackBasemap } from "../scripts/loopback-basemap.mjs";
 type Look = Record<string, string>;
 const DEFAULTS: Look = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear", layerPanel: "full",
+  transparency: "clear", layerPanel: "full", dataCards: "drawing",
 };
 /** Each pick off the default; together, the look compared last. */
 const PICKS: [string, string][] = [["color", "heather"], ["contrast", "more"], ["font", "system"], ["background", "graticule"], ["corners", "soft"], ["rail", "icons"]];

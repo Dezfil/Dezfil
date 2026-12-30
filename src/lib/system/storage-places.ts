@@ -1,5 +1,6 @@
 import { STORAGE_RESERVE_NAME } from "./storage-reserve";
 import { PICTURE_RECORD, STAGED_EXPORT_RECORD } from "@/lib/ingest/file-ownership";
+import { picturedTable } from "@/lib/table-pictures/shape";
 import type { StorageKind } from "./storage-answer";
 
 /**
@@ -13,7 +14,8 @@ import type { StorageKind } from "./storage-answer";
  * (`tiles/scratch/`), staged project exports (`exports/`), table files no
  * dataset or installed template uses, archives no tile record names and
  * the build evidence of those archives, unfinished thumbnail writes (a
- * `.tmp` beside the images and their evidence), the ownership records
+ * `.tmp` beside the images and their evidence), small pictures of tables
+ * whose file no dataset uses any longer, the ownership records
  * of the staged exports, told by their names, which the restart's recovery
  * removes with them, written or not, and every file in the profile
  * pictures' folder that is not an account's current picture (a replaced
@@ -63,6 +65,7 @@ export function placeOf(segments: readonly string[], references: StorageReferenc
       if (second.endsWith(ARCHIVE)) return references.tileLayers.has(second.slice(0, -ARCHIVE.length)) ? "tile_archives" : "leftover_files";
       return "other";
     case "thumbnails": return second.endsWith(UNFINISHED_WRITE) ? "leftover_files" : "thumbnails";
+    case "table-pictures": return segments.length === 2 && references.tableFiles.has(picturedTable(second)?.file ?? "") ? "thumbnails" : "leftover_files";
     case "artifact-inputs":
       if (segments.length === 2) return "other";
       if (second === "thumbnails") return third.endsWith(UNFINISHED_WRITE) ? "leftover_files" : "thumbnails";
@@ -96,6 +99,7 @@ export function kindsWithin(dir: readonly string[], references: StorageReference
     case "tables": return ["tables", "templates", "leftover_files"];
     case "tiles": return ["tile_archives", "leftover_files", "other"];
     case "thumbnails":
+    case "table-pictures":
     case "artifact-inputs/thumbnails": return ["thumbnails", "leftover_files"];
     case "artifact-inputs": return ["tile_archives", "thumbnails", "leftover_files", "other"];
     case "artifact-inputs/tiles": return ["tile_archives", "leftover_files"];

@@ -41,8 +41,8 @@ Directory discovery checks those actual files, including the open database's WAL
 and shared-memory files, against the file rules in both directions. The ledger is
 not generated from the inventory. New locations fail; an inventory store without
 a populated file fails too. The fixture includes retired/staged datasets, export
-scratch, both thumbnail themes, manifests, input evidence and all three provider
-answer caches, alongside independent controls and instance configuration.
+scratch, both thumbnail themes, manifests, input evidence, the small pictures of
+tables and all three provider answer caches, alongside independent controls and instance configuration.
 
 The normal suite seeds an added table, an aliased accessor/writer, a factory
 collection, a weak collection, a singleton class, a process holder, a stale

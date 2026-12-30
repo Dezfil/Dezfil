@@ -941,6 +941,21 @@
     "memory:storage-recovery": {
       "action": "retain",
       "rule": "Keep the recovery latch and refill timer. They serialize replayable work until its owner settles, without storing account identities or file content."
+    },
+    "file:table-pictures": {
+      "action": "erase",
+      "rule": "Remove every kept picture of the target's tables, in both themes and all sizes, whatever file it was drawn from, and unfinished writes of them. Other owners' pictures stay.",
+      "fixture": "file:table-pictures"
+    },
+    "memory:table-picture-work": {
+      "action": "purge",
+      "rule": "Drain the picture being made, then forget every picture that is wanted or known not to come. Cards that are looked at ask again.",
+      "fixture": "memory:table-picture-work"
+    },
+    "memory:table-picture-passes": {
+      "action": "erase",
+      "rule": "Hold a pass only while the attempt it was made for is admitted under its owner's work lease. Deletion drains the attempt, which revokes it; one left over is refused once the account is not active.",
+      "fixture": "memory:table-picture-passes"
     }
   },
   "tables": {
@@ -8272,6 +8287,171 @@
       "roots": [
         "tmp/*"
       ]
+    },
+    "location:src/lib/table-pictures/sample.ts#tableShapes.{ from }:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/table-pictures/sample.ts#tableShapes.{ from }:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#folder:dataDir": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#folder:path.join": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#keepTablePicture:folder": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#keepTablePicture:path.join": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures/*"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#names:folder": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#readTablePicture:folder": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#readTablePicture:path.join": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures/*"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#removeOldest.file:folder": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#removeOldest.file:path.join": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures/*"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#removeWhere:folder": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "location:src/lib/table-pictures/store.ts#removeWhere:path.join": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures/*"
+      ]
+    },
+    "memory:src/lib/export/render-image.ts#renderTableImage.accountId": {
+      "stores": [
+        "memory:src/lib/export/render-image.ts#active"
+      ]
+    },
+    "memory:src/lib/export/render-image.ts#renderTableImage.gaveWay": {
+      "stores": [
+        "memory:src/lib/export/render-image.ts#active"
+      ]
+    },
+    "memory:src/lib/table-pictures/pass.ts#passes": {
+      "stores": [
+        "memory:table-picture-passes"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.making": {
+      "stores": [
+        "memory:table-picture-work"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.now": {
+      "stores": [
+        "memory:picture-scheduler"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.pausedUntil": {
+      "stores": [
+        "memory:picture-scheduler"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.setbacks": {
+      "stores": [
+        "memory:table-picture-work"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.timer": {
+      "stores": [
+        "memory:picture-scheduler"
+      ]
+    },
+    "memory:src/lib/table-pictures/service.ts#TablePictures.wants": {
+      "stores": [
+        "memory:table-picture-work"
+      ]
+    },
+    "writer:src/lib/table-pictures/store.ts#keepTablePicture:mkdir": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures"
+      ]
+    },
+    "writer:src/lib/table-pictures/store.ts#keepTablePicture:writeAtomically": {
+      "stores": [
+        "file:table-pictures"
+      ],
+      "roots": [
+        "table-pictures/*"
+      ]
     }
   },
   "files": {
@@ -8338,6 +8518,10 @@
     ],
     "file:storage-reserve": [
       ".storage-reserve"
+    ],
+    "file:table-pictures": [
+      "table-pictures/*.webp",
+      "table-pictures/*.webp.*.tmp"
     ]
   },
   "accountReferences": {

@@ -155,3 +155,27 @@ it("counts the five minutes anew after a break, also where nothing could be draw
   expect(held.launches).toHaveLength(1);
   await finish();
 });
+
+it("says that a picture is due when only a place for it is missing", async () => {
+  const map = "target-in-target", holds = { available: true, building: false, held: false, capacity: 0, yields: false };
+  let now = 0;
+  const run = Promise.withResolvers<void>();
+  const queue = new PictureQueue({ db: f.db, now: () => now, available: () => holds.available, building: () => holds.building, held: () => holds.held,
+    yields: () => holds.yields, capacity: () => holds.capacity, run: () => run.promise });
+  expect(queue.due).toBe(false);
+  requestPicture(map, "drawing", now, false, f.db);
+  expect(queue.due).toBe(false);
+  now = 5000;
+  expect(queue.due).toBe(true);
+  holds.yields = true; expect(queue.due).toBe(true); holds.yields = false;
+  for (const reason of ["building", "held"] as const) { holds[reason] = true; expect(queue.due, reason).toBe(false); holds[reason] = false; }
+  holds.available = false; expect(queue.due).toBe(false); holds.available = true;
+  f.db.prepare("UPDATE accounts SET status = 'deactivated' WHERE id = 'target'").run();
+  expect(queue.due).toBe(false);
+  f.db.prepare("UPDATE accounts SET status = 'active' WHERE id = 'target'").run();
+  // One that is being drawn holds its place on the lane; it is not due.
+  holds.capacity = 1; queue.tick(); expect(queue.due).toBe(false);
+  settlePicture(map, getPictureState(map, f.db)!.requestedGeneration, { state: "current" }, f.db);
+  run.resolve(); await queue.drain();
+  expect(queue.due).toBe(false);
+});

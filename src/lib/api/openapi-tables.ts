@@ -197,6 +197,56 @@ export const TABLE_RESOURCE_PATHS = {
       },
     })),
   },
+  "/api/tables/{name}/picture": {
+    get: op(datasetAccess({
+      summary: "Read a table's small picture",
+      description:
+        "The table's shapes on the basemap that previews stand on, as a small " +
+        "WebP: what a card of the Data page shows while its small maps are " +
+        "on. A large table is drawn from an even share of its rows. The " +
+        "picture is of the table as it is now. One that has not been made " +
+        "yet is made by this server while somebody asks for it, one at a " +
+        "time and after the pictures of maps, exports and readers of " +
+        "published maps: until it is there the answer is 202, and a client " +
+        "asks again every few seconds, no longer than it needs the picture. " +
+        "A table with nothing to draw, or whose picture cannot be made now, " +
+        "answers that there is none. A picture carries an entity tag and " +
+        "may be kept by the client it was sent to, which asks again before " +
+        "each use (`private, no-cache`); a request whose `If-None-Match` " +
+        "names the current tag is answered 304, after the same check that " +
+        "the reader reaches the table as a full read. The sizes share one " +
+        "proportion, 720 by 290.",
+      tag: "Tables",
+      // UI sugar, as a map's card image is: outside the agent tool set.
+      tool: false,
+      effects: READ_ONLY,
+      parameters: [
+        pathParam("name", "Table name."),
+        { name: "theme", in: "query", required: false, schema: { type: "string", enum: ["light", "dark"], default: "light" },
+          description: "The theme of the basemap. Any other value is refused." },
+        { name: "width", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 999999999 },
+          description: "The width in screen pixels the picture will cover: the narrowest kept size at least that wide is answered, else the widest. " +
+            "Anything but a positive whole number is refused." },
+      ],
+      responses: {
+        "200": {
+          description: "The picture, or that there is none.",
+          headers: {
+            ETag: { description: "The entity tag of the picture's bytes.", schema: { type: "string" } },
+            "Cache-Control": { description: "private, no-cache for a picture; private, no-store otherwise.", schema: { type: "string" } },
+          },
+          content: {
+            "image/webp": { schema: { type: "string", format: "binary" } },
+            "application/json": { schema: { type: "object", properties: { state: { type: "string", const: "none" } }, required: ["state"] } },
+          },
+        },
+        "202": { description: "The picture is being made, or waits to be.", content: { "application/json": {
+          schema: { type: "object", properties: { state: { type: "string", const: "making" } }, required: ["state"] } } } },
+        "304": { description: "The picture is unchanged: its entity tag matches If-None-Match." },
+        "400": { ...ERROR_RESPONSE, description: "A theme or width the read does not take (invalid_request)." },
+      },
+    })),
+  },
   "/api/tables/{name}/export": {
     get: op(datasetAccess({
       summary: "Download a table", storage: "download",

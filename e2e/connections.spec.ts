@@ -3,7 +3,7 @@
 // on a live source. The disposable-PostGIS suite separately owns the live
 // password-rotation, import, and repoint road.
 import { test, expect } from "@playwright/test";
-import type { BrowserContext, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { routeHouse, trackConsole } from "./support";
 import { exerciseRefusedConnectionPaste, refusedConnectionStrings } from "./connection-paste";
@@ -27,6 +27,7 @@ interface Connection {
   database: string;
   username: string;
   ssl: boolean;
+  sslVerify: boolean;
   createdAt: string;
   status: "connected" | "failing" | "no_postgis" | "not_checked_lately" | "never_checked";
   lastCheckedAt: string | null;
@@ -65,6 +66,7 @@ const connected = (overrides: Partial<Connection> = {}): Connection => ({
   database: "mobility",
   username: "dezfil_ro",
   ssl: true,
+  sslVerify: false,
   createdAt: CREATED_AT,
   status: "connected",
   lastCheckedAt: CHECKED_AT,
@@ -107,6 +109,24 @@ const json = (route: Route, body: unknown, status = 200) =>
     contentType: "application/json",
     body: JSON.stringify(body),
   });
+
+/** The page of a table is served only for one the server has, so the made-up
+ * snapshots stand on real ones of their names, which go with their case.
+ * `page.request` passes the fixture's routes by. */
+const made: string[] = [];
+async function realTables(page: Page, ...names: string[]) {
+  for (const name of names) {
+    if ((await page.request.get(`/api/tables/${name}`)).ok()) continue;
+    const answer = await page.request.post("/api/tables", {
+      multipart: { file: { name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,name\n1,Ring road\n") } },
+    });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    made.push(name);
+  }
+}
+test.afterEach(async ({ page }) => {
+  for (const name of made.splice(0)) expect((await page.request.delete(`/api/tables/${name}`)).ok()).toBe(true);
+});
 
 async function installFixture(
   context: BrowserContext,
@@ -181,6 +201,7 @@ async function installFixture(
           database: String(body.database),
           username: String(body.username),
           ssl: Boolean(body.ssl),
+          sslVerify: Boolean(body.sslVerify),
           createdAt: "2026-08-31T08:00:00.000Z",
           lastCheckedAt: "2026-08-31T08:00:00.000Z",
         });
@@ -412,6 +433,7 @@ test("connections add, edit, import, provenance and keyboard flows", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTables(page, "roads_snapshot", "roads", "roads_2");
   const fixture = await installFixture(context);
 
   await test.step("the ledger opens by keyboard and Test stays on its row", async () => {
@@ -548,6 +570,7 @@ test("repointing requires the password again", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTables(page, "roads_snapshot");
   const fixture = await installFixture(context);
   const RULE =
     "Enter the password again when changing the host or port, or turning off SSL or the certificate check.";
@@ -649,6 +672,7 @@ test("refresh waits show live status and cancel stops the run", async ({
   context,
 }) => {
   const errors = trackConsole(page);
+  await realTables(page, "roads_snapshot", "cafes_snapshot");
   const fixture = await installFixture(context, { secondSnapshot: true });
   await page.goto("/connections/c-berlin");
   await expect(page.getByText("2 tables in your workspace")).toBeVisible();

@@ -135,6 +135,9 @@ const SHOWN_IN: Record<string, Record<string, string>> = {
     "src/components/OsmPane.tsx": "the area picker for OpenStreetMap",
     "src/components/OverturePane.tsx": "the area picker for Overture Maps",
   },
+  "src/app/render/table/[id]/TablePictureView.tsx": {
+    "src/app/render/table/[id]/page.tsx": "the page the server photographs for a dataset's card",
+  },
   "src/components/OsmPane.tsx": {
     "src/components/AddDataDialog.tsx": "Add data",
     "src/components/builder/add-layer/AddLayerCatalog.tsx": "Add layer",
@@ -165,8 +168,9 @@ describe("where the app draws a map", () => {
     expect(createsMap("a.ts", 'import type { Map } from "maplibre-gl"; const seen = new Map();')).toBe(false);
   });
 
-  it("creates one in three modules and no other", () => {
+  it("creates one in four modules and no other", () => {
     expect([...modules].filter(([file, source]) => createsMap(file, source)).map(([file]) => file)).toEqual([
+      "src/app/render/table/[id]/TablePictureView.tsx",
       "src/components/MiniMap.tsx",
       "src/components/map/FeaturePreviewMap.tsx",
       "src/components/map/MapCanvas.tsx",

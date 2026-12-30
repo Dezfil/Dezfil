@@ -1,6 +1,7 @@
 import { externalSignIn } from "./external-sign-in/config";
 import { requirePasswordSignIn } from "./external-sign-in/refusal";
 import { pictureRequestScope, PICTURE_WORK_HEADER } from "@/lib/pictures/credential";
+import { admitTablePass } from "@/lib/table-pictures/pass";
 import { apiMethodResponse } from "./api-methods";
 import { isAnonymousAsset } from "./public-assets";
 import { keptLayerAnswer } from "./kept-answers";
@@ -19,7 +20,7 @@ import { assertRequestOrigin, authFailure, privateResponse, requestAuth, request
  * kept under an entity tag and asked for again on every use (no-cache), so
  * the serving check decides each time and a reader who lost access is
  * refused, not shown what they hold:
- *  - a map picture and a person's picture;
+ *  - a map picture, a table's picture and a person's picture;
  *  - a layer's inline drawing, the largest answer there is. Its tag names all
  *    it was drawn from, so an unchanged layer is neither drawn nor sent again.
  *    What the map shows of its data then lies in the browser's own store on
@@ -32,7 +33,7 @@ import { assertRequestOrigin, authFailure, privateResponse, requestAuth, request
  * signed-in answer is never kept. */
 function revalidatedRead(pathname: string, method: string): boolean {
   return keptLayerAnswer(pathname, method) || ((method === "GET" || method === "HEAD") &&
-    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname) ||
+    (/^\/api\/maps\/[^/]+\/thumbnail$/.test(pathname) || /^\/api\/tables\/[^/]+\/picture$/.test(pathname) || /^\/api\/accounts\/[^/]+\/picture$/.test(pathname) ||
       /^\/api\/templates\/[^/]+\/picture$/.test(pathname)));
 }
 
@@ -52,7 +53,7 @@ export function gateRequest(request: Request): Response {
   if (request.headers.has(PICTURE_WORK_HEADER)) {
     try {
       requestIngress(request);
-      pictureRequestScope(request);
+      if (!admitTablePass(request)) pictureRequestScope(request);
       return privateResponse(apiMethodResponse(pathname, request.method) ?? NextResponse.next());
     } catch (error) { return authFailure(error); }
   }

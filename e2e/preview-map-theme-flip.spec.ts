@@ -244,8 +244,10 @@ async function refusalPaint(page: Page) {
   });
 }
 
+/** Red, green and blue up to 255, and the alpha where there is one. A mixed
+ * colour is computed as `color(srgb …)`, whose channels go up to 1. */
 const channels = (rgb: string) =>
-  (rgb.match(/[\d.]+/g) ?? []).map(Number);
+  (rgb.match(/[\d.]+/g) ?? []).map(Number).map((c, i) => (i < 3 && rgb.startsWith("color(srgb") ? c * 255 : c));
 /** WCAG relative-luminance contrast between two computed colours. */
 function contrast(a: string, b: string) {
   const lum = (rgb: string) => {
@@ -260,12 +262,16 @@ function contrast(a: string, b: string) {
 }
 /** The alpha of a computed colour: 1 for rgb(), the fourth channel for rgba(). */
 const alpha = (rgb: string) => channels(rgb)[3] ?? 1;
+/** What a colour looks like on a ground of one grey. */
+const over = (rgb: string, ground: number) =>
+  `rgb(${channels(rgb).slice(0, 3).map((c) => Math.round(c * alpha(rgb) + ground * (1 - alpha(rgb)))).join(", ")})`;
 
 // the no-geometry refusal is stated, not whispered. The
 // step above asserts the sentence; what changes is measured here in both
 // themes from the rendered
 // notice: a mark beside the sentence, the body colour rather than the
-// muted one, on an opaque plate that holds its own contrast. The loading
+// muted one, on a plate of near-opaque glass that holds the contrast whatever
+// lies under it. The loading
 // message shares the notice element and must still read as loading, so it
 // is held on the wire and measured in the muted register.
 test("the preview's no-geometry refusal reads at the body colour on a plate, in both themes; loading stays muted", async ({
@@ -321,8 +327,9 @@ test("the preview's no-geometry refusal reads at the body colour on a plate, in 
     expect(paint.text, `${theme}: the sentence at the body colour`).toBe(paint.body);
     expect(paint.text, `${theme}: not the muted one`).not.toBe(paint.muted);
     expect(paint.plate, `${theme}: a plate under the sentence`).not.toBeNull();
-    expect(alpha(paint.plate!), `${theme}: the plate is opaque`).toBe(1);
-    expect(contrast(paint.text!, paint.plate!), `${theme}: the plate holds its contrast`).toBeGreaterThanOrEqual(4.5);
+    // The ground that would take the most contrast: the text's own end of the scale.
+    const plate = over(paint.plate!, theme === "light" ? 0 : 255);
+    expect(contrast(paint.text!, plate), `${theme}: the plate holds its contrast`).toBeGreaterThanOrEqual(4.5);
   }
 
   expect(

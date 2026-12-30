@@ -281,7 +281,7 @@ test("folders: the fold, the facts, opening, sorting, search, filters, identity"
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(pane(page, ids.folder)).toBeVisible();
-    await chip(page, "Files").click();
+    await chip(page, "Upload").click();
     await expect(folderCard(page, ids.folder)).toHaveCount(0);
     await chip(page, "All").click();
     await expect(folderCard(page, ids.folder)).toBeVisible();
@@ -365,7 +365,7 @@ test("folders: the fold, the facts, opening, sorting, search, filters, identity"
     await expect(folderCard(page, ids.folder)).toBeVisible();
     await expect(tableCard(page, T("tool"))).toBeVisible();
     await expect(tableCard(page, F("base"))).toHaveCount(0);
-    await chip(page, "Files").click();
+    await chip(page, "Upload").click();
     await expect(tableCard(page, F("base"))).toBeVisible();
     await expect(folderCard(page, ids.folder)).toHaveCount(0);
     await chip(page, "All").click();
