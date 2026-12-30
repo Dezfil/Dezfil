@@ -1,5 +1,6 @@
 import type { ErrorCode } from "@/lib/api/errors";
 import { HAPPENED } from "../what-happened";
+import type { FailureWords } from "../widgets/dashboard-state";
 
 /**
  * What the reader of a published map is told of a part that did not come.
@@ -51,3 +52,34 @@ const reasonIn = (table: Partial<Record<string, Reason>>, code: string | undefin
 
 /** Why a layer is not on the map. */
 export const layerReason = (code: string | undefined): Reason => reasonIn(OF_LAYERS, code) ?? FAULT;
+
+/** What only a chart can have too much of. */
+const TOO_MANY: Reason = { tone: "grey", says: "This chart has more data than can be shown.", again: false };
+/** The map was changed under the reader: what they picked is not on it now. */
+const NO_LONGER_FITS: Reason = { tone: "grey", says: "This selection can no longer be applied. Clear it to continue.", again: false };
+const BUSY: Reason = { tone: "red", says: HAPPENED.busy, again: true };
+
+/** What a chart, or a reader's selection, can meet and a layer cannot: it is
+ * asked for by itself. `network` is the page's own code, and `busy` and `slow` stand for an answer without the
+ * server's own words, such as a proxy's page. */
+const OF_QUESTIONS: Partial<Record<ErrorCode | "network" | "busy" | "slow", Reason>> = {
+  network: { tone: "red", says: HAPPENED.silent, again: true },
+  busy: BUSY,
+  rate_limited: BUSY,
+  published_maps_busy: BUSY,
+  ingress_unavailable: BUSY,
+  slow: { tone: "red", says: HAPPENED.slow, again: true },
+  selection_incompatible: NO_LONGER_FITS,
+  field_not_published: NO_LONGER_FITS,
+};
+
+const questionReason = (code: string | undefined): Reason => reasonIn(OF_QUESTIONS, code) ?? layerReason(code);
+
+/** Why a chart, a number or a list has nothing to show. */
+export const chartWords: FailureWords = (failure) => {
+  const reason = questionReason(failure?.code);
+  return reason === TOO_LARGE ? TOO_MANY : reason;
+};
+
+/** Why a layer stays drawn without the reader's selection. */
+export const selectionWords: FailureWords = (failure) => questionReason(failure?.code);

@@ -55,6 +55,7 @@ import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
+import { chartWords, selectionWords } from "./failure-words";
 import { layerTrouble } from "./layer-trouble";
 import { focusMap } from "./focus-map";
 import { DesktopLayout } from "./DesktopLayout";
@@ -669,7 +670,7 @@ export function PublishedView({
             widgets,
             values: dash.values,
             valuesState: dash.valuesState,
-            audience: "reader",
+            words: chartWords,
             onRetryValues: dash.retryValues,
             selections: dash.selections,
             onToggleCategory: dash.toggleCategory,
@@ -683,9 +684,9 @@ export function PublishedView({
         <SettleStatus
           states={dash.settleStates}
           layerNames={Object.fromEntries(
-            view.layers.map((l) => [l.id, l.name]),
+            view.layers.map((l) => [l.id, legendName(l)]),
           )}
-          audience="reader"
+          words={selectionWords}
           onRetry={dash.retrySettle}
           layersLoading={askingAgain}
         />

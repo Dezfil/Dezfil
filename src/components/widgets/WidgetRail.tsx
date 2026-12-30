@@ -26,7 +26,7 @@ import {
   type WidgetType,
 } from "@/lib/widgets";
 import { SortableCards } from "./SortableCards";
-import { failureProse, type AnswerState } from "./dashboard-state";
+import { failureWords, type AnswerState, type FailureWords } from "./dashboard-state";
 import styles from "./Widgets.module.css";
 
 /**
@@ -473,6 +473,7 @@ export function WidgetRail({
   values,
   valuesState = { status: "current", error: null },
   audience = "author",
+  words = failureWords(audience),
   onRetryValues,
   selections,
   onToggleCategory,
@@ -493,6 +494,8 @@ export function WidgetRail({
   /** Who is looking: authors keep raw failure detail, readers get the
    * documented catalogue prose keyed on the code. */
   audience?: "author" | "reader";
+  /** What a card says of its failure, where the page has words of its own. */
+  words?: FailureWords;
   /** Re-run a failed values fetch under the same conditions. */
   onRetryValues?: () => void;
   selections: WidgetSelection[];
@@ -553,7 +556,7 @@ export function WidgetRail({
             <ErrorNote
               tone="warn"
               announce={false}
-              message={failureProse(valuesState.error, audience)}
+              message={words(valuesState.error).says}
             />
           </div>
         );
@@ -565,6 +568,7 @@ export function WidgetRail({
         // succeeded, so no rail-level retry is showing: this card
         // carries its own, or a transient query failure would sit until
         // an unrelated condition changed.
+        const { says, again } = words({ code: v.errorCode ?? "internal", message: v.error });
         return (
           <div className={styles.card} data-card-failed>
             <div className={styles.head}>
@@ -573,11 +577,8 @@ export function WidgetRail({
             </div>
             <ErrorNote
               tone="warn"
-              message={failureProse(
-                { code: v.errorCode ?? "internal", message: v.error },
-                audience,
-              )}
-              onRetry={onRetryValues}
+              message={says}
+              onRetry={again ? onRetryValues : undefined}
             />
           </div>
         );
@@ -636,7 +637,7 @@ export function WidgetRail({
       selections,
       valueById,
       valuesState,
-      audience,
+      words,
       onToggleCategory,
       onBrush,
       onClear,
@@ -649,6 +650,7 @@ export function WidgetRail({
   if (widgets.length === 0 && !children) return null;
   const ids = widgets.map((w) => w.id);
   const hasDataCards = widgets.some((w) => w.type !== "note");
+  const batch = words(valuesState.error);
   return (
     <aside
       className={styles.rail}
@@ -670,11 +672,10 @@ export function WidgetRail({
               tone="warn"
               message={
                 <>
-                  Widgets couldn&apos;t update:{" "}
-                  {failureProse(valuesState.error, audience)}
+                  Widgets couldn&apos;t update: {batch.says}
                 </>
               }
-              onRetry={onRetryValues}
+              onRetry={batch.again ? onRetryValues : undefined}
             />
           </div>
         )}

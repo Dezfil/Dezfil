@@ -45,6 +45,19 @@ it("asks no more for them once nobody waits for the answer", async () => {
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 
+it.each<[string, () => Promise<Response>, string]>([
+  ["the app's own refusal", async () => Response.json({ error: { code: "query_timeout", message: "No." } }, { status: 422 }), "query_timeout"],
+  ["a proxy that is busy", async () => new Response("<h1>Busy</h1>", { status: 503 }), "busy"],
+  ["a proxy that waited in vain", async () => new Response("<h1>Gateway</h1>", { status: 504 }), "slow"],
+  ["a page in place of an answer", async () => new Response("<h1>Oops</h1>", { status: 500 }), "other"],
+  ["no answer", () => Promise.reject(new TypeError("Failed to fetch")), "network"],
+])("tells %s from the others", async (_, fetcher, code) => {
+  vi.stubGlobal("fetch", vi.fn(fetcher));
+  const ask = publishedEndpoints(linkAddresses("tok"), undefined);
+  expect(await ask.settle("L", [])).toMatchObject({ ok: false, error: { code } });
+  expect(await ask.values(chosen, new AbortController().signal)).toMatchObject({ ok: false, error: { code } });
+});
+
 /** A preview asks the operations of somebody signed in, and says so each time. */
 const ON = { tilt: true, fit: true, theme: true, basemap: true, coords: true };
 const preview = previewAddresses("m 1", "light", ON);

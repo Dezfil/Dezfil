@@ -265,6 +265,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   server again by itself it says "Loading layers…", and calls the layer missing only when
   those tries are over. What readers see no longer holds the server’s own words, such as the
   name of a setting.
+- A widget on a published map that cannot be shown keeps its title and says why in the same
+  words, and so does the line about a selection that could not be applied. A selection that
+  no longer fits the map says to clear it.
 
 ### Fixed
 
