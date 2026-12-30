@@ -259,6 +259,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- A published map says in plain words which layer is missing and why, in a card under its
+  name: "Racks isn’t shown. Its data may have been changed or removed." **Try again** is
+  there only where it can help, and says that it is at work. While the page asks a busy
+  server again by itself it says "Loading layers…", and calls the layer missing only when
+  those tries are over. What readers see no longer holds the server’s own words, such as the
+  name of a setting.
 
 ### Fixed
 

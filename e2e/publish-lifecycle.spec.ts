@@ -457,7 +457,7 @@ test("the tiled road reaches the reader, and its failure classes present specifi
     expect(stats.share).toBeGreaterThan(0.0001);
   });
 
-  await test.step("tiler_unavailable: the viewer presents its specific documented prose (viewer-boundary drive)", async () => {
+  await test.step("tiler_unavailable: the viewer says it in a reader's words, without a button that cannot help (viewer-boundary drive)", async () => {
     // The documented envelope shape for the code, served at the viewer
     // boundary — labeled as such: the wire substitution for this class
     // is-held; what this drives is the viewer's SPECIFIC presentation
@@ -495,7 +495,10 @@ test("the tiled road reaches the reader, and its failure classes present specifi
     await page2.goto(`/v/${token}`);
     const failed = page2.locator(`[data-layer-failed="${layerId}"]`);
     await expect(failed).toBeVisible({ timeout: 30_000 });
-    await expect(failed).toContainText(TILER_UNAVAILABLE_SENTENCE);
+    await expect(failed).toContainText("isn’t shown");
+    await expect(failed).toContainText("It has more data than this map can draw.");
+    await expect(page2.locator("[data-layer-retry]")).toHaveCount(0);
+    await expect(page2.locator("body")).not.toContainText(TILER_UNAVAILABLE_SENTENCE);
     const unexpected2 = page2Errors.filter(
       (e) => !isAllowedConsoleError(e.text, e.url),
     );
@@ -597,13 +600,15 @@ return fetch(`/api/maps/${mapId}/layers`, {
       // Exactly the documented sentence — never tippecanoe's own text.
       expect(envelope.error?.message).toBe(TILE_BUILD_FAILED_SENTENCE);
 
-      // The reader's presentation: the failed layer is a visible state
-      // with the documented prose, never a silent absence.
+      // The reader's presentation: the failed layer is a visible state in
+      // a reader's own words, never a silent absence.
       await page.goto(`/v/${token}`);
       const failed = page.locator(`[data-layer-failed="${doomedId}"]`);
       await expect(failed).toBeVisible({ timeout: 30_000 });
-      await expect(failed).toContainText(`“${doomedName}” unavailable`);
-      await expect(failed).toContainText(TILE_BUILD_FAILED_SENTENCE);
+      await expect(failed).toContainText(`${doomedName} didn’t load`);
+      await expect(failed).toContainText("The server could not prepare it. Trying again may help.");
+      await expect(page.locator("[data-layer-retry]")).toHaveText("Try again");
+      await expect(page.locator("body")).not.toContainText(TILE_BUILD_FAILED_SENTENCE);
     } finally {
       chmodSync(tilesDir, 0o755);
     }

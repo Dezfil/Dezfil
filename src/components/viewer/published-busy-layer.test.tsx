@@ -12,10 +12,10 @@ import { PublishedView } from "./PublishedView";
 import { linkAddresses } from "./view-addresses";
 
 /**
- * A published map whose layer was refused for want of memory. The server may
+ * A published map whose layer was refused. For want of memory, the server may
  * have had too much to do in that moment, so the page reads the map again by
- * itself, three times and later each time. A layer that is too large for the
- * instance is refused each time, and then the page leaves it to its reader.
+ * itself, three times and later each time, and calls the layer missing only
+ * after that. Then, and for every other refusal, it is the reader who asks.
  */
 
 // The canvas needs WebGL: a stand-in draws nothing.
@@ -56,6 +56,7 @@ async function open(first: LayerRenderData) {
   const root = createRoot(page as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   const step = (work: () => void) => act(async () => { work(); await drain(); });
+  const button = () => page.querySelector("[data-layer-retry]");
   const reads = () => w.calls.filter((c) => c.method === "GET" && c.path === "/api/published/tok");
   await step(() => root.render(<PublishedView addresses={linkAddresses("tok")} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS} />));
   const answer = (render: LayerRenderData) => step(() => reads().at(-1)!.ok(viewWith(render)));
@@ -64,7 +65,13 @@ async function open(first: LayerRenderData) {
     answer, reads: () => reads().length,
     wait: (ms: number) => step(() => { vi.advanceTimersByTime(ms); }),
     fail: () => step(() => reads().at(-1)!.refuse(500, "internal", "The server failed.")),
-    missing: () => page.textContent?.includes("“Ports” unavailable") ?? false,
+    missing: () => page.querySelector("[data-layer-failed]")?.textContent.includes("Ports") ?? false,
+    loading: () => page.querySelector("[data-layers-loading]") !== null,
+    button,
+    press: () => step(() => { button()!.focus(); button()!.click(); }),
+    /** What a screen reader has been told last, politely or at once. */
+    news: () => page.querySelectorAll("[data-state-news]").map((el) => el.textContent),
+    map: () => page.querySelector("h1"), focused: () => host.document.activeElement,
   };
 }
 const BUSY = "query_memory_exceeded";
@@ -72,35 +79,87 @@ const BUSY = "query_memory_exceeded";
 describe("a published map with a layer refused for want of memory", () => {
   it("is read again by itself, and drawn whole once the server has the memory", async () => {
     const page = await open(refused(BUSY));
-    expect(page.missing()).toBe(true);
+    expect([page.missing(), page.loading()]).toEqual([false, true]);
     await page.wait(3999);
     expect(page.reads()).toBe(1);
     await page.wait(1);
     expect(page.reads()).toBe(2);
     await page.answer(drawn);
-    expect(page.missing()).toBe(false);
+    expect([page.missing(), page.loading()]).toEqual([false, false]);
     await page.wait(120_000);
     expect(page.reads()).toBe(2);
   });
 
-  it("is not read for ever where the layer stays refused, a failed read among them", async () => {
+  it("is not read for ever where the layer stays refused, a failed read among them, and says so after the last try", async () => {
     const page = await open(refused(BUSY));
     await page.wait(4000);
     await page.fail();
-    expect(page.missing()).toBe(true);
     await page.wait(8000);
     await page.answer(refused(BUSY));
     await page.wait(16_000);
+    expect([page.missing(), page.loading()]).toEqual([false, true]);
     await page.answer(refused(BUSY));
     expect(page.reads()).toBe(4);
     await page.wait(600_000);
     expect(page.reads()).toBe(4);
+    expect([page.missing(), page.loading()]).toEqual([true, false]);
+    // From here on it is the reader's to ask, and the page adds no tries.
+    await page.press();
+    await page.answer(refused(BUSY));
     expect(page.missing()).toBe(true);
+    await page.wait(600_000);
+    expect(page.reads()).toBe(5);
   });
 
   it("is left alone where the refusal is another", async () => {
     const page = await open(refused("sql_error"));
+    expect([page.missing(), page.loading(), page.button()]).toEqual([true, false, null]);
     await page.wait(600_000);
     expect(page.reads()).toBe(1);
+  });
+});
+
+describe("a reader who tries again", () => {
+  const SAID = "Ports didn’t load. It took too long. Try again in a moment. Nothing else is on this map.";
+
+  it("asks once, however often they press, and hears the same failure again", async () => {
+    const page = await open(refused("query_timeout"));
+    await page.wait(0);
+    expect(page.news()).toEqual(["", SAID]);
+    await page.press();
+    await page.press();
+    expect([page.reads(), page.button()!.textContent]).toEqual([2, "Trying again…"]);
+    await page.answer(refused("query_timeout"));
+    expect([page.missing(), page.button()!.textContent, page.focused() === page.button()]).toEqual([true, "Try again", true]);
+    // The words leave the live region and come back, so they are read again.
+    expect(page.news()).toEqual(["", ""]);
+    await page.wait(0);
+    expect(page.news()).toEqual(["", SAID]);
+    await page.press();
+    expect(page.reads()).toBe(3);
+  });
+
+  it("can press again after a read that failed itself", async () => {
+    const page = await open(refused("query_timeout"));
+    await page.press();
+    await page.fail();
+    expect([page.missing(), page.button()!.textContent]).toEqual([true, "Try again"]);
+  });
+
+  it("goes on to the map when the layer comes", async () => {
+    const page = await open(refused("query_timeout"));
+    await page.press();
+    await page.answer(drawn);
+    expect(page.missing()).toBe(false);
+    // No canvas is drawn here: the map's name stands for it.
+    expect(page.focused()).toBe(page.map());
+    await page.wait(0);
+    expect(page.news()).toEqual(["", ""]);
+  });
+
+  it("is told politely of what no try can change", async () => {
+    const page = await open(refused("sql_error"));
+    await page.wait(0);
+    expect(page.news()).toEqual(["Ports isn’t shown. Its data may have been changed or removed. Nothing else is on this map.", ""]);
   });
 });

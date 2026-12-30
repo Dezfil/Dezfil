@@ -64,7 +64,7 @@ async function open(props: Partial<ComponentProps<typeof PublishedView>> = {}, s
 }
 const card = (seen: ViewData | null) => <p data-card>{seen ? `sees ${seen.name}` : "sees nothing yet"}</p>;
 const said = (page: HostElement) => page.querySelector("[data-card]")?.textContent;
-const failed = (page: HostElement) => page.querySelectorAll("[data-layer-failed]").map((el) => el.getAttribute("data-layer-failed"));
+const failed = (page: HostElement) => page.querySelectorAll("[data-layer-failed]").flatMap((el) => el.getAttribute("data-layer-failed")!.split(" "));
 
 describe("the card of a preview", () => {
   it("stands beside the name on a wide page, and is told of the map", async () => {

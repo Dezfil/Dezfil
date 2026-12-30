@@ -379,12 +379,17 @@ test("dashboard answers are current, updating, or visibly failed — never silen
 
     const failed = page.locator("[data-layer-failed]");
     await expect(failed).toBeVisible();
-    await expect(failed).toContainText("unavailable");
-    await expect(failed).toContainText("The SQL failed to parse or execute.");
+    await expect(failed).toContainText(`${layerName} isn’t shown`);
+    await expect(failed).toContainText("Its data may have been changed or removed.");
+    // The map still has its cards.
+    await expect(failed).not.toContainText("Nothing else is on this map.");
+    await expect(page.locator("[data-layer-retry]")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("secret_col");
-    // The legend does not advertise the failed layer: its name appears
-    // exactly once on the page — in the failed state itself.
-    await expect(page.getByText(layerName)).toHaveCount(1);
+    await expect(page.locator("[data-published-view]")).not.toContainText("SQL");
+    // The legend does not advertise the failed layer: its name appears once
+    // for the eye, in the failed state itself, and once for a screen reader.
+    await expect(page.getByText(layerName)).toHaveCount(2);
+    await expect(page.locator("[data-state-news]").getByText(layerName)).toHaveCount(1);
     fault = "none";
   });
 

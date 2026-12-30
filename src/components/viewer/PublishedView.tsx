@@ -8,6 +8,7 @@ import type { PublishedView as PublicView } from "@/lib/publish/publish-service"
 import type { LayerRenderData } from "@/lib/layer-service";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { HintLayer } from "../ui/HintLayer";
+import { StateNews } from "../ui/StateCard";
 import {
   legendName,
   orderForLegend,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/map-extent";
 import { fetchPublishedExtent } from "./published-extent";
 import { useAskAgain } from "./use-ask-again";
+import { useTryAgain } from "./use-try-again";
 import { publishedEndpoints } from "./published-endpoints";
 import { movedWindow, msToTimeValue } from "./published-window";
 import {
@@ -53,6 +55,8 @@ import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
+import { layerTrouble } from "./layer-trouble";
+import { focusMap } from "./focus-map";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
@@ -169,8 +173,9 @@ export function PublishedView({
   // Bumped to refetch while tiles are preparing.
   const [pollTick, setPollTick] = useState(0);
   // A refetch that fails leaves the view and the status as they were, so
-  // it is counted instead: the poll waits on every read, failed or not.
-  const [failedReads, setFailedReads] = useState(0);
+  // the reads that ended are counted: the poll waits on every one of them,
+  // failed or not.
+  const [reads, setReads] = useState(0);
   const framed = useRef(false);
 
   // The docked timeline, viewer side: everything a viewer does — scrub,
@@ -219,7 +224,7 @@ export function PublishedView({
     let cancelled = false;
     const failedRead = () => {
       setStatus((s) => (s === "ok" ? s : "error"));
-      setFailedReads((n) => n + 1);
+      setReads((n) => n + 1);
     };
     (async () => {
       try {
@@ -239,6 +244,7 @@ export function PublishedView({
         const data = (await response.json()) as ViewData;
         if (cancelled) return;
         setView(data);
+        setReads((n) => n + 1);
         setStatus("ok");
         if (!timeSeeded.current && data.timeline) {
           timeSeeded.current = true;
@@ -312,22 +318,21 @@ export function PublishedView({
       ),
     [view],
   );
-  // Failed layers are a visible state, never silent absence — every
-  // envelope class, inline and tiled alike. The reader sees the
-  // documented catalogue prose keyed on the code, never engine text. A
-  // preview says in its card which ones the person who looks cannot see.
-  const failedLayers = useMemo(
-    () =>
-      (view?.layers ?? []).filter((l) => l.visible && !l.render.ok && !view?.unavailableLayers?.includes(l.id)),
-    [view],
-  );
   useEffect(() => {
     if (status !== "ok" || preparing.length === 0) return;
     const timer = setTimeout(() => setPollTick((t) => t + 1), 5000);
     return () => clearTimeout(timer);
-  }, [status, preparing, failedReads]);
+  }, [status, preparing, reads]);
 
-  useAskAgain(view, failedReads, useCallback(() => setPollTick((t) => t + 1), []));
+  // Failed layers are a visible state, never silent absence — every
+  // envelope class, inline and tiled alike. A preview says in its card
+  // which ones the person who looks cannot see, and the page's own tries
+  // for a busy server come before a layer is called missing.
+  const readAnew = useCallback(() => setPollTick((t) => t + 1), []);
+  const askingAgain = useAskAgain(view, reads, readAnew);
+  const { trying, answered, tryAgain } = useTryAgain(reads, readAnew);
+  const trouble = useMemo(() => view && layerTrouble(view, askingAgain), [view, askingAgain]);
+  const toMap = useCallback(() => focusMap(viewerRootRef.current), [viewerRootRef]);
 
   const renderedLayers: RenderedLayer[] = useMemo(
     () =>
@@ -616,14 +621,7 @@ export function PublishedView({
             {fitFailure}
           </span>
         )}
-        <FailedLayers
-          layers={failedLayers.map((l) => ({
-            id: l.id,
-            name: l.name,
-            failure: l.render.ok ? null : (l.render.error ?? null),
-          }))}
-          onRetry={() => setPollTick((t) => t + 1)}
-        />
+        <FailedLayers trouble={trouble} trying={trying} onTry={tryAgain} onLeft={toMap} />
       </>
     ),
     // Zoom in, zoom out and north always stand.
@@ -689,6 +687,7 @@ export function PublishedView({
           )}
           audience="reader"
           onRetry={dash.retrySettle}
+          layersLoading={askingAgain}
         />
       </>
     ),
@@ -732,6 +731,12 @@ export function PublishedView({
       {/* The shared tooltip, scoped to the reader's theme (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
+      {/* Said again when the reader's own try ends in the same words. */}
+      <StateNews
+        of={trouble && `${answered} ${trouble.aloud}`}
+        words={trouble?.aloud ?? ""}
+        urgent={trouble?.again}
+      />
       <div className={styles.canvas}>
         <MapCanvas
           basemapUrl={themedBasemapUrl}

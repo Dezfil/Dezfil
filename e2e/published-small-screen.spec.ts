@@ -482,6 +482,29 @@ test("the notes of what is wrong stand beside the buttons, to be read, and cover
   }
 });
 
+test("the card on a missing layer keeps to its room in the smallest frames, and all of it can be reached", async ({ browser, baseURL }) => {
+  for (const frame of [{ width: 358, height: 480 }, { width: 400, height: 300 }]) {
+    const page = await reader(browser, baseURL!, frame);
+    for (const kind of ["legend", "bare"] as const) {
+      const at = `${kind} at ${frame.width} × ${frame.height}`;
+      await page.route(`**/api/published/${maps[kind].token}`, async (route) => {
+        const response = await route.fetch();
+        const view = await response.json();
+        view.layers.push({ ...view.layers[0], id: "slow", name: "Rivers and the land between them", inLegend: false, liveFilters: [], render: { layerId: "slow", ok: false, error: { code: "query_timeout", message: "failed" } } });
+        await route.fulfill({ response, json: view });
+      });
+      const parts = await openView(page, maps[kind].token, "?embed=1");
+      expect(named(parts, "failure"), at).toBeTruthy();
+      expect.soft(covering(parts), at).toEqual([]);
+      expect.soft(offScreen(parts, frame), at).toEqual([]);
+      const again = page.locator("[data-layer-retry]");
+      await again.scrollIntoViewIfNeeded();
+      await expect(again, at).toBeInViewport();
+      expect(await page.evaluate(() => document.scrollingElement!.scrollTop), at).toBe(0);
+    }
+  }
+});
+
 test("a pop-up stays on the screen, and its close is a finger wide", async ({ browser, baseURL }) => {
   const page = await reader(browser, baseURL!, UPRIGHT);
   await openView(page, maps.legend.token);

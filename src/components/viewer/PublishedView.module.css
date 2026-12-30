@@ -39,8 +39,8 @@
   /* The column has a real height budget: the stack is seven
      controls tall with everything enabled, under the name and above a
      top-left legend. Bounding the column — and letting its two growable
-     children, the failure list and the legend, scroll inside it — is what
-     keeps the whole group clear of the bottom of the viewport. */
+     children, the card on missing layers and the legend, scroll inside it —
+     is what keeps the whole group clear of the bottom of the viewport. */
   max-height: calc(100% - 32px);
 }
 
@@ -157,40 +157,37 @@
   }
 }
 
-/* Failed layers are a visible state, never silent absence:
- * one calm row per errored layer under the title bar, catalogue prose
- * keyed on the documented code. */
-.failedList {
+/* Failed layers are a visible state, never silent absence: one card under
+   the title bar, in its look, with an entry for each reason. It sits ABOVE
+   the control stack, so it gives way where the column is short and scrolls
+   inside, and pushes no control off a low viewport. */
+.trouble {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
-  max-width: 340px;
-  /* Bounded because it now sits ABOVE the control stack: it is the one
-     variable-height thing between the map's name and the controls, and an
-     unbounded list of failed layers would push them off a short viewport.
-     Roughly three rows, then it scrolls. */
-  max-height: 132px;
+  gap: 10px;
+  box-sizing: border-box;
   min-height: 0;
+  max-width: 340px;
+  padding: 11px 16px 13px 13px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  border-radius: var(--radius-legend);
+  background: var(--surface-overlay-panel-fill);
+  backdrop-filter: var(--surface-overlay-panel-blur);
+  box-shadow: var(--surface-overlay-panel-shadow);
 }
 
-.failedRetry {
+.trouble > * {
+  flex: none;
+}
+
+/* Under the words, which stand beside their sign. */
+.trouble > .tryAgain {
   align-self: flex-start;
-  padding: 3px 12px;
-  border-radius: 99px;
-  border: 1px solid var(--accent);
-  background: none;
-  color: var(--accent);
-  font-size: 10px;
-  cursor: pointer;
+  margin-left: 34px;
 }
 
-.failedRetry:hover {
-  background: var(--accent);
-  color: var(--bg-panel);
-}
-
+/* What went wrong with a fit. */
 .layerFailed {
   padding: 5px 12px;
   border-radius: var(--radius-box);
@@ -350,20 +347,17 @@
   --viewer-card-width: min(320px, 50%);
 }
 
-.viewer[data-viewer-small] .failedList {
+/* Beside the buttons, in a box that cuts what reaches out of it: an edge in
+   place of the shadow. */
+.viewer[data-viewer-small] .trouble {
+  flex: 0 1 auto;
   max-width: 100%;
-  max-height: none;
-  margin-top: 0;
-  gap: 6px;
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
-.viewer[data-viewer-small] .layerFailed,
-.viewer[data-viewer-small] .failedRetry {
+.viewer[data-viewer-small] .layerFailed {
   font-size: 12px;
-}
-
-.viewer[data-viewer-small] .failedRetry {
-  background: var(--bg-panel);
 }
 
 .viewer[data-viewer-small] .attribution {
