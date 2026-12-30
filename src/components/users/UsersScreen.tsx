@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import type { ReadablePendingDeletion } from "@/lib/auth/account-deletion-status";
@@ -27,9 +28,29 @@ import { useUsersList } from "./use-users-list";
 import type { HandOver } from "./SignInHandOver";
 import styles from "./UsersScreen.module.css";
 
+/** Once the reader is no longer an admin the whole page goes, with every name
+ * and email it held. */
+export function UsersScreen() {
+  const [closed, setClosed] = useState(false);
+  const close = useCallback(() => setClosed(true), []);
+  return closed ? <AdminsOnly /> : <UsersOpen onClosed={close} />;
+}
+
+function AdminsOnly() {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus(); }, []);
+  return <div className={gallery.heading}>
+    <div>
+      <h1 ref={title} tabIndex={-1}>Users</h1>
+      <p className={styles.note} role="alert">Only admins can see this page.</p>
+    </div>
+    <Link className={gallery.primary} href="/">Go to Home</Link>
+  </div>;
+}
+
 const leaving = ({ account, invited }: Pick<ReadablePendingDeletion, "account" | "invited">) => ({ name: account.name, invited });
 
-export function UsersScreen() {
+function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const [query, setQuery] = useState(""), [inviting, setInviting] = useState(false), [open, setOpen] = useState<string | null>(null);
   const [handOver, setHandOver] = useState<HandOver | null>(null);
@@ -41,6 +62,7 @@ export function UsersScreen() {
   // another act of the admin's was said.
   const [done, setDone] = useState<ReadablePendingDeletion[]>([]);
   const { data, unread, forgetUnread, pending, waiting, again, write, showDeleting } = useUsersList({
+    onClosed,
     onEnded: ended => {
       if (ended.done.length > 0) setDone(current => [...current, ...ended.done]);
       if (ended.neverBegan.length > 0) setError(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));

@@ -53,9 +53,21 @@ button.rowLine:hover { background: var(--bg-hover); }
 .handOver { display: flex; flex-direction: column; gap: 10px; max-width: 560px; width: 100%; }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field input { font-family: var(--font-mono); }
-.invitation { background: var(--bg-raised); min-width: 820px; }
-.newRow { padding: 10px 16px 10px 12px; row-gap: 0; }
+/* The invitation is as wide as the card shows, not as the rows are, and stays
+   where it is while they are scrolled sideways: what it asks and its button
+   are always in sight. */
+.invitation { position: sticky; left: 0; background: var(--bg-raised); container: invitation / inline-size; }
+.newRow { padding: 10px 16px 10px 12px; row-gap: 10px; }
 .newActions { grid-column: 4 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+/* Narrower than the columns are, the fields leave them and share the room. */
+@container invitation (max-width: 891px) {
+  .newRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
+  .newActions { grid-column: 2; }
+}
+@container invitation (max-width: 519px) {
+  .newRow { grid-template-columns: minmax(0, 1fr); }
+  .newActions { grid-column: 1; }
+}
 /* The notes under the invitation keep the rows' and cells' left inset. */
 .notes { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 12px 12px; }
 .invitationError { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 12px; }

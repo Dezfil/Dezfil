@@ -28,6 +28,12 @@ export function endedDeletions(known: readonly ReadablePendingDeletion[], fresh:
   return { done: left.filter(one => !there(one)), neverBegan: left.filter(there) };
 }
 
+/** The app's own word that the reader is no admin; a proxy's 403 is not it. */
+const saysNoAdmin = (cause: unknown): boolean => {
+  const facts = failureFacts(cause);
+  return facts?.status === 403 && facts.code === "forbidden";
+};
+
 /**
  * The people and the deletions the Users page shows, and what it learns of
  * them: by reading the list, by the page's own changes, and, while a deletion
@@ -37,6 +43,8 @@ export function endedDeletions(known: readonly ReadablePendingDeletion[], fresh:
  * fails on the way says nothing: the next turn asks again.
  */
 export function useUsersList(on: {
+  /** The reader is no longer an admin. */
+  onClosed: () => void;
   onEnded: (ended: ReturnType<typeof endedDeletions>) => void;
 }) {
   const [data, setData] = useState<Held | null>(null);
@@ -68,7 +76,9 @@ export function useUsersList(on: {
   }, []);
 
   const missed = useCallback((cause: unknown, quietly: boolean) => {
-    if (!left.current && !quietly) setUnread({ status: "failed", error: failureMessage(cause), failure: failureFacts(cause) });
+    if (left.current) return;
+    if (saysNoAdmin(cause)) tell.current.onClosed();
+    else if (!quietly) setUnread({ status: "failed", error: failureMessage(cause), failure: failureFacts(cause) });
   }, []);
   useEffect(() => {
     left.current = false;
@@ -112,6 +122,7 @@ export function useUsersList(on: {
       const answers = await Promise.all(watched.split("\0").map(id => readDeletionStatus(id)
         .then(status => ({ id, status, cause: undefined }), (cause: unknown) => ({ id, status: undefined, cause }))));
       if (stopped) return;
+      if (answers.some(({ cause }) => saysNoAdmin(cause))) { tell.current.onClosed(); return; }
       if (before === changes.current && held.current) {
         const states = new Map(answers.flatMap(({ id, status }) => status && status.state !== "completed" ? [[id, status.state] as const] : []));
         const moved = (value: PendingDeletion) => value.state !== "unreadable" && (states.get(value.id) ?? value.state) !== value.state;

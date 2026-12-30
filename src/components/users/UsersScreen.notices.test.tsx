@@ -1,20 +1,21 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { UsersScreen } from "./UsersScreen";
 
 /**
  * What an admin just did, said in a sentence over the list, with Undo where
- * one press takes it back. The server is a stand-in that changes the accounts it is asked to.
+ * one press takes it back; and the page of a reader who is no longer an
+ * admin. The server is a stand-in that changes the accounts it is asked to.
  */
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a> }));
 Object.assign(HostElement.prototype, { scrollIntoView() {} });
 
 const base = { isAdmin: false, isOriginal: false, createdAt: "2026-01-01", updatedAt: "2026-01-01", lastSignInAt: "2026-01-02" };
-let users: Account[], refuse: Record<string, () => Response>, calls: string[];
+let users: Account[], admin: boolean, refuse: Record<string, () => Response>, calls: string[];
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>;
 const refusal = (status: number, code: string, message: string) => () => Response.json({ error: { code, message } }, { status });
 
@@ -27,12 +28,13 @@ beforeEach(() => {
     { ...base, id: "mara", name: "Mara Klein", email: "mara@example.test", sqlName: "mara", status: "active", pictureVersion: "p1" },
     { ...base, id: "aylin", name: "Aylin Demir", email: "aylin@example.test", sqlName: "aylin", status: "invited", lastSignInAt: null },
   ];
-  refuse = {}; calls = [];
+  admin = true; refuse = {}; calls = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const call = `${init?.method ?? "GET"} ${url}`; calls.push(call);
     if (refuse[call]) return refuse[call]();
     if (url === "/api/config") return Response.json({ externalSignIn: { enabled: false } });
     if (url === "/api/account") return Response.json({ account: users[0] });
+    if (!admin) return refusal(403, "forbidden", "An admin account is required.")();
     if (call === "GET /api/users") return Response.json({ users, deletions: [] });
     const id = url.split("/")[3], patch = init?.body ? JSON.parse(init.body as string) as Partial<Account> : {};
     users = users.map(user => user.id !== id ? user : { ...user, ...patch, ...(url.endsWith("/picture") ? { pictureVersion: undefined } : {}),
@@ -107,4 +109,49 @@ it("offers no Undo any more for a person who is being deleted", async () => {
   // Another person's Undo stays.
   await open("Ilse Brandt"); await press("Make admin");
   expect(said()).toContain("Ilse Brandt is now an admin."); expect(button("Undo")).toBeDefined();
+});
+
+describe("a reader who is no longer an admin", () => {
+  const gone = () => {
+    const text = host.document.body.textContent;
+    for (const user of users) { expect(text).not.toContain(user.name); expect(text).not.toContain(user.email); }
+    expect(alerts()).toEqual(["Only admins can see this page."]);
+    expect(all("a").map(link => [link.getAttribute("href"), link.textContent])).toEqual([["/", "Go to Home"]]);
+    expect(host.document.activeElement?.textContent).toBe("Users");
+  };
+
+  it("sees no name any more once a change of theirs is refused, the line about the last one gone too", async () => {
+    await mount(); await open("Mara Klein"); await press("Make admin");
+    admin = false; await press("Undo");
+    gone();
+    const before = calls.length; await wait(60_000); expect(calls).toHaveLength(before);
+  });
+
+  it.each([
+    ["removes a picture", ["Remove picture"]],
+    ["resets a password", ["Reset password", "Reset password"]],
+  ])("sees none either when the page learns it as it %s", async (_how, steps) => {
+    await mount(); await open("Mara Klein"); admin = false; await press(...steps);
+    gone();
+  });
+
+  it("sees none when the delete window learns it", async () => {
+    await mount(); await open("Aylin Demir"); admin = false; await press("Delete invitation");
+    gone(); expect(all('[role="dialog"]')).toEqual([]);
+  });
+
+  it("sees none when a deletion is watched, and none when the page opens", async () => {
+    refuse["GET /api/users"] = () => Response.json({ users, deletions: [{ id: "d", state: "pending", invited: false, account: { id: "x", name: "Sven", email: "s@example.test", isAdmin: false } }] });
+    await mount(); expect(said()).toEqual(["Sven’s account is being deleted. You can leave this page."]);
+    admin = false; refuse = {}; await wait(3000); gone();
+    await act(async () => root.render(<div />)); await mount(); gone();
+  });
+
+  it("keeps the page when a change is refused for another reason that reads the same", async () => {
+    await mount(); await open("Mara Klein");
+    refuse["PATCH /api/users/mara"] = refusal(403, "forbidden", "This request must come from the same instance.");
+    await press("Make admin");
+    expect(alerts()).toEqual(["This request must come from the same instance."]);
+    expect(host.document.body.textContent).toContain("Mara Klein");
+  });
 });
