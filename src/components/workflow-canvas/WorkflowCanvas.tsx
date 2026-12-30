@@ -10,7 +10,7 @@ import {
   useViewport,
 } from "@xyflow/react";
 import { CanvasMinimap } from "./CanvasMinimap";
-import { CanvasNotices, type CanvasNotice } from "./CanvasNotices";
+import { CanvasNotices, noticeTime, type CanvasNotice } from "./CanvasNotices";
 import { useCanvasOpening } from "./canvas-opening";
 import { CanvasPane } from "./CanvasPane";
 import { EmptyCanvas } from "./EmptyCanvas";
@@ -145,7 +145,7 @@ function Canvas({
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
     noticeTimer.current = null;
     // A held notice (note mode's) stays until it is cleared.
-    if (!hold) noticeTimer.current = window.setTimeout(() => setNotice(null), tone === "bad" ? 5200 : 3200);
+    if (!hold) noticeTimer.current = window.setTimeout(() => setNotice(null), noticeTime(text, tone));
   }, []);
   const hush = useCallback(() => {
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current);

@@ -319,6 +319,7 @@ export function makeRecording(): Recording {
       edit: (stepId, parameters, note) => editVia(sink, stepId, parameters, note),
       discard,
       remove,
+      restore: (stepId) => p().edits.restore(stepId),
       reorder: (stepId, ordinal) => p().edits.reorder(stepId, ordinal),
       get drafts() { return p().edits.drafts; },
       idle: () => p().edits.idle(),

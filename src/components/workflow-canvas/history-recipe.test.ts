@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { applyRecipeStep, type RecipePorts } from "./history-recipe";
 import type { ReadStep } from "./history-inverses";
 import { reasons, words, type RecipeStep } from "./canvas-history";
-import type { EditOutcome, RecipeEdits, RemovalOutcome } from "./use-recipe-edits";
+import { NO_RECORD, type EditOutcome, type RecipeEdits, type RemovalOutcome } from "./use-recipe-edits";
 import type { WorkflowStep } from "../workflow-model";
 
 /**
@@ -10,9 +10,8 @@ import type { WorkflowStep } from "../workflow-model";
  * the engine refuses takes the node just added back out, and until that
  * removal lands the step must stay in the record — dropping it would
  * leave the added node standing with nothing left to take it away, and
- * its Retry unable to clean up. Seen red against the applier that
- * returned the order's own drop verdict whatever became of the
- * compensation.
+ * its Retry unable to clean up. It stays afterwards too, with the order's
+ * own reason: the record is the only way back to a removed node.
  */
 
 const reading = (id: string, ordinal: number, name: string, operation = "filter_rows"): ReadStep => ({
@@ -58,6 +57,8 @@ function ports({ removeAccepts = false }: { removeAccepts?: boolean } = {}) {
         ? { kind: "accepted", answer: { removed: "new", output: null, readers: [], outputsRemain: false, message: "" } }
         : { kind: "failed", message: REMOVE_FAILED }) as RemovalOutcome;
     },
+    // The server keeps no record of the removed node: the page adds it.
+    restore: async () => ({ kind: "refused", code: NO_RECORD, message: "No record.", status: 404 }),
     edit: async () => ({ kind: "accepted", step: null }) as EditOutcome,
     discard: async () => ({ kind: "accepted", step: null }) as EditOutcome,
     idle: () => Promise.resolve(),
@@ -71,12 +72,13 @@ function ports({ removeAccepts = false }: { removeAccepts?: boolean } = {}) {
     dropNode: (id) => droppedTiles.push(id),
     answered: () => undefined,
     forget: (id) => forgotten.push(id),
+    freeName: (name) => name,
   };
   return { p, calls, forgotten, droppedTiles };
 }
 
 describe("a restoration whose order is refused", () => {
-  it("keeps the step while the node it added is still standing, and drops it once the compensation lands", async () => {
+  it("keeps the step while the node it added is still standing, and once the compensation lands", async () => {
     const step = removal();
     const before = [reading("other", 0, "points_other")];
     const first = ports({});
@@ -89,12 +91,12 @@ describe("a restoration whose order is refused", () => {
 
     // Retry, on a fresh read: the node this attempt created is adopted
     // rather than added again, the order is refused again, and this time
-    // the compensation lands — now the step goes, with the order's reason.
+    // the compensation lands, and the order's reason is the one said.
     const after = [reading("other", 0, "points_other"), reading("new", 1, "points_buffer", "buffer")];
     const second = ports({ removeAccepts: true });
     const gone = await applyRecipeStep(step, "undo", after, second.p);
     expect(second.calls).toEqual(["reorder", "remove"]);
-    expect(gone).toEqual({ kind: "refused", verdict: "drop", reason: ORDER_REFUSED });
+    expect(gone).toMatchObject({ kind: "refused", verdict: "keep", reason: ORDER_REFUSED });
     expect(second.forgotten).toEqual(["new"]);
   });
 });

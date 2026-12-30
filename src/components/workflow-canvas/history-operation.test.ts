@@ -38,6 +38,11 @@ const stepOf = (id: string, parameters: Record<string, unknown>, ordinal = 0, la
   latestAttempt: null,
   lastSuccessAt,
 });
+/** The server keeps no record of the removed node, so the page adds it. */
+const noRecord = async (w: ReturnType<typeof wire>) => {
+  w.pending("POST", `/api/recipes/${W}/steps/old/restore`)[0].refuse(404, "removed_step_gone", "No record.");
+  await w.settle();
+};
 const reading = (id: string, parameters: Record<string, unknown>, ordinal = 0, lastSuccessAt: string | null = null): ReadStep => ({
   id,
   operation: "buffer",
@@ -82,7 +87,7 @@ function canvas() {
     runWord: () => null,
     stored: () => ({}),
     dropNode: () => undefined,
-    placeNode: () => undefined,
+    placeNode: () => undefined, freeName: (name) => name,
   };
   const press = (direction: Direction, step: RecipeStep) =>
     runInverse(step, direction, {
@@ -212,6 +217,7 @@ describe("the lock is met again before every write", () => {
     await c.w.settle();
     c.w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: { steps: [reading("other", { input: "points", distance: 5, name: "other" })] } });
     await c.w.settle();
+    await noRecord(c.w);
     const post = c.w.pending("POST", `/api/recipes/${W}/steps`);
     expect(post).toHaveLength(1);
     // Locked while the add is on the wire; the add lands.
@@ -232,6 +238,7 @@ describe("the lock is met again before every write", () => {
       recipe: { steps: [reading("other", { input: "points", distance: 5, name: "other" }), reading("fresh", { input: "points", distance: 100, name: "old" }, 1)] },
     });
     await c.w.settle();
+    await noRecord(c.w);
     expect(c.w.pending("POST", `/api/recipes/${W}/steps`)).toEqual([]);
     const move = c.w.pending("POST", `/api/recipes/${W}/steps/fresh/move`);
     expect(move).toHaveLength(1);
@@ -312,6 +319,7 @@ describe("a failed order's Retry survives the compensation that follows it (beha
     await c.w.settle();
     c.w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: { steps: [reading("other", { input: "points", distance: 5, name: "other" })] } });
     await c.w.settle();
+    await noRecord(c.w);
     c.w.pending("POST", `/api/recipes/${W}/steps`)[0].ok({ step: stepOf("fresh", { input: "points", distance: 100, name: "old" }, 1) });
     await c.w.settle();
     // The order's request never hears an answer; the compensation lands.
@@ -332,6 +340,7 @@ describe("a failed order's Retry survives the compensation that follows it (beha
     await c.w.settle();
     c.w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: { steps: [reading("other", { input: "points", distance: 5, name: "other" })] } });
     await c.w.settle();
+    await noRecord(c.w);
     expect(c.w.pending("POST", `/api/recipes/${W}/steps`)).toHaveLength(1);
   });
 });

@@ -4,7 +4,7 @@ import { serverUnreachable } from "../failure-copy";
 import { done, dropped, holds, notDone, outrun, reasons, rekeyed, settled, taken, type Direction, type History, type RecipeStep } from "./canvas-history";
 import type { ReadStep } from "./history-inverses";
 import { applyRecipeStep } from "./history-recipe";
-import type { EditOutcome, RecipeCoordinator, RecipeEdits, RemovalOutcome } from "./use-recipe-edits";
+import type { EditOutcome, RecipeCoordinator, RecipeEdits, RemovalOutcome, RestorationOutcome } from "./use-recipe-edits";
 
 /**
  * The history operation: one recipe step put back or forward, as one
@@ -48,6 +48,8 @@ export interface OperationScreen {
   dropNode: (nodeId: string) => void;
   /** A node's tile takes its spot, by the one road a new node travels. */
   placeNode: (nodeId: string, position: Position) => void;
+  /** A name like this one that no table and no node of this workflow has. */
+  freeName: (name: string) => string;
 }
 
 export interface OperationPorts {
@@ -104,6 +106,7 @@ export function lockGated(edits: RecipeEdits, lockReason: () => string | null): 
     edit: (stepId, parameters, note) => Promise.resolve(refused() ?? edits.edit(stepId, parameters, note)),
     discard: (stepId) => Promise.resolve(refused() ?? edits.discard(stepId)),
     remove: (stepId): Promise<RemovalOutcome> => Promise.resolve(refused() ?? edits.remove(stepId)),
+    restore: (stepId): Promise<RestorationOutcome> => Promise.resolve(refused() ?? edits.restore(stepId)),
     reorder: (stepId, ordinal) => Promise.resolve(refused() ?? edits.reorder(stepId, ordinal)),
     drafts: edits.drafts,
     idle: edits.idle,
@@ -115,7 +118,7 @@ export function lockGated(edits: RecipeEdits, lockReason: () => string | null): 
  * among them is noted, so the operation knows the whisper holds one of
  * its own. */
 function noting(edits: RecipeEdits, onFailed: () => void): RecipeEdits {
-  const seen = <T extends EditOutcome | RemovalOutcome>(answer: Promise<T>): Promise<T> =>
+  const seen = <T extends EditOutcome | RemovalOutcome | RestorationOutcome>(answer: Promise<T>): Promise<T> =>
     answer.then((outcome) => {
       if (outcome.kind === "failed") onFailed();
       return outcome;
@@ -125,6 +128,7 @@ function noting(edits: RecipeEdits, onFailed: () => void): RecipeEdits {
     edit: (stepId, parameters, note) => seen(edits.edit(stepId, parameters, note)),
     discard: (stepId) => seen(edits.discard(stepId)),
     remove: (stepId) => seen(edits.remove(stepId)),
+    restore: (stepId) => seen(edits.restore(stepId)),
     reorder: (stepId, ordinal) => seen(edits.reorder(stepId, ordinal)),
     drafts: edits.drafts,
     idle: edits.idle,
@@ -215,6 +219,7 @@ export function runInverse(step: RecipeStep, direction: Direction, p: OperationP
       dropNode: s.dropNode,
       answered: p.answered,
       forget: p.forget,
+      freeName: s.freeName,
     });
     if (result.kind === "refused") {
       // A refusal that will pass later keeps the step for the next

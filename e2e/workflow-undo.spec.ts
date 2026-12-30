@@ -975,7 +975,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
   expect(unexpected).toEqual([]);
 });
 
-test("recipe steps, removals: a never-run node back in its place with its readers' edges, the order's write cut, a produced node refused, a deleted dataset's node back to run again, the record following the node that came back", async ({ page }) => {
+test("recipe steps, removals: a never-run node back in its place with its readers' edges, the request cut and its answer lost, a produced node back with its dataset, a deleted dataset's node back to run again, the record following the node that came back", async ({ page }) => {
   const consoleErrors = trackConsole(page);
   const w = await seedWorkflow(page, "rm");
   await page.goto(`/workflows/${w.id}`);
@@ -1026,39 +1026,50 @@ test("recipe steps, removals: a never-run node back in its place with its reader
     current = back.id;
   });
 
-  await test.step("with the order's write cut, no node is in the read and the notice says why; the next press brings it back", async () => {
+  await test.step("with the request cut nothing comes back and the notice says why; with its answer lost the next press finds the one node that did", async () => {
+    const RESTORE = `**/api/recipes/${w.id}/steps/*/restore`;
     expect(await removeNode(w.bufName)).toBe("never");
     await expect.poll(async () => (await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
-    await page.route(`**/api/recipes/${w.id}/steps/*/move`, (route) => route.abort());
+    await page.route(RESTORE, (route) => route.abort());
     await undo(page);
     await expect(notice(page)).toHaveAttribute("data-tone", "bad", { timeout: 15_000 });
     await expect(notice(page)).toContainText("Not undone");
-    await page.waitForTimeout(600);
     expect((await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
-    await page.unroute(`**/api/recipes/${w.id}/steps/*/move`);
+    await page.unroute(RESTORE);
+    await page.route(RESTORE, async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await undo(page);
+    await expect.poll(async () => (await readRecipe(page, w.id)).steps.length).toBe(2);
+    await expect(notice(page)).toContainText("Not undone");
+    await page.unroute(RESTORE);
     await undo(page);
     await expect(notice(page)).toContainText("Undone: Buffer removed");
-    await expect.poll(async () => (await readRecipe(page, w.id)).steps.length).toBe(2);
-    const back = (await readRecipe(page, w.id)).steps.find((s) => s.id !== w.filt)!;
+    const { steps } = await readRecipe(page, w.id);
+    expect(steps).toHaveLength(2);
+    const back = steps.find((s) => s.id !== w.filt)!;
     expect(back.ordinal).toBe(0);
     current = back.id;
   });
 
-  await test.step("a produced node removed then undone: refused with the name rule's reason, the read unchanged, the dataset still listed", async () => {
+  await test.step("a produced node removed then undone: back with its dataset and its last run; redo takes the node away and leaves the dataset", async () => {
     await runAndWait(page, w.id, current);
     await page.reload();
     await settled(page);
+    const before = stepById(await readRecipe(page, w.id), current)!;
     expect(await removeNode(w.bufName)).toBe("exists");
     await expect.poll(async () => (await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
-    expect(await tableNames(page)).toContain(w.bufName);
     await undo(page);
-    await expect(notice(page)).toContainText("Not undone");
-    await expect(notice(page)).toContainText("already exists");
-    await page.waitForTimeout(500);
-    expect((await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
+    await expect(notice(page)).toHaveText("Undone: Buffer removed");
+    const back = (await readRecipe(page, w.id)).steps.find((s) => s.id !== w.filt)!;
+    expect(back.id).not.toBe(current);
+    expect({ parameters: back.parameters, output: back.output, lastSuccessAt: back.lastSuccessAt, ordinal: back.ordinal })
+      .toEqual({ parameters: before.parameters, output: before.output, lastSuccessAt: before.lastSuccessAt, ordinal: before.ordinal });
+    await redo(page);
+    await expect(notice(page)).toContainText("Redone: Buffer removed");
+    await expect.poll(async () => (await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
     expect(await tableNames(page)).toContain(w.bufName);
-    // The step is dropped: nothing older stands in this page's record.
-    await expect(undoBtn(page)).toBeDisabled();
   });
 
   await test.step("a node whose dataset was deleted, removed then undone: back, never run, the notice saying it must run again", async () => {
@@ -1105,11 +1116,10 @@ test("recipe steps, removals: a never-run node back in its place with its reader
     await expect(page.locator("[data-removal-dialog]")).toHaveCount(0);
   });
 
-  // The cut order write and the refused restoration are the test's own; the
-  // filter's dry run is refused while its producer is gone.
+  // The cut request and the lost answer are the test's own; the filter's dry
+  // run is refused while its producer is gone.
   const induced = (e: { text: string; url?: string }) =>
-    (/ERR_FAILED/.test(e.text) && /\/move$/.test(e.url ?? "")) ||
-    (/status of 400/.test(e.text) && /\/steps$/.test(e.url ?? "")) ||
+    (/ERR_FAILED/.test(e.text) && /\/restore$/.test(e.url ?? "")) ||
     (/status of 400/.test(e.text) && /\/api\/operations\/run$/.test(e.url ?? ""));
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e));
   expect(unexpected).toEqual([]);

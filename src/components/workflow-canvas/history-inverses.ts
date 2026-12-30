@@ -20,6 +20,8 @@ export interface ReadStep {
   proposedParameters: Record<string, unknown> | null;
   output: { id: string; name: string | null } | null;
   lastSuccessAt: string | null;
+  /** The tables its next run reads, as the workflow's answer names them. */
+  reads?: string[];
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

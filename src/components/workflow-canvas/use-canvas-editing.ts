@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { applyNodeChanges, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
+import { deriveTableName } from "@/lib/ingest/naming";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { assistantOwnsEscape } from "../builder/assistant/escape-owner";
@@ -66,6 +67,16 @@ export interface HistoryChrome {
 export interface CanvasEditGate {
   locked: boolean;
   reason: string | null;
+}
+
+/** The names a new result may not take: the tables', and those this
+ * workflow's nodes declare or hold. */
+function namesTaken(graph: CanvasGraph, tables: TableListing[]): { registered: Set<string>; declared: Set<string> } {
+  const names = graph.members.flatMap((m) => (m.kind === "node" ? [m.step.output?.name, m.step.parameters.name, m.step.proposedParameters?.name] : []));
+  return {
+    registered: new Set(tables.map((t) => t.name.toLowerCase())),
+    declared: new Set(names.filter((n): n is string => typeof n === "string" && n !== "").map((n) => registeredName(n))),
+  };
 }
 
 export function useCanvasEditing({
@@ -373,16 +384,7 @@ export function useCanvasEditing({
         }
       }
       // A free name, numbered against the tables and this workflow's declarations.
-      const declared = new Set(
-        graph.members.flatMap((m) =>
-          m.kind === "node"
-            ? [m.step.output?.name, m.step.parameters.name, m.step.proposedParameters?.name]
-                .filter((n): n is string => typeof n === "string" && n !== "")
-                .map((n) => registeredName(n))
-            : [],
-        ),
-      );
-      const registered = new Set(tables.map((t) => t.name.toLowerCase()));
+      const { registered, declared } = namesTaken(graph, tables);
       parameters.name = defaultOutputName(op, preset, (n) => registered.has(n) || declared.has(n));
       const outcome = await edits.add({ operation: op.id, parameters });
       if (outcome.kind === "refused") say(outcome.message, "bad");
@@ -623,6 +625,10 @@ export function useCanvasEditing({
       stored: () => layout.steps,
       dropNode: dropTile,
       placeNode: placeAdded,
+      freeName: (name) => {
+        const { registered, declared } = namesTaken(graph, tables);
+        return deriveTableName(name, new Set([...registered, ...declared]));
+      },
     };
   });
   // ---- copy and paste ----
@@ -671,16 +677,7 @@ export function useCanvasEditing({
       }
       // A fresh name by the add rule: the first input's name and the
       // operation, numbered against the workspace and this workflow.
-      const declared = new Set(
-        graph.members.flatMap((mm) =>
-          mm.kind === "node"
-            ? [mm.step.output?.name, mm.step.parameters.name, mm.step.proposedParameters?.name]
-                .filter((n): n is string => typeof n === "string" && n !== "")
-                .map((n) => registeredName(n))
-            : [],
-        ),
-      );
-      const registered = new Set(tables.map((t) => t.name.toLowerCase()));
+      const { registered, declared } = namesTaken(graph, tables);
       // A name or spot reserved by an earlier paste is taken until the graph
       // reads it back; the item's own chain sets the diagonal, another
       // item's paste starts a chain of its own.
