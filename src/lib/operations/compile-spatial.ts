@@ -1,7 +1,7 @@
 import { bindingKey } from "./input-ref";
 import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
-import type { CompiledRun } from "./compile";
+import type { CompiledVerb } from "./compile";
 import { resolveMeasurementCrs } from "./measurement";
 import { assumedCrsOf, carriedFields, columnsOf, extentOf, inputTable, refusePastCeiling, required, str } from "./compile-support";
 import { bufferSql, measureColumnsSql, parseMeasures, MEASURE_KIND } from "./metric-verbs";
@@ -12,7 +12,7 @@ export async function compileSpatialJoin(
   params: Record<string, unknown>,
   label: string,
   requireName: boolean,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const leftName = str(params, "left");
   const rightName = str(params, "right");
   const name = str(params, "name");
@@ -70,7 +70,7 @@ export async function compileBuffer(
   params: Record<string, unknown>,
   label: string,
   requireName: boolean,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
   if (!inputName) required(label, "input");
@@ -109,7 +109,7 @@ export async function compileMeasureColumns(
   params: Record<string, unknown>,
   label: string,
   requireName: boolean,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
   if (!inputName) required(label, "input");

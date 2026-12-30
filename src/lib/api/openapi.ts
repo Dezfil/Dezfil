@@ -991,6 +991,21 @@ export function buildOpenApiDocument() {
                   },
                   required: ["line", "column"],
                 },
+                queryAtFault: {
+                  type: "boolean",
+                  enum: [true],
+                  description:
+                    "The refusal is about the text of the SQL: it cannot " +
+                    "be read, asks for what is not accepted, or names a " +
+                    "table, column or function that is not there for the " +
+                    "caller. The same text is refused " +
+                    "again, so change it before the next request. With a " +
+                    "sql_rejected for what the SQL says, and with a " +
+                    "sql_error that POST /api/query gives for one of these " +
+                    "reasons; other operations may leave it out. Absent " +
+                    "from every other failure, such as a file that cannot " +
+                    "be read, a value in the data or a limit.",
+                },
               },
               required: ["code", "message"],
             },
@@ -1613,15 +1628,42 @@ export function buildOpenApiDocument() {
               items: { type: "string" },
               description:
                 "Non-fatal facts to read before committing to the run — " +
-                "today, that a measured input's coordinate system was " +
-                "assumed rather than declared. Said here so a caller " +
-                "learns it *before* running, not after.",
+                "today, that an input came without a coordinate system, so " +
+                "WGS 84 was assumed. The sentence says whether measurements " +
+                "or positions may be off, and names the inputs. An operation " +
+                "that does not work on their shapes has none. Said here so " +
+                "a caller learns it *before* running, not after.",
             },
             measurement: { $ref: "#/components/schemas/OperationMeasurement" },
             dryRun: {
               type: "object",
               properties: {
                 rowCount: { type: "integer" },
+                shapeCount: {
+                  type: "integer",
+                  description:
+                    "The rows with a shape: a geometry that is not null and " +
+                    "not empty. One of several parts counts once. 0 when " +
+                    "the result has no geometry column.",
+                },
+                shapeType: {
+                  type: ["string", "null"],
+                  description:
+                    "The class of the rows shapeCount counts, in the words " +
+                    "of geometryType. It differs from geometryType where a " +
+                    "result also holds empty geometries of another kind. " +
+                    "Null when there are no shapes.",
+                },
+                counts: {
+                  type: "string",
+                  enum: ["counted", "declared"],
+                  description:
+                    "Whether rowCount and shapeCount were counted. " +
+                    "'declared': the operation asks an outside service, so " +
+                    "nothing was counted. rowCount is what it promises to " +
+                    "write and shapeCount the most it can be, because a row " +
+                    "the service has no answer for is kept without a shape.",
+                },
                 geometryColumn: { type: ["string", "null"] },
                 geometryType: {
                   type: ["string", "null"],
@@ -1675,8 +1717,8 @@ export function buildOpenApiDocument() {
               items: { type: "string" },
               description:
                 "Non-fatal facts to read before trusting the answer — today, " +
-                "that a measured input's coordinate system was assumed " +
-                "rather than declared. Present on the answer that accepts a " +
+                "that an input came without a coordinate system, so WGS 84 " +
+                "was assumed: the same sentence the dry run gives. Present on the answer that accepts a " +
                 "run; the durable record is the output's own provenance, so " +
                 "a polled run does not repeat it.",
             },

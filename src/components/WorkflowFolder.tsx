@@ -8,7 +8,7 @@ import { ArrowRightIcon } from "./ui/icons";
 import { escapeBelongsToMenu } from "./menu-escape";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import type { PersonLabel } from "./sharing/people";
-import { SOURCE_COLORS } from "./table-chips";
+import { TABLE_SOURCES } from "./table-source";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
 import gallery from "./gallery.module.css";
 import { formatRelativeTime } from "./when";
@@ -70,7 +70,7 @@ function WorkflowMotif({ nodes }: { nodes: number }) {
     parts.push(<rect key={`n${i}`} x={x - 9} y={y - 9} width="18" height="18" rx="5" fill="currentColor" opacity={i % 2 ? 0.45 : 0.8} />);
   }
   return (
-    <svg viewBox="0 0 280 92" preserveAspectRatio="xMidYMid slice" aria-hidden style={{ color: SOURCE_COLORS.operation }}>
+    <svg viewBox="0 0 280 92" preserveAspectRatio="xMidYMid slice" aria-hidden style={{ color: TABLE_SOURCES.operation.dot }}>
       {parts}
     </svg>
   );
@@ -147,7 +147,7 @@ export function FolderCard({
             <span className={gallery.cardWhen}>{formatRelativeTime(folder.updatedAt)}</span>
           </div>
           <div className={gallery.cardChips}>
-            <span className={gallery.chip} style={{ "--dot": SOURCE_COLORS.operation } as React.CSSProperties}>
+            <span className={gallery.chip} style={{ "--dot": TABLE_SOURCES.operation.dot } as React.CSSProperties}>
               <i />
               Workflow
             </span>
@@ -274,7 +274,7 @@ export function FolderRow({
         {owner && <OwnerPill owner={owner} placement="inline" />}
       </td>
       <td>
-        <span className={gallery.chip} style={{ "--dot": SOURCE_COLORS.operation } as React.CSSProperties}>
+        <span className={gallery.chip} style={{ "--dot": TABLE_SOURCES.operation.dot } as React.CSSProperties}>
           <i />
           Workflow
         </span>

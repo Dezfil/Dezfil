@@ -9,14 +9,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- An error answer of the API says when the text of the SQL is at fault (`queryAtFault`): it
+  cannot be read, or names a table, column or function that is not there. A program can
+  then tell a query to fix from a request to try again.
 - **Preview** in the Publish panel shows the page a map's readers would get, before the map
   is public, on somebody else's map, and while published maps are paused. It opens over the
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
   as you left it. The page says when changes of yours are not in it, and names a layer that
   is not available to you. Nothing becomes public by it.
+- The Publish panel of a draft has **Opens in** and **Readers can** too, so you choose them
+  before the map is public. **Publish map** takes them along, and **Preview** shows the page
+  with them.
 - The API and connected tools can read that page: `GET /api/maps/{id}/preview`, the tool
   `preview_map`. With `preview` in the body, a map's widget values, a layer's drawing and a
-  layer's extent answer as the published page's do.
+  layer's extent answer as the published page's do. For a draft it takes the mode and the
+  reader controls that publishing takes (`theme`, `viewerControls`).
 - A workflow in the API says whether its owner's account is deactivated
   (`ownerDeactivated`), and each step names other people's latest outputs of it, the
   ones you can reach (`otherOutputs`).
@@ -39,9 +46,69 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The API and connected tools can read where an area to import starts, around your data or
   a project's: `GET /api/imports/start-area`, the tool `read_import_start_area`. The
   runtime configuration says how large an area one import may cover (`importAreaKm2`).
+- The API says how many tables of the same import a refresh of a table replaces with it
+  (`refreshedWith`).
+- The API says beside its list of Overture releases where the list comes from (`source`)
+  and when it was read (`readAt`).
 
 ### Changed
 
+- The lines under a table's name say in plain words where it comes from, such as "Made by
+  Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
+  time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap
+  too. **Re-run** says that it runs, and why it did not start.
+- The page of your own table from Overture Maps says when a newer release is out, with
+  **Update to it**, or that this is the latest one. It offered **Update to latest release**
+  at all times.
+- **WGS 84 assumed** stands once on a table's page, in its chip, with a warning sign. The
+  line below the name and the map no longer repeat it, and the map no longer says
+  "EPSG:4326". Below the **Data** list it is called the same.
+- A table's source has one word and one colour everywhere: Upload, Overture, OpenStreetMap,
+  PostGIS, URL, Result, Drawn and Template. The filter on **Data** named them otherwise than
+  the chips did, and several colours were hard to tell apart, more so in the dark.
+- The page of a table that belongs to somebody else says who can change or delete it.
+- While a table is refreshed, its page says so and keeps showing it. A refresh that failed
+  says whether your data is unchanged and what to do next, such as opening the database
+  connection that failed, also after you went elsewhere in the app and came back. An answer
+  that got lost is no longer shown as nothing. A connection's page speaks the same way.
+- A table without geometry offers **Set geometry** once: beside the two columns that look
+  like coordinates, or at the top of its page. The page opens on **Data preview**, and on
+  the map as soon as the geometry is there.
+- **Settings** › **Appearance** has a last card, **Extras**, with a switch that starts off:
+  **Short layer settings**. With it on, a layer's settings show only the types that fit the
+  layer and say why the others are missing, and the sections you rarely change start closed
+  and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
+  a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
+  `short`.
+- A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
+  a closed **Filters** section says how many filters are in it, as in "Filters · 1".
+
+### Changed
+
+- The Publish panel says whose eyes a map's fields are for: **Fields readers can see**, and
+  **Fields readers will see** before it is published. It said "Shared fields".
+- In **Export image**, each row of XS, S, M and L has its name before it, such as
+  **Legend size**.
+- A layer made from a table gets a readable name: `collision_hotspots` becomes "Collision
+  hotspots". So it is in **Add layer**, after an import, in **Add to a map** and in the name
+  of a tool's result. A name you type stays, and the API takes the name it is given.
+- In **Add layer** › **SQL query** and in **Edit source**, the button is off once
+  **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
+  column" or "Fix the query first", until the text changes.
+- **Edit source** shows the layer's data as soon as it opens: its query runs once by
+  itself. **Run preview** can start anew while a query runs, and closing the window stops
+  the query on the server.
+- **Add layer** › **Tables** without a table to offer says why, and what to do next: upload
+  a file when there are none at all, or show all tables when the picked project has none.
+- While a layer is open in the map builder, its row stays at the top of the panel as its
+  settings are scrolled, so its name, its eye and its menu are at hand and a click on it
+  closes the layer. The row stays in view when the layer closes.
+- A layer that is still being read says "Loading…" in its row, where three dots stood.
+- A widget's row has the eye of a layer's row and a menu with **Widget options** and
+  **Delete widget**, as its card on the map has, in place of the bin. For a note the words
+  are **Note options** and **Delete note**, on its card too.
+- The kinds of widgets are called **Number**, **Categories**, **Histogram** and **Note**
+  wherever you read them. The API keeps `formula` and `category`.
 - On a card and in the **Data** list, your own work in a project you’re not in says who
   still sees it there, and that the folder button takes it out.
 - The list view of **Maps** has a **Project** column, and its times line up under their
@@ -171,9 +238,87 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   "Loading preview…" while it runs. **Run query** on the **SQL** page stays.
 - On a phone, **Add data** and **Add layer** show the sources in a row over the form, and
   the map of an import over its fields.
+- **Set geometry** and **Column matching** suggest the projection when a pair of columns
+  holds numbers that are not degrees: the one that puts the rows next to your other data.
+  When none does, or several do, the field is empty and asks for it, and nothing can be
+  applied before. A preview through the API carries the suggestion too
+  (`projectionSuggestion`).
+- With a projection suggested or chosen, **Set geometry** shows the map by itself, once.
+- The column fields in both show the whole name of a column. Its type stands in the open
+  list.
+- **Column matching** says why it asks. Its buttons read **Keep without geometry** and
+  **Set geometry**; they were **Cancel** and **Confirm**.
 
 ### Fixed
 
+- Updating an Overture dataset to the latest release no longer moves it back to an older
+  one while Overture cannot be reached. The last list of releases that was read stays in
+  use, and a "latest" that is older than what the dataset has is refused, on the page, in
+  the API and for connected tools.
+- The assistant's model menu says that more effort is slower and costs more. The first
+  choice there reads **Model’s own setting**, where it read **Default**.
+- What you said No to in the assistant, and what was dropped because you went on or
+  stopped, has a grey cross. Red is left for what was refused or may have failed.
+- A reply of the assistant that you stopped says so in a grey line under it, and keeps
+  it. So does one that was interrupted, by leaving the page for example. A red box is
+  left for what broke: the pane says that the assistant couldn’t answer, with what the
+  provider said under **Technical detail**.
+- **Try again** under such a reply asks the same question once more, in its place and
+  about the same layer, SQL text or workflow node. It is not there when the reply had
+  already changed something.
+- Inside a tool, **Tools** has an arrow before it that says it is the way back. The
+  **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
+- While a tool runs, its button names it, such as "Running Buffer…", with a ring you can
+  see, and a screen reader says so once.
+- A tool that failed for no reason you can act on says which tool it was, that your
+  settings are kept, and has the server's words under **Technical detail**. When the
+  connection is lost while it runs, the form asks on for a minute, then says to look in
+  **Data** before you run it again. When the dataset was made and its layer was not, the
+  drawer names the dataset.
+- The warning about an input without a coordinate system says what may be off:
+  measurements when the tool measures a distance or an area, positions when it works on
+  the shapes in another way, such as **Centroid** or **Intersect / clip**, which said
+  nothing before. It names the datasets, and it is one sentence in the tools, in workflows
+  and in the API.
+- The API's check before a run also answers **shapeCount**, the rows that have a shape,
+  **shapeType**, what those shapes are, and **counts**, whether the numbers were counted or
+  are the most there can be.
+- The check before **Run** says in one sentence what the tool makes, such as "Makes
+  4,812 polygons", "Makes a table with 12 rows" or "Makes no shapes", and names the rows
+  that have no shape. A step of a workflow says it with the same words. The warning about
+  an assumed coordinate system stands beside it in amber, and again on the result.
+- The pop-up of a map says which place it is about: its title is what the layer’s labels
+  show, or else the first text among its fields that is no id or code, and the layer’s name
+  stands over it. A title is never cut, and a value that is cut can be read whole by
+  pointing at it.
+- While a pop-up is open, a dark line with a light edge runs around its place, over every
+  layer: around an area and its holes, on both sides of a line, as a ring around a point.
+  It is there in layers drawn from tiles too; a layer whose tiles were made before this
+  version marks the part of the place that was clicked, until its tiles are made again.
+- Whole numbers of five digits and more have commas in the pop-up and in the hint under
+  the pointer, such as 385,748. A field that names something, such as an id, a code, a
+  postcode or a year, keeps its digits.
+- An open pop-up stays with its place when the layer’s data is new, and shows the new
+  values. It closes when that shape is no longer at that spot, and when you hide its
+  layer.
+- A pop-up with more than the map has room for scrolls inside, by finger and by keyboard.
+- A click on the preview of an image export opens no pop-up.
+- While you draw on a map, one bar at the top holds the tools, what the picked tool does
+  and **Done**, which ends drawing. A line with two points or more, or a polygon with
+  three or more, is finished by it first. The words stood at the bottom of the map, and
+  nothing named the way out while a tool was picked.
+- What a map says of its saves stands under that bar. It was squeezed in beside the tools.
+
+### Fixed
+
+- When the connection breaks over **Publish map**, the Publish panel looks up whether the
+  map is public and says so. While it is not known, the panel says that and asks again.
+  Before, it said nothing.
+- A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
+  layer and be exported. A result with only the kind, or with a list of shapes, is no
+  longer offered as a layer or as GeoJSON.
+- A layer's filters follow its data. After its query was changed, or a shape was drawn into
+  it, they kept offering the old values and ranges until the layer was closed and opened.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,
   the dialog looks up what is stored before it says how the change went.
 - Of several people added at once, the ones that could not be added stay in the field.
@@ -194,6 +339,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A PostGIS database that fails after Dezfil connected to it answers `connection_failed`.
   It answered `internal`, and the server's log kept the engine's own words, which can hold
   the connection's password.
+- A question whose reply the server no longer knows stays in the assistant's conversation.
+  The next message took its place.
+- When an answer on a card of the assistant is refused, the card that comes back says why.
+- The green color a place has under the pointer goes when the pointer leaves the map. The
+  last place stayed green. The place an open pop-up is about keeps its own color.
+- The notice that a drawing is saved counts the shapes that were still being saved when
+  you ended it, and waits for them. It left them out, or did not come at all.
+- With the map in full screen the draw tools stand under the header, in the middle of the
+  free map. They stood at its height, where its cards could cover them.
+- The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
+  one of them put a point on the map behind it.
 
 ## [0.12.0]
 

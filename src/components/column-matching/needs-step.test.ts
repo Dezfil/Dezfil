@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import type { DataTable } from "../api";
-import { needsStep, stepTable } from "./needs-step";
+import { needsStep, stepTable, whyItAsks } from "./needs-step";
 
 /** A landed table as the upload answer carries it: the CSV road
  * always carries its evidence, every other road carries none. */
@@ -22,6 +22,11 @@ const applied: GeometryRecord = {
   columns: ["column01"], format: "wkt", signal: "content", rule: "content",
   crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, unreadableCount: 0,
 };
+
+it("says why the step asks: columns that may be coordinates, or none that look like them", () => {
+  expect(whyItAsks([weakPair])).toBe("Dezfil could not tell for sure which columns hold the coordinates. Check the choice below.");
+  expect(whyItAsks([])).toBe("No columns look like coordinates. Choose them, or keep the file as a plain table.");
+});
 
 describe("the needs-step rule", () => {
   it("a CSV with weak candidates and no record stops", () => {

@@ -153,6 +153,8 @@ const paint = (page: Page, name: string, as: "color" | "backgroundColor") =>
 const token = (page: Page, name: string) => paint(page, name, "color");
 
 const dock = (page: Page) => page.locator("[data-set-geometry-panel]");
+/** The page's one Set geometry button: beside the guess, or at the top. */
+const theDoor = (page: Page) => page.locator('[data-set-geometry-door="strip"], [data-set-geometry-door="primary"]');
 const projectionField = (page: Page) => page.locator('[data-field="projection"]');
 const applyButton = (page: Page) => dock(page).getByRole("button", { name: /^Apply(?:: checking…)?$/ });
 const mapHost = (page: Page) => page.locator("[data-preview-map]");
@@ -264,11 +266,16 @@ test.describe("set geometry", () => {
     expect((await readTable(page, name)).geometryColumn, "the fixture lands as No geometry").toBeNull();
     await openDataset(page, name);
 
-    // The panel's two doors, and no strip for a non-pair candidate.
+    // One door, at the top: no strip for a non-pair candidate. The page opens on its rows, and the
+    // empty map says why it is empty without a door of its own.
     const primary = page.locator('[data-set-geometry-door="primary"]');
     await expect(primary).toBeVisible();
-    await expect(page.locator('[data-set-geometry-door="plate"]')).toBeVisible();
+    await expect(page.locator("[data-set-geometry-door]")).toHaveCount(1);
     await expect(page.locator("[data-proposal-strip]")).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Map preview" }).click();
+    await expect(page.locator("[data-preview-refusal]")).toHaveText("This table has no geometry yet.");
+    await expect(page.locator("[data-preview-refusal] button")).toHaveCount(0);
     await attach(page, info, "doors-light");
     await setTheme(page, "dark");
     expect(await primary.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await token(page, "--accent"));
@@ -320,18 +327,18 @@ test.describe("set geometry", () => {
     await expect(page.locator("[data-choice-preview]")).toHaveCount(0);
     expect((await readTable(page, name)).geometryColumn).toBeNull();
 
-    // Apply from the plate's door; the page re-reads.
-    await page.locator('[data-set-geometry-door="plate"]').click();
+    // Apply; the page re-reads and the map comes to the front.
+    await primary.click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(applyButton(page)).toBeEnabled();
     await applyButton(page).click();
     await expect(dock(page)).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Map preview" })).toHaveAttribute("aria-selected", "true");
     // The page's chip; the preview's readout says the same word.
     await expect(page.getByTitle("LINESTRING", { exact: true })).toHaveText("Lines");
     await expect(page.getByRole("button", { name: "Add to a map" })).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="primary"]')).toHaveCount(0);
-    await expect(page.getByText("Geometry: column01 read as WKT text, WGS 84 assumed")).toBeVisible();
+    await expect(page.getByText(/Geometry: column01 read as WKT text · Change$/)).toBeVisible();
     await expect(page.locator('[data-set-geometry-door="change"]')).toHaveText("Change");
     await expect(page.locator('[data-set-geometry-door="crs"]')).toBeVisible();
     const after = await readTable(page, name);
@@ -372,10 +379,11 @@ test.describe("set geometry", () => {
     await seedCsv(page, name, pairCsv());
     await openDataset(page, name);
     // the strip for a weak pair candidate, with the drawn sentence; Not now removes it for the
-    // visit and leaves both doors.
+    // visit and puts the door at the top.
     const strip = page.locator("[data-proposal-strip]");
     await expect(strip).toContainText("a and b look like coordinates.");
     await expect(strip.locator('[data-set-geometry-door="strip"]')).toBeVisible();
+    await expect(page.locator("[data-set-geometry-door]")).toHaveCount(1);
     await attach(page, info, "strip-light");
     await setTheme(page, "dark");
     await attach(page, info, "strip-dark");
@@ -383,7 +391,7 @@ test.describe("set geometry", () => {
     await strip.getByRole("button", { name: "Not now" }).click();
     await expect(strip).toHaveCount(0);
     await expect(page.locator('[data-set-geometry-door="primary"]')).toBeVisible();
-    await expect(page.locator('[data-set-geometry-door="plate"]')).toBeVisible();
+    await expect(page.locator("[data-set-geometry-door]")).toHaveCount(1);
     await page.reload();
     await expect(page.locator("[data-proposal-strip]")).toBeVisible();
     // The strip's Set geometry opens the panel with that pair filled in.
@@ -421,10 +429,17 @@ test.describe("set geometry", () => {
   test("Berlin: numbers that are not degrees, then two projections, Other EPSG code and an unsupported code", async ({ page, context }, info) => {
     const errors = trackConsole(page);
     const name = T("berlin");
+    // As for a person without other data: what the instance holds near
+    // Berlin would otherwise pick the projection.
+    await page.route(`**/api/tables/${name}/geometry/preview`, async (route) => {
+      const response = await route.fetch(), answer = await response.json() as { projectionSuggestion: { epsg: number | null; reason: string } | null };
+      if (answer.projectionSuggestion) answer.projectionSuggestion = { epsg: null, reason: "These numbers are not degrees. Choose the projection they are in." };
+      return route.fulfill({ response, json: answer });
+    });
     await page.goto("/data");
     await seedCsv(page, name, berlinCsv());
     await openDataset(page, name);
-    await page.locator('[data-set-geometry-door="primary"]').click();
+    await theDoor(page).click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(dock(page)).toBeVisible();
@@ -432,6 +447,7 @@ test.describe("set geometry", () => {
     await expect(dock(page).getByLabel("Longitude column")).toHaveValue("x");
     await expect(dock(page).getByLabel("Latitude column")).toHaveValue("y");
     await expect(dock(page).locator('[data-notice="not-degrees"]')).toContainText("These numbers are not degrees. Choose the projection they are in.");
+    await expect(projectionField(page)).toHaveValue("");
     await expect(projectionField(page)).toHaveAttribute("data-attn", "true");
     // Its edge is amber, not red: a choice is still to be made, and nothing is wrong yet.
     await expect.poll(async () => { const choice = await lookOf(projectionField(page)); return choice.edge === choice.tone.amber; }).toBe(true);
@@ -506,13 +522,41 @@ test.describe("set geometry", () => {
     await context.close();
   });
 
+  test("Berlin next to other data: the projection is suggested, the map comes to the front once, and applying declares it", async ({ page, context }) => {
+    const errors = trackConsole(page);
+    const [name, near] = [T("suggested"), T("near")];
+    await page.goto("/data");
+    await seedCsv(page, near, ["id,lon,lat", "1,13.3,52.45", "2,13.5,52.58"].join("\n"));
+    await seedCsv(page, name, berlinCsv());
+    await openDataset(page, name);
+    await theDoor(page).click();
+    await expect(projectionField(page)).toHaveValue("25833");
+    await expect(dock(page).locator('[data-projection-line="suggested"]')).toHaveText("These numbers are not degrees. This projection puts the rows next to your other data. Check the map.");
+    await expect(page.getByRole("tab", { name: "Map preview" })).toHaveAttribute("aria-selected", "true");
+    await expect(dock(page)).toContainText("3 of 3 sampled rows read as points.");
+    await expectInk(page, "light", [BERLIN_33]);
+    // After that the tab is the person's.
+    await page.getByRole("tab", { name: "Data preview" }).click();
+    await projectionField(page).selectOption("25832");
+    await expect(dock(page)).toContainText("3 of 3 sampled rows read as points.");
+    await expect(dock(page).locator('[data-projection-line]')).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
+    await projectionField(page).selectOption("25833");
+    await expect(applyButton(page)).toBeEnabled();
+    await applyButton(page).click();
+    await expect(dock(page)).toHaveCount(0);
+    expect((await inspect(page, name)).currentChoice?.epsg).toBe(25833);
+    clean(errors);
+    await context.close();
+  });
+
   test("H3 cells: polygons at the cell, no projection field, and a format no row reads", async ({ page, context }, info) => {
     const errors = trackConsole(page);
     const name = T("h3");
     await page.goto("/data");
     await seedCsv(page, name, h3Csv());
     await openDataset(page, name);
-    await page.locator('[data-set-geometry-door="primary"]').click();
+    await theDoor(page).click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(dock(page)).toBeVisible();
@@ -547,7 +591,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     await seedCsv(page, name, stationsCsv());
     await openDataset(page, name);
-    await page.locator('[data-set-geometry-door="primary"]').click();
+    await theDoor(page).click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(dock(page)).toBeVisible();
@@ -582,7 +626,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     await seedCsv(page, name, stationsCsv());
     await openDataset(page, name);
-    await page.locator('[data-set-geometry-door="primary"]').click();
+    await theDoor(page).click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Map preview" }).click();
     await applyButton(page).click();
@@ -590,8 +634,8 @@ test.describe("set geometry", () => {
     // applied untouched, the dataset stays assumed and the chip is a door with the drawn tooltip.
     expect((await readTable(page, name)).crsAssumed).toBe(true);
     const chip = page.locator('[data-set-geometry-door="crs"]');
-    await expect(chip).toHaveText(/WGS 84 assumed/);
-    await expect(chip.locator("svg")).toBeVisible();
+    await expect(chip).toHaveText("WGS 84 assumed");
+    await expect(chip.locator("svg")).toHaveCount(2);
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeHidden();
     await chip.hover();
@@ -700,7 +744,7 @@ test.describe("set geometry", () => {
     await page.goto("/data");
     await seedCsv(page, name, stationsCsv());
     await openDataset(page, name);
-    await page.locator('[data-set-geometry-door="primary"]').click();
+    await theDoor(page).click();
     await expect(page.getByRole("tab", { name: "Data preview" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(applyButton(page)).toBeEnabled();

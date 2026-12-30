@@ -178,6 +178,18 @@ export interface BoundInput {
 
 export interface DryRun {
   rowCount: number;
+  /**
+   * The rows with a shape: a geometry that is there and is not empty. One of
+   * several parts counts once. Zero for a result without a geometry column.
+   */
+  shapeCount: number;
+  /** What those shapes are, in the words of `geometryType`; null where there
+   * are none. An empty geometry has a kind too, which `geometryType` counts in
+   * and this leaves out: one point beside an empty polygon is a point. */
+  shapeType: string | null;
+  /** Whether both numbers were counted, or are the most a verb that cannot
+   * know before it has asked a service declares. */
+  counts: "counted" | "declared";
   /** The registry's own vocabulary, so one result is never described twice. */
   geometryType: string | null;
   geometryColumn: string | null;
@@ -329,31 +341,31 @@ async function describeResult(
       columns.find((c) => String(c.column_type).startsWith("GEOMETRY"))
         ?.column_name ?? null;
 
-    const counted = await conn.runAndReadAll(
-      `SELECT count(*) AS n FROM ${from}`,
+    // Rows, shapes and kinds in one reading: a buffer or a union is worked out
+    // once for the three of them.
+    const shape = geometryColumn && ident(geometryColumn);
+    const read = await conn.runAndReadAll(
+      shape
+        ? `SELECT ST_GeometryType(${shape}) AS kind, count(*) AS n,
+             count(*) FILTER (WHERE NOT ST_IsEmpty(${shape})) AS shapes
+           FROM ${from} GROUP BY 1`
+        : `SELECT NULL AS kind, count(*) AS n, 0 AS shapes FROM ${from}`,
     );
-    const rowCount = Number(counted.getRowObjects()[0].n);
-
-    let geometryType: string | null = null;
-    if (geometryColumn && rowCount > 0) {
-      const typed = await conn.runAndReadAll(
-        // Rows without geometry are not a geometry class — the same exclusion
-        // the registry's own measurement makes, and for the same reason: a dry
-        // run and the dataset it predicts must never describe one result two
-        // ways.
-        `SELECT DISTINCT ST_GeometryType(${ident(geometryColumn)}) AS t FROM ${from}
-         WHERE ${ident(geometryColumn)} IS NOT NULL`,
-      );
-      geometryType = collapseGeometryTypes(
-        typed.getRowObjects().map((r) => String(r.t)),
-      );
-    }
+    const kinds = read.getRowObjects();
+    const total = (key: "n" | "shapes") => kinds.reduce((sum, kind) => sum + Number(kind[key]), 0);
+    const typeOf = (some: typeof kinds) => collapseGeometryTypes(some.map((row) => String(row.kind)));
+    // Rows without geometry are not a geometry class — the same exclusion
+    // the registry's own measurement makes, and for the same reason: a dry
+    // run and the dataset it predicts must never describe one result two
+    // ways.
+    const geometryType = typeOf(kinds.filter((row) => row.kind !== null));
+    const shapeType = typeOf(kinds.filter((row) => Number(row.shapes) > 0));
     const geometry = !geometryColumn
       ? ("none" as const)
       : geometryType
         ? ("classified" as const)
         : ("undetermined" as const);
-    return { rowCount, geometryType, geometryColumn, geometry };
+    return { rowCount: total("n"), shapeCount: total("shapes"), shapeType, counts: "counted", geometryType, geometryColumn, geometry };
 }
 
 async function materializeWork(

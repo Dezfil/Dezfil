@@ -12,6 +12,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import {
   createMap,
   layerSaveArrived,
@@ -168,7 +169,8 @@ test("a spatial result becomes a layer; the executed SQL is the layer's truth", 
     const tableMapId = page.url().match(/\/maps\/([a-f0-9-]+)/)![1];
     const layers = await mapLayers(page, tableMapId);
     expect(layers).toHaveLength(1);
-    expect(layers[0].name).toBe(table);
+    // The dialog speaks of the table; the layer takes its readable name.
+    expect(layers[0].name).toBe(layerNameFor(table));
     expect(layers[0].sql).toBe(`SELECT * FROM ${table}`);
   });
 

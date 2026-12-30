@@ -24,14 +24,16 @@ const table: TableInspection = {
   columns: [{ name: "id", type: "BIGINT" }, { name: "column01", type: "VARCHAR" }], preview: [{ id: 1, column01: "LINESTRING(1 2, 3 4)" }], sizeBytes: 1024, projectIds: [], inputs: null,
   owner: { name: "Ada", sqlName: "ada" }, qualifiedName: "trips",
 };
+/** With geometry the page opens on the map, where most of these look. */
+const shaped: TableInspection = { ...table, geometryColumn: "geometry", geometryType: "LINESTRING" };
 const answer: GeometryPreview = {
   tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["column01"] }, canApply: true, issues: [], rowCount: 1000, unreadableCount: 0, geometryType: "LINESTRING",
-  extent: [1, 2, 3, 4], degreeCompatible: true,
+  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null,
   sample: { rows: [{ index: 0, values: { id: 1, column01: "LINESTRING(1 2, 3 4)" }, status: "readable" }, { index: 1, values: { id: 2, column01: "bad" }, status: "unreadable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const controller = { getState: () => CLOSED_STATE, subscribe: () => () => {}, configure: vi.fn(), open: vi.fn(), openByAddress: vi.fn(), setFormat: vi.fn(), setColumn: vi.fn(), swap: vi.fn(), chooseProjection: vi.fn(), typeOtherCode: vi.fn(), apply: vi.fn(), cancel: vi.fn(), dismiss: vi.fn() };
-function markup(state: PanelState): string {
-  vi.mocked(useAsync).mockReturnValue({ state: { status: "ready", value: table }, retry: vi.fn() });
+function markup(state: PanelState, of: TableInspection = shaped): string {
+  vi.mocked(useAsync).mockReturnValue({ state: { status: "ready", value: of }, retry: vi.fn() });
   vi.mocked(useSetGeometryPanel).mockReturnValue({ state, controller, open: vi.fn(), openByAddress: vi.fn() });
   return renderToStaticMarkup(<TableDetailScreen name="trips" />);
 }
@@ -78,29 +80,29 @@ describe("the dataset page while the set-geometry panel is open", () => {
   });
   it("nothing else on the page changes while the panel is open: the header's actions, the provenance and the export menu stay", () => {
     const html = markup(open);
-    for (const part of ["Uploaded as trips.csv", "last run"]) expect(html.replace(/<[^>]+>/g, " ")).toContain(part);
+    expect(html.replace(/<[^>]+>/g, " ")).toContain("Uploaded as trips.csv");
     expect(html).toContain('data-hint="Export this table"');
     expect(html).toContain('aria-label="Query trips in SQL"');
     expect(html).toContain('aria-label="Delete trips"');
   });
 });
 
-describe("the Set geometry door while the inspection is in flight (field round)", () => {
+describe("the Set geometry door while the inspection is in flight", () => {
   const opening: PanelState = { ...CLOSED_STATE, phase: "opening" };
   const door = (html: string) => html.match(/<button[^>]*data-set-geometry-door="primary"[^>]*>/)?.[0] ?? "";
   const prose = (html: string) => html.replace(/<[^>]+>/g, "");
-  it("the door goes busy at once and the dock's slot says the dataset is being read; nothing is silent", () => {
-    // Seeded defect: the opening phase rendered nothing, so a 12 s
-    // inspection left the click looking dead ('s field case).
-    const html = markup(opening);
-    expect(door(html)).toContain('aria-busy="true"');
+  it("the door takes no second press and the dock's slot says the dataset is being read; nothing is silent", () => {
+    const html = markup(opening, table);
     expect(door(html)).toContain("disabled");
+    // Nobody pressed it here: the page's address opened the panel.
+    expect(door(html)).not.toContain("aria-busy");
     expect(html).toContain('role="status"');
     expect(prose(html)).toContain("Reading geometry choices…");
     expect(html).toContain("data-set-geometry-panel");
   });
   it("closed, the door is live and no reading line stands", () => {
-    const html = markup(CLOSED_STATE);
+    const html = markup(CLOSED_STATE, table);
+    expect(door(html)).toContain("data-set-geometry-door");
     expect(door(html)).not.toContain("aria-busy");
     expect(door(html)).not.toContain("disabled");
     expect(prose(html)).not.toContain("Reading the dataset");
@@ -109,14 +111,12 @@ describe("the Set geometry door while the inspection is in flight (field round)"
     const heading = renderToStaticMarkup(<ListHeading title="Data" line={null} action={{ label: "Add data", onClick: () => {} }} />);
     const addClass = heading.match(/<button[^>]*class="([^"]*)"/)?.[1];
     expect(addClass).toBeTruthy();
-    const html = markup(CLOSED_STATE);
+    const html = markup(CLOSED_STATE, table);
     expect(door(html)).toContain(`class="${addClass}"`);
     expect(html).toMatch(/data-set-geometry-door="primary"[^>]*><svg[\s\S]*?<\/svg>Set geometry<\/button>/);
     // The slot's other state, a spatial dataset's Add to a map, wears the
     // same button, its own icon before the label.
-    vi.mocked(useAsync).mockReturnValue({ state: { status: "ready", value: { ...table, geometryColumn: "geometry", geometryType: "LINESTRING" } }, retry: vi.fn() });
-    vi.mocked(useSetGeometryPanel).mockReturnValue({ state: CLOSED_STATE, controller, open: vi.fn(), openByAddress: vi.fn() });
-    const spatial = renderToStaticMarkup(<TableDetailScreen name="trips" />);
+    const spatial = markup(CLOSED_STATE);
     const add = spatial.match(/<button[^>]*data-add-to-map="primary"[^>]*>/)?.[0] ?? "";
     expect(add).toContain(`class="${addClass}"`);
     expect(spatial).toMatch(/data-add-to-map="primary"[^>]*><svg[\s\S]*?<\/svg>Add to a map<\/button>/);

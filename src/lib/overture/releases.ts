@@ -4,13 +4,17 @@ import { ApiError } from "@/lib/api/errors";
 import { readCapped } from "@/lib/net/read-capped";
 import { openRemote } from "@/lib/net/remote-fetch";
 import { OVERTURE_BUCKET, OVERTURE_REGION } from "./bucket";
+import { compareReleases, RELEASES_FRESH_MS } from "./release-order";
 
 /**
  * Overture release discovery (the release picker is honest). The public
  * bucket is listed over plain https (anonymous ListObjectsV2 with a
  * delimiter — releases are common prefixes); results are cached
- * in-process. Offline, a pinned fallback keeps the pane usable; the
- * import itself will then fail honestly if the bucket is unreachable.
+ * in-process. Offline, the last list that was read stays in use, however
+ * old, and before any was read a pinned one keeps the pane usable; the
+ * import itself will then fail honestly if the bucket is unreachable. The
+ * list says which of these it is, so nothing calls an old one's newest
+ * release the latest.
  *
  * The listing goes through the outbound engine, so the listing address and
  * each redirect hop pass the egress check before anything is sent: a mirror
@@ -33,12 +37,22 @@ function listUrl(): string {
 const FALLBACK_RELEASES = ["2026-06-17.0", "2026-05-20.0"];
 
 const RELEASE_PATTERN = /^\d{4}-\d{2}-\d{2}\.\d+$/;
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const LISTING_TIMEOUT_MS = 10_000;
 /** A listing of release prefixes is a few kilobytes; far more is not one. */
 const LISTING_MAX_BYTES = 1_000_000;
 
 let cache: { at: number; releases: string[] } | null = null;
+
+export interface OvertureReleaseList {
+  /** Newest first. */
+  releases: string[];
+  /** `fresh`: Overture answered within the last hours. `earlier`: it cannot
+   * be asked now, and this is the last list it gave. `built_in`: it has not
+   * answered since this server started, and this list came with it. */
+  source: "fresh" | "earlier" | "built_in";
+  /** When Overture gave the list; null for the built-in one. */
+  readAt: string | null;
+}
 
 export function parseReleaseListing(xml: string): string[] {
   const out: string[] = [];
@@ -46,7 +60,7 @@ export function parseReleaseListing(xml: string): string[] {
   for (let m = re.exec(xml); m; m = re.exec(xml)) {
     if (RELEASE_PATTERN.test(m[1])) out.push(m[1]);
   }
-  return out.sort().reverse();
+  return out.sort((a, b) => compareReleases(b, a));
 }
 
 function listingFailed(detail: string): ApiError {
@@ -90,18 +104,30 @@ export async function requestReleaseListing(): Promise<string[]> {
 /**
  * The releases the pane offers: the list kept in this process while it is
  * fresh, else a new listing, kept. `refresh` (Check now) asks again past the
- * kept list. An outage gives the pinned fallback; the egress check's refusal
- * is passed on.
+ * kept list. An outage gives the kept list however old it is, and the pinned
+ * one only where none was ever kept; the egress check's refusal is passed on.
  */
-export async function listOvertureReleases(options: { refresh?: boolean; signal?: AbortSignal } = {}): Promise<string[]> {
+export async function readOvertureReleases(options: { refresh?: boolean; signal?: AbortSignal } = {}): Promise<OvertureReleaseList> {
   return withTrustedOperation({ kind: "interactive-read", name: "Overture releases", signal: options.signal }, async () => {
-    if (!options.refresh && cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.releases;
-    return requestReleaseListing().then(keepReleaseList, (error: unknown) => {
+    if (!options.refresh && cache && isFresh(cache.at)) return known();
+    return requestReleaseListing().then((releases) => { keepReleaseList(releases); return known(); }, (error: unknown) => {
       currentTrustedOperation()?.assertCanCommit();
       if (isTrustedOperationRefusal(error) && (!(error instanceof ApiError) || error.code !== "remote_fetch_failed")) throw error;
-      return FALLBACK_RELEASES;
+      return known();
     });
   });
+}
+
+const isFresh = (at: number): boolean => Date.now() - at < RELEASES_FRESH_MS;
+
+/** The best list there is without asking. */
+function known(): OvertureReleaseList {
+  if (!cache) return { releases: [...FALLBACK_RELEASES], source: "built_in", readAt: null };
+  return { releases: [...cache.releases], source: isFresh(cache.at) ? "fresh" : "earlier", readAt: new Date(cache.at).toISOString() };
+}
+
+export async function listOvertureReleases(options: { refresh?: boolean; signal?: AbortSignal } = {}): Promise<string[]> {
+  return (await readOvertureReleases(options)).releases;
 }
 
 /** Keep a listing as the list this process offers (a listing that named
@@ -119,6 +145,19 @@ export function keptReleaseList(): { releases: string[]; listedAt: number } | nu
 
 export async function latestOvertureRelease(): Promise<string> {
   return (await listOvertureReleases())[0];
+}
+
+/** The latest release for a table that holds this one already. "Latest" is
+ * never a way back: when the newest release known here is older, as in an
+ * outage, the table stays as it is. An older one can be asked for by name. */
+export async function latestReleaseAfter(current: string): Promise<string> {
+  const latest = await latestOvertureRelease();
+  if (compareReleases(latest, current) >= 0) return latest;
+  throw new ApiError(
+    "not_refreshable",
+    `The newest Overture release known here is ${latest}, and this table already has ${current}. It was not updated, and its data is unchanged. Try again later, or ask for a release by its name.`,
+    409,
+  );
 }
 
 export function isValidRelease(value: unknown): value is string {

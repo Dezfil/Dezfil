@@ -1,0 +1,19 @@
+/* Why types are missing: beside the last tile where two columns or more are
+   left of the row, and under the tiles where they are not. */
+.why {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  padding-left: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+
+.why[data-beside="2"] {
+  grid-column: span 2;
+}
+
+.why[data-beside="3"] {
+  grid-column: span 3;
+}

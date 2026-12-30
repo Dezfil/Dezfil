@@ -61,6 +61,13 @@ export function menuEfforts(models: ModelKnowledge[], id: string): EffortChoice[
   return efforts.length > 1 ? efforts : [];
 }
 
+/** What the menu says of the levels: a level's own word tells neither. */
+export const EFFORT_NOTE = "More effort is slower and costs more.";
+
+/** A level as the menu names it. The entry that sends no setting is worded
+ * for a person here; the API's word for it, and its value, stay. */
+export const effortWords = (level: EffortChoice): string => level.value === PROVIDER_DEFAULT_EFFORT ? "Model’s own setting" : level.label;
+
 /**
  * What a message request carries for the choice. Where nobody has picked,
  * the request is byte-for-byte the one this pane sent before the picker

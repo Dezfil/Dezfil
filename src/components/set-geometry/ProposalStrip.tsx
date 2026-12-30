@@ -21,10 +21,15 @@ export function proposedPair(candidates: readonly GeometryCandidate[] | undefine
 /**
  * The proposal strip under the dataset page's header: the drawn
  * sentence naming the pair, Set geometry opening the panel with that pair
- * filled in, and Not now removing the strip for this visit.
+ * filled in, and Not now removing the strip for this visit; the button then
+ * stands at the top.
  */
-export function ProposalStrip({ pair, onSetGeometry, onNotNow }: {
+export function ProposalStrip({ pair, onSetGeometry, onNotNow, disabled = false, busy = false }: {
   pair: SeedChoice;
+  /** The panel is on its way, whichever button asked for it. */
+  disabled?: boolean;
+  /** This button asked for it. */
+  busy?: boolean;
   onSetGeometry: (seed: SeedChoice) => void;
   onNotNow: () => void;
 }) {
@@ -35,11 +40,11 @@ export function ProposalStrip({ pair, onSetGeometry, onNotNow }: {
         <code>{pair.columns[0]}</code> and <code>{pair.columns[1]}</code> look like coordinates.
       </span>
       <span className={styles.acts}>
-        <Button variant="primary" className={styles.door} onClick={() => onSetGeometry(pair)} data-set-geometry-door="strip">
+        <Button variant="primary" className={styles.door} disabled={disabled} busy={busy} onClick={() => onSetGeometry(pair)} data-set-geometry-door="strip">
           <GeoPinIcon />
           Set geometry
         </Button>
-        <Button variant="quiet" onClick={onNotNow}>Not now</Button>
+        <Button variant="quiet" disabled={disabled} onClick={onNotNow}>Not now</Button>
       </span>
     </div>
   );

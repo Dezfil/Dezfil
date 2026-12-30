@@ -16,6 +16,12 @@
   text-underline-offset: 3px;
 }
 
+.door[aria-busy] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .door:hover {
   color: var(--accent-bright);
 }

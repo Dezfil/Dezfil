@@ -1,5 +1,6 @@
 import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
+import { layerNameFor } from "../src/components/layer-name";
 import { test, expect, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { seedCsv, trackConsole } from "./support";
@@ -385,7 +386,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await page.locator("[data-node-panel] [data-add-to-map]").click();
     const second = page.getByRole("dialog");
     await expect(second).toBeVisible();
-    await expect(second.getByRole("textbox").first()).toHaveValue(aName);
+    await expect(second.getByRole("textbox").first()).toHaveValue(layerNameFor(aName));
     await second.getByRole("button", { name: /New map/ }).click();
     await page.waitForURL(/\/maps\/[^/?]+\?layer=/, { timeout: 30_000 });
     const mapId2 = new URL(page.url()).pathname.split("/").pop()!;

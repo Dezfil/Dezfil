@@ -45,10 +45,11 @@ export function useRecipes(): RecipesPort {
         if (!cancelled) setAnswer({ recipes: loaded, error: null });
       } catch (e) {
         if (cancelled) return;
-        setAnswer({
-          recipes: [],
+        setAnswer((was) => ({
+          // What was read before still stands in the form.
+          recipes: was.recipes ?? [],
           error: e instanceof Error ? e.message : "Could not load recipes.",
-        });
+        }));
       }
     })();
     return () => {

@@ -23,7 +23,7 @@ const DRAWER_DIR = path.join(process.cwd(), "src/components/builder/drawer");
  * the scan follows designated modules, not a folder. */
 const ALSO_SCANNED = [
   "src/components/builder/ExceptionStrip.tsx",
-  "src/components/TableRunState.tsx",
+  "src/components/table-page/use-rerun.ts",
   // the catalog and the tables list are read through the shared
   // browser-safe reads the workflow canvas also uses; the calls moved
   // there, the endpoints did not change.
@@ -42,6 +42,7 @@ const ALLOWED: Record<string, string> = {
   "POST /api/operations/run": "the dry run that gates Run (dryRun: true only; committed runs go through the step)",
   "GET /api/operations": "the catalog, as data",
   "GET /api/operations/runs/X": "poll a run",
+  "GET /api/recipes/X/runs": "a recipe's runs, when the answer to a start was lost, and on a table's page to follow one",
   "GET /api/recipes": "the workspace's recipes",
   "POST /api/recipes": "create a recipe",
   "POST /api/recipes/X/steps": "add a step",

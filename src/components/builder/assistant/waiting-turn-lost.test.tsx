@@ -250,7 +250,7 @@ describe("a press after somebody else was first", () => {
     expect(pane.card()).toBe("");
     expect(pane.turns()).toHaveLength(1);
     expect(pane.turns()[0]).toContain(sentence);
-    expect(pane.text(), "one reason is enough").not.toContain("The request stopped. Recorded actions");
+    expect(pane.text(), "one reason is enough").not.toContain("This reply was interrupted.");
     await pane.focusWindow();
     expect(pane.text()).toContain(sentence);
     // It stays until the next message.

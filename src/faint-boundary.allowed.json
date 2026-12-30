@@ -815,6 +815,7 @@
       "src/components/builder/PaletteControl.tsx :: PaletteControl <IconButton.hint.iconBtn.itemDelete>",
       "src/components/builder/PaletteControl.tsx :: PaletteControl <IconButton.hint.iconBtn.stopRemove>",
       "src/components/builder/SharedHistoryControls.tsx :: SharedHistoryControls <IconButton.chromeBtn.hint.iconBtn>",
+      "src/components/builder/WidgetsTab.tsx :: WidgetsTab <IconButton.hint.iconBtn.rowBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn>",
       "src/components/builder/add-layer/AddLayerCatalog.tsx :: AddLayerCatalog <IconButton.close.hint.iconBtn> #2",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
@@ -1071,14 +1072,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/builder/drawer/ParameterForm.module.css :: .run:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/builder/drawer/ParameterForm.tsx :: ParameterForm <button.run> \"Run\""
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled",
     "kind": "disabled",
     "elements": [
@@ -1088,6 +1081,17 @@
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> \"features\" {formatCount(table.rowCount)}",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableName> {table.name}",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span> {refusalFor(accepts, table)}"
+    ]
+  },
+  {
+    "layer": "opacity",
+    "id": "src/components/builder/drawer/RunFoot.module.css :: .run[data-form-run][aria-busy=\"true\"]:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <Button.btn.run>"
+    ],
+    "inside": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}"
     ]
   },
   {
@@ -1107,8 +1111,8 @@
       "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <div.subControl> #3"
     ],
     "inside": [
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <ChoiceGroup.seg.segItem> {choice.label} #2",
-      "src/components/builder/export/ExportOptionsRail.tsx :: ExportOptionsRail <ChoiceGroup.seg.segItem> {choice.label} #3",
+      "src/components/builder/export/SizeRow.tsx :: SizeRow <ChoiceGroup.seg.segItem> {choice.label}",
+      "src/components/builder/export/SizeRow.tsx :: SizeRow <p.sizeName> {name}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
     ]
@@ -1207,12 +1211,12 @@
     "id": "src/components/builder/StylePanel.module.css :: .segment:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <button.segment> {face.label}",
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <button.segment> {face.label}",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Classified\"",
       "src/components/builder/style-panel/PaintControls.tsx :: PaintControls <button.segment> \"Continuous\""
     ],
     "inside": [
-      "src/components/builder/StylePanel.tsx :: StylePanel <span> {state.reason}"
+      "src/components/builder/style-panel/VizTypes.tsx :: VizTypes <span> {state.reason}"
     ]
   },
   {
@@ -1228,7 +1232,7 @@
     "id": "src/components/builder/WidgetsTab.module.css :: .typeTile:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <button.typeTile> {TYPE_ICONS[t]} {TYPE_LABELS[t]}"
+      "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <button.typeTile> {TYPE_ICONS[t]} {WIDGET_KINDS[t]}"
     ],
     "inside": [
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <span> \"Add a layer first\""
@@ -1497,7 +1501,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/TableDetailScreen.module.css :: .aux:disabled",
+    "id": "src/components/TableDetailScreen.module.css :: .aux:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/TableDetailScreen.tsx :: TableDetail <ExportMenu.aux.trigger> {trigger}"
@@ -1513,14 +1517,6 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/TableRunState.module.css :: .rerun:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/TableRunState.tsx :: TableRunState <button.rerun> {running ? \"re-running…\" : \"Re-run\"}"
-    ]
-  },
-  {
-    "layer": "opacity",
     "id": "src/components/ui/Button.module.css :: .btn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
@@ -1529,6 +1525,8 @@
       "src/components/auth/EntryScreen.tsx :: EntryScreen <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
       "src/components/auth/StartSignIn.tsx :: StartSignIn <Button.btn.submit> {label}",
       "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <Button.btn.primaryBtn> {busy ? \"Adding…\" : \"Add layer\"}",
+      "src/components/builder/draw/DrawDock.tsx :: DrawDock <Button.btn.dockDone> \"Done\"",
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <Button.btn.run>",
       "src/components/builder/publish/PublishPopover.tsx :: EmbedView <Button.btn.copyBtn> {copied ? \"Code copied\" : \"Copy code\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.copyBtn> {copied ? \"Link copied\" : \"Copy link\"}",
       "src/components/builder/publish/PublishPopover.tsx :: PublishPopover <Button.btn.publishBtn> {copied ? \"Link copied\" : \"Publish map\"}",
@@ -1548,6 +1546,7 @@
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
     ],
     "inside": [
+      "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}",
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.goLabel> {foot.label}",
       "src/components/sharing/HandOver.tsx :: HandOver <span> {words.button}"
     ]
@@ -1640,6 +1639,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: Held <fieldset.inert> {children}"
     ],
     "inside": [
+      "src/components/builder/drawer/MakesLine.tsx :: MakesLine <strong> {text}",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <TextInput.field.text> placeholder \"call it…\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
       "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\"",
@@ -1692,8 +1692,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <FieldMessage.atField.message> {nameWrong}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <NotSavedMark.fieldMark.mark> \"Unsaved\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <b> \"rows\" {gate.preview.rowCount.toLocaleSt",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Would make on the next run\"",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <h4.fieldName> {produced ? \"Next run\" : \"Preview\"}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Checking what this will produce…\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Columns of\" \"come after its node runs.\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"Geometry:\" \".\" {expected === \"none\" ? \"",
@@ -1705,8 +1704,7 @@
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> \"The preview comes after\" \"is produced.\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {input.description}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {missing.length ? `Choose ${missing.join",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.help> {w}",
-      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewLine> {\" · \"} {resultKindWord(gate.preview.geo",
+      "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.previewWarning> {w}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <p.problem> {gate.message}",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}",
       "src/components/workflow-canvas/PanelPart.tsx :: PanelPart <h4.partName> {name}",

@@ -53,7 +53,7 @@ it("retains useful input diagnostics and source positions without binder suggest
  const error = await failure(() => executeQuery(scope(), "SELECT unknown_field FROM roads"));
  expect(error.message).toContain('"unknown_field"');
  expect(error.message).not.toMatch(/Candidate|LINE|q\./);
- expect(error.extra).toEqual({ position: { line: 1, column: 8 } });
+ expect(error.extra).toEqual({ position: { line: 1, column: 8 }, queryAtFault: true });
  const invalid = await failure(() => executeQuery(scope(), "SELECT CAST('abc' AS INTEGER)"));
  expect(invalid.message).toContain("'abc'");
 });

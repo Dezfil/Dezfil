@@ -14,6 +14,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { buildGpkg } from "../test-support/gpkg";
 import { consumeExpected, routeHouse, trackConsole, listAnswered } from "./support";
 
@@ -523,10 +524,10 @@ test("the builder catalog: a file batch lands one layer per spatial table, frame
   );
   await expect(page.getByText(/Added 2 layers to this map/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: new RegExp(layA) }).first(),
+    page.getByRole("button", { name: new RegExp(layerNameFor(layA)) }).first(),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole("button", { name: new RegExp(layB) }).first(),
+    page.getByRole("button", { name: new RegExp(layerNameFor(layB)) }).first(),
   ).toBeVisible();
 
   const unexpected = consoleErrors.filter(

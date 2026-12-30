@@ -437,9 +437,10 @@ test("with a tool open the drawer header is two segments — Tools quiet and pre
   const back = drawer.getByRole("button", { name: "Back to the tools" });
   const title = drawer.getByRole("heading", { name: "Buffer" });
 
-  await test.step("two segments side by side: the word Tools, then the name", async () => {
+  await test.step("two segments side by side: the word Tools behind its arrow, then the name", async () => {
     // Against main the return is an icon-only control: no visible word.
     await expect(back).toHaveText("Tools");
+    await expect(back.locator("svg")).toBeVisible();
     await expect(title).toBeVisible();
     const backBox = (await back.boundingBox())!;
     const titleBox = (await title.boundingBox())!;
@@ -474,7 +475,7 @@ test("with a tool open the drawer header is two segments — Tools quiet and pre
   ).toEqual([]);
 });
 
-test("the header is a path, not a tab strip — the name is a heading and no control, the line holds on the tool's face, the assistant's header is unchanged", async ({
+test("the header is a path, not a tab strip — the name is a heading and no control, the line holds on the tool's face, the assistant's header stands like it", async ({
   page,
 }) => {
   const consoleErrors = trackConsole(page);
@@ -483,6 +484,8 @@ test("the header is a path, not a tab strip — the name is a heading and no con
   await page.waitForSelector(STAGE);
   const { active } = await settledStrip(page);
   const stripBottom = await active.evaluate((t) => t.parentElement!.getBoundingClientRect().bottom);
+  const stripUnderline = await active.evaluate(underlineOf);
+  const activeRegister = await active.evaluate(registerOf);
 
   await page.locator(TOOLS_DOOR).click();
   const drawer = page.locator(DRAWER);
@@ -531,58 +534,25 @@ test("the header is a path, not a tab strip — the name is a heading and no con
     expect(await pane.locator("[data-drawer-dismiss]").count()).toBe(0);
   });
 
-  await test.step("the assistant's title keeps the presentation it had: no segment box, no underline, centred in a 12px-padded row", async () => {
-    // words and roles cannot see a styling
-    // change, so this reads the properties the segment styling touches.
-    // The numbers are main's, the presentation: the row centres its
-    // children with an 8px gap inside 12px side padding; the title has
-    // no padding, no fixed height and no:after, and spans to the
-    // dismissal, which is itself centred in the row.
+  await test.step("the assistant's title stands like the ones of Tools and Layers: same height, underlined on the same line, its close at the right", async () => {
     const pane = page.locator(PANE);
     const paneTitle = pane.getByRole("heading", { name: "Assistant" });
-    const dismiss = pane.locator('[aria-label="Close assistant"]');
-    const read = await paneTitle.evaluate((h) => {
-      const head = h.parentElement!;
-      const hs = getComputedStyle(head);
-      const ts = getComputedStyle(h);
-      const after = getComputedStyle(h, "::after");
-      const centre = (r: DOMRect) => r.y + r.height / 2;
-      const headRect = head.getBoundingClientRect();
-      const titleRect = h.getBoundingClientRect();
-      return {
-        headAlign: hs.alignItems,
-        headGap: hs.gap,
-        headPadding: hs.paddingLeft,
-        titlePadding: ts.paddingLeft,
-        titleFixedHeight: ts.height === "36px",
-        underline: after.content === "none" ? 0 : parseFloat(after.height) || 0,
-        titleCentreOffset: Math.abs(centre(titleRect) - centre(headRect)),
-      };
-    });
-    expect(read).toEqual({
-      headAlign: "center",
-      headGap: "8px",
-      headPadding: "12px",
-      titlePadding: "0px",
-      titleFixedHeight: false,
-      underline: 0,
-      titleCentreOffset: expect.any(Number),
-    });
-    expect(read.titleCentreOffset, "the title sits centred in the row").toBeLessThanOrEqual(0.5);
-    const headBox = await paneTitle.evaluate((h) => {
-      const r = h.parentElement!.getBoundingClientRect();
-      return { y: r.y, height: r.height };
-    });
-    const titleBox = (await paneTitle.boundingBox())!;
-    const dismissBox = (await dismiss.boundingBox())!;
+    const underline = await paneTitle.evaluate(underlineOf);
+    expect(underline.height, "the title carries the underline").toBe(2);
+    expect(underline.color).toBe(stripUnderline.color);
     expect(
-      Math.abs(dismissBox.y + dismissBox.height / 2 - (headBox.y + headBox.height / 2)),
-      "the dismissal is centred in the row",
+      Math.abs(underline.bottom - stripUnderline.bottom),
+      `the title's underline at ${underline.bottom}, the strip's at ${stripUnderline.bottom}`,
     ).toBeLessThanOrEqual(0.5);
+    expect(await paneTitle.evaluate(registerOf)).toEqual(activeRegister);
+    const paneBox = await settledBox(page, PANE);
+    const titleBox = (await paneTitle.boundingBox())!;
+    const closeBox = (await pane.locator('[aria-label="Close assistant"]').boundingBox())!;
+    expect(titleBox.height).toBe(36);
     expect(
-      dismissBox.x - (titleBox.x + titleBox.width),
-      "the title spans to the dismissal across the 8px gap",
-    ).toBeCloseTo(8, 0);
+      paneBox.x + paneBox.width - (closeBox.x + closeBox.width),
+      "the close stands at the pane's right edge, not beside the title",
+    ).toBeLessThanOrEqual(12);
   });
 
   expect(

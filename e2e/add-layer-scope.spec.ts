@@ -1,5 +1,6 @@
 import { readThenWriteBrowserSetup } from "./edit-basis";
 import type { EditBasis } from "../src/lib/edit-basis";
+import { layerNameFor } from "../src/components/layer-name";
 // The scoped add-layer catalog: the filter row above the shared browser's search
 // in the Tables view and the SQL workbench, the ruled defaults per filing state,
 // scoped rows in the shipped grouping with no membership tag on any row, pick
@@ -330,9 +331,13 @@ test("the scoped catalog end to end", async ({ page, context }) => {
       count: "· 0",
     });
     await expect(search).toBeVisible();
-    await expect(
-      dialog.getByText("No tables yet. Import data first."),
-    ).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: `No tables in ${PZ}`, exact: true })).toBeVisible();
+    await expect(dialog.getByText("Your other tables are not in this project.")).toBeVisible();
+    // The way out shows every table, and the empty scope can be picked again.
+    await dialog.getByRole("button", { name: "Show all tables" }).click();
+    await expect(filter).toHaveText("All projects");
+    await expect(dialog.getByRole("button", { name: T_B, exact: true })).toBeVisible();
+    await pickScope(PZ);
   });
 
   await test.step("the SQL workbench shares the scope; the draft is never scoped", async () => {
@@ -503,7 +508,7 @@ test("the scoped catalog end to end", async ({ page, context }) => {
   await test.step("the layer-source edit catalog carries the same default filter", async () => {
     await page.goto(`/maps/${mapId}`);
     const layerRow = page
-      .locator("li", { hasText: new RegExp(`als_up_${runId}`) })
+      .locator("li", { hasText: new RegExp(layerNameFor(`als_up_${runId}`)) })
       .first();
     await layerRow
       .getByRole("button", { name: "Layer menu", exact: true })

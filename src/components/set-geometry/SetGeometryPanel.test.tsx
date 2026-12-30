@@ -17,7 +17,7 @@ const inspection: GeometryInspection = {
 const wkt: PanelChoice = { format: "wkt", columns: ["column01"], projection: { kind: "implicit", code: null, text: "" } };
 function answer(statuses: GeometryPreview["sample"]["rows"][number]["status"][], over: Partial<GeometryPreview> = {}): GeometryPreview {
   return { tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["column01"] }, canApply: true, issues: [], rowCount: 20, unreadableCount: 3,
-    geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true,
+    geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: {}, status })), features: { type: "FeatureCollection", features: [] } }, ...over };
 }
 function state(over: Partial<PanelState>): PanelState {
@@ -75,7 +75,7 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     const h = html(state({ marked: true, choice: { ...wkt, format: "wkb", columns: ["geometry"], projection: { kind: "unset", code: null, text: "" } }, inspection: { ...inspection, geometryColumn: "geometry", columns: [...inspection.columns, { name: "geometry", type: "GEOMETRY" }] } }));
     expect(h).toContain("data-attn");
     expect(h).toMatch(/<option value="" selected="">Choose a projection<\/option>/);
-    expect(h).toMatch(/<option value="geometry" selected="">geometry · GEOMETRY<\/option>/);
+    expect(h).toContain('<optgroup label="GEOMETRY"><option value="geometry" selected="">geometry</option></optgroup>');
   });
   it("the count sentence carries the unreadable clause with the sample's exact count, and Apply follows the gate", () => {
     const ready = state({ preview: { status: "ready", key: "r1|" + JSON.stringify({ format: "wkt", columns: ["column01"] }), answerKey: "r1|" + JSON.stringify({ format: "wkt", columns: ["column01"] }), message: null, answerRecord: null,

@@ -38,6 +38,14 @@
   overflow-wrap: break-word;
 }
 
+.warning {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warn);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;

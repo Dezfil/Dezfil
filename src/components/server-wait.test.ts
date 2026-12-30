@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isLater, passesSoon, pause, retryAfterMs, waitAfter, whenShown } from "./server-wait";
+import { isLater, passesSoon, pause, retryAfterMs, waitAfter, whenShown, whenShownAgain } from "./server-wait";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const none = () => 0, most = () => 1;
@@ -68,4 +68,22 @@ it("waits while nobody looks at the page, and not once the work is over", async 
   page.visibilityState = "visible"; page.dispatchEvent(new Event("visibilitychange")); await Promise.resolve();
   expect(shown).toHaveBeenCalledOnce();
   expect(await whenShown(stop.signal)).toBe(false);
+});
+
+it("waits until the page was left and is looked at again, or the work is over", async () => {
+  const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("document", page);
+  const look = async (visibilityState: string) => { page.visibilityState = visibilityState; page.dispatchEvent(new Event("visibilitychange")); await Promise.resolve(); };
+  const again = vi.fn();
+  void whenShownAgain().then(again);
+  await Promise.resolve();
+  expect(again).not.toHaveBeenCalled();
+  await look("hidden");
+  expect(again).not.toHaveBeenCalled();
+  await look("visible");
+  await vi.waitFor(() => expect(again).toHaveBeenCalledOnce());
+  const work = new AbortController(), over = vi.fn();
+  void whenShownAgain(work.signal).then(over);
+  work.abort();
+  await vi.waitFor(() => expect(over).toHaveBeenCalledOnce());
 });

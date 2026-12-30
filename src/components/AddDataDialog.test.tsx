@@ -103,12 +103,12 @@ describe("the column-matching step inside the dialog", () => {
     expect(h).not.toContain('role="tablist"');
     expect(h).not.toContain('aria-label="Upload data files"');
     expect(text(h)).toContain("1 more file waits for this step: b.csv");
-    expect(text(h)).toContain("Confirm");
+    expect(text(h)).toContain("Keep without geometry");
   });
   it("on another source the pending step is not shown; the source's own header and pane stand", () => {
     const h = html({ initialPostgisConnectionId: "c-7", uploadQueue: fakeQueue({ entries: [{ id: 1, name: "weak_pair.csv", state: "matching", progress: 1, error: null }], matching: { id: 1, name: "weak_pair.csv", table: held, waiting: [] } }) });
     expect(text(h)).not.toContain("Column matching");
-    expect(text(h)).not.toContain("Confirm");
+    expect(text(h)).not.toContain("Keep without geometry");
     expect(h).toContain('data-pane="postgis"');
     expect(h).toContain("data-wide");
   });

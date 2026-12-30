@@ -7,6 +7,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { DryRun } from "./materialize";
+import { shapeWork } from "./assumed-crs";
 import { findOperation } from "./catalog";
 import { compileGeocode } from "./compile-geocode";
 import { compileIsochrone } from "./compile-isochrone";
@@ -110,15 +111,18 @@ export interface CompiledRun {
    */
   preview?: DryRun;
   /**
-   * Inputs whose WGS84 was assumed, for a verb that makes no measurement.
+   * Inputs whose WGS84 was assumed, for a run that works on their shapes.
    * The assumed-CRS warning is not a measurement warning — it is about
    * whether the coordinates are trusted, and the isochrone hands them to
    * a router that will start somewhere else entirely if the guess was
-   * wrong. Verbs with a measurement record keep carrying it there; both
-   * warning roads read either.
+   * wrong. Said to the caller only: what an output records of it is its
+   * measurement's, or the verb's own.
    */
-  assumedCrs?: string[];
+  assumedCrs: string[];
 }
+
+/** A verb's own part of a run. */
+export type CompiledVerb = Omit<CompiledRun, "assumedCrs">;
 
 export interface MeasurementRecord {
   /** The CRS each kind of measurement happened in. */
@@ -147,6 +151,19 @@ export async function compileOperation(
   const operation = findOperation(operationId);
   const params = parameters ?? {};
   const reads = options.evaluation ?? scope;
+  const verb = await compileVerb(scope, operation, params, reads, options);
+  // Asked of every verb here, so that none can forget to say it.
+  const shapes = shapeWork(operation.id, params) === "neither" ? [] : operation.inputs.filter(({ name }) => str(params, name));
+  return { ...verb, assumedCrs: assumedCrsOf(shapes.map(({ name }) => inputTable(reads, str(params, name), name))) };
+}
+
+async function compileVerb(
+  scope: AccountScope,
+  operation: OperationDef,
+  params: Record<string, unknown>,
+  reads: DatasetScope,
+  options: CompileOptions,
+): Promise<CompiledVerb> {
   // A dry run produces no dataset, so demanding a name for it would refuse the
   // question "what would this give me?" for want of an answer it never uses.
   const requireName = options.requireName !== false;
@@ -210,7 +227,7 @@ async function compileCatalogVerb(
   operation: OperationDef,
   params: Record<string, unknown>,
   requireName: boolean,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const label = operation.label;
   const name = str(params, "name");
   if (requireName && !name) required(label, "name");

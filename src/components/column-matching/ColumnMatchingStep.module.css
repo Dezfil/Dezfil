@@ -1,6 +1,14 @@
 /* The column-matching step's frame in the wide Add data dialog (01): a
    controls column, the preview beside it, a footer. */
 
+.why {
+  flex: none;
+  margin: 0;
+  padding: 2px 18px 8px;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
 .wrap {
   flex: 1;
   min-height: 0;

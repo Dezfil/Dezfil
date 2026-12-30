@@ -107,6 +107,18 @@ describe("the menu", () => {
     expect(levels({ model: "gpt-6-astra", effort: "default" })).toEqual(["default", "low", "medium", "high", "xhigh"]);
   });
 
+  it("says what more effort costs, as the levels' description and not as a row", () => {
+    const html = menu(OPENAI, { model: "gpt-6-astra", effort: "default" });
+    const [, id, group] = html.match(/<p id="([^"]+)"[^>]*>More effort is slower and costs more\.<\/p>(<div role="group"[^>]*>)/) ?? [];
+    expect(group).toContain('aria-label="Effort"');
+    expect(group).toContain(`aria-describedby="${id}"`);
+    // The first choice is worded here. What the server calls it stays.
+    expect(visible(html)).toContain("Model’s own setting");
+    expect(visible(html)).not.toContain("Default");
+    expect(OPENAI[0].efforts[0]).toEqual({ value: "default", label: "Default" });
+    expect(visible(menu(UNKNOWN, { model: "an-unlisted-model", effort: "default" }))).not.toMatch(/slower|own setting/);
+  });
+
   it("a model with no levels brings no effort row at all", () => {
     const html = menu(UNKNOWN, { model: "an-unlisted-model", effort: "default" });
     expect(html).toContain('role="menuitemradio"');
@@ -132,7 +144,7 @@ describe("the menu", () => {
     for (const [, klass, value, inner] of rows) {
       const level = opus.efforts.find((entry) => entry.value === value);
       expect(klass, value).toContain(rowClass);
-      expect(visible(inner), value).toBe(level?.label);
+      expect(visible(inner), value).toBe(value === "default" ? "Model’s own setting" : level?.label);
       // The tick is drawn on every row and shown on the current one.
       expect(inner, value).toContain("<svg");
     }

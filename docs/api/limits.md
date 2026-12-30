@@ -265,7 +265,7 @@ An inspection that is still too large keeps the dataset's page and its **Set geo
 
 A tool run can then report a failure even though the dataset has already been written. Existing layer rendering, dataset map features, file exports and deleting the dataset from **Data** use other reads and keep working. To open the dataset again, see [A dataset's page does not open](errors.md#a-datasets-page-does-not-open).
 
-A filter's distinct values, a categorical classification, category widgets and value search hold each text value to 2 MiB too. The first two answer the same 422, a category widget shows the code as its own error, and value search names the layer under `refusedLayers` and leaves its rows out.
+A filter's distinct values, a categorical classification, **Categories** widgets and value search hold each text value to 2 MiB too. The first two answer the same 422, a **Categories** widget shows the code as its own error, and value search names the layer under `refusedLayers` and leaves its rows out.
 
 **Query time limit** must stay below **Time limit per tool run**. A query run again because another ended the engine may take three times that limit.
 

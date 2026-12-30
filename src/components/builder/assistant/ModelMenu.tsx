@@ -1,10 +1,11 @@
 "use client";
 
+import { useId } from "react";
 import type { ModelKnowledge } from "@/lib/assistant/model-knowledge";
 import { CheckIcon } from "../../ui/icons";
 import { MenuHeading, MenuLine, MenuRow } from "../../ui/Menu";
 import kit from "../../ui/Menu.module.css";
-import { menuEfforts, type ModelChoice } from "./model-choice";
+import { EFFORT_NOTE, effortWords, menuEfforts, type ModelChoice } from "./model-choice";
 import styles from "./ModelPicker.module.css";
 
 /**
@@ -35,6 +36,7 @@ export function ModelMenu({ models, choice, onPickModel, onPickEffort, itemRef }
   itemRef?: (index: number) => (element: HTMLButtonElement | null) => void;
 }) {
   const efforts = menuEfforts(models, choice.model);
+  const noteId = useId();
   const at = (index: number) => (itemRef ? { ref: itemRef(index) } : {});
   return (
     <div className={`${kit.sheet} ${styles.menu}`} role="menu" aria-label="Model and effort" data-model-menu>
@@ -62,7 +64,9 @@ export function ModelMenu({ models, choice, onPickModel, onPickEffort, itemRef }
         <>
           <MenuLine />
           <MenuHeading>Effort</MenuHeading>
-          <div role="group" aria-label="Effort">
+          {/* It describes the group and is no row: the arrows pass it by. */}
+          <p id={noteId} className={styles.effortNote}>{EFFORT_NOTE}</p>
+          <div role="group" aria-label="Effort" aria-describedby={noteId}>
             {efforts.map((level, index) => (
               <button
                 key={level.value}
@@ -74,7 +78,7 @@ export function ModelMenu({ models, choice, onPickModel, onPickEffort, itemRef }
                 onClick={() => onPickEffort(level.value)}
                 {...at(models.length + index)}
               >
-                <MenuRow end={<span className={styles.tick}><CheckIcon /></span>}>{level.label}</MenuRow>
+                <MenuRow end={<span className={styles.tick}><CheckIcon /></span>}>{effortWords(level)}</MenuRow>
               </button>
             ))}
           </div>

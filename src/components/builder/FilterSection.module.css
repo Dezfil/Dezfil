@@ -251,6 +251,19 @@
   gap: 6px;
 }
 
+/* How much of its field a filter keeps, over its values. */
+.kept {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kept b {
+  font-weight: 600;
+  color: var(--fg);
+}
+
 .valuesTools {
   display: flex;
   align-items: center;

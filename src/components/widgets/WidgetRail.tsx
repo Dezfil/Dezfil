@@ -20,8 +20,10 @@ import type { WidgetValues, WidgetValue } from "@/lib/widget-service";
 import { renderNoteBody } from "@/lib/note-markdown";
 import {
   formatWidgetNumber,
+  widgetWords,
   type MapWidget,
   type WidgetSelection,
+  type WidgetType,
 } from "@/lib/widgets";
 import { SortableCards } from "./SortableCards";
 import { failureProse, type AnswerState } from "./dashboard-state";
@@ -60,13 +62,14 @@ function CardMenu({
   onOptions,
   onClear,
   onDelete,
-  deleteLabel,
+  type,
 }: {
   onOptions?: () => void;
   onClear?: () => void;
   onDelete?: () => void;
-  deleteLabel: string;
+  type: WidgetType;
 }) {
+  const words = widgetWords(type);
   const empty = !onOptions && !onClear && !onDelete;
   const card = useRef<HTMLElement | null>(null);
   // A reader's one row, once chosen, takes the menu away with its button. The
@@ -98,7 +101,7 @@ function CardMenu({
     >
       {onOptions && (
         <MenuItem onSelect={onOptions} icon={<PencilIcon />}>
-          Widget options
+          {words.options}
         </MenuItem>
       )}
       {onClear && (
@@ -109,7 +112,7 @@ function CardMenu({
       {onDelete && (onOptions || onClear) && <MenuLine />}
       {onDelete && (
         <MenuItem onSelect={onDelete} icon={<TrashIcon />} danger>
-          {deleteLabel}
+          {words.remove}
         </MenuItem>
       )}
     </Menu>
@@ -531,7 +534,7 @@ export function WidgetRail({
               : undefined
           }
           onDelete={onDelete ? () => onDelete(w.id) : undefined}
-          deleteLabel={w.type === "note" ? "Delete note" : "Delete widget"}
+          type={w.type}
         />
       );
       // Notes are authored text — no computation, no truth state.

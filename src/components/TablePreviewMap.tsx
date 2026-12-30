@@ -11,13 +11,16 @@ import styles from "./TablePreviewMap.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { FeaturePreviewMap } from "./map/FeaturePreviewMap";
 
-/** The preview's readout: the features drawn, the kind as a plain word
- * when the read names one, and the projection. */
-export function previewReadout(result: TableFeaturesResult, crsAssumed: boolean): string[] {
+/** What the map says on a table without geometry. The way to give it one
+ * stands elsewhere on the page, once. */
+export const NO_GEOMETRY_YET = "This table has no geometry yet.";
+
+/** The preview's readout: the features drawn, and the kind as a plain word
+ * when the read names one. The projection stands in the page's chips. */
+export function previewReadout(result: TableFeaturesResult): string[] {
   return [
     featureCountReadout(result),
     result.geometryType ? geometryKindWord(result.geometryType) : "",
-    crsAssumed ? "WGS 84 assumed" : "EPSG:4326",
   ].filter(Boolean);
 }
 
@@ -28,20 +31,21 @@ export function previewReadout(result: TableFeaturesResult, crsAssumed: boolean)
  */
 export function TablePreviewMap({
   name,
-  crsAssumed,
-  onSetGeometry,
+  hasGeometry,
+  file,
 }: {
   name: string;
-  crsAssumed: boolean;
-  /** The plate's Set geometry door (01), on a No geometry
-   * dataset the API accepts; the page decides. */
-  onSetGeometry?: () => void;
+  /** Without geometry nothing is read: the map says so at once. */
+  hasGeometry: boolean;
+  /** The data's file: another one is other data, read again in place. */
+  file?: string;
 }) {
   const [result, setResult] = useState<TableFeaturesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(1);
 
   useEffect(() => {
+    if (!hasGeometry) return;
     let cancelled = false;
     (async () => {
       try {
@@ -71,23 +75,24 @@ export function TablePreviewMap({
     return () => {
       cancelled = true;
     };
-  }, [name, attempt]);
+  }, [name, attempt, hasGeometry, file]);
 
-  const readout = result?.ok ? previewReadout(result, crsAssumed) : null;
+  const shown = hasGeometry ? result : null;
+  const readout = shown?.ok ? previewReadout(shown) : null;
 
   return (
     <div className={styles.pane}>
       <FeaturePreviewMap
         geojson={
-          result?.ok && result.geojson
-            ? (result.geojson as GeoJSON.GeoJSON)
+          shown?.ok && shown.geojson
+            ? (shown.geojson as GeoJSON.GeoJSON)
             : null
         }
       >
-        {!result && !error && (
+        {hasGeometry && !result && !error && (
           <div className={styles.notice}>Reading features…</div>
         )}
-        {error && (
+        {hasGeometry && error && (
           <div className={styles.errorWrap}>
             <ErrorNote
               message={error}
@@ -100,16 +105,17 @@ export function TablePreviewMap({
         )}
         {/* The refusal is stated, not whispered: the same notice scrim
             the loading message uses, with the sentence on its own plate
-            and a mark beside it. The sentence is the API's. */}
-        {result && !result.ok && (
-          <PreviewRefusalPlate reason={result.reason} onSetGeometry={onSetGeometry} />
+            and a mark beside it. The sentence is the API's, except on a
+            table without geometry, which was not asked for its features. */}
+        {!hasGeometry ? (
+          <PreviewRefusalPlate reason={NO_GEOMETRY_YET} />
+        ) : (
+          result && !result.ok && <PreviewRefusalPlate reason={result.reason} />
         )}
         {readout && (
           <div className={styles.readout}>
             {readout.map((part, i) => (
-              <span key={i} data-warn={i === 2 && crsAssumed ? "" : undefined}>
-                {part}
-              </span>
+              <span key={i}>{part}</span>
             ))}
           </div>
         )}

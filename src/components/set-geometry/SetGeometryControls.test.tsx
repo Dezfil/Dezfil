@@ -4,13 +4,13 @@ import type { GeometryCandidate } from "@/lib/geometry-evidence";
 import { AMBIGUOUS_PAIR } from "./derivations";
 import { CLOSED_STATE, type PanelController, type PanelState } from "./panel-controller";
 import { SetGeometryControls } from "./SetGeometryControls";
-import type { GeometryInspection } from "./types";
+import type { GeometryInspection, GeometryPreview } from "./types";
 
 /**
- * The one presentation option the shared controls gain: the ambiguous-pair hint, which tells the
- * person to swap the columns if the map is wrong, can be omitted by a surface that draws no map.
- * The dataset panel's default is unchanged. The pair here is genuinely ambiguous, its candidate
- * evidence listing both orientations, so the absence assertion can fail.
+ * A surface that draws no map says so, and nothing in the controls sends the person to one: the
+ * ambiguous-pair hint is left out, and the line about a suggested projection ends before the map.
+ * The pair here is genuinely ambiguous, its candidate evidence listing both orientations, so the
+ * absence assertion can fail.
  */
 const controller = {
   getState: () => CLOSED_STATE, subscribe: () => () => {}, configure: vi.fn(), open: vi.fn(), openByAddress: vi.fn(), setFormat: vi.fn(), setColumn: vi.fn(),
@@ -32,17 +32,85 @@ const state: PanelState = {
 };
 const text = (h: string) => h.replace(/<[^>]+>/g, "");
 
-describe("the shared controls' pair hint option (unchanged)", () => {
+describe("the shared controls on a surface with and without a map", () => {
   it("by default, the hint shows for a pair whose candidate evidence lists both orientations: the dataset panel's behavior as merged", () => {
     const h = renderToStaticMarkup(<SetGeometryControls state={state} controller={controller} />);
     expect(text(h)).toContain(AMBIGUOUS_PAIR);
   });
   it("asked to omit it, the same ambiguous pair renders no hint and no replacement copy, with the pair fields and the swap still there", () => {
-    const h = renderToStaticMarkup(<SetGeometryControls state={state} controller={controller} pairHint={false} />);
+    const h = renderToStaticMarkup(<SetGeometryControls state={state} controller={controller} hasMap={false} />);
     expect(text(h)).not.toContain(AMBIGUOUS_PAIR);
     expect(text(h)).not.toContain("swap");
     expect(text(h)).toContain("Longitude · x");
     expect(text(h)).toContain("Latitude · y");
     expect(h).toContain('aria-label="Swap the two columns"');
+  });
+});
+
+const NOT = "These numbers are not degrees.";
+const preview = (answer: Partial<GeometryPreview>): PanelState["preview"] => ({
+  status: "ready", key: "k", answerKey: "k", answerRecord: null, message: null,
+  answer: {
+    tableId: "t", revision: "r1", choice: { format: "pair", columns: ["a", "b"] }, canApply: false, issues: [], rowCount: 2, unreadableCount: 0, geometryType: null,
+    extent: null, degreeCompatible: false, projectionSuggestion: null,
+    sample: { rows: [{ index: 0, values: {}, status: "projection-required" }, { index: 1, values: {}, status: "projection-required" }], features: { type: "FeatureCollection", features: [] } },
+    ...answer,
+  },
+});
+const draw = (over: Partial<PanelState>, hasMap = true) => renderToStaticMarkup(<SetGeometryControls state={{ ...state, ...over }} controller={controller} hasMap={hasMap} />);
+/** The line under the projection field, and whether the field names it. */
+const line = (h: string) => {
+  const [, id, words] = /<p id="([^"]+)"[^>]*(?:data-projection-line|data-notice="not-degrees")[^>]*>(.*?)<\/p>/s.exec(h) ?? [];
+  return id === undefined ? null : { words: text(words), named: h.includes(`aria-describedby="${id}"`), announced: /role="status"[^>]*><p id=/.test(h) };
+};
+
+describe("the projection of numbers that are not degrees", () => {
+  const suggested: Partial<PanelState> = {
+    choice: { format: "pair", columns: ["a", "b"], projection: { kind: "suggested", code: 25833, text: "" } },
+    suggestedBecause: `${NOT} This projection puts the rows next to your other data.`,
+  };
+  it("stands in the field when it was suggested, with the reason under it, and the map only where there is one", () => {
+    const h = draw(suggested);
+    expect(h).toMatch(/<option value="25833" selected="">/);
+    expect(line(h)).toEqual({ words: `${NOT} This projection puts the rows next to your other data. Check the map.`, named: true, announced: true });
+    expect(line(draw(suggested, false))?.words).toBe(`${NOT} This projection puts the rows next to your other data.`);
+  });
+
+  it("is an empty field to choose in when none was suggested, whether or not a row reads as degrees", () => {
+    const reason = `${NOT} Choose the projection they are in.`;
+    for (const canApply of [false, true]) {
+      const h = draw({ preview: preview({ canApply, projectionSuggestion: { epsg: null, reason } }) });
+      expect(h).toMatch(/<option value="" selected="">Choose a projection<\/option>/);
+      expect(h).toContain('data-attn="true"');
+      expect(line(h)).toEqual({ words: reason, named: true, announced: true });
+      expect(text(h).includes("sampled rows"), "no count for one row that reads by chance").toBe(!canApply);
+    }
+  });
+
+  it("keeps a chosen WGS 84 in the field and says that it is wrong", () => {
+    const h = draw({
+      choice: { format: "pair", columns: ["a", "b"], projection: { kind: "explicit", code: 4326, text: "" } },
+      preview: preview({ choice: { format: "pair", columns: ["a", "b"], epsg: 4326 }, issues: [{ code: "projection_required", message: "The API's words." }] }),
+    });
+    expect(h).toMatch(/<option value="4326" selected="">/);
+    expect(line(h)?.words).toBe(`${NOT} Choose the projection they are in.`);
+  });
+
+  it("has no line where nothing is missing", () => {
+    expect(line(draw({}))).toBeNull();
+    expect(draw({})).not.toContain("aria-describedby");
+  });
+});
+
+describe("the column fields", () => {
+  it("show the name alone, with the type over it in the open list, and a long name whole in a hint", () => {
+    const long = "coordinate_longitude_wgs84";
+    const h = draw({
+      inspection: { ...inspection, columns: [...inspection.columns, { name: long, type: "DOUBLE" }, { name: "note", type: "VARCHAR" }] },
+      choice: { format: "pair", columns: [long, "b"], projection: { kind: "implicit", code: null, text: "" } },
+    });
+    expect(h).toContain(`<optgroup label="DOUBLE"><option value="a">a</option><option value="b">b</option><option value="${long}" selected="">${long}</option></optgroup>`);
+    expect(h).toContain('<optgroup label="VARCHAR"><option value="note">note</option></optgroup>');
+    expect(h.match(/data-hint="[^"]*"/g)?.filter((hint) => hint.includes("coordinate"))).toEqual([`data-hint="${long}"`]);
   });
 });

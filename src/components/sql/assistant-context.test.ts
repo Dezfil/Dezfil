@@ -6,6 +6,7 @@ import { executedSnapshot, failedSnapshot, sqlAssistantContext, sqlFacts } from 
  * SQL that ran with its own answer, which later edits never rebuild.
  * The captured request itself is the browser suite's. */
 describe("the /sql assistant context", () => {
+  const text = Symbol("text");
   const result = { columns: [{ name: "n", type: "BIGINT" }], rowCount: 1204, preview: [{ n: 1 }, { n: 2 }], previewTruncated: true, runtimeMs: 812 };
   it("carries the draft exactly, the selection or null, and no execution before a run", () => {
     expect(sqlAssistantContext("SELECT 1;\n", "", null)).toEqual({ page: "sql", draft: "SELECT 1;\n", selection: null, lastExecution: null });
@@ -23,8 +24,8 @@ describe("the /sql assistant context", () => {
     expect(context.draft).toBe("SELECT n FROM t WHERE n > 1");
   });
   it("words the chips from the same draft and snapshot", () => {
-    expect(sqlFacts("SELECT 1;", true, null)).toEqual({ page: "sql", draft: "SELECT 1;", edited: true, execution: null });
-    expect(sqlFacts("x", false, executedSnapshot("x", result)).execution).toEqual({ kind: "result", rows: 1204, elapsedMs: 812 });
-    expect(sqlFacts("x", false, failedSnapshot("x", "sql_error", "Missing column")).execution).toEqual({ kind: "error", message: "Missing column" });
+    expect(sqlFacts("SELECT 1;", true, null, text)).toEqual({ page: "sql", draft: "SELECT 1;", edited: true, execution: null, text });
+    expect(sqlFacts("x", false, executedSnapshot("x", result), text).execution).toEqual({ kind: "result", rows: 1204, elapsedMs: 812 });
+    expect(sqlFacts("x", false, failedSnapshot("x", "sql_error", "Missing column"), text).execution).toEqual({ kind: "error", message: "Missing column" });
   });
 });

@@ -327,7 +327,7 @@ async function installFixture(context: BrowserContext) {
           {
             id: "layer-postgis",
             mapId: layerMatch[1],
-            name: "roads",
+            name: "Roads",
             sql: "SELECT * FROM roads",
             style: {
               fill: { type: "constant", color: "#238b45" },
@@ -618,7 +618,7 @@ test("Add layer waits for confirmation and preserves every honest terminal outco
   await selectRelation(dialog, "roads");
   await importSelected(dialog, "roads");
   await expect(
-    dialog.getByRole("heading", { name: "Added to the map as roads" }),
+    dialog.getByRole("heading", { name: "Added to the map as Roads" }),
   ).toBeVisible();
   expect(fixture.layerRequests()).toBe(1);
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -665,7 +665,7 @@ test("Add layer waits for confirmation and preserves every honest terminal outco
   await expect(dialog.getByText(/Added to the map/)).toHaveCount(0);
   fixture.releaseHeldLayer();
   await expect(
-    dialog.getByRole("heading", { name: "Added to the map as roads" }),
+    dialog.getByRole("heading", { name: "Added to the map as Roads" }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Import another" }).click();
 
@@ -676,7 +676,7 @@ test("Add layer waits for confirmation and preserves every honest terminal outco
   await dialog.getByRole("button", { name: "Close" }).click();
   fixture.releaseHeldLayer();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Added roads to this map", { exact: true })).toBeVisible();
+  await expect(page.getByText("Added Roads to this map", { exact: true })).toBeVisible();
 
   expect(
     errors.filter(

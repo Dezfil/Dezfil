@@ -197,6 +197,28 @@ export function openingShown(read: Async<unknown>): ListShown {
   return read.status === "failed" ? didNotCome("This map didn’t open", read) : { is: "list" };
 }
 
+/**
+ * What stands in the list of tables a layer can come from, once it is read:
+ * `all` counts every table one can reach, `offered` those in what the project
+ * filter picks, before anything is searched for. With none at all the way on
+ * is to bring one in; behind the filter it is every table.
+ */
+export function tablesShown(picked: ProjectScope, project: string | null, all: number, offered: number): ListShown {
+  if (all === 0) {
+    return {
+      is: "empty",
+      heading: "No tables yet",
+      sentence: "Upload a file, or take open data from Overture Maps or OpenStreetMap.",
+      button: { does: "add", says: "Upload a file" },
+    };
+  }
+  if (offered > 0) return { is: "list" };
+  const button = { does: "all", says: "Show all tables" } as const;
+  if (picked.kind === "none") return { is: "empty", heading: "Every table is in a project", button };
+  if (picked.kind === "unreached") return { is: "empty", sentence: `No tables in ${unreachedProjects(1)}.`, button };
+  return { is: "empty", heading: `No tables in ${project ?? "this project"}`, sentence: "Your other tables are not in this project.", button };
+}
+
 function didNotCome(heading: string, read: Extract<Async<unknown>, { status: "failed" }>): ListShown {
   return {
     is: "failed",

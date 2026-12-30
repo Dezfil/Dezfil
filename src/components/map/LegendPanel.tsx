@@ -17,6 +17,7 @@ import {
   type LegendRamp,
   type SizeChannel,
 } from "@/lib/style/legend";
+import { legendName } from "@/lib/style/legend-order";
 import { sequentialColors, DEFAULT_SEQUENTIAL } from "@/lib/style/palettes";
 import type { LayerViz, LegendAttrs } from "@/lib/viz";
 import type { LayerRenderGeometryType } from "@/lib/layer-service";
@@ -57,7 +58,7 @@ export function legendItems(layers: NamedStyle[]) {
       return {
         unavailable,
         id: l.id,
-        title: l.legendTitle?.trim() || l.name,
+        title: legendName(l),
         layerName: l.name,
         heatmap,
         legend,

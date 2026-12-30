@@ -12,6 +12,7 @@ import type { LabelCount } from "../builder/style-panel/LabelSection";
 const color = { r: 255, g: 255, b: 255, a: 1 };
 const target: RenderedLayer = {
   id: "removed-labelled-layer",
+  name: "Points",
   visible: true,
   style: {
     fill: { type: "constant", color },

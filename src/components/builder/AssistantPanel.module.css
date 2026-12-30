@@ -26,11 +26,17 @@
   font-weight: 400;
 }
 
-.absent {
+.absent,
+.turnNote {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--fg-muted);
   margin: 0;
+}
+
+/* The pane's own line on how a reply ended, in line with the reply above it. */
+.turnNote {
+  padding: 0 2px;
 }
 
 .transcript {
@@ -372,10 +378,16 @@
   stroke-width: 2.6;
 }
 
-.recordEntry[data-status="refused"] .lineStatus,
+.recordEntry[data-status="refused"]:not([data-dropped]) .lineStatus,
 .recordEntry[data-status="uncertain"] .lineStatus {
   background: var(--danger-dim);
   color: var(--danger);
+}
+
+/* Dropped by the person, or with the request: not done, and nothing broke. */
+.recordEntry[data-dropped] .lineStatus {
+  background: var(--bg-hover);
+  color: var(--fg-muted);
 }
 
 .recordEntry[data-status="running"] .lineStatus {
@@ -413,7 +425,7 @@
   white-space: normal;
 }
 
-.recordEntry[data-status="refused"] .lineNote,
+.recordEntry[data-status="refused"]:not([data-dropped]) .lineNote,
 .recordEntry[data-status="uncertain"] .lineNote {
   color: var(--danger);
 }

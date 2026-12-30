@@ -54,6 +54,23 @@ export function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Waits until the page was left and is looked at again, or until the signal
+ * ends. */
+export async function whenShownAgain(signal?: AbortSignal): Promise<void> {
+  if (document.visibilityState !== "hidden" && !signal?.aborted) {
+    await new Promise<void>((resolve) => {
+      const look = () => {
+        document.removeEventListener("visibilitychange", look);
+        signal?.removeEventListener("abort", look);
+        resolve();
+      };
+      document.addEventListener("visibilitychange", look);
+      signal?.addEventListener("abort", look);
+    });
+  }
+  await whenShown(signal);
+}
+
 /** Waits while nobody looks at the page, or until the signal ends. Answers
  * whether there was anything to wait for. */
 export function whenShown(signal?: AbortSignal): Promise<boolean> {

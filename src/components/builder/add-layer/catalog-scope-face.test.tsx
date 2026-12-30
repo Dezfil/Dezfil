@@ -99,7 +99,7 @@ describe("the catalog's filter across the browser's states", () => {
         "the server did not answer",
       ),
       empty: render({ world: { projects: PROJECTS, all: [] } }).includes(
-        "No tables yet. Import data first.",
+        "No tables yet",
       ),
     }).toEqual({ pending: true, failed: true, empty: true });
   });

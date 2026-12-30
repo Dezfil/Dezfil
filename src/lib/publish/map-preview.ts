@@ -3,11 +3,12 @@ import { reachableDatasetIds } from "@/lib/auth/reach";
 import type { AccountScope } from "@/lib/auth/scope";
 import { mapWithLayers, ownsMap, requireMap } from "@/lib/map-access";
 import { metadataDb } from "@/lib/metadata/db";
-import { getPublishedTheme, getViewerControls, listLayers, type PublishedTheme } from "@/lib/metadata/maps";
+import { getPublishedTheme, getViewerControls, listLayers, normalizeViewerControls, type PublishedTheme, type ViewerControls } from "@/lib/metadata/maps";
 import { previewEvaluation } from "@/lib/query/context";
 import { DatasetUnavailable } from "@/lib/query/engine-message";
 import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { privateTileAccess } from "@/lib/tiles/access";
+import { checkedViewerControls } from "./publish-body";
 import { assembleView, type PublishedView, type StoredPublication } from "./publish-service";
 import type { ReaderMap } from "./reader-requests";
 
@@ -29,10 +30,38 @@ export interface MapPreview extends PublishedView {
   unavailableLayers: string[];
 }
 
-/** The mode a draft is looked at in, as publishing takes it. */
-export function parsePreviewTheme(value: string | null): PublishedTheme | null {
-  if (value === null || value === "light" || value === "dark") return value;
-  throw new ApiError("invalid_request", `The "theme" parameter accepts "light" or "dark".`, 400);
+/** What a draft is looked at with: the settings that publishing it now would
+ * store. A setting that is null is one nobody stated. */
+export interface PreviewSettings {
+  theme: PublishedTheme | null;
+  viewerControls: ViewerControls | null;
+}
+const NOTHING_STATED: PreviewSettings = { theme: null, viewerControls: null };
+
+/** The settings a preview's address states, each accepted as publishing
+ * accepts it. */
+export function parsePreviewSettings(query: URLSearchParams): PreviewSettings {
+  const theme = query.get("theme"), controls = statedControls(query);
+  if (theme !== null && theme !== "light" && theme !== "dark") {
+    throw new ApiError("invalid_request", `The "theme" parameter accepts "light" or "dark".`, 400);
+  }
+  return { theme, viewerControls: controls && normalizeViewerControls(checkedViewerControls(controls)) };
+}
+
+/** The set of reader controls in an address, one parameter for each:
+ * `viewerControls[tilt]=false`. Written another way it is refused, since the
+ * page would come without the choice and not say so. */
+function statedControls(query: URLSearchParams): Record<string, unknown> | null {
+  const stated: [string, unknown][] = [];
+  for (const [name, value] of query) {
+    if (!name.startsWith("viewerControls")) continue;
+    const control = /^viewerControls\[(.*)\]$/.exec(name)?.[1];
+    if (control === undefined) {
+      throw new ApiError("invalid_request", `The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.`, 400);
+    }
+    stated.push([control, value === "true" ? true : value === "false" ? false : value]);
+  }
+  return stated.length > 0 ? Object.fromEntries(stated) : null;
 }
 
 interface Standing extends StoredPublication {
@@ -47,15 +76,15 @@ const reach = (scope: AccountScope): string => JSON.stringify([...reachableDatas
 
 /** The map as this person reaches it now, with its publication's settings: the
  * stored ones, or for a draft those that publishing it now would store. */
-function standing(scope: AccountScope, id: string, theme: PublishedTheme | null): Standing {
+function standing(scope: AccountScope, id: string, { theme, viewerControls: controls }: PreviewSettings): Standing {
   if (isTemplateDocumentId(id)) {
     const { layers, ...map } = mapWithLayers(scope, id);
-    return { map, layers, publishedTheme: theme, viewerControls: null, readersReach: true, revision: map.editRevision };
+    return { map, layers, publishedTheme: theme, viewerControls: controls, readersReach: true, revision: map.editRevision };
   }
   return metadataDb().transaction(() => {
     const map = requireMap(scope, id), layers = listLayers(id), live = map.publishToken !== null;
     const publishedTheme = live ? getPublishedTheme(id) : theme;
-    const viewerControls = live ? getViewerControls(id) : null;
+    const viewerControls = live ? getViewerControls(id) : controls;
     const revision = JSON.stringify([map, layers, publishedTheme, viewerControls, reach(scope)]);
     return { map, layers, publishedTheme, viewerControls, readersReach: ownsMap(scope, id), revision };
   })();
@@ -64,9 +93,9 @@ function standing(scope: AccountScope, id: string, theme: PublishedTheme | null)
 /** Assembles the preview, and again where the map or what the person may read
  * changed while it was drawn. Somebody who no longer reaches the map by then
  * is refused, whatever was drawn. */
-export async function previewMap(scope: AccountScope, id: string, theme: PublishedTheme | null, signal?: AbortSignal): Promise<MapPreview> {
+export async function previewMap(scope: AccountScope, id: string, settings: PreviewSettings, signal?: AbortSignal): Promise<MapPreview> {
   for (;;) {
-    const { readersReach, revision, ...stored } = standing(scope, id, theme);
+    const { readersReach, revision, ...stored } = standing(scope, id, settings);
     const missing = new Set<string>();
     const view = await assembleView({
       scope: previewEvaluation(scope, id),
@@ -74,7 +103,7 @@ export async function previewMap(scope: AccountScope, id: string, theme: Publish
       tileAccess: (layerId) => privateTileAccess(scope, layerId),
       refused: (layerId, error) => { if (!readersReach && error instanceof DatasetUnavailable) missing.add(layerId); },
     }, stored, () => {}, signal);
-    if (standing(scope, id, theme).revision !== revision) continue;
+    if (standing(scope, id, settings).revision !== revision) continue;
     return { ...view, unavailableLayers: view.layers.map((layer) => layer.id).filter((layerId) => missing.has(layerId)) };
   }
 }
@@ -90,7 +119,7 @@ export function asksPreview(body: Record<string, unknown>): boolean {
 /** The map for what a preview's page asks next, checked for the person again
  * by each request, before it reads and after. */
 export function previewReader(scope: AccountScope, id: string): ReaderMap {
-  const { map, layers } = standing(scope, id, null);
+  const { map, layers } = standing(scope, id, NOTHING_STATED);
   return { map, layers, scope: previewEvaluation(scope, id), confirm: () => { requireMap(scope, id); } };
 }
 

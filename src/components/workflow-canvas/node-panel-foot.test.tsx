@@ -67,7 +67,7 @@ describe("the node panel's parts", () => {
     await open("a");
     const body = form.one("[data-node-panel]").querySelectorAll("section").map((s) => s.getAttribute("aria-label"));
     expect(body).toEqual(["Inputs", "Parameters", "Output", "Run"]);
-    expect(form.all("h4").map((h) => h.textContent)).toEqual(["Inputs", "Parameters", "Output", "Would make"]);
+    expect(form.all("h4").map((h) => h.textContent)).toEqual(["Inputs", "Parameters", "Output", "Preview"]);
   });
 
   it("say what an input is for and nothing of the kinds it takes, which the picker says of what it refuses", async () => {

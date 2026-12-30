@@ -28,9 +28,12 @@ test("a day and an exact time read the same in every browser language", async ({
   for (const locale of ["en-US", "de-DE", "ja-JP"]) {
     seen.push(await inLanguage(browser, locale, async (reader) => {
       await reader.goto(`/tables/${TABLE}`);
-      const line = reader.locator("p").filter({ hasText: "last run" }).first();
-      await expect(line).toBeVisible();
-      const exact = (await line.innerText()).match(/last run (.+)$/)?.[1] ?? "";
+      const chip = reader.getByRole("button", { name: "updated just now" });
+      const hint = reader.getByRole("tooltip").filter({ hasText: /^\d{1,2} \S+ \d{4}, / });
+      await expect(hint).toBeHidden();
+      await chip.click();
+      await expect(hint).toBeVisible();
+      const exact = await hint.innerText();
       await reader.goto("/users");
       const own = reader.locator("button[aria-expanded]").filter({ has: reader.getByText("You", { exact: true }) });
       await expect(own).toHaveCount(1);

@@ -30,6 +30,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import {
   OVERTURE_FIXTURE_RELEASE,
   consumeExpected,
@@ -184,7 +185,7 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     await expect(dialog).toBeHidden({ timeout: 30_000 });
     // A REAL GeoParquet table landed and the builder added it as a layer.
     await expect(
-      page.getByRole("button", { name: new RegExp(overtureTable) }).first(),
+      page.getByRole("button", { name: new RegExp(layerNameFor(overtureTable)) }).first(),
     ).toBeVisible({ timeout: 30_000 });
     await expectMapChanged(page, preImport);
     const listed = await page.evaluate(async (name) => {
@@ -270,7 +271,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     // table — the points class of the recorded payload's six cafés; the
     // builder adds it as a layer the moment the import returns.
     await expect(
-      page.getByRole("button", { name: new RegExp(`${osmName}_points`) }).first(),
+      page.getByRole("button", { name: new RegExp(layerNameFor(`${osmName}_points`)) }).first(),
     ).toBeVisible({ timeout: 30_000 });
     const listed = await page.evaluate(async (name) => {
       const tables = (await (await fetch("/api/tables")).json()) as {
@@ -330,7 +331,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     await expect(dialog.locator("[data-disabled]")).toHaveCount(2);
     await importBtn.click();
     await expect(
-      page.getByRole("button", { name: new RegExp(`${customName}_points`) }).first(),
+      page.getByRole("button", { name: new RegExp(layerNameFor(`${customName}_points`)) }).first(),
     ).toBeVisible({ timeout: 30_000 });
     const customListed = await page.evaluate(async (name) => {
       const tables = (await (await fetch("/api/tables")).json()) as {

@@ -99,18 +99,65 @@
   font-size: 11px;
 }
 
+/* Never higher than the map: what does not fit scrolls inside, under a close
+   that stays where it is. */
 .popup {
   position: absolute;
   z-index: 6;
   transform: translate(-50%, calc(-100% - 14px));
+  display: flex;
   background: var(--surface-menu-fill-raised);
   backdrop-filter: var(--surface-menu-blur);
   border: var(--surface-menu-edge-strong);
   border-radius: var(--radius);
-  padding: 9px 26px 8px 10px;
   box-shadow: var(--surface-menu-shadow);
+  min-width: 176px;
   max-width: 300px;
-  font-size: 11px;
+  max-height: calc(100% - 28px);
+  font-size: var(--text-label);
+}
+
+.popupBody {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px 12px 10px;
+  border-radius: inherit;
+}
+
+.popupBody:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Beside the close, however long the two names are. */
+.popupHead {
+  padding-right: 20px;
+  overflow-wrap: anywhere;
+}
+
+.popupLayer,
+.popupTitle {
+  margin: 0;
+}
+
+.popupLayer {
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+
+.popupTitle {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fg);
+}
+
+.popupRows {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--divider);
 }
 
 .popupClose {
@@ -156,6 +203,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 170px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* On a small published page the name spans the top: the chip stands under it,
@@ -168,8 +216,8 @@
   transform: none;
 }
 
-:global(:is([data-viewer-small], [data-builder-phone])) .popup {
-  padding-right: 42px;
+:global(:is([data-viewer-small], [data-builder-phone])) .popupHead {
+  padding-right: 32px;
 }
 
 :global(:is([data-viewer-small], [data-builder-phone])) .popup[data-below] {

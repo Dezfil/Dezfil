@@ -4,6 +4,7 @@ import type { DataTable } from "@/components/api";
 import { PostgisProvenanceView } from "./PostgisProvenance";
 
 const table = {
+  source: "postgis",
   sourceParams: {
     connectionId: "c-deleted",
     connectionName: "Stored warehouse",
@@ -24,8 +25,8 @@ describe("PostGIS provenance connection reads", () => {
       <PostgisProvenanceView table={table} state={{ status: "ready", value: [] }} />,
     );
 
-    expect(failed).toContain("Snapshot of public.roads");
+    expect(failed).toBe("Copied from public.roads");
     expect(failed).not.toContain("Stored warehouse");
-    expect(deleted).toContain("Stored warehouse");
+    expect(deleted).toBe("Copied from public.roads in &quot;Stored warehouse&quot;");
   });
 });

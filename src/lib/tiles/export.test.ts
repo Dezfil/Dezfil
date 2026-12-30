@@ -49,6 +49,7 @@ const COLUMNS = ["name", "category", "riders"];
 
 type Feature = {
   type: string;
+  id?: number;
   geometry: { type: string } | null;
   properties: Record<string, unknown>;
 };
@@ -88,6 +89,18 @@ describe("tile export", () => {
     for (const f of features) {
       expect(Object.keys(f.properties)).toEqual(["name"]);
     }
+  });
+
+  it("numbers the places, apart from the layer's own fields", async () => {
+    const out = path.join(tileScratchDir(), "numbered.geojsonl");
+    const written = await exportGeoJsonSeq(testAccountScope(),
+      { sql: `SELECT name, 9 AS id, name AS "Place_Number", geometry FROM stations`, filters: [], geometryColumn: "geometry", columns: ["name", "id", "Place_Number"] },
+      out,
+    );
+    expect(written).toBe(4);
+    const features = await readSeq(out);
+    expect(features.map((f) => f.id).sort()).toEqual([1, 2, 3, 4]);
+    for (const f of features) expect(f.properties).toEqual({ name: f.properties.name, id: 9, Place_Number: f.properties.name });
   });
 
   it("applies the layer's filters before exporting", async () => {

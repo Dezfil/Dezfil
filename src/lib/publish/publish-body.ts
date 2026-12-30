@@ -58,7 +58,12 @@ function parseViewerControls(
   if (!("viewerControls" in body) || body.viewerControls === undefined) {
     return undefined;
   }
-  const stated = body.viewerControls;
+  return checkedViewerControls(body.viewerControls);
+}
+
+/** The one check of a stated control set, for publishing and for the look at
+ * a draft before it: neither takes what the other refuses. */
+export function checkedViewerControls(stated: unknown): Partial<ViewerControls> {
   if (typeof stated !== "object" || stated === null || Array.isArray(stated)) {
     invalid(`The "viewerControls" field must be a JSON object.`);
   }

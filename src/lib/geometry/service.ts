@@ -39,6 +39,7 @@ function readInspection(table: ReturnType<typeof requireGeometryTable>) {
 import { parseGeometryChoice, validateGeometryColumns } from "./choice";
 import { evaluateGeometry } from "./evaluate";
 import { measureGeometry, sampleGeometry } from "./preview";
+import { pairSuggestion } from "./pair-suggestion";
 import type { GeometryPreview } from "./types";
 
 export function previewGeometry(scope: AccountScope, name: string, expectedRevision: string, input: unknown, signal?: AbortSignal): Promise<GeometryPreview> {
@@ -56,6 +57,7 @@ export function previewGeometry(scope: AccountScope, name: string, expectedRevis
           tableId: table.id, revision: geometryRevision(table), choice,
           canApply: evaluated.issues.length === 0, issues: evaluated.issues,
           ...await measureGeometry(conn, evaluated), degreeCompatible: evaluated.degreeCompatible,
+          projectionSuggestion: await pairSuggestion(scope, conn, from, table, choice, INSPECT_PREVIEW_ROWS),
           sample: { rows: [], features: { type: "FeatureCollection", features: [] } },
         };
         const budget = new ResultBudget();

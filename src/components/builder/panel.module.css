@@ -43,6 +43,29 @@
   cursor: pointer;
 }
 
+/* What is set in a closed section: quiet, at the row's end, whole in a hint
+   where it is cut. */
+.sectionSet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+
+/* For a screen reader alone: it reads a row's parts as one name. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre;
+}
+
 .sectionHead:hover .sectionLabel {
   color: var(--accent);
 }

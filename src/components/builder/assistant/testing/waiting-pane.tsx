@@ -1,12 +1,14 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { vi } from "vitest";
+import type { AssistantContext } from "@/lib/assistant/context";
 import type { RunSnapshot, WaitingAction } from "@/lib/assistant/runs";
 import { HostEvent, installDomHost } from "@/components/testing/dom-host";
 import { DocumentEditorContext, type DocumentEditorPort } from "../../../document-editor-context";
 import { DocumentSequence } from "../../../document-sequence";
 import { AssistantPanel } from "../../AssistantPanel";
 import { conversation } from "../conversation-store";
+import type { PageFacts } from "../talking-about";
 
 /**
  * The assistant's pane on one page after another, over a made-up server that
@@ -16,6 +18,18 @@ import { conversation } from "../conversation-store";
 
 const PAIR = { model: "claude-sonnet-5", effort: "high", defaulted: { model: true, effort: true } };
 export const lines = (...events: object[]) => new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(""), { headers: { "content-type": "application/x-ndjson" } });
+/** A reply that comes in pieces, for as long as the test says. */
+export function streaming() {
+  let out!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(controller) { out = controller; } });
+  return {
+    response: new Response(body, { headers: { "content-type": "application/x-ndjson" } }),
+    say: (...events: object[]) => { for (const event of events) out.enqueue(new TextEncoder().encode(`${JSON.stringify(event)}\n`)); },
+    end: () => out.close(),
+    /** The connection goes, or the browser gave the request up. */
+    cut: () => out.error(new TypeError("network error")),
+  };
+}
 export const refusal = (code: string, message: string, status: number) => Response.json({ error: { code, message } }, { status });
 
 export function asked(id: string, mapId: string | null, over: Partial<WaitingAction> = {}): WaitingAction {
@@ -121,17 +135,20 @@ export function waitingPane(editor: DocumentEditorPort | null = null) {
   const type = async (text: string) => { await act(async () => { boxHandlers().onChange({ target: { value: text } }); }); };
   /** As the Send button does it. */
   const submit = async () => { await act(async () => { box().closest("form")!.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); }); };
+  /** A page as it is, with what it knows of itself. */
+  const show = async (context: AssistantContext, facts?: PageFacts, wait = true) => {
+    const page = context.page === "builder" ? context.mapId : context.page;
+    await act(async () => root.render(<DocumentEditorContext.Provider value={editor}>
+      <AssistantPanel key={page} context={context} facts={facts} onMutate={mutated} layerDataDownloads={{} as never} />
+    </DocumentEditorContext.Provider>));
+    if (wait) await settle();
+  };
   return {
-    server, host, container, mutated, settle, button, press, type, box, submit,
+    server, host, container, mutated, settle, button, press, type, box, submit, show,
     enter: async () => { await act(async () => { boxHandlers().onKeyDown({ key: "Enter", shiftKey: false, preventDefault() {} }); }); },
     /** Go to a map, or to a page that is none. */
     async open(page: string | null, wait = true) {
-      const context = page === null ? { page: "sql" as const, draft: "", selection: null, lastExecution: null }
-        : { page: "builder" as const, mapId: page, selectedLayerId: null };
-      await act(async () => root.render(<DocumentEditorContext.Provider value={editor}>
-        <AssistantPanel key={page ?? "sql"} context={context} onMutate={mutated} layerDataDownloads={{} as never} />
-      </DocumentEditorContext.Provider>));
-      if (wait) await settle();
+      await show(page === null ? { page: "sql", draft: "", selection: null, lastExecution: null } : { page: "builder", mapId: page, selectedLayerId: null }, undefined, wait);
     },
     async send(text: string, wait = true) {
       await type(text);

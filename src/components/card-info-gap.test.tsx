@@ -71,7 +71,7 @@ const flow = {
 } as unknown as WorkflowListing;
 const table = {
   name: "harbours", rowCount: 12, sizeBytes: 2048, geometryType: "POINT", geometryColumn: "geom",
-  createdAt: AT, importedAt: AT, updatedAt: AT, projectIds: [], source: { kind: "upload" },
+  createdAt: AT, importedAt: AT, updatedAt: AT, projectIds: [], source: "upload",
 } as unknown as TableListing;
 const project = (counts: Partial<ProjectOverview>) => ({
   id: "p", name: "Harbour study", note: null, updatedAt: AT, mapCount: 0, tableCount: 0, publishedMapCount: 0,

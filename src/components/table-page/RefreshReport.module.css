@@ -1,0 +1,43 @@
+/* The line under a table's name while it is refreshed. */
+
+.status {
+  font-size: var(--text-body);
+  color: var(--fg-muted);
+}
+
+/* The page's column has a gap; an empty region takes none of it. */
+.status:not(:has(.running)) {
+  height: 0;
+  margin-bottom: -14px;
+}
+
+.running {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+
+.running > :first-child {
+  flex: none;
+  margin-top: 2px;
+}
+
+.running > span:last-child {
+  min-width: 0;
+}
+
+.running b {
+  font-weight: 400;
+  color: var(--fg);
+}
+
+/* Said, not shown: the new data itself is what the page shows. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

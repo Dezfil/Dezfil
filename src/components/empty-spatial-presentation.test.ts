@@ -85,15 +85,15 @@ describe("the class-gated surfaces consume column-first state", () => {
 
 describe("zero-row and all-null agreement copy", () => {
   it.each([
-    "builder/drawer/ParameterForm.tsx",
+    "builder/drawer/RunFoot.tsx",
     "workflow-canvas/NodeForm.tsx",
-  ])("%s reads its preview's kind through the shared words", (file) => {
+  ])("%s says what it would make through the shared sentence", (file) => {
     const source = readFileSync(path.join(process.cwd(), "src/components", file), "utf8");
-    expect(source).toMatch(/resultKindWord\([^)]*\{ preview: true \}\)/);
+    expect(source).toContain("<MakesLine made={");
   });
 
   it("says there are no geometries to classify, not no rows", () => {
-    expect(resultKindWord("undetermined", null, { preview: true })).toBe("Geometry: no geometries to classify");
+    expect(resultKindWord("undetermined", null)).toBe("Geometry: no geometries to classify");
     const source = readFileSync(path.join(process.cwd(), "src/components/geometry-class.ts"), "utf8");
     expect(source.includes("no rows to classify")).toBe(false);
   });

@@ -83,6 +83,13 @@
   transition: background var(--dur-micro) ease;
 }
 
+/* The gallery's own icons carry no size: without one they draw 0 by 0. */
+.primary svg:not([width]) {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
 .primary:hover:not(:disabled) {
   background: var(--accent-bright);
   color: var(--on-accent);
@@ -755,6 +762,12 @@
   color: var(--warn);
 }
 
+.chipWarn > svg:first-child {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 /* ---- hover quick actions: one glass pill ---- */
 
 .acts {
@@ -1306,11 +1319,19 @@
 
 .chipDoor {
   cursor: pointer;
-  font: inherit;
   padding-right: 7px;
 }
 
-.chipDoor svg {
+/* The time as a chip: its hint opens with a press as well. */
+.chipTime {
+  cursor: pointer;
+}
+
+.chipTime:hover {
+  color: var(--fg);
+}
+
+.chipDoor > svg:last-child {
   width: 10px;
   height: 10px;
   margin-left: -1px;
@@ -1356,8 +1377,10 @@
 }
 
 /* Keyboard focus only: a click leaves focus on the chip, and a tooltip
-   that outlives its click stays drawn over the page below it. */
+   that outlives its click stays drawn over the page below it. A chip whose
+   press does nothing else opens its own, and closes it on the next one. */
 .chipDoorWrap:hover .tip,
+.chipDoorWrap[data-open] .tip,
 .chipDoorWrap:has(:focus-visible) .tip {
   opacity: 1;
   visibility: visible;

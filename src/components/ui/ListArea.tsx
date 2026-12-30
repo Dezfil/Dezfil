@@ -17,7 +17,8 @@ export interface NothingShown {
   /** What was typed into the search. It ends the heading in quotes, cut to
    * the line, and is not read out: it changes with every letter. */
   typed?: string;
-  sentence: string;
+  /** None where the heading says it all. */
+  sentence?: string;
   button?: { does: "add" | "all" | "again" | "clear"; says: string };
   /** The server's own words, for who opens them. */
   detail?: string | null;
@@ -174,7 +175,7 @@ function Words({ nothing: { heading, typed, sentence } }: { nothing: NothingShow
           )}
         </h2>
       )}
-      <p className={styles.sentence}>{sentence}</p>
+      {sentence !== undefined && <p className={styles.sentence}>{sentence}</p>}
     </>
   );
 }

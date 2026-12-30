@@ -15,7 +15,7 @@ import { maxIsochroneOrigins } from "./provider-capacities";
 export { maxIsochroneOrigins, ATTEMPTS_PER_ORIGIN } from "./provider-capacities";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
-import type { CompiledRun } from "./compile";
+import type { CompiledVerb } from "./compile";
 import { assumedCrsOf, columnsOf, inputTable, required, str } from "./compile-support";
 
 /**
@@ -199,7 +199,7 @@ export async function compileIsochrone(
   params: Record<string, unknown>,
   requireName: boolean,
   reads: DatasetScope = scope,
-): Promise<CompiledRun> {
+): Promise<CompiledVerb> {
   const label = operation.label;
   // First, because it is about the instance rather than the request. The
   // address is taken here, at admission, and kept to the run's end.
@@ -232,14 +232,14 @@ export async function compileIsochrone(
     // a request is made. The class is the catalog's declaration (E7).
     preview: {
       rowCount: (table.rowCount ?? 0) * bands.length,
+      // An origin the service cannot answer has no shape: the most there can be.
+      shapeCount: (table.rowCount ?? 0) * bands.length,
+      shapeType: "POLYGON",
+      counts: "declared",
       geometryType: "POLYGON",
       geometryColumn: "geom",
       geometry: "classified",
     },
-    // K7b: the warning is about whether the coordinates are trusted, and
-    // this is the verb where it matters most — a wrong guess hands the
-    // router a start somewhere else entirely.
-    assumedCrs: assumed,
     prepare: async (context) => {
       const staged = await stageIsochroneBatch(scope, {
         reads,

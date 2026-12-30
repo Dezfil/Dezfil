@@ -11,7 +11,7 @@ import { choiceLabel, LOOK_CARDS } from "./look-tab";
 import { FADE_MS, UNDO_MS } from "./save-unit";
 
 /**
- * Appearance: four cards of picture rows over the own-settings read and
+ * Appearance: four cards of picture rows and one of switches over the own-settings read and
  * write, the page's root following each pick at once, and Reset to Dezfil's default
  * at the heading row's right. The server is a fake that
  * keeps the look the way the own-settings operation does and answers
@@ -96,17 +96,17 @@ const button = (scope: HostElement, name: string) => scope.querySelectorAll("but
 const press = (scope: HostElement, name: string) => act(async () => { button(scope, name)!.click(); });
 const writes = () => requests.filter(request => request.method === "PATCH").map(request => request.body);
 const onRoot = () => Object.fromEntries(LOOK_KEYS.flatMap(key => {
-  const value = host.document.documentElement.getAttribute(`data-look-${key}`);
+  const value = host.document.documentElement.getAttribute(`data-look-${key.toLowerCase()}`);
   return value === null ? [] : [[key, value]];
 }));
 const saved = (id: string) => row(id).querySelectorAll('[role="status"]').map(element => element.textContent);
 const top = () => container.querySelector("[data-appearance-top]")!;
 /** What an earlier version stamped for the kinds of surface Liquid reached, or null. */
 const liquidOnRoot = () => host.document.documentElement.getAttribute("data-look-liquid");
-/** The eight picks at Dezfil's default: what a reset returns. */
+/** The nine picks at Dezfil's default: what a reset returns. */
 const PICKS_DEFAULT = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear",
+  transparency: "clear", layerPanel: "full",
 };
 /** The row of switches an earlier version showed under Liquid. */
 const KINDS = "set-liquid-panels";
@@ -114,10 +114,11 @@ const KINDS = "set-liquid-panels";
 const RETIRED_KINDS = { liquidChrome: "off", liquidCards: "on", liquidDialogs: "on" };
 
 describe("the Appearance tab", () => {
-  it("draws the four cards in order with the seven picture rows and no other, Color first, each pick marked", async () => {
+  it("draws the five cards in order with the seven picture rows and one switch, Color first, each pick marked", async () => {
     await open();
     expect(requests).toEqual([{ method: "GET", body: undefined }]);
-    expect(cards().map(section => section.querySelector("h2")!.textContent)).toEqual(["Color and contrast", "Panels and background", "Text", "Layout"]);
+    expect(cards().map(section => section.querySelector("h2")!.textContent)).toEqual(["Color and contrast", "Panels and background", "Text", "Layout", "Extras"]);
+    expect(container.querySelectorAll('[role="switch"]').map(element => element.getAttribute("aria-label"))).toEqual(["Short layer settings"]);
     const rows = container.querySelectorAll("[data-stack]");
     expect(rows.map(element => element.getAttribute("id"))).toEqual(["set-color", "set-contrast", "set-panels", "set-background", "set-typeface", "set-corners", "set-side-menu"]);
     expect(names("set-color")).toEqual(["Kelp", "Harbor", "Heather", "Slate"]);
@@ -408,7 +409,7 @@ describe("Panels, with Liquid in one recipe", () => {
     expect(picked("set-transparency")).toEqual(["Medium"]);
   });
 
-  it("returns the eight picks with Reset to Dezfil's default under Liquid, and Undo writes back what it changed", async () => {
+  it("returns the nine picks with Reset to Dezfil's default under Liquid, and Undo writes back what it changed", async () => {
     stored = { ...stored, panels: "liquid", ...RETIRED_KINDS } as Look;
     await open();
     await press(top(), "Reset to Dezfil's default");
@@ -418,6 +419,70 @@ describe("Panels, with Liquid in one recipe", () => {
     await settle();
     expect(writes()[1]).toEqual({ look: { color: "harbor", rail: "icons", panels: "liquid" } });
     expect(liquidOnRoot()).toBeNull();
+  });
+});
+
+describe("Extras, the switches", () => {
+  const ID = "set-layer-panel";
+  const toggle = () => row(ID).querySelector('[role="switch"]')! as HostElement & { checked: boolean };
+  const props = (element: HostElement) => {
+    const key = Object.keys(element).find(name => name.startsWith("__reactProps$"))!;
+    return (element as unknown as Record<string, Record<string, (event: unknown) => void>>)[key];
+  };
+  const turn = async (on: boolean) => { await act(async () => props(toggle()).onChange({ target: { checked: on } })); };
+
+  it("are off for an account that never picked, and say under the label what turning one on does", async () => {
+    await open();
+    expect(toggle().checked).toBe(false);
+    const about = row(ID).querySelector(`[id="${toggle().getAttribute("aria-describedby")}"]`)!;
+    expect(about.textContent).toBe("Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.");
+  });
+
+  it("reach the page at once, are kept at once, and go back with the card's Reset and its Undo", async () => {
+    await open();
+    holding = true;
+    await turn(true);
+    expect(onRoot()).toEqual({ color: "harbor", rail: "icons", layerPanel: "short" });
+    expect(writes()).toEqual([{ look: { layerPanel: "short" } }]);
+    expect(saved(ID)).toEqual([]);
+    await act(async () => { held.shift()!(); });
+    await settle();
+    holding = false;
+    expect(saved(ID)).toEqual(["Saved"]);
+    expect(toggle().checked).toBe(true);
+    await press(card("Extras"), "Reset to defaults: Extras");
+    await settle();
+    expect(writes().at(-1)).toEqual({ look: { layerPanel: "full" } });
+    expect(onRoot()).toEqual({ color: "harbor", rail: "icons" });
+    expect(toggle().checked).toBe(false);
+    await press(card("Extras"), "Undo reset to defaults: Extras");
+    await settle();
+    expect(stored.layerPanel).toBe("short");
+    expect(toggle().checked).toBe(true);
+    await turn(false);
+    await settle();
+    expect(writes().at(-1)).toEqual({ look: { layerPanel: "full" } });
+  });
+
+  it("go back with the page's Reset to Dezfil's default", async () => {
+    stored = { ...defaultLook(), layerPanel: "short" };
+    await open();
+    await press(top(), "Reset to Dezfil's default");
+    await settle();
+    expect(writes()).toEqual([{ look: PICKS_DEFAULT }]);
+    expect(onRoot()).toEqual({});
+    expect(toggle().checked).toBe(false);
+  });
+
+  it("stay as they were when the server refuses, with why in the row", async () => {
+    await open();
+    mode = "refuse";
+    await turn(true);
+    await settle();
+    expect(onRoot()).toEqual({ color: "harbor", rail: "icons" });
+    expect(stored.layerPanel).toBe("full");
+    expect(row(ID).textContent).toContain("Expected one of the offered choices.");
+    expect(saved(ID)).toEqual([]);
   });
 });
 
@@ -506,13 +571,14 @@ describe("the tab's words", () => {
   /** Every text and attribute value, the pictures' included. */
   const everything = () => [container.textContent,
     ...container.descendants().flatMap(element => [...element.attributes.values()])];
-  /** The only things the tab says: its titles, labels, choices and actions. */
+  /** The only things the tab says: its titles, labels, choices and actions, and what each switch does. */
   const SAYS = new Set([
+    ...LOOK_CARDS.flatMap(card => card.rows.flatMap(row => "about" in row ? [row.about] : [])),
     ...LOOK_CARDS.flatMap(card => [card.title, ...card.rows.flatMap(row => [row.label, ...lookChoices(row.key).map(value => choiceLabel(row.key, value))])]),
     "Reset to defaults", "Reset to Dezfil's default", "Undo", "Saved", "Preview", PREVIEW_CREDIT,
   ]);
   const holdsTheCopyRules = () => {
-    // No hint of any kind: no meta line, note or words after a control, and no tooltip.
+    // No hint of any kind: no meta line but a switch's own, no note or words after a control, and no tooltip.
     expect(said(container).filter(text => !SAYS.has(text))).toEqual([]);
     expect(container.descendants().filter(element => element.hasAttribute("data-hint") || element.hasAttribute("title"))
       .map(element => element.tagName)).toEqual([]);

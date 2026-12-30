@@ -1,7 +1,8 @@
 import type { GeometryFormat, GeometryRecord } from "@/lib/geometry-evidence";
 import { GeometryApiError, type GeometryClient } from "./client";
 import { openingChoice } from "./opening-choice";
-import { chooseProjection, previewable, requestChoice, setColumn, setFormat, swapPair, typeOtherCode } from "./projection";
+import { awaitsProjection } from "./derivations";
+import { chooseProjection, previewable, requestChoice, setColumn, setFormat, swapPair, takeSuggestion, typeOtherCode, withoutSuggestion } from "./projection";
 import type { GeometryInspection, GeometryPreview, GeometrySetResult, PanelChoice, SeedChoice } from "./types";
 
 export interface PreviewState {
@@ -31,6 +32,8 @@ export interface PanelState {
   mode: "first" | "change";
   /** The projection field is marked and holds no code (the native path). */
   marked: boolean;
+  /** Why the API's suggestion stands in the projection field, while it does. */
+  suggestedBecause: string | null;
   preview: PreviewState;
   applying: boolean;
   /** A stale revision is being re-read: Apply stays off until the new
@@ -49,7 +52,7 @@ export interface PanelController {
   getState(): PanelState;
   subscribe(listener: () => void): () => void;
   /** The page's hand-off after a successful apply; the page re-reads. */
-  configure(callbacks: { onApplied: (result: GeometrySetResult) => void; onOpen?: () => void }): void;
+  configure(callbacks: { onApplied: (result: GeometrySetResult) => void; onOpen?: () => void; onPlaced?: () => void }): void;
   /** Open on the dataset's facts as the page read them at that moment;
    * the assumed chip's door marks the projection field. */
   open(table: TableFacts, seed?: SeedChoice | null, options?: { markProjection?: boolean }): Promise<void>;
@@ -73,7 +76,7 @@ const IDLE: PreviewState = { status: "idle", key: null, answer: null, answerKey:
 
 export const CLOSED_STATE: PanelState = {
   phase: "closed", openError: null, inspection: null, choice: EMPTY_CHOICE, mode: "first", marked: false,
-  preview: IDLE, applying: false, rereading: false, refusal: null,
+  suggestedBecause: null, preview: IDLE, applying: false, rereading: false, refusal: null,
 };
 
 export const previewKey = (revision: string, choice: PanelChoice) => `${revision}|${JSON.stringify(requestChoice(choice))}`;
@@ -82,14 +85,14 @@ export const readableRows = (answer: GeometryPreview) => answer.sample.rows.filt
 
 /** Apply is on only with a successful, applicable preview for the current
  * choice and the read revision: a pending or failed preview inherits
- * nothing from an earlier one, the API's own verdict holds, and no sampled
- * row readable is off as drawn. */
+ * nothing from an earlier one, the API's own verdict holds, no projection is
+ * still to be chosen, and no sampled row readable is off as drawn. */
 export function applyEnabled(state: PanelState): boolean {
   const { preview, inspection, choice, applying, rereading, phase } = state;
   if (phase !== "open" || applying || rereading || inspection === null || preview.status !== "ready" || preview.answer === null) return false;
   const key = previewKey(inspection.revision, choice);
   return preview.answerKey === key && preview.key === key && preview.answer.revision === inspection.revision
-    && preview.answer.canApply && readableRows(preview.answer) > 0;
+    && preview.answer.canApply && !awaitsProjection(preview.answer) && readableRows(preview.answer) > 0;
 }
 
 const sentence = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -111,6 +114,12 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
   let table: TableFacts = { geometryColumn: null, crsAssumed: false };
   let onOpen = initialOnOpen;
   let onApplied: (result: GeometrySetResult) => void = () => {};
+  let onPlaced: () => void = () => {};
+  // Whether a projection was suggested or chosen since the panel opened, and
+  // whether its rows were shown for it. They are once: after that the person
+  // decides what they look at.
+  let decided = false;
+  let placed = false;
   const listeners = new Set<() => void>();
   let attempt = 0;
   // The generation of the panel's opening: every open, cancel and close advances it, so an
@@ -140,7 +149,18 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
     client.preview(name, inspection.revision, requestChoice(choice)).then(
       (answer) => {
         if (mine !== attempt) return;
+        const suggestion = answer.projectionSuggestion;
+        if (suggestion && suggestion.epsg !== null && choice.projection.kind === "implicit") {
+          decided = true;
+          set({ choice: takeSuggestion(choice, suggestion.epsg), marked: false, suggestedBecause: suggestion.reason });
+          refresh();
+          return;
+        }
         set({ preview: { status: "ready", key, answer, answerKey: key, answerRecord: record, message: null } });
+        if (decided && !placed && !awaitsProjection(answer) && readableRows(answer) > 0) {
+          placed = true;
+          onPlaced();
+        }
       },
       (error: unknown) => {
         if (mine !== attempt) return;
@@ -171,7 +191,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
 
   const change = (choice: PanelChoice, patch: Partial<PanelState> = {}) => {
     if (state.phase !== "open" || state.applying) return;
-    set({ choice, refusal: null, ...patch });
+    set({ choice: withoutSuggestion(choice), suggestedBecause: null, refusal: null, ...patch });
     refresh();
   };
 
@@ -180,6 +200,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
       table = facts;
       attempt += 1;
       const mine = ++generation;
+      decided = placed = false;
       set({ ...CLOSED_STATE, phase: "opening" });
       let inspection: GeometryInspection;
       try {
@@ -204,6 +225,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
     configure(callbacks) {
       onApplied = callbacks.onApplied;
       onOpen = callbacks.onOpen;
+      onPlaced = callbacks.onPlaced ?? (() => {});
     },
     open,
     async openByAddress(facts) {
@@ -225,9 +247,11 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
     chooseProjection(value) {
       // A chosen code answers the marked field; the mark returns
       // only through the API's own projection_required issue.
+      decided = true;
       change(chooseProjection(state.choice, value), { marked: false });
     },
     typeOtherCode(text) {
+      decided = true;
       change(typeOtherCode(state.choice, text));
     },
     async apply() {

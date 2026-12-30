@@ -4,7 +4,7 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { AssistantDoorProps } from "./assistant/AssistantDoor";
 import { useWaitsHere } from "./assistant/waiting-dot";
 import { BuilderAssistantPane, useBuilderAssistant } from "./assistant/BuilderAssistant";
-import type { PageFacts } from "./assistant/talking-about";
+import { builderFacts } from "./assistant/builder-context";
 import { RecipeDrawerHost, useBuilderStage } from "./drawer/host";
 import type { ToolsDoorState } from "./drawer/ToolsControl";
 import { PhoneSheetContext } from "./phone/room-for-card";
@@ -59,11 +59,6 @@ export function BuilderHelpers({
   layerDataDownloads: LayerDataDownloadPort;
 }) {
   const { drawer, slot, assistant, tools } = helpers;
-  // The chips' facts: the loaded map's name and the selected layer's,
-  // the same identities the context carries.
-  const facts: PageFacts | undefined = map
-    ? { page: "builder", mapName: map.name, selectedLayerName: map.layers.find((layer) => layer.id === selectedLayerId)?.name ?? null }
-    : undefined;
   return (
     <>
       <RecipeDrawerHost
@@ -81,7 +76,7 @@ export function BuilderHelpers({
           overlay={slot.overlay}
           onMutate={onMutate}
           layerDataDownloads={layerDataDownloads}
-          facts={facts}
+          facts={builderFacts(map, selectedLayerId)}
         />
       </PhoneSheetContext>
     </>

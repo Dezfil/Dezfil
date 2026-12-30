@@ -5,12 +5,15 @@ import type { AssistantContext } from "@/lib/assistant/context";
 import type { AssistantEvent } from "@/lib/assistant/loop";
 import type { RunSnapshot } from "@/lib/assistant/runs";
 import { readApiFailure } from "../../api";
-import { answeredElsewhere, type PaneFailure } from "./assistant-words";
-import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status } from "./assistant-turn-state";
+import { aboutOf, askAgain } from "./ask-again";
+import { NOT_STARTED, answeredElsewhere, type PaneFailure } from "./assistant-words";
+import { emptyTurn, historyOf, messageAfterFailure, originOf, receiveEvent, type LiveTurn, type Status, type Turn } from "./assistant-turn-state";
 import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
 import { failed, json, RequestError, runPath, unanswered } from "./assistant-transport";
+import { isSecondPress } from "./second-press";
+import type { PageFacts } from "./talking-about";
 import { useAssistantRecovery } from "./use-assistant-recovery";
 import { useWaitingTurns } from "./use-waiting-turns";
 import type { InsertOutcome } from "./ProposalBlock";
@@ -29,7 +32,7 @@ import { CONTINUING, TURN_STARTED, eventAnnouncements } from "./turn-announcemen
  * abandonment while a card waits, which settles the run with the parked action
  * not done; the person then writes a new message. The pane no longer sends while
  * a card waits, so supersession stays the API's for headless clients. */
-export function useAssistantTurn(context: AssistantContext | undefined, onMutate: () => void) {
+export function useAssistantTurn(context: AssistantContext | undefined, onMutate: () => void, facts?: PageFacts) {
   const editor = useContext(DocumentEditorContext);
   const refreshAfterRecovery = useCallback(() => { if (!editor) onMutate(); }, [editor, onMutate]);
   const store = conversation;
@@ -80,7 +83,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   useWaitingTurns({
     here, settled, input,
     putOnView: (receipt) => { store.active = store.turnOf(receipt.id); void applyReceipt(receipt, { silent: true }); },
-    unknown: (runId) => { lose(runId, true); },
+    unknown: (runId) => { lose(runId, { silent: true }); },
     // The document's own queue adopts the change before any later edit.
     refresh: () => { if (editor) void editor.turn(async () => {}).catch(() => {}); else onMutate(); },
   });
@@ -103,9 +106,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const current = store.active!;
     store.set({ recoveryId: current.id });
     const controller = new AbortController(); store.flight = controller;
-    /** The route answered this submission with a refusal of its own, so the
-     * person has been told why. */
-    let reported = false;
+    /** Why the route itself refused this, for the read below to place. */
+    let reported: PaneFailure | null = null;
     /** The person's answer was sent, and nothing has said yet that it came. */
     let answering = false;
     try {
@@ -124,19 +126,24 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       if (!response.ok) {
         const failure = await readApiFailure(response);
         if (failure.code === "stale_revision") editor?.sequence.halt();
-        reported = true;
         // Refused before anything took it. That it was answered already does
         // not say by whom.
         if (approves && !again && response.status < 500 && !answeredElsewhere(failure.code)) store.approving(current.id, false);
         if (response.status < 500) answering = false;
-        if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: { code: failure.code, message: failure.message } } });
+        const refused = { code: failure.code, message: failure.message };
+        if (payload.resolution && answeredElsewhere(failure.code)) store.set({ answerRefused: { runId: current.id, failure: refused } });
+        else {
+          reported = refused;
+          // The card stands until its record is read, so the reason stands with it.
+          if (payload.resolution) store.set({ error: refused });
+        }
         throw new RequestError(failure.code, failure.message, response.status);
       }
       // The provisional message stays where it was sent; the turn's own
       // text, actions and card start empty. The pair this submission bound
       // stays with it, so the run keeps it from the moment it starts and
       // not only from the receipt that settles it (PR).
-      if (fresh) replace({ ...emptyTurn(), message: current.message, origin: current.origin, mapId: current.mapId, runId: current.id,
+      if (fresh) replace({ ...emptyTurn(), message: current.message, origin: current.origin, mapId: current.mapId, about: current.about, runId: current.id,
         ...(store.get().live.choice ? { choice: store.get().live.choice } : {}) });
       else replace({ ...store.get().live, pending: null });
       answering = false;
@@ -164,22 +171,20 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
           if (next.pending && event.type === "confirm_required") store.waits({ ...next.pending, mapId: current.mapId ?? null, message: current.message });
           // The region hears each event as it is applied, whatever the render cadence.
           store.announce(...eventAnnouncements(next, event));
-          if (event.type === "error") store.set({ error: { code: event.code, message: event.message, ...(event.detail ? { detail: event.detail } : {}) } });
         }
       }
-    } catch (e) {
+    } catch {
       // The action may have run. Its card comes back only when the record says
       // that it waits still, never for a second press in the dark.
       if (answering) replace({ ...store.get().live, pending: null });
-      // Why an answer was not taken stands in its own turn already.
-      if (store.get().answerRefused?.runId !== current.id) store.set({ error: failed(e, "The assistant connection was interrupted.") });
     } finally {
       if (store.flight === controller) store.flight = null;
     }
     // A closed stream does not prove completion. Always reconcile with the
     // server-owned receipt, including a stream lost before its first event.
-    try { await readOutcome(current.id, reported); }
-    catch (e) { store.set({ error: failed(e, "Check the request outcome to recover this turn.") }); }
+    // What broke is the receipt's to say, once and in its own turn.
+    try { await readOutcome(current.id, { reported, cut: controller.signal.aborted }); }
+    catch (e) { store.set({ error: reported ?? failed(e, "Check the request outcome to recover this turn.") }); }
   }, [applyReceipt, readOutcome, replace, store, editor]);
 
   /** The flight's end, read through a ref: it is defined with Stop below. */
@@ -207,24 +212,21 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       if (!settled) {
         const { active } = store;
         if (fresh && active) {
-          // Never sent: the words go back to the box, before a card that waits
-          // here takes their place in the transcript, and their request's
-          // place is free again.
-          replace(emptyTurn()); store.set({ input: active.message }); store.active = null;
+          // Never sent: the words go back, before a card that waits here
+          // takes their place in the transcript, and their request's place is
+          // free again.
+          store.giveBack(active.message); store.active = null;
           void json(runPath(active.id), { method: "DELETE" }).catch(() => {});
         }
         afterFlightRef.current();
       }
     }
-  }, [editor, replace, streamUnordered, store]);
-  /** Send these words as the person's message; the input's are the
-   * default, an entry chip's the other way in. */
-  const submitText = useCallback(async (text: string) => {
-    const message = text.trim();
-    // A parked turn takes no message (the field ruling): Stop first.
-    if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
+  }, [editor, streamUnordered, store]);
+  /** Send a message about `subject`: the page as it is, or, where a failed
+   * question is asked again, what that one was about. */
+  const send = useCallback(async (message: string, subject: AssistantContext | undefined) => {
     store.hold(); store.noCardYet(); store.set({ error: null, answerRefused: null, announcements: [TURN_STARTED] });
-    const origin = originOf(context);
+    const origin = originOf(subject), about = aboutOf(subject, facts);
     // The message enters the transcript at once, while the reservation is
     // still out; the draft clears with it. History is composed from the
     // settled list alone, so the message reaches the model once, as the
@@ -239,31 +241,53 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     const offered = status?.enabled ? status.models ?? [] : [];
     const remembered = reconcile(offered, modelChoice.get(), instanceModel);
     const bound = boundFor(remembered, instanceModel);
-    replace({ ...emptyTurn(), message, origin, mapId: here, ...(bound ? { choice: bound } : {}) });
-    store.set({ input: "" });
+    replace({ ...emptyTurn(), message, origin, mapId: here, about, ...(bound ? { choice: bound } : {}) });
     const reserving = new AbortController(); store.flight = reserving;
     let handedOff = false;
     try {
       const reservation = await json<RunSnapshot>("/api/assistant/runs", { method: "POST", signal: reserving.signal });
-      store.active = { id: reservation.id, message, origin, mapId: here };
+      store.active = { id: reservation.id, message, origin, mapId: here, about };
       replace({ ...store.get().live, runId: reservation.id });
       const history = historyOf(store.get().turns);
       handedOff = true;
-      await stream({ runId: reservation.id, message, history, ...(context ? { context } : {}), ...choicePayload(remembered) }, true);
+      await stream({ runId: reservation.id, message, history, ...(subject ? { context: subject } : {}), ...choicePayload(remembered) }, true);
     } catch (e) {
-      // No run was reserved: the provisional message goes back to the
-      // draft, so the words stand in one place and a retry is deliberate.
-      if (messageAfterFailure(store.active, message) === "draft") { replace(emptyTurn()); store.set({ input: message }); }
-      store.set({ error: failed(e, "The request couldn't be reserved.") });
+      // No run was reserved: the provisional message goes back to where it
+      // came from, so the words stand in one place and a retry is deliberate.
+      if (messageAfterFailure(store.active, message) === "draft") store.giveBack(message);
+      // Stopped, or the page left: a browser has words of its own for that.
+      if (reserving.signal.aborted) store.say(NOT_STARTED); else store.set({ error: failed(e, "The request couldn't be reserved.") });
     }
     finally { if (store.flight === reserving) store.flight = null; if (!handedOff) afterFlightRef.current(); }
-  }, [context, here, replace, status, store, stream]);
+  }, [facts, here, replace, status, store, stream]);
+  /** Send these words as the person's message; the input's are the
+   * default, an entry chip's the other way in. */
+  const submitText = useCallback(async (text: string) => {
+    const message = text.trim();
+    // A parked turn takes no message (the field ruling): Stop first.
+    if (!message || store.locked || store.get().recoveryId || store.get().live.pending) return;
+    store.replaced = null; store.set({ input: "" });
+    await send(message, context);
+  }, [context, send, store]);
+  const offered = askAgain(state, context, facts) !== null;
+  /** Ask the failed question again, in its reply's place. Decided afresh at
+   * the press, from what is true then, and the reply leaves the conversation
+   * before the history is composed, so the question is in neither twice. What
+   * stands in the box is not touched. */
+  const tryAgain = useCallback(async () => {
+    const again = store.locked || isSecondPress() ? null : askAgain(store.get(), context, facts);
+    if (!again) return;
+    store.pressed = performance.now();
+    store.replaced = again.failed; store.set({ turns: again.rest });
+    await send(again.message, again.context);
+  }, [context, facts, send, store]);
   const submit = useCallback(() => submitText(input), [input, submitText]);
   /** A press answers the question it was made on: if another one stands there
    * by now, nothing is sent. */
   const resolve = useCallback(async (actionId: string, approved: boolean) => {
     const pending = store.get().live.pending;
     if (pending?.id !== actionId || store.locked) return;
+    store.pressed = performance.now();
     store.hold(); store.set({ error: null, answerRefused: null });
     store.announce(CONTINUING);
     store.active = store.turnOf(pending.runId);
@@ -275,7 +299,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const abandon = useCallback(async (runId: string) => {
     if (store.locked) return;
     const { live } = store.get();
-    store.hold(); store.set({ error: null });
+    store.hold(); store.set({ error: null }); store.stopping(runId);
     store.stoppedPending = live.runId === runId && live.pending ? live.pending.id
       : store.remembered.find((turn) => turn.runId === runId)?.actionId ?? null;
     store.active = store.turnOf(runId);
@@ -303,7 +327,8 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
     if (live.pending && !busy) return abandon(live.pending.runId);
     const id = store.active?.id ?? null;
     store.stopAfterFlight = id;
-    if (id && !live.pending) void json(`${runPath(id)}/cancel`, { method: "POST" }).catch(() => {});
+    if (id) store.stopping(id);
+    if (id && !live.pending) store.cancelling = json<RunSnapshot>(`${runPath(id)}/cancel`, { method: "POST" }).then((record) => store.cancelAnswered(record), () => null);
     store.flight?.abort();
   }, [abandon, store]);
   /** A Stop kept while a flight was under way runs as soon as its request is
@@ -326,7 +351,12 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
   const markInserted = useCallback((runId: string, index: number, outcome: InsertOutcome) => {
     store.set((s) => ({ turns: s.turns.map((t) => t.role === "assistant" && t.runId === runId ? { ...t, inserted: { ...t.inserted, [index]: outcome } } : t) }));
   }, [store]);
+  /** The red box of a failed reply goes, by its × or because the key that was
+   * refused has been replaced. */
+  const forgetFailure = useCallback((of: (turn: Turn) => boolean) => {
+    store.set((s) => ({ turns: s.turns.map((t) => t.failure && of(t) ? { ...t, failure: undefined, about: undefined } : t) }));
+  }, [store]);
   return { status, statusFailed, setStatusFailed, setStatusAttempt, turns, input, setInput, busy, phase, announcements,
     live, streaming: live.segment !== undefined, error, setError,
-    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), markInserted };
+    submit, submitText, resolve, recoveryId, recover, stop, waitingUnread, answerRefused, forgetRefusal: () => store.set({ answerRefused: null }), forgetFailure, tryAgain: offered ? tryAgain : undefined, markInserted };
 }

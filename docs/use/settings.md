@@ -2,8 +2,8 @@
 title: "Your settings"
 summary: "Change your look, light or dark, how your lists are laid out and sorted, and your name, picture, email and password."
 read_when:
-  - "you want another color, typeface, background or panel style, or the side menu always open"
-  - "you want the dark theme"
+  - "you want the dark theme, another color, typeface, background or panel style, or the side menu always open"
+  - "a layer's settings in the map builder are too long, and you want only what fits the layer"
   - "you want your maps, data, workflows or projects as a list, or sorted another way"
   - "you want to change your display name, picture, email or password"
   - "you want to know which choices follow you to another browser"
@@ -28,7 +28,7 @@ You should see the whole workspace take the new color at once, and **Saved** bes
 
 Above the cards, **Preview** shows a small builder over a map in your look. It stays in sight as you scroll, so you see what a pick does to the cards and panels over a map.
 
-There is no Save button: each pick is kept the moment you click it. Every row works the same way, and its first choice is Dezfil's default.
+There is no Save button: each pick is kept the moment you click it. Every row works the same way, and its first choice is Dezfil's default. A switch starts off.
 
 | Card | Row | Choices | What it changes |
 |---|---|---|---|
@@ -40,6 +40,7 @@ There is no Save button: each pick is kept the moment you click it. Every row wo
 | **Text** | **Typeface** | **Inter**, **System** | The face of everything you read: Inter, or your computer's own. Identifiers and values keep the mono face. |
 | **Layout** | **Corners** | **Rounded**, **Soft** | The rounded edges of cards, fields, buttons and panels. **Soft** is tighter. |
 | | **Side menu** | **Opens on hover**, **Always open**, **Icons only** | How the side menu opens: when your pointer or focus rests on it, always open with labels, or icons only. |
+| **Extras** | **Short layer settings** | Off, on | [How much of a layer's settings](#show-less-of-a-layers-settings) the map builder shows at first. |
 
 To go back, click **Reset to defaults** at the top right of a card. It shows while one of the card's rows differs from the default, and returns every row of the card, **Transparency** too while it is out of sight.
 
@@ -48,6 +49,15 @@ To go back, click **Reset to defaults** at the top right of a card. It shows whi
 Either reset turns into **Undo** for six seconds, and stays while your pointer or focus rests on it.
 
 People who open your published maps see Dezfil's default look, whatever you picked.
+
+### Show less of a layer's settings
+
+A layer's panel in the map builder shows every visualization type and opens every section. For a shorter one, turn on **Short layer settings** in the **Extras** card. A map open in another tab of the same browser follows at once. With it on:
+
+- **Visualization** leaves out the types the layer's data rules out, and says why: **The other types need points.** or **Arc and Line need an origin and a destination.** A type that is off only because the layer draws as map tiles stays, grayed out.
+- **Visualization** and the section with the layer's color start open, and the others start closed. A closed section says what is set, such as **Single color, 1.2** for an outline or **Automatic** for a tooltip.
+
+A section you open or close yourself stays that way for that layer until you reload the page.
 
 ## Switch between light and dark
 
@@ -146,7 +156,7 @@ Your SQL draft and query history stay in each browser too, as [Query with SQL](s
 
 **The card asks for more characters, or says "This password is too common. Choose a different one."** Choose a longer password that is less common.
 
-**Another browser shows another theme or look.** The theme belongs to each browser: click the theme button there. A page already open takes your new look when you reload it.
+**Another browser shows another theme or look.** The theme belongs to each browser: click the theme button there. A page already open takes your new look when you reload it. **Short layer settings** is the exception: a map open in another tab of the same browser takes it at once.
 
 **The card says "The file is an SVG image. Choose a still JPEG, PNG or WebP image."** Dezfil keeps still JPEG, PNG and WebP pictures only, never an SVG, a GIF or an animated image. Save the picture as a JPEG or PNG and choose it again. Your picture stays as it was.
 

@@ -29,6 +29,15 @@
   --grp-statistics: #c26588;
   /* Derived tables and their workflow folders share one source hue. */
   --source-operation: #7a5cc4;
+  /* The dot before the word of a table's source: tones that can be told
+     apart from each other and from the violet of a result. */
+  --source-dot-upload: #777b85;
+  --source-dot-overture: #b5610c;
+  --source-dot-osm: #5b8900;
+  --source-dot-postgis: #1d5c7f;
+  --source-dot-url: #1258ce;
+  --source-dot-sketch: #a82a7c;
+  --source-dot-template: #007c67;
   /* PostGIS keeps its own mark's blue across the source chooser and the
      connection surfaces; component styles mix the tile wash from this hue. */
   --source-postgis: #336791;
@@ -187,6 +196,15 @@
   --entry-pane-mark: #e9ecf3;
   --entry-pane-text: #d3d9de;
   --entry-pane-muted: #849595;
+
+  --source-operation: #8364d0;
+  --source-dot-upload: #858b93;
+  --source-dot-overture: #e07a1c;
+  --source-dot-osm: #a9d653;
+  --source-dot-postgis: #9bd0ee;
+  --source-dot-url: #5f9bfa;
+  --source-dot-sketch: #e566b2;
+  --source-dot-template: #1cbda4;
 
   --bg: #0b0e14;
   --bg-panel: #10141d;
@@ -616,6 +634,14 @@ button:disabled {
   --health-ok-dim: rgba(13, 125, 92, 0.12);
   --health-ok-wash: #e2f2ec;
   --on-health-ok: #ffffff;
+  --source-operation: #7a5cc4;
+  --source-dot-upload: #777b85;
+  --source-dot-overture: #b5610c;
+  --source-dot-osm: #5b8900;
+  --source-dot-postgis: #1d5c7f;
+  --source-dot-url: #1258ce;
+  --source-dot-sketch: #a82a7c;
+  --source-dot-template: #007c67;
   --graticule: rgba(31, 44, 62, 0.05);
   --verb-get: #1e7a52;
   --verb-post: #2f66cc;
