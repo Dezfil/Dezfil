@@ -42,7 +42,7 @@ In the builder you add datasets or SQL queries as layers and style each one, the
 
 ## Data
 
-![The Data page: the search box, the source chips Files and Templates with their counts, and the cards of the datasets, with a workflow's outputs folded into one card](../images/start/what-is-dezfil-data.webp)
+![The Data page: the search box, the source chips Upload and Template with their counts, and the cards of the datasets, with a workflow's outputs folded into one card](../images/start/what-is-dezfil-data.webp)
 
 **Data** holds your datasets, from files such as CSV, GeoJSON or Shapefiles, a link, Overture Maps, OpenStreetMap or PostGIS. Open one to see its rows and its map. See [Import data](../use/import-data.md).
 

@@ -27,6 +27,7 @@ interface Connection {
   database: string;
   username: string;
   ssl: boolean;
+  sslVerify: boolean;
   createdAt: string;
   status: "connected" | "failing" | "no_postgis" | "not_checked_lately" | "never_checked";
   lastCheckedAt: string | null;
@@ -65,6 +66,7 @@ const connected = (overrides: Partial<Connection> = {}): Connection => ({
   database: "mobility",
   username: "dezfil_ro",
   ssl: true,
+  sslVerify: false,
   createdAt: CREATED_AT,
   status: "connected",
   lastCheckedAt: CHECKED_AT,
@@ -181,6 +183,7 @@ async function installFixture(
           database: String(body.database),
           username: String(body.username),
           ssl: Boolean(body.ssl),
+          sslVerify: Boolean(body.sslVerify),
           createdAt: "2026-08-31T08:00:00.000Z",
           lastCheckedAt: "2026-08-31T08:00:00.000Z",
         });

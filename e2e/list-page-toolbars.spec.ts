@@ -151,7 +151,7 @@ const PAGES: PageSpec[] = [
     emptyMark: "No data yet",
     ghost: /^Add data Upload a file/,
     grid: true,
-    // A CSV upload: the first item legitimately introduces the Files chip.
+    // A CSV upload: the first item legitimately introduces the Upload chip.
     seedOne: async (page, n) => {
       await seedCsv(page, `lpt_${n}_${runId}`, CSV);
     },
@@ -529,7 +529,7 @@ test("with items the card is still the grid's first cell, the row keeps its orde
   }
 });
 
-test("the Data page's source chips still follow what it holds: none at zero, Files once a CSV is there (a guard)", async ({
+test("the Data page's source chips still follow what it holds: none at zero, Upload once a CSV is there (a guard)", async ({
   page,
   context,
 }) => {
@@ -568,7 +568,7 @@ test("the Data page's source chips still follow what it holds: none at zero, Fil
   ).toBeVisible();
   const withCsv = await chips();
   expect(withCsv[0], "All stays first").toBe("All");
-  expect(withCsv, "a CSV introduces the Files chip").toContain("Files");
+  expect(withCsv, "a CSV introduces the Upload chip").toContain("Upload");
 });
 
 test("Connections has a search that narrows by name and the reference's sort, from zero, by keyboard", async ({
