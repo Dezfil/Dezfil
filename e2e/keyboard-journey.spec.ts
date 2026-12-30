@@ -47,6 +47,9 @@ async function tabTo(
       .evaluate((el) => el === document.activeElement)
       .catch(() => false);
     if (focused) return;
+    // Past the last stop the window takes the focus anew, and the page is
+    // hidden until the server has named the account: nothing to walk then.
+    await page.waitForFunction(() => !document.documentElement.hidden);
     await page.keyboard.press(key);
   }
   throw new Error(

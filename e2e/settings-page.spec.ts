@@ -406,7 +406,7 @@ test.describe("the Settings page", () => {
     expectQuiet(errors);
   });
 
-  test("a member's column holds Account, API & MCP, Appearance and General only, the admins' tabs' addresses open Account, and the search finds nothing beyond them", async ({ browser, request, baseURL }) => {
+  test("a member's column holds Account, API & MCP, Assistant, Appearance and General only, the admins' tabs' addresses open Account, and the search finds nothing beyond them", async ({ browser, request, baseURL }) => {
     const people: Person[] = [];
     try {
       const member = await invitePerson(browser, request, baseURL!, "Member", runTag());
@@ -419,7 +419,7 @@ test.describe("the Settings page", () => {
       page.on("request", sent => { if (new URL(sent.url()).pathname === SETTINGS) configurationReads.push(sent.url()); });
       await page.goto("/settings/general");
       const links = column(page).getByRole("link");
-      await expect(links).toHaveText(["Account", "API & MCP", "Appearance", "General"]);
+      await expect(links).toHaveText(["Account", "API & MCP", "Assistant", "Appearance", "General"]);
       await expect(column(page).getByRole("link", { name: "Users" })).toHaveCount(0);
       await expect(card(page, "Instance").getByLabel("Instance name", { exact: true })).toBeDisabled();
       await expect(card(page, "Instance")).toContainText("Only admins can change the instance name.");
@@ -440,7 +440,7 @@ test.describe("the Settings page", () => {
         await page.goto(address);
         await expect(page).toHaveURL(new URL("/settings/account", baseURL).href);
         await expect(card(page, "Account")).toBeVisible();
-        await expect(column(page).getByRole("link")).toHaveText(["Account", "API & MCP", "Appearance", "General"]);
+        await expect(column(page).getByRole("link")).toHaveText(["Account", "API & MCP", "Assistant", "Appearance", "General"]);
       }
 
       const field = page.getByRole("searchbox", { name: "Search settings" });

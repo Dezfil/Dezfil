@@ -1081,7 +1081,7 @@ test("the Data Explorer never leaves a blank result area on zero matches", async
 
   // Search + source-filter combination, list then grid view.
   const chips = page.getByRole("group", { name: "Filter tables" });
-  await chips.getByRole("button", { name: /^Files/ }).click();
+  await chips.getByRole("button", { name: /^Upload/ }).click();
   await expect(noResults).toBeVisible();
   await page.getByRole("button", { name: "Grid view", exact: true }).click();
   await expect(noResults).toBeVisible();
