@@ -106,6 +106,34 @@ test.describe("account entry", () => {
     } finally { await touch.close(); }
   });
 
+  test("a page with a # in its address goes to the sign-in page when its session ends, and comes back on Back", async ({ page, baseURL, playwright }) => {
+    const signIn = async () => {
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    };
+    const settings = page.getByRole("heading", { name: "Settings", level: 1 });
+    await page.goto("/settings/system");
+    await signIn();
+    await expect(settings).toBeVisible();
+    await page.goto("/settings/system#sys-renderer");
+    await expect(settings).toBeVisible();
+    await page.getByRole("navigation", { name: "Product navigation" }).getByRole("link", { name: "Maps", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Maps", level: 1 })).toBeVisible();
+    await page.goBack();
+    await expect(settings).toBeVisible();
+    await expect(page).toHaveURL(new URL("/settings/system#sys-renderer", baseURL).href);
+    // Signed out in another program, which this page hears of by its next question.
+    const cookie = await storedSession(page);
+    const elsewhere = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { origin: new URL(baseURL!).origin, cookie: `${cookie.name}=${cookie.value}` } });
+    try { expect((await elsewhere.post("/api/auth/sign-out")).ok()).toBe(true); } finally { await elsewhere.dispose(); }
+    await page.evaluate(() => { void fetch("/api/settings").catch(() => {}); });
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page).toHaveURL(url => url.pathname + url.search === "/sign-in?next=%2Fsettings%2Fsystem");
+    await signIn();
+    await expect(page).toHaveURL(new URL("/settings/system", baseURL).href);
+  });
+
   test("an unused hand-over link replaces a different account's signed-in browser", async ({ page, baseURL, playwright }) => {
     await page.goto("/sign-in");
     await page.getByLabel("Email", { exact: true }).fill(email);

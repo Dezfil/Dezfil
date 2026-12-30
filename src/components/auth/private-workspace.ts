@@ -1,5 +1,6 @@
 import { ACCOUNT_CHANGED_EVENT, ACCOUNT_STORAGE_KEY, closePrivateState, openPrivateState } from "./private-state";
 import { privateFetch } from "./private-fetch";
+import { loadAnew } from "./load-anew";
 import { endTraversalsWith, traversalKept, traversalTaker } from "./kept-traversals";
 import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
 import { forgetReloadsSoon, waitBeforeReload } from "./reload-count";
@@ -79,9 +80,9 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     // A page holding unsaved work must not ask to stay: what it held is gone.
     window.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
     const wait = waitBeforeReload();
-    if (!wait) { window.location.replace(window.location.href); return; }
+    if (!wait) { loadAnew(); return; }
     say(true); conceal();
-    again = setTimeout(() => { window.location.replace(window.location.href); }, wait);
+    again = setTimeout(loadAnew, wait);
   };
   /** A Back or Forward nobody keeps, or one a page let go: the document
    * reloads at the address the browser shows. Nothing is torn down first,
@@ -90,7 +91,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
    * can still step again. The page hides as the document goes (pagehide). */
   const traverse = () => {
     if (stopped) return;
-    window.location.replace(window.location.href);
+    loadAnew();
   };
   const guarded = privateFetch(accountId, window.location.origin, transport, lifetime.signal, reload);
   window.fetch = guarded;
