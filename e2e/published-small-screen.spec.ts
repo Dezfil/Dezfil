@@ -482,6 +482,29 @@ test("the notes of what is wrong stand beside the buttons, to be read, and cover
   }
 });
 
+test("the card on a missing layer keeps to its room in the smallest frames, and all of it can be reached", async ({ browser, baseURL }) => {
+  for (const frame of [{ width: 358, height: 480 }, { width: 400, height: 300 }]) {
+    const page = await reader(browser, baseURL!, frame);
+    for (const kind of ["legend", "bare"] as const) {
+      const at = `${kind} at ${frame.width} × ${frame.height}`;
+      await page.route(`**/api/published/${maps[kind].token}`, async (route) => {
+        const response = await route.fetch();
+        const view = await response.json();
+        view.layers.push({ ...view.layers[0], id: "slow", name: "Rivers and the land between them", inLegend: false, liveFilters: [], render: { layerId: "slow", ok: false, error: { code: "query_timeout", message: "failed" } } });
+        await route.fulfill({ response, json: view });
+      });
+      const parts = await openView(page, maps[kind].token, "?embed=1");
+      expect(named(parts, "failure"), at).toBeTruthy();
+      expect.soft(covering(parts), at).toEqual([]);
+      expect.soft(offScreen(parts, frame), at).toEqual([]);
+      const again = page.locator("[data-layer-retry]");
+      await again.scrollIntoViewIfNeeded();
+      await expect(again, at).toBeInViewport();
+      expect(await page.evaluate(() => document.scrollingElement!.scrollTop), at).toBe(0);
+    }
+  }
+});
+
 test("a pop-up stays on the screen, and its close is a finger wide", async ({ browser, baseURL }) => {
   const page = await reader(browser, baseURL!, UPRIGHT);
   await openView(page, maps.legend.token);
@@ -527,7 +550,7 @@ test("reduced motion: the card is where it goes at once", async ({ browser, base
   expect(heights.filter((h) => h !== low)).toHaveLength(1);
 });
 
-test("a wide page keeps its corners, and so does the app's own embed code in one", async ({ browser, baseURL }) => {
+test("a wide page keeps its corners, and the app's own embed code has them from 900 wide", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   open.push(context);
   await routeHouse(context, { basemapStyleStub: true });
@@ -545,19 +568,35 @@ test("a wide page keeps its corners, and so does the app's own embed code in one
   // The code the publish panel hands out, in a page of another site.
   await page.setViewportSize({ width: 1280, height: 900 });
   let width = 0;
+  let height = 480;
   const site = createServer((_, answer) => {
     answer.setHeader("content-type", "text/html");
-    answer.end(`<!doctype html><div style="width:${width}px"><iframe src="${baseURL}/v/${maps.full.token}?embed=1" width="100%" height="480" style="border:0" title="Boreholes" loading="lazy" allowfullscreen></iframe></div>`);
+    answer.end(`<!doctype html><div style="width:${width}px"><iframe src="${baseURL}/v/${maps.full.token}?embed=1" width="100%" height="${height}" style="border:0" title="Boreholes" loading="lazy" allowfullscreen></iframe></div>`);
   });
   await new Promise<void>((ready) => site.listen(0, "127.0.0.1", ready));
   const host = new URL(baseURL!).hostname === "127.0.0.1" ? "localhost" : "127.0.0.1";
-  for (const [wide, shape] of [[700, null], [1200, null], [600, "foot"]] as const) {
+  for (const [wide, high, shape] of [
+    [600, 480, "foot"], [640, 480, "side"], [700, 480, "side"], [899, 480, "side"], [900, 480, null], [1200, 480, null],
+    [800, 800, "foot"], [800, 600, "side"], [700, 900, "foot"],
+  ] as const) {
     width = wide;
+    height = high;
     await page.goto(`http://${host}:${(site.address() as AddressInfo).port}/`);
     const frame = page.frameLocator("iframe");
     await expect(frame.locator(".maplibregl-canvas")).toBeVisible({ timeout: 60_000 });
     await expect(frame.getByTestId("timeline")).toBeVisible();
-    await expect(frame.locator("[data-viewer-small]"), `an embed ${wide} wide`).toHaveCount(shape ? 1 : 0);
+    const form = frame.locator("[data-viewer-small]");
+    await expect(form, `an embed ${wide} × ${high}`).toHaveCount(shape ? 1 : 0);
+    if (!shape) continue;
+    await expect(form).toHaveAttribute("data-viewer-small", shape);
+    // The card stays inside the frame, and is no higher than what it holds.
+    const inside = await frame.locator("[data-viewer-card]").evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const list = element.querySelector("[data-viewer-list]")!;
+      return { top: box.top, room: list.clientHeight - list.firstElementChild!.getBoundingClientRect().height };
+    });
+    expect(inside.top, `an embed ${wide} × ${high}`).toBeGreaterThanOrEqual(0);
+    expect(inside.room, `an embed ${wide} × ${high}`).toBeLessThanOrEqual(1);
   }
   site.close();
 });

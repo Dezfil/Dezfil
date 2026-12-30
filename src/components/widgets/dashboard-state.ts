@@ -77,6 +77,17 @@ export function failureProse(
   );
 }
 
+/** What a failed surface says, and whether it offers another try. */
+export type FailureWords = (failure: AnswerFailure | null) => { says: string; again: boolean };
+
+const IN_THE_APP: Record<"author" | "reader", FailureWords> = {
+  author: (failure) => ({ says: failureProse(failure, "author"), again: true }),
+  reader: (failure) => ({ says: failureProse(failure, "reader"), again: true }),
+};
+
+/** The words on the app's own pages, where every failure can be tried again. */
+export const failureWords = (audience: "author" | "reader"): FailureWords => IN_THE_APP[audience];
+
 /**
  * Fold a settle fetch into one verdict: the transport/HTTP layer and the
  * render envelope can each fail, and both mean the selection is not

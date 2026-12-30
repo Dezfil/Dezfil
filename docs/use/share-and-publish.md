@@ -107,12 +107,12 @@ A layer drawn as cells, such as hex bins, shares only the cells' computed values
 
 **Preview**, under **Publish map**, [shows you the page first](shared-maps.md#preview-the-page-readers-would-get), with your choices.
 
-![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Light / dark, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
+![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
 To change what readers get later, click **Published** at the top right. The link stays:
 
 - **Opens in**: **Light** or **Dark**. It starts as the mode the app is in. A published map follows when you switch the app's theme in its builder.
-- **Readers can**: untick **3D tilt**, **Fit to data**, **Light / dark**, **Basemap picker** or **Cursor coordinates**. All are on at first, and **Zoom** and **North** always stay.
+- **Readers can**: untick **3D tilt**, **Fit to data**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
 
 To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, and the choices start anew.
 
@@ -120,9 +120,11 @@ What readers see instead of the map:
 
 | When | Readers see |
 |---|---|
-| The map is unpublished | **Map not found** |
+| The map is unpublished | **Map not found**, and to ask whoever sent the link for a new one |
 | A [pause of public access](../self-host/configuration/rules.md#pause-public-access) is on | **Map unavailable**, on every published map until it is lifted. Meanwhile yours read **Paused** |
-| Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **The map could not load.** until it is reloaded |
+| Many maps are opened at once | The page goes on loading, and asks again by itself for a minute and a half. After that it shows **This map didn’t load**, with the reason and **Try again** |
+| The map cannot be read for another reason | **This map didn’t load**, what happened, and **Try again** |
+| A layer cannot be drawn | The map without it. A card under the name says which layer is missing and why, with **Try again** where that can help |
 
 On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share link** copies a published map's link.
 
@@ -139,9 +141,9 @@ On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share
 <iframe src="https://<YOUR_DEZFIL_ADDRESS>/v/<LINK_ID>?embed=1" width="100%" height="480" style="border:0" title="World cities" loading="lazy" allowfullscreen></iframe>
 ```
 
-- `?embed=1` shows the embedded view: the map with zoom, north and, while it is ticked, **Fit to data**, without 3D tilt, the theme switch, the basemap picker or the coordinates.
+- `?embed=1` shows the embedded view: the map with zoom, north and, while ticked, **Fit to data**, without 3D tilt, the basemap picker or the coordinates.
 - `width="100%"` fills the column. Change `height="480"` to suit your page.
-- A frame narrower than 640 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
+- A frame narrower than 900 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
 - Your edits reach the embed, and **Unpublish** takes it down too.
 
 > [!NOTE]

@@ -23,7 +23,7 @@ const VIEW = {
   basemapUrl: BASEMAPS[0].url, basemapForTheme: null, basemapKey: BASEMAPS[0].key, customBasemap: null, basemapPinned: false,
   basemapKind: "vector", basemapAttribution: BUILT_IN_ATTRIBUTION,
   basemapLayers: null, note: null, legendCorner: null, legendOrder: null, timeline: null, layers: [], widgets: [],
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
 } as unknown as ViewData;
 
 // The host has no layout of its own: every part is as large as this.

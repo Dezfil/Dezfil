@@ -17,7 +17,7 @@
 // light and the dark theme, a style of the map's own in each theme, and a
 // basemap that fails to load (the plain background, in the theme's tone).
 // A switch of theme or basemap repaints the label with no reload. On a
-// published map: the reader's own basemap pick and the reader's theme
+// published map: the reader's own basemap pick and the page's tone
 // switch, each at once. In the server's images: the image export over each
 // basemap and appearance, and the assistant's look in the dark appearance.
 //
@@ -39,7 +39,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { encodePng } from "../src/lib/export/png-codec";
 import { DISTRICT, GROUNDS, deckShot, describePaint, hex, holds, paintOf, postForPng, stubStyles, type Paint, type RGB } from "./label-probes";
 import { runTag } from "./sharing-support";
-import { addLayer, createMap, patchLayer, patchMap, publishMap, routeHouse } from "./support";
+import { addLayer, createMap, patchLayer, patchMap, pickBasemap, publishMap, routeHouse } from "./support";
 
 const TAG = runTag();
 const TABLE = `lk_${TAG}`;
@@ -230,7 +230,7 @@ test.describe("on the instance's own styles", () => {
     await expectCanvas(page, "light", "builder, Dark failing to load, light theme");
   });
 
-  test("on a published map, the reader's basemap pick and theme switch repaint at once", async ({ page, context }) => {
+  test("on a published map, the reader's basemap pick repaints at once, also back to Auto", async ({ page, context }) => {
     test.setTimeout(180_000);
     await stubStyles(context);
     await page.goto("/maps");
@@ -241,16 +241,17 @@ test.describe("on the instance's own styles", () => {
 
     await page.goto(`/v/${lightToken}`);
     await expectCanvas(page, "light", "published, Light as saved", GROUNDS.light.rgb);
-    await page.getByRole("button", { name: "Basemap" }).click();
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await pickBasemap(page, "Dark");
     await expectCanvas(page, "dark", "published, the reader's pick of Dark", GROUNDS.dark.rgb);
 
     // A published map opens in the dark theme unless its author chose
-    // otherwise, and Auto follows the reader's theme.
+    // otherwise, and Auto stays in the author's.
     await page.goto(`/v/${autoToken}`);
     await expectCanvas(page, "dark", "published, Auto in the dark theme", GROUNDS.dark.rgb);
-    await page.getByRole("button", { name: "Switch to light theme" }).click();
-    await expectCanvas(page, "light", "published, Auto switched to the light theme", GROUNDS.light.rgb);
+    await pickBasemap(page, "Light");
+    await expectCanvas(page, "light", "published, Light picked over Auto", GROUNDS.light.rgb);
+    await pickBasemap(page, "Auto");
+    await expectCanvas(page, "dark", "published, back on Auto", GROUNDS.dark.rgb);
   });
 
   test("the server's images paint each basemap's and appearance's tone, the assistant's look included", async ({ page, context }) => {

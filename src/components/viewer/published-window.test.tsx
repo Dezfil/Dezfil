@@ -45,7 +45,7 @@ const view = (stored: typeof seen): ViewData => ({
     render: { layerId: "L", ok: true, mode: "inline", geometryType: "POINT", geojson: { type: "FeatureCollection", features: [] } },
     liveFilters: [],
   }],
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
 } as unknown as ViewData);
 const count = (value: number) => ({ widgets: [{ id: "count", type: "formula", value, baseline: value }], layers: [] });
 

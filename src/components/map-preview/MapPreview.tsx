@@ -7,6 +7,7 @@ import { atStart } from "@/lib/map-opening";
 import type { ViewerControls, Viewport } from "@/lib/metadata/maps";
 import { handFocusBack } from "../ui/focus-for-now";
 import { StateNews } from "../ui/StateCard";
+import { READING } from "../viewer/map-read";
 import { PublishedNotice } from "../viewer/PublishedNotice";
 import { PublishedView, type ViewData } from "../viewer/PublishedView";
 import { previewAddresses } from "../viewer/view-addresses";
@@ -15,7 +16,7 @@ import { WithoutMap } from "../viewer/WithoutMap";
 import { PreviewCard } from "./PreviewCard";
 import { PreviewGuard } from "./PreviewGuard";
 import { usePreviewPage } from "./preview-page";
-import { PREVIEW_GONE, previewWords } from "./preview-words";
+import { PREVIEW_BROKEN, PREVIEW_GONE, previewWords } from "./preview-words";
 import { coverBuilder } from "./under-preview";
 import styles from "./MapPreview.module.css";
 
@@ -96,7 +97,10 @@ export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemap
     <div className={styles.root} role="dialog" aria-modal="true" aria-label={`Preview of ${name}`} data-look-default="light">
       <StateNews of={said} words={said ?? ""} />
       <div data-published-view data-view-theme={theme}>
-        <PreviewGuard fallback={<WithoutMap status="error" card={card(null)} />}>
+        <PreviewGuard fallback={(again) => (
+          // The new page's way back takes the focus of the button that goes.
+          <WithoutMap read={{ is: "failed" }} title={PREVIEW_BROKEN} card={card(null)} onAgain={() => { holdsFocusRef.current = true; again(); }} />
+        )}>
           {asked ? (
             <PublishedView
               addresses={addresses}
@@ -107,7 +111,7 @@ export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemap
               card={card}
               gone={<PublishedNotice {...PREVIEW_GONE} />}
             />
-          ) : <WithoutMap status="loading" card={card(null)} />}
+          ) : <WithoutMap read={READING} card={card(null)} />}
         </PreviewGuard>
       </div>
     </div>,

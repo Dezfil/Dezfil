@@ -49,7 +49,7 @@ beforeEach(() => {
     }
     if (url === "/api/maps/m/publish") {
       return Response.json({ publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-        viewerControls: { tilt: true, fit: true, theme: true, basemap: true, coords: false } });
+        viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
@@ -121,7 +121,7 @@ for (const [who, me] of OTHERS) {
       expect(container.querySelectorAll("a")).toHaveLength(0);
       for (const mode of ["Light", "Dark"]) expect(button(mode).disabled, mode).toBe(true);
       expect(button("Light").getAttribute("aria-pressed")).toBe("true");
-      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Light / dark", "Basemap picker", "Cursor coordinates"]) {
+      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]) {
         expect(checkbox(control)!.disabled, control).toBe(true);
       }
     });

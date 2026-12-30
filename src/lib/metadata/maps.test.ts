@@ -116,7 +116,6 @@ describe("viewer controls metadata", () => {
   const SOME: ViewerControls = {
     tilt: false,
     fit: true,
-    theme: false,
     basemap: true,
     coords: true,
   };
@@ -165,20 +164,29 @@ describe("viewer controls metadata", () => {
     expect(normalizeViewerControls(null)).toEqual({
       tilt: true,
       fit: true,
-      theme: true,
       basemap: true,
       coords: true,
     });
     expect(normalizeViewerControls({ tilt: false })).toEqual({
       tilt: false,
       fit: true,
-      theme: true,
       basemap: true,
       coords: true,
     });
     // The member reads like the four before it — an earlier publication
     // opens with the readout on, no migration.
     expect(normalizeViewerControls({ coords: false }).coords).toBe(false);
+  });
+
+  it("does not read the light and dark control that earlier versions stored, and drops it with the next write", () => {
+    insertMap(testAccountScope(db), sample("m1", "2026-08-01T00:00:00Z"), db);
+    const stored = db.prepare(`SELECT viewer_controls FROM maps WHERE id = ?`).pluck();
+    const earlier = JSON.stringify({ tilt: false, fit: true, theme: false, basemap: true, coords: true });
+    db.prepare(`UPDATE maps SET viewer_controls = ? WHERE id = ?`).run(earlier, "m1");
+    expect(getViewerControls("m1", db)).toEqual(SOME);
+    expect(stored.get("m1")).toBe(earlier);
+    setViewerControls("m1", getViewerControls("m1", db), db);
+    expect(JSON.parse(stored.get("m1") as string)).toEqual(SOME);
   });
 
   it("degrades unreadable stored text to none rather than throwing", () => {

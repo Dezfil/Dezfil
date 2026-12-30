@@ -19,7 +19,8 @@ import styles from "./BasemapPicker.module.css";
  *
  * A pick lasts for the current page load only. Nothing is stored, so a
  * refresh returns every reader to the author's basemap — which is the
- * point of a shared link.
+ * point of a shared link. The page's cards take the tone of what is picked,
+ * and a press on the marked card is a pick too (view-theme.ts).
  */
 export function BasemapPicker({
   active,
@@ -34,7 +35,7 @@ export function BasemapPicker({
    * the custom style is not a card, and switching away is one-way for
    * the load. */
   custom?: boolean;
-  /** This deployment pins Auto in both themes. */
+  /** This deployment draws Auto in a style of its own. */
   pinned: boolean;
   /** The styles this instance draws, server-injected, each marked
    * offered or not: only an offered one is a card. Imagery is configured
@@ -100,7 +101,7 @@ export function BasemapPicker({
               ? "This map uses its own style. Picking a card replaces it " +
                 "for this visit; reload to return."
               : active === null && pinned
-                ? "Auto uses this instance's own style in both themes."
+                ? "Auto uses this instance’s own style."
                 : imageryMissing({ key: active, custom, basemaps })
                   ? IMAGERY_MISSING_NOTE
                   : "Your choice lasts for this visit."}

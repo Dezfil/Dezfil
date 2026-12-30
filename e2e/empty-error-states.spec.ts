@@ -166,7 +166,7 @@ test("the live screens hold pending truthfully and retry their failed loads", as
       const retry = page.getByRole("button", { name: "Try again" });
       await expect(retry).toBeVisible();
       await expect(page.locator("main").getByRole("alert")).toHaveText(
-        `${screen.failedText}The server can't be reached. Check your connection, then try again.`,
+        `${screen.failedText}The server can’t be reached. Check your connection, then try again.`,
       );
       await consumeExpected(
         consoleErrors,
@@ -443,11 +443,16 @@ test("zero-row results and the deleted-table degradation are designed states", a
     // No engine text crosses: the raw message would name the table.
     expect(JSON.stringify(envelope)).not.toContain(`${tableName}_doomed`);
 
-    // The reader sees the failed-layer state with the same prose.
+    // The reader is told in a reader's words, and offered no try that
+    // cannot help.
+    expect(code).toBe("sql_error");
     await page.goto(`/v/${token}`);
     const failed = page.locator(`[data-layer-failed="${doomedId}"]`);
     await expect(failed).toBeVisible({ timeout: 30_000 });
-    await expect(failed).toContainText(CATALOGUE[code]);
+    await expect(failed).toContainText(`${tableName} drifted isn’t shown`);
+    await expect(failed).toContainText("Its data may have been changed or removed.");
+    await expect(page.locator("[data-layer-retry]")).toHaveCount(0);
+    await expect(page.locator("[data-published-view]")).not.toContainText(CATALOGUE[code]);
   });
 
   await test.step("the console stayed clean", async () => {
