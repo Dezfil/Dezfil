@@ -142,6 +142,20 @@ describe("a published map its author framed", () => {
     expect([at().pitch, at().bearing]).toEqual([SAVED.pitch, SAVED.bearing]);
   });
 
+  it("shows an embed the same way in a column of 700, where the plain link keeps the author's view", async () => {
+    const column: Size = { width: 700, height: 480 };
+    await open({ size: column, embedded: true });
+    expect(at()).toEqual(held(column));
+    expect(at().zoom).toBeLessThan(SAVED.zoom - 0.5);
+    expect(told().fitBounds).toBeNull();
+  });
+
+  it.each([["the plain link in it", { size: { width: 700, height: 480 } }], ["an embed 900 wide", { size: { width: 900, height: 480 }, embedded: true }]])("opens %s at the author's view", async (_, page) => {
+    await open(page);
+    expect(at()).toEqual(SAVED);
+    expect(map.shown).toEqual([]);
+  });
+
   it("shows it anew on a phone that is turned, and leaves a map the reader has moved", async () => {
     const page = await open({ size: UPRIGHT });
     await page.turn(SIDE);

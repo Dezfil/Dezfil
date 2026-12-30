@@ -70,6 +70,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Export** says what each file is for, the same way on a table and on a layer of a map:
   GeoJSON opens in QGIS and most web maps, CSV is for spreadsheets. A table without geometry
   no longer promises geometry in its CSV.
+- An embedded map in a frame narrower than 900 pixels opens in the form it has on a phone:
+  one card with the timeline, the legend and the widgets, at the right in a frame wider than
+  high, otherwise at the foot. The map opens clear of it, so most open further out than
+  before. Embeds that stand on other sites already change with the update. To keep the
+  layout of a wide screen, make the frame at least 900 wide and 480 high. The link itself
+  opens as before.
+- Where a reader has a mouse, the card of a published map in that form has a thin scroll bar
+  while it holds more than it shows.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer

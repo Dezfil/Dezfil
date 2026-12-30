@@ -192,10 +192,10 @@ export function PublishedView({
   // either.
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fitSeqRef = useRef(0);
-  // A phone's page, or any frame as small, has a layout of its own. It says
-  // here what its parts cover of the map; the desktop's covers nothing a fit
-  // has to be told of.
-  const small = useSmallScreen();
+  // A phone's page, any frame as small, and an embed that is not wide have a
+  // layout of their own. It says here what its parts cover of the map; the
+  // desktop's covers nothing a fit has to be told of.
+  const small = useSmallScreen(embedded);
   const coveredRef = useRef<FitPadding | null>(null);
   const onCovered = useCallback((covered: FitPadding | null) => {
     coveredRef.current = covered;

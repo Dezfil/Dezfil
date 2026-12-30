@@ -141,7 +141,7 @@ On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share
 
 - `?embed=1` shows the embedded view: the map with zoom, north and, while it is ticked, **Fit to data**, without 3D tilt, the theme switch, the basemap picker or the coordinates.
 - `width="100%"` fills the column. Change `height="480"` to suit your page.
-- A frame narrower than 640 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
+- A frame narrower than 900 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
 - Your edits reach the embed, and **Unpublish** takes it down too.
 
 > [!NOTE]
