@@ -716,6 +716,9 @@
 .grid td[data-number] {
   font-variant-numeric: tabular-nums;
 }
+.grid th[data-number] .thKind {
+  margin-left: auto;
+}
 /* Under the headings, and in view however far the table is wide. */
 .noRows {
   position: sticky;

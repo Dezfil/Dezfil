@@ -85,8 +85,8 @@ test("a project's Viewer reads the owner's datasets beside their own in the cons
       await expect(sources(other).getByRole("button", { name: roads, exact: true })).toBeVisible({ timeout: 15_000 });
       await expect(sources(other).getByRole("button", { name: `${ada.sqlName}.${roads}`, exact: true })).toHaveCount(0);
       await runSql(other, `SELECT sentinel FROM ${ada.sqlName}.${roads}`);
-      // The console's own error note; the assistant's context line repeats it.
-      await expect(other.getByRole("region", { name: "Results" }).getByText("The query refers to an unknown table.", { exact: false })).toBeVisible({ timeout: 20_000 });
+      // It speaks of the list they see, and not of whether the table exists.
+      await expect(other.getByRole("region", { name: "Results" }).getByRole("alert")).toContainText(`There is no table called ${ada.sqlName}.${roads} in your Sources.`, { timeout: 20_000 });
       await expect(other.getByRole("cell", { name: "ada_roads", exact: true })).toHaveCount(0);
     });
   } finally {

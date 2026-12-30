@@ -100,7 +100,7 @@ test("Add data displays the same refusal in its existing geometry preview error 
     const dialog = page.getByRole("dialog", { name: "Add data" });
     await expect(dialog.locator("[data-column-matching]")).toBeVisible();
     await expect(dialog.getByRole("alert")).toContainText(sentence);
-    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Keep without geometry", exact: true })).toBeEnabled();
   } finally {
     await page.unroute("**/api/tables/*/geometry/preview");
     if (landed) expect((await page.request.delete(`/api/tables/${landed}`)).status()).toBe(204);

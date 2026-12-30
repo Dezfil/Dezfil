@@ -482,7 +482,7 @@ test("the SQL page's menus and the assistant's are worked with keys alone", asyn
     await page.keyboard.press("End");
     const held = sheet.getByRole("menuitem", { name: /GeoJSON/ });
     await expect(held).toBeFocused();
-    await expect(held).toContainText("needs a geometry column");
+    await expect(held).toContainText("Needs a geometry column");
     await page.keyboard.press("Enter");
     await expect(sheet).toBeVisible();
   });
