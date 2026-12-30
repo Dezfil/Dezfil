@@ -343,6 +343,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When the connection breaks over **Publish map**, the Publish panel looks up whether the
   map is public and says so. While it is not known, the panel says that and asks again.
   Before, it said nothing.
+- A field ticked or cleared under **Fields readers can see** that could not be saved says so
+  under its tick. When the server did not answer, nothing said it. When it refused, the
+  reason stood at the top of the list.
 - A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
   layer and be exported. A result with only the kind, or with a list of shapes, is no
   longer offered as a layer or as GeoJSON.
