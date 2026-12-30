@@ -50320,6 +50320,10 @@
             {
               "resource": "layers",
               "collection": true
+            },
+            {
+              "resource": "tables",
+              "collection": true
             }
           ]
         },
@@ -50362,6 +50366,17 @@
               "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "X-History-Step",
+            "x-tool-name": "step",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because a shape does not change the map's editRevision; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
           }
         ],
         "responses": {
@@ -50598,6 +50613,10 @@
             {
               "resource": "layers",
               "collection": true
+            },
+            {
+              "resource": "tables",
+              "collection": true
             }
           ]
         },
@@ -50640,6 +50659,17 @@
               "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "X-History-Step",
+            "x-tool-name": "step",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because a shape does not change the map's editRevision; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
           }
         ],
         "responses": {
@@ -51094,7 +51124,8 @@
               "collection": true,
               "argument": "id"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -51720,7 +51751,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -52132,7 +52164,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -52356,7 +52389,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -94981,16 +95015,20 @@
       "AssistantHistory": {
         "type": "object",
         "required": [
-          "mapId",
-          "group"
+          "mapId"
         ],
-        "description": "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step.",
+        "description": "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step. A drawn, moved or deleted shape has step instead of group: it is a step of its own, and step is its id.",
         "properties": {
           "mapId": {
             "type": "string"
           },
           "group": {
-            "type": "string"
+            "type": "string",
+            "description": "The turn's change group. Absent for a drawn shape."
+          },
+          "step": {
+            "type": "string",
+            "description": "The id of a drawn shape's step. Absent for every other change."
           }
         }
       },
@@ -95035,7 +95073,7 @@
           "tool",
           "status"
         ],
-        "description": "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
+        "description": "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change, or the map and the step of a drawn shape, and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
         "properties": {
           "id": {
             "type": "string"

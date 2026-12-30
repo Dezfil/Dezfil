@@ -23,6 +23,21 @@ export const changeGroupParam = {
     "own related edits the same way.",
 };
 
+/** Which step an undo or redo means. Optional for the caller of a step the
+ * map's revision already names, so programs written before keep working. */
+export const historyStepParam = {
+  name: "X-History-Step",
+  "x-tool-name": "step",
+  in: "header",
+  required: false,
+  schema: { type: "string", format: "uuid" },
+  description:
+    "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, " +
+    "or the historyStep a drawing answered with. Required when that step is a drawn shape, because a shape does not " +
+    "change the map's editRevision; without it 400 invalid_request. When another step comes next by now: " +
+    "409 history_changed, with no changes. Read the history again.",
+};
+
 export const HISTORY_PATHS = {
       "/api/maps/{id}/history": {
         get: op(mapChildren(mapAccess({
@@ -60,8 +75,8 @@ export const HISTORY_PATHS = {
           tag: "Maps",
           tool: "undo_change", mcp: HISTORY_MOVE,
           display: {"verb": "Undid a change on the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
-          effects: writes(resource("maps", "id"), resource("layers")),
-          parameters: [pathParam("id", "Map id."), editRevisionParam],
+          effects: writes(resource("maps", "id"), resource("layers"), resource("tables")),
+          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam],
           responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/MapWithHistory") },
         }))),
       },
@@ -81,8 +96,8 @@ export const HISTORY_PATHS = {
           tag: "Maps",
           tool: "redo_change", mcp: HISTORY_MOVE,
           display: {"verb": "Redid a change on the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
-          effects: writes(resource("maps", "id"), resource("layers")),
-          parameters: [pathParam("id", "Map id."), editRevisionParam],
+          effects: writes(resource("maps", "id"), resource("layers"), resource("tables")),
+          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam],
           responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/MapWithHistory") },
         }))),
       },

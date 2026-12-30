@@ -66,8 +66,30 @@ describe('external group association', () => {
   it('history moves require the seen revision and offer no selective group control', async () => {
     const { tools } = await client.listTools();
     for (const name of ['get_history', 'undo_change', 'redo_change']) {
-      expect(Object.keys(tools.find(tool => tool.name === name)!.inputSchema.properties!)).toEqual(name === 'get_history' ? ['id'] : ['id', 'expected_revision']);
+      expect(Object.keys(tools.find(tool => tool.name === name)!.inputSchema.properties!)).toEqual(name === 'get_history' ? ['id'] : ['id', 'expected_revision', 'step']);
     }
+  });
+  it('a drawn shape is associated with the step it made, which undo_change takes by its name', async () => {
+    const point = (lng: number) => ({ kind: 'point', geometry: { type: 'Point', coordinates: [lng, 1] } });
+    const drawn = await call('create_sketch', { id: mapId, expected_revision: readEditRevision({ kind: 'map', id: mapId })!.editRevision!, feature: point(1) });
+    const { table, historyStep: first } = body(drawn);
+    const added = await call('append_sketch_feature', { name: table, feature: point(2) });
+    const { historyStep: second } = body(added);
+    expect(steps()).toEqual([1, 2].map(() => ({ mapId, groupId: null, scope: 'shape', op: 'add' })));
+    expect(drawn.structuredContent?.history).toEqual({ mapId, step: first.id });
+    expect(added.structuredContent?.history).toEqual({ mapId, step: second.id });
+    const revision = readEditRevision({ kind: 'map', id: mapId })!.editRevision!;
+    expect(body(await call('get_history', { id: mapId })).undoTarget.steps).toEqual([expect.objectContaining({ id: second.id, scope: 'shape' })]);
+    const unnamed = await call('undo_change', { id: mapId, expected_revision: revision });
+    expect(unnamed.isError).toBe(true);
+    expect(body(unnamed).error).toMatchObject({ code: 'invalid_request', message: expect.stringContaining('The next change is a drawn shape.') });
+    const named = await call('undo_change', { id: mapId, expected_revision: revision, step: second.id });
+    expect(named.isError ?? false).toBe(false);
+    expect(named.structuredContent?.history).toBeNull();
+    expect(seen.at(-1)!.headers.get('X-History-Step')).toBe(second.id);
+    expect(body(await call('get_history', { id: mapId })).undoTarget.steps[0].id).toBe(first.id);
+    const moved = await call('delete_sketch_feature', { name: table, featureId: body(drawn).featureId });
+    expect(moved.structuredContent?.history).toEqual({ mapId, step: body(moved).historyStep.id });
   });
   it('a no-op has association but no history step', async () => {
     const result = await call('update_map', {expected_revision: readEditRevision({ kind: "map", id: mapId })?.editRevision,  id: mapId, name: 'Original', change_group: 'noop' });

@@ -1,6 +1,7 @@
 import type { ProductResource } from "@/lib/api/operation-metadata";
 import type { ToolDef } from "@/lib/tools/tools";
 import type { ToolResult } from "@/lib/tools/execute";
+import type { HistoryAssociation } from "./runs";
 
 export interface ActionEffects {
   readOnly: boolean;
@@ -27,14 +28,20 @@ export function actionEffects(tool: ToolDef, args: Record<string, unknown>, body
     return { resource: write.resource, ids, collection: ids.length === 0 };
   }) };
 }
-/** The map a qualifying change belongs to and the turn's group.
+/** The map a qualifying change belongs to and the turn's group. A drawn
+ * shape belongs to no group: it is one step of its own, which the answer
+ * names, or none where no history holds it.
  * Qualifying is declared by the operation's effects, `history`:
  * its route records steps under the change group. A write on maps names
  * its map in the arguments; a write on layers names it in the response,
  * or in the subject read a gate made before the change (a deletion
  * answers with no body). Anything else, undo, redo and a map's deletion
  * among them, is excluded and exposes neither, claiming no undo. */
-export function historyAssociation(tool: ToolDef, args: Record<string, unknown>, body: unknown, group?: string, knownMapId?: string): { mapId: string; group: string } | undefined {
+export function historyAssociation(tool: ToolDef, args: Record<string, unknown>, body: unknown, group?: string, knownMapId?: string): HistoryAssociation | undefined {
+  if (tool.effects.historyStep) {
+    const [mapId, step] = ["historyStep.mapId", "historyStep.id"].map((path) => valuesAt(body, path)[0]);
+    return typeof mapId === "string" && typeof step === "string" ? { mapId, step } : undefined;
+  }
   if (!group || tool.effects.readOnly || !tool.effects.history) return undefined;
   const mapWrite = tool.effects.writes.find((w) => w.resource === "maps");
   const layerWrite = tool.effects.writes.find((w) => w.resource === "layers");

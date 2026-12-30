@@ -190,6 +190,29 @@ describe("the recorded map and change group match the stored history steps", () 
   });
 });
 
+describe("shapes drawn in a turn", () => {
+  it("are each a step of their own beside the turn's group, and the record names each", async () => {
+    const { map, builder } = await seed();
+    const draw = (id: string, lng: number) => ({ id, name: "create_sketch",
+      args: { id: map.id, feature: { kind: "point", geometry: { type: "Point", coordinates: [lng, 1] } } } });
+    const { stream, runId } = await turn([
+      { text: "", toolCalls: [draw("one", 1), draw("two", 2), { id: "rename", name: "update_map", args: { id: map.id, name: "Drawn on" } }] },
+      { text: "Done", toolCalls: [] },
+    ], builder, "Draw two points and rename the map");
+    const [one, two, rename] = results(stream);
+    expect([one.ok, two.ok, rename.ok]).toEqual([true, true, true]);
+    const stored = metadataDb().prepare("SELECT id, group_id AS groupId, scope FROM map_history WHERE map_id = ? ORDER BY seq").all(map.id) as { id: string }[];
+    expect(stored).toEqual([
+      { id: expect.any(String), groupId: null, scope: "shape" }, { id: expect.any(String), groupId: null, scope: "shape" },
+      { id: expect.any(String), groupId: rename.history!.group, scope: "map" },
+    ]);
+    expect(rename.history!.group).toEqual(expect.any(String));
+    expect([one.history, two.history]).toEqual([{ mapId: map.id, step: stored[0].id }, { mapId: map.id, step: stored[1].id }]);
+    const receipt = await receiptOf(runId);
+    expect((receipt.actions as { history?: unknown }[]).map((x) => x.history)).toEqual([one.history, two.history, rename.history]);
+  });
+});
+
 describe("declined and superseded decisions stay in the record too", () => {
   it("a decline settles as declined on the refused result and in the receipt", async () => {
     const { map, builder } = await seed();

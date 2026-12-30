@@ -3,7 +3,7 @@ import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { HISTORY_STEP_SCHEMA, SKETCH_ROW_COUNT_RESPONSE } from "./openapi-tool-responses";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { READ_ONLY, stepped, writes, resource } from "./operation-metadata";
 import { op, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
 export const SKETCH_PATHS = {
@@ -69,7 +69,7 @@ export const SKETCH_PATHS = {
       tag: "Sketches",
       storage: "write", tool: "create_sketch", mcp: LOCAL_ADD,
       display: {"verb": "Started a sketch on the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
-      effects: writes(resource("tables", "", "tableId"), resource("layers", "", "layerId"), resource("maps", "id")),
+      effects: stepped(writes(resource("tables", "", "tableId"), resource("layers", "", "layerId"), resource("maps", "id"))),
       parameters: [pathParam("id", "Map id."), editRevisionParam],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -179,7 +179,7 @@ export const SKETCH_PATHS = {
       tag: "Sketches",
       storage: "write", tool: "append_sketch_feature", mcp: LOCAL_ADD,
       display: {"verb": "Added a feature to the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [pathParam("name", "Sketch table name.")],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -231,7 +231,7 @@ export const SKETCH_PATHS = {
       tag: "Sketches",
       storage: "write", tool: "move_sketch_vertex", mcp: LOCAL_REPLACE,
       display: {"verb": "Moved a vertex of the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [
         pathParam("name", "Sketch table name."),
         pathParam("featureId", "Drawn feature id."),
@@ -277,7 +277,7 @@ export const SKETCH_PATHS = {
       tag: "Sketches",
       storage: "write", tool: "delete_sketch_feature", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted a feature of the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [
         pathParam("name", "Sketch table name."),
         pathParam("featureId", "Drawn feature id."),
