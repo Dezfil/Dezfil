@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LOOK_KEYS, lookChoices, type LookKey } from "@/lib/look";
+import { SAMPLE_GROUNDS } from "./basemap-grounds";
 import { LookPicture } from "./LookPictures";
 import { PICTURE_PICKS } from "./look-tab";
 
@@ -165,9 +166,29 @@ describe("the pictures' drawings", () => {
   it("draw each pick's every option, carrying the option it shows", () => {
     for (const key of PICTURE_PICKS) for (const value of lookChoices(key)) {
       const html = renderToStaticMarkup(<LookPicture pick={key} value={value} />);
-      expect(html, `${key}=${value}`).toContain(`data-picture-${key}="${value}"`);
+      expect(html, `${key}=${value}`).toContain(`data-picture-${key.toLowerCase()}="${value}"`);
       expect(html, `${key}=${value}`).not.toMatch(/—/);
     }
+  });
+});
+
+describe("the Extras pictures", () => {
+  const drawn = (pick: "layerPanel" | "dataCards", value: string) => renderToStaticMarkup(<LookPicture pick={pick} value={value} />);
+  const words = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+  it("draw a layer's settings with every type and open sections, and short with the one that fits and what the closed ones say", () => {
+    const types = (html: string) => html.split("lpTypes")[1].split("<b>")[0].match(/<svg/g)!.length;
+    expect([types(drawn("layerPanel", "full")), types(drawn("layerPanel", "short"))]).toEqual([8, 1]);
+    expect(words(drawn("layerPanel", "full"))).toBe("Fill Outline");
+    expect(words(drawn("layerPanel", "short"))).toBe("Fill Outline 1.2 Label Name Filters None");
+  });
+
+  it("draw two data cards with a drawing under the number of rows, and with a map in both themes and the number under the name", () => {
+    expect(words(drawn("dataCards", "drawing"))).toBe("12 rows Districts 840 rows Trees");
+    expect(words(drawn("dataCards", "map"))).toBe("Districts 12 rows Trees 840 rows");
+    const grounds = (html: string) => (["light", "dark"] as const).map(theme => html.split(SAMPLE_GROUNDS[theme].land).length - 1);
+    expect(grounds(drawn("dataCards", "drawing"))).toEqual([0, 0]);
+    expect(grounds(drawn("dataCards", "map"))).toEqual([2, 2]);
   });
 });
 

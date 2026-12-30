@@ -1,4 +1,4 @@
-// Short layer settings: the switch in Settings › Appearance › Extras, and the
+// Short layer settings: the choice in Settings › Appearance › Extras, and the
 // layer panel under it. One person turns it on beside a map that is open in
 // another tab of the same browser: the map follows without a load, shows only
 // the types that fit each layer with the reason, and starts the sections
@@ -8,7 +8,7 @@
 //
 // Environment: the documented gate (isolated server, fresh data dir).
 // Run with DEZFIL_BASE_URL at the server.
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { rootLook, setLook } from "./look-evidence";
 import { closeAll, createMapWithLayer, invitePerson, runTag, type Person } from "./sharing-support";
@@ -40,7 +40,7 @@ const openLayer = async (page: Page, id: string) => {
   await expect(heads(page).first()).toBeVisible({ timeout: 30_000 });
 };
 
-test("the switch reaches an open map at once, goes back, and is one person's alone", async ({ browser, request, baseURL }) => {
+test("the choice reaches an open map at once, goes back, and is one person's alone", async ({ browser, request, baseURL }) => {
   const people: Person[] = [];
   try {
     const tag = runTag();
@@ -64,19 +64,21 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
 
     const settings = await ada.context.newPage();
     await settings.goto("/settings/appearance");
-    const toggle = settings.getByRole("switch", { name: "Short layer settings" });
-    await expect(toggle).not.toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription("Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.");
+    const choice = settings.getByRole("radiogroup", { name: "Short layer settings" });
+    const [off, on] = ["Off", "On"].map((name) => choice.getByRole("radio", { name, exact: true }));
+    await expect(off).toBeChecked();
+    await expect(choice).toHaveAccessibleDescription("In the map builder: a layer shows only the types that fit it, and the sections you rarely change start closed.");
     // A mark on the map's document: it lives only while the page is not loaded again.
     await map.evaluate(() => { (window as { __same?: boolean }).__same = true; });
     const same = () => map.evaluate(() => (window as { __same?: boolean }).__same === true);
 
     await test.step("on, by keyboard: the map in the other tab follows with no load", async () => {
-      // A key pressed before React has the switch in hand is forgotten.
-      await expect.poll(() => toggle.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$")))).toBe(true);
-      await toggle.focus();
-      await settings.keyboard.press("Space");
-      await expect(toggle).toBeChecked();
+      // A key pressed before React has the choice in hand is forgotten.
+      await expect.poll(() => off.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$")))).toBe(true);
+      await off.focus();
+      await settings.keyboard.press("ArrowRight");
+      await expect(on).toBeChecked();
+      await expect(on).toBeFocused();
       await expect(settings.locator("#set-layer-panel").getByRole("status")).toHaveText("Saved");
       await expect.poll(async () => (await sections(map)).slice(0, 2)).toEqual(["+Visualization", "+Fill"]);
       // Points start without an outline.
@@ -106,29 +108,29 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
       await expect(type(map, "Points")).toHaveAttribute("data-active", "true");
     });
 
-    await test.step("what a person opened stays open, whatever the switch says", async () => {
+    await test.step("what a person opened stays open, whatever the setting says", async () => {
       await heads(map).filter({ hasText: "Label" }).click();
       await expect.poll(() => sections(map)).toContain("+Label");
       await settings.getByRole("button", { name: "Reset to defaults: Extras" }).click();
-      await expect(toggle).not.toBeChecked();
+      await expect(off).toBeChecked();
       await expect.poll(async () => (await sections(map)).every((name) => name.startsWith("+"))).toBe(true);
       await settings.getByRole("button", { name: "Undo reset to defaults: Extras" }).click();
       await expect.poll(async () => (await sections(map)).filter((name) => name.startsWith("+"))).toEqual(["+Visualization", "+Fill", "+Label"]);
       expect(await same()).toBe(true);
     });
 
-    await test.step("thrown while the map shows its widgets, it is right for the layer opened after", async () => {
-      const throughWidgets = async () => {
+    await test.step("changed while the map shows its widgets, it is right for the layer opened after", async () => {
+      const throughWidgets = async (pick: Locator) => {
         await map.getByRole("tab", { name: "Widgets" }).click();
         await expect(heads(map)).toHaveCount(0);
-        await toggle.click();
+        await pick.click();
         await expect(settings.locator("#set-layer-panel").getByRole("status")).toHaveText("Saved");
         await map.getByRole("tab", { name: "Layers" }).click();
         await expect(heads(map).first()).toBeVisible();
       };
-      await throughWidgets();
+      await throughWidgets(off);
       await expect.poll(async () => (await sections(map)).every((name) => name.startsWith("+"))).toBe(true);
-      await throughWidgets();
+      await throughWidgets(on);
       await expect.poll(async () => (await sections(map)).filter((name) => name.startsWith("+"))).toEqual(["+Visualization", "+Fill", "+Label"]);
       expect(await same()).toBe(true);
     });
@@ -137,7 +139,7 @@ test("the switch reaches an open map at once, goes back, and is one person's alo
       await settings.route("**/api/settings", (route) => route.request().method() === "PATCH"
         ? route.fulfill({ status: 400, json: { error: { code: "invalid_request", message: "look.layerPanel: Expected one of full, short." } } })
         : route.continue());
-      await toggle.click();
+      await off.click();
       await expect(settings.locator("#set-layer-panel")).toContainText("Expected one of full, short.");
       for (const page of [settings, map]) expect(await rootLook(page)).toEqual({ "data-look-layerpanel": "short" });
       await settings.unroute("**/api/settings");

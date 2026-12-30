@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultLook, LOOK_ATTRIBUTES, LOOK_KEYS, lookChoices, type Look, type LookKey } from "@/lib/look";
 import { FADE_MS, UNDO_MS, WriteRefusal, type UnitSnapshot } from "./save-unit";
-import { choiceLabel, LOOK_CARDS, LookReset, lookTab, LookWriter, lookUnit, PICTURE_PICKS, SEGMENT_PICKS, shownLook, stampLook, SWITCH_PICKS, switchValue, unitKey, type LookRow } from "./look-tab";
+import { choiceLabel, EXTRA_PICKS, LOOK_CARDS, LookReset, lookTab, LookWriter, lookUnit, PICTURE_PICKS, SEGMENT_PICKS, shownLook, stampLook, unitKey, type LookRow } from "./look-tab";
 
 /**
  * The Appearance tab's own logic: its cards and rows, one writer every
@@ -37,7 +37,7 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the cards and their rows", () => {
-  it("are the five cards in order with the ten picks, Color first, Panels leading the second, Transparency under it, the switches last", () => {
+  it("are the five cards in order with the ten picks, Color first, Panels leading the second, Transparency under it, Extras last", () => {
     expect(LOOK_CARDS.map(card => [card.title, card.rows.map(row => row.label)])).toEqual([
       ["Color and contrast", ["Color", "Contrast"]],
       ["Panels and background", ["Panels", "Transparency", "Background"]],
@@ -47,13 +47,13 @@ describe("the cards and their rows", () => {
     ]);
     // The second card keeps its address.
     expect(LOOK_CARDS[1].id).toBe("appearance-background");
-    // Every pick is a row of pictures but Transparency, segments under Liquid's Panels, and the switches; there is no row of kinds.
+    // Every pick is a row of pictures but Transparency, segments under Liquid's Panels; there is no row of kinds.
     const rows = LOOK_CARDS.flatMap(card => card.rows);
-    expect(rows.filter(row => !("under" in row) && !("about" in row)).map(row => row.key).sort()).toEqual([...PICTURE_PICKS].sort());
-    expect([...PICTURE_PICKS]).toEqual(["color", "contrast", "font", "background", "corners", "rail", "panels"]);
+    expect(rows.filter(row => !("under" in row)).map(row => row.key).sort()).toEqual([...PICTURE_PICKS].sort());
+    expect([...PICTURE_PICKS]).toEqual(["color", "contrast", "font", "background", "corners", "rail", "panels", "layerPanel", "dataCards"]);
     expect(rows.flatMap(row => "under" in row ? [[row.key, row.under]] : [])).toEqual([["transparency", { key: "panels", value: "liquid" }]]);
     expect([...SEGMENT_PICKS]).toEqual(["transparency"]);
-    expect(rows.filter(row => "about" in row).map(row => row.key)).toEqual([...SWITCH_PICKS]);
+    expect(rows.filter(row => "about" in row).map(row => row.key)).toEqual([...EXTRA_PICKS]);
     expect(rows.flatMap(rowKeys).sort()).toEqual([...LOOK_KEYS].sort());
     expect(new Set(LOOK_CARDS.flatMap(card => [card.id, ...card.rows.map(row => row.id)])).size).toBe(5 + 10);
     expect(rows.map(row => row.id)).not.toContain("set-liquid-panels");
@@ -68,23 +68,21 @@ describe("the cards and their rows", () => {
   });
 });
 
-describe("the switches", () => {
+describe("the extras", () => {
   it("are picks of two values, today's while off and the other while on", () => {
-    expect([...SWITCH_PICKS]).toEqual(["layerPanel", "dataCards"]);
-    for (const key of SWITCH_PICKS) {
-      expect(lookChoices(key), key).toHaveLength(2);
-      expect(switchValue(key, false), key).toBe(defaultLook()[key]);
-      expect([choiceLabel(key, switchValue(key, false)), choiceLabel(key, switchValue(key, true))], key).toEqual(["Off", "On"]);
+    expect([...EXTRA_PICKS]).toEqual(["layerPanel", "dataCards"]);
+    expect(EXTRA_PICKS.map(key => lookChoices(key))).toEqual([["full", "short"], ["drawing", "map"]]);
+    for (const key of EXTRA_PICKS) {
+      expect(defaultLook()[key], key).toBe(lookChoices(key)[0]);
+      expect(lookChoices(key).map(value => choiceLabel(key, value)), key).toEqual(["Off", "On"]);
     }
-    expect(switchValue("layerPanel", true)).toBe("short");
-    expect(switchValue("dataCards", true)).toBe("map");
   });
 
-  it("say under their label what turning them on does", () => {
+  it("say under their label where they show and what they do", () => {
     const extras = LOOK_CARDS.at(-1)!;
     expect(extras.rows.map(row => "about" in row ? row.about : "")).toEqual([
-      "Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.",
-      "Shows where a table’s data lies. The name comes first, the number of rows gets smaller.",
+      "In the map builder: a layer shows only the types that fit it, and the sections you rarely change start closed.",
+      "On the Data page: each card shows where the table’s data lies.",
     ]);
   });
 });

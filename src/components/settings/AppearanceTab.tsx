@@ -3,14 +3,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { lookChoices, normalizeLook, type Look } from "@/lib/look";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { Switch } from "@/components/ui/Switch";
 import { RerunIcon } from "@/components/ui/icons";
 import { useSignedInSqlName } from "@/components/sharing/signed-in";
 import { accountRequest, failureMessage, settingsWrite } from "./api";
 import { AppearancePreview } from "./AppearancePreview";
 import {
-  choiceLabel, LOOK_CARDS, LookReset, shownLook, switchValue, unitKey, type LookCard, type LookResetSnapshot, type LookSend,
-  type LookRow, type PictureRow, type SegmentRow, type SwitchRow,
+  choiceLabel, LOOK_CARDS, LookReset, shownLook, unitKey, type LookCard, type LookResetSnapshot, type LookSend,
+  type LookRow, type PictureRow, type SegmentRow,
 } from "./look-tab";
 import { lookSession, openLookSession, type LookSession } from "./look-session";
 import { LookPicture } from "./LookPictures";
@@ -27,8 +26,8 @@ const OWN_SETTINGS = "/api/settings";
 const send: LookSend = patch => settingsWrite<{ look?: unknown }>(OWN_SETTINGS, "PATCH", { look: patch }).then(body => normalizeLook(body.look));
 
 /**
- * Appearance: the person's look, four cards of picture rows and one of
- * switches over the own-settings read and write. A pick changes the page at once (the document's root carries it, as the served page
+ * Appearance: the person's look, five cards of picture rows over the
+ * own-settings read and write. A pick changes the page at once (the document's root carries it, as the served page
  * does) and is kept at once; a refused one returns the page to what is
  * kept, even when the answer comes after the tab was left: the look's
  * writes belong to the workspace's session for the account, which the tab
@@ -127,14 +126,13 @@ function LookCardView({ card, unit, snapshot, onNewer }: { card: LookCard; unit:
 
 function LookRowView({ row, ...rest }: RowProps<LookRow>) {
   if ("under" in row) return <SegmentRowView row={row} {...rest} />;
-  if ("about" in row) return <SwitchRowView row={row} {...rest} />;
   return <PictureRowView row={row} {...rest} />;
 }
 
 function PictureRowView({ row, unit, snapshot, onNewer }: RowProps<PictureRow>) {
   const key = unitKey(row.key), error = snapshot.errors[key];
-  return <SettingRow id={row.id} label={row.label} stack mark={snapshot.saved.includes(key) ? <SavedMark /> : null}>
-    <PictureChoice label={row.label} value={String(snapshot.values[key])}
+  return <SettingRow id={row.id} label={row.label} meta={row.about} stack mark={snapshot.saved.includes(key) ? <SavedMark /> : null}>
+    <PictureChoice label={row.label} describedBy={row.about && `${row.id}-meta`} value={String(snapshot.values[key])}
       choices={lookChoices(row.key).map(value => ({ value, label: choiceLabel(row.key, value), picture: <LookPicture pick={row.key} value={value} /> }))}
       onChange={value => { onNewer(); unit.choose(key, value); }} />
     {error && <RowError id={`${row.id}-error`}>{error}</RowError>}
@@ -152,14 +150,3 @@ function SegmentRowView({ row, unit, snapshot, onNewer }: RowProps<SegmentRow>) 
     {error && <RowError id={`${row.id}-error`}>{error}</RowError>}
   </SettingRow>;
 }
-
-/** A pick as a switch at the row's end, what it does under its label. */
-function SwitchRowView({ row, unit, snapshot, onNewer }: RowProps<SwitchRow>) {
-  const key = unitKey(row.key), error = snapshot.errors[key];
-  return <SettingRow id={row.id} label={row.label} meta={row.about} end mark={snapshot.saved.includes(key) ? <SavedMark /> : null}>
-    <Switch aria-label={row.label} aria-describedby={`${row.id}-meta`} checked={snapshot.values[key] === switchValue(row.key, true)}
-      onChange={event => { onNewer(); unit.choose(key, switchValue(row.key, event.target.checked)); }} />
-    {error && <RowError id={`${row.id}-error`}>{error}</RowError>}
-  </SettingRow>;
-}
-

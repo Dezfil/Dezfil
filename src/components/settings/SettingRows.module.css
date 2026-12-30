@@ -31,16 +31,6 @@
   align-items: start;
 }
 
-.row[data-end] {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-/* what is wrong stands under the switch at the row's end */
-.row[data-end] .rowControl {
-  max-width: 230px;
-  justify-content: flex-end;
-}
-
 .rowLabel {
   display: flex;
   flex-direction: column;

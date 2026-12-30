@@ -77,17 +77,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A table without geometry offers **Set geometry** once: beside the two columns that look
   like coordinates, or at the top of its page. The page opens on **Data preview**, and on
   the map as soon as the geometry is there.
-- **Settings** › **Appearance** has a last card, **Extras**, with a switch that starts off:
-  **Short layer settings**. With it on, a layer's settings show only the types that fit the
+- **Settings** › **Appearance** has a last card, **Extras**, for ways of working that start
+  off. Each has a picture of its screen without it and with it. The first is **Short layer
+  settings**. With it on, a layer's settings show only the types that fit the
   layer and say why the others are missing, and the sections you rarely change start closed
   and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
   a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
   `short`.
-- The second switch in **Extras** is **Small maps on data cards**, off at first: a table's
+- The second one in **Extras** is **Small maps on data cards**, off at first: a table's
   card on the **Data** page then shows where its data lies, its own shapes on a light or a
   dark map, with the name first and the number of rows in small under it. The server makes a
   map when somebody has the card on the screen, after the pictures of maps and image
-  exports. In the API the switch is `look.dataCards`, `drawing` or `map`, and the picture is
+  exports. In the API it is `look.dataCards`, `drawing` or `map`, and the picture is
   `GET /api/tables/{name}/picture`.
 - A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
   a closed **Filters** section says how many filters are in it, as in "Filters · 1".
@@ -236,7 +237,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is one Dezfil does not know. It was passed over. It never turns a check off.
 - The area in **Overture Maps** and **OpenStreetMap** starts around your data, the
   project's where you opened the window in one, or in what a map shows, never larger than
-  one import may cover. Without data the map shows the world and asks you to zoom in. The
+  one import may cover. A map that shows too much for one import starts around your data
+  too. Without data the map stays where it is and asks you to zoom in. The
   line under **Query Area** says how much is chosen of how much, and what is too big is
   said there, before anything is asked. An OpenStreetMap query that names its own area is
   no longer held to the map's, and can be written without choosing one there.

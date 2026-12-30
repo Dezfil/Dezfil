@@ -1,4 +1,4 @@
-// Small maps on data cards: the switch in Settings › Appearance › Extras, and
+// Small maps on data cards: the choice in Settings › Appearance › Extras, and
 // the cards of the Data page under it. One person turns it on beside a Data
 // page that is open in another tab of the same browser: its cards follow
 // without a load, ask for the pictures of the tables on the screen and of no
@@ -51,7 +51,7 @@ const card = (page: Page, name: string) => page.locator(`[data-table-card="${nam
 const strip = (page: Page, name: string) => card(page, name).locator("[data-table-strip]");
 const credit = (page: Page) => page.locator("[data-picture-credit]");
 
-test("the switch reaches an open Data page at once, and its cards bring their maps by themselves", async ({ browser, request, baseURL }) => {
+test("the choice reaches an open Data page at once, and its cards bring their maps by themselves", async ({ browser, request, baseURL }) => {
   const people: Person[] = [];
   try {
     const tag = runTag();
@@ -78,15 +78,16 @@ test("the switch reaches an open Data page at once, and its cards bring their ma
 
     const settings = await ada.context.newPage();
     await settings.goto("/settings/appearance");
-    const toggle = settings.getByRole("switch", { name: EXTRAS });
-    await expect(toggle).not.toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription("Shows where a table’s data lies. The name comes first, the number of rows gets smaller.");
+    const choice = settings.getByRole("radiogroup", { name: EXTRAS });
+    const [off, on] = ["Off", "On"].map((name) => choice.getByRole("radio", { name, exact: true }));
+    await expect(off).toBeChecked();
+    await expect(choice).toHaveAccessibleDescription("On the Data page: each card shows where the table’s data lies.");
     await data.evaluate(() => { (window as { __same?: boolean }).__same = true; });
 
     await test.step("on, by keyboard: the drawing stands on top until the picture comes", async () => {
-      await toggle.focus();
-      await settings.keyboard.press("Space");
-      await expect(toggle).toBeChecked();
+      await off.focus();
+      await settings.keyboard.press("ArrowRight");
+      await expect(on).toBeChecked();
       await expect(settings.locator("#set-data-cards").getByRole("status")).toHaveText("Saved");
       await data.bringToFront();
       await expect(strip(data, first)).toHaveAttribute("data-table-strip", "drawing");

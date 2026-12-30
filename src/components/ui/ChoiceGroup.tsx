@@ -21,6 +21,7 @@ export type Choice<T extends string> = {
  * contributes no look, so an adopting surface keeps its own segments. */
 export function ChoiceGroup<T extends string>({
   label,
+  describedBy,
   value,
   onChange,
   choices,
@@ -30,6 +31,8 @@ export function ChoiceGroup<T extends string>({
   itemClassName,
 }: {
   label: string;
+  /** The id of the words that explain the choice. */
+  describedBy?: string;
   value: T;
   onChange: (next: T) => void;
   choices: readonly Choice<T>[];
@@ -74,6 +77,7 @@ export function ChoiceGroup<T extends string>({
       ref={groupRef}
       role="radiogroup"
       aria-label={label}
+      aria-describedby={describedBy}
       aria-disabled={disabled || undefined}
       className={className}
       style={style}

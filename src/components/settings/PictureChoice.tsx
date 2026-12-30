@@ -24,16 +24,18 @@ const SMALLEST = { s: 96, m: 128, l: 176 } as const;
  * given a size instead fills its width with as many cards as fit at that
  * size or larger, for a tab with one such row (the basemaps).
  */
-export function PictureChoice<T extends string>({ label, value, onChange, choices, disabled = false, size }: {
+export function PictureChoice<T extends string>({ label, describedBy, value, onChange, choices, disabled = false, size }: {
   /** The row's label: the group's accessible name. */
   label: string;
+  /** The id of the words that explain the row. */
+  describedBy?: string;
   value: T;
   onChange: (next: T) => void;
   choices: readonly PictureOption<T>[];
   disabled?: boolean;
   size?: keyof typeof SMALLEST;
 }) {
-  return <ChoiceGroup label={label} value={value} onChange={onChange} disabled={disabled}
+  return <ChoiceGroup label={label} describedBy={describedBy} value={value} onChange={onChange} disabled={disabled}
     className={styles.pictures} itemClassName={styles.card}
     style={size ? { gridTemplateColumns: `repeat(auto-fill, minmax(${SMALLEST[size]}px, 1fr))` } : undefined}
     choices={choices.map(choice => ({
