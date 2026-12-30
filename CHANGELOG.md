@@ -61,6 +61,27 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The tools that match two datasets ask in plain words: **Match this column**, **With this
+  column** and **Bring over** in Join by key, **Match when** in Spatial join, with choices
+  such as "They touch or overlap" and "It is inside the other", and the same words in Filter
+  by location. What is missing, what changed and what a step does say it so too, on the map
+  and in a workflow. The API keeps its names; its list of tools answers the shown one beside
+  each (`label`, `optionLabels`), and a step's `summary` reads "districts with count from
+  racks inside them".
+- The kinds of a table's columns are plain words, in grey: **Text**, **Whole number**,
+  **Decimal**, **Date and time**, "Geometry (WGS 84)" and so on, where the database's words
+  stood in green. Pointing at one shows the database's word. So it is in **Data preview**, in
+  the columns to match at an import, in **Set geometry** and in a workflow. SQL and the lists
+  of a PostGIS database keep the database's words.
+- The foot of the map says **Bounds** and **Copy bounds**, and choosing an area to import says
+  **Box**, where both said BBox. **From URL** in **Add data** says in plain words that a copy
+  is kept, and who sets up the access to a private bucket.
+- Where a service is missing, **Geocode addresses**, **Isochrone / travel-time area** and the
+  place search say "Not set up on this server. An admin can set “Address finder”." (or
+  “Travel time”), by the name it has in **Settings**, where they asked for an endpoint. The
+  codes `geocoder_unconfigured` and `isochrone_unconfigured` stay.
+- A layer's labels say "Showing up to 12 of 40 labels. Labels that would overlap are hidden.",
+  and a very large layer that it "is too large to choose how many labels are shown."
 - A sign-in link that does not work says so as soon as it is opened: "This sign-in link
   doesn’t work", whom to ask for a new one, and **Go to sign in**. It asked for a new
   password first and refused it then. A newer link pasted into the same tab is taken

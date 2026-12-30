@@ -55,8 +55,11 @@ const RIGHT_AT = { right: px(RIGHT_CORNER, "right"), bottom: px(RIGHT_CORNER, "b
 /** One 11 px line of credit text. */
 const CREDIT_LINE = 14;
 const CREDIT_WIDTH = 244;
-/** The readouts at rest, as the replica measured them: 417 px with the gaps and padding. */
-const READOUT: Record<string, number> = { Coords: 110, Zoom: 64, BBox: 185, Records: 96, Pitch: 58 };
+/** The readouts at rest, as the replica measured them; "Bounds" is reckoned
+ * from the face's letters, 13 px wider than the shorter word measured there. */
+const READOUT: Record<string, number> = { Coords: 110, Zoom: 64, Bounds: 198, Records: 96, Pitch: 58 };
+/** The pill at rest, with the gaps and padding. */
+const REST = 430;
 const STAGE_HEIGHT = 700;
 /** The widget cards' column. */
 const CARDS_WIDTH = px(rule(readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), ":root"), "--cards-width");
@@ -164,8 +167,8 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
   return { bar: drawn(), credit: creditBox, legend: legendBox, legendRight: rightBox, cards: cardsBox, center, glideLegend };
 }
 
-it("measures the replica's resting pill at the width it reported", () => {
-  expect(READOUT.Coords + READOUT.Zoom + READOUT.BBox + 2 * PILL.gap + 2 * PILL.padding).toBe(417);
+it("draws the resting pill as wide as its readouts", () => {
+  expect(READOUT.Coords + READOUT.Zoom + READOUT.Bounds + 2 * PILL.gap + 2 * PILL.padding).toBe(REST);
 });
 
 it.each([1600, 1200, 940, 900, 820, 760, 680, 600, 520, 440])("keeps the pill off the credit on a stage %i px wide", async width => {
@@ -184,27 +187,33 @@ it.each([1600, 1200, 940, 900, 820, 760, 680, 600, 520, 440])("keeps the pill of
 
 it("leaves the pill centred where the stage has room for both", async () => {
   const { bar, center } = await layOut(1600);
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect((bar!.left + bar!.right) / 2).toBe(center);
+});
+
+it("calls the edges of the view bounds, shown and read aloud", async () => {
+  await layOut(1600);
+  expect(document.getElementById("status-copy-bbox")!.textContent).toBe("Copy bounds");
+  expect(document.querySelectorAll('[data-hint="Copy bounds"]')).toHaveLength(1);
 });
 
 it("keeps every readout on a stage the replica showed the pill over the credit at", async () => {
   const { bar, credit } = await layOut(900);
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect(bar!.right).toBeLessThanOrEqual(credit.left);
 });
 
 it("leaves the pill where it is while the credit is out of its band", () => {
   const probe = { left: 65, right: 835, top: 652, bottom: 684 };
-  expect(creditClearance(probe, { left: 640, right: 884, top: 620, bottom: 634 }, 417)).toEqual({ room: Infinity, shift: 0 });
-  expect(creditClearance(probe, null, 417)).toEqual({ room: Infinity, shift: 0 });
+  expect(creditClearance(probe, { left: 640, right: 884, top: 620, bottom: 634 }, REST)).toEqual({ room: Infinity, shift: 0 });
+  expect(creditClearance(probe, null, REST)).toEqual({ room: Infinity, shift: 0 });
   // In the band, the slide keeps the daylight and the room ends there.
-  expect(creditClearance(probe, { left: 640, right: 884, top: 674, bottom: 688 }, 417)).toEqual({ room: 640 - CREDIT_DAYLIGHT - 65, shift: 450 + 208.5 - (640 - CREDIT_DAYLIGHT) });
+  expect(creditClearance(probe, { left: 640, right: 884, top: 674, bottom: 688 }, REST)).toEqual({ room: 640 - CREDIT_DAYLIGHT - 65, shift: 450 + REST / 2 - (640 - CREDIT_DAYLIGHT) });
 });
 
 it("keeps every readout beside a short credit while no legend shares the band", async () => {
   const { bar, credit, center } = await layOut(820, { creditWidth: SHORT_CREDIT });
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect((bar!.left + bar!.right) / 2).toBe(center);
   expect(bar!.right).toBeLessThanOrEqual(credit.left - CREDIT_DAYLIGHT);
 });
@@ -236,9 +245,9 @@ it("looks again when the legend glides into the pill's way", async () => {
   // Fullscreen moves the lower-left corner past the floating inspector;
   // the card glides there, and nothing resizes on the way.
   const { bar, credit, glideLegend } = await layOut(1200, { creditWidth: SHORT_CREDIT, legend: LEGEND });
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   const moved = await glideLegend(300);
-  expect(moved!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(moved!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect(moved!.left).toBeGreaterThanOrEqual(300 + LEGEND.width + CREDIT_DAYLIGHT);
   expect(moved!.right).toBeLessThanOrEqual(credit.left - CREDIT_DAYLIGHT);
 });
@@ -248,13 +257,13 @@ it("gives the pill its band back while the legend is out of it", () => {
   const credit = { left: 640, right: 884, top: 674, bottom: 688 };
   // Lifted over a docked timeline, the card stands above the band.
   const lifted = { left: 16, right: 256, top: 438, bottom: 518 };
-  expect(creditClearance(probe, credit, 417, lifted)).toEqual(creditClearance(probe, credit, 417));
-  expect(creditClearance(probe, null, 417, lifted)).toEqual({ room: Infinity, shift: 0 });
+  expect(creditClearance(probe, credit, REST, lifted)).toEqual(creditClearance(probe, credit, REST));
+  expect(creditClearance(probe, null, REST, lifted)).toEqual({ room: Infinity, shift: 0 });
   // Grounded with no credit beside it, the room runs from the card's
   // daylight to the cap, and the pill slides right just clear of it.
   const grounded = { left: 16, right: 256, top: 604, bottom: 684 };
   const start = 256 + CREDIT_DAYLIGHT;
-  expect(creditClearance(probe, null, 417, grounded)).toEqual({ room: 835 - start, shift: -(start - (450 - 208.5)) });
+  expect(creditClearance(probe, null, REST, grounded)).toEqual({ room: 835 - start, shift: -(start - (450 - REST / 2)) });
 });
 
 it("slides left rather than cover a lower-right legend above a short credit", async () => {
@@ -262,7 +271,7 @@ it("slides left rather than cover a lower-right legend above a short credit", as
   // The card reaches further in than the short credit, and its foot is in the band.
   expect(legendRight!.left).toBeLessThan(credit.left);
   expect(legendRight!.bottom).toBeGreaterThan(STAGE_HEIGHT - PILL.bottom - PILL.height);
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect(bar!.right, `the pill ends at ${bar!.right}, the legend starts at ${legendRight!.left}`).toBeLessThanOrEqual(legendRight!.left - CREDIT_DAYLIGHT);
 });
 
@@ -281,8 +290,8 @@ it.each([1600, 1200, 940, 900, 820, 760, 680, 600])("keeps the pill clear of a l
 it("does not make room for the hidden copy a legend docked in the rail leaves in the lower-right corner", async () => {
   // Drawn, the card would end the pill's room at 900 px; its hidden copy draws nothing there.
   const { bar, legendRight, center } = await layOut(900, { creditWidth: SHORT_CREDIT, legendRight: LEGEND, docked: true });
-  expect(center + 208.5).toBeGreaterThan(legendRight!.left - CREDIT_DAYLIGHT);
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(center + REST / 2).toBeGreaterThan(legendRight!.left - CREDIT_DAYLIGHT);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect((bar!.left + bar!.right) / 2).toBe(center);
 });
 
@@ -291,11 +300,11 @@ it("counts a lower-right legend only while it stands in the band", () => {
   const credit = { left: 724, right: 884, top: 674, bottom: 688 };
   // Lifted over a docked timeline, the card stands above the band.
   const lifted = { left: 644, right: 884, top: 438, bottom: 518 };
-  expect(creditClearance(probe, credit, 417, null, lifted)).toEqual(creditClearance(probe, credit, 417));
+  expect(creditClearance(probe, credit, REST, null, lifted)).toEqual(creditClearance(probe, credit, REST));
   // Grounded above the credit, its foot in the band, it ends the room before the credit does.
   const grounded = { left: 644, right: 884, top: 578, bottom: 658 };
-  expect(creditClearance(probe, credit, 417, null, grounded)).toEqual({ room: 644 - CREDIT_DAYLIGHT - 65, shift: 450 + 208.5 - (644 - CREDIT_DAYLIGHT) });
-  expect(creditClearance(probe, null, 417, null, grounded)).toEqual(creditClearance(probe, grounded, 417));
+  expect(creditClearance(probe, credit, REST, null, grounded)).toEqual({ room: 644 - CREDIT_DAYLIGHT - 65, shift: 450 + REST / 2 - (644 - CREDIT_DAYLIGHT) });
+  expect(creditClearance(probe, null, REST, null, grounded)).toEqual(creditClearance(probe, grounded, REST));
 });
 
 it.each([1468, 988, 828, 700])("keeps the pill off the last lines of a full column of widget cards on a stage %i px wide", async width => {
@@ -307,6 +316,6 @@ it.each([1468, 988, 828, 700])("keeps the pill off the last lines of a full colu
 
 it("stays centred under a short column of widget cards", async () => {
   const { bar, center } = await layOut(988, { cards: { bottom: 400 } });
-  expect(bar!.shown).toEqual(["Coords", "Zoom", "BBox"]);
+  expect(bar!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect((bar!.left + bar!.right) / 2).toBe(center);
 });

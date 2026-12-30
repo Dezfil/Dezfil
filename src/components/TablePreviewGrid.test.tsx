@@ -5,12 +5,21 @@ import { TablePreviewGrid } from "./TablePreviewGrid";
 const columns = [{ name: "name", type: "VARCHAR" }, { name: "geom_wkt", type: "VARCHAR" }];
 
 describe("the dataset page's Data preview grid", () => {
-  it("renders every column's name and type in the header and each row's value in a titled cell", () => {
+  it("says each column's kind in a plain word, with the database's in the hint and for a screen reader", () => {
+    const html = renderToStaticMarkup(
+      <TablePreviewGrid columns={[{ name: "n", type: "BIGINT" }, { name: "geom", type: "GEOMETRY('EPSG:4326')" }, { name: "raw", type: "JSON" }]} rows={[]} />,
+    );
+    expect(html).toMatch(/data-hint="BIGINT"[^>]*>Whole number<span[^>]*>, BIGINT<\/span>/);
+    expect(html).toMatch(/data-hint="GEOMETRY\(&#x27;EPSG:4326&#x27;\)"[^>]*>Geometry \(WGS 84\)</);
+    // A kind without a plain word says its own once.
+    expect(html.match(/JSON/g)).toHaveLength(1);
+  });
+  it("renders every column's name and kind in the header and each row's value in a titled cell", () => {
     const html = renderToStaticMarkup(
       <TablePreviewGrid columns={columns} rows={[{ name: "Hanau Hbf", geom_wkt: "POINT(8.9293 50.1208)" }]} />,
     );
     expect(html).toContain(">name<");
-    expect(html).toContain(">VARCHAR<");
+    expect(html).toMatch(/>Text<span[^>]*>, VARCHAR</);
     expect(html).toContain('title="POINT(8.9293 50.1208)"');
     expect(html).toContain(">POINT(8.9293 50.1208)<");
     const escaped = renderToStaticMarkup(<TablePreviewGrid columns={columns} rows={[{ name: "<b>x</b>", geom_wkt: "" }]} />);

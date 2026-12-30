@@ -62,13 +62,14 @@ export function requireColumn(
 ): string {
   const found = columns.find((c) => c.toLowerCase() === field.toLowerCase());
   if (!found) {
-    // The role is a noun ("grouping column", "left key"), so the sentence
-    // must not treat it as a verb — "nothing to grouping column" shipped
- // (fixed at the sitting's word).
+    // The role is a noun ("grouping column", "filter column"), so the
+    // sentence must not treat it as a verb. One that says its own use
+    // ("column to match") is read out as that.
+    const use = role.startsWith("column to ") ? role.slice("column ".length) : `to use as the ${role}`;
     throw new ApiError(
       "invalid_request",
-      `"${table.name}" has no column called "${field}" to use as the ` +
-        `${role}. Its columns are: ${columns.join(", ")}.`,
+      `"${table.name}" has no column called "${field}" ${use}. ` +
+        `Its columns are: ${columns.join(", ")}.`,
       400,
     );
   }

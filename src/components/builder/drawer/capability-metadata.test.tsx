@@ -101,7 +101,7 @@ describe("an instance that cannot run a verb says so, in the picker", () => {
     expect(html.match(/disabled=""/g) ?? []).toHaveLength(2);
     // The reason names what an admin can change now: the setting, while no
     // variable locks it.
-    expect(html).toContain("Needs a geocoding endpoint. An admin can change &quot;Address finder&quot;.");
+    expect(html).toContain("Not set up on this server. An admin can set “Address finder”.");
     expect(html).not.toContain("DEZFIL_GEOCODER_URL");
     // **Listed, not hidden**: a user looking for it learns it exists and what
     // their instance is missing.
@@ -223,7 +223,7 @@ describe("the isochrone row carries its own dependency", () => {
     // this verb's own setting, not the geocoder's.
     expect(html).toContain('data-operation="isochrone"');
     expect(html).toContain('data-operation-unavailable="isochrone"');
-    expect(html).toContain("Needs a routing endpoint. An admin can change &quot;Travel-time endpoint&quot;.");
+    expect(html).toContain("Not set up on this server. An admin can set “Travel time”.");
     expect(html).not.toContain("Address finder");
     expect(html).not.toContain("DEZFIL_ISOCHRONE_URL");
 

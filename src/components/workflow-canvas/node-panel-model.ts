@@ -1,5 +1,6 @@
 import type { OperationDef } from "@/lib/operations/catalog";
 import { formatCount, type TableListing } from "../api";
+import { optionTitle, parameterTitle } from "../builder/drawer/operation-form";
 import type { WorkflowStep } from "../workflow-model";
 import { readKey } from "../workflow-producers";
 import { listedFor, type CanvasGraph, type CanvasMember, type NodeMember } from "./graph";
@@ -32,9 +33,11 @@ export interface ChangedValue {
   name: string;
   was: string;
   now: string;
+  /** Said in words of the form, not in a value's own writing. */
+  plain?: true;
 }
 
-/** A carried value: "count", "sum(population)", "count as collisions". */
+/** A calculation: "count", "sum(population)", "count as collisions". */
 function showCarried({ aggregate, field, column, as }: { aggregate?: unknown; field?: unknown; column?: unknown; as?: unknown }): string {
   const of = field ?? column;
   return `${String(aggregate ?? "")}${of ? `(${String(of)})` : ""}${as ? ` as ${String(as)}` : ""}`;
@@ -51,8 +54,8 @@ export function showValue(value: unknown): string {
   return String(value);
 }
 
-/** Every value a pending edit changes, old beside new. */
-export function changedValues(step: WorkflowStep): ChangedValue[] {
+/** Every value a pending edit changes, old beside new, in the form's words. */
+export function changedValues(step: WorkflowStep, operation: OperationDef | null): ChangedValue[] {
   const proposed = step.proposedParameters;
   if (!proposed) return [];
   const keys = new Set([...Object.keys(step.parameters), ...Object.keys(proposed)]);
@@ -61,7 +64,15 @@ export function changedValues(step: WorkflowStep): ChangedValue[] {
     const was = step.parameters[key];
     const now = proposed[key];
     if (JSON.stringify(was ?? null) === JSON.stringify(now ?? null)) continue;
-    out.push({ name: key.replace(/_/g, " "), was: showValue(was), now: showValue(now) });
+    const parameter = operation?.parameters.find((p) => p.name === key);
+    const input = operation?.inputs.find((i) => i.name === key);
+    const shown = (value: unknown) => (typeof value === "string" && value !== "" ? optionTitle(parameter, value) : showValue(value));
+    out.push({
+      name: input?.label ?? (key === "name" ? "Dataset name" : parameterTitle(parameter ?? { name: key })),
+      was: shown(was),
+      now: shown(now),
+      ...(parameter?.optionLabels ? { plain: true as const } : {}),
+    });
   }
   return out;
 }
@@ -137,7 +148,7 @@ export function callouts(
   if (step.conditions.includes("stale")) {
     out.push({ key: "stale", tone: "warn", head: "Stale.", body: step.causes.map(causeSentence).join(" ") || undefined });
   }
-  const changes = changedValues(step);
+  const changes = changedValues(step, operation);
   if (step.proposedParameters) {
     out.push({
       key: "edited",

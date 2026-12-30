@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnKind } from "./ui/ColumnKind";
 import styles from "./TablePreviewGrid.module.css";
 
 export interface PreviewColumn {
@@ -9,7 +10,7 @@ export interface PreviewColumn {
 
 /**
  * The dataset page's Data preview grid: the table's columns with their
- * types, and its first rows, a null shown as the empty glyph. Extracted
+ * kinds, and its first rows, a null shown as the empty glyph. Extracted
  * from the detail screen at its touch. While the set-geometry panel is
  * open the grid shows the preview's own rows, the chosen columns tagged
  * and each unreadable row marked: `marks` is indexed like `rows`,
@@ -42,7 +43,7 @@ export function TablePreviewGrid({
             {columns.map((c) => (
               <th key={c.name} data-pick={tagOf(c.name) !== undefined || undefined}>
                 <span className={styles.colName}>{c.name}</span>
-                <span className={styles.colType}>{c.type}</span>
+                <ColumnKind type={c.type} className={styles.colType} />
                 {tagOf(c.name) !== undefined && <span className={styles.pickTag}>{tagOf(c.name)}</span>}
               </th>
             ))}

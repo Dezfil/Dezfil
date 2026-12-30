@@ -750,7 +750,6 @@
     ],
     "inherits": [
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.colName> {c.name}",
-      "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.colType> {c.type}",
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.nullCell> \"∅\"",
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <td> {value === null || value === undefined ?"
     ]
@@ -921,14 +920,6 @@
     "kind": "structure",
     "elements": [
       "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <span.colName> {c.name}"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .colType",
-    "kind": "structure",
-    "elements": [
-      "src/components/workflow-canvas/SourcePanel.tsx :: SourcePanel <span.colType> {c.type.toLowerCase()}"
     ]
   },
   {

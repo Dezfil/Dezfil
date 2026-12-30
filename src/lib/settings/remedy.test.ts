@@ -22,7 +22,8 @@ import { exportGeoJsonSeq } from "@/lib/tiles/export";
 import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 import { executeTool } from "@/lib/tools/execute";
 import { buildTools } from "@/lib/tools/tools";
-import { settingRemedy } from "./remedy";
+import { DATA_CARDS } from "@/components/settings/data-table";
+import { notSetUp, settingRemedy } from "./remedy";
 
 // The tiler that never comes to an end. Nothing else here builds tiles.
 vi.mock("@/lib/tiles/tiler", async (actual) => ({
@@ -174,6 +175,27 @@ describe("a setting's remedy where an outside service signs people in", () => {
   it("still leaves an open setting to an admin", () => {
     outsideSignIn();
     expect(settingRemedy("queryTimeoutS")).toBe('An admin can change "Query time limit".');
+  });
+});
+
+describe("a service that is not set up", () => {
+  const services = [["geocoderUrl", "DEZFIL_GEOCODER_URL"], ["isochroneUrl", "DEZFIL_ISOCHRONE_URL"]] as const;
+  // The name a person then looks for: the card's, not the setting's own.
+  const cardOf = (key: string) => DATA_CARDS.find(card => card.rows.some(row => row.kind === "address" && row.key === key))!.title;
+
+  it.each(services)("says so by the name its card has in Settings, and who can set it (%s)", (key, variable) => {
+    vi.stubEnv(variable, undefined);
+    expect(notSetUp(key)).toBe(`Not set up on this server. An admin can set “${cardOf(key)}”.`);
+    outsideSignIn();
+    expect(notSetUp(key)).toBe(`Not set up on this server. An admin can set “${cardOf(key)}”.`);
+  });
+
+  it.each(services)("names whoever can set it while the server fixes it (%s)", (key, variable) => {
+    // A variable set to nothing fixes the setting and still sets no address.
+    vi.stubEnv(variable, "  ");
+    expect(notSetUp(key)).toBe(`Not set up on this server. Change ${variable} and restart to set “${cardOf(key)}”.`);
+    outsideSignIn();
+    expect(notSetUp(key)).toBe(`Not set up on this server. Whoever runs this server can set “${cardOf(key)}”.`);
   });
 });
 

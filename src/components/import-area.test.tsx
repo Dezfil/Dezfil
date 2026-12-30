@@ -263,7 +263,7 @@ describe("a window that is still growing", () => {
     await act(async () => page.props(page.one("[id=\"ovt-country\"]")).onChange!({ target: { value: "FR" } }));
     await page.settle();
     await size(1);
-    await press("BBox");
+    await press("Box");
     await page.settle();
     near(await bboxAsked(), first);
   });
@@ -312,7 +312,7 @@ describe("after the first area", () => {
     await act(async () => page.props(page.one("[id=\"ovt-country\"]")).onChange!({ target: { value: "FR" } }));
     await page.settle();
     expect(view().zoom, "the map shows the country").toBeLessThan(mine.zoom);
-    await press("BBox");
+    await press("Box");
     expect(view()).toEqual({ lng: expect.closeTo(mine.lng, 9), lat: expect.closeTo(mine.lat, 9), zoom: mine.zoom });
     expect(before).not.toEqual(await bboxAsked());
   });

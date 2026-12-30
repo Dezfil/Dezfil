@@ -155,8 +155,8 @@ export function UrlImportPane({
       )}
       <p className={styles.hint}>
         Reads Parquet, CSV, GeoJSON, Shapefile zips, GeoPackage, and KML/KMZ
-        straight off the URL and materializes a snapshot. Private buckets use
-        credentials configured on the server.
+        from the address and keeps a copy here. For private buckets, whoever
+        runs this server sets up the access.
       </p>
     </div>
   );

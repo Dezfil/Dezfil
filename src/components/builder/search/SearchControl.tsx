@@ -232,7 +232,10 @@ export function SearchControl({
             <div className={styles.note}>Searching places…</div>
           )}
           {state.places?.state === "unconfigured" && (
-            <div className={styles.note}>{unconfiguredLine}</div>
+            <div>
+              <MenuHeading>Places</MenuHeading>
+              <div className={styles.note}>{unconfiguredLine}</div>
+            </div>
           )}
           {state.places?.state === "failed" && (
             <div className={styles.note} data-tone="warn">

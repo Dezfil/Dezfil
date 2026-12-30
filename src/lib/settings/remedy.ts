@@ -23,6 +23,15 @@ const FIRST: Partial<Record<NumericSettingKey | ServiceAddressKey, string>> = {
   dataProcessingTimeoutS: "Try it with less data. ",
 };
 
+/** Who can do it: an admin while the setting is theirs; while a variable
+ * locks it, the variable and a restart. */
+function whoCan(key: NumericSettingKey | ServiceAddressKey, what: string): string {
+  const variable = lockedEnvironment(settingDefinition(key));
+  return variable
+    ? serverAdvice(`Change ${variable} and restart to ${what}.`, `Whoever runs this server can ${what}.`)
+    : `An admin can ${what}.`;
+}
+
 /** A remedy that remains true for API-only administration and deployment
  * locks: the setting while an admin may change it; while a variable locks
  * it, the variable and a restart. Where an outside service signs people in,
@@ -30,10 +39,14 @@ const FIRST: Partial<Record<NumericSettingKey | ServiceAddressKey, string>> = {
 export function settingRemedy(key: NumericSettingKey | ServiceAddressKey): string {
   const definition = settingDefinition(key);
   if (!definition.editable) throw new Error(`Not an editable setting: ${key}`);
-  const variable = lockedEnvironment(definition);
-  const change = variable
-    ? serverAdvice(`Change ${variable} and restart to change "${definition.label}".`,
-      `Whoever runs this server can change "${definition.label}".`)
-    : `An admin can change "${definition.label}".`;
-  return serverAdvice("", FIRST[key] ?? "") + change;
+  return serverAdvice("", FIRST[key] ?? "") + whoCan(key, `change "${definition.label}"`);
+}
+
+/** The outside services a server starts without, by the names their cards
+ * have in Settings: what a person looks for there. */
+const SERVICE_CARDS = { geocoderUrl: "Address finder", isochroneUrl: "Travel time" } as const;
+
+/** What stands in the place of a service that has no address yet. */
+export function notSetUp(key: keyof typeof SERVICE_CARDS): string {
+  return `Not set up on this server. ${whoCan(key, `set “${SERVICE_CARDS[key]}”`)}`;
 }

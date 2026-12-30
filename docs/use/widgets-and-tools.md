@@ -151,7 +151,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 | Overlay | **Union** | The shared and the separate areas of two inputs as polygons, each with a `source` column saying where it came from | **First input** and **Second input**: polygons |
 | Proximity | **Buffer** | A polygon around each feature, at a distance | **Features to buffer** |
 | Proximity | **Nearest join** | One row per feature of the first input, with columns of its nearest feature in the second and the distance | **Features to enrich** and **Features to find** |
-| Proximity | **Filter by location** | The features of the first input that intersect, lie within, contain or lie within a distance of any feature of the second, or that do not | **Features to filter** and **Features to test against** |
+| Proximity | **Filter by location** | The features of the first input that touch or overlap any feature of the second, are inside it, contain it or are within a distance of it, or that do not | **Features to filter** and **Features to test against** |
 | Geometry | **Measure columns** | The input with columns added for area, length, x or y | **Features to measure** |
 | Geometry | **Centroid** | One point per feature, at its center | **Features to reduce** |
 | Geometry | **Convex hull** | The smallest convex shape around the features, one overall or one per group, with a count | **Features to wrap** |
@@ -168,7 +168,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **The bar at the top has no Tools button.** On a window narrower than 1,440 pixels, **Tools** shows its icon alone. It is the wrench right after **Assistant**.
 
-**A tool is grayed out and says "Needs a geocoding endpoint." or "Needs a routing endpoint."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
+**A tool is grayed out and says "Not set up on this server."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
 
 **Run stays grayed out under a sentence such as "Choose a field and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
 

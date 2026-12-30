@@ -4018,6 +4018,11 @@
         "memory:request-closures"
       ]
     },
+    "memory:src/lib/operations/parameter-words.ts#FORMS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/operations/recipe-api.ts#AS_STORED": {
       "stores": [
         "memory:immutable-configuration"

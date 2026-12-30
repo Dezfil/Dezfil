@@ -88312,6 +88312,10 @@
                       "name": {
                         "type": "string"
                       },
+                      "label": {
+                        "type": "string",
+                        "description": "What Dezfil shows a person for this parameter, where its name says little to one. Use it when speaking to a person; requests take `name`."
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -88339,6 +88343,13 @@
                           "type": "string"
                         },
                         "description": "The permitted values for an enum or enum list, fixed by the operation's own contract rather than by whatever the engine happens to offer. On a `field_list` these are the aggregates that parameter accepts, which differ between verbs."
+                      },
+                      "optionLabels": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "What Dezfil shows a person for each of `options`, by the option, where they have such words. Use it when speaking to a person; requests take the option itself."
                       },
                       "aliasable": {
                         "type": "boolean",
@@ -95920,9 +95931,9 @@
     "plan_changed": "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
     "operation_interrupted": "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
     "input_changed": "An input was replaced while the run was waiting, so the answers it had prepared belong to data that is no longer there. Nothing was written; run it again against the current data.",
-    "geocoder_unconfigured": "No geocoding endpoint is configured on this instance (the Address finder an admin sets, or DEZFIL_GEOCODER_URL), so an operation that asks a provider for addresses cannot run. The message says which one to change now.",
+    "geocoder_unconfigured": "The service that finds addresses is not set up on this server (Address finder in Settings, or DEZFIL_GEOCODER_URL), so an operation that asks a provider for addresses cannot run. The message says which one to change now.",
     "geocoder_failed": "The configured geocoding endpoint did not answer, twice in a row. The run published nothing rather than recording an absent answer as an address that does not exist.",
-    "isochrone_unconfigured": "No routing endpoint is configured on this instance (the travel-time endpoint an admin sets, or DEZFIL_ISOCHRONE_URL), so an operation that asks a provider for travel-time areas cannot run. The message says which one to change now.",
+    "isochrone_unconfigured": "The service that works out travel times is not set up on this server (Travel time in Settings, or DEZFIL_ISOCHRONE_URL), so an operation that asks a provider for travel-time areas cannot run. The message says which one to change now.",
     "isochrone_failed": "The configured routing endpoint did not answer, twice in a row. The run published nothing rather than recording an absent answer as an unreachable origin.",
     "service_address_unreadable": "A service address, or the satellite imagery's tile template, an admin saved in Settings cannot be read with this instance's encryption key, which changed after it was saved. The service, or the imagery style, refuses rather than reach a default; an admin saves the address again.",
     "basemap_not_offered": "The basemap a map write or an undo or redo would put a map on is one this instance does not offer now: a style an admin hid, or, while style addresses on single maps are off, a style address the basemap library does not offer. It cannot be chosen anew. The refusal's setting field names the switch, as PATCH /api/instance/settings takes it. Nothing changed; a map already on that basemap keeps it, and Auto is always offered.",

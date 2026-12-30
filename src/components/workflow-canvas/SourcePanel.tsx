@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "../ui/Button";
+import { ColumnKind } from "../ui/ColumnKind";
 import { IconButton } from "../ui/IconButton";
 import { geometryGlyphType, geometryKindWord } from "../geometry-class";
 import { ExternalIcon, XIcon } from "../ui/icons";
@@ -125,7 +126,7 @@ export function SourcePanel({
                 {facts.columns.map((c) => (
                   <li key={c.name}>
                     <span className={styles.colName}>{c.name}</span>
-                    <span className={styles.colType}>{c.type.toLowerCase()}</span>
+                    <ColumnKind type={c.type} className={styles.colType} />
                   </li>
                 ))}
               </ul>

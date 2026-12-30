@@ -43,7 +43,7 @@ const ITEMS: Record<string, string> = {
   coords: `${BAR} button[data-hint="Copy coordinates"]`,
   zoom: `${BAR} :text-is("Zoom")`,
   pitch: `${BAR} :text-is("Pitch")`,
-  bbox: `${BAR} button[data-hint="Copy bounding box"]`,
+  bbox: `${BAR} button[data-hint="Copy bounds"]`,
 };
 /** The legend card as the builder draws it in the lower-left corner. */
 const LEGEND = '[data-corner="bottom-left"] [data-map-legend]';

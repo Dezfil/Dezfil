@@ -265,12 +265,6 @@
     "count": 1
   },
   {
-    "file": "src/components/TablePreviewGrid.module.css",
-    "rule": "font-size",
-    "value": "9.5px",
-    "count": 1
-  },
-  {
     "file": "src/components/TablePreviewMap.module.css",
     "rule": "font-size",
     "value": "10.5px",

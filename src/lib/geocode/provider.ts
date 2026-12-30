@@ -12,7 +12,7 @@ import {
 } from "./endpoint";
 import { takeSlot, type Priority } from "./limiter";
 import { normalizeAddress } from "./normalize";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { notSetUp } from "@/lib/settings/remedy";
 
 /**
  * One address, answered.
@@ -118,8 +118,7 @@ function pastDeadline(): ApiError {
 export function unconfiguredError(): ApiError {
   return new ApiError(
     "geocoder_unconfigured",
-    "No geocoding endpoint is configured on this instance, so addresses " +
-      `cannot be looked up. ${settingRemedy("geocoderUrl")}`,
+    `Addresses cannot be looked up. ${notSetUp("geocoderUrl")}`,
     400,
   );
 }

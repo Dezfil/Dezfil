@@ -16,7 +16,7 @@ import { searchPlaces } from "@/lib/search/provider";
 import { resetSecretKeyCache } from "@/lib/secrets";
 import { writeStoredSettings } from "@/lib/settings/store";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
-import { expectSettingRemedy } from "../../../test-support/setting-remedy";
+import { expectNotSetUp, expectSettingRemedy } from "../../../test-support/setting-remedy";
 import { withAvailability } from "./capability";
 import { compileOperation } from "./compile";
 import { OPERATIONS } from "./catalog";
@@ -201,14 +201,14 @@ describe("a refusal that says where to set an address", () => {
     await importFromUrl(scope(), `${a.base}/origins.csv`, "origins");
     for (const [operation, params, label, variable, code] of [
       ["geocode_addresses", { input: "addresses", column: "address" }, "Address finder", "DEZFIL_GEOCODER_URL", "geocoder_unconfigured"],
-      ["isochrone", { input: "origins", travel_mode: "driving", bands: [5] }, "Travel-time endpoint", "DEZFIL_ISOCHRONE_URL", "isochrone_unconfigured"],
+      ["isochrone", { input: "origins", travel_mode: "driving", bands: [5] }, "Travel time", "DEZFIL_ISOCHRONE_URL", "isochrone_unconfigured"],
     ] as const) {
       let refusal: unknown;
       try { await compile(operation, params); } catch (error) { refusal = error; }
       expect(refusal).toMatchObject({ code, status: 400 });
-      expectSettingRemedy((refusal as Error).message, label, variable, locked);
+      expectNotSetUp((refusal as Error).message, label, variable, locked);
       const reason = withAvailability(OPERATIONS.filter(o => o.id === operation))[0].availability!.reason!;
-      expectSettingRemedy(reason, label, variable, locked);
+      expectNotSetUp(reason, label, variable, locked);
     }
   });
 

@@ -16,7 +16,7 @@ import { CanvasRecoveryContext } from "./WorkflowRecovery";
  */
 
 const CHANGES: UnsavedChange[] = [
-  { id: "a", kind: "step", name: "Join by key", facts: ["Moved.", "Carry has district added."] },
+  { id: "a", kind: "step", name: "Join by key", facts: ["Moved.", "Added district to the columns to bring over."] },
   { id: "n", kind: "note", name: "Note “Why”", facts: ["New text."], copy: "Why: the rates" },
 ];
 const by = (name: string, sqlName: string, lastChangedAt = "2026-12-29T10:00:00.000Z"): LastChange => ({ lastChangedAt, lastChangedBy: { name, sqlName } });
@@ -79,7 +79,7 @@ describe("the question before a reload", () => {
     await show(by("Jonas Weber", "jonas_weber"));
     await press("Reload…");
     const rows = card().querySelectorAll("li").map((row) => row.textContent.trim());
-    expect(rows).toEqual(["Join by keyMoved. Carry has district added.", "Note “Why”New text. Copy text"]);
+    expect(rows).toEqual(["Join by keyMoved. Added district to the columns to bring over.", "Note “Why”New text. Copy text"]);
     await press("Copy text");
     expect(writeText).toHaveBeenCalledWith("Why: the rates");
     expect(button("Copied")).toBeDefined();

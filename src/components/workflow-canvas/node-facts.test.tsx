@@ -72,7 +72,7 @@ describe("a step's facts", () => {
   it("name the inputs and the settings as the form does, with a distance in its unit and a switch as Yes or No", () => {
     const { inputs, settings, query } = factsOf(step("filter_by_location", NEARBY));
     expect(lines(inputs)).toEqual(["Features to filter: schools", "Features to test against: crossings"]);
-    expect(lines(settings)).toEqual(["Relation: within_distance", "Negate: No", "Distance: 150 m"]);
+    expect(lines(settings)).toEqual(["Relation: They are within a distance", "Negate: No", "Distance: 150 m"]);
     expect(query).toBeNull();
     expect(lines(factsOf(step("filter_by_location", { ...NEARBY, negate: true })).settings)).toContain("Negate: Yes");
     expect(lines(factsOf(step("isochrone", { input: "schools", mode: "walking", bands: [5, 10], name: "reach" })).settings))
@@ -80,10 +80,10 @@ describe("a step's facts", () => {
   });
 
   it("leave out what is not set and what the other settings make no question of", () => {
-    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, relation: "within" })).settings)).toEqual(["Relation: within", "Negate: No"]);
+    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, relation: "within" })).settings)).toEqual(["Relation: It is inside the other", "Negate: No"]);
     const bare = factsOf(step("filter_by_location", { input: "schools", mask: null, relation: "intersects", negate: undefined, name: "x" }));
     expect(lines(bare.inputs)).toEqual(["Features to filter: schools"]);
-    expect(lines(bare.settings)).toEqual(["Relation: intersects", "Negate: No"]);
+    expect(lines(bare.settings)).toEqual(["Relation: They touch or overlap", "Negate: No"]);
     expect(factsOf(step("group_summarize", { input: "crashes", group_by: [], aggregates: [], name: "x" })).settings).toEqual([]);
   });
 

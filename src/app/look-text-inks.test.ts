@@ -150,6 +150,7 @@ const MOVED: Record<Role, string[]> = {
     "src/components/templates/TemplateView.module.css :: .count",
     "src/components/templates/TemplateView.module.css :: .steps code",
     "src/components/templates/Templates.module.css :: .credit",
+    "src/components/ui/ColumnKind.module.css :: @layer kit { .kind }",
     "src/components/ui/Field.module.css :: .label small",
     "src/components/ui/Menu.module.css :: @layer kit { .description }",
     "src/components/users/UsersScreen.module.css :: .row[data-off] .avatar",
@@ -167,7 +168,6 @@ const MOVED: Record<Role, string[]> = {
     "src/components/workflow-canvas/ResultsBand.module.css :: .ts",
     "src/components/workflow-canvas/WorkflowCanvas.module.css :: .changeRow .was",
     "src/components/workflow-canvas/WorkflowCanvas.module.css :: .cnt",
-    "src/components/workflow-canvas/WorkflowCanvas.module.css :: .colType",
     "src/components/workflow-canvas/WorkflowCanvas.module.css :: .edgeWord[data-time=\"lineage\"]",
     "src/components/workflow-canvas/WorkflowCanvas.module.css :: .emptyNote",
     "src/components/workflow-canvas/WorkflowCanvas.module.css :: .paneEmpty",
@@ -198,7 +198,6 @@ const MOVED: Record<Role, string[]> = {
   accent: [
     "src/components/PictureRendererNotice.module.css :: .notice a",
     "src/components/ResultGrid.module.css :: .colType",
-    "src/components/TablePreviewGrid.module.css :: .colType",
     "src/components/builder/LegendTab.module.css :: .reset",
   ],
   link: [

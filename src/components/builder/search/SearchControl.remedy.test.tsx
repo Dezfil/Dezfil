@@ -7,7 +7,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import { withAvailability } from "@/lib/operations/capability";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
-import { expectSettingRemedy } from "../../../../test-support/setting-remedy";
+import { expectNotSetUp } from "../../../../test-support/setting-remedy";
 import { SearchControl } from "./SearchControl";
 
 /**
@@ -66,8 +66,10 @@ async function submitSearch(query: string): Promise<string> {
   await act(async () => props(field()).onKeyDown({ key: "Enter", preventDefault() {} }));
   await settle();
   const notes = slot.querySelectorAll("div")
-    .filter(element => element.querySelectorAll("div").length === 0 && element.textContent.startsWith("Place search"));
+    .filter(element => element.querySelectorAll("div").length === 0 && element.textContent.startsWith("Not set up"));
   expect(notes).toHaveLength(1);
+  // The sentence names no subject, so the heading over it does.
+  expect(notes[0].parentElement!.querySelectorAll("span").map(element => element.textContent)).toEqual(["Places"]);
   return notes[0].textContent;
 }
 
@@ -75,9 +77,7 @@ describe("the places line with no address finder", () => {
   it.each([false, true])("says what is true now (locked=%s)", async locked => {
     // A variable set to nothing locks the setting and still sets no address.
     if (locked) vi.stubEnv("DEZFIL_GEOCODER_URL", "  ");
-    const line = await submitSearch("Alexanderplatz");
-    expect(line).toMatch(/^Place search needs a geocoding endpoint\. /);
-    expectSettingRemedy(line, "Address finder", "DEZFIL_GEOCODER_URL", locked);
+    expectNotSetUp(await submitSearch("Alexanderplatz"), "Address finder", "DEZFIL_GEOCODER_URL", locked);
     expect(operationsRead).toBe(1);
   });
 
@@ -92,6 +92,6 @@ describe("the places line with no address finder", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: string) => String(input).startsWith("/api/maps/fixture/search?")
       ? Response.json({ layers: [], values: [], coordinates: [], places: { state: "unconfigured" } })
       : Response.json({ error: { code: "internal", message: "Unavailable." } }, { status: 500 })));
-    expect(await submitSearch("Alexanderplatz")).toBe("Place search needs a geocoding endpoint.");
+    expect(await submitSearch("Alexanderplatz")).toBe("Not set up on this server.");
   });
 });
