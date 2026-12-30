@@ -59,4 +59,17 @@ describe("the card on missing layers", () => {
     show(null);
     expect(onLeft).not.toHaveBeenCalled();
   });
+
+  it("can be scrolled by the keyboard once the window has become too low for it, and is no stop before and after", () => {
+    const looks = new Set<() => void>();
+    vi.stubGlobal("ResizeObserver", class { constructor(private readonly look: () => void) {} observe() { looks.add(this.look); } disconnect() { looks.delete(this.look); } });
+    try {
+      show(settled);
+      const card = host.document.querySelector("[data-layer-trouble]")!;
+      const room = (height: number) => { Object.defineProperty(card, "scrollHeight", { configurable: true, value: 120 }); Object.defineProperty(card, "clientHeight", { configurable: true, value: height }); act(() => looks.forEach((look) => look())); return card.getAttribute("tabindex"); };
+      expect([room(120), room(60), room(120)]).toEqual([null, "0", null]);
+      show(null);
+      expect(looks.size).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
 });
