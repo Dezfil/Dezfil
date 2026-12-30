@@ -399,7 +399,7 @@ export const RECIPE_SCHEMAS = {
       step: { $ref: "#/components/schemas/RecipeStep" },
       discarded: {
         type: "boolean",
-        description: "Whether a pending edit was there to discard.",
+        description: "Always true: a step with no pending edit is refused with `no_pending_edit`.",
       },
     },
   },

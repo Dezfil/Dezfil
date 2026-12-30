@@ -1,3 +1,5 @@
+import { ApiError } from "@/lib/api/errors";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { requireDocumentRevision } from "./revisions";
 import { recordWorkflowEdit, recordStepEdit } from "./workflow-recording";
 import type { Database } from "better-sqlite3";
@@ -118,7 +120,14 @@ export function deleteRecipe(scope: AccountScope, id: string, db: Database = met
   return db.transaction(() => { requirePermitted(scope, "workflow", id, "delete", db); requireDocumentRevision(scope, { kind: "workflow", id: id, action: "delete", expectedRevision: options.expectedRevision }, db); return recipes.deleteRecipe(id, db); })();
 }
 export function discardProposal(scope: AccountScope, id: string, db: Database = metadataDb(), options: WriteBasis = {}) {
-  return db.transaction(() => { requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db); if (recipes.getStep(id, db)!.proposedParameters === null) return; return recordStepEdit(scope, id, () => recipes.discardProposal(id, db), db); })();
+  return db.transaction(() => {
+    requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db);
+    // The version does not tell: a run that ended since the caller's read has
+    // made the change it saw waiting the one that counts, and left the version
+    // alone. Taking back what counts is an edit, which nobody asked for here.
+    if (recipes.getStep(id, db)!.proposedParameters === null) throw new ApiError("no_pending_edit", ERROR_CATALOGUE.no_pending_edit, 409);
+    return recordStepEdit(scope, id, () => recipes.discardProposal(id, db), db);
+  })();
 }
 export function removeStep(scope: AccountScope, id: string, db: Database = metadataDb(), options: { edited?: boolean; expectedRevision?: unknown } = {}) {
   return db.transaction(() => { requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db); return recordStepEdit(scope, id, () => recipes.removeStep(id, db, options), db); })();

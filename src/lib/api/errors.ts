@@ -55,6 +55,9 @@ export type ErrorCode =
   /** A confirmed wide run names its members in order; the plan at start
    * differed, so nothing started. */
   | "plan_changed"
+  /** Nothing waits on the step to discard: a run that finished has made the
+   * change count, or there never was one. Nothing changed. */
+  | "no_pending_edit"
   | "connection_failed"
   | "connection_password_required"
   | "malformed_file"

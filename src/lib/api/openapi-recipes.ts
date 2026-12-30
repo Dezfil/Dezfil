@@ -401,7 +401,13 @@ export const RECIPE_PATHS = {
             schema: {
               type: "object",
               properties: {
-                parameters: { type: "object" },
+                parameters: {
+                  type: "object",
+                  description:
+                    "The step's whole definition: it replaces the one the " +
+                    "step has. Left out, the edit starts from the pending " +
+                    "one, else from the active one.",
+                },
                 fromLayerId: {
                   type: "string",
                   description:
@@ -453,7 +459,10 @@ export const RECIPE_PATHS = {
       description:
         "Puts the step back to its active definition — what its output " +
         "was produced from — and changes nothing else. A step " +
-        "holding no pending edit is unchanged, and `discarded` says so.",
+        "holding no pending edit is unchanged and answers **409 " +
+        "`no_pending_edit`**. A successful run makes the edit it ran the " +
+        "active definition and leaves editRevision alone, so an edit you " +
+        "saw pending can count by the time you discard it.",
       tag: "Recipes",
       tool: "discard_recipe_step_edit", mcp: LOCAL_REPLACE,
       display: {"verb": "Discarded a step's pending edit on the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
@@ -464,6 +473,10 @@ export const RECIPE_PATHS = {
       ],
       responses: { ...editRevisionResponses,
         "200": jsonOk("#/components/schemas/RecipeStepDiscarded"),
+        "409": {
+          ...editRevisionResponses["409"],
+          description: "The revision is stale (`stale_revision`), or the step holds no pending edit (`no_pending_edit`); nothing changed.",
+        },
       },
     })),
   },

@@ -402,9 +402,10 @@ class Runner implements WorkflowRunner {
     if (closed) return closed;
     if (blocked) return blocked;
     const { editRevision, preview, ...input } = request;
-    // A plan may already include a run's promotion while local inverses
-    // still retain their old basis. Only a save during this barrier can
-    // invalidate that preview locally; the server checks the planned basis.
+    // A plan can already include somebody else's change while the page's own
+    // edits keep the version they were made on. Only a save during this
+    // barrier can invalidate that preview locally; the server checks the
+    // version it was planned on.
     if (preview && editRevision && this.document.revision !== beforeSaving && editRevision !== this.document.revision) {
       return { kind: "refused", code: "plan_changed", message: "The workflow changed while saving. Check the run again.", retryable: false };
     }

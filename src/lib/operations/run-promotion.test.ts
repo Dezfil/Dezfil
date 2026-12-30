@@ -36,9 +36,7 @@ it("advances only its own run basis with promotion and admits the remaining memb
   const before = facts();
   const firstPlan = planPublication(scope(), first), secondPlan = planPublication(scope(), second);
   expect(publish(firstPlan)).toBe(true);
-  expect(facts().editRevision).not.toBe(before.editRevision);
-  expect(facts().executableRevision).not.toBe(before.executableRevision);
-  expect(facts().lastChangedBy).toBe(scope().accountId);
+  expect(facts()).toEqual({ ...before, executableRevision: expect.not.stringMatching(before.executableRevision!) });
   expect(cascadeMatchesExecutable(runId, id, db)).toBe(true);
   expect(cascadeMatchesExecutable(otherRun, id, db)).toBe(false);
   expect(() => requireRunBasis(id, before.executableRevision!, runId, db)).not.toThrow();
@@ -61,10 +59,12 @@ it("refuses promotion after a foreign definition edit without recording output o
   expect(facts()).toEqual(before);
 });
 
-it("preserves a concurrent rename while attributing promotion to the runner", () => {
+it("preserves a concurrent rename, and whose it was, across the promotion", () => {
   const plan = planPublication(scope(), first);
   renameRecipe(scope(), id, "Accepted rename", db, { expectedRevision: facts().editRevision });
+  const renamed = facts();
   expect(publish(plan)).toBe(true);
+  expect(facts()).toEqual({ ...renamed, executableRevision: expect.not.stringMatching(renamed.executableRevision!) });
   expect(db.prepare("SELECT name FROM recipes WHERE id = ?").get(id)).toEqual({ name: "Accepted rename" });
   expect(cascadeMatchesExecutable(runId, id, db)).toBe(true);
 });

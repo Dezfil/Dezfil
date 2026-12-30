@@ -36580,7 +36580,8 @@
                 "type": "object",
                 "properties": {
                   "parameters": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "The step's whole definition: it replaces the one the step has. Left out, the edit starts from the pending one, else from the active one."
                   },
                   "fromLayerId": {
                     "type": "string",
@@ -37122,7 +37123,7 @@
     "/api/recipes/{id}/steps/{stepId}/proposal": {
       "delete": {
         "summary": "Discard a step's pending edit",
-        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts the step back to its active definition — what its output was produced from — and changes nothing else. A step holding no pending edit is unchanged, and `discarded` says so.",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts the step back to its active definition — what its output was produced from — and changes nothing else. A step holding no pending edit is unchanged and answers **409 `no_pending_edit`**. A successful run makes the edit it ran the active definition and leaves editRevision alone, so an edit you saw pending can count by the time you discard it.",
         "tags": [
           "Recipes"
         ],
@@ -37259,7 +37260,7 @@
             }
           },
           "409": {
-            "description": "Error with a machine-readable code and human message.",
+            "description": "The revision is stale (`stale_revision`), or the step holds no pending edit (`no_pending_edit`); nothing changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -86657,6 +86658,7 @@
                   "operation_queue_full",
                   "run_in_flight",
                   "plan_changed",
+                  "no_pending_edit",
                   "operation_interrupted",
                   "input_changed",
                   "geocoder_unconfigured",
@@ -89380,7 +89382,7 @@
           },
           "discarded": {
             "type": "boolean",
-            "description": "Whether a pending edit was there to discard."
+            "description": "Always true: a step with no pending edit is refused with `no_pending_edit`."
           }
         }
       },
@@ -95762,6 +95764,7 @@
               "operation_queue_full",
               "run_in_flight",
               "plan_changed",
+              "no_pending_edit",
               "operation_interrupted",
               "input_changed",
               "geocoder_unconfigured",
@@ -95945,6 +95948,7 @@
     "operation_queue_full": "Too many operations are already queued; the run was refused rather than accepted into a queue that would not drain. Retry once some complete.",
     "run_in_flight": "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
     "plan_changed": "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "no_pending_edit": "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
     "operation_interrupted": "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
     "input_changed": "An input was replaced while the run was waiting, so the answers it had prepared belong to data that is no longer there. Nothing was written; run it again against the current data.",
     "geocoder_unconfigured": "The service that finds addresses is not set up on this server (Address finder in Settings, or DEZFIL_GEOCODER_URL), so an operation that asks a provider for addresses cannot run. The message says which one to change now.",

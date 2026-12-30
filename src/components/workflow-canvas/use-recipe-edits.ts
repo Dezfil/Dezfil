@@ -296,6 +296,17 @@ export class RecipeEditor implements RecipeCoordinator {
       this.ports().onAccepted();
       return { kind: "accepted", step: (result.body as { step: WorkflowStep }).step };
     }
+    if ("refused" in result && result.refused.code === "no_pending_edit") {
+      // A run that ended since the last read has made the change count. There
+      // is nothing left to discard or to send again: what stands is read, and
+      // whoever asked says why. It is no refused save, so it holds back
+      // neither a run nor a press of Undo.
+      this.drafts.accept(stepId);
+      this.latest.delete(stepId);
+      this.publish({ kind: "saved" });
+      this.ports().onAccepted();
+      return { kind: "refused", ...result.refused };
+    }
     return this.settle(result, owner ?? this.retry(() => void this.discard(stepId)));
   };
 
