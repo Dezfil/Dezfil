@@ -338,14 +338,33 @@ export const TABLE_RESOURCE_PATHS = {
         "ask; anyone else who reaches it answers forbidden, as a delete does. " +
         "A definition that cannot be analyzed, or a check that outlives its " +
         "budget, fails the whole read with `dependencies_unresolved`: a " +
-        "shorter list never presents as complete.",
+        "shorter list never presents as complete. With " +
+        "`allowIncomplete=true` a definition that cannot be analyzed is " +
+        "left out instead: the answer then carries `complete`, false when " +
+        "anything was left out, and `unread`, the maps and workflows you " +
+        "can open that hold such a query. The table may have readers beyond " +
+        "an incomplete list. A check that outlives its budget is refused " +
+        "either way.",
       tag: "Tables",
       tool: "list_table_readers", mcp: LOCAL_READ,
       display: {"verb": "Read what reads the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
       effects: READ_ONLY,
-      parameters: [pathParam("name", "Table name, or its identifier.")],
+      parameters: [
+        pathParam("name", "Table name, or its identifier."),
+        {
+          name: "allowIncomplete",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["true", "false"], default: "false" },
+          description:
+            "true answers with the readers that could be found, marked with " +
+            "`complete`, when a query somewhere cannot be analyzed. By " +
+            "default such a check is refused.",
+        },
+      ],
       responses: {
         "200": jsonOk("#/components/schemas/TableReaders"),
+        "400": ERROR_RESPONSE,
         "403": ERROR_RESPONSE,
         "422": ERROR_RESPONSE,
       },
@@ -421,6 +440,20 @@ export const TABLE_SCHEMAS = {
       unlisted: {
         type: "integer",
         description: "How many more layers and steps read the table in maps and workflows the caller cannot open. They are never named or described.",
+      },
+      complete: {
+        type: "boolean",
+        description: "Present only with `allowIncomplete=true`. False when a query could not be analyzed, so the table may have readers that are neither listed nor counted.",
+      },
+      unread: {
+        type: "array",
+        description: "Present only with `allowIncomplete=true`: the maps and workflows the caller can open that hold a query that could not be analyzed, maps first, each by name. Empty beside `complete: false` when every such query is out of the caller's sight.",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["kind", "id", "name"],
+          properties: { kind: { type: "string", enum: ["map", "workflow"] }, id: { type: "string" }, name: { type: "string" } },
+        },
       },
     },
   },

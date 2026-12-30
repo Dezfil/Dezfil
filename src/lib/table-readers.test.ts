@@ -25,14 +25,14 @@ import { readTableReaders } from "./table-readers";
  * builder record, and a declared workflow output.
  */
 
-const hold = vi.hoisted(() => ({ beforeAnalysis: undefined as undefined | (() => void) }));
+const hold = vi.hoisted(() => ({ beforeAnalysis: undefined as undefined | (() => void), budgetMs: undefined as undefined | number }));
 vi.mock("@/lib/query/bounded", async (original) => {
   const real = await original<typeof import("@/lib/query/bounded")>();
   return {
     ...real,
-    boundedEvaluation: (...args: Parameters<typeof real.boundedEvaluation>) => {
+    boundedEvaluation: (...[work, options]: Parameters<typeof real.boundedEvaluation>) => {
       hold.beforeAnalysis?.();
-      return real.boundedEvaluation(...args);
+      return real.boundedEvaluation(work, hold.budgetMs === undefined ? options : { ...options, budgetMs: hold.budgetMs });
     },
   };
 });
@@ -84,7 +84,7 @@ beforeEach(async () => {
   directory = await mkdtemp(path.join(initialDir, "table-readers-"));
   vi.stubEnv("DEZFIL_DATA_DIR", directory);
   closeMetadataDb(); resetQueryInstance();
-  hold.beforeAnalysis = undefined;
+  hold.beforeAnalysis = undefined; hold.budgetMs = undefined;
   scopes = Object.fromEntries(["ada", "bob", "cyd", "adm"].map((id) => [id, testAccountScope(undefined, id)]));
   metadataDb().prepare("UPDATE accounts SET is_admin = 1 WHERE id = 'adm'").run();
   tables = {
@@ -223,6 +223,51 @@ describe("what reads a table", () => {
     metadataDb().prepare("DELETE FROM maps WHERE name = 'Bob private'").run();
     map("ada", "Mine", [["Broken", "SELEC * FRM roads"]]);
     await expect(readTableReaders(scopes.ada, "roads")).rejects.toThrow(/the map "Mine" could not/);
+  });
+
+  it("lists what it could read when the caller takes an incomplete list, says so, and names only what the caller can open", async () => {
+    const alpha = map("ada", "Alpha", [["One", "SELECT * FROM roads"], ["Broken", "SELECT * FROM "]]);
+    publish(alpha);
+    const flow = workflow("ada", "Flow", [{ parameters: { sql: "SELECT * FROM roads WHERE", name: "a" } }, { parameters: { sql: "SELECT * FROM roads", name: "b" } }]);
+    // Bob's half-typed query, in a workflow only he can open.
+    const secret = workflow("bob", "Bob's salaries", [{ parameters: { sql: "SELECT salary_secret FROM ", name: "bobs_output" } }]);
+    // One whose stored settings are no settings, and a map without a home.
+    const torn = workflow("bob", "Bob's torn", [{ parameters: { sql: "SELECT 1 AS x", name: "torn" } }]);
+    metadataDb().prepare("UPDATE recipe_steps SET parameters = '{\"sql\": tornsecret' WHERE id = ?").run(torn.steps[0]);
+    const homeless = map("bob", "Bob's homeless", [["Lost", "SELECT * FROM ada.roads"]]);
+    metadataDb().exec("DROP TRIGGER maps_home_fixed");
+    metadataDb().prepare("UPDATE maps SET home_account_id = NULL WHERE id = ?").run(homeless);
+
+    const answer = await readTableReaders(scopes.ada, "roads", { allowIncomplete: true });
+    expect(answer).toEqual({
+      table: { id: tables.roads, name: "roads", rowCount: 3 },
+      readers: [layer("Alpha", alpha, "One", true), step("Flow", flow.id, flow.steps[1], 2)],
+      unlisted: 0,
+      complete: false,
+      unread: [{ kind: "map", id: alpha, name: "Alpha" }, { kind: "workflow", id: flow.id, name: "Flow" }],
+    });
+    const said = JSON.stringify(answer);
+    for (const theirs of [/bob/i, /salar/, /secret/, /torn/, /homeless/i, new RegExp(secret.id), new RegExp(secret.steps[0]), new RegExp(torn.id), new RegExp(homeless)]) {
+      expect(said).not.toMatch(theirs);
+    }
+    // The same question without it is refused, as before.
+    await expect(readTableReaders(scopes.ada, "roads")).rejects.toMatchObject({ code: "dependencies_unresolved", status: 422 });
+  });
+
+  it("marks the answer complete when every query could be read", async () => {
+    const alpha = map("ada", "Alpha", [["One", "SELECT * FROM roads"]]);
+    expect(await readTableReaders(scopes.ada, "roads", { allowIncomplete: true })).toEqual({
+      table: { id: tables.roads, name: "roads", rowCount: 3 }, readers: [layer("Alpha", alpha, "One")], unlisted: 0, complete: true, unread: [],
+    });
+  });
+
+  it("refuses a check that ran out of time, whether or not the caller takes an incomplete list", async () => {
+    map("ada", "Alpha", [["One", "SELECT * FROM roads"]]);
+    hold.budgetMs = 0;
+    for (const allowIncomplete of [false, true]) {
+      await expect(readTableReaders(scopes.ada, "roads", { allowIncomplete }))
+        .rejects.toMatchObject({ code: "dependencies_unresolved", status: 422, message: expect.stringContaining("took too long") });
+    }
   });
 
   it("answers the owner alone, and refuses everyone else as a delete would", async () => {

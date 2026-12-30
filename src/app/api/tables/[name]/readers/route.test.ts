@@ -49,12 +49,13 @@ function stepped(owner: string, name: string, parameters: Record<string, unknown
   return { id: recipe.id, step };
 }
 
-async function ingest(name: string, rows: number): Promise<string> {
+async function ingestAs(owner: string, name: string, rows = 1): Promise<string> {
   const file = path.join(directory, `${name}.csv`);
   await writeFile(file, `id,lon,lat\n${Array.from({ length: rows }, (_, i) => `${i},1,2`).join("\n")}\n`);
-  await ingestFile(scopes.ada, file, `${name}.csv`);
-  return (metadataDb().prepare("SELECT id FROM data_tables WHERE owner_id = 'ada' AND name = ?").get(name) as { id: string }).id;
+  await ingestFile(scopes[owner], file, `${name}.csv`);
+  return (metadataDb().prepare("SELECT id FROM data_tables WHERE owner_id = ? AND name = ?").get(owner, name) as { id: string }).id;
 }
+const ingest = (name: string, rows: number) => ingestAs("ada", name, rows);
 
 /** The same question through the generated tool, as Ada. */
 async function viaTool(address: string) {
@@ -66,8 +67,8 @@ async function viaTool(address: string) {
   }) as typeof fetch);
 }
 
-async function call(account: string, address: string) {
-  const request = testAccountRequest(new Request(`http://localhost/api/tables/${encodeURIComponent(address)}/readers`), undefined, account);
+async function call(account: string, address: string, query = "") {
+  const request = testAccountRequest(new Request(`http://localhost/api/tables/${encodeURIComponent(address)}/readers${query}`), undefined, account);
   const response = await GET(request, { params: Promise.resolve({ name: address }) });
   return { status: response.status, body: await response.json() };
 }
@@ -130,6 +131,31 @@ it("answers the written-down fixture over HTTP and through its tool, and refuses
   expect(tool.path).toBe("/api/tables/{name}/readers");
   expect(tool.confirm).toBe(false);
   expect(tool.mcp).toEqual({ destructiveHint: false, openWorldHint: false, idempotentHint: true });
+});
+
+it("gives an incomplete list only to a caller who asks for one, marked, with nothing of whoever wrote the query it could not read", async () => {
+  const published = layered("ada", "Collisions 2025", [["Collisions", "SELECT * FROM roads"]]);
+  metadataDb().prepare("UPDATE maps SET publish_token = 'token', published_at = 'time' WHERE id = ?").run(published);
+  const theirs = stepped("bob", "Werkzeuge", { sql: "SELECT hidden_words FROM ", name: "bob_out" });
+
+  for (const query of ["", "?allowIncomplete=false"]) {
+    const refused = await call("ada", "roads", query);
+    expect(refused).toMatchObject({ status: 422, body: { error: { code: "dependencies_unresolved" } } });
+    expect(refused.body).not.toHaveProperty("readers");
+  }
+  const { status, body } = await call("ada", "roads", "?allowIncomplete=true");
+  expect(status).toBe(200);
+  expect(body).toEqual({
+    table: { id: roads, name: "roads", rowCount: 2 },
+    readers: [{ kind: "layer", map: { id: published, name: "Collisions 2025", published: true }, layer: { id: "Collisions 2025/Collisions", name: "Collisions" } }],
+    unlisted: 0, complete: false, unread: [],
+  });
+  expect(JSON.stringify(body)).not.toMatch(new RegExp(`bob|werkzeuge|hidden|SELECT|${theirs.id}|${theirs.step}`, "i"));
+  // The one who wrote it is told which of their workflows it is.
+  const own = await ingestAs("bob", "parcels");
+  expect((await call("bob", own, "?allowIncomplete=true")).body).toMatchObject({ complete: false, unread: [{ kind: "workflow", id: theirs.id, name: "Werkzeuge" }] });
+
+  expect(await call("ada", "roads", "?allowIncomplete=1")).toMatchObject({ status: 400, body: { error: { code: "invalid_request" } } });
 });
 
 it("addresses the table it was opened for: a same-named replacement is neither checked nor deleted by the old identifier", async () => {
