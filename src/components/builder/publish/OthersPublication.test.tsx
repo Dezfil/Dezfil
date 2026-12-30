@@ -121,7 +121,7 @@ for (const [who, me] of OTHERS) {
       expect(container.querySelectorAll("a")).toHaveLength(0);
       for (const mode of ["Light", "Dark"]) expect(button(mode).disabled, mode).toBe(true);
       expect(button("Light").getAttribute("aria-pressed")).toBe("true");
-      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Light / dark", "Basemap picker", "Cursor coordinates"]) {
+      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]) {
         expect(checkbox(control)!.disabled, control).toBe(true);
       }
     });

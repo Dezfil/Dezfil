@@ -229,6 +229,13 @@ export async function publishMap(page: Page, mapId: string): Promise<string> {
   return result.json.token as string;
 }
 
+/** Picks a card of a published page's basemap switcher. The page's cards take
+ * the tone of Dark, Light and Streets with it. */
+export async function pickBasemap(page: Page, card: "Auto" | "Dark" | "Light" | "Streets"): Promise<void> {
+  await page.getByRole("button", { name: "Basemap", exact: true }).click();
+  await page.getByRole("button", { name: card, exact: true }).click();
+}
+
 export async function readLayer<T = Record<string, unknown>>(
   page: Page,
   id: string,

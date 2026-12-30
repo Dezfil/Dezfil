@@ -78,6 +78,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   opens as before.
 - Where a reader has a mouse, the card of a published map in that form has a thin scroll bar
   while it holds more than it shows.
+- A published map has one way to go dark: the basemaps. Its cards take the tone of the
+  basemap a reader picks, so **Dark** is all dark, and **Light** and **Streets** are light.
+  The button with the sun or the moon is gone, and so is **Light / dark** under **Readers
+  can** in the Publish panel. A map opens as before, in the mode its author chose. Where the
+  author has taken the basemap picker away, readers keep that mode.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer

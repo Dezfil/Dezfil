@@ -10,6 +10,7 @@ import {
   createMap,
   mapSaveArrived,
   patchLayer,
+  pickBasemap,
   publishMap,
   readPublished,
   routeHouse,
@@ -143,9 +144,7 @@ test("initial WebGL failure stays map-local and tells both export roads the trut
     await expect(alert).toContainText(/WebGL.*Reload|hardware acceleration/is);
     const root = page.locator("[data-published-view]");
     const before = await root.getAttribute("data-view-theme");
-    await page
-      .getByRole("button", { name: /Switch to (light|dark) theme/ })
-      .click();
+    await pickBasemap(page, before === "dark" ? "Light" : "Dark");
     await expect(root).not.toHaveAttribute("data-view-theme", before ?? "");
   });
 
