@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api/errors";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
-import { requireDocumentRevision } from "./revisions";
+import { readDocumentRevision, requireDocumentRevision } from "./revisions";
 import { recordWorkflowEdit, recordStepEdit } from "./workflow-recording";
 import type { Database } from "better-sqlite3";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
@@ -9,7 +9,8 @@ import { canReach, REACHED_PROJECTS, requirePermitted, requireReachable } from "
 import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { metadataDb } from "./db";
 import * as recipes from "./recipes";
-import { rememberRemovedStep } from "./removed-steps";
+import { getLayout, putLayout } from "./recipe-layouts";
+import { attachOutputs, recordReturn, rememberRemovedStep, type RemovedOutput, type RemovedStep } from "./removed-steps";
 export { fileRecipe } from "./owned-projects";
 export { createRecipe } from "./recipes";
 export type { Recipe, RecipeStep, NewStep, RecipeOrigin } from "./recipes";
@@ -135,6 +136,38 @@ export function removeStep(scope: AccountScope, id: string, db: Database = metad
     requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db);
     if (options.edited !== false) rememberRemovedStep(id, db);
     return recordStepEdit(scope, id, () => recipes.removeStep(id, db, options), db);
+  })();
+}
+/**
+ * Put a removed step back, under a new identity, as one edit of the workflow:
+ * its settings, a change that waits, its place in the order, the results it
+ * may take, its position on the canvas, and the record of its return. What it
+ * may take and where it may stand is the caller's to have worked out, in this
+ * transaction. Its captured origin is a record of where its SQL came from, as
+ * a copied step's is, and stays when that layer is gone.
+ */
+export function returnStep(scope: AccountScope, recipeId: string, back: {
+  removed: RemovedStep; step: recipes.RecipeStep; outputs: readonly RemovedOutput[]; order: readonly string[]; answer: object;
+}, db: Database = metadataDb(), options: WriteBasis = {}): string {
+  return db.transaction(() => {
+    requirePermitted(scope, "workflow", recipeId, "edit", db);
+    requireDocumentRevision(scope, { kind: "workflow", id: recipeId, expectedRevision: options.expectedRevision }, db);
+    const { removed, step, outputs, order, answer } = back;
+    const revision = () => readDocumentRevision({ kind: "workflow", id: recipeId }, db)?.editRevision ?? null, from = revision();
+    const id = recordWorkflowEdit(scope, recipeId, () => {
+      const added = recipes.addStep(recipeId, step, db).id;
+      attachOutputs(added, outputs, db);
+      if (step.proposedParameters) recipes.putProposal(added, step.proposedParameters, step.proposedOrigin, db);
+      recipes.reorderSteps(recipeId, order.map((other) => (other === removed.id ? added : other)), db);
+      if (removed.position) {
+        const { document } = getLayout(recipeId, db), steps = { ...document.steps, [added]: removed.position };
+        delete steps[removed.id];
+        putLayout(recipeId, { ...document, steps }, db);
+      }
+      return added;
+    }, db);
+    recordReturn(removed.id, { stepId: id, answer, from, to: revision() }, db);
+    return id;
   })();
 }
 export function reorderSteps(scope: AccountScope, recipeId: string, ids: string[], db: Database = metadataDb(), options: WriteBasis = {}) {

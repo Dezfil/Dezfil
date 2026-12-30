@@ -36719,7 +36719,7 @@
       },
       "delete": {
         "summary": "Remove a step",
-        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. The step detaches: **the dataset it produced and its run history both survive**, and a step that reads that dataset goes on reading it as an ordinary workspace table. The answer says what is true: whether that dataset `exists`, was `deleted` since, or `never` was, and which steps read its name.",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. The step detaches: **the dataset it produced and its run history both survive**, and a step that reads that dataset goes on reading it as an ordinary workspace table. The answer says what is true: whether that dataset `exists`, was `deleted` since, or `never` was, and which steps read its name. The workflow keeps a record of the step, which can be brought back under the id it had.",
         "tags": [
           "Recipes"
         ],
@@ -37378,6 +37378,309 @@
                 "schema": {
                   "type": "string",
                   "const": "DELETE, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
+    "/api/recipes/{id}/steps/{stepId}/restore": {
+      "post": {
+        "summary": "Bring a removed step back",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts back the step that was removed under this id, from the server's own record of the removal: its active definition and a pending one, its place in the order, its position on the canvas and, for each person who had run it, the dataset it had made them. The request has no body.\n\n**The step returns under a new id**, so a run of the removed one that is still under way never publishes into it. Its settings pass the checks of an added step, for the caller. Whether it is up to date is judged by what its inputs hold now.\n\n**A dataset comes back only while it is still the step's to take**: the same dataset, under its recorded name and owner, and no other step's. Otherwise the step has not run. Where something else holds its name, the step takes a free one: no dataset and no other step changes, and `restored` gives the new name and the steps that still read the old one.\n\nSent again after the step is back, it answers that step (200). A workflow keeps its last 50 removed steps, up to 256 KiB each, and none when it is transferred; a step it keeps no record of is refused with **404 `removed_step_gone`**.",
+        "tags": [
+          "Recipes"
+        ],
+        "x-tool": "restore_recipe_step",
+        "x-effects": {
+          "readOnly": false,
+          "writes": [
+            {
+              "resource": "recipes",
+              "collection": true,
+              "argument": "id"
+            }
+          ]
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": false
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Brought a removed step back to the workflow {subject}",
+          "subject": {
+            "resource": "recipes",
+            "argument": "id",
+            "name": [
+              "recipe.name",
+              "name"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Edit-Revision",
+            "x-tool-name": "expected_revision",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            },
+            "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recipe id."
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the removed step."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The step was back already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeStepRestored"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Brought back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeStepRestored"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recipe id."
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the removed step."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
                 }
               }
             }
@@ -86659,6 +86962,7 @@
                   "run_in_flight",
                   "plan_changed",
                   "no_pending_edit",
+                  "removed_step_gone",
                   "operation_interrupted",
                   "input_changed",
                   "geocoder_unconfigured",
@@ -89356,6 +89660,91 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "RecipeStepRestored": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "editRevision": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$",
+                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              }
+            },
+            "required": [
+              "editRevision"
+            ]
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/RecipeStep"
+          },
+          "restored": {
+            "type": "object",
+            "description": "What came back.",
+            "properties": {
+              "removed": {
+                "type": "string",
+                "description": "The id the step had when it was removed."
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The output name the step declares now."
+              },
+              "renamedFrom": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The name it had, when that was no longer available; null when it kept its name."
+              },
+              "output": {
+                "type": "string",
+                "enum": [
+                  "back",
+                  "deleted",
+                  "lost",
+                  "none"
+                ],
+                "description": "The dataset the caller saw on the step. `back`: the step has it again; `deleted`: it was deleted since; `lost`: it is no longer this step's; `none`: there was none to give back."
+              },
+              "readers": {
+                "type": "array",
+                "description": "With a new name, the workflow's steps that still read the old one. Their SQL is not changed.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The output name that step declares."
+                    }
+                  }
+                }
+              },
+              "message": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -95765,6 +96154,7 @@
               "run_in_flight",
               "plan_changed",
               "no_pending_edit",
+              "removed_step_gone",
               "operation_interrupted",
               "input_changed",
               "geocoder_unconfigured",
@@ -95949,6 +96339,7 @@
     "run_in_flight": "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
     "plan_changed": "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
     "no_pending_edit": "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
+    "removed_step_gone": "The workflow has no record of that step any more, so it cannot be brought back. A workflow keeps the last 50 steps removed from it, and none when it changes hands. Add the step again instead.",
     "operation_interrupted": "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
     "input_changed": "An input was replaced while the run was waiting, so the answers it had prepared belong to data that is no longer there. Nothing was written; run it again against the current data.",
     "geocoder_unconfigured": "The service that finds addresses is not set up on this server (Address finder in Settings, or DEZFIL_GEOCODER_URL), so an operation that asks a provider for addresses cannot run. The message says which one to change now.",

@@ -419,6 +419,13 @@ export function editStep(
   return tx();
 }
 
+/** Give a step the change that waited on it when it was removed, whether or
+ * not it has a result now: both of its definitions come back as they were. */
+export function putProposal(id: string, parameters: Record<string, unknown>, origin: Record<string, unknown> | null, db: Database = metadataDb()): void {
+  db.prepare("UPDATE recipe_steps SET proposed_parameters = ?, proposed_origin = ? WHERE id = ?")
+    .run(JSON.stringify(parameters), origin ? JSON.stringify(origin) : null, id);
+}
+
 /** Promote a successful proposal to the active definition (G3) — **with the
  * origin it brought**, so a step re-authored from a different layer stops
  * describing itself by the one it used to read. */

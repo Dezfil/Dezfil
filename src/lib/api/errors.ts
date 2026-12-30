@@ -58,6 +58,8 @@ export type ErrorCode =
   /** Nothing waits on the step to discard: a run that finished has made the
    * change count, or there never was one. Nothing changed. */
   | "no_pending_edit"
+  /** The workflow keeps no record of the removed step to bring back. */
+  | "removed_step_gone"
   | "connection_failed"
   | "connection_password_required"
   | "malformed_file"

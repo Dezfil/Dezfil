@@ -437,7 +437,9 @@ export const RECIPE_PATHS = {
         "history both survive**, and a step that reads that dataset goes " +
         "on reading it as an ordinary workspace table. The answer says " +
         "what is true: whether that dataset `exists`, was " +
-        "`deleted` since, or `never` was, and which steps read its name.",
+        "`deleted` since, or `never` was, and which steps read its name. " +
+        "The workflow keeps a record of the step, which can be brought " +
+        "back under the id it had.",
       tag: "Recipes",
       tool: "remove_recipe_step", mcp: LOCAL_DELETE,
       display: {"verb": "Removed a step from the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
@@ -477,6 +479,43 @@ export const RECIPE_PATHS = {
           ...editRevisionResponses["409"],
           description: "The revision is stale (`stale_revision`), or the step holds no pending edit (`no_pending_edit`); nothing changed.",
         },
+      },
+    })),
+  },
+  "/api/recipes/{id}/steps/{stepId}/restore": {
+    post: op(workflowAccess({
+      summary: "Bring a removed step back",
+      description:
+        "Puts back the step that was removed under this id, from the " +
+        "server's own record of the removal: its active definition and a " +
+        "pending one, its place in the order, its position on the canvas " +
+        "and, for each person who had run it, the dataset it had made " +
+        "them. The request has no body.\n\n" +
+        "**The step returns under a new id**, so a run of the removed one " +
+        "that is still under way never publishes into it. Its settings " +
+        "pass the checks of an added step, for the caller. Whether it is " +
+        "up to date is judged by what its inputs hold now.\n\n" +
+        "**A dataset comes back only while it is still the step's to " +
+        "take**: the same dataset, under its recorded name and owner, and " +
+        "no other step's. Otherwise the step has not run. Where something " +
+        "else holds its name, the step takes a free one: no dataset and " +
+        "no other step changes, and `restored` gives the new name and the " +
+        "steps that still read the old one.\n\n" +
+        "Sent again after the step is back, it answers that step (200). A " +
+        "workflow keeps its last 50 removed steps, up to 256 KiB each, " +
+        "and none when it is transferred; a step it keeps no record of is " +
+        "refused with **404 `removed_step_gone`**.",
+      tag: "Recipes",
+      tool: "restore_recipe_step", mcp: LOCAL_ADD,
+      display: {"verb": "Brought a removed step back to the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
+      effects: writes(resource("recipes", "id")),
+      parameters: [editRevisionParam,
+        pathParam("id", "Recipe id."),
+        pathParam("stepId", "Id of the removed step."),
+      ],
+      responses: { ...editRevisionResponses,
+        "200": jsonOk("#/components/schemas/RecipeStepRestored", "The step was back already."),
+        "201": jsonOk("#/components/schemas/RecipeStepRestored", "Brought back."),
       },
     })),
   },

@@ -392,6 +392,46 @@ export const RECIPE_SCHEMAS = {
       message: { type: "string" },
     },
   },
+  RecipeStepRestored: {
+    allOf: [EDIT_REVISION_SCHEMA],
+    type: "object",
+    properties: {
+      step: { $ref: "#/components/schemas/RecipeStep" },
+      restored: {
+        type: "object",
+        description: "What came back.",
+        properties: {
+          removed: { type: "string", description: "The id the step had when it was removed." },
+          name: { type: ["string", "null"], description: "The output name the step declares now." },
+          renamedFrom: {
+            type: ["string", "null"],
+            description: "The name it had, when that was no longer available; null when it kept its name.",
+          },
+          output: {
+            type: "string",
+            enum: ["back", "deleted", "lost", "none"],
+            description:
+              "The dataset the caller saw on the step. `back`: the step has it again; `deleted`: it was " +
+              "deleted since; `lost`: it is no longer this step's; `none`: there was none to give back.",
+          },
+          readers: {
+            type: "array",
+            description: "With a new name, the workflow's steps that still read the old one. Their SQL is not changed.",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                operation: { type: "string" },
+                label: { type: "string" },
+                name: { type: ["string", "null"], description: "The output name that step declares." },
+              },
+            },
+          },
+          message: { type: "string" },
+        },
+      },
+    },
+  },
   RecipeStepDiscarded: {
     allOf: [EDIT_REVISION_SCHEMA],
     type: "object",

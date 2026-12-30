@@ -202,6 +202,25 @@ export function orderAfterProducers(
 }
 
 /**
+ * The order nearest to the one given in which every step stands after what
+ * it reads: each place goes to the first step, as they stand, whose producers
+ * are all placed. A valid order comes back as it is. Null when there is none,
+ * because steps read each other in a circle. Pure.
+ */
+export function nearestValidOrder(steps: RecipeStep[], readsOf: Map<string, string[]>): RecipeStep[] | null {
+  const needs = new Map(steps.map((step) => [step.id, dependenciesWithin(steps, readsOf.get(step.id) ?? []).map((d) => d.id)]));
+  const waiting = [...steps], placed = new Set<string>(), order: RecipeStep[] = [];
+  while (waiting.length > 0) {
+    const next = waiting.findIndex((step) => needs.get(step.id)!.every((id) => placed.has(id)));
+    if (next === -1) return null;
+    const [step] = waiting.splice(next, 1);
+    placed.add(step.id);
+    order.push(step);
+  }
+  return order;
+}
+
+/**
  * The read map the ordering and the removal answer work from: one step
  * whose SQL does not parse reads nothing, and every other step keeps its
  * reads. The strict reader rejects the whole map on one malformed step,
