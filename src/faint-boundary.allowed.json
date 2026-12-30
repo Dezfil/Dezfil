@@ -321,7 +321,7 @@
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <FieldBox.box.search>",
       "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <FieldBox.box.search>",
       "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <FieldBox.box.search>",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <FieldBox.box.search>"
+      "src/components/users/UsersScreen.tsx :: UsersOpen <FieldBox.box.search>"
     ]
   },
   {
@@ -714,8 +714,8 @@
       "src/components/ui/icons.tsx :: SearchIcon <circle>",
       "src/components/ui/icons.tsx :: SearchIcon <path>",
       "src/components/ui/icons.tsx :: Svg <svg> {children}",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <input> placeholder \"Search users…\"",
-      "src/components/users/UsersScreen.tsx :: UsersScreen <kbd> \"/\"",
+      "src/components/users/UsersScreen.tsx :: UsersOpen <input> placeholder \"Search users…\"",
+      "src/components/users/UsersScreen.tsx :: UsersOpen <kbd> \"/\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
     ]
   },
@@ -1312,7 +1312,8 @@
       "src/components/ListHeading.tsx :: ListHeading <Link.primary> {action.label}",
       "src/components/ListHeading.tsx :: ListHeading <button.primary> {action.label}",
       "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Add to a map\"",
-      "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Set geometry\""
+      "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Set geometry\"",
+      "src/components/users/UsersScreen.tsx :: AdminsOnly <Link.primary> \"Go to Home\""
     ]
   },
   {

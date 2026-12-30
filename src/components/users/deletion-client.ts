@@ -1,5 +1,6 @@
 import type { DeletionPreview } from "@/lib/auth/account-deletion-preview";
 import type { DeletionStatus } from "@/lib/auth/account-deletion";
+import { failureFacts, saysNotFound } from "../read-failure";
 import { accountRequest } from "../settings/api";
 
 export type { DeletionPreview, DeletionStatus };
@@ -11,11 +12,8 @@ export const deleteAccount = (preview: DeletionPreview, email: string) =>
   });
 export const finishDeletion = (id: string) =>
   accountRequest<DeletionStatus>(`/api/users/deletions/${encodeURIComponent(id)}/finish`, "POST");
-/** A deletion's status, or null once it has left the store: finished,
- * or never committed. Any other refusal throws. */
-export async function readDeletionStatus(id: string): Promise<DeletionStatus | null> {
-  const response = await fetch(`/api/users/deletions/${encodeURIComponent(id)}`, { cache: "no-store" });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Deletion status ${response.status}`);
-  return response.json() as Promise<DeletionStatus>;
-}
+/** The server does not know the deletion: it is over, or never began. The
+ * list tells which. */
+export const deletionUnknown = (cause: unknown): boolean => saysNotFound(failureFacts(cause));
+export const readDeletionStatus = (id: string) =>
+  accountRequest<DeletionStatus>(`/api/users/deletions/${encodeURIComponent(id)}`);

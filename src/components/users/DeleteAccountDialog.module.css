@@ -1,4 +1,8 @@
 .body { display: flex; flex-direction: column; gap: 14px; padding: 0 18px; font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
+/* It stands from the start, so that what the server says is read out. With
+   nothing in it, what follows closes up to the question. */
+.facts { display: flex; flex-direction: column; gap: 14px; }
+.facts:empty + * { margin-top: -14px; }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field b, .field input { font-family: var(--font-mono); }
 .field b { font-weight: 600; }

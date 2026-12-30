@@ -55,6 +55,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The API says whether a sign-in link works, without spending it: `POST /api/auth/link`
   with the link's secret in the body answers `usable`, true or false. It needs no sign-in,
   and never says why a link does not work.
+- The API says of a deletion that is not over whether an invitation is being deleted
+  (`invited`), and of a deletion you are about to confirm whether you are one of the people
+  who lose access (`you`). `people` counts you too, as before.
 
 ### Changed
 
@@ -278,6 +281,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When you put things into a project, a dataset or a workflow of somebody else says whose it
   is and that only they can add it. It said "not yours to add", and for a workflow not
   whose. An empty list in a project tells a Viewer that Editors can add to it.
+- The window for deleting an account says how many people lose access to shared work and
+  whether you are one of them, and how to keep the person’s work instead.
+- An invitation nobody used is deleted as one: **Delete invitation** says that the sign-in
+  link stops working and that nothing else is lost.
+- On **Users**, a person being deleted stands in a group of their own, **Being deleted**, and
+  a line above the list says that it runs and that you can leave the page. It says when the
+  deletion is done, also when another admin finished it, and how many running jobs it still
+  waits for.
+- A deletion that stopped is said in red above the list, with **Finish deleting**. It stood
+  behind a line you had to open.
+- **Users** says in a sentence what you did, such as "Jonas Weber is now an admin.", with
+  **Undo** after deactivating somebody and after making or unmaking an admin.
+- After **Create account** the new person is in view and **Copy link** has the focus.
+- The panel with a new sign-in link has **Copy link** as its main button, says to give the
+  link to the person yourself, and when it expires.
+- **Invite** says that Dezfil sends no email, and **Admin** says what an admin can do and
+  what stays private.
 
 ### Fixed
 
@@ -338,6 +358,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   three or more, is finished by it first. The words stood at the bottom of the map, and
   nothing named the way out while a tool was picked.
 - What a map says of its saves stands under that bar. It was squeezed in beside the tools.
+- A deletion of an account that stopped says so (`needs-retry`) wherever it is asked for,
+  also when the volume took no writes any more. It answered `pending` then until the next
+  restart, though nobody carried it on.
+- **Create account** can be reached without scrolling sideways on a phone.
+- When you are no longer an admin, **Users** takes the names and emails off the page and
+  says that only admins can see it.
 
 ### Fixed
 

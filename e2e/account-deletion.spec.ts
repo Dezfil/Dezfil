@@ -1,6 +1,14 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 import { deletionControl } from "./deletion-support";
+
+/** How the server answered: 200 when it is through, 202 when it goes on. The
+ * body is left alone, since a browser may drop it once the page has read it. */
+const answered = (page: Page, method: string, pathname: string) =>
+  page.waitForResponse(response => response.request().method() === method && new URL(response.url()).pathname === pathname).then(response => response.status());
+const says = (page: Page, words: string) => page.getByRole("status").filter({ hasText: words });
+/** What becomes of a deletion, which the page follows without a reload. */
+const isDeleted = (page: Page, name: string, what = "account") => expect(says(page, `${name}’s ${what} is deleted.`)).toBeVisible({ timeout: 30_000 });
 
 test("Users requires separate deactivation, exact email and a fresh private-count preview", async ({ page, browser, request, baseURL }, info) => {
   const people: Person[] = [], tag = runTag();
@@ -28,17 +36,18 @@ test("Users requires separate deactivation, exact email and a fresh private-coun
     const input = dialog.getByRole("textbox", { name: "The account's email", exact: true });
     const submit = dialog.getByRole("button", { name: "Delete account", exact: true });
     await expect(dialog).toBeFocused(); await expect(input).toBeVisible();
-    await expect(dialog).toContainText("1 map"); await expect(dialog).toContainText("1 project"); await expect(dialog).toContainText("1 other person");
+    await expect(dialog).toContainText("1 map"); await expect(dialog).toContainText("1 project"); await expect(dialog).toContainText("1 other person loses access to shared work.");
     await expect(dialog).not.toContainText(privateName); await expect(dialog).not.toContainText(member.name);
     await expect(dialog).not.toContainText(`Private map ${tag}`);
-    await expect(dialog).toContainText("Shared work and published links become unavailable.");
-    await expect(dialog).toContainText("To keep this person's work for the team, leave the account deactivated.");
+    await expect(dialog).toContainText("Everything the account owns is deleted with it. This cannot be undone.");
+    await expect(dialog).not.toContainText("published");
+    await expect(dialog).toContainText("To keep this person’s work for the team, leave the account deactivated.");
     await expect(submit).toBeDisabled();
     for (const wrong of [target.email.toUpperCase(), `${target.email} `]) { await input.fill(wrong); await expect(submit).toBeDisabled(); }
     await input.fill(target.email); await expect(submit).toBeEnabled();
     await submit.focus(); await page.keyboard.press("Tab"); await expect(input).toBeFocused();
     await page.keyboard.press("Shift+Tab"); await expect(submit).toBeFocused();
-    await dialog.getByRole("button", { name: "Cancel", exact: true }).click(); await expect(opener).toBeFocused();
+    await dialog.getByRole("button", { name: "Keep deactivated", exact: true }).click(); await expect(opener).toBeFocused();
     await opener.click(); await page.keyboard.press("Escape"); await expect(opener).toBeFocused();
     expect((await request.get("/api/users")).status()).toBe(200);
     await opener.click(); await input.fill(target.email);
@@ -49,15 +58,11 @@ test("Users requires separate deactivation, exact email and a fresh private-coun
     await dialog.getByRole("button", { name: "Review again", exact: true }).click();
     await expect(input).toHaveValue(""); await expect(submit).toBeDisabled(); await input.fill(target.email);
     await page.screenshot({ path: info.outputPath("counts-and-email.png") });
-    const accepted = page.waitForResponse(response => response.request().method() === "DELETE" && new URL(response.url()).pathname === `/api/users/${target.id}`).then(response => response.json());
-    await submit.click(); const status = await accepted; await expect(dialog).toHaveCount(0);
+    const accepted = answered(page, "DELETE", `/api/users/${target.id}`);
+    await submit.click(); expect([200, 202]).toContain(await accepted); await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Search users", exact: true })).toBeFocused();
-    if (status.state === "completed") await expect(page.getByRole("status").filter({ hasText: `${target.name}: deleted` })).toBeVisible();
-    else {
-      expect(status.state).toBe("pending"); await expect(page.getByText(`${target.name}: deleted`, { exact: true })).toHaveCount(0);
-      await expect.poll(async () => (await (await request.get("/api/users")).json()).deletions.some((d: { id: string }) => d.id === status.id)).toBe(false);
-      await page.reload();
-    }
+    await isDeleted(page, target.name);
+    expect((await (await request.get("/api/users")).json()).deletions.some((d: { account?: { id: string } }) => d.account?.id === target.id)).toBe(false);
     await expect(row).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("completed.png") });
   } finally { await closeAll(people); }
@@ -71,93 +76,83 @@ test("Users deletes invitations without typing and empty accounts without work c
     const name = `Invitation ${tag}`, email = `invitation-${tag}@example.test`;
     const invitation = await request.post("/api/users", { data: { name, email } }); expect(invitation.status()).toBe(201);
     await page.goto("/users"); await page.getByRole("button", { name: new RegExp(email) }).click();
-    await page.getByRole("button", { name: "Delete account", exact: true }).click();
+    await page.getByRole("button", { name: "Delete invitation", exact: true }).click();
+    const invitationDialog = page.getByRole("dialog", { name: "Delete invitation", exact: true });
+    await expect(invitationDialog).toContainText(`Delete ${name}’s invitation?`);
+    await expect(invitationDialog).toContainText("Their sign-in link stops working. Nothing else is lost.");
+    await expect(invitationDialog.getByRole("textbox")).toHaveCount(0); await expect(invitationDialog.locator("[data-deletion-totals]")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("invitation.png") });
+    await invitationDialog.getByRole("button", { name: "Delete invitation", exact: true }).click();
+    await isDeleted(page, name, "invitation");
     const dialog = page.getByRole("dialog", { name: "Delete account", exact: true });
-    await expect(dialog).toContainText(`${name} never signed in, so only the invitation is removed.`);
-    await expect(dialog.getByRole("textbox")).toHaveCount(0); await expect(dialog.locator("[data-deletion-totals]")).toHaveCount(0);
-    await expect(dialog).not.toContainText("cannot be undone"); await page.screenshot({ path: info.outputPath("invitation.png") });
-    await dialog.getByRole("button", { name: "Delete account", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: `${name}: deleted` })).toBeVisible();
     await page.getByRole("button", { name: new RegExp(empty.email) }).click(); await page.getByRole("button", { name: "Delete account", exact: true }).click();
     await expect(dialog).toContainText("The account owns nothing"); await expect(dialog).toContainText("This cannot be undone.");
-    await expect(dialog.locator("[data-deletion-totals]")).toHaveCount(0); await expect(dialog).not.toContainText("other people");
+    await expect(dialog.locator("[data-deletion-totals]")).toHaveCount(0); await expect(dialog).not.toContainText("lose access");
     await expect(dialog).not.toContainText("leave the account deactivated");
     await expect(dialog.getByRole("button", { name: "Delete account", exact: true })).toBeDisabled();
     await page.screenshot({ path: info.outputPath("empty.png") });
-    const accepted = page.waitForResponse(response => response.request().method() === "DELETE" && new URL(response.url()).pathname === `/api/users/${empty.id}`).then(response => {
-      expect([200, 202]).toContain(response.status()); return response.json();
-    });
+    const accepted = answered(page, "DELETE", `/api/users/${empty.id}`);
     await dialog.getByRole("textbox").fill(empty.email); await dialog.getByRole("button", { name: "Delete account", exact: true }).click();
-    const status = await accepted; await expect(dialog).toHaveCount(0);
-    const emptyRow = page.getByRole("button", { name: new RegExp(empty.email) });
-    if (status.state === "completed") await expect(page.getByRole("status").filter({ hasText: `${empty.name}: deleted` })).toBeVisible();
-    else {
-      expect(status.state).toBe("pending"); await expect(emptyRow).toContainText("Deleting");
-      await expect.poll(async () => {
-        const read = await request.get(`/api/users/deletions/${status.id}`);
-        if (read.status() === 404) return "completed";
-        expect(read.status()).toBe(200); const pending = await read.json();
-        expect(pending.state).toBe("pending"); return pending.state;
-      }).toBe("completed");
-      // Users holds the accepted state until a fresh list read on reload.
-      const refreshed = page.waitForResponse(value => value.request().method() === "GET" && new URL(value.url()).pathname === "/api/users");
-      await page.reload(); expect((await refreshed).status()).toBe(200);
-      await expect(page.locator('[data-list-shows="list"]')).toBeVisible();
-    }
-    await expect(emptyRow).toHaveCount(0);
+    expect([200, 202]).toContain(await accepted); await expect(dialog).toHaveCount(0);
+    await isDeleted(page, empty.name);
+    await expect(page.getByText(empty.email, { exact: true })).toHaveCount(0);
   } finally { await closeAll(people); }
 });
 
-test("Users preserves unfinished deletion across reload and offers Finish deleting on note and row", async ({ page, browser, request, baseURL }, info) => {
+test("Users follows a deletion that runs, across a reload, and offers Finish deleting only over one that got stuck", async ({ page, browser, request, baseURL }, info) => {
   const target = await invitePerson(browser, request, baseURL!, "Retry", runTag()); let held = false;
-  // Keep evidence of a transient false success even after its notice expires.
+  // Keep evidence of a transient false success even after its line is gone.
   const observeCompletion = () => page.evaluateHandle(text => {
     const seen = { completed: false };
     const check = () => { if (Array.from(document.querySelectorAll('[role="status"]')).some(node => node.textContent === text)) seen.completed = true; };
     new MutationObserver(check).observe(document, { childList: true, subtree: true, characterData: true });
     check(); return seen;
-  }, `${target.name}: deleted`);
+  }, `${target.name}’s account is deleted.`);
+  const row = page.locator("[data-deletion]").filter({ hasText: target.email });
+  const running = says(page, `${target.name}’s account is being deleted. You can leave this page.`);
+  const finishButton = page.getByRole("button", { name: "Finish deleting", exact: true });
+  const find = async () => (await (await request.get("/api/users")).json()).deletions.find((d: { account?: { id: string } }) => d.account?.id === target.id);
   try {
     expect((await request.patch(`/api/users/${target.id}`, { data: { status: "deactivated" } })).status()).toBe(200);
     await deletionControl({ command: "hold", accountId: target.id }); held = true;
     await deletionControl({ command: "compaction", fail: true });
-    await page.goto("/users"); const row = page.getByRole("button", { name: new RegExp(target.email) }); await row.click();
+    await page.goto("/users"); await page.getByRole("button", { name: new RegExp(target.email) }).click();
     await page.getByRole("button", { name: "Delete account", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Delete account", exact: true });
     const accepting = await observeCompletion();
-    const accepted = page.waitForResponse(response => response.request().method() === "DELETE" && new URL(response.url()).pathname === `/api/users/${target.id}`).then(response => response.json());
+    const accepted = answered(page, "DELETE", `/api/users/${target.id}`);
     await dialog.getByRole("textbox").fill(target.email); await dialog.getByRole("button", { name: "Delete account", exact: true }).click();
-    const status = await accepted; expect(status.state).toBe("pending");
-    await expect(dialog).toHaveCount(0); await expect(row).toContainText("Deleting");
-    expect((await accepting.jsonValue()).completed, "pending acceptance must never show a completion notice").toBe(false);
+    expect(await accepted).toBe(202);
+    await expect(dialog).toHaveCount(0); await expect(running).toBeVisible();
+    expect((await accepting.jsonValue()).completed, "pending acceptance must never say that it is deleted").toBe(false);
     await accepting.dispose();
-    await page.reload(); await row.click(); await expect(page.getByRole("button", { name: "Reactivate", exact: true })).toHaveCount(0);
+    await page.reload(); await expect(running).toBeVisible(); await expect(page.getByText(/^Being deleted · \d+$/)).toBeVisible();
+    await expect(row).toContainText("Deleting · waiting for 1 running job");
+    await expect(row.getByRole("button")).toHaveCount(0); await expect(finishButton).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("running.png") });
     const pending = await observeCompletion();
-    const finishing = () => page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === `/api/users/deletions/${status.id}/finish`).then(response => response.json());
-    const continued = finishing();
-    await page.getByRole("button", { name: "Finish deleting", exact: true }).click();
-    expect((await continued).state).toBe("pending");
-    await expect(row).toHaveAttribute("aria-expanded", "false"); await expect(row).toContainText("Deleting");
-    expect((await pending.jsonValue()).completed, "held continuation must never show a completion notice").toBe(false);
+    // Finishing one that runs joins it, by the same identifier.
+    const { id } = await find(), joined = await request.post(`/api/users/deletions/${id}/finish`);
+    expect([joined.status(), await joined.json()]).toEqual([202, { id, state: "pending" }]);
     await deletionControl({ command: "release", accountId: target.id }); held = false;
-    await expect.poll(async () => (await (await request.get("/api/users")).json()).deletions.find((d: { account: { id: string } }) => d.account.id === target.id)?.state).toBe("needs-retry");
-    expect((await pending.jsonValue()).completed, "failed cleanup must never show a completion notice").toBe(false);
+    // The page learns by itself that it stopped.
+    await expect(row).toContainText("Deletion unfinished"); await expect(running).toHaveCount(0);
+    expect((await find()).state).toBe("needs-retry");
+    expect((await pending.jsonValue()).completed, "failed cleanup must never say that it is deleted").toBe(false);
     await pending.dispose();
     await page.reload(); await expect(row).toContainText("Deletion unfinished");
     const unfinished = await observeCompletion();
     const note = page.getByRole("alert").filter({ hasText: `${target.name}’s account could not be deleted completely.` });
-    await expect(note).toBeVisible(); await expect(note.getByRole("button", { name: "Finish deleting", exact: true })).toBeVisible();
-    const retried = finishing();
-    await note.getByRole("button", { name: "Finish deleting", exact: true }).click();
-    expect((await retried).state).toBe("needs-retry");
-    await expect(note.getByRole("button", { name: "Finish deleting", exact: true })).toBeEnabled(); await expect(note).toBeVisible();
-    await row.click(); await expect(page.getByRole("button", { name: "Finish deleting", exact: true })).toHaveCount(2);
+    await expect(note.getByRole("button", { name: "Finish deleting", exact: true })).toBeVisible(); await expect(finishButton).toHaveCount(1);
+    const retried = answered(page, "POST", `/api/users/deletions/${id}/finish`);
+    await finishButton.click(); expect(await retried).toBe(202);
+    await expect(note).toBeVisible(); await expect(finishButton).toBeEnabled();
     await page.screenshot({ path: info.outputPath("unfinished.png") });
-    expect((await unfinished.jsonValue()).completed, "unfinished retry must never show a completion notice").toBe(false);
+    expect((await unfinished.jsonValue()).completed, "unfinished retry must never say that it is deleted").toBe(false);
     await unfinished.dispose();
     await deletionControl({ command: "compaction", fail: false });
-    await page.getByRole("button", { name: "Finish deleting", exact: true }).last().click();
-    await expect(page.getByRole("status").filter({ hasText: `${target.name}: deleted` })).toBeVisible();
+    await finishButton.click();
+    await isDeleted(page, target.name);
     await expect(row).toHaveCount(0); await expect(note).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Search users", exact: true })).toBeFocused();
   } finally {
