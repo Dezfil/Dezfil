@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../ui/Button";
 import { ColumnKind } from "../ui/ColumnKind";
 import { CopyIcon } from "../ui/icons";
+import { numberColumn } from "./number-column";
 import { formatCell, fullValue } from "./result-format";
 import styles from "./SqlConsole.module.css";
 
@@ -11,7 +12,9 @@ import styles from "./SqlConsole.module.css";
  * The console's result table: a sticky-header grid of the preview rows with
  * row numbers, a footer naming the cap and the total when the result is
  * cut, and a cell peek — click a cell to read the whole value and copy it.
- * The builder's shared grid stays untouched.
+ * A column of numbers stands on the right under its heading; one without
+ * rows still has its headings, with a sentence below them. The builder's
+ * shared grid stays untouched.
  */
 export interface ResultColumn {
   name: string;
@@ -90,13 +93,15 @@ export function ResultTable({
     });
   };
 
-  if (rows.length === 0) {
-    return (
-      <div className={styles.resEmpty}>
-        <div className={styles.resEmptyBig}>{emptyText}</div>
-      </div>
-    );
-  }
+  const numbers = useMemo(() => new Map(columns.map((c) => [c.name, numberColumn(c.type, rows.map((row) => row[c.name]))])), [columns, rows]);
+  const cell = (column: string, value: unknown) => {
+    const plain = formatCell(value);
+    const number = numbers.get(column);
+    if (!number) return { ...plain, whole: plain.kind !== "geometry" && plain.text.length <= 40 };
+    if (typeof value !== "number" && typeof value !== "string") return { ...plain, whole: true };
+    const { text, cut } = number(value);
+    return { text, kind: "number", whole: !cut };
+  };
 
   return (
     <div ref={hostRef} className={styles.tableHost}>
@@ -106,7 +111,7 @@ export function ResultTable({
             <tr>
               <th className={styles.rn} aria-label="Row" />
               {columns.map((c) => (
-                <th key={c.name} data-geom={c.name === geometryColumn || undefined}>
+                <th key={c.name} data-geom={c.name === geometryColumn || undefined} data-number={numbers.get(c.name) ? "" : undefined}>
                   {c.name}
                   {plainKinds
                     ? <ColumnKind type={c.type} className={styles.thKind} />
@@ -120,12 +125,13 @@ export function ResultTable({
               <tr key={i}>
                 <td className={styles.rn}>{i + 1}</td>
                 {columns.map((c) => {
-                  const f = formatCell(row[c.name]);
+                  const f = cell(c.name, row[c.name]);
                   return (
                     <td
                       key={c.name}
                       data-kind={f.kind}
-                      title={f.kind === "geometry" || f.text.length > 40 ? "Click to read the whole value" : undefined}
+                      data-number={numbers.get(c.name) ? "" : undefined}
+                      title={f.whole ? undefined : "Click to read the whole value"}
                       // A cell is reached and revealed by keyboard as by
                       // pointer: Enter or Space opens the
                       // peek, whose Copy is a button of its own.
@@ -146,6 +152,7 @@ export function ResultTable({
             ))}
           </tbody>
         </table>
+        {rows.length === 0 && <p className={styles.noRows}>{emptyText}</p>}
       </div>
       {footer && <div className={styles.gridFoot}>{footer}</div>}
       {peek && (

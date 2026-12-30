@@ -11,7 +11,7 @@ describe("result cell formatting", () => {
   });
   it("formats null, numbers, booleans and plain text", () => {
     expect(formatCell(null)).toEqual({ text: "NULL", kind: "null" });
-    expect(formatCell(12345)).toEqual({ text: "12,345", kind: "number" });
+    expect(formatCell(12345)).toEqual({ text: "12345", kind: "number" });
     expect(formatCell(4.25)).toEqual({ text: "4.25", kind: "number" });
     expect(formatCell(true)).toEqual({ text: "true", kind: "text" });
     expect(formatCell("Mitte")).toEqual({ text: "Mitte", kind: "text" });
