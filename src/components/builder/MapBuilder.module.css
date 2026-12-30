@@ -779,9 +779,12 @@
   left: 12px;
 }
 
-/* A narrow window with a mouse has the tooltip button too. */
-:global(body[data-builder-phone]) .stageAnchor:has(button:nth-child(6)) {
-  --stage-rows: 6;
+/* A narrow window with a mouse has the tooltip button too. A low one breaks
+   the column in two below, and has room for it there. */
+@media (min-height: 700px) {
+  :global(body[data-builder-phone]) .stageAnchor:has(button:nth-child(6)) {
+    --stage-rows: 6;
+  }
 }
 
 @media (max-height: 699px) {

@@ -131,3 +131,22 @@ test("tooltips go and come by their button, and a click opens the pop-up either 
 
   expect(errors).toEqual([]);
 });
+
+// The button is one more in the column, wherever there is a mouse.
+for (const [width, height, columns] of [[700, 900, 1], [700, 640, 2], [1280, 400, 2], [1280, 640, 1]] as const) {
+  test(`at ${width} × ${height} every button of the map is on it, in ${columns === 1 ? "one column" : "two columns"}`, async ({ page, context }) => {
+    await routeHouse(context, { basemapStyleStub: true });
+    await page.goto("/maps");
+    const mapId = await createMap(page, `Buttons ${width} ${height}`);
+    await page.setViewportSize({ width, height });
+    await page.goto(`/maps/${mapId}`);
+    await expect(button(page, "Hide tooltips")).toBeVisible({ timeout: 30_000 });
+    const left = page.locator("[data-builder-buttons=left] button");
+    const map = (await page.locator("[data-drag-canvas]").boundingBox())!;
+    // The stage comes in with a movement of its own.
+    await expect.poll(async () => {
+      const boxes = await left.evaluateAll((all) => all.map((each) => { const { x, bottom } = each.getBoundingClientRect(); return { x: Math.round(x), bottom }; }));
+      return [new Set(boxes.map(({ x }) => x)).size, boxes.every(({ bottom }) => bottom <= map.y + map.height)];
+    }).toEqual([columns, true]);
+  });
+}
