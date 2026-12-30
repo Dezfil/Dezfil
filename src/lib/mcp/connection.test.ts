@@ -54,6 +54,11 @@ it('losing the connection between the first answer and the list is a server out 
   };
   expect(await checkMcpConnection('http://localhost:3307/api/mcp', fetcher)).toEqual({ failure: 'unreachable' });
 });
+it('losing the connection in the middle of an answer is a server out of reach', async () => {
+  const half = () => new Response(new ReadableStream<Uint8Array>({ start: to => to.enqueue(new TextEncoder().encode('{"jsonrpc":')), pull: to => to.error(new TypeError('network error')) }, { highWaterMark: 0 }),
+    { headers: { 'content-type': 'application/json' } });
+  expect(await checkMcpConnection('http://localhost:3307/api/mcp', async () => half())).toEqual({ failure: 'unreachable' });
+});
 it.each([
   ['a refusal', () => Response.json({ error: { code: 'authentication_required', message: 'Sign in.' } }, { status: 401 })],
   ['a server error', () => new Response('upstream', { status: 502 })],

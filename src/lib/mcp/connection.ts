@@ -1,6 +1,19 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { checkFailure, type McpCheckResult } from './check-result';
 export const MCP_CHECK_DEADLINE_MS = 10_000;
+/** The same answer, which tells when the connection is lost while its body is still coming. */
+function watched(answer: Response, broken: (error: unknown) => unknown): Response {
+  if (!answer.body) return answer;
+  const reader = answer.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(to) {
+      try { const { done, value } = await reader.read(); if (done) to.close(); else to.enqueue(value); }
+      catch (error) { to.error(broken(error)); }
+    },
+    cancel: reason => reader.cancel(reason),
+  });
+  return new Response(body, { status: answer.status, statusText: answer.statusText, headers: answer.headers });
+}
 /** Read-only protocol operation usable independently of the MCP card in Settings.
  * A whole-check deadline owns initialization, pagination and held responses.
  */
@@ -17,8 +30,9 @@ export async function checkMcpConnection(endpoint: string, fetcher: typeof fetch
       fetch: async (input, init) => {
         const request = new Request(input, init);
         const signal = AbortSignal.any([controller.signal, request.signal]);
-        try { return await fetcher(new Request(request, { signal })); }
-        catch (error) { unanswered ||= !signal.aborted; throw error; }
+        const broken = (error: unknown) => { unanswered ||= !signal.aborted; return error; };
+        try { return watched(await fetcher(new Request(request, { signal })), broken); }
+        catch (error) { throw broken(error); }
       },
     }));
     const names = new Set<string>();
