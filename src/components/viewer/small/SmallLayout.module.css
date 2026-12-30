@@ -267,12 +267,11 @@
   border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
-/* A mouse has no finger to try with: the bar says that there is more. It does
-   not wait for the pointer, as the app's other bars do. */
+/* A mouse has no finger to try with: the bar says that there is more. The list
+   is marked data-bar-stays, so its bar does not wait for the pointer. */
 @media (hover: hover) and (pointer: fine) {
   .list {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
   }
 }
 
