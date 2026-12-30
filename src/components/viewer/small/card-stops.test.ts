@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterTap, cardPlan, landing, pullSpeed, type CardRoom } from "./card-stops";
+import { afterTap, cardPlan, landing, pullSpeed, type CardRoom, notesUnder } from "./card-stops";
 
 /**
  * The card at the foot of a small published page: how high it may stand,
@@ -114,6 +114,16 @@ describe("the map's buttons", () => {
   it("are never without a row, however low the frame", () => {
     expect(plan({ frame: 120 }).rows).toBe(1);
   });
+});
+
+describe("the notes on what went wrong", () => {
+  it.each([
+    ["a frame of 400 by 300 with six buttons in a row", { beside: 70, under: 62 }, 42],
+    ["an embed of that size with four", { beside: 170, under: 62 }, 42],
+    ["one with words enough beside the buttons", { beside: 210, under: 62 }, null],
+    ["a phone held upright", { beside: 310, under: 200 }, null],
+    ["no room for a line under the buttons either", { beside: 70, under: 50 }, null],
+  ])("%s", (_, room, height) => { expect(notesUnder(room)).toBe(height); });
 });
 
 describe("where the card comes to rest", () => {

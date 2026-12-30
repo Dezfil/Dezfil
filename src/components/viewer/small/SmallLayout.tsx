@@ -41,7 +41,7 @@ export function SmallLayout({
   const hasStrip = Boolean(timeline);
   const hasCard = hasStrip || hasList;
   const side = shape === "side";
-  const { stops, first, over, meets, nameRef, controlsRef, cardRef, stripRef, listRef, creditRef } = useCardPlan({
+  const { stops, first, over, meets, notes, nameRef, controlsRef, cardRef, stripRef, listRef, creditRef } = useCardPlan({
     shape,
     buttons,
     holds: `${hasStrip} ${hasList}`,
@@ -57,11 +57,11 @@ export function SmallLayout({
             {card}
           </div>
         ) : <SmallName ref={nameRef} name={name} />}
-        <div className={styles.under}>
+        <div className={styles.under} data-notes-under={notes !== null || undefined}>
           <div ref={controlsRef} className={styles.controls} data-viewer-controls data-meets-credit={meets || undefined}>
             {controls}
           </div>
-          <div className={styles.notes} data-viewer-notes>
+          <div className={styles.notes} data-viewer-notes style={notes === null ? undefined : { maxHeight: notes }}>
             <div className={styles.lasting}>
               {preparing && <span className={styles.preparing}>preparing tiles…</span>}
               {troubles}

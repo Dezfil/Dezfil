@@ -62,6 +62,30 @@ describe("the small layout", () => {
   });
 });
 
+it("puts the notes under the buttons where no word fits beside them, no lower than the credit", async () => {
+  const host = installDomHost();
+  const rect = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+  const places: Record<string, ReturnType<typeof rect>> = { "data-viewer-small": rect(0, 0, 400, 300), "data-viewer-controls": rect(12, 66, 306, 110) };
+  Object.assign(HostElement.prototype, { getBoundingClientRect(this: HostElement) { return Object.entries(places).find(([name]) => this.getAttribute(name) !== null)?.[1] ?? box; } });
+  const body = host.document.createElement("div");
+  host.document.body.appendChild(body);
+  const root = createRoot(body as unknown as Element);
+  const notes = () => { const el = host.document.querySelector("[data-viewer-notes]")!; return [el.parentElement!.getAttribute("data-notes-under"), String(el.style.maxHeight ?? "")]; };
+  try {
+    await act(async () => root.render(<Page onCovered={() => {}} />));
+    const [under, height] = notes();
+    expect(under).toBe("true");
+    expect(parseInt(height)).toBeGreaterThan(36);
+    places["data-viewer-controls"] = rect(12, 66, 56, 260);
+    await act(async () => root.render(<Page bare onCovered={() => {}} />));
+    await act(async () => root.render(<Page onCovered={() => {}} />));
+    expect(notes()).toEqual([null, ""]);
+  } finally {
+    act(() => root.unmount());
+    host.uninstall();
+  }
+});
+
 it("closes an open name on Escape and keeps that press to itself, so a preview around it stays", async () => {
   const host = installDomHost();
   Object.assign(HostElement.prototype, { scrollHeight: 80, clientHeight: 40 });
