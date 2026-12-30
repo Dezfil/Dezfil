@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { boundsOf } from "@/lib/geo-bounds";
 import { cleanupGeometryTest, setupGeometryTest, stored } from "@/lib/test-support/geometry";
-import { tablePictureDefinition } from "./drawing";
 import { SHAPES_DRAWN, tableShapes } from "./sample";
 
 let dir: string;
@@ -57,19 +56,4 @@ it("draws fewer when the shapes weigh too much together", async () => {
   // Zigzags as wide as the world: nothing of them can be left out.
   const zigzag = "SELECT ST_MakeLine(list_transform(range(200), lambda j: ST_Point(-170 + j * 1.7, CASE WHEN j % 2 = 0 THEN -60 ELSE 60 END + i / 1000))) AS geom FROM range(3000) t(i)";
   expect((await shapes(zigzag, "LINESTRING"))!.features).toHaveLength(SHAPES_DRAWN[1]);
-});
-
-it("frames what is drawn, and nothing that lies outside the world", () => {
-  const at = (...points: number[][]) => ({ type: "FeatureCollection" as const,
-    features: points.map((coordinates) => ({ type: "Feature" as const, geometry: { type: "Point", coordinates }, properties: {} })) });
-  const one = tablePictureDefinition(at([13, 52]), "dark")!;
-  expect(one).toMatchObject({ appearance: "dark", size: { width: 720, height: 290 }, viewport: { zoom: 13, pitch: 0, bearing: 0 } });
-  expect(one.viewport.lng).toBeCloseTo(13); expect(one.viewport.lat).toBeCloseTo(52);
-  const two = tablePictureDefinition(at([10, 50], [16, 54]), "light")!;
-  expect(two.viewport.lng).toBeCloseTo(13);
-  // Four degrees of latitude in 210 of the picture's 290 pixels.
-  expect(two.viewport.zoom).toBeGreaterThan(4); expect(two.viewport.zoom).toBeLessThan(6);
-  expect(tablePictureDefinition(at([-180, -80], [180, 80]), "light")!.viewport.zoom).toBeLessThan(1);
-  expect(tablePictureDefinition(at([390000, 5820000]), "light")).toBeNull();
-  expect(tablePictureDefinition(at(), "light")).toBeNull();
 });

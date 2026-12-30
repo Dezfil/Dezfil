@@ -2,19 +2,25 @@ import type { ExportImageDefinition } from "@/lib/export/image-definition";
 import type { PictureRenderRequest } from "@/lib/export/picture-encode";
 import { webpDimensions } from "@/lib/export/picture-encode";
 import type { RenderImageResult } from "@/lib/export/render-image";
-import { effectiveExtent } from "@/lib/map-extent";
+import { fitCamera, MAX_LATITUDE, project, TILE_SIZE, unproject } from "@/lib/fit-camera";
+import { boundsOf, expandBounds, type Bounds } from "@/lib/geo-bounds";
 import { PICTURE_QUALITY } from "@/lib/pictures/card";
-import { pictureCamera } from "@/lib/pictures/framing";
 import { TABLE_PICTURE_FRAME, TABLE_PICTURE_WIDTHS, tablePictureHeight, type TablePictureTheme } from "./shape";
 
 /** Changes when what a picture draws does, so that none made before is shown. */
-export const TABLE_PICTURE_RECIPE = 1;
+export const TABLE_PICTURE_RECIPE = 2;
 
 /** Room between the shapes and the picture's edge. */
 const ROOM = 40;
 /** The closest a picture goes, as a table page's own map does: around a
  * single point there is still a place to recognize. */
 const CLOSEST = 13;
+/** The furthest: the world as high as the picture, and beside itself where
+ * the picture is wider. A map goes no further out. */
+const FURTHEST = Math.log2(TABLE_PICTURE_FRAME.height / TILE_SIZE);
+/** Longitudes may go on past the date line, and are counted from 0 to 360 in
+ * some tables. What lies further out is no longitude. */
+const MOST_LONGITUDE = 360;
 
 /** The shapes a picture draws, as its page is handed them. */
 export interface TableShapes {
@@ -22,16 +28,35 @@ export interface TableShapes {
   features: { type: "Feature"; geometry: unknown; properties: Record<string, never> }[];
 }
 
-/** The view that frames these shapes, or null for shapes that lie nowhere on
- * the world. */
+/** The box of what a map can show of these shapes, or null when that is
+ * nothing, or when they do not lie on the world. A map ends short of the
+ * poles: a shape that reaches past its edge counts up to there, one that lies
+ * past it, on no map of the workspace, does not count. */
+function boundsOnMap(shapes: TableShapes): Bounds | null {
+  let bounds: Bounds | null = null;
+  for (const feature of shapes.features) {
+    const own = boundsOf([{ features: [feature] }]);
+    if (!own) continue;
+    const [[west, south], [east, north]] = own;
+    if (west < -MOST_LONGITUDE || east > MOST_LONGITUDE || south < -90.001 || north > 90.001) return null;
+    if (south > MAX_LATITUDE || north < -MAX_LATITUDE) continue;
+    bounds = expandBounds(bounds, [west, Math.max(south, -MAX_LATITUDE), east, Math.min(north, MAX_LATITUDE)]);
+  }
+  return bounds;
+}
+
+/** The view that holds these shapes, or null for shapes that no map shows.
+ * It is one that a map takes as it is: a map moves a view that would show
+ * more than the world's height. */
 export function tablePictureDefinition(shapes: TableShapes, appearance: TablePictureTheme): ExportImageDefinition | null {
-  const { bounds } = effectiveExtent([{ id: "table", visible: true, geojson: shapes, tiles: null, dims: [] }]);
-  if (!bounds) return null;
-  const [[west, south], [east, north]] = bounds;
-  if (west < -180.001 || east > 180.001 || south < -90.001 || north > 90.001) return null;
-  const camera = pictureCamera(bounds, TABLE_PICTURE_FRAME, { padding: { top: ROOM, right: ROOM, bottom: ROOM, left: ROOM } }, {});
+  const bounds = boundsOnMap(shapes);
+  const fitted = bounds && fitCamera(bounds, TABLE_PICTURE_FRAME, { top: ROOM, right: ROOM, bottom: ROOM, left: ROOM }, { bearing: 0, pitch: 0 }, CLOSEST);
+  if (!fitted) return null;
+  const zoom = Math.max(fitted.zoom, FURTHEST), half = TABLE_PICTURE_FRAME.height / 2 / 2 ** zoom;
+  const [x, y] = project(fitted.lng, fitted.lat);
+  const [lng, lat] = unproject(x, Math.min(Math.max(y, half), TILE_SIZE - half));
   return {
-    viewport: { ...camera, zoom: Math.min(camera.zoom, CLOSEST) },
+    viewport: { ...fitted, lng, lat, zoom },
     size: { ...TABLE_PICTURE_FRAME },
     mapScale: 1,
     appearance,
