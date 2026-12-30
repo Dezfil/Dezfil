@@ -60,9 +60,10 @@ describe("the rail's hints", () => {
  * What the rail's stylesheet does to its controls, read without a browser:
  * the items' markup under the rail, the root carrying the pick, and the
  * rules of the workspace stylesheet resolved by selector match, specificity
- * and source order. Media blocks are left out (they only quiet motion or
- * move the content column). This is a reading of the cascade, not layout:
- * where the controls land on screen is the browser round's.
+ * and source order. Of the media blocks only the one for a device without a
+ * hovering pointer is read, when asked for (the others quiet motion or move
+ * the content column). This is a reading of the cascade, not layout: where
+ * the controls land on screen is the browser round's.
  */
 type El = { tag: string; classes: string[]; attrs: Map<string, string>; parent: El | null; children: El[] };
 type Rule = { selector: string; declarations: Map<string, string>; order: number };
@@ -92,9 +93,10 @@ function railTree(mode: RailMode): { rail: El; all: El[] } {
   return { rail, all };
 }
 
-function layoutRules(): Rule[] {
+function layoutRules(touch: boolean): Rule[] {
   const text = readFileSync("src/app/(workspace)/layout.module.css", "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@media \(hover: none\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch ? "$1" : "")
     .replace(/@(media|supports|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
     .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
   let order = 0;
@@ -200,8 +202,8 @@ function specificity(compound: string): number {
 }
 
 /** The winning value of a property on a node, or undefined when no rule sets it. */
-function computed(node: El, property: string, focused: El | null): string | undefined {
-  const winner = layoutRules()
+function computed(node: El, property: string, focused: El | null, touch = false): string | undefined {
+  const winner = layoutRules(touch)
     .filter(rule => rule.declarations.has(property) && matches(node, rule.selector, focused))
     .map(rule => ({ rule, weight: splitTop(rule.selector, " ").reduce((s, c) => s + specificity(c), 0) }))
     .sort((a, b) => a.weight - b.weight || a.rule.order - b.rule.order)
@@ -210,11 +212,11 @@ function computed(node: El, property: string, focused: El | null): string | unde
 }
 
 /** Why a node cannot be seen, or null: it or an ancestor inside the rail is transparent, hidden or not drawn. */
-function unseen(node: El, rail: El, focused: El | null): string | null {
+function unseen(node: El, rail: El, focused: El | null, touch = false): string | null {
   for (let at: El | null = node; at && at !== rail.parent; at = at.parent) {
-    if (computed(at, "opacity", focused) === "0") return `${at.classes.join(".")} opacity 0`;
-    if (computed(at, "visibility", focused) === "hidden") return `${at.classes.join(".")} visibility hidden`;
-    if (computed(at, "display", focused) === "none") return `${at.classes.join(".")} display none`;
+    if (computed(at, "opacity", focused, touch) === "0") return `${at.classes.join(".")} opacity 0`;
+    if (computed(at, "visibility", focused, touch) === "hidden") return `${at.classes.join(".")} visibility hidden`;
+    if (computed(at, "display", focused, touch) === "none") return `${at.classes.join(".")} display none`;
   }
   return null;
 }
@@ -259,5 +261,30 @@ describe("the rail's controls are seen", () => {
     // At the right end of the account row of the rail standing open.
     expect(unseen(signOut(open.all), open.rail, null)).toBeNull();
     expect(computed(signOut(open.all), "position", null)).toBe("absolute");
+  });
+
+  it("shows Sign out at rest on a device without a hovering pointer, under each pick", () => {
+    for (const mode of MODES) {
+      const { rail, all } = railTree(mode);
+      const out = signOut(all);
+      expect(out.attrs.get("aria-label"), mode).toBe("Sign out");
+      expect(unseen(out, rail, null, true), mode).toBeNull();
+      expect(computed(out, "pointer-events", null, true), mode).toBe("auto");
+      // As large as the rail's other rows, for a finger.
+      expect(computed(out, "width", null, true), mode).toBe("var(--control)");
+      expect(computed(out, "height", null, true), mode).toBe("var(--control)");
+      // Beside the name only where the rail stands open and shows it. In the
+      // shut rail it has a row of its own, never on top of the account.
+      expect(computed(out, "position", null, true), mode).toBe(mode === "open" ? "absolute" : "static");
+      expect(computed(out.parent!, "flex-direction", null, true), mode).toBe(mode === "open" ? undefined : "column");
+    }
+  });
+
+  it("keeps the person's name clear of Sign out where the rail stands open without a hovering pointer", () => {
+    const { all } = railTree("open");
+    const label = all.find(node => node.classes.includes("accountLabel"))!;
+    const px = (value: string | undefined) => Number.parseFloat(value ?? "");
+    // The button is one control high and wide, 38px, and stands at the row's end.
+    expect(px(computed(label, "padding-right", null, true))).toBeGreaterThanOrEqual(38 + px(computed(signOut(all), "right", null, true)));
   });
 });

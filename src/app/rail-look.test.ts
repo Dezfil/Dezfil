@@ -160,6 +160,11 @@ describe("the Side menu pick in the stylesheets", () => {
     const SHORT = "@media (max-height: 736px)", closed = at(".rail:has([data-operator])", SHORT);
     expect(shortest(13, px(declaration(closed, "gap")), px(declaration(closed, "padding-block")),
       px(declaration(at(".rail:has([data-operator]) .railLink", SHORT), "height")))).toBeLessThanOrEqual(room);
+    // For a finger Sign out is as high as a row, in a row of its own there too.
+    const TOUCH = "@media (hover: none)", CLOSED = ':global(:root:not([data-look-rail="open"]))';
+    expect(declaration(at(".accountRow .accountOut", TOUCH), "height")).toBe("var(--control)");
+    expect(px(declaration(at(`${CLOSED} .accountRow`, TOUCH), "gap"))).toBe(between);
+    expect(shortest(11, px(declaration(rail, "gap")), px(declaration(rail, "padding")?.split(" ")[0]), control) + control - signOut).toBeLessThanOrEqual(room);
     // Below that the rail scrolls up and down; its labels are still cut at its edge while it opens.
     expect(declaration(rail, "overflow")).toBe("hidden auto");
   });
