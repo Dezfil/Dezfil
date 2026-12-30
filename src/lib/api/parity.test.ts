@@ -233,7 +233,7 @@ describe("API parity", () => {
     // The three attribute-name states are documented on the layer.
     expect(
       doc.components.schemas.Layer.properties?.legendAttrs?.description,
-    ).toMatch(/hides/);
+    ).toMatch(/hides.*as words, such as "Depth class" for depth_class/);
   });
 
   it("documents Auto basemap semantics", () => {

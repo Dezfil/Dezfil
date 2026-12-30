@@ -612,6 +612,9 @@ export const LAYER_SCHEMAS = {
           "channel: a missing key (and null itself) keeps the " +
           "automatic attribute name, a string overrides it, and a " +
           "null value hides that channel's attribute line" +
+          ". A channel without a name shows the column's name as words, " +
+          "such as \"Depth class\" for depth_class, or what a cell counts, " +
+          "such as \"Sum of population\"" +
           ". An override drops automatically when its channel's " +
           "driving attribute changes.",
       },
