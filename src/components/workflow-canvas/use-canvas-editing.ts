@@ -95,7 +95,6 @@ export function useCanvasEditing({
   flow,
   say,
   hush,
-  view,
   viewRef,
   reserveRef,
   fitPanelRef,
@@ -129,7 +128,6 @@ export function useCanvasEditing({
   say: (text: string, tone?: "bad", hold?: boolean) => void;
   hush: () => void;
   /** The view and the furniture the fits keep clear of. */
-  view: "full" | "framed";
   viewRef: RefObject<"full" | "framed">;
   reserveRef: RefObject<number>;
   fitPanelRef: RefObject<boolean>;
@@ -141,7 +139,7 @@ export function useCanvasEditing({
   nodesRef: RefObject<FlowNode[]>;
   placementsRef: RefObject<Positions>;
   setPlacements: Dispatch<SetStateAction<Positions>>;
-  /** A pasted member to select on its first reconciliation. */
+  /** A member just added or pasted, to select on its first reconciliation. */
   setPendingSelect: Dispatch<SetStateAction<string | null>>;
   selectedMember: CanvasGraph["members"][number] | null;
   hostRef: RefObject<HTMLDivElement | null>;
@@ -276,6 +274,29 @@ export function useCanvasEditing({
     offerLayout(snapshotOf(screenNow()), { name: "move", by: m.by });
   }, [nodes, offerLayout, screenNow, snapshotOf]);
 
+  /** The tiles glide and the view fits. The wait between the two is the
+   * canvas's own: the answer to the save of these very places reads the
+   * graph again while the tiles still move, and the fit comes all the same. */
+  const settling = useRef<number | null>(null);
+  const glideAndFit = useCallback(() => {
+    const animate = !reducedMotion();
+    setAnimating(animate);
+    if (settling.current !== null) window.clearTimeout(settling.current);
+    settling.current = window.setTimeout(
+      () => {
+        settling.current = null;
+        setAnimating(false);
+        void flow.fitView({ ...fitOptions(viewRef.current, fitPanelRef.current, reserveRef.current, helperRightRef.current, readRailShift()), duration: animate ? 240 : 0 });
+      },
+      animate ? 320 : 0,
+    );
+  }, [fitPanelRef, flow, helperRightRef, reserveRef, setAnimating, viewRef]);
+  useEffect(
+    () => () => {
+      if (settling.current !== null) window.clearTimeout(settling.current);
+    },
+    [],
+  );
   // Arrange by dependency: every visible member moves, the
   // move animates unless motion is reduced, the view fits, and the result
   // is written.
@@ -284,8 +305,6 @@ export function useCanvasEditing({
     if (arrangeRequest === lastArrange.current) return;
     lastArrange.current = arrangeRequest;
     const target = arrangeByDependency(graph.members, graph.edges);
-    const animate = !reducedMotion();
-    setAnimating(animate);
     setNodes((current) =>
       current.map((n) => (target[n.id] ? { ...n, position: target[n.id] } : n)),
     );
@@ -293,17 +312,8 @@ export function useCanvasEditing({
     const snapshot = snapshotOf(target);
     offerLayout(snapshot, { name: "arrange" });
     save(snapshot);
-    const settle = window.setTimeout(
-      () => {
-        setAnimating(false);
-        void flow.fitView({ ...fitOptions(view, fitPanelRef.current, reserveRef.current, helperRightRef.current, readRailShift()), duration: animate ? 240 : 0 });
-      },
-      animate ? 320 : 0,
-    );
-    return () => window.clearTimeout(settle);
-    // The view is read when Arrange fires; a later toggle re-fits on its own.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arrangeRequest, flow, graph, offerLayout, save, snapshotOf]);
+    glideAndFit();
+  }, [arrangeRequest, glideAndFit, graph, offerLayout, save, setNodes, snapshotOf]);
 
   // adding from the pane ----
   /** The screen rect of the canvas the pane does not cover. */
@@ -398,9 +408,11 @@ export function useCanvasEditing({
       const position = anchor
         ? landAfter([anchor], Object.values({ ...reserved.current.spots, ...screen }))
         : placeAt(at, NODE_W, NODE_H);
+      // The tool just added is the one to work on: its panel opens.
+      setPendingSelect(id);
       placeAdded(id, position);
     },
-    [edits, graph, operations, placeAdded, placeAt, say, screenNow, selectedMember, tables],
+    [edits, graph, operations, placeAdded, placeAt, say, screenNow, selectedMember, setPendingSelect, tables],
   );
   const addSource = useCallback(
     (name: string, at: DropPoint, also: Positions = {}): Positions[string] => {
@@ -566,18 +578,6 @@ export function useCanvasEditing({
     },
     [notesCtl],
   );
-  /** The tiles glide and the view fits, as Arrange does. */
-  const glideAndFit = useCallback(() => {
-    const animate = !reducedMotion();
-    setAnimating(animate);
-    window.setTimeout(
-      () => {
-        setAnimating(false);
-        void flow.fitView({ ...fitOptions(viewRef.current, fitPanelRef.current, reserveRef.current, helperRightRef.current, readRailShift()), duration: animate ? 240 : 0 });
-      },
-      animate ? 320 : 0,
-    );
-  }, [fitPanelRef, flow, helperRightRef, reserveRef, setAnimating, viewRef]);
   /** The tail a removed node's tile takes: its
    * placement forgotten, its tile gone, its position out of the next
    * write, and no layout step of its own, since the drop belongs to the

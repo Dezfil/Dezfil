@@ -152,7 +152,7 @@ function Canvas({
     noticeTimer.current = null;
     setNotice(null);
   }, []);
-  /** A member to select on its first reconciliation (a paste): state, since the reconciliation runs in render. */
+  /** A member to select on its first reconciliation (a tool added, a paste): state, since the reconciliation runs in render. */
   const [pendingSelect, setPendingSelect] = useState<string | null>(null);
   // Full view dissolves the header bar over the surface, as the builder's
   // fullscreen map does with its own attribute.
@@ -208,8 +208,8 @@ function Canvas({
   const [seen, setSeen] = useState<{ graph: CanvasGraph; layout: LayoutRead }>({ graph, layout });
   if (seen.graph !== graph || seen.layout !== layout) {
     setSeen({ graph, layout });
-    // A pasted node is selected once it exists; the selection is
-    // honoured once, then let go.
+    // A node just added or pasted is selected once it exists; the
+    // selection is honoured once, then let go.
     const select = pendingSelect && graph.members.some((m) => m.id === pendingSelect) ? pendingSelect : null;
     const next = reconcileNodes(nodes, graph, layout, placements, select);
     if (select) setPendingSelect(null);
@@ -267,7 +267,6 @@ function Canvas({
     flow,
     say,
     hush,
-    view,
     viewRef,
     reserveRef,
     fitPanelRef,
