@@ -3,6 +3,8 @@ import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RenderDriver } from "@/lib/export/render-driver";
+import * as engine from "@/lib/duckdb";
+import { limits } from "@/lib/limits";
 import { cardDefinition } from "@/lib/pictures/card";
 import { renderMapImage, renderQueueState } from "@/lib/export/render-image";
 import { metadataDb } from "@/lib/metadata/db";
@@ -81,6 +83,27 @@ it("makes one at a time, in the order they were asked, and none that nobody asks
   for (let i = 0; i < 4; i += 1) { service.tick(); await service.drain(); }
   expect(fake.drawn.map(({ table }) => table)).toEqual([tables[0].id, tables[2].id]);
   expect(fake.state.most).toBe(1);
+});
+
+it("begins no other until the engine has stopped for one that took too long", async () => {
+  const { driver, drawn } = browser(), service = serviceWith(driver), slow = await point(1), quick = await point(2);
+  const stopped = Promise.withResolvers<void>(), time = vi.spyOn(limits, "queryTimeoutMs", "get").mockReturnValue(20);
+  const reads = vi.spyOn(engine, "withConnection").mockImplementationOnce(async () => { await stopped.promise; return undefined; });
+  try {
+    expect(await ask(service, slow)).toBe("making");
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    time.mockRestore();
+    // Past any pause: only the engine that has not stopped holds it back.
+    now += 60 * 60_000;
+    expect(await ask(service, quick)).toBe("making");
+    expect(service.busy).toBe(true);
+    expect(reads).toHaveBeenCalledTimes(1);
+  } finally { stopped.resolve(); }
+  await service.drain();
+  now += 60_000;
+  expect(await settled(service, quick)).toBe("picture");
+  expect(drawn.map(({ table }) => table)).toEqual([quick.id]);
 });
 
 it("has no picture, and says no more, where there is nothing to draw or nothing to draw it with", async () => {

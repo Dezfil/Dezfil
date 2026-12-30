@@ -8,7 +8,7 @@ import { quoteIdent } from "@/lib/query/budget-projection";
 import { trackInflight } from "@/lib/query/inflight";
 import { buildInlineAnswer, type FeatureBuilder } from "@/lib/query/render-features";
 import { jsonBytes } from "@/lib/query/result-budget";
-import { withTrustedOperation } from "@/lib/trusted-operation";
+import { admitTrustedOperation } from "@/lib/trusted-operation";
 import type { TableShapes } from "./drawing";
 import { TABLE_PICTURE_FRAME } from "./shape";
 
@@ -38,24 +38,29 @@ function shapesSql(from: string, geometry: string, count: number): string {
       USING SAMPLE reservoir(${count} ROWS) REPEATABLE (1)) AS taken) AS measured) AS drawn`;
 }
 
-/** What a picture draws of this table now, or null when there is nothing. */
+/** What a picture draws of this table now, or null when there is nothing. It
+ * answers when the engine has stopped, also when its time is over or it is cut
+ * off: until then the table is still read, and no other picture is begun. */
 export async function tableShapes(table: Pick<DataTable, "file" | "geometryColumn">, signal?: AbortSignal): Promise<TableShapes | null> {
   const { geometryColumn } = table;
   if (!geometryColumn) return null;
-  return withTrustedOperation({ kind: "interactive-read", name: "Table picture", signal }, (operation) => trackInflight(withConnection(async (conn) => {
-    const { from } = await artifactRelation(conn, path.join(dataDir(), table.file), geometryColumn);
-    for (const count of SHAPES_DRAWN) {
-      try {
-        return await buildInlineAnswer(conn,
-          { from: shapesSql(from, quoteIdent(geometryColumn), count), geometry: "shape", properties: [], anchors: false },
-          (features: Shape[]): TableShapes | null => (features.length ? { type: "FeatureCollection", features } : null),
-          SHAPES_BYTES,
-          () => { operation.assertCanCommit(); return false; },
-          { feature });
-      } catch (error) {
-        if (!(error instanceof ApiError && error.code === "render_bytes_exceeded") || count === SHAPES_DRAWN[SHAPES_DRAWN.length - 1]) throw error;
+  const operation = admitTrustedOperation({ kind: "interactive-read", name: "Table picture", signal });
+  try {
+    return await operation.run(() => trackInflight(withConnection(async (conn) => {
+      const { from } = await artifactRelation(conn, path.join(dataDir(), table.file), geometryColumn);
+      for (const count of SHAPES_DRAWN) {
+        try {
+          return await buildInlineAnswer(conn,
+            { from: shapesSql(from, quoteIdent(geometryColumn), count), geometry: "shape", properties: [], anchors: false },
+            (features: Shape[]): TableShapes | null => (features.length ? { type: "FeatureCollection", features } : null),
+            SHAPES_BYTES,
+            () => { operation.assertCanCommit(); return false; },
+            { feature });
+        } catch (error) {
+          if (!(error instanceof ApiError && error.code === "render_bytes_exceeded") || count === SHAPES_DRAWN[SHAPES_DRAWN.length - 1]) throw error;
+        }
       }
-    }
-    return null;
-  })));
+      return null;
+    })));
+  } finally { await operation.drained; }
 }

@@ -1,11 +1,15 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { EvaluationCancelled } from "@/lib/api/errors";
+import * as engine from "@/lib/duckdb";
 import { boundsOf } from "@/lib/geo-bounds";
+import { limits } from "@/lib/limits";
 import { cleanupGeometryTest, setupGeometryTest, stored } from "@/lib/test-support/geometry";
+import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { SHAPES_DRAWN, tableShapes } from "./sample";
 
 let dir: string;
 beforeEach(async () => { dir = await setupGeometryTest(); });
-afterEach(async () => { await cleanupGeometryTest(dir); });
+afterEach(async () => { vi.restoreAllMocks(); await cleanupGeometryTest(dir); });
 
 const shapes = async (select: string, geometryType = "POINT") => tableShapes(await stored(select, { geometryColumn: "geom", geometryType }));
 
@@ -56,4 +60,22 @@ it("draws fewer when the shapes weigh too much together", async () => {
   // Zigzags as wide as the world: nothing of them can be left out.
   const zigzag = "SELECT ST_MakeLine(list_transform(range(200), lambda j: ST_Point(-170 + j * 1.7, CASE WHEN j % 2 = 0 THEN -60 ELSE 60 END + i / 1000))) AS geom FROM range(3000) t(i)";
   expect((await shapes(zigzag, "LINESTRING"))!.features).toHaveLength(SHAPES_DRAWN[1]);
+});
+
+it.each(["its time is over", "it is cut off"])("answers only when the engine has stopped, when %s", async (why) => {
+  const table = await stored("SELECT ST_Point(13, 52) AS geom", { geometryColumn: "geom", geometryType: "POINT" });
+  const caller = new AbortController(), stopped = Promise.withResolvers<void>();
+  let reading: ReturnType<typeof currentTrustedOperation>, answered = false;
+  if (why === "its time is over") vi.spyOn(limits, "queryTimeoutMs", "get").mockReturnValue(20);
+  vi.spyOn(engine, "withConnection").mockImplementationOnce(async () => { reading = currentTrustedOperation(); await stopped.promise; return undefined; });
+  const work = tableShapes(table, caller.signal).catch((error: unknown) => error).finally(() => { answered = true; });
+  try {
+    await vi.waitFor(() => expect(reading).toBeDefined());
+    if (why === "it is cut off") caller.abort();
+    await vi.waitFor(() => expect(reading!.signal.aborted).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(answered).toBe(false);
+  } finally { stopped.resolve(); }
+  if (why === "it is cut off") expect(await work).toBeInstanceOf(EvaluationCancelled);
+  else expect(await work).toMatchObject({ code: "query_timeout" });
 });
