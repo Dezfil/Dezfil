@@ -149,10 +149,10 @@ export interface ListAt {
   /** A rule keeps the person from adding here. */
   heldBack?: boolean;
   /** On a page with the project filter: what is picked, its name once it is
-   * known, whether one may only view it, its owner where their account is
-   * deactivated and nobody can add to it, and whether the whole list holds
-   * anything. */
-  scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; frozenBy: string | null; elsewhere: boolean };
+   * known, whether one may only view it, whether its owner's account is
+   * deactivated so that nobody can add to it, that owner's name, and whether
+   * the whole list holds anything. */
+  scope?: { picked: ProjectScope; name: string | null; viewOnly: boolean; frozen: boolean; frozenBy: string | null; elsewhere: boolean };
 }
 
 /** What the project filter knows, as the list's place needs it. */
@@ -162,6 +162,7 @@ export function scopeAt(picked: ProjectScope, known: KnownScopes<unknown>): NonN
     picked,
     name: project?.name ?? null,
     viewOnly: project?.role === "viewer",
+    frozen: project?.ownerDeactivated === true,
     frozenBy: project?.ownerDeactivated ? (project.owner?.name ?? null) : null,
     elsewhere: (known.all?.length ?? 0) > 0,
   };
@@ -243,6 +244,8 @@ function serverWords(sentence: string, failure: FailureFacts | undefined): strin
   return failure.status === null ? null : (failure.words ?? `Request failed (${failure.status})`);
 }
 
+const VIEWER_HERE = "You are a Viewer here.";
+
 function emptyList(words: PageWords, empty: NonNullable<PageWords["empty"]>, at: ListAt): ListShown {
   const add = at.heldBack ? undefined : ({ does: "add", says: empty.add } as const);
   const { scoped } = words;
@@ -252,7 +255,7 @@ function emptyList(words: PageWords, empty: NonNullable<PageWords["empty"]>, at:
       return { is: "empty", heading, sentence: `${firstName(at.scope.frozenBy)}’s account is deactivated, so nobody can add to this project.` };
     }
     return at.scope.viewOnly
-      ? { is: "empty", heading, sentence: "You can view this project, but you cannot add to it." }
+      ? { is: "empty", heading, sentence: at.scope.frozen ? VIEWER_HERE : `${VIEWER_HERE} Editors can add to it.` }
       : { is: "empty", heading, sentence: scoped.goes, button: add };
   }
   if (scoped && at.scope?.picked.kind === "none" && at.scope.elsewhere) {

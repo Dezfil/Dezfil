@@ -86732,6 +86732,9 @@
               "name": {
                 "type": "string"
               },
+              "owner": {
+                "$ref": "#/components/schemas/Person"
+              },
               "owned": {
                 "type": "boolean",
                 "description": "True when the caller owns the workflow and so may file it."

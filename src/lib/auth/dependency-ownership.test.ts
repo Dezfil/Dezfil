@@ -70,11 +70,32 @@ it("does not expose a foreign workflow claiming an owned dataset as its output",
   db.prepare("UPDATE recipe_steps SET output_table_id = ? WHERE id = ?").run(table("alice").id, steps.bob);
   db.prepare("UPDATE step_runner_outputs SET output_table_id = ? WHERE step_id = ?").run(table("alice").id, steps.bob);
   db.prepare("UPDATE recipe_steps SET output_table_id = NULL WHERE id = ?").run(steps.alice);
-  const own = { id: recipes.alice, name: "alice", owned: true, ...documentFacts({ kind: "workflow", id: recipes.alice }, db) };
+  const own = { id: recipes.alice, name: "alice", owner: { name: "alice", sqlName: "alice" }, owned: true, ...documentFacts({ kind: "workflow", id: recipes.alice }, db) };
   expect((await mapDependencies(scopes.alice, maps.alice))[0].producer).toEqual(own);
   expect((await workflowDependencies(scopes.alice, recipes.alice))[0].producer).toEqual(own);
   db.prepare("DELETE FROM step_runner_outputs WHERE step_id = ?").run(steps.alice);
   expect((await mapDependencies(scopes.alice, maps.alice))[0].producer).toBeNull();
+});
+it("names the owner of a dataset and of the workflow that makes it alike, to a Viewer and an Editor alike", async () => {
+  scopes.cora = testAccountScope(db, "cora");
+  db.exec(`INSERT INTO projects (id, name, created_at, updated_at, owner_id) VALUES ('P', 'Shared', 'time', 'time', 'admin');
+    INSERT INTO project_people VALUES ('P', 'alice', 'editor', 'time'), ('P', 'bob', 'viewer', 'time'), ('P', 'cora', 'editor', 'time');
+    INSERT INTO project_datasets VALUES ('P', 'alice-table', 'time');
+    UPDATE accounts SET name = 'Alice Moreau', picture_version = 'v1' WHERE id = 'alice'`);
+  db.prepare("UPDATE maps SET project_id = 'P' WHERE id = ?").run(maps.alice);
+  const read = async (who: string) => (await mapDependencies(scopes[who], maps.alice)).map(({ owner, owned, producer }) => ({ owner, owned, producer }));
+  // The workflow is not in the project, so nobody but its owner hears of it.
+  expect((await read("bob"))[0].producer).toBeNull();
+  db.prepare("UPDATE recipes SET project_id = 'P' WHERE id = ?").run(recipes.alice);
+  const owner = { name: "Alice Moreau", sqlName: "alice", pictureVersion: "v1" };
+  for (const who of ["bob", "cora"]) {
+    expect(await read(who), who).toEqual([{ owner, owned: false, producer: expect.objectContaining({ id: recipes.alice, owner, owned: false }) }]);
+    expect(Object.keys((await read(who))[0].producer!.owner).sort(), who).toEqual(["name", "pictureVersion", "sqlName"]);
+  }
+  expect((await read("alice"))[0]).toMatchObject({ owned: true, producer: { owner, owned: true } });
+  // A person being deleted is named by neither.
+  db.exec("UPDATE accounts SET status = 'deleting' WHERE id = 'alice'");
+  expect([...currentProducers(scopes.bob).values()].map(producer => producer.owner.sqlName)).toEqual(["bob"]);
 });
 it.each(accounts)("keeps %s's fingerprint stable through another owner's refresh, delete and name reuse", account => {
   const before = fingerprint(account), other = accounts.find(a => a !== account)!;

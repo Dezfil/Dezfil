@@ -16,6 +16,7 @@ import { useProjectFact } from "../shell/use-project-name";
 import { KindIcon } from "./ProjectPicture";
 import type { DependencyWire } from "./add-model";
 import { readJson, type CatalogueState } from "./home-read";
+import { staysOutLine } from "./not-yours";
 import {
   PICKER_LINE,
   bringAlong,
@@ -249,11 +250,10 @@ export function AddItemsDialog({
       if (!r || r.status === "pending") bits.push("reading its datasets…");
       else if (r.status === "failed") bits.push(`its datasets couldn't be read: ${r.error}`);
       else {
-        const along = bringAlong(r.deps);
+        const along = bringAlong(item.kind, r.deps, members);
         if (along.brings.length) bits.push(`brings ${along.brings.join(", ")}`);
-        if (along.notYours.length) {
-          bits.push(`${along.notYours.join(", ")} ${along.notYours.length === 1 ? "is" : "are"} not yours to add`);
-        }
+        const out = staysOutLine(along.notYours);
+        if (out) bits.push(out);
       }
     }
     if (item.kind === "dataset" && item.where.length > 0) {

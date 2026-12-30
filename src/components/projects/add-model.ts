@@ -26,7 +26,7 @@ export interface DependencyWire {
   /** The dataset's spatial identity, for the tile. */
   geometryColumn: string | null;
   geometryType: string | null;
-  producer: { id: string; name: string; owned?: boolean; editRevision?: string } | null;
+  producer: { id: string; name: string; owner?: PersonLabel; owned?: boolean; editRevision?: string } | null;
 }
 
 /** Whether the reader may file this dependency: their own. */
@@ -43,6 +43,7 @@ export interface FilingSelection {
 export interface ProducerRow {
   id: string;
   name: string;
+  owner?: PersonLabel;
   owned: boolean;
   editRevision?: string;
 }

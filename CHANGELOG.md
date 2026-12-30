@@ -50,6 +50,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
   and when it was read (`readAt`).
+- The datasets of a map or a workflow, read through the API, name the owner of the workflow
+  that makes each (`producer.owner`), as they name the dataset's.
 
 ### Changed
 
@@ -266,6 +268,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The **API reference** page starts with two sentences and a table of who may do what, in
   place of a long paragraph, which stays in the API description. It lists the calls for
   PostGIS connections and for the extent of a published layer too, which were missing.
+- When you put things into a project, a dataset or a workflow of somebody else says whose it
+  is and that only they can add it. It said "not yours to add", and for a workflow not
+  whose. An empty list in a project tells a Viewer that Editors can add to it.
 
 ### Fixed
 

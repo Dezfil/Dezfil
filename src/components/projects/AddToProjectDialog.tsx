@@ -42,6 +42,7 @@ import {
   type FilingSelection,
   type FilingSubject,
 } from "./add-model";
+import { onlyTheyAdd } from "./not-yours";
 import { KindIcon } from "./ProjectPicture";
 import styles from "./AddToProjectDialog.module.css";
 
@@ -612,11 +613,7 @@ export function AddToProjectDialog({
                       {d.rowCount.toLocaleString("en-US")} row
                       {d.rowCount === 1 ? "" : "s"}
                     </span>
-                    {!mine && (
-                      <span className={styles.dsSub}>
-                        {d.owner ? <><b>{d.owner.name}</b>’s · </> : null}not yours to add
-                      </span>
-                    )}
+                    {!mine && <NotYoursLine owner={d.owner} />}
                     {d.producer && (
                       <span className={styles.dsSub}>
                         {d.producer.id === subject.id ? (
@@ -683,7 +680,7 @@ export function AddToProjectDialog({
                         {p.name}
                       </span>
                       <span className={styles.dsMeta}>Workflow</span>
-                      {!p.owned && <span className={styles.dsSub}>not yours to add</span>}
+                      {!p.owned && <NotYoursLine owner={p.owner} />}
                       {leaves && <span className={styles.dsSub} data-moves-out>{leaves}</span>}
                     </label>
                   );
@@ -719,6 +716,12 @@ export function AddToProjectDialog({
       </div>
     </Dialog>
   );
+}
+
+/** Whose a dataset or a workflow is that cannot come along, and who can add it. */
+function NotYoursLine({ owner }: { owner?: PersonLabel }) {
+  const { whose, rest } = onlyTheyAdd(owner);
+  return <span className={styles.dsSub}>{whose && <b>{whose}</b>}{rest}</span>;
 }
 
 /** Who will see it, and who no longer will, with the names in bold. */

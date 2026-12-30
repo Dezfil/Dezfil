@@ -32,6 +32,7 @@ it("draws every face from the person shape and keeps the runner a plain owner la
     ],
     Person: [
       "components/schemas/DependencyDataset/properties/owner",
+      "components/schemas/DependencyDataset/properties/producer/properties/owner",
       "components/schemas/Recipe/properties/owner",
       "components/schemas/Table/properties/owner",
       "components/schemas/MapPresence/properties/owner",
