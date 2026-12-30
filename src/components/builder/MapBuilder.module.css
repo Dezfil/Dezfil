@@ -211,10 +211,20 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px;
+  padding: 0 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* The air over and under the panel, 14px with the gap, scrolls with it: as
+   padding it would keep its place, and what is scrolled away would show in it
+   over an open layer's row. */
+.railContent::before,
+.railContent::after {
+  content: "";
+  flex: none;
+  height: 2px;
 }
 
 /* ---- the map stage: docked card ⇄ full background ---- */

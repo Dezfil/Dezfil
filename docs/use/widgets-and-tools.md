@@ -24,8 +24,8 @@ Tools run one analysis step, such as a buffer or a join, on a layer's data. Each
 ## Add a widget
 
 1. In the builder, click the **Widgets** tab. You should see **No widgets yet.**
-2. Click **Add widget**. You should see four cards: **Formula**, **Category**, **Histogram** and **Note**.
-3. Click **Category**.
+2. Click **Add widget**. You should see four cards: **Number**, **Categories**, **Histogram** and **Note**.
+3. Click **Categories**.
 4. Set **Group by** to **country**. You should see the title **By country**, and the widget at the right of the map with **United States of America** first.
 5. Click **Add widget**. You should see a **By country** row in the tab.
 
@@ -33,8 +33,8 @@ While the editor is open, the widget on the map follows your changes. Nothing is
 
 | Kind | What you set | What it shows |
 |---|---|---|
-| **Formula** | **Aggregate**: **count** of rows, or **sum**, **avg**, **min** or **max** of a number **Field**. **Unit**, **Format** and **Note** change how the number reads | One number. While another widget filters its layer, the unfiltered number shows under it, after **filtered from** |
-| **Category** | **Group by** any column except a time column, and **Rank by** **count**, **sum of…** or **avg of…** a number column, chosen in **Over field** | The top five values, each with a bar, and **Other** for the rest together |
+| **Number** | **Aggregate**: **count** of rows, or **sum**, **avg**, **min** or **max** of a number **Field**. **Unit**, **Format** and **Note** change how the number reads | One number. While another widget filters its layer, the unfiltered number shows under it, after **filtered from** |
+| **Categories** | **Group by** any column except a time column, and **Rank by** **count**, **sum of…** or **avg of…** a number column, chosen in **Over field** | The top five values, each with a bar, and **Other** for the rest together |
 | **Histogram** | **Field**: a number column | 24 bars, from the column's smallest value to its largest |
 | **Note** | **Title** and **Text**. The text takes `**bold**`, `*italic*`, `[links](https://…)` and lines starting with `- ` as a list | Your text, such as the credits for the map's data |
 
@@ -44,10 +44,10 @@ The title follows your choices until you type your own.
 
 | To | Do this |
 |---|---|
-| Change a widget | Click its row in the tab, change it and click **Save**. On the map, **Widget options** in the card's ⋮ menu opens the same editor |
-| Hide or show it | Click the eye on its row. A hidden widget keeps its settings and leaves the map |
+| Change a widget | Click its row in the tab, change it and click **Save**. **Widget options** in the ⋮ menu of its row, or of its card on the map, opens the same editor (**Note options** on a note) |
+| Hide or show it | Click the eye on its row, **Hide widget** or **Show widget**. A hidden widget keeps its settings and leaves the map |
 | Reorder | Drag the row by its grip, or drag the card on the map |
-| Delete it | Click the bin on its row, or **Delete widget** in the card's ⋮ menu (**Delete note** on a note). **Undo** takes it back |
+| Delete it | **Delete widget** in the ⋮ menu of its row or its card (**Delete note** on a note). **Undo** takes it back |
 
 Widgets and the filters they set have these limits:
 
@@ -64,10 +64,10 @@ Widgets and the filters they set have these limits:
 
 | Widget | To filter | What it filters |
 |---|---|---|
-| **Category** | Click a value to leave it out, and again to bring it back. **Other** always stays in | The widget's layer on the map, and every other widget that reads that layer |
+| **Categories** | Click a value to leave it out, and again to bring it back. **Other** always stays in | The widget's layer on the map, and every other widget that reads that layer |
 | **Histogram** | Drag the handle at either end of the bars, or focus a handle and press the arrow keys. The range shows beside the title, and the bars outside it fade | The same |
 
-A **Formula** or a **Note** has nothing to click. A widget never filters itself, and never a layer other than its own.
+A **Number** or a **Note** has nothing to click. A widget never filters itself, and never a layer other than its own.
 
 To clear one widget's selection, pick **Clear selection** in its ⋮ menu.
 
@@ -176,7 +176,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **A tool refuses with "This data spans … of longitude".** Tools that measure in meters, such as **Buffer**, refuse data spread too far across the earth, and the message says how to split it. Run **Filter rows** first to keep a smaller region, then run the tool on its result.
 
-**Formula, Category and Histogram are grayed out and say "Add a layer first".** The map has no layer yet. Add one as [Build a map](build-a-map.md) shows. A **Note** needs none.
+**Number, Categories and Histogram are grayed out and say "Add a layer first".** The map has no layer yet. Add one as [Build a map](build-a-map.md) shows. A **Note** needs none.
 
 **A click on a widget changes nothing, and a notice says the layer carries the maximum live constraints or that a selection was dropped.** A layer takes only as many as [the limits](#add-a-widget) allow, shared by widget selections, its range and time filters, and the timeline. Clear a selection or remove a filter first.
 

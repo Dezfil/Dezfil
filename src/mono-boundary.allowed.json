@@ -1208,12 +1208,23 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/builder/FilterSection.module.css :: .kept",
+    "elements": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <p.kept> {kept.verb} {kept.noun}"
+    ],
+    "inherits": [
+      "src/components/builder/FilterSection.tsx :: ValuesControl <b> {kept.count}"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/builder/LayerList.module.css :: .meta",
     "elements": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.meta> {layerUnavailable(render) ? ( <span clas"
     ],
     "inherits": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.errBadge> \"error\"",
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.loading> \"Loading…\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.locked> \"Not available to you\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\""
     ]

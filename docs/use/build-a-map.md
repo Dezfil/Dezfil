@@ -79,7 +79,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 
 ## 3. Style a layer
 
-A new layer's style panel is open under its card. For another layer, click its name in the list. Click a section's title to fold it away, and the layer's name again to close the panel.
+A new layer's style panel is open under its card. Click a layer's name to open or close its panel, and a section's title to fold it away. [Short layer settings](settings.md#show-less-of-a-layers-settings) shows less.
 
 A new layer starts in one color, the next in your instance's color cycle. The panel's sections depend on the layer's geometry and type:
 
@@ -89,7 +89,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. |
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
-| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. The layer's query stays as it is. |
+| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |
 | **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. |
 | **Pop-up** | The fields shown when you click a feature. |
 
