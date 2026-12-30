@@ -12,6 +12,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.
+- **Sign out** is visible on a phone and a tablet. It showed only under a mouse pointer.
+- After signing in with a password, the page you asked for opens, with everything in its
+  address. The landing page of the settings opens for people who asked for no page.
+- A `postgres://` address pasted over another one replaces all of it. The port, user,
+  password, database and encryption of the first one stayed where the second named none.
+  What you typed or chose yourself as the name and the encryption stays.
+- A connection name you have already used is refused with a message, when you add a
+  connection and when you rename one. The API answers `409 name_taken` there; it answered
+  500 before.
+- A time difference reads **1 day 2 hours** in results, tables, tooltips and pop-ups, also on
+  published maps. It was `[object Object]` or a row of raw numbers. The API's values are as
+  they were, and the answer that draws a layer names such fields in `intervalFields`.
+- A GeoJSON file can hold time differences, as text like a CSV. The download failed before,
+  and so did a large layer with such a column, which draws from tiles.
+- The coordinates in the status bar can be copied with the mouse: the last ones stay when
+  the pointer leaves the map.
+- A member who opens the address of **Users** gets a page that says only admins can see it,
+  with a way back. It was a bare error text. The API still answers 403.
 
 ## [0.13.0]
 
