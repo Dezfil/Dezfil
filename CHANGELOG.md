@@ -102,6 +102,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer made from a table gets a readable name: `collision_hotspots` becomes "Collision
   hotspots". So it is in **Add layer**, after an import, in **Add to a map** and in the name
   of a tool's result. A name you type stays, and the API takes the name it is given.
+- The legend writes a column's name as words where nobody typed one: `depth_class` reads
+  "Depth class". So do published maps and exported images. Two columns that would read the
+  same keep their own names, a name you type stays, and with several of them in one layer
+  it is no longer shown in capitals.
+- The legend of hex bins and grids says what a cell counts, such as "Count" or "Sum of
+  population". It said "value".
 - In **Add layer** › **SQL query** and in **Edit source**, the button is off once
   **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
   column" or "Fix the query first", until the text changes.

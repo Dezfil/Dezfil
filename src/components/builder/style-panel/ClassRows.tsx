@@ -24,7 +24,7 @@ export function ClassRows({
   onPaint,
 }: {
   paint: FillPaint;
-  legend: LegendChannel;
+  legend: Pick<LegendChannel, "entries">;
   /** "Fill" or "Outline": the rows' accessible names carry it. */
   channel: string;
   /** The scale's boundaries are hand-edited. */

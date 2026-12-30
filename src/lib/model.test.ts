@@ -460,6 +460,21 @@ describe("legend attribute overrides", () => {
     expect(switched.legendAttrs).toBeNull();
   });
 
+  it("goes by the column's own name, though both columns read the same in the legend", async () => {
+    const map = createMap(testAccountScope(), "m");
+    const revision = () => readEditRevision({ kind: "map", id: map.id })?.editRevision;
+    const layer = await createLayer(testAccountScope(), map.id, {
+      name: "L",
+      sql: 'SELECT *, riders AS day_riders, riders AS "dayRiders" FROM stations',
+    }, { expectedRevision: revision() });
+    await updateLayer(testAccountScope(), layer.id, { style: ramp("day_riders") }, { expectedRevision: revision() });
+    await updateLayer(testAccountScope(), layer.id, { legendAttrs: { fill: "Riders" } }, { expectedRevision: revision() });
+    const same = await updateLayer(testAccountScope(), layer.id, { style: { ...ramp("day_riders"), opacity: 0.5 } }, { expectedRevision: revision() });
+    expect(same.legendAttrs).toEqual({ fill: "Riders" });
+    const switched = await updateLayer(testAccountScope(), layer.id, { style: ramp("dayRiders") }, { expectedRevision: revision() });
+    expect(switched.legendAttrs).toBeNull();
+  });
+
   it("an attribute name can be hidden — distinct from cleared", async () => {
     const map = createMap(testAccountScope(), "m");
     const layer = await createLayer(testAccountScope(), map.id, {

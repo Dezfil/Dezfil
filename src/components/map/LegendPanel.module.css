@@ -156,6 +156,13 @@
   color: color-mix(in srgb, var(--fg) 10%, var(--fg-muted));
 }
 
+/* The channel is a heading; the name beside it is read as it is written,
+   by the app or by the author. */
+.channelHead .attr {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .sizeRow {
   display: flex;
   align-items: center;

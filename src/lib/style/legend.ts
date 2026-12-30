@@ -1,6 +1,7 @@
 import type { LayerStyle, RgbaColor, FillPaint, SizeScale } from "./style";
-import { isOdViz, type LayerViz } from "../viz";
+import { isAggregated, isOdViz, type LayerViz } from "../viz";
 import { classLabels } from "./class-labels";
+import { cellCounts, wordsTogether } from "./field-name";
 
 export interface LegendEntry {
   label: string;
@@ -24,7 +25,11 @@ export interface LegendRamp {
 /** One data-driven color channel: the fill, or the outline. */
 export interface LegendChannel {
   channel: "fill" | "stroke";
+  /** What drives the channel, by its own name: a name typed in the legend is
+   * kept or dropped by it. */
   attribute: string;
+  /** The same as words, which is what the legend shows. */
+  words: string;
   kind: "quantile" | "categorical" | "continuous";
   /** Discrete rows; empty for a continuous channel (see `ramp`). */
   entries: LegendEntry[];
@@ -37,6 +42,7 @@ export interface LegendChannel {
 export interface SizeChannel {
   channel: "radius" | "width" | "height";
   attribute: string;
+  words: string;
   /** Formatted domain ends (low, high) — the automatic label text. */
   labels: [string, string];
   /** Output pixel range, for drawing the size glyphs. */
@@ -48,6 +54,9 @@ export interface Legend {
   paints: LegendChannel[];
   sizes: SizeChannel[];
 }
+
+/** A channel before the whole legend is known, which its words depend on. */
+type Unworded<Channel> = Omit<Channel, "words">;
 
 /** Class boundaries display exactly: the class-label module's formatter,
  * re-exported so boundary consumers keep one import site. */
@@ -71,7 +80,7 @@ export function formatCompact(n: number): string {
 function paintChannel(
   channel: "fill" | "stroke",
   paint: FillPaint,
-): LegendChannel | null {
+): Unworded<LegendChannel> | null {
   if (paint.type === "constant") return null;
 
   if (paint.type === "categorical") {
@@ -117,7 +126,7 @@ function paintChannel(
 function sizeChannel(
   channel: "radius" | "width" | "height",
   scale: SizeScale,
-): SizeChannel {
+): Unworded<SizeChannel> {
   return {
     channel,
     attribute: scale.attribute,
@@ -131,7 +140,7 @@ function sizeChannel(
  * polygons by the style's height channel. Shown only when height encodes
  * something color does not — same source, one explanation.
  */
-function heightChannel(style: LayerStyle, viz?: LayerViz): SizeChannel | null {
+function heightChannel(style: LayerStyle, viz?: LayerViz): Unworded<SizeChannel> | null {
   if (viz && (viz.type === "hexbin" || viz.type === "grid")) {
     const elevation = viz.elevation;
     if (!elevation) return null;
@@ -167,17 +176,17 @@ function heightChannel(style: LayerStyle, viz?: LayerViz): SizeChannel | null {
 }
 
 /** The class entries one paint produces — the builder's channel previews. */
-export function paintLegend(paint: FillPaint): LegendChannel | null {
+export function paintLegend(paint: FillPaint): Unworded<LegendChannel> | null {
   return paintChannel("fill", paint);
 }
 
 /** The source and target block an O→D gradient shows: two color
  * rows a reader can decode, riding the stroke channel's override slots. */
-function odChannel(style: LayerStyle, viz: LayerViz): LegendChannel | null {
+function odChannel(style: LayerStyle, viz: LayerViz): Unworded<LegendChannel> | null {
   if (!isOdViz(viz) || !viz.targetColor) return null;
   return {
     channel: "stroke",
-    attribute: "origin to destination",
+    attribute: "Origin to destination",
     kind: "categorical",
     entries: [
       { label: "origin", color: style.stroke },
@@ -202,7 +211,8 @@ export function legendFor(style: LayerStyle, viz?: LayerViz): Legend | null {
       sizes: [
         {
           channel: "radius",
-          attribute: "point count",
+          attribute: "Point count",
+          words: "Point count",
           labels: ["fewer", "more"],
           range: [8, 28],
         },
@@ -214,14 +224,21 @@ export function legendFor(style: LayerStyle, viz?: LayerViz): Legend | null {
     od ? null : paintChannel("fill", style.fill),
     viz ? odChannel(style, viz) : null,
     style.strokeBy ? paintChannel("stroke", style.strokeBy) : null,
-  ].filter((p): p is LegendChannel => p !== null);
+  ].filter((p) => p !== null);
   const sizes = [
     style.pointRadiusBy ? sizeChannel("radius", style.pointRadiusBy) : null,
     style.strokeWidthBy ? sizeChannel("width", style.strokeWidthBy) : null,
     heightChannel(style, viz),
-  ].filter((s): s is SizeChannel => s !== null);
+  ].filter((s) => s !== null);
   if (paints.length === 0 && sizes.length === 0) return null;
-  return { paints, sizes };
+  // Cells rise by an aggregate of their own, whatever their colour shows.
+  const height = viz && isAggregated(viz) ? viz.elevation?.aggregate : undefined;
+  const words = wordsTogether([...paints, ...sizes].map(({ channel, attribute }) => ({
+    name: attribute,
+    counts: channel === "height" ? height : cellCounts(viz, attribute),
+  })));
+  const worded = <Channel extends { attribute: string }>(channel: Channel) => ({ ...channel, words: words(channel.attribute) });
+  return { paints: paints.map(worded), sizes: sizes.map(worded) };
 }
 
 /**

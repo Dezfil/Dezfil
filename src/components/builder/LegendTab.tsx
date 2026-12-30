@@ -60,11 +60,11 @@ interface Slot {
   placeholder: string;
 }
 
-/** One data-driven channel: its key and the automatic attribute name the
- * legend would show (the name is editable per channel). */
+/** One data-driven channel: its key and the automatic name the legend would
+ * show (the name is editable per channel). */
 interface Channel {
   key: LegendChannelKey;
-  attribute: string;
+  words: string;
 }
 
 /** Flatten a legend into its label slots, in display order:
@@ -82,8 +82,8 @@ function slotsFor(legend: Legend): Slot[] {
 
 function channelsFor(legend: Legend): Channel[] {
   return [
-    ...legend.paints.map((p) => ({ key: p.channel, attribute: p.attribute })),
-    ...legend.sizes.map((s) => ({ key: s.channel, attribute: s.attribute })),
+    ...legend.paints.map((p) => ({ key: p.channel, words: p.words })),
+    ...legend.sizes.map((s) => ({ key: s.channel, words: s.words })),
   ];
 }
 
@@ -515,7 +515,7 @@ function LegendEditor({
               tier="place"
               className={styles.attrInput}
               value={hidden ? "" : (attrs[c.key] ?? "")}
-              placeholder={hidden ? "hidden" : c.attribute}
+              placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.key} variable name, ${layer.name}`}
               onChange={(e) => {

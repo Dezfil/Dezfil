@@ -90,6 +90,16 @@ describe("the exported image's class texts", () => {
     expect(drawn).not.toContain("≥ 3");
   });
 
+  it("says what the cells count, in words, and a typed name in its place", () => {
+    const cells = { ...classed([4]), viz: { type: "hexbin", cellKm: 1, aggregate: { fn: "sum", attribute: "people_hurt" } } } as Layer;
+    const drawn = (legendAttrs: Layer["legendAttrs"]) =>
+      renderToStaticMarkup(createElement(LegendPanel, { layers: renderExportLegendLayers([{ ...cells, legendAttrs }], null,
+        { [cells.id]: { state: "ok", value: { ok: true, geometryType: "POLYGON" } as LayerRenderData } }) }));
+    expect(drawn(null)).toContain(">Sum of people hurt<");
+    expect(drawn({ fill: "Injured people" })).toContain(">Injured people<");
+    expect(drawn({ fill: "Injured people" })).not.toContain("Sum of");
+  });
+
   it("draws a typed label in its slot, the rest automatic", () => {
     const drawn = drawnClassTexts([classed([4, 14, 27, 42], [null, "a few", null, null, null])]);
     expect(drawn).toEqual(["≤ 4", "a few", "14 – 27", "27 – 42", "> 42"]);
