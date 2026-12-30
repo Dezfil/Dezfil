@@ -15,7 +15,7 @@ import path from "node:path";
 import { dataDir } from "@/lib/config";
 import { ApiError } from "@/lib/api/errors";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
-import { safeEngineMessage, engineRefusal } from "@/lib/query/engine-message";
+import { UNKNOWN_TABLE_MESSAGE, safeEngineMessage, engineRefusal } from "@/lib/query/engine-message";
 import { findOperation } from "./catalog";
 import { namedSql } from "@/lib/query/named-sql";
 import {
@@ -326,6 +326,23 @@ export async function dryRun(
       asSqlError(error, operation);
     }
   }, { scope, signal });
+}
+
+/** Refuse a statement that names a table or a column that is not there, in
+ * the words its run would use, with the table's name where the engine leaves
+ * it out. Nothing is computed and nothing is written. */
+export async function bindStatement(scope: DatasetScope, sql: string, budgetMs: number): Promise<void> {
+  await boundedEvaluation(async (conn) => {
+    try {
+      await geometryColumnOfResult(conn, await namedSql(conn, sql));
+    } catch (error) {
+      if (engineRefusal(error)?.message !== UNKNOWN_TABLE_MESSAGE) asSqlError(error);
+      const { reads } = await resolveSql(conn, sql, bindingNamespace(conn, scope));
+      const absent = reads.find(({ resolution }) => resolution.status === "unbound" || resolution.status === "reserved");
+      if (!absent) asSqlError(error);
+      throw new ApiError("sql_error", `The query reads "${absent.written}", which is not a table in this workspace.`, 400);
+    }
+  }, { scope, again: true, budgetMs });
 }
 
 async function describeResult(

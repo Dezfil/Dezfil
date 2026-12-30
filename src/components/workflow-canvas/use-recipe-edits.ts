@@ -84,9 +84,17 @@ export interface RecipeEdits {
   /** Every change still in flight, on every node: the pre-run barrier's wait. */
   idle: () => Promise<void>;
   /** Await every mutation and return the newest unresolved parameter outcome
-   * or structural rejection that landed during this call. */
-  settled: () => Promise<EditOutcome | null>;
+   * or structural rejection that landed during this call. A run asks for what
+   * stands `besidesHeldBack`: the steps it leaves out do not stop it. */
+  settled: (options?: { besidesHeldBack?: boolean }) => Promise<EditOutcome | null>;
 }
+
+/** What a run asks of the page's unsaved changes: the wait for what can be
+ * saved, and the steps that hold a value nobody can. */
+export const savesForRun = (edits: RecipeEdits) => ({
+  settle: () => edits.settled({ besidesHeldBack: true }),
+  heldBack: () => edits.drafts?.heldBack() ?? new Map<string, string>(),
+});
 
 /** The coordinator the screen made: the calls above, and a view of them
  * that carries a caller's own continuation. */
@@ -360,7 +368,7 @@ export class RecipeEditor implements RecipeCoordinator {
     await this.document.idle();
   };
 
-  settled = async (): Promise<EditOutcome | null> => {
+  settled = async ({ besidesHeldBack = false }: { besidesHeldBack?: boolean } = {}): Promise<EditOutcome | null> => {
     const window = { rejected: null as EditRejection | null };
     this.windows.add(window);
     try {
@@ -368,7 +376,7 @@ export class RecipeEditor implements RecipeCoordinator {
       while (this.inflight.size > 0) await Promise.allSettled([...this.inflight]);
       await this.idle();
       if (this.document.stale) return { kind: "refused", code: "stale_revision", message: this.document.haltMessage };
-      return this.drafts.rejected(window.rejected);
+      return this.drafts.rejected(window.rejected, besidesHeldBack);
     } finally {
       this.windows.delete(window);
     }

@@ -382,6 +382,17 @@ describe("a confirmation that depends on blast radius", () => {
     expect(events.map((e) => e.type)).not.toContain("confirm_required");
   });
 
+  it("says why instead of asking to approve a run that no step of can start", async () => {
+    const message = `No step can run, so nothing started. The first is "roads" (Buffer): "distance" must be a positive number of metres on the ground.`;
+    const h = harness(call({ id: "r1" }), {
+      "/api/recipes/r1/runs": { status: 200, body: { editRevision: "planned", plan: { wide: true, members: ["first", "second"], refusal: { code: "no_step_can_run", message } } } },
+    });
+    const events = await h.run("run it");
+    expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "no_step_can_run", message }));
+    expect(events.map((e) => e.type)).not.toContain("confirm_required");
+    expect(h.calls).toHaveLength(1);
+  });
+
   it("lets the plan through ungated, because that is how a caller finds out", async () => {
     const h = harness(call({ id: "r1", plan: true }), {
       "/api/recipes/r1/runs": { status: 200, body: { editRevision: "planned", plan: { wide: true, members: ["first", "second"] } } },

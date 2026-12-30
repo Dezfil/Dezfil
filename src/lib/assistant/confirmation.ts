@@ -18,11 +18,13 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let runPlanRevision: string | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
-    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown } } | null;
+    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; refusal?: { message?: unknown } | null } } | null;
     const plan = body?.plan;
     if (!probe.ok || typeof body?.editRevision !== "string" || typeof plan?.wide !== "boolean" || !Array.isArray(plan.members) || !plan.members.every((id) => typeof id === "string" && id.length > 0)) {
       throw new ApiError("assistant_plan_unavailable", "The current workflow membership could not be established. No run was approved or started.", 409);
     }
+    // Nobody is asked to approve a run that cannot start: the reason is the answer.
+    if (typeof plan.refusal?.message === "string") throw new ApiError("no_step_can_run", plan.refusal.message, 409);
     runPlanRevision = body.editRevision;
     deps.revisions?.observe(callPath(tool, call.args), probe.body);
     call.args = { ...call.args, members: [...plan.members] };

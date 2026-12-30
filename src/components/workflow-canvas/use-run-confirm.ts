@@ -101,6 +101,7 @@ export function useRunConfirm(opts: {
       fromStepId: confirm.from?.id,
       members: confirm.plan.members,
       preview: confirm.plan.preview,
+      heldBack: confirm.plan.heldBack,
       ...(confirm.plan.editRevision ? { editRevision: confirm.plan.editRevision } : {}),
     });
     setConfirming(false);

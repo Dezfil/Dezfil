@@ -624,12 +624,24 @@ export const RECIPE_PATHS = {
         "attempted** — reported `not_run`, minting no run at all, with " +
         "the failure that stopped it named. Steps that do not depend on " +
         "the failure still run.\n\n" +
+        "**A step that cannot run stops only itself and what needs its " +
+        "result.** Each step is checked when the run is composed: a missing " +
+        "or impossible value, a table or column that is not there, a query " +
+        "that does not bind. It enters the run as `not_run` with what is " +
+        "wrong in `stoppedReason`, and the rest runs. When no step can run, " +
+        "nothing starts: **409 `no_step_can_run`** names the first one and " +
+        "what is wrong with it. `heldBack` names steps that must not run " +
+        "this time, because you hold a change for them that could not be " +
+        "saved; they stop what needs them in the same way.\n\n" +
         "**Ask first with `plan: true`.** It answers what the request " +
         "would carry and the editRevision paired with that definition, without starting anything. Starting requires that revision in X-Edit-Revision, including when planning awaits asynchronous work. A changed basis refuses with stale_revision before any run or output exists. `wide` is true for a run " +
         "of the whole recipe and for a re-run that carries dependents, " +
         "and false for the same request aimed at a step nothing reads. " +
         "That is what the `when_wide` confirmation on this operation " +
-        "means — confirm the wide cases, not the leaf.\n\n" +
+        "means — confirm the wide cases, not the leaf. `steps` says of each " +
+        "member whether it runs, whether it runs with a pending edit, and " +
+        "otherwise what stops it; `refusal` is what a start would answer " +
+        "when none of them can run.\n\n" +
         "A recipe run is **not** an operation run: it answers **202** " +
         "with its own resource, which has its own outcome and contains " +
         "the members' ordinary runs.\n\n" +
@@ -681,6 +693,14 @@ export const RECIPE_PATHS = {
                     "the run starts only when the plan at start is exactly " +
                     "that set in that order; otherwise 409 `plan_changed`.",
                 },
+                heldBack: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Steps of this recipe that must not run this time. Each " +
+                    "is reported `not_run` with `stoppedBy: \"held_back\"`, " +
+                    "and so is what needs its result.",
+                },
               },
             },
           },
@@ -699,7 +719,8 @@ export const RECIPE_PATHS = {
           description:
             "The revision is stale (`stale_revision`), a run is already in flight (`run_in_flight`, naming it), or " +
             "the plan no longer matches the confirmed `members` " +
-            "(`plan_changed`); nothing started.",
+            "(`plan_changed`), or no step can run (`no_step_can_run`, " +
+            "naming the first and what is wrong with it); nothing started.",
         },
       },
     })),

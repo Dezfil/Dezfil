@@ -31,7 +31,7 @@ Streamable HTTP `tools/list`, and compares:
   This is the installed file in the checkout, not an imaginary plugin HTTP route.
 
 <!-- contract-counts:start -->
-Expected counts: 159 paths, 449 operations, 202 schemas, 160 error codes, 169 tools, 280 exclusions and 72 JSON readers (1 at 8,192 bytes, 19 at 65,536 bytes, 1 at 131,072 bytes, 51 at 16,777,216 bytes).
+Expected counts: 159 paths, 449 operations, 202 schemas, 161 error codes, 169 tools, 280 exclusions and 72 JSON readers (1 at 8,192 bytes, 19 at 65,536 bytes, 1 at 131,072 bytes, 51 at 16,777,216 bytes).
 <!-- contract-counts:end -->
 
 Regenerate the expected counts above from the contract with

@@ -55,6 +55,9 @@ export type ErrorCode =
   /** A confirmed wide run names its members in order; the plan at start
    * differed, so nothing started. */
   | "plan_changed"
+  /** Every step the run would carry is stopped, by itself or by one before
+   * it, so there is nothing to start. */
+  | "no_step_can_run"
   /** Nothing waits on the step to discard: a run that finished has made the
    * change count, or there never was one. Nothing changed. */
   | "no_pending_edit"

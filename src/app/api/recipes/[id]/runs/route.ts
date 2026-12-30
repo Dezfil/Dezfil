@@ -32,7 +32,13 @@ export async function GET(_request: Request, { params }: Params) {
  * the blast radius, and `plan: true` answers what it would carry without
  * starting anything: `wide` is true for a run of the whole recipe and for a
  * re-run that carries dependents, and false for the same request aimed at a
- * step nothing reads.
+ * step nothing reads. `steps` says of each member whether it runs, whether it
+ * runs with a change that waits, and otherwise what is wrong with it.
+ *
+ * **One step that cannot run does not stop the others.** It enters the run as
+ * `not_run` with its reason, and so does what needs its result. When no step
+ * can run nothing starts: the refusal names the first one, and the plan
+ * carries it as `refusal`.
  *
  * A cascade is **not a job**: it answers **202** with its own resource, which
  * has its own outcome and contains the members' ordinary runs.
@@ -73,10 +79,21 @@ export async function POST(request: Request, { params }: Params) {
     }
     const members = Array.isArray(body.members) ? (body.members as string[]) : undefined;
 
+    // Steps the caller has a change for that it could not save. They do not
+    // run with the settings from before, and stop only what needs them.
+    if (
+      body.heldBack !== undefined &&
+      (!Array.isArray(body.heldBack) || body.heldBack.some((id) => typeof id !== "string" || id === ""))
+    ) {
+      throw new ApiError("invalid_request", `"heldBack" must be the ids of the steps that must not run.`, 400);
+    }
+    const heldBack = Array.isArray(body.heldBack) ? (body.heldBack as string[]) : undefined;
+
     if (body.plan === true) {
       const plan = await planCascade(scope, {
         recipeId: id,
         ...(fromStepId ? { fromStepId } : {}),
+        ...(heldBack ? { heldBack } : {}),
       });
       return NextResponse.json({
         editRevision: plan.editRevision,
@@ -84,6 +101,8 @@ export async function POST(request: Request, { params }: Params) {
           kind: plan.kind,
           wide: plan.wide,
           members: plan.members.map((m) => m.stepId),
+          steps: plan.steps,
+          refusal: plan.refusal && { code: plan.refusal.code, message: plan.refusal.message },
         },
       });
     }
@@ -93,6 +112,7 @@ export async function POST(request: Request, { params }: Params) {
       expectedRevision: request.headers.get("X-Edit-Revision"),
       ...(fromStepId ? { fromStepId } : {}),
       ...(members ? { members } : {}),
+      ...(heldBack ? { heldBack } : {}),
     });
     return NextResponse.json(
       { run: cascadePayload(readCascade(scope, cascade.id)), editRevision: cascade.editRevision },

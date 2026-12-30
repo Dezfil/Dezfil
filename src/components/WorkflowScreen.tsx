@@ -29,7 +29,7 @@ import type { LayoutRead } from "./workflow-canvas/placement";
 import { useSaveWords } from "./workflow-canvas/use-save-words";
 import { useWorkflowName } from "./workflow-canvas/use-workflow-name";
 import { WorkflowStatesProvider, type WorkflowStates } from "./workflow-canvas/workflow-states";
-import { useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
+import { savesForRun, useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
 import { overlayFor } from "./workflow-canvas/run-overlay";
 import {
   useWorkflowRun,
@@ -301,7 +301,7 @@ function WorkflowEditor({
   // its polling; the tiles wear its words through the graph.
   const runPorts = useMemo(
     () => ({
-      settle: edits.settled,
+      ...savesForRun(edits),
       onRecipeChanged: refreshRecipe,
       onTablesChanged: refreshTables,
       onRunSeen: () => undefined,

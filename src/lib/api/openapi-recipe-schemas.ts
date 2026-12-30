@@ -599,7 +599,8 @@ export const RECIPE_SCHEMAS = {
         enum: ["pending", "running", "succeeded", "failed", "not_run"],
         description:
           "`not_run` is the member's own condition and never a job " +
-          "state: nothing was minted for it.",
+          "state: nothing was minted for it. It could not run, or it needs " +
+          "the result of one that did not.",
       },
       jobId: {
         type: ["string", "null"],
@@ -609,7 +610,7 @@ export const RECIPE_SCHEMAS = {
         type: ["string", "null"],
         description:
           "What stopped it — the step id of the member whose failure " +
-          "blocked it, or a coded reason.",
+          "blocked it, `held_back` where the start named it, or a coded reason.",
       },
       stoppedReason: {
         type: ["string", "null"],
@@ -703,6 +704,36 @@ export const RECIPE_SCHEMAS = {
               "`when_wide` confirmation is about exactly this.",
           },
           members: { type: "array", items: { type: "string" } },
+          steps: {
+            type: "array",
+            description: "The same members in the same order, with what becomes of each.",
+            items: {
+              type: "object",
+              properties: {
+                stepId: { type: "string" },
+                runs: { type: "boolean", description: "Whether it runs." },
+                changed: {
+                  type: "boolean",
+                  description: "Whether it holds a pending edit, which this run would apply.",
+                },
+                stoppedBy: {
+                  type: ["string", "null"],
+                  description:
+                    "What stops it: the id of the step whose result it needs, " +
+                    "`held_back`, or the code of what is wrong with it. Null when it runs.",
+                },
+                stoppedReason: {
+                  type: ["string", "null"],
+                  description: "What is wrong with it, in words. Null when it runs or only needs another step.",
+                },
+              },
+            },
+          },
+          refusal: {
+            type: ["object", "null"],
+            description: "What a start would be refused with, because none of the members can run; null otherwise.",
+            properties: { code: { type: "string" }, message: { type: "string" } },
+          },
         },
       },
     },

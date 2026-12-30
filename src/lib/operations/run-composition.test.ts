@@ -1,0 +1,173 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as runsRoute } from "@/app/api/recipes/[id]/runs/route";
+import { ApiError } from "@/lib/api/errors";
+import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
+import { closeMetadataDb } from "@/lib/metadata/db";
+import { readDocumentRevision } from "@/lib/metadata/revisions";
+import { addStep, createRecipe, editStep } from "@/lib/metadata/recipes";
+import { listCascades, type CascadeRun } from "@/lib/metadata/cascades";
+import { deleteTable, getTableByName } from "@/lib/metadata/tables";
+import { listJobs } from "@/lib/metadata/jobs";
+import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { cascadeSettled, planCascade, readCascade, startCascade } from "./cascade";
+import * as admission from "./run-admission";
+import { resetLane } from "./lane";
+
+/**
+ * Each step is checked for itself when a run is composed. One that cannot run
+ * stops itself and what needs its result, says why, and leaves the rest alone;
+ * the question before the run and the run say the same, because both are
+ * composed here.
+ */
+
+let dir: string, id: string;
+beforeEach(async () => {
+  resetLane();
+  dir = await mkdtemp(path.join(process.env.DEZFIL_DATA_DIR!, "run-composition-"));
+  vi.stubEnv("DEZFIL_DATA_DIR", path.join(dir, "data"));
+  closeMetadataDb(); resetQueryInstance();
+  for (const name of ["stations", "stops"]) {
+    await writeFile(path.join(dir, `${name}.csv`), "name,lon,lat\nalex,13.41,52.52\nzoo,13.33,52.51\n");
+    await ingestFile(testAccountScope(), path.join(dir, `${name}.csv`), `${name}.csv`);
+  }
+  id = createRecipe(testAccountScope(), "R").id;
+});
+afterEach(async () => {
+  vi.restoreAllMocks(); resetLane(); closeMetadataDb(); resetQueryInstance(); vi.unstubAllEnvs();
+  await rm(dir, { recursive: true, force: true });
+});
+
+const add = (operation: string, parameters: Record<string, unknown>) => addStep(id, { operation, parameters }).id;
+const buffer = (input: string, name: string, distance: unknown = 100) => add("buffer", { input, name, ...(distance === undefined ? {} : { distance }) });
+const sql = (text: string, name: string) => add("sql_step", { sql: text, name });
+const basis = () => ({ recipeId: id, expectedRevision: readDocumentRevision({ kind: "workflow", id })!.editRevision });
+const plan = (extra: object = {}) => planCascade(testAccountScope(), { recipeId: id, ...extra });
+const run = async (extra: object = {}) => {
+  const started = await startCascade(testAccountScope(), { ...basis(), ...extra });
+  await cascadeSettled(started.id);
+  return readCascade(testAccountScope(), started.id);
+};
+const member = (r: CascadeRun, stepId: string) => r.members.find((m) => m.stepId === stepId)!;
+const post = (body: unknown) => runsRoute(testAccountRequest(new Request(`http://instance.test/api/recipes/${id}/runs`, {
+  method: "POST", headers: { "content-type": "application/json", "X-Edit-Revision": basis().expectedRevision! }, body: JSON.stringify(body) })), { params: Promise.resolve({ id }) });
+const NOT_A_DISTANCE = `"distance" must be a positive number of metres on the ground.`;
+
+describe("a step that cannot run", () => {
+  it("stops itself and what needs its result, and the rest runs", async () => {
+    const wrong = buffer("stations", "wrong", -5);
+    const needs = add("centroid", { input: "wrong", name: "needs" });
+    const free = buffer("stops", "free");
+    const planned = await plan();
+    expect(planned.members.map((m) => m.stepId)).toEqual([wrong, needs, free]);
+    expect(planned.steps).toEqual([
+      { stepId: wrong, runs: false, changed: false, stoppedBy: "invalid_request", stoppedReason: NOT_A_DISTANCE },
+      { stepId: needs, runs: false, changed: false, stoppedBy: wrong, stoppedReason: null },
+      { stepId: free, runs: true, changed: false, stoppedBy: null, stoppedReason: null },
+    ]);
+    const ran = await run();
+    expect(ran.outcome).toBe("partly_completed");
+    expect(member(ran, wrong)).toMatchObject({ state: "not_run", jobId: null, stoppedBy: "invalid_request", stoppedReason: NOT_A_DISTANCE });
+    expect(member(ran, needs)).toMatchObject({ state: "not_run", jobId: null, stoppedBy: wrong });
+    expect(member(ran, free)).toMatchObject({ state: "succeeded", output: { name: "free" } });
+    expect(listJobs({ subjectId: wrong })).toEqual([]);
+  }, 120_000);
+
+  it.each([["two statements", "SELECT 1; SELECT 2"], ["a statement that is no SELECT", "DELETE FROM stations"], ["text that is no SQL", "SELEC 1"]])(
+    "is a query with %s as much as a wrong value", async (_, text) => {
+      const wrong = sql(text, "wrong"), needs = sql("SELECT * FROM wrong", "needs"), free = sql("SELECT 1 AS n", "free");
+      const ran = await run();
+      expect(ran.members.map((m) => m.state)).toEqual(["not_run", "not_run", "succeeded"]);
+      expect(member(ran, wrong)).toMatchObject({ stoppedReason: expect.stringMatching(/\w/) });
+      expect(member(ran, needs)).toMatchObject({ stoppedBy: wrong });
+      expect(member(ran, free).output!.name).toBe("free");
+    }, 120_000);
+
+  it("is known by its own settings while its input is still to be made", async () => {
+    const first = buffer("stations", "first"), last = add("simplify", { input: "first", name: "last" }), late = sql("SELECT * FROM first", "late");
+    const { steps } = await plan();
+    expect(steps.map((s) => [s.stepId, s.runs, s.stoppedReason])).toEqual([
+      [first, true, null], [last, false, `The Simplify needs a "tolerance" parameter.`], [late, true, null]]);
+    expect((await run()).members.map((m) => m.state)).toEqual(["succeeded", "not_run", "succeeded"]);
+  }, 120_000);
+
+  it("is one whose table was deleted, for a tool and for a query", async () => {
+    const tool = buffer("stops", "by_tool"), query = sql("SELECT * FROM stops", "by_query"), free = buffer("stations", "free");
+    deleteTable("stops");
+    const { steps } = await plan();
+    expect(steps.map((s) => s.runs)).toEqual([false, false, true]);
+    for (const step of steps.slice(0, 2)) expect(step.stoppedReason).toContain(`"stops"`);
+    const ran = await run();
+    expect(ran.members.map((m) => [m.stepId, m.state])).toEqual([[tool, "not_run"], [query, "not_run"], [free, "succeeded"]]);
+    expect(ran.members.map((m) => m.stoppedReason)).toEqual(steps.map((s) => s.stoppedReason));
+  }, 120_000);
+
+  it("is one that names a column its table does not have, or a name another table holds", async () => {
+    const column = add("filter_rows", { input: "stations", field: "gone", comparison: "is_null", name: "by_column" });
+    const query = sql("SELECT gone FROM stations", "by_query"), taken = buffer("stations", "stops"), free = buffer("stations", "free");
+    const { steps } = await plan();
+    expect(steps.map((s) => [s.stepId, s.runs])).toEqual([[column, false], [query, false], [taken, false], [free, true]]);
+    expect(steps[2]).toMatchObject({ stoppedBy: "name_taken" });
+    expect(listCascades(id)).toEqual([]);
+  }, 120_000);
+
+  it("starts nothing when it is every step, and names the first", async () => {
+    buffer("stations", "roads", -5); add("simplify", { input: "stations", name: "other" });
+    const said = { code: "no_step_can_run", status: 409, message: `No step can run, so nothing started. The first is "roads" (Buffer): ${NOT_A_DISTANCE}` };
+    expect((await plan()).refusal).toMatchObject(said);
+    await expect(startCascade(testAccountScope(), basis())).rejects.toMatchObject(said);
+    expect([listCascades(id), listJobs()]).toEqual([[], []]);
+  }, 120_000);
+});
+
+describe("what the check does not know", () => {
+  it("never stops a step because the check itself could not finish", async () => {
+    const step = buffer("stations", "out");
+    const real = admission.admitOwned;
+    vi.spyOn(admission, "admitOwned").mockImplementationOnce(async () => { throw new ApiError("query_timeout", "Too slow.", 422); }).mockImplementation(real);
+    expect((await plan()).steps).toEqual([expect.objectContaining({ stepId: step, runs: true, stoppedReason: null })]);
+  }, 120_000);
+});
+
+describe("a step with a waiting change", () => {
+  it("is said to run with it", async () => {
+    const changed = buffer("stations", "changed"), same = buffer("stops", "same");
+    await run();
+    editStep(changed, { input: "stations", name: "changed", distance: 250 });
+    expect((await plan()).steps.map((s) => [s.stepId, s.runs, s.changed])).toEqual([[changed, true, true], [same, true, false]]);
+  }, 120_000);
+});
+
+describe("a step held back by whoever asks", () => {
+  const HELD = "A value typed for this step is wrong and is not saved. Correct it, then run again.";
+  it("does not run with its older settings, and stops only what needs it", async () => {
+    const held = buffer("stations", "held"), needs = add("centroid", { input: "held", name: "needs" }), free = buffer("stops", "free");
+    const body = { heldBack: [held] };
+    const planned = await (await post({ plan: true, ...body })).json();
+    expect(planned.plan.steps).toEqual([
+      { stepId: held, runs: false, changed: false, stoppedBy: "held_back", stoppedReason: HELD },
+      { stepId: needs, runs: false, changed: false, stoppedBy: held, stoppedReason: null },
+      { stepId: free, runs: true, changed: false, stoppedBy: null, stoppedReason: null }]);
+    const started = await post({ ...body, members: planned.plan.members });
+    expect(started.status).toBe(202);
+    const { run: { id: runId } } = await started.json();
+    await cascadeSettled(runId);
+    const ran = readCascade(testAccountScope(), runId);
+    expect(member(ran, held)).toMatchObject({ state: "not_run", stoppedBy: "held_back", stoppedReason: HELD });
+    expect(member(ran, needs)).toMatchObject({ state: "not_run", stoppedBy: held });
+    expect(member(ran, free).state).toBe("succeeded");
+    expect([getTableByName("held"), getTableByName("needs")]).toEqual([null, null]);
+  }, 120_000);
+
+  it("is refused by name when it is the only one, and must be a step of the workflow", async () => {
+    const only = buffer("stations", "only");
+    const planned = await (await post({ plan: true, heldBack: [only] })).json();
+    const alone = await post({ heldBack: [only] });
+    expect([alone.status, (await alone.json()).error]).toEqual([409, { code: "no_step_can_run", message: `No step can run, so nothing started. The first is "only" (Buffer): ${HELD}` }]);
+    expect(planned.plan).toMatchObject({ members: [only], refusal: { code: "no_step_can_run", message: expect.stringContaining(HELD) } });
+    for (const [heldBack, status] of [[["nobody"], 404], ["only", 400], [[1], 400]] as const) expect((await post({ heldBack })).status).toBe(status);
+    expect(listCascades(id)).toEqual([]);
+  }, 120_000);
+});

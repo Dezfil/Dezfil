@@ -483,7 +483,8 @@ test("a slow statement: waiting and running across the tiles, the unsettled memb
 // steps are run by that subagent; verification names the red baseline and
 // the required green/output evidence separately.
 for (const mode of ["node", "all"] as const) {
-  for (const seedKind of ["failed", "refused", "pending failure"] as const) {
+  // Run all leaves out the step of a refused value: the test after these.
+  for (const seedKind of mode === "node" ? ["failed", "refused", "pending failure"] as const : ["failed", "pending failure"] as const) {
     test(`${mode}: ${seedKind} keeps Run blocked and recovery runs the accepted SQL `, async ({ page }) => {
       await seed(page);
       const suffix = `${mode}_${seedKind.replaceAll(" ", "_")}_${runId}`;
