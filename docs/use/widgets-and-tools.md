@@ -180,7 +180,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **A click on a widget changes nothing, and a notice says the layer carries the maximum live constraints or that a selection was dropped.** A layer takes only as many as [the limits](#add-a-widget) allow, shared by widget selections, its range and time filters, and the timeline. Clear a selection or remove a filter first.
 
-**The widgets say "Widgets couldn't update", or the map says "Selection not applied".** The values or the filtered layer could not be computed. Click **Try again**. A published map shows it only where it can help. To clear a selection, click **Clear selection** in the widget's menu.
+**The widgets say "Widgets couldn't update", or the map says "Selection not applied".** The values or the filtered layer could not be computed. Click **Try again**. A published map shows it only where it can help.
 
 **A layer card says "… failed · re-run".** The last run of the tool that made the layer failed. Click **Re-run** to run it again.
 
