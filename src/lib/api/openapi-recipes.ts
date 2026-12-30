@@ -494,8 +494,9 @@ export const RECIPE_PATHS = {
         "them. The request has no body.\n\n" +
         "**The step returns under a new id**, so a run of the removed one " +
         "that is still under way never publishes into it. Its settings " +
-        "pass the checks of an added step, for the caller. Whether it is " +
-        "up to date is judged by what its inputs hold now.\n\n" +
+        "are the workflow's own and are not checked again; a run still " +
+        "checks what the person who starts it may read. Whether the step " +
+        "is up to date is judged by what its inputs hold now.\n\n" +
         "**A dataset comes back only while it is still the step's to " +
         "take**: the same dataset, under its recorded name and owner, and " +
         "no other step's. Otherwise the step has not run. Where something " +

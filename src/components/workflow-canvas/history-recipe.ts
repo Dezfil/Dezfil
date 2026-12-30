@@ -185,9 +185,10 @@ async function undoRemoval(step: RecipeStep, op: RemoveOp, read: ReadStep[], p: 
         : restored.output === "none" && op.dataset === "deleted" ? reasons.runAgain : undefined,
     };
   }
-  // Whatever refuses it, the record is the only way back to the node: the
-  // step waits for the next press rather than leaving with it.
-  if (outcome.kind !== "refused" || outcome.code !== NO_RECORD) return { ...verdictOf(outcome), verdict: "keep" };
+  // A refusal that will pass keeps the step, as any inverse's does. One that
+  // will not lets it go with its reason: kept, it would be refused at every
+  // press, and no step before it could be undone any more.
+  if (outcome.kind !== "refused" || outcome.code !== NO_RECORD) return verdictOf(outcome);
   const was = typeof op.parameters.name === "string" ? op.parameters.name : "";
   let name = was;
   let result = await add(op.parameters);
@@ -195,7 +196,7 @@ async function undoRemoval(step: RecipeStep, op: RemoveOp, read: ReadStep[], p: 
     name = p.freeName(was);
     result = await add({ ...op.parameters, name });
   }
-  if (result.kind === "refused") return { ...result, verdict: "keep" };
+  if (result.kind === "refused") return result;
   if (name === was && op.dataset === "never") return result;
   const readers = read.filter((other) => other.reads?.includes(was.toLowerCase())).map((other) => p.labelOf(other.id));
   return { ...result, say: reasons.noRecord(name, was, readers) };

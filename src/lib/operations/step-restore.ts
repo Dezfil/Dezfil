@@ -10,7 +10,6 @@ import { tableNamesOf } from "@/lib/metadata/owned-tables";
 import { documentFacts } from "@/lib/metadata/document-facts";
 import { removedStep, takeableOutputs, type RemovedOutput, type RemovedStep } from "@/lib/metadata/removed-steps";
 import { requireDocumentRevision } from "@/lib/metadata/revisions";
-import { admitStepDefinition, recheckSaved, type SavedAdmission } from "@/lib/save-admission";
 import { findOperation } from "./catalog";
 import { wordsOf } from "./copy-references";
 import { registeredOutputName, siblingNames } from "./output-names";
@@ -22,8 +21,13 @@ import { currentDefinition, stepReads } from "./step-reads";
  *
  * **It is an addition that names a removal.** The step returns under a new
  * identity, so a run of the removed one that is still under way finds its
- * step gone and can never publish into this one; and its settings pass what
- * any added step's would, for the person who brings it back.
+ * step gone and can never publish into this one.
+ *
+ * **Its settings are not asked about again.** They were the workflow's when
+ * the step went, so taking them back lodges nothing new, also where they read
+ * a dataset that the person who brings the step back does not reach, or one
+ * that is gone. The step then says so, and a run still checks what the person
+ * who starts it may read.
  *
  * **What it gives back is the server's own record**, checked against what is
  * there now: a person's result only while that table is still theirs, under
@@ -106,7 +110,7 @@ function answeredBefore(scope: AccountScope, recipeId: string, removedId: string
 /** Bring back the step a workflow lost. Answers which step it is now, what
  * came with it, and whether this request brought it. */
 export async function restoreStep(scope: AccountScope, recipeId: string, removedId: string,
-  options: { expectedRevision?: unknown }, signal?: AbortSignal): Promise<{ stepId: string; restored: StepRestoration; added: boolean }> {
+  options: { expectedRevision?: unknown }): Promise<{ stepId: string; restored: StepRestoration; added: boolean }> {
   const db = metadataDb();
   const record = () => {
     requirePermitted(scope, "workflow", recipeId, "edit", db);
@@ -119,18 +123,12 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
   if (earlier) return earlier;
   const asked = record();
 
-  // The settings that count and those that wait, each as an addition's.
-  const saved: SavedAdmission[] = [];
-  for (const definition of [asked.parameters, asked.proposedParameters]) {
-    if (definition) saved.push(await admitStepDefinition(scope, recipeId, asked.operation, definition, signal));
-  }
   const reads = await stepReads(scope, asked).catch(() => [] as string[]);
   const readsOf = await tolerantReadsByStep(listSteps(scope, recipeId, db), (step) => stepReads(scope, step));
 
   // Committed only if nothing moved under the checks.
   return db.transaction(() => {
     const removed = record();
-    recheckSaved(scope, ...saved);
     const others = listSteps(scope, recipeId, db);
     const me = requireAccountScope(scope, db), standing = recipeStanding(recipeId, db);
     const spaces = new Set([me, standing?.homeId ?? standing?.ownerId ?? me]);

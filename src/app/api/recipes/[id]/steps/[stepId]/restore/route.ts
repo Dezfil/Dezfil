@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: Params) {
     const { id, stepId: removedId } = await params;
     requireWorkflowEdit(scope, id);
     const { stepId, restored, added } = await restoreStep(scope, id, removedId,
-      { expectedRevision: request.headers.get(EDIT_REVISION_HEADER) }, request.signal);
+      { expectedRevision: request.headers.get(EDIT_REVISION_HEADER) });
     return NextResponse.json(
       { ...revisionEnvelope("step", stepPayload(await readStep(scope, id, stepId))), restored },
       { status: added ? 201 : 200, headers: { Location: `/api/recipes/${id}/steps/${stepId}` } },

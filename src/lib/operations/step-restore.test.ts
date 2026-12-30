@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DELETE as removeRoute } from "@/app/api/recipes/[id]/steps/[stepId]/route";
+import { DELETE as removeRoute, PATCH as editRoute } from "@/app/api/recipes/[id]/steps/[stepId]/route";
 import { POST as restoreRoute } from "@/app/api/recipes/[id]/steps/[stepId]/restore/route";
 import { fileRecipe } from "@/lib/metadata/owned-projects";
 import { addStep, reorderSteps } from "@/lib/metadata/owned-recipes";
 import * as recipes from "@/lib/metadata/recipes";
 import { forgetRemovedSteps } from "@/lib/metadata/removed-steps";
-import { getTableByName, deleteTable } from "@/lib/metadata/tables";
+import { deleteTable } from "@/lib/metadata/tables";
 import { testAccountRequest } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
-import { cascadeSettled } from "./cascade";
+import { cascadeSettled, planCascade } from "./cascade";
 import { laneSettled } from "./lane";
 import { readLayout, writeLayout } from "./recipe-layout";
 import { readRecipe } from "./recipe-view";
@@ -258,16 +258,60 @@ describe("who may bring a step back", () => {
     forgetRemovedSteps(f.id);
     expect(await failure(await ask(f.second))).toEqual({ status: 404, code: "removed_step_gone" });
   });
+});
 
-  it("asks of the person what adding the step would ask, for both definitions, and keeps the record", async () => {
-    share(); plant("private", "private_roads");
-    await run();
-    recipes.editStep(f.second, { sql: "SELECT * FROM private_roads", name: "second" });
+/**
+ * What a removal took out of a workflow was in it before: bringing it back
+ * lodges nothing new, so its settings are not asked about again, whoever
+ * brings it. A run still checks what the person who starts it may read.
+ */
+describe("the settings of a step that comes back to somebody who may edit", () => {
+  it("are taken as they were, so that two removals that hung together come back one after the other", async () => {
+    share();
+    const before = await seen("ben");
+    await remove(f.first, "ben");
     await remove(f.second, "ben");
-    expect((await ask(f.second, "ben")).status).toBe(400);
-    expect(names()).toEqual(["first"]);
-    await restore(f.second);
-    expect(names()).toEqual(["first", "second"]);
-    expect(getTableByName("second")).not.toBeNull();
+    await restore(f.second, "ben");
+    await restore(f.first, "ben");
+    expect(await seen("ben")).toEqual(before);
+    expect((await f.settle((await f.start("ben")).id)).outcome).toBe("completed");
+  });
+
+  const reading = (from: string) => recipes.editStep(f.second, { sql: `SELECT * FROM ${from}`, name: "second" });
+  const drop = (id: string) => db().prepare("DELETE FROM data_tables WHERE id = ?").run(id);
+  it.each<[string, () => Promise<unknown> | void, (() => unknown)?]>([
+    ["read a dataset only the owner reaches", () => { plant("private", "private_roads"); reading("private_roads"); }],
+    ["read a dataset that is gone by now", () => { plant("roads", "roads"); reading("roads"); }, () => drop("roads")],
+    ["read what is called like a dataset of that person's own", () => remove(f.first), () => plant("bens", "first", "ben")],
+    ["read nothing that is missing, and only those of its last run do", async () => {
+      await run();
+      recipes.editStep(f.second, { sql: "SELECT 7 AS n", name: "second" });
+      await remove(f.first);
+    }, () => deleteTable("first")],
+  ])("come back also when they %s", async (_case, before, meanwhile) => {
+    share();
+    await before();
+    const { parameters, proposedParameters } = f.step(f.second);
+    await remove(f.second, "ben");
+    meanwhile?.();
+    const back = await restore(f.second, "ben");
+    expect(f.step(back)).toMatchObject({ parameters, proposedParameters });
+  });
+
+  it("give them no more to read: their run is refused for the owner's dataset in the same words as before", async () => {
+    share(); plant("private", "private_roads"); reading("private_roads");
+    const told = async (stepId: string) => (await planCascade(f.scope("ben"), { recipeId: f.id })).steps.find((step) => step.stepId === stepId);
+    const before = await told(f.second);
+    expect(before).toMatchObject({ runs: false, stoppedReason: expect.stringMatching(/\w/) });
+    await remove(f.second, "ben");
+    const back = await restore(f.second, "ben");
+    expect(await told(back)).toEqual({ ...before, stepId: back });
+    const ran = await f.settle((await f.start("ben")).id);
+    expect(ran.members.find((member) => member.stepId === back)).toMatchObject({ state: "not_run", jobId: null, stoppedReason: before?.stoppedReason });
+    expect(table("second", "ben")).toBeUndefined();
+    // Settings of their own that read it are refused, as ever.
+    expect((await failure(await editRoute(testAccountRequest(new Request(`http://instance.test/api/recipes/${f.id}/steps/${back}`, {
+      method: "PATCH", headers: { "content-type": "application/json", "X-Edit-Revision": now() }, body: JSON.stringify({ parameters: { sql: "SELECT 1 FROM private_roads", name: "second" } }),
+    }), undefined, "ben"), { params: Promise.resolve({ id: f.id, stepId: back }) }))).status).toBe(400);
   });
 });

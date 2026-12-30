@@ -27,6 +27,12 @@ const recipe = (editRevision: string, steps: WorkflowStep[]) => ({ id: W, name: 
 const layout: LayoutRead = { steps: { other: { x: 48, y: 40 } }, sources: {}, notes: [], updatedAt: null, editRevision: "removed" };
 const restored = (more: object = {}) => ({ removed: "old", name: "old", renamedFrom: null, output: "back", readers: [], message: "The step is back.", ...more });
 
+// It had run: its table is still there, and holds its name.
+const removed = (nodeId: string, ran: string | null): RecipeStep => ({
+  kind: "recipe", nodeId, watermarks: { [nodeId]: ran }, label: "Buffer removed",
+  op: { kind: "remove", operation: "buffer", parameters: { input: "points", name: nodeId }, position: { x: 48, y: 120 }, ordinal: 1, dataset: "exists" },
+});
+
 let w: Wire, history: History, said: string[], whispers: SaveState[], placed: unknown[], editor: RecipeEditor, removal: RecipeStep;
 beforeEach(() => {
   w = wire(); vi.stubGlobal("fetch", w.fetch);
@@ -34,11 +40,7 @@ beforeEach(() => {
   const document = new WorkflowDocument(W);
   document.install(recipe("removed", [OTHER, READER]), layout);
   editor = new RecipeEditor(W, { onState: (s) => whispers.push(s), onAccepted: () => undefined }, { lockReason: () => null, say: () => undefined }, document);
-  // It had run: its table is still there, and holds its name.
-  removal = {
-    kind: "recipe", nodeId: "old", watermarks: { old: T }, label: "Buffer removed",
-    op: { kind: "remove", operation: "buffer", parameters: { input: "points", name: "old" }, position: { x: 48, y: 120 }, ordinal: 1, dataset: "exists" },
-  };
+  removal = removed("old", T);
   history = { ...EMPTY_HISTORY, past: [removal] };
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -110,12 +112,38 @@ it("asks for the same step again when the answer was lost, on the version it was
   expect(whispers.at(-1)).toEqual({ kind: "saved" });
 });
 
-it("keeps the step in the record when the server refuses it, whatever the reason", async () => {
+const OLDER = removed("older", null);
+const twoRemovals = () => { history = { ...EMPTY_HISTORY, past: [OLDER, removal] }; };
+
+it("lets go of a step the server will not bring back, so that the next press reaches the one before it", async () => {
+  twoRemovals();
   await press(removal, "undo", [OTHER, READER]);
-  w.pending("POST", RESTORE)[0].refuse(400, "sql_error", 'There is no dataset "points" you can read here.');
+  w.pending("POST", RESTORE)[0].refuse(400, "invalid_request", "The step cannot come back.");
+  await w.settle();
+  expect(said).toEqual(["Not undone: The step cannot come back."]);
+  expect(history.past).toEqual([OLDER]);
+  await press(OLDER, "undo", [OTHER, READER]);
+  expect(w.pending("POST", `${ADD}/older/restore`)).toHaveLength(1);
+});
+
+it("lets go also of a step it could neither have back nor add", async () => {
+  twoRemovals();
+  await press(removal, "undo", [OTHER, READER]);
+  w.pending("POST", RESTORE)[0].refuse(404, "removed_step_gone", "The workflow has no record of that step any more.");
+  await w.settle();
+  w.pending("POST", ADD)[0].refuse(400, "sql_error", 'There is no dataset "points" you can read here.');
   await w.settle();
   expect(said).toEqual(['Not undone: There is no dataset "points" you can read here.']);
-  expect(history.past).toEqual([removal]);
+  expect(history.past).toEqual([OLDER]);
+});
+
+it.each([["storage_full", 409], ["run_in_flight", 409]])("keeps the step for the next press when %s refuses it, which passes", async (code, status) => {
+  twoRemovals();
+  await press(removal, "undo", [OTHER, READER]);
+  w.pending("POST", RESTORE)[0].refuse(status, code, "Not now.");
+  await w.settle();
+  expect(said).toEqual(["Not undone: Not now."]);
+  expect(history.past).toEqual([OLDER, removal]);
 });
 
 it("adds the step from what the page knows, as never run and under a free name, when the server has no record of it", async () => {
