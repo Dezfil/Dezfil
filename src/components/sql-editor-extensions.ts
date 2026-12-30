@@ -210,9 +210,26 @@ const errorGutterField = gutterLineClass.compute([errorMarkField], (state) => {
     : RangeSet.of([errorGutter.range(lineFrom)]);
 });
 
-/** The error-mark extensions; inert until an effect sets a position. */
+/** Mark the word that a button of the page has just changed. Like the error
+ * mark it goes with the next change of the text. */
+export const setChangedMark = StateEffect.define<{ from: number; to: number }>();
+
+const changedMark = Decoration.mark({ class: "cm-sqlChanged" });
+
+export const changedMarkField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    for (const e of tr.effects) {
+      if (e.is(setChangedMark)) return e.value.to > e.value.from ? Decoration.set(changedMark.range(e.value.from, e.value.to)) : Decoration.none;
+    }
+    return tr.docChanged ? Decoration.none : value;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+/** The marks on the text; inert until an effect sets one. */
 export function errorMarkExtensions(): Extension {
-  return [errorMarkField, errorGutterField];
+  return [errorMarkField, errorGutterField, changedMarkField];
 }
 
 /* ---------------------------------------------------------------- */
