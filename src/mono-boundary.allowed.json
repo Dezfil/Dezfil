@@ -1359,7 +1359,7 @@
       "src/components/PublishChip.tsx :: PublishChip <span.chip> \"Draft\"",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {live}",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {paused}",
-      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipGeo.see> {open ? \"Close\" : `See ${folder.outputs.",
+      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipSee.see> {open ? \"Close\" : `See ${folder.outputs.",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.chip> \"Workflow\"",
       "src/components/WorkflowStatusChip.tsx :: WorkflowStatusChip <span.chip.stateChip> {chip.label}",
       "src/components/home/HomeLead.tsx :: TemplateLead <span.chip> {tag}",

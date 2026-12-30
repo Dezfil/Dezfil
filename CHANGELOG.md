@@ -266,6 +266,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The side menu tells a screen reader which page is open.
 - Pointing at an entry of the side menu, or at a tab in the column of Settings, no longer
   looks like choosing it: the entry under the pointer is grey, the open one keeps its colour.
+- What only describes a thing is grey: the workspace's name in the bar, what a table is made
+  of, such as **Points**, on cards, on its page and in **Add layer**, and **Up to date** on a
+  workflow, which has a tick. The interface's color is left for what you can press, where
+  you are and what is running or live.
 
 ### Fixed
 

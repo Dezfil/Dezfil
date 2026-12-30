@@ -244,7 +244,7 @@ function DataCardsPicture({ value }: { value: string }) {
       </span>
       <b className={styles.dcName}>{card.name}</b>
       {map && <small className={styles.dcRows}>{card.rows} rows</small>}
-      <span className={styles.dcChips}><i /><i data-on="" /></span>
+      <span className={styles.dcChips}><i /><i /></span>
     </span>)}</span>
   </Scaled>;
 }

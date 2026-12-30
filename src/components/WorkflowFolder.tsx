@@ -152,7 +152,7 @@ export function FolderCard({
               Workflow
             </span>
             <WorkflowStatusChip summary={folder.workflow.summary} />
-            <span className={`${gallery.chipGeo} ${styles.see}`} data-open={open || undefined}>
+            <span className={`${gallery.chipSee} ${styles.see}`} data-open={open || undefined}>
               {CHEVRON}
               {open ? "Close" : `See ${folder.outputs.length}`}
             </span>

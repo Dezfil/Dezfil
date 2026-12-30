@@ -138,8 +138,6 @@ function moduleSheets(dir: string): string[] {
  */
 const STATUS_MARKS: [file: string, selector: string][] = [
   ["src/components/settings/SystemTab.module.css", '.state[data-state="on"]::before'],
-  ["src/components/WorkflowStatusChip.module.css", '.stateChip[data-tone="ok"]'],
-  ["src/components/WorkflowStatusChip.module.css", '.stateChip[data-tone="ok"] i'],
   ["src/components/workflow-canvas/WorkflowCanvas.module.css", '.tBadge[data-s="check"]'],
   ["src/components/workflow-canvas/ResultsBand.module.css", '.entry[data-lv="ok"] .lv'],
   ["src/components/connections/ConnectionStatus.module.css", ".pill"],

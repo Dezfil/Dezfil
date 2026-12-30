@@ -756,7 +756,14 @@
   white-space: nowrap;
 }
 
+/* What a table is made of: a plain fact, so the chip's own grey. */
 .chipGeo {
+  composes: chip;
+  padding-left: 7px;
+}
+
+/* A chip that says what a press does: in the accent, as links are. */
+.chipSee {
   composes: chip;
   background: var(--accent-dim);
   border-color: transparent;
@@ -764,7 +771,8 @@
   padding-left: 7px;
 }
 
-.chipGeo svg {
+.chipGeo svg,
+.chipSee svg {
   width: 12px;
   height: 12px;
 }

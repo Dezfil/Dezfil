@@ -114,10 +114,12 @@ export type WorkflowsFilter = "all" | "attention" | "never";
 export type WorkflowsSort = "edited" | "created" | "name";
 export const WORKFLOW_SORTS = ["edited", "created", "name"] as const;
 
-/** The one chip a card wears, worded from the API's status. */
-export function chipFor(summary: RecipeSummary): { label: string; tone: ChipTone } {
+/** The one chip a card wears, worded from the API's status. That all is up to
+ * date is a plain fact and nothing live: grey like the others, and told apart
+ * from them by its tick. */
+export function chipFor(summary: RecipeSummary): { label: string; tone: ChipTone; tick?: true } {
   const n = summary.count;
-  const table: Record<WorkflowStatus, { label: string; tone: ChipTone }> = {
+  const table: Record<WorkflowStatus, { label: string; tone: ChipTone; tick?: true }> = {
     empty: { label: "Empty", tone: "muted" },
     cannot_run: { label: `${n} cannot run`, tone: "bad" },
     in_progress: { label: `${n} in progress`, tone: "accent" },
@@ -125,7 +127,7 @@ export function chipFor(summary: RecipeSummary): { label: string; tone: ChipTone
     run_again: { label: `${n} to run again`, tone: "warn" },
     never_run: { label: "Never run", tone: "muted" },
     partly_never_run: { label: `${n} never run`, tone: "muted" },
-    up_to_date: { label: "Up to date", tone: "ok" },
+    up_to_date: { label: "Up to date", tone: "muted", tick: true },
   };
   return table[summary.status];
 }
